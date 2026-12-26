@@ -839,7 +839,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static IReadOnlyList<object>? SeveralTargets(IEnumerable<object> ordered, TargetRequest request, GameContext ctx)
     {
         var self = ctx.Self;
-        if (request.MaxTargets <= 1 || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
+        if (request.MaxTargets < (request.HasBoundCeiling ? 1 : 2)
+            || (request.Effect ?? EffectBeingCast(ctx)) is not { } effect) return null;
         // A change until end of turn is read from its numbers, one with keywords and numbers among them; a trade of
         // toughness for power is neither a help nor a harm and is left to the ranking.
         var turn = CardText.Families.TurnChangeRows.Of(effect);

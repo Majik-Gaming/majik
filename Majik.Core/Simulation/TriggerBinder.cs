@@ -145,6 +145,7 @@ internal struct TriggerBinder(
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
         shell.ImportOccurrence(occurrence, controller, firing, registered, targets, mode);
+        if (entryId is not null) shell.AnnouncedTargetCeilings = original.AnnouncedTargetCeilings;
         if (entryId is null && original.ModeTurnLedger is { } ledger && bearer is Card copy)
             shell.HoldModeTurnLedger(original.Source is Card source && occurrence.SourceObject == source.Ref
                 ? copy.TurnLedger : CopyDetachedModeLedger(ledger));

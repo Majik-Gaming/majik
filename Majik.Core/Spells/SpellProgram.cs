@@ -31,6 +31,8 @@ internal sealed record SpellProgram(
     SpellProgramOrigin Origin, ZoneType CastFrom, bool WhileResolving, bool WithoutPayingManaCost,
     ImmutableArray<int> Modes, PaymentPlan Mana, ImmutableArray<SpellProgram.PaidChoice> Additional, SpellProgram.AlternativeChoice Alternative)
 {
+    private TargetCeilings? AnnouncedTargetCeilings { get; init; }
+
     internal static SpellProgram? Capture(CastProposal proposal)
     {
         if (OriginOf(proposal) is not { } origin) return null;
@@ -55,7 +57,10 @@ internal sealed record SpellProgram(
         }
 
         return new SpellProgram(origin, proposal.From, proposal.WhileResolving, proposal.WithoutPayingManaCost,
-            proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value);
+            proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value)
+        {
+            AnnouncedTargetCeilings = proposal.TargetCeilings,
+        };
     }
 
     // CR 709.3, 712.3 and 716.3: record the way the spell was cast while its
@@ -107,7 +112,7 @@ internal sealed record SpellProgram(
         definition = definition.AsAnnounced(additional);
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = RequestsByPosition(definition, Modes);
+            spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings);
 
         var players = services.Players();
         var alternative = Alternative.Bind(services, spell.Card);
@@ -248,11 +253,12 @@ internal sealed record SpellProgram(
 
     // CR 115.8, 700.2d. Keep requests in the same layout as the cast's
     // announced slots, including the empty slots of modes with no targets.
-    internal static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes)
+    internal static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes,
+        TargetCeilings? ceilings = null)
     {
         var requests = definition.TargetRequests;
         if (modes.Count == 0 || definition.Modes.Count == 0 || !requests.All(request => request.ModeIndex.HasValue))
-            return requests.ToArray();
+            return ceilings?.Apply(requests) ?? requests.ToArray();
 
         var next = ModalTargetLayout.Offsets(definition.Modes.Count, requests, out var count);
         var layout = new TargetRequest?[count];
@@ -264,7 +270,7 @@ internal sealed record SpellProgram(
             if (modes.Contains(mode))
                 layout[slot] = request.AsChosenMode();
         }
-        return layout;
+        return ceilings?.Apply(layout) ?? layout;
     }
 
     /// <summary>CR 702.46 — Splice onto Arcane: spliced riders' effects

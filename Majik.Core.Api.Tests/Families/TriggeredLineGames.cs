@@ -233,7 +233,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
 
-    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?<subject>.+)$")]
+    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X )(?<subject>.+)$")]
     private static partial Regex Puts();
 
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]
