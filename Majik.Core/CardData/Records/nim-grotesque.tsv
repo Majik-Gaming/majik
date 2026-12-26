@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nim Grotesque	hash	31ec4e70917b6c11	
+Nim Grotesque	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Creature — Zombie 3/6
+Nim Grotesque	1	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.

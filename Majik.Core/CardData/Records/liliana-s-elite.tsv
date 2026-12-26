@@ -1,0 +1,4 @@
+card	line	proved by	text
+Liliana's Elite	hash	390181cab6ab3f6e	
+Liliana's Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 1/1
+Liliana's Elite	1	family:self-count-bonus(+1/+1 creature card in your graveyard)	This creature gets +1/+1 for each creature card in your graveyard.

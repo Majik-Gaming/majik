@@ -1,0 +1,4 @@
+card	line	proved by	text
+Owlbear Shepherd	hash	d6d1ad9716a967f4	
+Owlbear Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Goblin Druid 1/4
+Owlbear Shepherd	1	family:triggered(watched-event;At the beginning of your end step^ if creatures you control have total power 8 or greater^ draw a card.)	At the beginning of your end step, if creatures you control have total power 8 or greater, draw a card.

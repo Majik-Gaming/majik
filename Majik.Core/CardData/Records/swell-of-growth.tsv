@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swell of Growth	hash	622d7f554f233c51	
+Swell of Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Swell of Growth	1	family:ordered-steps-spell(target creature gets +2/+2 until end of turn. You may put a land card from your hand onto the battlefield)	Target creature gets +2/+2 until end of turn. You may put a land card from your hand onto the battlefield.

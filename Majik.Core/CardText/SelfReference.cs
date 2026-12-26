@@ -39,15 +39,59 @@ public static class SelfReference
     {
         var text = MarkNames(line, card, Mark);
         if (!text.Contains("this ", StringComparison.OrdinalIgnoreCase)) return text;
-        var words = string.Join('|', Nouns(card).Select(Regex.Escape));
-        return Regex.Replace(text, $@"\b[Tt]his (?:{words})\b", Mark, RegexOptions.CultureInvariant);
+        return MarkThis(text, NounsOf(card));
+    }
+
+    // "this <noun>" with a word boundary at each end, the first noun that fits, as a pattern of alternatives would take it.
+    // A pattern made of one card's nouns is parsed again for each card the process has not just seen.
+    private static string MarkThis(string text, string[] nouns)
+    {
+        StringBuilder? marked = null;
+        var end = 0;
+        for (var start = 0; start + 5 <= text.Length; start++)
+        {
+            if (text[start] is not ('t' or 'T') || !text.AsSpan(start + 1).StartsWith("his ", StringComparison.Ordinal)
+                || start > 0 && IsWordCharacter(text[start - 1])) continue;
+            foreach (var noun in nouns)
+            {
+                var after = start + 5 + noun.Length;
+                if (!text.AsSpan(start + 5).StartsWith(noun, StringComparison.Ordinal)
+                    || after < text.Length && IsWordCharacter(text[after])) continue;
+                marked ??= new StringBuilder(text.Length);
+                marked.Append(text, end, start - end).Append(Mark);
+                end = after;
+                start = after - 1;
+                break;
+            }
+        }
+
+        return marked?.Append(text, end, text.Length - end).ToString() ?? text;
+    }
+
+    // What \b takes for a word character: a letter, a digit, a mark, a connector or a zero-width joiner.
+    internal static bool IsWordCharacter(char c) =>
+        char.IsLetterOrDigit(c) || c is '\u200c' or '\u200d' || char.GetUnicodeCategory(c)
+            is System.Globalization.UnicodeCategory.NonSpacingMark or System.Globalization.UnicodeCategory.ConnectorPunctuation;
+
+    private static string[] NounsOf(CardEntity card)
+    {
+        if (LineReadingCache.Current is not { } cache) return [.. Nouns(card)];
+        if (cache.Nouns.TryGetValue(card, out var held)) return held;
+        return cache.Nouns[card] = [.. Nouns(card)];
+    }
+
+    private static (string Name, bool Shortened)[] NamesOf(CardEntity card)
+    {
+        if (LineReadingCache.Current is not { } cache) return [.. Names(card).OrderByDescending(n => n.Name.Length)];
+        if (cache.Names.TryGetValue(card, out var held)) return held;
+        return cache.Names[card] = [.. Names(card).OrderByDescending(n => n.Name.Length)];
     }
 
     /// <summary>Mark with <paramref name="mark"/> only the references by the card's full or short name (CR 201.5c), not
     /// "this creature". In a quoted ability the name is the granter and "this creature" the bearer (CR 201.5a).</summary>
     internal static string MarkNames(string line, CardEntity card, string mark)
     {
-        var references = Names(card).OrderByDescending(n => n.Name.Length).ToArray();
+        var references = NamesOf(card);
         StringBuilder? marked = null;
         var end = 0;
         for (var start = 0; start < line.Length; start++)

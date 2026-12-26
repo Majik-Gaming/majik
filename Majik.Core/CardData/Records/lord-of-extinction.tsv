@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lord of Extinction	hash	9717f8cc0885dc6b	
+Lord of Extinction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{G} Creature — Elemental */*
+Lord of Extinction	1	family:counted-size(each the number of cards in all graveyards)	Lord of Extinction's power and toughness are each equal to the number of cards in all graveyards.
