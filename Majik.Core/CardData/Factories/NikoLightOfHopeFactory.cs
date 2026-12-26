@@ -184,7 +184,7 @@ public static class NikoLightOfHopeFactory
                 if (exileAbility.ChosenTargets[0][0] is not Creature target) return;
                 if (target.Zone != ZoneType.Battlefield) return;
                 if (!ReferenceEquals(target.Controller, controller)) return;
-                if (target.HasEffectiveSupertype(CardSupertype.Legendary)) return;
+                if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Legendary)) return;
 
                 await ExecuteExileCopyReturnAsync(target, controller, ResolvingGame.Effects(ctx, effects), ResolvingGame.Triggers(ctx, triggers), ResolvingGame.Zones(ctx, zones), ctx).ConfigureAwait(false);
             });
@@ -223,7 +223,7 @@ public static class NikoLightOfHopeFactory
         return controller.Zones.Battlefield.GetCards()
             .Creatures()
             .Where(c => ReferenceEquals(c.Controller, controller))
-            .Where(c => !c.HasEffectiveSupertype(CardSupertype.Legendary))
+            .Where(c => !CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary))
             .Cast<object>()
             .ToList();
     }
@@ -246,7 +246,7 @@ public static class NikoLightOfHopeFactory
         // read while target is still on the battlefield.
         var shards = controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.GetEffectiveSubtypes().Contains(CardSubtype.Shard)
+            .Where(p => CurrentCharacteristics.Subtypes(p).Contains(CardSubtype.Shard)
                         && ReferenceEquals(p.Controller, controller))
             .ToList();
 
