@@ -12,6 +12,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "The release list supplies fixtures for whole-card and bot games in api-tests.")]
 [OwnCardRows("Bot-controlled attachment triggers, including choice prompts, at two and four seats.")]
 public sealed class AttachedAttackReleasedCardsInAGameTests
 {
