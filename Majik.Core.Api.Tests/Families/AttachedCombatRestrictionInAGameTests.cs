@@ -35,6 +35,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
+        if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
         if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
             return new TapHostAndCrownInAGameTests().TheAuraEnchantsAnyCreatureAndTapsIt(name, 2);
@@ -52,6 +53,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+        || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
         || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)

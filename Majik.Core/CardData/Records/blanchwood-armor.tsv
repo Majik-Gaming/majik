@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blanchwood Armor	hash	f23bca351aba836a	
+Blanchwood Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Blanchwood Armor	1	family:enchant-creature(creature)	Enchant creature
+Blanchwood Armor	2	family:static-count-bonus(enchanted +1/+1; Forest you control)	Enchanted creature gets +1/+1 for each Forest you control.

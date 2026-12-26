@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wreath of Geists	hash	d9ba3a81571c5958	
+Wreath of Geists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Wreath of Geists	1	family:enchant-creature(creature)	Enchant creature
+Wreath of Geists	2	family:static-count-bonus(enchanted +X/+X; creature cards in your graveyard)	Enchanted creature gets +X/+X, where X is the number of creature cards in your graveyard.
