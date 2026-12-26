@@ -1,4 +1,3 @@
-using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
@@ -17,7 +16,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[CatalogOwner(typeof(StaticCountBonusFamily))]
 [PlaysFamily(StaticCountBonusFamily.FamilyName)]
 public sealed class StaticCountBonusInAGameTests
 {
