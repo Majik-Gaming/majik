@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ardoz, Cobbler of War	hash	d09ab606600df32d	
+Ardoz, Cobbler of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Goblin Shaman 1/1
+Ardoz, Cobbler of War	1	family:combat-keyword(haste)	Haste
+Ardoz, Cobbler of War	2	family:triggered(object-enters-or-self;Whenever ~ or another creature you control enters^ that creature gets +2/+0 until end of turn.)	Whenever Ardoz or another creature you control enters, that creature gets +2/+0 until end of turn.
+Ardoz, Cobbler of War	3	family:simple-activation(creature-token;{3}{R}: Create a 1/1 red Goblin creature token with haste. Activate only as a sorcery.)	{3}{R}: Create a 1/1 red Goblin creature token with haste. Activate only as a sorcery.

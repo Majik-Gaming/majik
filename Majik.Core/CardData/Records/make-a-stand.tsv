@@ -1,0 +1,4 @@
+card	line	proved by	text
+Make a Stand	hash	1668636ad40a1683	
+Make a Stand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Make a Stand	1	family:spell-instruction(turn-change;creatures you control get +1/+0 and gain indestructible until end of turn)	Creatures you control get +1/+0 and gain indestructible until end of turn.

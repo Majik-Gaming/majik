@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shriek of Dread	hash	a7830e90aea7f48d	
+Shriek of Dread	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Shriek of Dread	1	family:spell-instruction(turn-change;target creature gains fear until end of turn)	Target creature gains fear until end of turn.

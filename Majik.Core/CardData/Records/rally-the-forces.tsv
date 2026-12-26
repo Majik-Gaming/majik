@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rally the Forces	hash	9c8bd9fc2cd9e973	
+Rally the Forces	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Rally the Forces	1	family:spell-instruction(turn-change;attacking creatures get +1/+0 and gain first strike until end of turn)	Attacking creatures get +1/+0 and gain first strike until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myrsmith	hash	a395c4cf832c7386	
+Myrsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Artificer 2/1
+Myrsmith	1	family:triggered(watched-event;Whenever you cast an artifact spell^ you may pay {1}. If you do^ create a 1/1 colorless Myr artifact creature token.)	Whenever you cast an artifact spell, you may pay {1}. If you do, create a 1/1 colorless Myr artifact creature token.

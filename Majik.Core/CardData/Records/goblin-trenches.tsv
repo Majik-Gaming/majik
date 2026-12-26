@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Trenches	hash	4a7d3ec552b758d9	
+Goblin Trenches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Enchantment
+Goblin Trenches	1	family:simple-activation(creature-token;{2}%2C Sacrifice a land: Create two 1/1 red and white Goblin Soldier creature tokens.)	{2}, Sacrifice a land: Create two 1/1 red and white Goblin Soldier creature tokens.

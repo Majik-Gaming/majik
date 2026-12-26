@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyline Scout	hash	025a4ae58d6d1862	
+Skyline Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Scout 2/1
+Skyline Scout	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {1}{W}. If you do^ it gains flying until end of turn.)	Whenever this creature attacks, you may pay {1}{W}. If you do, it gains flying until end of turn.

@@ -8,7 +8,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Gains flying and first strike until end of turn": a layer 6 effect for each
     /// keyword, in printed order (CR 613.1f), that ends in cleanup (CR 514.2).</summary>
-    public sealed record GrantKeywords : EffectDef, IChangesAGroup
+    public sealed record GrantKeywords : EffectDef, IChangesAGroup, IPrintsDurationFirst
     {
         public GrantKeywords(Affected who, Seq<AbilityDef.Keyword> keywords, DurationDef duration)
         {
@@ -29,10 +29,17 @@ public abstract partial record EffectDef
 
         public DurationDef Duration { get; }
 
+        /// <inheritdoc cref="ModifyPt.DurationFirst"/>
+        internal bool DurationFirst { get; init; }
+
+        bool IPrintsDurationFirst.DurationFirst => DurationFirst;
+
+        EffectDef IPrintsDurationFirst.Printing(bool durationFirst) => this with { DurationFirst = durationFirst };
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 
-        internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration);
+        internal override EffectDef ChangeAbout(Affected who) => new GrantKeywords(who, Keywords, Duration) { DurationFirst = DurationFirst };
 
         internal override Referent NextReferent => Who.AsAntecedent;
 
@@ -42,7 +49,7 @@ public abstract partial record EffectDef
             writer.Duration(Duration) is { } lasts && Who.SourceIn(writer) is { } who
                 ? writer.Using("Majik.Core.Layers", $"new EffectDef.GrantKeywords({who}, Seq.Of("
                     + string.Join(", ", Keywords.Select(k => $"new AbilityDef.Keyword({DefinitionLiterals.Literal(k.Name)})"))
-                    + $"), {lasts})")
+                    + $"), {lasts})" + (DurationFirst ? " { DurationFirst = true }" : ""))
                 : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

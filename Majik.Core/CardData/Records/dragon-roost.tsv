@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon Roost	hash	a1d79d7d74fe18d4	
+Dragon Roost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Enchantment
+Dragon Roost	1	family:simple-activation(creature-token;{5}{R}{R}: Create a 5/5 red Dragon creature token with flying.)	{5}{R}{R}: Create a 5/5 red Dragon creature token with flying.

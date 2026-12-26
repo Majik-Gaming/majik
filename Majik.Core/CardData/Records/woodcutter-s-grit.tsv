@@ -1,0 +1,4 @@
+card	line	proved by	text
+Woodcutter's Grit	hash	a19f7c7ea39478a6	
+Woodcutter's Grit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Woodcutter's Grit	1	family:spell-instruction(turn-change;target creature you control gets +3/+3 and gains hexproof until end of turn)	Target creature you control gets +3/+3 and gains hexproof until end of turn.

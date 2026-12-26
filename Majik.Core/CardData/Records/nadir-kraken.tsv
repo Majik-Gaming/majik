@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nadir Kraken	hash	8f6119eb2542252b	
+Nadir Kraken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Kraken 2/3
+Nadir Kraken	1	family:triggered(watched-event;Whenever you draw a card^ you may pay {1}. If you do^ put a +1/+1 counter on ~ and create a 1/1 blue Tentacle creature token.)	Whenever you draw a card, you may pay {1}. If you do, put a +1/+1 counter on this creature and create a 1/1 blue Tentacle creature token.

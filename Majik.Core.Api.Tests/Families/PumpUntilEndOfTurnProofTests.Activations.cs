@@ -42,7 +42,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     private static readonly string[] ExpectedTeam =
     [
         "Akroan Phalanx", "Ambush Paratrooper", "Charismatic Vanguard", "Cliffside Lookout", "Dawnwing Marshal",
-        "Dual-Sun Adepts", "Lavafume Invoker", Standard, "Sea Gate Banneret", "Timid Shieldbearer", "Warren Elder", "Water Tribe Captain",
+        "Dual-Sun Adepts", "Lavafume Invoker", Standard, "Sea Gate Banneret", "Selesnya Guildmage", "Sunhome Guildmage", "Timid Shieldbearer", "Warren Elder", "Water Tribe Captain",
     ];
 
     private static readonly string[] ExpectedLimited =

@@ -43,6 +43,9 @@ public sealed record ManaAbilityCost(ManaCost? Mana = null, int Life = 0, string
     bool OnlyTaps = false)
 {
     internal ICost? Component { get; init; }
+    /// <summary>CR 502.3 — "this land doesn't untap during your next untap step": the ability's source is held in its
+    /// controller's next untap step as it resolves. <see cref="Other"/> says so, so auto-pay spends it last.</summary>
+    internal bool HoldsSource { get; init; }
     internal CounterType? PlacedCounter { get; init; }
     internal CounterType? RemovedCounter { get; init; }
     internal bool SacrificesWhenEmpty { get; init; }
@@ -94,6 +97,11 @@ public static class ManaAbilityCosts
     /// prices it like paying that much life.</summary>
     public static Action<Player> DealsDamage(int damage) =>
         Declare(_ => ArgumentOutOfRangeException.ThrowIfNegative(damage), new ManaAbilityCost(Life: damage, Other: $"Deals {damage} damage to you", DamageToController: damage));
+
+    /// <summary>"[This] doesn't untap during your next untap step" (CR 502.3, 605.3b): part of what the ability does,
+    /// not a cost. The payer does nothing itself; only the ability knows the source.</summary>
+    internal static Action<Player> HoldsItsSource() =>
+        Declare(_ => { }, new ManaAbilityCost(Other: "Doesn't untap during your next untap step") { HoldsSource = true });
 
     /// <summary>"{N}" or "{A/B}" paid from the mana pool (CR 605.1, 107.4e).
     /// The payer does nothing itself: the <see cref="ManaAbility"/> pays the

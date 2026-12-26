@@ -7,6 +7,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -17,11 +18,12 @@ namespace Majik.Core.Api.Tests;
 /// four seats, in a real game.
 /// </summary>
 [Trait("NotAGuard", "plays named cards; the pool is only asked whether the refused ones are playable")]
+[OwnCardRows("a card taken from the library is revealed while it is still there")]
 public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt }
+    public enum How { Enters, Cast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -41,6 +43,9 @@ public sealed class LibraryRevealInAGameTests
         // Its second line draws a card first, off the top.
         ["Horizon Spellbomb"] = new(How.Activates, ["Shock", "Forest"], ["Forest"], ZoneType.Hand),
         ["Imperial Recruiter"] = Search(How.Enters, "Grizzly Bears"),
+        // Draw the Shock on the way to combat. The Warmonger reaches the sixth card, with another Dragon just past it.
+        ["Kolaghan Warmonger"] = new(How.Attacks, ["Shock", "Forest", "Island", "Mountain", "Swamp", "Grizzly Bears",
+            "Shivan Dragon", "Dragon Whelp"], ["Shivan Dragon"], ZoneType.Hand),
         ["Krosan Tusker"] = Search(How.Cycles, "Forest"),
         ["Pilgrim's Eye"] = Search(How.Enters, "Forest"),
         ["Ranger of Eos"] = Search(How.Enters, "Elvish Mystic", "Llanowar Elves"),
@@ -114,13 +119,19 @@ public sealed class LibraryRevealInAGameTests
         var shown = new List<(ICard Card, ZoneType At)>();
         game.Services.EventBus.Subscribe<CardRevealedEvent>(e =>
         {
-            if (e.From == ZoneType.Library) shown.Add((e.Card, e.Card.Zone));
+            if (e.From == ZoneType.Library && e.Viewers is null) shown.Add((e.Card, e.Card.Zone));
         });
 
         await UseAsync(game, card, row.How);
 
-        shown.Select(s => s.Card.Name).Should().Contain(row.Reveals);
+        shown.Select(s => s.Card.Name).Should().Contain(row.Reveals, "the selected cards are shown to everyone");
         shown.Should().OnlyContain(s => s.At == ZoneType.Library, "a card is revealed while it is still in the library");
+        if (row.How == How.Attacks)
+        {
+            var look = Assert.Single(game.Script(game.Alice).LibraryPicksSeen);
+            Assert.Equal(row.Reveals, look.Candidates.Select(c => c.Name));
+            Assert.Equal(row.Reveals, shown.Select(s => s.Card.Name));
+        }
         foreach (var name in (row.Moved ?? row.Reveals).Distinct())
             game.Alice.Zones.GetZone(row.To).GetCards().Should().Contain(c => c.Name == name, $"{card} moves {name}");
     }
@@ -222,6 +233,12 @@ public sealed class LibraryRevealInAGameTests
                 break;
             case How.Dies:
                 game.Leave(game.Place(alice, name), ZoneType.Graveyard);
+                break;
+            case How.Attacks:
+                var attacker = (Permanent)game.Place(alice, name);
+                attacker.ClearSummoningSickness();
+                script.QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
+                await game.RunTurnAsync(alice);
                 break;
         }
         await game.ResolveAsync();

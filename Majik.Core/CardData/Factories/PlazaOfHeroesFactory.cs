@@ -72,7 +72,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 702.11b) and one for "Indestructible" (CR 702.12b) against the
 ///   target's own <see cref="Permanent.ActiveEffects"/> layer service
 ///   (CR 613 Layer 6), both expiring at cleanup (CR 514.2). Mirrors
-///   <see cref="TamiyosSafekeepingFactory"/>'s hexproof+indestructible grant.
+///   the TamiyosSafekeeping spell's hexproof+indestructible grant.
 ///
 /// ## v1 simplifications / deferrals
 /// - <b>Legendary-only spend-gate</b>: the second mode's
@@ -90,7 +90,7 @@ namespace Majik.Core.CardData.Factories;
 ///   The resolve body double-checks at resolution (CR 608.2b) and skips the
 ///   grants when the chosen target is not a legendary creature on the
 ///   battlefield with a live effects service — same posture as
-///   <see cref="TamiyosSafekeepingFactory"/>.
+///   the TamiyosSafekeeping spell.
 /// </summary>
 [CardName("Plaza of Heroes")]
 public static class PlazaOfHeroesFactory

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Empyrial Plate	hash	916ae198b37fbd8a	
+Empyrial Plate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Empyrial Plate	1	family:static-count-bonus(equipped +1/+1; card in your hand)	Equipped creature gets +1/+1 for each card in your hand.
+Empyrial Plate	2	family:equip({2})	Equip {2}

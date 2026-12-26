@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpent's Gift	hash	24daf42fc97122ac	
+Serpent's Gift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Serpent's Gift	1	family:spell-instruction(turn-change;target creature gains deathtouch until end of turn)	Target creature gains deathtouch until end of turn.

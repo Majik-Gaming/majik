@@ -38,8 +38,6 @@ Chromatic Star		1	{1}, {T}, Sacrifice this artifact: Add one mana of any color.	
 Circle of Dreams Druid		1	{T}: Add {G} for each creature you control.	unverified output expression
 Circle of Elders		2	Formidable — {T}: Add {C}{C}{C}. Activate only if creatures you control have total power 8 or greater.	unverified restriction, condition, or rider
 Citanul Stalwart		1	{T}, Tap an untapped artifact or creature you control: Add one mana of any color.	unverified cost component
-Cloudcrest Lake		1	{T}: Add {C}.	no exact bound mode
-Cloudcrest Lake		2	{T}: Add {W} or {U}. This land doesn't untap during your next untap step.	unverified restriction, condition, or rider
 Codie, Vociferous Codex		2	{4}, {T}: Add {W}{U}{B}{R}{G}. When you next cast a spell this turn, exile cards from the top of your library until you exile an instant or sorcery card with lesser mana value. Until end of turn, you may cast that card without paying its mana cost. Put each other card exiled this way on the bottom of your library in a random order.	unverified restriction, condition, or rider
 Coldsteel Heart		3	{T}: Add one mana of the chosen color.	unverified output expression
 Composite Golem		1	Sacrifice this creature: Add {W}{U}{B}{R}{G}.	no exact bound mode
@@ -154,8 +152,6 @@ Kolvori, God of Kinship // The Ringhart Crest	The Ringhart Crest	4	{T}: Add {G}.
 Kozilek's Translator		2	Pay 1 life: Add {C}. Activate only once each turn.	no exact bound mode
 Krark-Clan Stoker		1	{T}, Sacrifice an artifact: Add {R}{R}.	unverified cost component
 Kykar, Wind's Fury		3	Sacrifice a Spirit: Add {R}.	unverified cost component
-Lantern-Lit Graveyard		1	{T}: Add {C}.	no exact bound mode
-Lantern-Lit Graveyard		2	{T}: Add {B} or {R}. This land doesn't untap during your next untap step.	unverified restriction, condition, or rider
 Leafkin Avenger		1	{T}: Add {G} for each creature with power 4 or greater you control.	unverified output expression
 Leafkin Druid		1	{T}: Add {G}. If you control four or more creatures, add {G}{G} instead.	unverified restriction, condition, or rider
 Legion's Landing // Adanto, the First Fort	Adanto, the First Fort	3	{T}: Add {W}.	no exact bound mode
@@ -216,8 +212,6 @@ Petalmane Baku		2	{1}, Remove X ki counters from this creature: Add X mana of an
 Phyrexian Altar		1	Sacrifice a creature: Add one mana of any color.	unverified cost component
 Phyrexian Tower		2	{T}, Sacrifice a creature: Add {B}{B}.	unverified cost component
 Pili-Pala		2	{2}, {Q}: Add one mana of any color.	unverified cost component
-Pinecrest Ridge		1	{T}: Add {C}.	no exact bound mode
-Pinecrest Ridge		2	{T}: Add {R} or {G}. This land doesn't untap during your next untap step.	unverified restriction, condition, or rider
 Pinnacle Monk // Mystic Peak	Mystic Peak	4	{T}: Add {R}.	no exact bound mode
 Pit Automaton		2	{T}: Add {C}{C}. Spend this mana only to activate abilities.	no exact bound mode
 Pit of Offerings		4	{T}: Add one mana of any of the exiled cards' colors.	unverified output expression
@@ -332,8 +326,6 @@ Topiary Lecturer		2	{T}: Add an amount of {G} equal to this creature's power.	un
 Tower Worker		2	{T}: Add {C}. If you control creatures named Mine Worker and Power Plant Worker, add {C}{C}{C} instead.	unverified restriction, condition, or rider
 Training Compound		1	{T}: Add {C}.	no exact bound mode
 Training Compound		2	{T}: Add {R} or {G}. Activate only if this land entered this turn or if you control a basic land.	unverified restriction, condition, or rider
-Tranquil Garden		1	{T}: Add {C}.	no exact bound mode
-Tranquil Garden		2	{T}: Add {G} or {W}. This land doesn't untap during your next untap step.	unverified restriction, condition, or rider
 Transmogrant Altar		1	{B}, {T}, Sacrifice a creature: Add {C}{C}{C}.	unverified cost component
 Treasure Map // Treasure Cove	Treasure Cove	2	{T}: Add {C}.	no exact bound mode
 Twists and Turns // Mycoid Maze	Mycoid Maze	4	{T}: Add {G}.	no exact bound mode
@@ -366,8 +358,6 @@ Vivid Meadow		3	{T}, Remove a charge counter from this land: Add one mana of any
 Volshe Tideturner		1	{T}: Add {U}. Spend this mana only to cast an instant or sorcery spell or a kicked spell.	no exact bound mode
 Wall of Roots		2	Put a -0/-1 counter on this creature: Add {G}. Activate only once each turn.	unverified cost component
 Wastewood Verge		2	{T}: Add {B}. Activate only if you control a Swamp or a Forest.	unverified restriction, condition, or rider
-Waterveil Cavern		1	{T}: Add {C}.	no exact bound mode
-Waterveil Cavern		2	{T}: Add {U} or {B}. This land doesn't untap during your next untap step.	unverified restriction, condition, or rider
 Weather Maker		3	{T}, Remove two charge counters from this artifact: Add {C}{C}.	unverified cost component
 Weaver of Blossoms // Blossom-Clad Werewolf	Blossom-Clad Werewolf	3	{T}: Add two mana of any one color.	no exact bound mode
 Westvale Abbey // Ormendahl, Profane Prince	Westvale Abbey	1	{T}: Add {C}.	no exact bound mode

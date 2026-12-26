@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whirling Strike	hash	199b639c2c21f886	
+Whirling Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Whirling Strike	1	family:spell-instruction(turn-change;target creature gets +2/+0 and gains first strike and trample until end of turn)	Target creature gets +2/+0 and gains first strike and trample until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor Hookmaster	hash	0a60bd4860853e12	
+Kor Hookmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Soldier 2/2
+Kor Hookmaster	1	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shu Yun, the Silent Tempest	hash	a3075b8d9619f534	
+Shu Yun, the Silent Tempest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Monk 3/2
+Shu Yun, the Silent Tempest	1	family:prowess(prowess)	Prowess
+Shu Yun, the Silent Tempest	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ you may pay {R/W}{R/W}. If you do^ target creature gains double strike until end of turn.)	Whenever you cast a noncreature spell, you may pay {R/W}{R/W}. If you do, target creature gains double strike until end of turn.

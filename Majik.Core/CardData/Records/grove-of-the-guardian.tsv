@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grove of the Guardian	hash	eaea881d71b9f7ff	
+Grove of the Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Grove of the Guardian	1	family:tap-for-mana(C)	{T}: Add {C}.
+Grove of the Guardian	2	family:simple-activation(creature-token;{3}{G}{W}%2C {T}%2C Tap two untapped creatures you control%2C Sacrifice this land: Create an 8/8 green and white Elemental creature token with vigilance.)	{3}{G}{W}, {T}, Tap two untapped creatures you control, Sacrifice this land: Create an 8/8 green and white Elemental creature token with vigilance.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dance of Shadows	hash	bde16aa2aed9e2d2	
+Dance of Shadows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Sorcery — Arcane
+Dance of Shadows	1	family:spell-instruction(turn-change;creatures you control get +1/+0 and gain fear until end of turn)	Creatures you control get +1/+0 and gain fear until end of turn.

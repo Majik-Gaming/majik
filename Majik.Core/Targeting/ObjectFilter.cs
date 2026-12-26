@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -247,7 +248,12 @@ public abstract record ObjectFilter
     public static ObjectFilter YouHaveTheCitysBlessing { get; } = new YouHoldTheBlessing();
 
     /// <summary>You control a creature whose power ties or exceeds every other creature's effective power.</summary>
-    public static ObjectFilter YouControlAGreatestPowerCreature { get; } = new ControlsGreatestPowerCreature();
+    public static ObjectFilter YouControlAGreatestPowerCreature { get; } =
+        new ControlsGreatest(CardType.Creature, GreatestMeasure.Power);
+
+    /// <summary>You control a permanent of the type whose measure ties or exceeds that of every other one. A condition on the game,
+    /// whatever object is asked about, read from the live game only.</summary>
+    internal static ObjectFilter YouControlTheGreatest(CardType of, GreatestMeasure by) => new ControlsGreatest(of, by);
 
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand. A condition on the game,
     /// whatever object is asked about, read from the live game only.</summary>
@@ -760,7 +766,7 @@ public abstract record ObjectFilter
         internal sealed override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
-    internal sealed record ControlsGreatestPowerCreature : LiveOnly;
+    internal sealed record ControlsGreatest(CardType Of, GreatestMeasure By) : LiveOnly;
 
     internal sealed record EachHandIsEmpty : LiveOnly;
 

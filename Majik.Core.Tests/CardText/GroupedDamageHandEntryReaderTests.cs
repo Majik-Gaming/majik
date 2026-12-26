@@ -106,7 +106,6 @@ public sealed class GroupedDamageHandEntryReaderTests
     [InlineData("less than or equal to", "less than")]
     [InlineData("your hand", "your graveyard")]
     [InlineData("that damage", "its power")]
-    [InlineData(Effect, "you may draw a card")]
     public void UnsupportedVariantsStayUnread(string words, string replacement)
     {
         var line = Line.Replace(words, replacement, StringComparison.Ordinal);

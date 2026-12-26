@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bonehoard	hash	10d7e38e130a607a	
+Bonehoard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Bonehoard	1	family:living-weapon(germ)	Living weapon
+Bonehoard	2	family:static-count-bonus(equipped +X/+X; creature cards in all graveyards)	Equipped creature gets +X/+X, where X is the number of creature cards in all graveyards.
+Bonehoard	3	family:equip({2})	Equip {2}

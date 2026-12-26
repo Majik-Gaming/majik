@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rootwater Depths	hash	a92ab9dc9b0b692d	
+Rootwater Depths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Rootwater Depths	1	family:tap-for-mana(C)	{T}: Add {C}.
+Rootwater Depths	2	family:tap-for-mana-and-hold(U or B)	{T}: Add {U} or {B}. This land doesn't untap during your next untap step.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Midnight Charm	hash	18d920b726b4ff2a	
+Midnight Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Midnight Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;ordered-steps-spell~Midnight Charm deals 1 damage to target creature and you gain 1 life|spell-instruction~Target creature gains first strike until end of turn|spell-instruction~Tap target creature)	Choose one — • Midnight Charm deals 1 damage to target creature and you gain 1 life. • Target creature gains first strike until end of turn. • Tap target creature.

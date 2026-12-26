@@ -1,0 +1,6 @@
+card	line	proved by	text
+Thallid Shell-Dweller	hash	05661fad662dc8a9	
+Thallid Shell-Dweller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus 0/5
+Thallid Shell-Dweller	1	family:combat-keyword(defender)	Defender
+Thallid Shell-Dweller	2	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Thallid Shell-Dweller	3	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.

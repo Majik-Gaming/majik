@@ -653,7 +653,7 @@ public sealed class TriggeredFrameFamilyTests
     [Theory]
     // CR 603.5: "may" and payments.
     [InlineData("Whenever this creature attacks, you may put a +1/+1 counter on target creature.")]
-    [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]
+    [InlineData("Whenever this creature attacks, you may pay {X}. If you do, it gets +2/+0 until end of turn.")]
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]

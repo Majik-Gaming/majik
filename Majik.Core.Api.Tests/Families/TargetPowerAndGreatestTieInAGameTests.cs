@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -48,7 +49,8 @@ public sealed class TargetPowerAndGreatestTieInAGameTests
         Assert.IsType<QuantityDef.TargetPower>(Assert.IsType<EffectDef.PutCountedCounters>(entry.Effect).Count).Slot.Should().Be(0);
         end.Targets.Should().BeEmpty();
         end.If.Should().BeNull();
-        Assert.IsType<ConditionDef.YouControlGreatestPowerCreature>(Assert.IsType<EffectDef.ConditionalDraw>(end.Effect).Condition);
+        Assert.Equal(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
+            Assert.IsType<EffectDef.ConditionalDraw>(end.Effect).Condition);
 
         TriggeredAbilityDef Read(WholeLineFamily family, string text)
         {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Defy Gravity	hash	35972ecdeed8180a	
+Defy Gravity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Defy Gravity	1	family:spell-instruction(turn-change;target creature gains flying until end of turn)	Target creature gains flying until end of turn.
+Defy Gravity	2	family:flashback-keyword({U})	Flashback {U}

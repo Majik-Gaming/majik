@@ -1,0 +1,4 @@
+card	line	proved by	text
+Windborne Charge	hash	33b315a51e7d33f3	
+Windborne Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Windborne Charge	1	family:spell-instruction(turn-change;two target creatures you control each get +2/+2 and gain flying until end of turn)	Two target creatures you control each get +2/+2 and gain flying until end of turn.

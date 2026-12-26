@@ -51,7 +51,7 @@ public sealed partial class TriggerProductClosedTableTests
     [Fact]
     public void TheTwoOldPartitionsAreRowsOfTheProduct()
     {
-        Assert.Equal(["attacking-hand-entry", "grouped-damage-hand-entry", "marker-counter", "not-put-with-hand-entry", "self-counter-state-exile-life", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
+        Assert.Equal(["attacking-hand-entry", "entry-reselect-attack", "grouped-damage-hand-entry", "marker-counter", "not-put-with-hand-entry", "self-counter-state-exile-life", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
         Assert.DoesNotContain(TriggeredLinePartition.All, partition => partition.Id is "marker-counter" or "self-trigger-creature-token");
     }
 

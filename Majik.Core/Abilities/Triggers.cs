@@ -16,6 +16,12 @@ namespace Majik.Core.Abilities;
 /// </summary>
 public static class Triggers
 {
+    /// <summary>Whether <paramref name="damaged"/> is a seat the words name: "a player" is any, "an opponent" is neither
+    /// <paramref name="you"/> nor a teammate (CR 102.2, 102.3).</summary>
+    internal static bool IsDamagedSeat(Definitions.TriggerPlayer to, Players.Player you, Players.Player damaged) =>
+        to != Definitions.TriggerPlayer.AnOpponent
+        || you.Id != damaged.Id && you.Game?.AreOpponents(you.Id, damaged.Id) != false;
+
     // ── Attack and block conditions ─────────────────────────────────────
     // Each stamps the firing with the creature it names (CR 113.7a, 400.7), and
     // is "self" relative to the ability's source, so it holds for a granted or

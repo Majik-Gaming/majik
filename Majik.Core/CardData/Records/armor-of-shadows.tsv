@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armor of Shadows	hash	9d38304ba2ba74e7	
+Armor of Shadows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Armor of Shadows	1	family:spell-instruction(turn-change;until end of turn%2C target creature gets +1/+0 and gains indestructible)	Until end of turn, target creature gets +1/+0 and gains indestructible.

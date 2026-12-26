@@ -1,0 +1,6 @@
+card	line	proved by	text
+Curiosity Crafter	hash	d520cfad501f6b56	
+Curiosity Crafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Bird Wizard 3/3
+Curiosity Crafter	1	family:combat-keyword(flying)	Flying
+Curiosity Crafter	2	family:no-maximum-hand-size(you)	You have no maximum hand size.
+Curiosity Crafter	3	family:triggered(watched-event;Whenever a creature token you control deals combat damage to a player^ draw a card.)	Whenever a creature token you control deals combat damage to a player, draw a card.

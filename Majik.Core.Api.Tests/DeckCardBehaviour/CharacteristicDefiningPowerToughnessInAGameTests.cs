@@ -37,6 +37,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         new Dictionary<string, ((int, int)?, (int, int), (int, int))>(StringComparer.Ordinal)
         {
             // The counted sizes of #6936, each worked from the board above.
+            ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
             ["Battle Squadron"] = ((4, 4), (3, 3), (3, 3)),
             ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),
@@ -58,6 +59,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Heedless One"] = ((1, 1), (0, 0), (0, 0)),
             ["Horde of Boggarts"] = ((1, 1), (0, 0), (0, 0)),
             ["Keldon Warlord"] = ((4, 4), (3, 3), (3, 3)),
+            ["Ironroot Warlord"] = ((4, 5), (3, 5), (3, 5)),
             ["Kithkin Rabble"] = ((1, 1), (0, 0), (0, 0)),
             ["Krovikan Mist"] = ((1, 1), (0, 0), (0, 0)),
             ["Magnivore"] = ((1, 1), (1, 1), (1, 1)),

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Misleading Signpost	hash	11594c8dc25992c4	
+Misleading Signpost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact
+Misleading Signpost	1	family:flash(this)	Flash
+Misleading Signpost	2	family:triggered(entry-reselect-attack;When ~ enters during the declare attackers step^ you may reselect which player or permanent target attacking creature is attacking.)	When this artifact enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking.
+Misleading Signpost	3	family:tap-for-mana(U)	{T}: Add {U}.

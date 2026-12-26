@@ -1,0 +1,90 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
+using Majik.Core.Primitives;
+using Majik.Core.Services;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"Create [count] [P/T] [colours] [subtypes] [type] creature token(s) [with keywords]", read from the words.</summary>
+internal sealed partial record TokenWords(int Count, int Power, int Toughness, IReadOnlyList<ManaColor> Colors,
+    IReadOnlyList<CardSubtype> Subtypes, CardType? Extra, IReadOnlyList<string> Keywords)
+{
+    [GeneratedRegex(@"^Create (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z, ]+?) (?<subtypes>[A-Z][A-Za-z' -]*?) (?:(?<extra>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z, ]+))?$")]
+    private static partial Regex Printed();
+
+    private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+    private static string[] Listed(string words) => words.Split([", and ", ", ", " and "], StringSplitOptions.None);
+
+    internal static TokenWords? Of(string instruction)
+    {
+        if (Printed().Match(instruction) is not { Success: true } m) return null;
+        var count = m.Groups["count"].Value;
+        var colors = m.Groups["colors"].Value;
+        return new TokenWords(count == "an" ? 1 : Array.IndexOf(Numbers, count) + 1,
+            int.Parse(m.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture),
+            int.Parse(m.Groups["t"].Value, System.Globalization.CultureInfo.InvariantCulture),
+            colors == "colorless" ? [] : [.. Listed(colors).Select(c => Enum.Parse<ManaColor>(c, ignoreCase: true))],
+            [.. m.Groups["subtypes"].Value.Replace("Time Lord", "TimeLord", StringComparison.Ordinal).Split(' ')
+                .Select(s => Enum.Parse<CardSubtype>(s.Replace("-", "", StringComparison.Ordinal).Replace("'", "", StringComparison.Ordinal)))],
+            m.Groups["extra"].Success ? Enum.Parse<CardType>(m.Groups["extra"].Value, ignoreCase: true) : null,
+            m.Groups["keywords"].Success ? Listed(m.Groups["keywords"].Value) : []);
+    }
+
+    // The printed size is read from the printed values: a card's own static line may give the token a bonus.
+    internal void Check(Permanent token, string line)
+    {
+        token.IsToken.Should().BeTrue(line);
+        token.IsTapped.Should().BeFalse(line);
+        token.Name.Should().Be(string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token", line);
+        ((Creature)token).BasePower.Should().Be(Power, line);
+        ((Creature)token).BaseToughness.Should().Be(Toughness, line);
+        CardColors.GetColors(token).Should().BeEquivalentTo(Colors, line);
+        token.HasType(CardType.Creature).Should().BeTrue(line);
+        token.HasType(CardType.Artifact).Should().Be(Extra == CardType.Artifact, line);
+        token.HasType(CardType.Enchantment).Should().Be(Extra == CardType.Enchantment, line);
+        // CR 702.73a: changeling adds every creature type without changing the name.
+        if (Keywords.Contains("changeling")) Changeling.IsEveryCreatureType(token).Should().BeTrue(line);
+        else token.PrintedSubtypes.Should().Equal(Subtypes, line);
+        foreach (var subtype in Subtypes) token.HasSubtype(subtype).Should().BeTrue($"{subtype}: {line}");
+        // And no other: what the token itself is created with.
+        token.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword.ToLowerInvariant())
+            .Should().BeEquivalentTo(Keywords, line);
+        foreach (var keyword in Keywords.Where(word => word is not ("changeling" or "prowess")))
+            token.HasEffectiveKeyword(keyword).Should().BeTrue($"{keyword}: {line}");
+    }
+}
+
+internal sealed partial class SimpleActivationGame
+{
+    private readonly HashSet<Permanent> _permanentsBefore = [];
+
+    private void RememberPermanents()
+    {
+        foreach (var seat in _game.Players)
+            _permanentsBefore.UnionWith(seat.Zones.Battlefield.CardsView.OfType<Permanent>());
+    }
+
+    // CR 111.2, 111.3: the tokens are under the player who activated the ability, and under no one else.
+    private void CheckTokens(int times = 1)
+    {
+        if (_printed.Tokens is not { } words) return;
+        foreach (var seat in _game.Players)
+        {
+            var made = seat.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(p => p.IsToken && !_permanentsBefore.Contains(p)).ToArray();
+            made.Should().HaveCount(ReferenceEquals(seat, _you) ? words.Count * times : 0, $"{seat.Name}: {_line}");
+            foreach (var token in made)
+            {
+                token.Owner.Should().BeSameAs(_you, _line);
+                token.Controller.Should().BeSameAs(_you, _line);
+                words.Check(token, _line);
+            }
+        }
+    }
+}

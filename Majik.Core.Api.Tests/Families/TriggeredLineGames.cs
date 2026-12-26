@@ -122,6 +122,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
     public (string Name, int Count, bool Tapped)? Made { get; init; }
 
+    /// <summary>The Clue of "investigate" after other predefined tokens (CR 701.16a).</summary>
+    public (string Name, int Count, bool Tapped)? Investigated { get; init; }
+
     [GeneratedRegex(@"^(?<who>each opponent loses|you lose) (?<n>\d+) life$")]
     private static partial Regex Lose();
 
@@ -161,7 +164,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 };
                 continue;
             }
-            if (lower == "investigate") { words = words with { Made = ("Clue Token", 1, false) }; continue; }
+            if (lower == "investigate")
+            {
+                words = words.Made is null ? words with { Made = ("Clue Token", 1, false) }
+                    : words with { Investigated = ("Clue Token", 1, false) };
+                continue;
+            }
             if (Makes().Match(lower) is { Success: true } made)
             {
                 words = words with { Made = (Named(made.Groups["name"].Value), made.Groups["n"].Value == "a" ? 1 : 2,
@@ -218,6 +226,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever one or more [^,]+ you control attack"
+        + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|Whenever one or more creatures attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
@@ -248,6 +257,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
+        // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
+        if (Paid().Match(effect) is { Success: true } paid)
+            return Of($"{trigger}, {paid.Groups["then"].Value}.") with { Pays = paid.Groups["cost"].Value };
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
@@ -265,7 +277,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Copy().Match(effect) is { Success: true } copy)
         {
             var of = copy.Groups["of"].Value;
-            var entrant = of is "that creature" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
+            var entrant = of is "that creature" or "that artifact" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
                 && !trigger.Contains("~ enters", StringComparison.Ordinal);
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
                 { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
@@ -369,6 +381,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
+    [GeneratedRegex(@"^you may pay (?<cost>(?:\{[^}]+\})+)\. If you do, (?<then>.+)$")]
+    private static partial Regex Paid();
+
+    /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
+    public string? Pays { get; init; }
+
     private static int Signed(Group group) =>
         group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 }
@@ -407,6 +425,22 @@ internal static partial class TriggeredLineGames
             foreach (var card in cards) card.ClearSummoningSickness();
             return cards;
         }
+    }
+
+    // Lands for several firings, and a yes for each payment: more than any line's event makes.
+    internal static void Fund(TestGame game, Player you, string price)
+    {
+        foreach (Match symbol in Regex.Matches(price, @"\{([^}/]+)(?:/[^}]+)?\}"))
+        {
+            var (land, count) = symbol.Groups[1].Value switch
+            {
+                "W" => ("Plains", 1), "U" => ("Island", 1), "B" => ("Swamp", 1), "R" => ("Mountain", 1), "G" => ("Forest", 1),
+                "C" => ("Wastes", 1),
+                var generic => ("Wastes", int.Parse(generic, System.Globalization.CultureInfo.InvariantCulture)),
+            };
+            for (var i = 0; i < count * 100; i++) game.Place(you, land);
+        }
+        for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
     }
 
     private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
@@ -597,7 +631,7 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|your opponents control|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame
+        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is { Aims: true }
             || count > 1 || Regex.IsMatch(filter, @"\btoken\b"))
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
@@ -625,7 +659,7 @@ internal static partial class TriggeredLineGames
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
         var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
-        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame
+        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
             && !changes)
         {
             game.Script(you).QueueTargets(targets);
@@ -729,7 +763,8 @@ internal static partial class TriggeredLineGames
         // CR 702.15b, 113.7a: the source's lifelink, as it is or last was.
         var lifelink = CombatAbilities.HasKeyword(source, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
-        if (words.Token is not null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
+        // A counter printed beside a token is on the source all the same.
+        if (words.Token is not null && words.Counter is null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
             return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : source));
@@ -792,6 +827,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        if (words.Pays is { } price) Fund(game, you, price);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
@@ -853,6 +889,9 @@ internal static partial class TriggeredLineGames
                 return;
             case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
                 await OwnCast(game, you, words, bearer, board, sourceLeaves);
+                return;
+            case var hit when Hits().IsMatch(hit):
+                await Hit(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case var declared when Declarations().IsMatch(declared):
                 await Declare(game, you, foe, words, bearer, board, sourceLeaves);
@@ -1139,7 +1178,7 @@ internal static partial class TriggeredLineGames
         var toAnOpponent = struck is Player hit && !ReferenceEquals(hit, you) ? words.Dealt!.Value.Amount * firings : 0;
         (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1) + toAnOpponent,
             $"damage to each opponent after '{words.Trigger}'");
-        if (words.Made is var (name, count, tapped))
+        foreach (var (name, count, tapped) in new[] { words.Made, words.Investigated }.OfType<(string Name, int Count, bool Tapped)>())
         {
             // A token copy of an Aura source comes and goes on its own (CR 704.5m), so the tokens are picked by name.
             var made = after.Keys.Where(p => p.IsToken && p.Name == name && !moment.States.ContainsKey(p)).ToList();
@@ -1157,7 +1196,7 @@ internal static partial class TriggeredLineGames
                 $"copies after '{words.Trigger}'");
         }
         if (words.Token is { } token)
-            token.Compare(you, after.Keys.Where(p => p.IsToken && p.IsEffectivelyCreature() && !moment.States.ContainsKey(p) && p.Name != words.Made?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
+            token.Compare(you, after.Keys.Where(p => p.IsToken && p.IsEffectivelyCreature() && !moment.States.ContainsKey(p) && p.Name != words.Made?.Name && p.Name != words.Investigated?.Name), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

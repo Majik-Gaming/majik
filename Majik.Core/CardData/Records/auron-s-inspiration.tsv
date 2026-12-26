@@ -1,0 +1,5 @@
+card	line	proved by	text
+Auron's Inspiration	hash	37f693c03efc291c	
+Auron's Inspiration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Auron's Inspiration	1	family:spell-instruction(turn-change;attacking creatures get +2/+0 until end of turn)	Attacking creatures get +2/+0 until end of turn.
+Auron's Inspiration	2	family:flashback-keyword({2}{W}{W})	Flashback {2}{W}{W}

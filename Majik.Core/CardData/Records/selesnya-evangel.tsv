@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selesnya Evangel	hash	1945e3659c382442	
+Selesnya Evangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Elf Shaman 1/2
+Selesnya Evangel	1	family:simple-activation(creature-token;{1}%2C {T}%2C Tap an untapped creature you control: Create a 1/1 green Saproling creature token.)	{1}, {T}, Tap an untapped creature you control: Create a 1/1 green Saproling creature token.

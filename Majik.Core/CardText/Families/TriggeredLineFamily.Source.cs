@@ -29,7 +29,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             var canWrite = registered is not null ? registered.Accepts(frame)
                 : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
-                        or TriggerDef.YourCreatureSubtypeHitsAPlayer
+                        or TriggerDef.YourCreatureSubtypeHitsAPlayer or TriggerDef.ObjectHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.DealDamage { Dealer: not null }
@@ -47,6 +47,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     private static string? SelfOfFrame(TriggeredAbilityDef frame) => frame.When switch
     {
         TriggerDef.EntersSelf t => t.PrintedReference,
+        TriggerDef.EntersSelfDuringStep t => t.PrintedReference,
         TriggerDef.DiesSelf t => t.PrintedReference,
         TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
@@ -139,6 +140,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.EntersSelfDuringStep t => writer.Using("Majik.Core.StateMachine",
+            $"new TriggerDef.EntersSelfDuringStep(StepStateType.{t.Step}, {writer.Self(t.PrintedReference)})"),
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})" + LongForm(t.SaysPutIntoAGraveyard),
         TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
@@ -167,7 +170,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             $"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.{t.Subtype}"
             + (t.To == TriggerPlayer.APlayer ? ")" : $", TriggerPlayer.{t.To})")),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
-            ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
+            ? $"new TriggerDef.YourCreaturesHitAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
+        TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
+            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
         TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",

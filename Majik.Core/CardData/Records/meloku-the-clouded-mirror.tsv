@@ -1,0 +1,5 @@
+card	line	proved by	text
+Meloku the Clouded Mirror	hash	7cceb41fdfa64766	
+Meloku the Clouded Mirror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Moonfolk Wizard 2/4
+Meloku the Clouded Mirror	1	family:combat-keyword(flying)	Flying
+Meloku the Clouded Mirror	2	family:simple-activation(creature-token;{1}%2C Return a land you control to its owner's hand: Create a 1/1 blue Illusion creature token with flying.)	{1}, Return a land you control to its owner's hand: Create a 1/1 blue Illusion creature token with flying.

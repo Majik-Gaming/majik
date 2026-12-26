@@ -1,0 +1,4 @@
+card	line	proved by	text
+Take into Custody	hash	efd0e6fb34b13244	
+Take into Custody	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Take into Custody	1	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.

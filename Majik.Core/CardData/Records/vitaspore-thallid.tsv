@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vitaspore Thallid	hash	6c6ccad001825392	
+Vitaspore Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus 1/1
+Vitaspore Thallid	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Vitaspore Thallid	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Vitaspore Thallid	3	family:pump-activation(target;Sacrifice a Saproling: Target creature gains haste until end of turn.)	Sacrifice a Saproling: Target creature gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hearth Charm	hash	5e71650501eb3a19	
+Hearth Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Hearth Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target artifact creature|spell-instruction~Attacking creatures get +1/+0 until end of turn|combat-restriction-this-turn~Target creature with power 2 or less can't be blocked this turn)	Choose one — • Destroy target artifact creature. • Attacking creatures get +1/+0 until end of turn. • Target creature with power 2 or less can't be blocked this turn.

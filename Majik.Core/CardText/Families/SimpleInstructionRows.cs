@@ -24,10 +24,12 @@ internal static class SimpleInstructionRows
     internal const string ReturnTarget = "return-target";
     internal const string TapTarget = "tap-target";
     internal const string UntapTarget = "untap-target";
+    internal const string HoldTarget = "hold-untap-target";
 
     internal const string CountedGainLife = "counted-gain-life";
     internal const string HandEntry = "hand-entry";
     internal const string BecomeCopy = "become-copy";
+    internal const string CreatureToken = "creature-token";
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
@@ -70,11 +72,22 @@ internal static class SimpleInstructionRows
         {
             Targets: [var target], Effect: EffectDef.Untap { Who: Affected.Target { Slot: 0, JoinedSource: null } },
         } && TapWords.Proved(target)),
+        // CR 115.1, 502.3, 608.2b: the chosen permanent is held in its controller's next untap step.
+        // Found by its last words: ": Target " begins too many other lines, each read in full to be turned down.
+        new(HoldTarget, " doesn't untap during its controller's next untap step", static frame => frame is
+        {
+            Targets: [var target], Effect: EffectDef.DoesNotUntapNextStep
+                { TapFirst: false, Yours: false, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
+        } && TapWords.Proved(target)),
         // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
         // CR 400.2, 608.2d: the controller chooses a card of their own hand as the ability resolves.
         Untargeted(HandEntry, ": You may put ", static effect => effect is EffectDef.MayPutFromHand put && HandEntryRows.Plain(put)),
+        // CR 111.2, 111.3, 701.7a: a fixed number of fixed creature tokens with keywords at most. A counted or X number, an
+        // ability in quotes, a tapped or attacking token and another player's token are not read.
+        Untargeted(CreatureToken, ": Create ", static effect => effect is EffectDef.CreateCreatureTokens
+            { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens && CreatureTokenEffectFamily.CanWrite(tokens)),
         // CR 707.2, 514.2, 608.2b: the source takes the copiable values of the chosen permanent until end of turn.
         new(BecomeCopy, BecomeCopyPhrase.Verb, static frame => frame is
         {

@@ -68,7 +68,17 @@ public sealed class TurnDriver
     // game's queue once the scope is active (and is stable within the run).
     private AdditionalCombatQueue _additionalCombats
         => AdditionalCombatRegistryProvider.Current;
-    private StepStateType _currentPhase;
+    // The step in progress, which the game also reads ("enters during the declare attackers step").
+    private StepStateType _currentPhase
+    {
+        get => _step;
+        set
+        {
+            _step = value;
+            if (_game is not null) _game.CurrentStep = value;
+        }
+    }
+    private StepStateType _step;
     // True from SetPhase until that step or phase ends (EndStep).
     private bool _stepInProgress;
     private int _currentTurnNumber;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Glaive of the Guildpact	hash	596c56afaaf8c4b6	
+Glaive of the Guildpact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Glaive of the Guildpact	1	family:static-count-bonus(equipped +1/+0 vigilance|menace; Gate you control)	Equipped creature gets +1/+0 for each Gate you control and has vigilance and menace.
+Glaive of the Guildpact	2	family:equip({3})	Equip {3}

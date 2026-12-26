@@ -23,12 +23,12 @@ namespace Majik.Core.CardData.Factories;
 ///   from the embedded JSON (<c>flare-of-faith.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> — same load path as
-///   <see cref="BlossomingDefenseFactory"/>. The resolve-time body lives in
+///   the BlossomingDefense spell. The resolve-time body lives in
 ///   <see cref="BuildDefinition"/> because a <see cref="SpellDefinition"/>
 ///   carries a target request not expressible in the data-only JSON schema.
 /// - <see cref="BuildDefinition"/> wires the resolve effect: a 1..1
 ///   "target creature" <see cref="TargetRequest"/> (any creature — unlike
-///   <see cref="BlossomingDefenseFactory"/> there is no "you control" rider).
+///   the BlossomingDefense spell there is no "you control" rider).
 ///   On resolve (CR 608.2b illegal-target guard first), the printed
 ///   "instead" replaces the base +2/+2 when the target is a Human
 ///   (CR 613 effective subtypes, read at resolution):
@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   type-changing effects); the +2/+2 and the +3/+3 / Indestructible branches
 ///   are mutually exclusive ("instead").
 ///
-/// Mirrors <see cref="BlossomingDefenseFactory"/>'s pump + keyword-grant resolve
+/// Mirrors the BlossomingDefense spell's pump + keyword-grant resolve
 /// shape; the Human conditional swaps Hexproof-for-Indestructible and bumps the
 /// pump magnitude. Belongs to the MH3 "Flare" cycle alongside
 /// <see cref="FlareOfDenialFactory"/>, though Flare of Faith carries no

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crossbow Ambush	hash	e7fe26f2193ac91f	
+Crossbow Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Crossbow Ambush	1	family:spell-instruction(turn-change;creatures you control gain reach until end of turn)	Creatures you control gain reach until end of turn.

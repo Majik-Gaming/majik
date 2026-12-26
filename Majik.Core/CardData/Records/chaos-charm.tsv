@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chaos Charm	hash	f0e51dd95f9b5b85	
+Chaos Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Chaos Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;targeted-removal-spell~Destroy target Wall|targeted-damage~Chaos Charm deals 1 damage to target creature|spell-instruction~Target creature gains haste until end of turn)	Choose one — • Destroy target Wall. • Chaos Charm deals 1 damage to target creature. • Target creature gains haste until end of turn.

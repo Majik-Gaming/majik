@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SpellDefinition"/> exposes three <see cref="TargetRequest"/>s
 /// (one per mode); only the chosen mode's slot is filled at cast time
 /// (MinTargets=0 so unchosen modes don't gate the cast per CR 601.2c —
-/// mirrors <see cref="BantCharmFactory"/> / <see cref="BorosCharmFactory"/>).
+/// mirrors <see cref="BantCharmFactory"/> / the BorosCharm spell).
 ///
 /// The card's base shape (name, single Instant type, {U}{R}{W}) is
 /// materialised from the embedded JSON (<c>jeskai-charm.json</c>) via
@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Mode 1 — "deals 4 damage to target opponent or planeswalker":
 ///   Uses <see cref="Fx.DealDamageAny"/> (same pattern as
-///   <see cref="BorosCharmFactory"/>). The target must be a
+///   the BorosCharm spell). The target must be a
 ///   <see cref="Player"/> other than the caster ("opponent", CR 102.1) or a
 ///   <see cref="Planeswalker"/>; other shapes (including the caster
 ///   themself) no-op per CR 608.2b.
@@ -59,7 +59,7 @@ namespace Majik.Core.CardData.Factories;
 ///   "Lifelink" (Layer 6, CR 702.15). Both expire at cleanup (CR 514.2).
 ///   Requires a live <see cref="ContinuousEffectsService"/>; when null the
 ///   mode performs no layer registration (shape-only path), same posture as
-///   <see cref="BorosCharmFactory"/>'s static modes.
+///   the BorosCharm spell's static modes.
 /// </summary>
 [CardName("Jeskai Charm")]
 public static class JeskaiCharmFactory
@@ -125,7 +125,7 @@ public static class JeskaiCharmFactory
 
         // CR 601.2c — target requests for every mode that takes a target.
         // MinTargets=0 so unchosen modes don't gate the cast (mirrors
-        // BantCharmFactory / BorosCharmFactory).
+        // BantCharmFactory / BorosCharm).
         var targetRequests = new[]
         {
             // Mode 0 — put target creature on top of its owner's library.

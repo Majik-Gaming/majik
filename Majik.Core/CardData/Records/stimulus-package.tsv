@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stimulus Package	hash	b2abc6d526c61362	
+Stimulus Package	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Enchantment
+Stimulus Package	1	family:treasure(you;2;this enters)	When this enchantment enters, create two Treasure tokens.
+Stimulus Package	2	family:simple-activation(creature-token;Sacrifice a Treasure: Create a 1/1 green and white Citizen creature token.)	Sacrifice a Treasure: Create a 1/1 green and white Citizen creature token.

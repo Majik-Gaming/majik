@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overrun	hash	ee61f0e86a03389d	
+Overrun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Sorcery
+Overrun	1	family:spell-instruction(turn-change;creatures you control get +3/+3 and gain trample until end of turn)	Creatures you control get +3/+3 and gain trample until end of turn.

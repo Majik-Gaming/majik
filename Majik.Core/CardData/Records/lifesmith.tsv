@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lifesmith	hash	37e07707daff4556	
+Lifesmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Artificer 2/1
+Lifesmith	1	family:triggered(watched-event;Whenever you cast an artifact spell^ you may pay {1}. If you do^ you gain 3 life.)	Whenever you cast an artifact spell, you may pay {1}. If you do, you gain 3 life.

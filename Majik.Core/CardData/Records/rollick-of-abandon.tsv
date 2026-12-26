@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rollick of Abandon	hash	419b9ec4c0103e2c	
+Rollick of Abandon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Rollick of Abandon	1	family:spell-instruction(turn-change;all creatures get +2/-2 until end of turn)	All creatures get +2/-2 until end of turn.

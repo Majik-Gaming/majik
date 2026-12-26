@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coastal Piracy	hash	ce6cfd55981100bc	
+Coastal Piracy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Coastal Piracy	1	family:triggered(watched-event;Whenever a creature you control deals combat damage to an opponent^ you may draw a card.)	Whenever a creature you control deals combat damage to an opponent, you may draw a card.

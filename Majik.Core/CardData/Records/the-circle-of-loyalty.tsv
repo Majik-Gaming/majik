@@ -1,0 +1,7 @@
+card	line	proved by	text
+The Circle of Loyalty	hash	f45ac93088ef3b15	
+The Circle of Loyalty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Legendary Artifact
+The Circle of Loyalty	1	family:self-cost-reduction(affinity;Knight)	Affinity for Knights
+The Circle of Loyalty	2	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.
+The Circle of Loyalty	3	family:triggered(watched-event;Whenever you cast a legendary spell^ create a 2/2 white Knight creature token with vigilance.)	Whenever you cast a legendary spell, create a 2/2 white Knight creature token with vigilance.
+The Circle of Loyalty	4	family:simple-activation(creature-token;{3}{W}%2C {T}: Create a 2/2 white Knight creature token with vigilance.)	{3}{W}, {T}: Create a 2/2 white Knight creature token with vigilance.

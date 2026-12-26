@@ -76,6 +76,7 @@ public static class TargetPolicy
                     score = trade;
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
+                if (TurnChangePolicy.ServesNow(request, c, ctx)) score += 1000;
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard back)
                     score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);
@@ -339,6 +340,8 @@ public static class TargetPolicy
         if (ReferenceEquals(controller, self) == harmful) return -100;
         // CR 701.26a: tapping a tapped permanent does nothing, and neither does untapping an untapped one.
         if (effect.LeavesTapped is { } tapped && target is Permanent already && already.IsTapped == tapped) return 0;
+        // CR 502.3: nor does holding one that stays tapped anyway.
+        if (effect.Holds && target is Permanent held && RequiredTargetsPolicy.StaysTapped(held)) return 0;
         // CR 702.12b: nor does destroying an indestructible one.
         if (effect.Destroys && target is Permanent lasting && CombatAbilities.HasIndestructible(lasting)) return 0;
 

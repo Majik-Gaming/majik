@@ -1172,4 +1172,24 @@ public class ThreeSeatAnOpponentTests
         other.LifeTotal.Should().Be(17);
         Alice.LifeTotal.Should().Be(20);
     }
+
+    [Fact]
+    [ThreeSeatProof("Coastal Piracy", 1, An)]
+    public async Task CoastalPiracy_ACreatureHittingEitherOpponent_DrawsForEach()
+    {
+        GiveLibrary(Alice, 4);
+        _game.Place(Alice, "Coastal Piracy");
+        var bears = new[] { (Creature)_game.Place(Alice, "Grizzly Bears"), (Creature)_game.Place(Alice, "Grizzly Bears") };
+        foreach (var bear in bears) bear.ClearSummoningSickness();
+        _game.Script(Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(bears[0], Bob), new AttackerDeclaration(bears[1], Carol)]));
+        _game.Script(Alice).QueueYesNo(true);
+        _game.Script(Alice).QueueYesNo(true);
+        var drawn = new List<CardDrawnEvent>();
+        _game.Services.EventBus.Subscribe<CardDrawnEvent>(drawn.Add);
+
+        await _game.RunTurnAsync(Alice);
+
+        drawn.Should().HaveCount(3, "the draw step's card and one for each opponent hit (CR 102.2, 603.2c)");
+    }
 }
