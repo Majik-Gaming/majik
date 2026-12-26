@@ -13,6 +13,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "plays fixed game scenarios and uses the family registry only to build two fixture abilities")]
 public sealed class CountedBonusInteractionTests
 {
     // CR 613.1d, 613.4c, 704.5f, 704.5m. A land changes type while the Aura stays in place.
