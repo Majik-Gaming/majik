@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bower Passage	hash	181520119994e38f	
+Bower Passage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Bower Passage	1	family:static-combat-restriction(Creatures with flying;block creatures you control)	Creatures with flying can't block creatures you control.

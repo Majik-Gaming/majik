@@ -185,6 +185,8 @@ internal static class ConstructedTriggers
         var lines = PrintedLines.Of(row);
         abilities ??= card.AbilitiesOfEveryFace;
         triggers ??= Own(card).ToArray();
+        if (StationTriggerInstallations.Check(row, card, abilities, record, consumed, found.Problems) is > 0 and var stationTriggers)
+            found.Compared.Add("triggered: station frame", stationTriggers);
         var paragraphs = new int[row.Faces.Count + 1];
         var typedLines = new List<(TextWhen When, string Effect)>();
         var checkedWard = new HashSet<(int Face, SectionGate? Gate)>();
@@ -203,6 +205,7 @@ internal static class ConstructedTriggers
             var side = Math.Max(face, 0);
             var keywords = OracleLines.Classify(line.Text, isInstantOrSorcery: false);
             var kind = keywords[0].Kind;
+            if (kind == LineKind.Triggered && (line.Context & PrintedParagraphContext.Station) != 0) continue;
             var wardPieces = WardListPieces(line.Text, keywords);
             // CR 113.1a: a quoted keyword belongs to the recipient of the ability.
             if ((line.Context & PrintedParagraphContext.Quotation) != 0 && (kind == LineKind.Keyword || wardPieces is not null))

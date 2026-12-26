@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Mana;
+using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -59,6 +60,16 @@ internal static class LiveBinding
     /// <summary>Cards, players and services are the same object or they differ. What a build makes afresh (a
     /// closure, a condition, an effect, a record holding one) is the same when what it holds is.</summary>
     internal static bool Same(object? expected, object? live) => Same(expected, live, null, null, 0);
+
+    // CR 722.2a: compare the wrapper's condition and binding, then the program and behaviour of its child.
+    // The held trigger has live registration state that a fresh materialization does not acquire.
+    internal static bool SameStationTriggerGrant(ConditionalSelfGrant expected, ConditionalSelfGrant live) =>
+        expected.Ability is TriggeredAbility { Program: TriggerProgram.FrameProgram program } trigger
+        && live.Ability is TriggeredAbility { GrantedByConditionalSelfGrant: true } installed
+        && installed.Program == program && installed.CarriesOnlyItsProgram
+        && Difference(trigger, installed) is null
+        && FieldsOf(typeof(ConditionalSelfGrant)).All(field => field.FieldType == typeof(IAbility)
+            || Same(field.GetValue(expected), field.GetValue(live)));
 
     /// <summary>Compare a registration with the abilities already paired by its owning line. Registrations
     /// can capture a record whose predicate leads back to the registration's own closure.</summary>

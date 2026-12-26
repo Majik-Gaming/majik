@@ -1,0 +1,7 @@
+card	line	proved by	text
+Type-03 Borg Vessel	hash	baf20140a369d4fd	
+Type-03 Borg Vessel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Spacecraft 5/5
+Type-03 Borg Vessel	1	family:spell-cost-reduction(1;artifact)	Artifact spells you cast cost {1} less to cast.
+Type-03 Borg Vessel	2	family:station()	Station
+Type-03 Borg Vessel	3	family:station-symbol(7|5/5|1|family:combat-keyword(flying))	7+ | Flying
+Type-03 Borg Vessel	4	StationTriggerCardsInAGameTests.VesselPaysForArtifactsAndTriggersOnlyOnCasts, family:station-symbol(7|-|0|family:triggered(watched-event;Whenever you cast a spell^ create a 1/1 colorless Borg artifact creature token.))	Whenever you cast a spell, create a 1/1 colorless Borg artifact creature token.

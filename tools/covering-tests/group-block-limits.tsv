@@ -1,0 +1,6 @@
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatPairInAGameTests	-	Project 348993910: group filters, hostile blocks, control changes and bots
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatPairReplayTests	-	Project 348993910: group block offers reconstructed from a save
+Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.BlockingPairAllocationTests	-	Project 348993910: warm pair checks on the group reader
+Majik.Core/CardText/Families/BlockingPairFamily.cs	Majik.Core.Tests	class	CardText.Families.BlockingPairWriterTests	-	Project 348993910: shared source writer preserves the self route
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	Project 348993910: clause and subtype union round trips
+Majik.Core.Api.Tests/Families/StaticCombatPairCase.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	-	Project 348993910: independent expectations for printed pairs
