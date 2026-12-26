@@ -57,6 +57,7 @@ public sealed class StaticBonusLinesInAGameTests
     public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
     {
         await Play(name, Variant.Plain);
+        if (ControllerAuraCardsInAGameTests.Selects(EmbeddedCardRepository.Shared.GetByName(name)!)) return;
         // The line of an Aura or Equipment names one permanent, not a group: the game above checks its keywords.
         var groups = Family.LinesOf(name).Where(IsOfAGroup).ToList();
         foreach (var keyword in lines.Where(IsOfAGroup).SelectMany(l => StaticBonusFamily.Parse(l.Parameters)!.Keywords)
@@ -69,12 +70,12 @@ public sealed class StaticBonusLinesInAGameTests
         StaticBonusFamily.Parse(line.Parameters) is { } parts && (parts.IsGroup || parts.Group is not null);
 
     /// <summary>A card with a factory or a definition has the ability; a card built from its text alone has none, so no
-    /// family plays or claims its line. An Aura is played on an ordinary "Enchant creature": one that names more
-    /// ("with another Aura attached to it") cannot enter on the creature of these games, and its line is not claimed.</summary>
+    /// family plays or claims its line. The Aura games cover ordinary hosts and the controller-restricted cohort.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
-            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword))
+            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword)
+            || ControllerAuraCardsInAGameTests.Selects(card))
         && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !IsAnyGroup(card, line)
             || HasExactBonus(card, line));
 
@@ -101,6 +102,11 @@ public sealed class StaticBonusLinesInAGameTests
     /// <summary>The per-card game, seated as <paramref name="variant"/> says.</summary>
     internal static async Task Play(string name, Variant variant)
     {
+        if (ControllerAuraCardsInAGameTests.Selects(EmbeddedCardRepository.Shared.GetByName(name)!))
+        {
+            await ControllerAuraCardsInAGameTests.Play(name, variant == Variant.ThreeSeats ? 3 : 2, variant);
+            return;
+        }
         var lines = Family.LinesOf(name);
         lines.Should().NotBeEmpty();
         var parts = lines.Select(line => StaticBonusFamily.Parse(line.Parameters)!).ToList();

@@ -40,7 +40,7 @@ public static class AuraEnchant
         @"(?m)^Enchant (?<what>[^\n(]+?)\s*(?:\(|$)",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private static readonly ConcurrentDictionary<string, TargetSpec?> ByName = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<(string Name, bool IsCardName), TargetSpec?> ByName = new();
 
     private static readonly TargetSpec RoleEnchants = TargetSpec.Target("target creature");
 
@@ -75,7 +75,11 @@ public static class AuraEnchant
     public static TargetSpec? SpecOf(string? name) =>
         string.IsNullOrEmpty(name)
             ? null
-            : ByName.GetOrAdd(name, static n => Spec(EmbeddedCardRepository.Shared.GetByName(n)?.OracleText));
+            : ByName.GetOrAdd((name, true), static key => Spec(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText));
+
+    // Generated and copied Auras carry the clause on their face. State-based checks reuse its parsed spec.
+    private static TargetSpec? MarkerSpec(string text) =>
+        ByName.GetOrAdd((text, false), static key => Spec(key.Name));
 
     /// <summary>
     /// The definition an Aura spell is cast with: one target, what its
@@ -115,12 +119,12 @@ public static class AuraEnchant
         if (CurrentCharacteristics.HasSubtype(aura, CardSubtype.Role)) return RoleEnchants;
         foreach (var ability in aura.Abilities.OfType<KeywordAbility>())
             if (ability.Keyword.StartsWith("Enchant ", StringComparison.OrdinalIgnoreCase))
-                return Spec(ability.Keyword);
+                return MarkerSpec(ability.Keyword);
         return aura.UpBackFace is { } back ? Spec(back.OracleText) : SpecOf(aura.PrintedName);
     }
 
     internal static TargetSpec? Reading(Permanent aura, CopySpec? copy) =>
-        copy is null ? Printed(aura) : copy.Enchant is { } text ? Spec(text) : null;
+        copy is null ? Printed(aura) : copy.Enchant is { } text ? MarkerSpec(text) : null;
 
     /// <summary>Rule 303.4c, 704.5m. Ongoing legality on the battlefield.</summary>
     public static bool CanEnchant(Permanent aura, object host)

@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.DoneRecords;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -156,6 +157,15 @@ internal static class SecondEffectReads
                     return;
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    return;
+                case EnchantCreatureFamily.EnchantCreatureDef
+                {
+                    Allowed: EnchantCreatureFamily.Host.CreatureYouControl
+                        or EnchantCreatureFamily.Host.CreatureAnOpponentControls
+                        or EnchantCreatureFamily.Host.CreatureYouDontControl,
+                }:
+                    Add("target/enchant host", "Controller", ReadTime.Resolve);
+                    Add("operand/attachment", "Controller", ReadTime.PreCheck);
                     return;
                 case TargetSpec target:
                     var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }

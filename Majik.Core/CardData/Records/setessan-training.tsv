@@ -1,0 +1,6 @@
+card	line	proved by	text
+Setessan Training	hash	93a6c204e713c9fd	
+Setessan Training	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Setessan Training	1	family:enchant-creature(creature you control)	Enchant creature you control
+Setessan Training	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Setessan Training	3	family:static-bonus(enchanted +1/+0 trample)	Enchanted creature gets +1/+0 and has trample.

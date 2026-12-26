@@ -70,7 +70,8 @@ public sealed class EntersDrawLinesInAGameTests
             foreach (var land in KeywordLines.LandsFor(row.ManaCost)) game.Place(game.Alice, land);
             var top = game.Alice.Zones.Library.GetCards().First();
             var drawn = game.Record<CardDrawnEvent>();
-            object[] targets = isAura ? [game.Place(game.Bob, EnchantedBy(row))] : [];
+            var hostSeat = AuraEnchant.Clause(row.OracleText) == ControllerAuraClauseInAGameTests.Own ? game.Alice : game.Bob;
+            object[] targets = isAura ? [game.Place(hostSeat, EnchantedBy(row))] : [];
 
             (await game.CastAsync(game.Alice, card, targets)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
             drawn.Should().BeEmpty("nothing is drawn as it is cast: the ability triggers when it enters (CR 603.6a)");

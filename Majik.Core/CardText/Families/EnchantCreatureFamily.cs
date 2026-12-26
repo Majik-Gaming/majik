@@ -25,7 +25,19 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
                 ? new LineReading(Name, bare[8..]) : null;
     }
 
-    internal enum Host { Creature, Artifact, ArtifactOrCreature, RedOrGreenCreature, TappedCreature, CreatureWithoutFlying, CreatureWithPowerThreeOrLess }
+    internal enum Host
+    {
+        Creature,
+        Artifact,
+        ArtifactOrCreature,
+        RedOrGreenCreature,
+        TappedCreature,
+        CreatureWithoutFlying,
+        CreatureWithPowerThreeOrLess,
+        CreatureYouControl,
+        CreatureAnOpponentControls,
+        CreatureYouDontControl,
+    }
 
     private static readonly IReadOnlyDictionary<string, Host> Hosts = new Dictionary<string, Host>(StringComparer.Ordinal)
     {
@@ -36,6 +48,9 @@ public sealed class EnchantCreatureFamily : WholeLineFamily, IAbilitySourceWrite
         ["tapped creature"] = Host.TappedCreature,
         ["creature without flying"] = Host.CreatureWithoutFlying,
         ["creature with power 3 or less"] = Host.CreatureWithPowerThreeOrLess,
+        ["creature you control"] = Host.CreatureYouControl,
+        ["creature an opponent controls"] = Host.CreatureAnOpponentControls,
+        ["creature you don't control"] = Host.CreatureYouDontControl,
     };
 
     protected override string? PrintLine(LineReading reading) =>
