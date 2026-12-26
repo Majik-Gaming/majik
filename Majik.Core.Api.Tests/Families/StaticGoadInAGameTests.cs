@@ -195,7 +195,7 @@ public sealed partial class StaticGoadInAGameTests(ITestOutputHelper output)
         else
         {
             Assert.Contains("must attack a player other than the one who goaded it", judge.Check(Attack(game.Alice)));
-            Assert.NotNull(judge.Check(Attack(planeswalker)));
+            Assert.Contains("must attack a player other than the one who goaded it", judge.Check(Attack(planeswalker)));
             Assert.Null(judge.Check(Attack(game.Carol)));
             if (seats == 4)
             {

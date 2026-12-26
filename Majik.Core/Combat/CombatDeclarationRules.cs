@@ -297,9 +297,11 @@ public static class CombatDeclarationRules
         var score = $"This attack obeys {obeyed} of the {max} attack requirements it can obey: ";
         foreach (var (attacker, defender) in plan.Attackers)
         {
-            if (defender is not Player goader || active.Game?.IsGoadedBy(goader, attacker) != true) continue;
+            // CR 701.15b: a planeswalker or battle, like the goader, is not another player.
+            if (active.Game is not { } game || Game.Game.GoadersOf(attacker) == 0
+                || defender is Player attacked && !game.IsGoadedBy(attacked, attacker)) continue;
             var best = BestFreeDefender(attacker, defenders, effects, restrictions);
-            if (best.Defender is Player alternative && !active.Game.IsGoadedBy(alternative, attacker)
+            if (best.Defender is Player alternative && !game.IsGoadedBy(alternative, attacker)
                 && best.Obeyed > RequirementsObeyed(attacker, defender, restrictions, effects))
                 return score + $"{attacker.Name} must attack a player other than the one who goaded it if able (CR 508.1d, 701.15b).";
         }
