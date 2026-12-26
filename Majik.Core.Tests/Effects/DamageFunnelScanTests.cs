@@ -31,8 +31,22 @@ public sealed class DamageFunnelScanTests
 {
     private static readonly Regex Mark = new(@"\.(?:TakeDamage|MarkDamage)\(");
     private static readonly Regex LoseLife = new(@"\.LoseLife\(");
-    // DamagedPlayers is the name of a set of players, which a draw uses too; it says nothing about damage.
-    private static readonly Regex DamageWord = new(@"damage(?!dPlayers)", RegexOptions.IgnoreCase);
+    private static readonly Regex DamageWord = new(@"damage", RegexOptions.IgnoreCase);
+    // Only the generated draw selector is unrelated to damage. Keep other uses of the enum and the rest of the line.
+    private static readonly Regex DrawGroup = new(@"\bnew Drawers\.Each\(DamagedPlayers\.(?:Each|Opponents)\)");
+
+    [Theory]
+    [InlineData("new Drawers.Each(DamagedPlayers.Each)", false)]
+    [InlineData("new Drawers.Each(DamagedPlayers.Opponents)", false)]
+    [InlineData("new Drawers.Each(DamagedPlayers.Each), damage", true)]
+    [InlineData("new EffectDef.DealDamage(DamagedPlayers.Each, amount)", true)]
+    [InlineData("foreach (var player in damagedPlayers)", true)]
+    [InlineData("var amount = DamagedPlayersCount();", true)]
+    [InlineData("var group = DamagedPlayers.Opponents;", true)]
+    public void OnlyTheDrawGroupIsIgnored(string code, bool damage) =>
+        MentionsDamage(code).Should().Be(damage);
+
+    private static bool MentionsDamage(string line) => DamageWord.IsMatch(DrawGroup.Replace(line, ""));
 
     private static readonly HashSet<string> Funnel = new(StringComparer.Ordinal)
     {
@@ -81,7 +95,7 @@ public sealed class DamageFunnelScanTests
                 {
                     for (var j = Math.Max(0, i - 3); j <= i; j++)
                     {
-                        if (!DamageWord.IsMatch(lines[j])) continue;
+                        if (!MentionsDamage(lines[j])) continue;
                         Count("life-as-damage", rel);
                         break;
                     }

@@ -65,6 +65,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == ThatPlayerAndYou) return;
         // A card to discard before anything is drawn.
         if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
         // A land for each trigger to put from the hand, and no more than the events make.

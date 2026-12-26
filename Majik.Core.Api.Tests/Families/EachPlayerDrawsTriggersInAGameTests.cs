@@ -1,8 +1,14 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -185,6 +191,9 @@ public sealed class EachPlayerDrawsTriggersInAGameTests
     {
         using var game = New(4);
         Put(game, game.Alice);
+        var losses = new List<(bool Bob, bool Carol, int LastHand)>();
+        game.Services.EventBus.Subscribe<PlayerLostEvent>(_ =>
+            losses.Add((game.Bob.HasLost, game.Carol.HasLost, Held(game.Players[3]))));
         using (game.Game.EnterScope())
             foreach (var player in new[] { game.Bob, game.Carol })
                 foreach (var card in player.Zones.Library.GetCards().ToArray())
@@ -192,7 +201,7 @@ public sealed class EachPlayerDrawsTriggersInAGameTests
 
         await Upkeep(game, game.Alice);
 
-        (game.Bob.HasLost, game.Carol.HasLost).Should().Be((true, true));
+        losses.Should().Equal((true, true, 1), (true, true, 1));
         (Held(game.Alice), Held(game.Players[3])).Should().Be((1, 1));
     }
 
@@ -223,14 +232,117 @@ public sealed class EachPlayerDrawsTriggersInAGameTests
         game.Bob.LifeTotal.Should().Be(19);
     }
 
-    // CR 104.4b: a draw trigger that draws again for the same event never ends.
+    // CR 121.2c, 603.2c: finish a seat's draws before moving on. Each actual draw has its own firing.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TwoCardsEach_StartsWithTheActiveSeat(int seats)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
+            carol: new(Deck: ScenarioKit.Library), dave: seats == 4 ? new(Deck: ScenarioKit.Library) : null);
+        game.SetTurn(game.Bob);
+        Put(game, game.Alice);
+        var frame = TriggerProductGame.Frame("When this creature dies", "each player draws two cards");
+        var source = game.Place(game.Carol, (Card)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture", "", 2, 2).WithAbility(frame).Build(), game.Carol));
+        var draws = game.Record<CardDrawnEvent>();
+
+        game.Leave(source, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        draws.Select(e => e.Player).Should().Equal(game.Players.Skip(1).Append(game.Alice).SelectMany(p => new[] { p, p }));
+        Lives(game).Should().Equal([20, .. Enumerable.Repeat(18, seats - 1)]);
+    }
+
+    // CR 109.5, 603.3a, 800.4a: the ability's controller stays fixed, but its opponents are read at resolution.
+    [Fact]
+    public async Task MasterChangesControlAndAnOpponentLeavesWithUpkeepOnTheStack()
+    {
+        using var game = New(4);
+        var master = Put(game, game.Alice, "Master of the Feast");
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            game.Services.Effects.Register(ControlEffects.Gain(master, game.Bob));
+            game.Game.ConcedeWhenNextChecked(game.Carol);
+            return PriorityAction.Pass;
+        });
+
+        await Upkeep(game, game.Alice);
+
+        master.Controller.Should().BeSameAs(game.Bob);
+        game.Carol.HasLost.Should().BeTrue();
+        draws.Select(e => e.Player).Should().Equal(game.Bob, game.Players[3]);
+    }
+
+    [Theory]
+    [InlineData("They lose 1 life.")]
+    [InlineData("That player loses 1 life.")]
+    public void TheEventsPlayerIsNotASpellOrActivationSubject(string sentence)
+    {
+        var joined = sentence + " You gain 2 life.";
+        var spell = new CardEntity { Name = "Fixture", TypeLine = "Sorcery", OracleText = sentence };
+        new InstructionSpellFamily().Read(spell, sentence).Should().BeNull();
+        new OrderedStepsSpellFamily().Read(new() { Name = "Fixture", TypeLine = "Sorcery", OracleText = joined }, joined)
+            .Should().BeNull();
+        var activation = "{T}: " + sentence;
+        new SimpleActivationFamily().Read(new() { Name = "Fixture", TypeLine = "Artifact", OracleText = activation }, activation)
+            .Should().BeNull();
+    }
+
+    // CR 603.3a: each waiting trigger remembers its own drawer, including across a saved game.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SavedCrawlerLossesReplayWithTheirDrawers(int seats)
+    {
+        LiveTable Position()
+        {
+            var first = new Seat(Battlefield: [Crawler]);
+            var table = seats == 2 ? LiveTable.Create(first, new Seat())
+                : LiveTable.Create(first, new Seat(), new Seat(), new Seat());
+            table.KeepOpeningHands = true;
+            return table;
+        }
+
+        static int[] DrawersOnStack(GameFacade game) => [.. game.LiveStack.GetAll().OfType<TriggeredAbility>()
+            .Select(trigger => game.Seats.ToList().IndexOf(trigger.TriggeringPlayer!))];
+
+        var table = Position();
+        using var live = table.Facade;
+        GameSnapshot? saved = null;
+        int[] drawers = [];
+        await table.RunAsync(_ =>
+        {
+            if (saved is null && live.LiveStack.Top is TriggeredAbility { TriggeringPlayer: not null })
+            {
+                drawers = DrawersOnStack(live);
+                saved = live.SaveSnapshot();
+            }
+            return null;
+        });
+
+        table.Problems.Should().BeEmpty();
+        drawers.Should().BeEquivalentTo(Enumerable.Range(1, seats - 1));
+        live.Seats.Select(p => p.LifeTotal).Should().Equal([20, .. Enumerable.Repeat(19, seats - 1)]);
+        using var replay = await GameFacade.FromSnapshot(
+            JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!, () => Position().Facade)
+            .WaitAsync(HangGuard.Bound);
+        DrawersOnStack(replay).Should().Equal(drawers);
+        replay.Seats.Should().OnlyContain(p => p.LifeTotal == 20);
+    }
+
+    // Unnumbered draws can feed themselves or an opposing copy (CR 121.2, 603.2).
     [Theory]
     [InlineData("Whenever a player draws a card", "each player draws a card", false)]
     [InlineData("Whenever you draw a card", "each player draws a card", false)]
     [InlineData("Whenever an opponent draws a card", "each player draws a card", false)]
     [InlineData("Whenever an opponent draws a card", "each opponent draws a card", false)]
     [InlineData("Whenever a player draws a card", "each opponent draws a card", false)]
-    [InlineData("Whenever you draw a card", "each opponent draws a card", true)]
+    [InlineData("Whenever you draw a card", "each opponent draws a card", false)]
+    [InlineData("Whenever you draw a card", "you gain 2 life. If you control two or more lands, each opponent draws a card instead", false)]
+    [InlineData("Whenever you draw your second card each turn", "each opponent draws a card", true)]
+    [InlineData("Whenever a player draws their third card each turn", "each player draws two cards", true)]
     [InlineData("Whenever you draw your second card each turn", "each player draws a card", true)]
     [InlineData("Whenever an opponent draws a card", "that player loses 1 life and you gain 1 life", true)]
     [InlineData("Whenever you draw a card", "that player loses 1 life", false)]
@@ -240,6 +352,8 @@ public sealed class EachPlayerDrawsTriggersInAGameTests
     // "That player" after a target of the sentence is the target, not the event's player: refused.
     [Theory]
     [InlineData("target opponent discards a card, then that player loses 1 life")]
+    [InlineData("destroy target creature and they lose 2 life")]
+    [InlineData("destroy target artifact, then that player loses 1 life")]
     [InlineData("that player loses X life")]
     [InlineData("each player draws four cards")]
     [InlineData("each opponent draws two cards")]
@@ -323,7 +437,8 @@ public sealed class EachPlayerDrawsTriggersInAGameTests
     public async Task Sheoldred_GainsOnYourDraw_AndAnOpponentLosesOnTheirs(int seats)
     {
         using var game = New(seats);
-        Put(game, game.Alice, "Sheoldred, the Apocalypse");
+        var sheoldred = Put(game, game.Alice, "Sheoldred, the Apocalypse");
+        CombatAbilities.HasDeathtouch((Creature)sheoldred).Should().BeTrue();
         game.SetTurn(game.Alice);
 
         Draw(game, game.Alice, 2);
