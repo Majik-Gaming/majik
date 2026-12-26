@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "79f966cecf1e0a528d4c62d123589218e8bade89",
-    "measured": "2026-12-26T14:10Z",
+    "revision": "088a375ae322cb64cce4aa8369684866261cfb35",
+    "measured": "2026-12-26T14:43Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":27,"deckProblems":0},"fourSeats":{"refusedCards":27,"deckProblems":0}},
@@ -45,9 +45,9 @@
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
+      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
-      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}},
