@@ -191,7 +191,7 @@ public static class MurmuringBoskFactory
         // CR 701.16 — nothing to reveal ⇒ the optional can't be taken.
         // Enter tapped without prompting the agent.
         var hasTreefolk = controller.Zones.Hand.GetCards()
-            .Any(c => c.HasSubtype(CardSubtype.Treefolk));
+            .Any(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Treefolk));
         if (!hasTreefolk) return false;
 
         if (!ctx.Decisions.IsSeated(controller))

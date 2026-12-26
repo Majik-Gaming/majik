@@ -1,3 +1,4 @@
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
@@ -8,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Api.Tests.IndependentReprove.ReproveKit;
 
@@ -30,6 +32,16 @@ public sealed class CountedTargetOfferTests
         foreach (var target in new[] { bears.InstanceId, table.Bob.Id, table.Bob.Id, bears.InstanceId })
             table.TargetOrder.Enqueue(target);
         GameSnapshot? saved = null;
+        GameSnapshot? awaitingRetarget = null;
+        PromptDto? retargetPrompt = null;
+        table.Observe = prompt =>
+        {
+            if (awaitingRetarget is not null || !prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+                || live.LiveStack.CurrentlyResolving is not Majik.Core.Spells.Spell { Card.Name: "Reverberate" })
+                return;
+            awaitingRetarget = live.SaveSnapshot();
+            retargetPrompt = prompt;
+        };
         await table.RunAsync(_ =>
         {
             if (!table.IsMain || !table.AliceTurn) return null;
@@ -41,6 +53,19 @@ public sealed class CountedTargetOfferTests
         NoProblems(table);
         Assert.NotNull(saved);
         Assert.Equal(17, live.Bob.LifeTotal);
+
+        Assert.NotNull(awaitingRetarget);
+        Assert.NotNull(retargetPrompt);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var paused = await GameFacade.FromSnapshot(awaitingRetarget, () => Position().Facade,
+            facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        while (prompts.Reader.TryRead(out var later)) restored = later;
+        Assert.Equal(live.Alice.Id, retargetPrompt.PlayerId);
+        Assert.Equal(paused.Alice.Id, restored.PlayerId);
+        Assert.Equal(retargetPrompt.Label, restored.Label);
+        Assert.IsType<Majik.Core.Spells.Spell>(paused.LiveStack.CurrentlyResolving);
+        Assert.DoesNotContain(paused.LiveStack.GetAll(), item => item is Majik.Core.Spells.Spell { IsCopy: true });
 
         using var replay = await GameFacade.FromSnapshot(saved, () => Position().Facade);
         var replayBears = Assert.Single(replay.Bob.Zones.Battlefield.GetCards());

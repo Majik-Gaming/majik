@@ -238,7 +238,7 @@ public sealed partial class RenownLinesInAGameTests
 
         var rock = (Permanent)game.Place(game.Alice, "Sol Ring");
         CopyEffects.RegisterCopy(game.Services.Effects, knight, rock);
-        CurrentTypes.HasType(knight, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(knight, CardType.Creature).Should().BeFalse();
         knight.IsRenowned.Should().BeTrue();
 
         await KeywordLines.Fight(game, game.Bob, [copy]);

@@ -32,8 +32,8 @@ internal static class TapFacts
         bool Holds(ObjectFilter asked) => asked switch
         {
             ObjectFilter.AnyObject => true,
-            ObjectFilter.HasCardType(var type) => departed is { } old ? old.Types.Contains(type) : CurrentTypes.HasType(permanent, type),
-            ObjectFilter.HasCardSubtype(var type) => departed is { } old ? old.Subtypes.Contains(type) : CurrentTypes.HasSubtype(permanent, type),
+            ObjectFilter.HasCardType(var type) => departed is { } old ? old.Types.Contains(type) : CurrentCharacteristics.HasType(permanent, type),
+            ObjectFilter.HasCardSubtype(var type) => departed is { } old ? old.Subtypes.Contains(type) : CurrentCharacteristics.HasSubtype(permanent, type),
             ObjectFilter.HasCardSupertype(var type) => departed is { } old
                 ? old.Supertypes.Contains(type) : permanent.HasEffectiveSupertype(type),
             ObjectFilter.IsAToken => permanent.IsToken,

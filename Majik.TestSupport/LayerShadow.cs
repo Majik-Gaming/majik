@@ -182,8 +182,8 @@ public sealed class LayerShadow : IGameObserver
 
                     Text("name", now.Name, legacy?.Name ?? obj.Name);
                     Text("mana cost", now.ManaCost, legacy?.ManaCost ?? obj.ManaCost);
-                    Set("types", now.Types, legacy?.Types ?? (IEnumerable<CardType>)CurrentTypes.Types(obj));
-                    Set("subtypes", now.Subtypes, legacy?.Subtypes ?? (IEnumerable<CardSubtype>)CurrentTypes.Subtypes(obj));
+                    Set("types", now.Types, legacy?.Types ?? (IEnumerable<CardType>)CurrentCharacteristics.Types(obj));
+                    Set("subtypes", now.Subtypes, legacy?.Subtypes ?? (IEnumerable<CardSubtype>)CurrentCharacteristics.Subtypes(obj));
                     Set("supertypes", now.Supertypes, legacy?.Supertypes ?? (IEnumerable<CardSupertype>)obj.Supertypes);
                     Set("colours", now.Colors, legacy?.Colors ?? (IEnumerable<ManaColor>)CardColors.GetColors(obj));
                     Set("keywords", new HashSet<string>(now.Keywords.Select(Lower), StringComparer.Ordinal),

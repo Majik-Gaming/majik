@@ -37,7 +37,7 @@ public sealed record LoyaltyTarget(
     private static bool OnBattlefield(object o, Func<Permanent, bool> filter) =>
         o is Permanent p && p.Zone == ZoneType.Battlefield && filter(p);
 
-    private static bool IsCreature(Permanent p) => CurrentTypes.HasType(p, CardType.Creature);
+    private static bool IsCreature(Permanent p) => CurrentCharacteristics.HasType(p, CardType.Creature);
 
     /// <summary>The request the activation asks for (CR 602.2b).</summary>
     public TargetRequest ToRequest() => TargetRequest.For(

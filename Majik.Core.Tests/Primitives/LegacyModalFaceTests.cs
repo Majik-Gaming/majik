@@ -169,7 +169,7 @@ public sealed class LegacyModalFaceTests
         game.PushSpell(game.Alice, moonmist, new Effect("Transform all Humans.", rc =>
         {
             foreach (var human in game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-                .Where(p => CurrentTypes.HasSubtype(p, CardSubtype.Human)).ToArray())
+                .Where(p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Human)).ToArray())
                 Transforming.Transform(rc, human);
             return ValueTask.CompletedTask;
         }));
@@ -201,7 +201,7 @@ public sealed class LegacyModalFaceTests
         var thing = (Permanent)game.Enter(game.Alice, "Thing in the Ice");
         (await game.ActivateAsync(game.Alice, coating.EffectiveAbilities.OfType<ActivatedAbility>().Single(), physical)).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.HasType(physical, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(physical, CardType.Artifact).Should().BeTrue();
         game.Script(game.Alice).QueueTargets([physical]);
         game.Script(game.Alice).QueueTargets([thing]);
         var minus = saheeli.EffectiveAbilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2);
@@ -245,7 +245,7 @@ public sealed class LegacyModalFaceTests
     private static void CheckBog(Permanent rogue)
     {
         using var assertions = new AssertionScope();
-        CurrentTypes.HasType(rogue, CardType.Land).Should().BeTrue("the visible face is a land");
+        CurrentCharacteristics.HasType(rogue, CardType.Land).Should().BeTrue("the visible face is a land");
         rogue.GetEffectiveName().Should().Be("Blackbloom Bog");
         rogue.EffectiveAbilities.OfType<ManaAbility>().Select(m => m.ManaGenerated.Black).Should().Equal(1);
         rogue.EffectiveAbilities.OfType<KeywordAbility>().Select(k => k.Keyword).Should().NotContain("Menace");

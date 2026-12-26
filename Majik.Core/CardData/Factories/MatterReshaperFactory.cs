@@ -177,7 +177,7 @@ public static class MatterReshaperFactory
         eventBus?.Publish(new CardRevealedEvent(top, you, ZoneType.Library, CardName));
 
         // CR 110.4a — a permanent card has a permanent type; CR 202.3b — {X} counts 0 off the stack.
-        var isPermanent = Majik.Core.Cards.CurrentTypes.IsPermanentCard(top);
+        var isPermanent = Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(top);
         var qualifies = isPermanent && ManaCost.Parse(top.ManaCost ?? string.Empty).TotalValue <= 3;
 
         var toBattlefield = false;

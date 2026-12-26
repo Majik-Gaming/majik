@@ -64,7 +64,7 @@ public sealed class PumpSpellsAreJudgedTests
             var giant = (Permanent)game.Place(side, "Hill Giant");
             var spell = game.Place(game.Alice, name, ZoneType.Hand);
             game.AddMana(game.Alice, "{3}{W}{B}{G}");
-            if (CurrentTypes.HasType(spell, CardType.Sorcery)) game.SetTurn(game.Alice);
+            if (CurrentCharacteristics.HasType(spell, CardType.Sorcery)) game.SetTurn(game.Alice);
             else
             {
                 // An instant of this kind waits for blocks (CR 509.1h). The blocker has shroud, so only the giant can be the target.

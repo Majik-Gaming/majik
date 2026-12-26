@@ -121,7 +121,7 @@ public static class CacheGrabFactory
                     // caster controls a Squirrel at resolution OR the permanent
                     // card returned to hand by THIS spell was a Squirrel card.
                     var returnedSquirrel =
-                        putInHand != null && putInHand.HasSubtype(CardSubtype.Squirrel);
+                        putInHand != null && CurrentCharacteristics.HasSubtype(putInHand, CardSubtype.Squirrel);
                     var controlsSquirrel = ControlsSquirrel(caster);
 
                     if (returnedSquirrel || controlsSquirrel)
@@ -135,12 +135,12 @@ public static class CacheGrabFactory
     }
 
     // CR 110.4a.
-    private static bool IsPermanentCard(ICard c) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(c);
+    private static bool IsPermanentCard(ICard c) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(c);
 
     // CR 205.3m — "you control a Squirrel": any Squirrel-subtyped permanent on
     // the caster's battlefield (HasSubtype reads the effective subtypes, so a
     // creature granted the Squirrel type also qualifies).
     private static bool ControlsSquirrel(Player caster) =>
         caster.Zones.Battlefield.GetCards()
-            .Any(c => c.HasSubtype(CardSubtype.Squirrel));
+            .Any(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Squirrel));
 }

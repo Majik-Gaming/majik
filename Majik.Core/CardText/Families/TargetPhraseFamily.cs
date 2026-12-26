@@ -182,6 +182,19 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     internal static string Print(TargetSpec node)
     {
+        if (node.Filter is AnnouncedXSelector bounded)
+        {
+            if (bounded.Basis is ZoneSelector { Zone: Zones.ZoneType.Graveyard })
+                return GraveyardTargetPhrase.Print(node)
+                    ?? throw new InvalidOperationException("The graveyard target has no supported printed wording.");
+            var suffix = bounded.Comparison.Wording;
+            var label = node.Description.EndsWith(suffix, StringComparison.Ordinal)
+                ? node.Description[..^suffix.Length] : node.Description;
+            // A battlefield restriction like "nonland" already implies a permanent to the selector.
+            var basis = bounded.Basis is ZoneSelector zone && IsNegation(zone.Filter)
+                ? zone with { Filter = zone.Filter & ObjectFilter.Any } : bounded.Basis;
+            return Print(node with { Filter = basis, Description = label }) + suffix;
+        }
         if (PlayerTarget(node.Description) is { } player && node == player) return node.Description;
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector
             || node.Rules.DistinctFromRequest is not null || node.Rules.ControlledByRequest is not null)

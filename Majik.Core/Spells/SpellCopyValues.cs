@@ -44,8 +44,8 @@ internal sealed record SpellCopyValues(
         {
             Names = CardNames.Current(card),
             ManaCost = card.ManaCost,
-            Types = CurrentTypes.Types(card).ToImmutableHashSet(),
-            Subtypes = CurrentTypes.Subtypes(card).ToImmutableHashSet(),
+            Types = CurrentCharacteristics.Types(card).ToImmutableHashSet(),
+            Subtypes = CurrentCharacteristics.Subtypes(card).ToImmutableHashSet(),
             Supertypes = card.Supertypes.ToImmutableHashSet(),
             Colors = CardColors.GetColors(card).ToImmutableHashSet(),
             Abilities = [.. card.Abilities.OfType<KeywordAbility>().Select(keyword =>
@@ -61,8 +61,8 @@ internal sealed record SpellCopyValues(
 
     internal static CopyEffects.Snapshot? PermanentOf(ICard card) =>
         card is Permanent permanent
-        && !CurrentTypes.HasType(card, CardType.Instant)
-        && !CurrentTypes.HasType(card, CardType.Sorcery)
+        && !CurrentCharacteristics.HasType(card, CardType.Instant)
+        && !CurrentCharacteristics.HasType(card, CardType.Sorcery)
             ? CopyEffects.CopiableValuesOf(permanent) : null;
 
     /// <summary>CR 112.2, 707.10. A cardless rules copy needs its own rules-facing

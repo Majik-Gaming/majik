@@ -87,11 +87,11 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select(spec => announcedVariant
+                TargetRequests: [.. Targets.Select(spec => announcedVariant || effect is EffectDef.CopySpell
                     ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: (effect as EffectDef.DivideDamage)?.Division)
-                { Effect = effect, WouldChangeSomething = AimedByXPolicy.With(Targets, effect.WouldChangeSpell) };
+                { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
         }
 
         // CR 700.2 — mode m's requests carry its index; the cast lays the slots out mode by mode.

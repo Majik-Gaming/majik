@@ -75,7 +75,7 @@ public static class AmassAction
 
             // "If it isn't a [subtype], it becomes a [subtype] in addition to
             // its other types."
-            if (army.Zone == ZoneType.Battlefield && !CurrentTypes.HasSubtype(army, subtype)
+            if (army.Zone == ZoneType.Battlefield && !CurrentCharacteristics.HasSubtype(army, subtype)
                 && (services?.Effects ?? army.ActiveEffects) is { } effects)
             {
                 effects.Register(TypeEffects.AddSubtype(army, subtype));
@@ -90,7 +90,7 @@ public static class AmassAction
 
     /// <summary>The Army creatures <paramref name="player"/> controls (CR 701.47a).</summary>
     public static IEnumerable<Permanent> ArmiesOf(Player player) =>
-        player.Zones.Battlefield.GetCards().Creatures().Where(c => CurrentTypes.HasSubtype(c, CardSubtype.Army));
+        player.Zones.Battlefield.GetCards().Creatures().Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Army));
 
     private static async ValueTask<Permanent> ChooseAsync(
         Player player, List<Permanent> armies, IDecisions? asking, CancellationToken ct)

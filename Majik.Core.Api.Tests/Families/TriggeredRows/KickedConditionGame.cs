@@ -15,7 +15,7 @@ internal sealed class KickedConditionGame : TriggerConditionGame
 {
     internal override string Id => "kicked";
     internal override IReadOnlyList<string> Texts => [TriggeredIfWitness.Kicked];
-    internal override bool OnOwnEntry => true;
+    internal override bool HasEntryGame => true;
     internal override bool CanBecomeFalse => false;
 
     internal override void Set(TestGame game, Player you, string text, bool met) =>
@@ -46,11 +46,11 @@ internal sealed class KickedConditionGame : TriggerConditionGame
     internal static async Task Cast(TestGame game, Player caster, Card card, bool kicked)
     {
         game.SetTurn(caster);
-        if (CurrentTypes.HasSubtype(card, CardSubtype.Aura))
+        if (CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura))
         {
             var host = game.Players.Where(player => player != caster)
                 .SelectMany(player => player.Zones.Battlefield.GetCards())
-                .FirstOrDefault(CurrentTypes.IsCreature);
+                .FirstOrDefault(CurrentCharacteristics.IsCreature);
             if (host is not null) game.Script(caster).QueueTargets([host]);
         }
         game.AddMana(caster, card.ManaCost);

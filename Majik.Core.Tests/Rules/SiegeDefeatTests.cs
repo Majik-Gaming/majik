@@ -50,8 +50,8 @@ public sealed class SiegeDefeatTests
         casts.Should().ContainSingle(e => ReferenceEquals(e.Spell.Card, siege));
         siege.Zone.Should().Be(ZoneType.Battlefield);
         siege.Name.Should().Be("Lightshield Array");
-        CurrentTypes.HasType(siege, CardType.Enchantment).Should().BeTrue();
-        CurrentTypes.HasType(siege, CardType.Battle).Should().BeFalse();
+        CurrentCharacteristics.HasType(siege, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(siege, CardType.Battle).Should().BeFalse();
 
         var ability = siege.EffectiveAbilities.OfType<IActivatedAbility>().Single();
         (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
@@ -130,7 +130,7 @@ public sealed class SiegeDefeatTests
         var casts = game.Record<SpellCastEvent>();
 
         bears.IsBattle.Should().BeTrue();
-        CurrentTypes.HasSubtype(bears, CardSubtype.Siege).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(bears, CardSubtype.Siege).Should().BeTrue();
         Hit(game, bears);
         game.Services.Triggers.PendingCount.Should().Be(1);
         await game.ResolveAsync();
@@ -353,7 +353,7 @@ public sealed class SiegeDefeatTests
         {
             void Note(Majik.Core.Spells.Spell spell) => seen.Add((spell.Card.Name,
                 Majik.Core.Rules.SpellManaValue.Of(spell), CardColors.GetColors(spell.Card).Count(),
-                CurrentTypes.HasType(spell.Card, CardType.Sorcery), spell.IsCopy));
+                CurrentCharacteristics.HasType(spell.Card, CardType.Sorcery), spell.IsCopy));
             var original = (Majik.Core.Spells.Spell)e.Spell;
             Note(original);
             Majik.Core.Services.SpellCopier.PushCopyOfTopSpell(game.Services.Stack, original);

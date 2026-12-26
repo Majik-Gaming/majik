@@ -32,5 +32,5 @@ public sealed class DestroyNonlandPermanentTemplate : ISpellTemplate
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
         DestroySpellFactory.DestroyTargetSpell(
             ctx.Resolver, @params.TryGetValue("target", out var t) && t.Length > 0 ? t : "target nonland permanent",
-            c => !c.HasType(CardType.Land));
+            c => !CurrentCharacteristics.HasType(c, CardType.Land));
 }

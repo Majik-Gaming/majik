@@ -55,9 +55,9 @@ public sealed class DestroyArtifactEnchantmentTemplate : ISpellTemplate
                 _ => "artifact or enchantment",
             };
             return DestroySpellFactory.DestroyTargetSpell(ctx.Resolver, $"target noncreature {kind}",
-                c => !CurrentTypes.HasType(c, CardType.Creature)
-                    && ((artifact && CurrentTypes.HasType(c, CardType.Artifact))
-                        || (enchantment && CurrentTypes.HasType(c, CardType.Enchantment))));
+                c => !CurrentCharacteristics.HasType(c, CardType.Creature)
+                    && ((artifact && CurrentCharacteristics.HasType(c, CardType.Artifact))
+                        || (enchantment && CurrentCharacteristics.HasType(c, CardType.Enchantment))));
         }
         return DestroySpellFactory.DestroyArtifactOrEnchantmentSpell(ctx.Resolver, artifact, enchantment);
     }

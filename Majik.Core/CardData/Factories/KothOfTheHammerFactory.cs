@@ -131,7 +131,7 @@ public static class KothOfTheHammerFactory
                 static view => view.Game.AllPlayers
                     .SelectMany(p => p.Zones.Battlefield.GetCards())
                     .OfType<Land>()
-                    .Where(l => l.HasSubtype(CardSubtype.Mountain))
+                    .Where(l => CurrentCharacteristics.HasSubtype(l, CardSubtype.Mountain))
                     .Cast<object>()
                     .ToList()),
             BotIntent.None);
@@ -184,7 +184,7 @@ public static class KothOfTheHammerFactory
         {
             var controller = ctx.You(source);
             var mountains = controller.Zones.Battlefield.GetCards()
-                .Count(c => c.HasType(CardType.Land) && c.HasSubtype(CardSubtype.Mountain));
+                .Count(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain));
             if (mountains <= 0) return; // no Mountains — no mana produced.
 
             // Build "{R}" × mountains and add it to the controller's pool.

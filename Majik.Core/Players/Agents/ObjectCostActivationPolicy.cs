@@ -48,13 +48,13 @@ public static class ObjectCostActivationPolicy
     internal static bool NeedsTheLand(BotCostQuestion question)
     {
         var (source, self) = (question.Source, question.Self);
-        if (!CurrentTypes.HasType(source, CardType.Land)) return false;
+        if (!CurrentCharacteristics.HasType(source, CardType.Land)) return false;
         var needed = LandsKept;
         foreach (var card in self.Zones.Hand.GetCards())
             needed = Math.Max(needed, Rules.SpellManaValue.Of(card));
         var left = 0;
         foreach (var permanent in self.Zones.Battlefield.GetCards())
-            if (!ReferenceEquals(permanent, source) && CurrentTypes.HasType(permanent, CardType.Land)) left++;
+            if (!ReferenceEquals(permanent, source) && CurrentCharacteristics.HasType(permanent, CardType.Land)) left++;
         return left < needed;
     }
 
@@ -81,13 +81,13 @@ public static class ObjectCostActivationPolicy
     internal static bool OnlySpentLands(IActivatedAbility ability, int count, Player self)
     {
         if (count > 1 && self.Zones.Battlefield.GetCards()
-                .Count(card => Cards.CurrentTypes.HasType(card, Cards.Types.CardType.Land)) < LandsWanted + count) return false;
+                .Count(card => Cards.CurrentCharacteristics.HasType(card, Cards.Types.CardType.Land)) < LandsWanted + count) return false;
         foreach (var cost in ability.Costs)
         {
             if (cost is not ReturnPermanentYouControlCost paid) continue;
             var spent = 0;
             foreach (var card in paid.EligibleCards(self))
-                if (card is Permanent { IsTapped: true } land && Cards.CurrentTypes.HasType(land, Cards.Types.CardType.Land)
+                if (card is Permanent { IsTapped: true } land && Cards.CurrentCharacteristics.HasType(land, Cards.Types.CardType.Land)
                     && ++spent >= count) return true;
             return false;
         }

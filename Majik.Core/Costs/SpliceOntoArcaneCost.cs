@@ -103,7 +103,7 @@ public sealed class SpliceOntoArcaneCost : IAddsManaToTotalCost
     public bool CanPay(Player caster)
     {
         if (caster == null) throw new ArgumentNullException(nameof(caster));
-        if (!CurrentTypes.HasSubtype(_arcaneTarget, CardSubtype.Arcane)) return false;
+        if (!CurrentCharacteristics.HasSubtype(_arcaneTarget, CardSubtype.Arcane)) return false;
         return _splicedCard.Zone == ZoneType.Hand;
     }
 

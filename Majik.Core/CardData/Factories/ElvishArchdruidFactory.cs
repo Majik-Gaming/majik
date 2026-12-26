@@ -151,7 +151,7 @@ public static class ElvishArchdruidFactory
             source: card,
             controller: owner,
             manaGenerator: ManaRead.Battlefield(abilitySource, cards =>
-                ManaCost.Parse(new string('G', cards.Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Elf))))),
+                ManaCost.Parse(new string('G', cards.Count(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Elf))))),
             canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped)));
 
         return card;

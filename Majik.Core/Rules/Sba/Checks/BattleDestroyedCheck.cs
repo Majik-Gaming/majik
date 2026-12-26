@@ -24,7 +24,7 @@ public sealed class BattleDestroyedCheck : IStateBasedActionCheck
             }
             if (battle.Enchanted is not null) ctx.Add(new DetachPermanent(new(battle)));
             if (battle.Controller is not { } controller) continue;
-            var siege = CurrentTypes.HasSubtype(battle, CardSubtype.Siege);
+            var siege = CurrentCharacteristics.HasSubtype(battle, CardSubtype.Siege);
             var protector = BattleProtection.Protector(battle);
             var controllerProtectsSiege = siege && protector == controller;
             var missing = protector is null || protector.HasLost;

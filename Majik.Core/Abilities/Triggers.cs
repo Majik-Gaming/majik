@@ -206,7 +206,7 @@ public static class Triggers
     public static ITriggerCondition OnAnyCreatureEntersBattlefield()
     {
         return Triggers.AfterZoneChange(
-            (e, _) => e.ToZone == ZoneType.Battlefield && CurrentTypes.HasType(e.Card, CardType.Creature));
+            (e, _) => e.ToZone == ZoneType.Battlefield && CurrentCharacteristics.HasType(e.Card, CardType.Creature));
     }
 
     /// <summary>
@@ -240,7 +240,7 @@ public static class Triggers
         // CR 603.3a: "you" is the ability's controller as it triggers, which is a stolen source's new controller.
         return Triggers.AfterZoneChange(
             (e, ability) => e.ToZone == ZoneType.Battlefield
-                   && CurrentTypes.HasType(e.Card, CardType.Creature)
+                   && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
                    && !ReferenceEquals(e.Card, self)
                    && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
@@ -270,7 +270,7 @@ public static class Triggers
         return new EventTriggerCondition<Majik.Core.Events.KeywordActionEvent>((e, _) =>
             e.Action == Majik.Core.Keywords.KeywordActionFamilies.Exert
             && ReferenceEquals(e.Player, source.Controller)
-            && e.Objects.OfType<Permanent>().Any(p => CurrentTypes.HasType(p, CardType.Creature)));
+            && e.Objects.OfType<Permanent>().Any(p => CurrentCharacteristics.HasType(p, CardType.Creature)));
     }
 
     /// <summary>
@@ -317,7 +317,7 @@ public static class Triggers
 
         return new EventTriggerCondition<PermanentTappedEvent>((e, ability) =>
             You(ability, controller) is var you && ReferenceEquals(e.CausedBy, you)
-            && CurrentTypes.HasType(e.Permanent, CardType.Creature)
+            && CurrentCharacteristics.HasType(e.Permanent, CardType.Creature)
             && Targeting.ObjectFilter.MatchesController(Targeting.ObjectFilter.AnOpponentControls, you, e.Permanent.Controller));
     }
 
@@ -381,9 +381,9 @@ public static class Triggers
             ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
 
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
-    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter) =>
+    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && (filter is null || CastMatches(e.Spell.Card, filter)));
+            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && MatchesCast(e, filter, atOrdinal));
 
     // CR 601.2i, 707.10: cast, or put on the stack as a copy under your control.
     internal static ITriggerCondition OnYouCastOrCopySpell(Player builtFor, CostSpellFilter filter) =>
@@ -391,13 +391,13 @@ public static class Triggers
             ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && CastMatches(e.Spell.Card, filter));
 
     // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
-    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter) =>
+    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var you = You(ability, builtFor);
             var caster = e.Spell.Controller;
             return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false
-                && MatchOtherCast(e, ability, filter);
+                && MatchOtherCast(e, ability, filter, atOrdinal);
         });
 
     private static bool CastMatches(ICard card, CostSpellFilter filter)
@@ -414,14 +414,18 @@ public static class Triggers
     /// <summary>
     /// "Whenever a player casts a spell" — fires on any spell cast.
     /// </summary>
-    public static ITriggerCondition OnSpellCast() => OnSpellCast(null);
+    public static ITriggerCondition OnSpellCast() => OnSpellCast(null, null);
 
-    internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter) =>
-        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter));
+    internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter, atOrdinal));
 
-    private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter)
+    private static bool MatchesCast(SpellCastEvent cast, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
+        (atOrdinal is null || atOrdinal(cast.Spell.Controller)) && (filter is null || CastMatches(cast.Spell.Card, filter));
+
+    private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
+        Func<Player, bool>? atOrdinal)
     {
-        if (filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
+        if (!MatchesCast(cast, filter, atOrdinal)) return false;
         if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(cast.Spell.Controller);
         return true;
     }
@@ -453,7 +457,7 @@ public static class Triggers
         // "You" is the controller of the ability now (CR 109.5), not the player it was built for.
         return new EventTriggerCondition<SpellCastEvent>((e, ability) =>
             ReferenceEquals(e.Spell.Controller, You(ability, controller))
-            && !CurrentTypes.HasType(e.Spell.Card, Majik.Core.Cards.Types.CardType.Creature));
+            && !CurrentCharacteristics.HasType(e.Spell.Card, Majik.Core.Cards.Types.CardType.Creature));
     }
 
     /// <summary>
@@ -488,7 +492,7 @@ public static class Triggers
     {
         return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Land)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Land)
             && ReferenceEquals(e.Card.Controller, You(ability, builtFor)));
     }
 
@@ -504,7 +508,7 @@ public static class Triggers
     {
         return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Artifact)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Artifact)
             && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
 
@@ -712,10 +716,8 @@ public static class Triggers
     /// must have that card type ("sacrifices an <b>artifact</b>" — Vengeful
     /// Tracker; "sacrifices a <b>creature</b>" — Blood Artist-on-opponent
     /// shape). When null any permanent type matches ("sacrifices a
-    /// permanent"). The card type is read off the sacrificed card's
-    /// last-known types (it is already in its owner's graveyard by the time
-    /// the event publishes, CR 701.16a — but card-type membership is a
-    /// printed/characteristic property, not zone-dependent).
+    /// permanent"). The type is the one the permanent had as it was
+    /// sacrificed (CR 603.10a), not that of the card in the graveyard.
     /// </para>
     ///
     /// <para>
@@ -734,7 +736,7 @@ public static class Triggers
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         return OnSacrifice((e, ability) =>
             ContextOpponents.AreOpposed(You(ability, controller), e.SacrificingPlayer)
-            && (ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value)));
+            && (ofType is null || e.LkiHasType(ofType.Value)));
     }
 
     /// <summary>
@@ -751,9 +753,8 @@ public static class Triggers
     /// When <paramref name="ofType"/> is supplied the sacrificed permanent must
     /// have that card type ("sacrifices a <b>creature</b>" — Mortician Beetle).
     /// When null any permanent type matches ("sacrifices a permanent" — Mayhem
-    /// Devil). The card type is a printed/characteristic property, read off the
-    /// sacrificed card even though it is already in its owner's graveyard by the
-    /// time the event publishes (CR 701.16a). This predicate does NOT filter on
+    /// Devil). The type is the one the permanent had as it was sacrificed
+    /// (CR 603.10a). This predicate does NOT filter on
     /// <see cref="PermanentSacrificedEvent.WasToken"/> — both Mayhem Devil and
     /// Mortician Beetle fire on a sacrificed token just the same.
     /// </para>
@@ -761,7 +762,7 @@ public static class Triggers
     public static ITriggerCondition OnAnyPlayerSacrifices(CardType? ofType = null)
     {
         return OnSacrifice((e, _) =>
-            ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value));
+            ofType is null || e.LkiHasType(ofType.Value));
     }
 
     /// <summary>

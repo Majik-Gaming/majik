@@ -120,7 +120,7 @@ public static class BuriedAliveFactory
         for (var i = 0; i < MaxCreatureCount; i++)
         {
             var candidates = caster.Zones.Library.GetCards()
-                .Where(c => c.HasType(CardType.Creature))
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                 .Where(c => !alreadyPicked.Contains(c))
                 .ToList();
             // CR 701.19a — on the FIRST slot always prompt the agent

@@ -162,7 +162,7 @@ public static class NecropedeFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -212,7 +212,7 @@ public static class NecropedeFactory
 
         // CR 608.2b — illegal-on-resolution check.
         if (picked.Zone != ZoneType.Battlefield) return;
-        if (!picked.HasType(CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(picked, CardType.Creature)) return;
 
         // CR 603.5 — "you may" is asked by the trigger itself as it resolves
         // (OptionalTriggerBinder, #4141); a no never reaches this body.

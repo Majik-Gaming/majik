@@ -178,7 +178,7 @@ public static class AftermathAnalystFactory
 
         var zones = ZoneServiceRegistry.Get(controller);
         var lands = controller.Zones.Graveyard.GetCards()
-            .Where(c => c.HasType(CardType.Land))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
             .ToList();
 
         foreach (var land in lands)

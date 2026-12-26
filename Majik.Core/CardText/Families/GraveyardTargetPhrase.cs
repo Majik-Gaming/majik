@@ -25,7 +25,7 @@ internal static class GraveyardTargetPhrase
 
     private static ObjectFilter PermanentTypes()
     {
-        var types = CurrentTypes.PermanentCardTypes;
+        var types = CurrentCharacteristics.PermanentCardTypes;
         var filter = ObjectFilter.Is(types[0]);
         foreach (var type in types[1..]) filter |= ObjectFilter.Is(type);
         return filter;
@@ -138,13 +138,17 @@ internal static class GraveyardTargetPhrase
         }
     }
 
-    private static string? PrintCards(TargetSpec spec)
+    private static string? PrintCards(TargetSpec spec, AnnouncedXComparison? comparison = null)
     {
-        if (spec.Rules != NoRules && spec.Rules != Another || spec.Filter is not ZoneSelector
-            {
-                Zone: ZoneType.Graveyard,
-                Filter: ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described },
-            }) return null;
+        if (spec.Rules != NoRules && spec.Rules != Another
+            || spec.Filter is not ZoneSelector { Zone: ZoneType.Graveyard, Filter: var described }) return null;
+        var from = " from a graveyard";
+        if (described is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var owned })
+        {
+            described = owned;
+            from = FromYourGraveyard;
+        }
+        else if (comparison is null) return null;
         var count = spec switch
         {
             { Min: 1, Max: 1 } => spec.Rules == Another ? "another " : "",
@@ -153,15 +157,16 @@ internal static class GraveyardTargetPhrase
             { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
             _ => null,
         };
-        var bound = "";
+        var bound = comparison?.Wording ?? "";
         if (described is ObjectFilter.And { B: ObjectFilter.CardManaValue value } bounded)
         {
+            if (comparison.HasValue) return null;
             described = bounded.A;
             bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
         }
 
         if (count is null || PrintNoun(described) is not { } noun) return null;
-        return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + FromYourGraveyard;
+        return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + from;
     }
 
     internal static CardSubtype? ReadCreatureSubtype(string word) =>
@@ -191,7 +196,8 @@ internal static class GraveyardTargetPhrase
     } && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
 
     internal static string? Print(TargetSpec spec) =>
-        spec is { Min: 0, Max: 1 } && spec.Rules == NoRules && spec.Filter == PermanentCards
+        spec.Filter is AnnouncedXSelector bounded ? PrintCards(spec with { Filter = bounded.Basis }, bounded.Comparison)
+        : spec is { Min: 0, Max: 1 } && spec.Rules == NoRules && spec.Filter == PermanentCards
             ? UpToOnePermanentText
             : SubtypeOf(spec) is { } subtype ? $"{Prefix}{subtype}{Suffix}" : PrintCards(spec);
 
@@ -201,7 +207,7 @@ internal static class GraveyardTargetPhrase
 
     private static bool IsPermanentCard(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasCardType { Type: var type } => CurrentTypes.PermanentCardTypes.Contains(type),
+        ObjectFilter.HasCardType { Type: var type } => CurrentCharacteristics.PermanentCardTypes.Contains(type),
         ObjectFilter.And(var a, var b) => IsPermanentCard(a) || IsPermanentCard(b),
         ObjectFilter.Or(var a, var b) => IsPermanentCard(a) && IsPermanentCard(b),
         _ => false,

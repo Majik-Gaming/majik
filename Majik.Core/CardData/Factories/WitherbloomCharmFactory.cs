@@ -222,7 +222,7 @@ public static class WitherbloomCharmFactory
 
     /// <summary>Mode 2's target: a nonland permanent with mana value 2 or less.</summary>
     private static bool IsDestroyable(Permanent p) =>
-        !p.HasType(CardType.Land) && p.ManaCostValue.TotalValue <= MaxDestroyManaValue;
+        !CurrentCharacteristics.HasType(p, CardType.Land) && p.ManaCostValue.TotalValue <= MaxDestroyManaValue;
 
     private static IEffect BuildGainLifeEffect(Player caster) =>
         new Effect($"{CardName} — you gain {LifeGain} life", () =>

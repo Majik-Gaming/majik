@@ -277,7 +277,7 @@ public sealed partial class DragonstormEntryInAGameTests
         script.LibraryPicksSeen.Should().HaveCount(Math.Min(count + 1, 2));
         script.LibraryPicksSeen[0].Candidates.Should().Contain(basicLands)
             .And.OnlyContain(card => card is Card && ((Card)card).Supertypes.Contains(CardSupertype.Basic)
-                && CurrentTypes.HasType(card, CardType.Land));
+                && CurrentCharacteristics.HasType(card, CardType.Land));
         shuffles.Should().ContainSingle().Which.Player.Should().BeSameAs(player);
         player.Zones.Library.Count.Should().Be(initialCount - count);
         nonbasic.Zone.Should().Be(ZoneType.Library);

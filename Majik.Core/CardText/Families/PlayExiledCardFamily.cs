@@ -35,7 +35,8 @@ public sealed partial class PlayExiledCardFamily : INodeFamily<EffectDef.PlayExi
         if (!m.Groups["condition"].Success) return new EffectDef.PlayExiledCard();
         var words = m.Groups["condition"].Value;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
-        return grammar.Read<ConditionDef>(NodeKind.Condition, phrase with { Text = sentence }) is { AsksTheAttack: false } condition
+        return grammar.Read<ConditionDef>(NodeKind.Condition, phrase with { Text = sentence })
+            is { AsksTheAttack: false, AsksTheEventObject: false } condition
             ? new EffectDef.PlayExiledCard(condition)
             : null;
     }

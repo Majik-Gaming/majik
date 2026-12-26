@@ -166,11 +166,11 @@ public static class GlimpseOfTomorrowFactory
         var revealed = caster.Zones.Library.GetCards().Where(static card => card is not Permanent { IsToken: true }).Take(n).ToList();
         using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
         var hits = revealed.Where(IndomitableCreativityFactory.IsNonlandPermanentCard).ToList();
-        hits.AddRange(revealed.Where(static card => Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Land)));
+        hits.AddRange(revealed.Where(static card => Majik.Core.Cards.CurrentCharacteristics.HasType(card, CardType.Land)));
         var nonHits = revealed.Where(card => !hits.Contains(card)).ToList();
         var (auras, others) = (
-            hits.Where(static card => Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList(),
-            hits.Where(static card => !Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList());
+            hits.Where(static card => Majik.Core.Cards.CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura)).ToList(),
+            hits.Where(static card => !Majik.Core.Cards.CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura)).ToList());
         await EnterTogetherAsync(others, caster, rc).ConfigureAwait(false);
         await EnterTogetherAsync(auras, caster, rc).ConfigureAwait(false);
         LibraryBottom.PutInRandomOrder(caster, nonHits, showing);

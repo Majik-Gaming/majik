@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oji, the Exquisite Blade	hash	417bbf7ed9bbfc35	
+Oji, the Exquisite Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Human Monk 2/3
+Oji, the Exquisite Blade	1	family:triggered(watched-event;When ~ enters^ you gain 2 life and scry 2.)	When Oji enters, you gain 2 life and scry 2.
+Oji, the Exquisite Blade	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ exile up to one target creature you control^ then return it to the battlefield under its owner's control.)	Whenever you cast your second spell each turn, exile up to one target creature you control, then return it to the battlefield under its owner's control.

@@ -11,6 +11,7 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -46,6 +47,7 @@ internal static class ConstructedLines
             Report(lines[extra.Line], "", "duplicate record row");
 
         Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
+        var station = StationActivationInstallations.Open(row, card);
         Dictionary<(WholeLineFamily Family, string Text, LineSection Section, PrintedParagraphContext Context, string Citation), ClaimProjection>? projections = null;
         var checkedSpell = false;
         // CR 608.2c: several paragraphs make one spell, so the installed instruction is all of them.
@@ -64,6 +66,7 @@ internal static class ConstructedLines
                 continue;
             }
             if (position == 0) continue;
+            var stationCount = station?.Check(line.Number, claim, consumed, problems) ?? 0;
             IReadOnlyList<ActivatedAbilityDef>? proved = null;
             foreach (var citation in claim.ProvedBy)
             {
@@ -118,9 +121,10 @@ internal static class ConstructedLines
                 }
                 if (!matched) Report(line, citation, "citation does not read this printed occurrence");
             }
-            compared?.Invoke(line, claim, proved?.Count ?? 0,
+            compared?.Invoke(line, claim, stationCount + (proved?.Count ?? 0),
                 new ReplayLine(line.Number, line.RecordText, Math.Max(face, 0), paragraph, claim.ProvedBy));
         }
+        station?.CheckUnmatched(problems);
         return problems;
 
         void Report(PrintedLine line, string citation, string detail) =>
@@ -130,7 +134,7 @@ internal static class ConstructedLines
 
     private static ClaimProjection ReadClaim(WholeLineFamily family, CardEntity row, PrintedLine line, string text, string citation)
     {
-        if (family.Read(row, line) is not { } reading || family.Cite(reading) != citation) return default;
+        if (family.ReadCited(row, line, citation) is not { } reading) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
         // A face of an adventurer card is read alone, so its reading renders the face's text without its name.
         if (row.Layout == "adventure") text = line.Text;
@@ -202,19 +206,33 @@ internal static class ConstructedLines
     private static ActivatedAbilityDef Semantic(ActivatedAbilityDef definition) =>
         definition.SourceParagraph is null ? definition : definition with { SourceParagraph = null };
 
-    internal readonly record struct ActivationSlot(int Face, SectionGate? Gate, FaceParagraph? Paragraph, ActivatedAbilityDef Operation);
+    internal readonly record struct ActivationSlot(int Face, SectionGate? Gate, FaceParagraph? Paragraph,
+        ActivatedAbilityDef Operation, int? StationCounters = null);
 
-    internal static Dictionary<ActivationSlot, Queue<ActivatedAbility>> Index(Card card, IReadOnlyList<ActivatedAbility>? retained = null)
+    internal static Dictionary<ActivationSlot, Queue<ActivatedAbility>> Index(Card card,
+        IReadOnlyList<ActivatedAbility>? retained = null, StationSections? station = null)
     {
         var slots = new Dictionary<ActivationSlot, Queue<ActivatedAbility>>();
-        foreach (var (registration, ability, grant) in Own(card, (IReadOnlyList<IAbility>?)retained ?? card.AbilitiesOfEveryFace))
+        foreach (var (registration, ability, grant) in Own(card,
+                     (IReadOnlyList<IAbility>?)retained ?? card.AbilitiesOfEveryFace, includeStation: station is not null))
         {
             if (InstalledActivation.DefinitionOf(ability) is not { } operation) continue;
-            if (grant is not null && !operation.MaxSpeed) operation = operation with { MaxSpeed = true };
-            if (operation.MaxSpeed != (grant is not null)) continue;
-            var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
-            if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
-            var slot = new ActivationSlot(face, card.PrintedSectionGate(registration), paragraph, Semantic(operation));
+            ActivationSlot slot;
+            if (station is not null)
+            {
+                if (grant?.ChargeThreshold is not int counters || operation.MaxSpeed
+                    || !LiveBinding.Same(AbilityCondition.ChargeCounters(counters, station.BoxOf(counters) is not null)
+                        .Grant(ability, grant.Text), grant)) continue;
+                slot = StationSlot(counters, operation);
+            }
+            else
+            {
+                if (grant is not null && !operation.MaxSpeed) operation = operation with { MaxSpeed = true };
+                if (operation.MaxSpeed != (grant is not null)) continue;
+                var face = card.OnPrintedFace(registration, 1, out var paragraph) ? 1 : 0;
+                if (face == 0) card.OnPrintedFace(registration, 0, out paragraph);
+                slot = new ActivationSlot(face, card.PrintedSectionGate(registration), paragraph, Semantic(operation));
+            }
             if (!slots.TryGetValue(slot, out var entries))
                 slots.Add(slot, entries = new Queue<ActivatedAbility>());
             entries.Enqueue(ability);
@@ -222,10 +240,9 @@ internal static class ConstructedLines
         return slots;
     }
 
-    /// <summary>The activated abilities among <paramref name="registrations"/> that are the card's own: not
-    /// granted, not copied, and behind a grant only where that is its max speed gate.</summary>
+    /// <summary>The card's own activated registrations, including the children of printed symbols when audited.</summary>
     internal static IEnumerable<(IAbility Registration, ActivatedAbility Ability, ConditionalSelfGrant? Grant)> Own(
-        Card card, IReadOnlyList<IAbility> registrations)
+        Card card, IReadOnlyList<IAbility> registrations, bool includeStation = false)
     {
         var seen = new HashSet<IAbility>(ReferenceEqualityComparer.Instance);
         foreach (var registration in registrations)
@@ -234,11 +251,22 @@ internal static class ConstructedLines
             var ability = (grant?.Ability ?? registration) as ActivatedAbility;
             if (ability is null || !ReferenceEquals(ability.Source, card) || !ReferenceEquals(ability.Controller, card.Owner)
                 || ability.GrantedFrom is not null || ability.ActivatedFromId is not null
-                || !seen.Add(ability) || ability.RequiresAttachment != (grant is not null)) continue;
-            if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)) continue;
+                || ability.RequiresAttachment != (grant is not null)) continue;
+            if (grant is not null && !Keywords.SpeedRules.IsMaxSpeedGrant(grant)
+                && !(includeStation && PrintedAbilities.IsStationGrant(card, grant))) continue;
+            if (!seen.Add(ability)) continue;
             yield return (registration, ability, grant);
         }
     }
+
+    // StationSections describes one printed face. The threshold scopes each child of the joined symbol.
+    private static ActivationSlot StationSlot(int counters, ActivatedAbilityDef operation) =>
+        new(0, null, null, Semantic(operation), counters);
+
+    internal static string? MatchStation(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
+        int counters, ActivatedAbilityDef expected, ICollection<IAbility>? consumed) =>
+        Consume(installed, StationSlot(counters, expected), consumed, out var difference)
+            ? null : difference ?? "missing installed occurrence";
 
     private static bool Consume(Dictionary<ActivationSlot, Queue<ActivatedAbility>> installed,
         ActivationSlot key, ICollection<IAbility>? consumed, out string? difference, string? prior = null)

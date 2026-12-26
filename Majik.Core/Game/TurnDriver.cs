@@ -272,7 +272,7 @@ public sealed class TurnDriver
         // landfall + landfall-conditional spells like Searing Blaze). This
         // fires off the same CardMovedEvent funnel as the leavers below; the
         // entering branch must run BEFORE the early-return for non-leavers.
-        if (e.ToZone == ZoneType.Battlefield && CurrentTypes.HasType(e.ArrivedCard, CardType.Land))
+        if (e.ToZone == ZoneType.Battlefield && CurrentCharacteristics.HasType(e.ArrivedCard, CardType.Land))
         {
             TurnState.RecordLandEnteredBattlefield(e.ArrivedCard.Controller);
         }
@@ -344,13 +344,13 @@ public sealed class TurnDriver
             // CR 205.3 / 302.1 — a noncreature spell is any spell whose card is
             // not a creature spell. Feeds the per-player noncreature tally read
             // by Magebane Lizard.
-            var isNoncreature = !CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Creature);
+            var isNoncreature = !CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Creature);
             var isInstantOrSorcery =
-                Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Instant)
-                || Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Sorcery);
+                Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Instant)
+                || Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Sorcery);
             TurnState.RecordSpellCast(
                 caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery,
-                Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
+                Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
                 (card as Majik.Core.Cards.Card)?.Ref ?? default,
                 e.Spell is Majik.Core.Spells.Spell { ManaSpent.Treasure: > 0 });
         }
@@ -1011,7 +1011,7 @@ public sealed class TurnDriver
         using var change = Fx.ChangeTogether(active);
         foreach (var permanent in active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList())
         {
-            if (permanent.SagaState?.FinalChapter > 0 && CurrentTypes.HasSubtype(permanent, CardSubtype.Saga))
+            if (permanent.SagaState?.FinalChapter > 0 && CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Saga))
                 CountersService.Add(permanent, Counters.CounterType.Lore, byEffect: false, putBy: active);
         }
     }
@@ -1083,7 +1083,7 @@ public sealed class TurnDriver
             // haste until you lose control of the spell or the permanent it
             // becomes."
             if (await ctx.CastWhileResolving!(activePlayer, card, free, ct).ConfigureAwait(false)
-                && card is Permanent creature && CurrentTypes.HasType(creature, Majik.Core.Cards.Types.CardType.Creature))
+                && card is Permanent creature && CurrentCharacteristics.HasType(creature, Majik.Core.Cards.Types.CardType.Creature))
             {
                 _continuousEffects?.Register(Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl(creature, "Haste", activePlayer));
             }
@@ -1440,7 +1440,7 @@ public sealed class TurnDriver
             Majik.Core.Game.Casting.ResolvingCasts.Ways(card, actor, effect, ctx, _continuousEffects, out var why);
             // CR 608.2 — a card with no definition would do nothing: reported. A land is
             // refused because it is a land (CR 305.9), whatever it has.
-            if (why is not null && _spellDefResolver != null && !CurrentTypes.HasType(card, CardType.Land)
+            if (why is not null && _spellDefResolver != null && !CurrentCharacteristics.HasType(card, CardType.Land)
                 && Majik.Core.Game.Casting.CastDefinitions.OrPermanent(card, _spellDefResolver(card, actor, _stack)) is null)
             {
                 ReportUnsupportedSpellOnce(card);

@@ -50,6 +50,9 @@ public abstract partial record ConditionDef : IDefinitionData
     /// trigger carries. A reader of any other line leaves it unread.</summary>
     internal virtual bool AsksTheAttack => false;
 
+    /// <summary>Whether the condition needs the particular object named by a trigger event (CR 603.2, 603.4).</summary>
+    internal virtual bool AsksTheEventObject => false;
+
     /// <summary>Whether the condition has a meaning for a player alone, with no permanent: it asks about players, their zones
     /// and the battlefield, and nothing of an object the ability is from. A kind says so itself; one that does not is refused
     /// where only a player can be asked (<see cref="HoldsFor"/>).</summary>

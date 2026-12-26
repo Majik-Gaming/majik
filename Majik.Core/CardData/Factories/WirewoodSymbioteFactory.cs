@@ -74,7 +74,7 @@ public static class WirewoodSymbioteFactory
         // CR 118 — "Return an Elf you control to its owner's hand" is the entire
         // activation cost.
         var returnElfCost = new ReturnPermanentYouControlCost(
-            "an Elf", static p => CurrentTypes.HasSubtype(p, CardSubtype.Elf));
+            "an Elf", static p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Elf));
 
         // CR 701.27 — "Untap target creature." Re-validate the chosen target at
         // resolution (CR 608.2b) and untap if still a creature on the
@@ -93,7 +93,7 @@ public static class WirewoodSymbioteFactory
                 // CR 608.2b — illegal-on-resolution. Target must still be on
                 // the battlefield AND still be a Creature.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.27 — untap. Permanent.Untap() throws when not tapped,
                 // so guard with IsTapped (idempotent no-op when untapped).

@@ -115,7 +115,7 @@ public static class TirelessTrackerFactory
         var condition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!e.Card.HasType(CardType.Land)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Land)) return false;
             return ReferenceEquals(e.Card.Controller, owner);
         });
 
@@ -202,5 +202,5 @@ public sealed class TirelessTrackerActivatedAbility : ActivatedAbility
 /// </summary>
 public sealed class SacrificeAClueCost : SacrificeFilteredCost
 {
-    public SacrificeAClueCost() : base(p => p.HasSubtype(CardSubtype.Clue), "sacrifice a Clue") { }
+    public SacrificeAClueCost() : base(p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Clue), "sacrifice a Clue") { }
 }

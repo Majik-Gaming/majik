@@ -56,7 +56,7 @@ public sealed class ElderDragonWarForksAndLoreInAGameTests
     private static int Lore(Permanent war) => war.Counters.Count(CounterType.Lore);
 
     private static int Dragons(Player player) => player.Zones.Battlefield.GetCards().OfType<Permanent>()
-        .Count(p => p.IsToken && CurrentTypes.HasSubtype(p, CardSubtype.Dragon));
+        .Count(p => p.IsToken && CurrentCharacteristics.HasSubtype(p, CardSubtype.Dragon));
 
     /// <summary>A copy of the game whose players discard their first card at chapter II, then stop.</summary>
     private static SandboxGame Fork(Majik.Core.Game.Game game)

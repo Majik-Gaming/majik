@@ -25,5 +25,5 @@ public sealed class TapElvesYouControlCost : TapPermanentsCost
     public override string Description => $"tap {Count} untapped Elves you control";
 
     protected override bool Matches(Permanent permanent) =>
-        permanent.IsEffectivelyCreature() && CurrentTypes.HasSubtype(permanent, CardSubtype.Elf);
+        permanent.IsEffectivelyCreature() && CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Elf);
 }

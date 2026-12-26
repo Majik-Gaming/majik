@@ -602,7 +602,7 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
         return Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory
             .DestroyAllPermanentsSpell(
                 ctx.Caster,
-                card => CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSubtype(card, subtype),
+                card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSubtype(card, subtype),
                 $"all {basic}");
     }
 }
@@ -930,10 +930,10 @@ public sealed class ReturnAllPermanentsTemplate : ISpellTemplate
                 "black" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Black),
                 "red" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Red),
                 "green" => c => Majik.Core.Cards.CurrentCharacteristics.Colors(c).Contains(Majik.Core.ValueObjects.ManaColor.Green),
-                "land" => c => c.HasType(Majik.Core.Cards.Types.CardType.Land),
-                "creature" => c => c.HasType(Majik.Core.Cards.Types.CardType.Creature),
-                "artifact" => c => c.HasType(Majik.Core.Cards.Types.CardType.Artifact),
-                "enchantment" => c => c.HasType(Majik.Core.Cards.Types.CardType.Enchantment),
+                "land" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Land),
+                "creature" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Creature),
+                "artifact" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Artifact),
+                "enchantment" => c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Enchantment),
                 _ => null,
             };
             if (test is null) return null;

@@ -226,7 +226,7 @@ public static class BorborygmosEnragedFactory
         {
             // CR 305.1 — "land card" = any card whose type set includes Land
             // (basics, nonbasics, land-typed duals all qualify).
-            var dest = revealedCard.HasType(CardType.Land)
+            var dest = CurrentCharacteristics.HasType(revealedCard, CardType.Land)
                 ? ZoneType.Hand
                 : ZoneType.Graveyard;
 

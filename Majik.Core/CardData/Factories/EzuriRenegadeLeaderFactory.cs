@@ -113,7 +113,7 @@ public static class EzuriRenegadeLeaderFactory
                 //   * still an Elf,
                 //   * NOT Ezuri itself ("another").
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasSubtype(CardSubtype.Elf)) return;
+                if (!CurrentCharacteristics.HasSubtype(target, CardSubtype.Elf)) return;
                 if (ReferenceEquals(target, card)) return; // "another"
 
                 // CR 701.18 / 701.15a — "Regenerate [permanent]" creates one
@@ -170,7 +170,7 @@ public static class EzuriRenegadeLeaderFactory
         // enumeration (mirrors ElvishWarmasterFactory.ApplyOverrun).
         var elves = controller.Zones.Battlefield.GetCards()
             .Creatures()
-            .Where(c => c.HasSubtype(CardSubtype.Elf))
+            .Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Elf))
             .ToList();
 
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(controller);

@@ -184,12 +184,12 @@ internal static class ManaCouldProduce
             for (var i = 0; i < cards.Count; i++)
             {
                 if (cards[i] is not Permanent land || unavailable?.Contains(land) == true
-                    || !CurrentTypes.HasType(land, CardType.Land))
+                    || !CurrentCharacteristics.HasType(land, CardType.Land))
                     continue;
                 // Bit n: the land is of class n.
                 var classes = 1
                     | (land.HasEffectiveSupertype(CardSupertype.Basic) ? 2 : 0)
-                    | (CurrentTypes.HasSubtype(land, CardSubtype.Gate) ? 4 : 0);
+                    | (CurrentCharacteristics.HasSubtype(land, CardSubtype.Gate) ? 4 : 0);
                 var controller = land.Controller ?? player;
                 var abilities = EffectiveManaAbilities.For(land, game.Services.Effects, controller);
                 for (var a = 0; a < abilities.Count; a++)

@@ -145,7 +145,7 @@ public static class PatientNaturalistFactory
 
                 // 2. CR 305 — a land card from among the milled cards. Any Land
                 //    card type qualifies (basics, nonbasics, land-typed duals).
-                var milledLands = milled.Where(c => c.HasType(CardType.Land)).ToList();
+                var milledLands = milled.Where(c => CurrentCharacteristics.HasType(c, CardType.Land)).ToList();
 
                 if (milledLands.Count > 0)
                 {

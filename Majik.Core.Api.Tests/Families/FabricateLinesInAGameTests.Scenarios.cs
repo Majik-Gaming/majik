@@ -122,7 +122,7 @@ public sealed partial class FabricateLinesInAGameTests
         game.Script(game.Alice).QueueYesNo(true);
         AtPriority(game, () => game.Services.Effects.Register(TypeEffects.NotACreature(source)));
         await game.ResolveAsync();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
         source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
         game.Script(game.Alice).YesNoAsked.Should().ContainSingle();
     }

@@ -60,7 +60,7 @@ public static class AncientZigguratFactory
     // reusing one instance keeps the five abilities structurally equal).
     private static readonly SpendRestriction CreatureSpellOnly =
         new("creature spell",
-            spell => spell.Card.HasType(CardType.Creature));
+            spell => CurrentCharacteristics.HasType(spell.Card, CardType.Creature));
 
     /// <summary>
     /// Construct Ancient Ziggurat owned and controlled by

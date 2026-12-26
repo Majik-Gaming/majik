@@ -356,8 +356,8 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
                 token.Name.Should().Be(row.Name);
                 CardColors.GetColors(token).Should().Equal(eternalized ? ManaColor.Black : ManaColor.White);
                 token.ManaCost.Should().BeEmpty(because);
-                CurrentTypes.HasSubtype(token, CardSubtype.Zombie).Should().BeTrue(because);
-                CurrentTypes.Subtypes(token).Should().Contain(CurrentTypes.Subtypes(card), because);
+                CurrentCharacteristics.HasSubtype(token, CardSubtype.Zombie).Should().BeTrue(because);
+                CurrentCharacteristics.Subtypes(token).Should().Contain(CurrentCharacteristics.Subtypes(card), because);
                 if (eternalized) (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((4, 4), because);
                 else if (int.TryParse(row.Power, out var power) && int.TryParse(row.Toughness, out var toughness))
                     (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((power, toughness), because);

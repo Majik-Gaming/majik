@@ -141,8 +141,8 @@ public static class NurturingPixieFactory
                 var legal =
                     target.Zone == ZoneType.Battlefield
                     && ReferenceEquals(target.Controller, pixieController)
-                    && !target.HasSubtype(CardSubtype.Faerie)
-                    && !target.HasType(CardType.Land);
+                    && !CurrentCharacteristics.HasSubtype(target, CardSubtype.Faerie)
+                    && !CurrentCharacteristics.HasType(target, CardType.Land);
                 if (!legal) return;
 
                 var targetOwner = target.Owner;
@@ -191,8 +191,8 @@ public static class NurturingPixieFactory
                             return controller.Zones.Battlefield.GetCards()
                                 .OfType<Permanent>()
                                 .Where(p => ReferenceEquals(p.Controller, controller)
-                                    && !p.HasSubtype(CardSubtype.Faerie)
-                                    && !p.HasType(CardType.Land))
+                                    && !CurrentCharacteristics.HasSubtype(p, CardSubtype.Faerie)
+                                    && !CurrentCharacteristics.HasType(p, CardType.Land))
                                 .Cast<object>()
                                 .ToList();
                         },

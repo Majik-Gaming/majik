@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Bot.Search;
@@ -86,8 +87,8 @@ internal static class XCastRule
     // Where no rule of the bot's sizes the X, the engine's largest legal one stands: it knows what bounds it beside the
     // mana ("X target artifacts" with only so many to target).
     private static int ForSpell(GameContext ctx, Player self, ICard card) =>
-        ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true, Effect: { } effect }
-            && effect.DescribeXGroup() is not null
+        ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: true } definition
+            && (AimedByXPolicy.Applies(definition) || definition.Effect?.DescribeXGroup() is not null)
             ? ChooseX(ctx, self, card)
             : ctx.SuggestedActivationX ?? ChooseX(ctx, self, card);
 
@@ -156,10 +157,12 @@ internal static class XCastRule
     /// <param name="alternative">The way it is cast; null: the cast in progress's, if any.</param>
     public static int ChooseX(GameContext ctx, Player self, ICard card, IAlternativeCost? alternative = null)
     {
+        var definition = ctx.SpellDefinitions?.Invoke(card, self);
+        if (definition is not null && AimedByXPolicy.Applies(definition))
+            return AimedByXPolicy.ChooseX(ctx, card, definition, alternative) ?? 0;
         alternative = WayWithX(ctx, card, alternative);
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
-        if (XDoesNothing(ctx, self, card)) return 0;
-        var definition = ctx.SpellDefinitions?.Invoke(card, self);
+        if (XDoesNothing(card, definition)) return 0;
         int Largest() => Majik.Core.Players.Agents.LifeLossRule.CapX(ctx, self, card, definition,
             WithinTheLifeToPay(self, definition, LargestAffordableX(ctx, self, card, alternative)));
         // A group taken off the battlefield: the smallest X that does the job (XSweep); 0, which takes the
@@ -214,10 +217,10 @@ internal static class XCastRule
         return alternative is { AlternativeManaCost.HasX: true } ? alternative : null;
     }
 
-    private static bool XDoesNothing(GameContext ctx, Player self, ICard card) =>
+    private static bool XDoesNothing(ICard card, SpellDefinition? definition) =>
         SpellX.PermanentsWhoseXDoesNothing.Contains(card.Name)
         || ((card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
-            && ctx.SpellDefinitions?.Invoke(card, self) is { HasVariableX: false });
+            && definition is { HasVariableX: false });
 
     private static bool DoesNothingAtZero(GameContext ctx, Player self, ICard card) =>
         Majik.Core.Players.Agents.CastJudge.WastedAtZero(card)

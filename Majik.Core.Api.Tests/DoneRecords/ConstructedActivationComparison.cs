@@ -41,17 +41,19 @@ internal sealed class ConstructedActivationComparison : IConstructedLineComparis
 
         void ClaimTyped(PrintedLine line, CardRecordLine claim, int compared, ReplayLine occurrence)
         {
-            if (compared > 0) build.Claim(line.Number);
+            if (compared > 0 && (line.Context & PrintedParagraphContext.Station) == 0) build.Claim(line.Number);
         }
 
         void Count(PrintedLine line, CardRecordLine claim, int compared, ReplayLine occurrence)
         {
             if (compared > 0)
             {
-                build.Claim(line.Number);
+                // The joined definition comparison still needs the symbol, its box and its ordered siblings.
+                ClaimTyped(line, claim, compared, occurrence);
                 report.CheckedActivations += compared;
                 return;
             }
+            if ((line.Context & PrintedParagraphContext.Station) != 0) return;
             var kind = OracleLines.Classify(line.Text, isInstantOrSorcery: false)[0].Kind;
             if (kind is not (LineKind.Activated or LineKind.Mana or LineKind.Loyalty)) return;
             if (kind == LineKind.Activated && claim.ProvedBy.All(p => ProofName(p) == NamedGame))

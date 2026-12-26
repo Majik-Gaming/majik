@@ -64,7 +64,7 @@ public sealed class ElderDragonWarInAGameTests
 
     private static List<Permanent> Dragons(Player player) =>
         [.. player.Zones.Battlefield.GetCards().OfType<Permanent>()
-            .Where(p => p.IsToken && CurrentTypes.HasSubtype(p, CardSubtype.Dragon))];
+            .Where(p => p.IsToken && CurrentCharacteristics.HasSubtype(p, CardSubtype.Dragon))];
 
     // CR 702.155a: a player can be offered the card at any table size.
     [Theory]

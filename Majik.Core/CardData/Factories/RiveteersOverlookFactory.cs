@@ -137,11 +137,11 @@ public static class RiveteersOverlookFactory
     private static async ValueTask TutorBasicSwampMountainForestToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Land)
-                        && c.HasSupertype(CardSupertype.Basic)
-                        && (c.HasSubtype(CardSubtype.Swamp)
-                            || c.HasSubtype(CardSubtype.Mountain)
-                            || c.HasSubtype(CardSubtype.Forest)))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                        && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)
+                        && (CurrentCharacteristics.HasSubtype(c, CardSubtype.Swamp)
+                            || CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain)
+                            || CurrentCharacteristics.HasSubtype(c, CardSubtype.Forest)))
             .ToList();
 
         // CR 701.19a — prompt the agent even on zero candidates so the human

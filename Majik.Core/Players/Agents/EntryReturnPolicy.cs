@@ -100,7 +100,7 @@ public static class EntryReturnPolicy
         if (others.Any(candidate => candidate is Player player ? !ReferenceEquals(player, self)
                 : candidate is Permanent permanent && !ReferenceEquals(permanent.Controller, self))) return false;
         var itself = aimed.Filter is ZoneSelector zone ? CouldPick(zone.Filter, card)
-            : CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Planeswalker);
+            : CurrentCharacteristics.HasType(card, CardType.Creature) || CurrentCharacteristics.HasType(card, CardType.Planeswalker);
         return aimed.Filter is ZoneSelector own && OnlyYours(own.Filter) ? itself && others.Count == 0
             : itself || others.Count > 0;
     }
@@ -114,10 +114,10 @@ public static class EntryReturnPolicy
     {
         ObjectFilter.And(var a, var b) => CouldPick(a, card) && CouldPick(b, card),
         ObjectFilter.Or(var a, var b) => CouldPick(a, card) || CouldPick(b, card),
-        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !CurrentTypes.HasType(card, type.Type),
+        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => !CurrentCharacteristics.HasType(card, type.Type),
         ObjectFilter.Not { A: ObjectFilter.HasColor color } => !CardColors.GetColors(card).Contains(color.Color),
-        ObjectFilter.HasCardType type => CurrentTypes.HasType(card, type.Type),
-        ObjectFilter.HasCardSubtype subtype => CurrentTypes.HasSubtype(card, subtype.Subtype),
+        ObjectFilter.HasCardType type => CurrentCharacteristics.HasType(card, type.Type),
+        ObjectFilter.HasCardSubtype subtype => CurrentCharacteristics.HasSubtype(card, subtype.Subtype),
         ObjectFilter.HasColor color => CardColors.GetColors(card).Contains(color.Color),
         ObjectFilter.WithKeyword with => TargetCandidateService.HasKeyword(card, with.Keyword),
         _ => filter != ObjectFilter.Other && filter != ObjectFilter.OpponentControls && filter != ObjectFilter.AnOpponentControls,

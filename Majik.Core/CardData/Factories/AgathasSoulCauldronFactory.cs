@@ -322,7 +322,7 @@ public static class AgathasSoulCauldronFactory
                 gyOwner.Zones.Exile.AddCard(target);
                 target.SetZone(ZoneType.Exile);
 
-                if (target.HasType(CardType.Creature))
+                if (CurrentCharacteristics.HasType(target, CardType.Creature))
                 {
                     // CR 607.2a — the card is exiled with this Cauldron: the
                     // ability-grant static copies from it, and a client shows it
@@ -355,7 +355,7 @@ public static class AgathasSoulCauldronFactory
                                 // CR 205.1b / 613.1d — the target is a creature by its
                                 // current types: an animated land qualifies (#4348).
                                 var recipient = (counterRc.ChosenTargets.Count > 0 && counterRc.ChosenTargets[0].Count > 0
-                                        && CurrentTypes.IsCreature(counterRc.ChosenTargets[0][0])
+                                        && CurrentCharacteristics.IsCreature(counterRc.ChosenTargets[0][0])
                                         ? (Permanent)counterRc.ChosenTargets[0][0]
                                         : null)
                                     ?? (counterRc.Game is null ? legacyRecipient : null);
@@ -430,7 +430,7 @@ public static class AgathasSoulCauldronFactory
     /// exile, linked to it.
     /// </summary>
     private static IReadOnlyList<ICard> LinkedCreatureCards(Permanent cauldron) =>
-        cauldron.ExiledWithActiveAbilities().Where(c => c.HasType(CardType.Creature)).ToList();
+        cauldron.ExiledWithActiveAbilities().Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)).ToList();
 
     // Lazily-constructed embedded card pool: building it loads ~22k rows, so do
     // it once and only when a real (non-injected) lookup is actually needed.

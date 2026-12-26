@@ -1,4 +1,4 @@
 card	line	proved by	text
 Twincast	hash	bf32741638b253d8	
-Twincast	0	-	{U}{U} Instant
-Twincast	1	-	Copy target instant or sorcery spell. You may choose new targets for the copy.
+Twincast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Twincast	1	family:spell-instruction(copy-target-spell;copy target instant or sorcery spell. You may choose new targets for the copy)	Copy target instant or sorcery spell. You may choose new targets for the copy.

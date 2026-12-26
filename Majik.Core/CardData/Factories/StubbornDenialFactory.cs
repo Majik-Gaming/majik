@@ -145,7 +145,7 @@ public static class StubbornDenialFactory
 
                         // CR 608.2b — target must still be a noncreature spell
                         // at resolution. Creature target → do nothing.
-                        if (spell.Card.HasType(CardType.Creature)) return;
+                        if (CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
                         var ferocious = IsFerociousActive(controller, effects);
                         if (!ferocious)

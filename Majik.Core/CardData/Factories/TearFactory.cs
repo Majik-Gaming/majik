@@ -125,7 +125,7 @@ public static class TearFactory
                         "target enchantment",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Enchantment))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Enchantment))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -146,7 +146,7 @@ public static class TearFactory
 
                             // Oracle constraint: target must be an enchantment
                             // at resolution (CR 608.2b).
-                            if (!CurrentTypes.HasType(target, CardType.Enchantment)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
                             // and regeneration (CR 701.15) handled via the

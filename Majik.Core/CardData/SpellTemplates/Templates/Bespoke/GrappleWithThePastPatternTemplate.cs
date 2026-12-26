@@ -134,5 +134,5 @@ public sealed class GrappleWithThePastPatternTemplate : ISpellTemplate
     /// return.</summary>
     public static bool IsEligibleReturn(ICard card) =>
         card != null &&
-        (card.HasType(CardType.Creature) || card.HasType(CardType.Land));
+        (CurrentCharacteristics.HasType(card, CardType.Creature) || CurrentCharacteristics.HasType(card, CardType.Land));
 }

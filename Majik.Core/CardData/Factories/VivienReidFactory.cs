@@ -93,7 +93,7 @@ public static class VivienReidFactory
         {
             var controller = rc.You(source);
             await RevealAndChoose.LookRevealAndTakeAsync(rc, controller, DigCount,
-                static c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Land),
+                static c => CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Land),
                 "Creature or land to put into your hand", CardName).ConfigureAwait(false);
         }));
 
@@ -143,9 +143,9 @@ public static class VivienReidFactory
     /// </summary>
     private static bool IsDestroyTarget(Permanent p)
     {
-        if (p.HasType(CardType.Artifact)) return true;
-        if (p.HasType(CardType.Enchantment)) return true;
-        if (p.HasType(CardType.Creature) && Majik.Core.Combat.CombatAbilities.HasFlying(p)) return true;
+        if (CurrentCharacteristics.HasType(p, CardType.Artifact)) return true;
+        if (CurrentCharacteristics.HasType(p, CardType.Enchantment)) return true;
+        if (CurrentCharacteristics.HasType(p, CardType.Creature) && Majik.Core.Combat.CombatAbilities.HasFlying(p)) return true;
         return false;
     }
 

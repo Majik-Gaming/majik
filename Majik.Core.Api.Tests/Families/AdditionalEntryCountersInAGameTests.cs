@@ -181,8 +181,8 @@ public sealed class AdditionalEntryCountersInAGameTests
             .WithType(CardType.Kindred).WithSubtype(CardSubtype.Dragon);
         var artifact = await game.EnterAsync(you, DefinitionBuild.Build(kindred, build));
 
-        CurrentTypes.HasType(artifact, CardType.Creature).Should().BeFalse();
-        CurrentTypes.HasSubtype(artifact, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasType(artifact, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(artifact, CardSubtype.Dragon).Should().BeTrue();
         CountersOn(artifact).Should().Be(1);
         CountersOn(await game.EnterAsync(you, Dragon)).Should().Be(3);
         CountersOn(await game.EnterAsync(you, Changeling)).Should().Be(3);

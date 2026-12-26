@@ -179,7 +179,7 @@ public static class AbueloAncestralEchoFactory
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
-                            .Where(p => p is Creature || p.HasType(CardType.Artifact))
+                            .Where(p => p is Creature || CurrentCharacteristics.HasType(p, CardType.Artifact))
                             .Where(p => ReferenceEquals(p.Controller, view.Viewer))
                             .Where(p => !ReferenceEquals(p, view.SourceCard))
                             .Cast<object>()
@@ -215,7 +215,7 @@ public static class AbueloAncestralEchoFactory
 
         // "creature or artifact you control" — re-check the type + control
         // predicate at resolution (CR 608.2b / 109.5).
-        if (target is not Creature && !target.HasType(CardType.Artifact)) return;
+        if (target is not Creature && !CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
         var controller = rc.You(source);
         if (!ReferenceEquals(target.Controller, controller)) return;
 

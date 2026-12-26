@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.LayerMatrix;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -7,6 +8,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -76,11 +78,52 @@ public sealed class PrintedActivationBindingGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void AStationThresholdDoesNotGiveTheUnstationedSourceAnActivation()
+    public async Task AStationThresholdDoesNotGiveTheUnstationedSourceAnActivation()
     {
-        using var game = new TestGame();
-        var ship = game.Place(game.Alice, "Debris Field Crusher");
-        ship.Abilities.OfType<ActivatedAbility>().Should().NotContain(a => a.Definition is ActivatedAbilityDef);
+        const string name = "Debris Field Crusher";
+        var table = LiveTable.Create(
+            new Seat(Battlefield: [name, "Grizzly Bears", "Mountain", "Mountain"]), new Seat());
+        using var facade = table.Facade;
+        var ship = (Permanent)table.In(table.Alice, ZoneType.Battlefield, name);
+        var bearer = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var pump = Assert.Single(ship.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>()
+            .Where(grant => grant.ChargeThreshold == 8).Select(grant => grant.Ability).OfType<ActivatedAbility>());
+        var label = Assert.IsType<string>(pump.Label);
+        ship.Counters.Add(CounterType.Charge, 7);
+
+        var seen = 0;
+        await table.RunAsync(prompt =>
+        {
+            if (seen == 3 || prompt.LegalActions is not { } legal) return null;
+            var available = seen == 1;
+
+            // CR 702.184a, 722.2a: Station itself is printed above the symbol. Only the pump follows the charge counters.
+            var active = ship.EffectiveAbilities.OfType<ActivatedAbility>().ToArray();
+            var station = Assert.Single(active, a => a.Definition is ActivatedAbilityDef frame && Station.Is(frame));
+            Guid[] expected = available ? [station.Id, pump.Id] : [station.Id];
+            Assert.Equal(expected.Order(), active.Select(a => a.Id).Order());
+            Assert.Equal(expected.Select(id => (Guid?)id).Order(),
+                Look.At(table, ship).Abilities.Where(a => a.Kind == PriorityLegalActions.ActivatedKind).Select(a => a.Id).Order());
+
+            var offers = legal.ActivatableAbilities.Where(a => a.PermanentInstanceId == ship.InstanceId).ToArray();
+            Assert.All(offers, a => Assert.Contains(a.AbilityId, expected));
+            Assert.Equal(available, offers.Any(a => a.AbilityId == pump.Id));
+            Assert.All((legal.UnavailableAbilities ?? []).Where(a => a.PermanentInstanceId == ship.InstanceId),
+                a => Assert.Equal(station.Id, a.AbilityId));
+
+            var granted = GrantedActivatedAbilities.For([ship], bearer, table.Alice, bearer, EmbeddedCardRepository.Shared.GetByName)
+                .OfType<ActivatedAbility>().ToArray();
+            Assert.Equal(expected.Length, granted.Length);
+            Assert.Equal(available, granted.Any(a => a.Definition == pump.Definition || a.GrantedFrom?.Text == label));
+
+            if (seen == 0) ship.Counters.Add(CounterType.Charge, 1);
+            else if (available) ship.Counters.Remove(CounterType.Charge, 1);
+            seen++;
+            return null;
+        });
+
+        table.Problems.Should().BeEmpty();
+        Assert.Equal(3, seen);
     }
 
     [Fact]

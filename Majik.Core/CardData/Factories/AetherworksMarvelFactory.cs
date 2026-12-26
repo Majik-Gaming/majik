@@ -179,6 +179,6 @@ public static class AetherworksMarvelFactory
     /// </summary>
     private static bool IsPermanentType(ICard card)
     {
-        return Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+        return Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
     }
 }

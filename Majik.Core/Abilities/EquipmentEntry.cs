@@ -110,7 +110,7 @@ internal static class EquipmentEntry
     }
 
     private static bool StillEquipment(ResolutionContext ctx, Permanent equipment) =>
-        ctx.SourceIsStillThatPermanent(equipment) && CurrentTypes.HasSubtype(equipment, CardSubtype.Equipment);
+        ctx.SourceIsStillThatPermanent(equipment) && CurrentCharacteristics.HasSubtype(equipment, CardSubtype.Equipment);
 
     private static bool LegalBearer(Permanent equipment, TokenFactory.TokenEntrant entrant) =>
         entrant.Card.Ref == entrant.Object && AttachmentLegalityCheck.IsLegalEquipmentBearer(equipment, entrant.Card);

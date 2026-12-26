@@ -47,8 +47,8 @@ internal sealed class DealtDeck
     private static Entry EntryFor(ICard card) => card is Card printed
         ? new(card.InstanceId, printed.TypesForPrintInspection.Contains(CardType.Land),
             printed.ManaValueForPrintInspection, [.. printed.SubtypesForPrintInspection], CardNames.Printed(card).ToList())
-        : new(card.InstanceId, CurrentTypes.HasType(card, CardType.Land),
-            Rules.SpellManaValue.Of(card), [.. CurrentTypes.Subtypes(card)], CardNames.Printed(card).ToList());
+        : new(card.InstanceId, CurrentCharacteristics.HasType(card, CardType.Land),
+            Rules.SpellManaValue.Of(card), [.. CurrentCharacteristics.Subtypes(card)], CardNames.Printed(card).ToList());
 
     /// <summary>The same list for a copy of a game that renames its identities
     /// (<see cref="Simulation.SeatCanonicalForm"/>): each card by its new name, in an order that follows from

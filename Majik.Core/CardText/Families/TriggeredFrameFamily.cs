@@ -117,7 +117,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
@@ -139,14 +139,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         // Casts are a row of the product. Older owners retain their proof partitions.
-        if (trigger is TriggerDef.SpellCast
-            && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
-            return cast;
+        if (trigger is TriggerDef.SpellCast spellCast)
+        {
+            var cast = WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
+            if (cast is not null || spellCast.Nth is not null) return cast;
+        }
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
-        // A source condition with a product row reads its own event object and any needed last known information.
-        if (condition is { AsksTheSource: true })
+        // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
+        if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.

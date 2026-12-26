@@ -130,7 +130,7 @@ public static class AtraxaGrandUnifierFactory
         var taken = new List<ICard>();
         foreach (var type in Enum.GetValues<CardType>())
         {
-            var candidates = revealed.Where(card => !taken.Contains(card) && card.HasType(type)).ToList();
+            var candidates = revealed.Where(card => !taken.Contains(card) && CurrentCharacteristics.HasType(card, type)).ToList();
             taken.AddRange(await RevealAndChoose.ChooseUpToAsync(ctx, controller, revealed, candidates, 1,
                 $"{type} card to put into your hand", revealed: true).ConfigureAwait(false));
         }

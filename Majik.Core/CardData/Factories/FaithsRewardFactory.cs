@@ -200,5 +200,5 @@ public static class FaithsRewardFactory
     /// CR 110.4a — a permanent card has one of the permanent card types
     /// (Artifact / Battle / Creature / Enchantment / Land / Planeswalker).
     /// </summary>
-    public static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+    public static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
 }

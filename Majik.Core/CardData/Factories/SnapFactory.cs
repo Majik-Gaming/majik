@@ -112,7 +112,7 @@ public static class SnapFactory
                             // are silently skipped.
                             if (t is not Permanent perm) continue;
                             if (perm.Zone != ZoneType.Battlefield) continue;
-                            if (!perm.HasType(CardType.Land)) continue;
+                            if (!CurrentCharacteristics.HasType(perm, CardType.Land)) continue;
                             Majik.Core.Primitives.Fx.Untap(perm);
                         }
                     }),
