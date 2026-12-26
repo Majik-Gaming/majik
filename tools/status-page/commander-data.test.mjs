@@ -140,9 +140,9 @@ function repository(contents) {
     const blob = git(['rev-parse', `refs/heads/status-data:${dataFile}`]);
     fs.rmSync(path.join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)), { force: true });
   };
-  const read = (ref = 'refs/heads/status-data') => readFigures({
+  const read = (ref = 'refs/heads/status-data', more) => readFigures({
     git: (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }),
-    ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now,
+    ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now, ...more,
   });
   return { commits, read, lose };
 }
@@ -167,4 +167,22 @@ test('a missing branch, or one with nothing good on it, leaves the checked-in fi
   const { commits, read } = repository(() => ['broken\n']);
   assert.deepEqual(read(), { progress: at(commits[0]), bad: true });
   assert.deepEqual(read('refs/heads/absent'), { progress: at(commits[0]), bad: false });
+});
+
+test('a refusal older than the history window still voids the proof of its deck', () => {
+  const deck = 'Jump Scare!';
+  const figures = (revision, refusedCards) => {
+    const progress = at(revision);
+    progress.other.decks.find(row => row.name === deck).twoSeats = { refusedCards, deckProblems: 0 };
+    progress.other.decks.find(row => row.name === deck).fourSeats = { refusedCards, deckProblems: 0 };
+    return progress;
+  };
+  const proved = (refused) => {
+    const { commits, read } = repository(([, two, three]) =>
+      [format(figures(two, refused)), format(figures(two, 0)), format(figures(three, 0))]);
+    const checkedInWithProof = { ...figures(commits[0], 0), verifiedDecks: [{ deck, revision: commits[0] }] };
+    return read(undefined, { window: 2, checkedIn: checkedInWithProof }).progress.verifiedDecks;
+  };
+  assert.equal(proved(1), undefined);
+  assert.equal(proved(0)?.length, 1);
 });

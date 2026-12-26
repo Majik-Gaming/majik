@@ -291,6 +291,79 @@ public sealed class CommanderAcceptanceEvidenceTests
         Assert.Throws<InvalidDataException>(() => fixture.Read(document));
     }
 
+    [Fact]
+    public void NamedDecksUseTheCanonicalManifestAndRejectAnUnknownNameOrChangedList()
+    {
+        Assert.Equal(40, NamedCommanderAcceptance.Manifests.Count);
+        Assert.All(StockCommanderLists.Manifests, stock =>
+            Assert.Equal(stock.Value, NamedCommanderAcceptance.Manifests[stock.Key]));
+        Assert.Throws<InvalidDataException>(() => NamedCommanderAcceptance.ParseSelection("Unknown deck"));
+        Assert.Throws<InvalidDataException>(() => NamedCommanderAcceptance.ParseSelection($"{StockNames[0]}, {StockNames[0]}"));
+        Assert.Throws<InvalidDataException>(() => NamedFixture(changedList: true));
+        var plan = NamedFixture();
+        Assert.Equal(2, plan.Tables["Synthetic deck"].List.Count);
+        Assert.Equal([1, 99], plan.Tables["Synthetic deck"].List.Select(row => row.Count));
+        Assert.Equal([0, 1, 0, 1], plan.Games.Select(game => game.Seed));
+        Assert.Equal([2, 2, 4, 4], plan.Games.Select(game => game.DeckOrder.Length));
+        Assert.Equal([0, 1, 0, 1], plan.Games.Select(game => Array.IndexOf(game.DeckOrder, "Synthetic deck")));
+        var group = NamedFixture(selected: StockNames);
+        Assert.Equal(18, group.Games.Count);
+        Assert.Equal(StockNames, group.Games[^2].DeckOrder);
+        Assert.Equal([StockNames[3], .. StockNames.Take(3)], group.Games[^1].DeckOrder);
+    }
+
+    [Fact]
+    public void ACardRefusedAtOnlyOneTableSizeBlocksNamedGames()
+    {
+        var plan = NamedFixture();
+        var identity = plan.Identity(Revision, Run);
+        var admission = plan.Admission(EmbeddedCardRepository.Shared, (deck, _, seats) => deck.Name == "Synthetic deck" && seats == 4
+            ? [new(DeckProblemKind.NotPlayable, "Synthetic A", PrivateText)] : []);
+        var report = CommanderAcceptanceEvidence.ReadNamed(plan, identity, admission)!;
+        Assert.Equal(CommanderAcceptanceOutcome.AdmissionBlocked, report.Outcome);
+        Assert.Equal(new CommanderAdmissionCount("Synthetic deck", 4, 1, 0, 1), Assert.Single(admission, row => row.Problems > 0));
+        Assert.Empty(report.Games);
+        Assert.DoesNotContain(PrivateText, JsonSerializer.Serialize(report));
+        using var stream = new MemoryStream();
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.ReadNamed(plan, identity, admission, stream, 0));
+    }
+
+    [Theory]
+    [InlineData(CommanderGameFailure.Timeout)]
+    [InlineData(CommanderGameFailure.ContainedFault)]
+    public void AFailedNamedGameHasNoWinnerOrRulesDraw(CommanderGameFailure fault)
+    {
+        var plan = NamedFixture();
+        var fixture = Fixture();
+        var identity = plan.Identity(Revision, Run);
+        var admission = plan.Admission(EmbeddedCardRepository.Shared, (_, _, _) => []);
+        var document = Trx(fixture with { Identity = identity }, true,
+            (game, _) => game.Seed == 0 && game.DeckOrder.Length == 2 ? game with { Faults = [fault] } : game, named: plan);
+        using var stream = new MemoryStream(Encoding.UTF8.GetBytes(document.ToString(SaveOptions.DisableFormatting)));
+
+        var report = CommanderAcceptanceEvidence.ReadNamed(plan, identity, admission, stream, 1)!;
+        Assert.Equal(CommanderAcceptanceOutcome.GameplayFailed, report.Outcome);
+        Assert.Null(report.Games[0].Winner);
+        Assert.Equal(fault, Assert.Single(report.Games[0].Failures));
+        Assert.Equal(3, report.Games.Count(game => game.Winner is not null));
+        Assert.DoesNotContain(PrivateText, JsonSerializer.Serialize(report));
+
+        stream.Position = 0;
+        Assert.Throws<InvalidDataException>(() => CommanderAcceptanceEvidence.ReadNamed(plan,
+            identity with { SourceRevision = new string('a', 40) }, admission, stream, 1));
+    }
+
+    private static NamedCommanderAcceptance NamedFixture(bool changedList = false, string[]? selected = null)
+    {
+        DeckListEntry[] canonical = [new("Synthetic A", 1), new("Synthetic B", 99)];
+        var subject = new CommanderGateDeck("Synthetic deck", changedList
+            ? [new("Synthetic A", 2), new("Synthetic B", 98)]
+            : [new("Synthetic B", 50), new("Synthetic A", 1), new("Synthetic B", 49)]);
+        CommanderGateDeck[] lists = [.. StockNames.Select(name => new CommanderGateDeck(name, canonical)), subject];
+        var hashes = lists.ToDictionary(deck => deck.Name, _ => StockCommanderLists.HashManifest(canonical));
+        return NamedCommanderAcceptance.Verify(selected ?? [subject.Name], lists, hashes);
+    }
+
     private static Bundle Fixture(Func<CommanderGateDeck, ICardRepository, int, IReadOnlyList<DeckProblem>>? problems = null)
     {
         // These synthetic manifests verify the identifiers. The lists are never played.
@@ -303,20 +376,23 @@ public sealed class CommanderAcceptanceEvidenceTests
     }
 
     private static XDocument Trx(Bundle fixture, bool failFirst = false,
-        Func<CommanderGameObservation, bool, CommanderGameObservation>? change = null)
+        Func<CommanderGameObservation, bool, CommanderGameObservation>? change = null, NamedCommanderAcceptance? named = null)
     {
         var results = new XElement(Ns + "Results");
         var definitions = new XElement(Ns + "TestDefinitions");
         var entries = new XElement(Ns + "TestEntries");
-        var cases = CommanderAcceptanceEvidence.Cases(fixture.Stock).ToArray();
+        var cases = named is null
+            ? CommanderAcceptanceEvidence.Cases(fixture.Stock).Select(game => (game.TestName,
+                Games: CommanderAcceptanceEvidence.Seeds.Select(seed => new NamedCommanderGame(null, seed, game.DeckOrder)))).ToArray()
+            : [(NamedCommanderAcceptance.TestName, named.Games.AsEnumerable())];
         for (var i = 0; i < cases.Length; i++)
         {
             var game = cases[i];
             var id = new Guid(0x1abcd + i, 0, 0, new byte[8]);
             var execution = new Guid(i + 100, 0, 0, new byte[8]);
-            var observations = CommanderAcceptanceEvidence.Seeds.Select(seed =>
+            var observations = game.Games.Select(row =>
             {
-                var observation = Game(fixture.Identity, game.DeckOrder, seed);
+                var observation = Game(fixture.Identity, row.DeckOrder, row.Seed);
                 return CommanderAcceptanceEvidence.ObservationLine(change?.Invoke(observation, i == 0) ?? observation);
             });
             results.Add(new XElement(Ns + "UnitTestResult", new XAttribute("testName", game.TestName), new XAttribute("testId", id),
@@ -327,13 +403,12 @@ public sealed class CommanderAcceptanceEvidenceTests
                 new XElement(Ns + "Execution", new XAttribute("id", execution)),
                 new XElement(Ns + "TestMethod", new XAttribute("className", typeof(CommanderFullGameGateTests).FullName!),
                     new XAttribute("codeBase", @"C:\tests\Majik.Bot.Tests.dll"),
-                    new XAttribute("name", i == cases.Length - 1 ? nameof(CommanderFullGameGateTests.AllFourStockDecksFinishAtOneTable)
-                        : nameof(CommanderFullGameGateTests.AStockDeckFinishesAgainstBots)))));
+                    new XAttribute("name", game.TestName.Split('(')[0].Split('.')[^1]))));
             entries.Add(new XElement(Ns + "TestEntry", new XAttribute("testId", id), new XAttribute("executionId", execution)));
         }
         var failed = failFirst ? 1 : 0;
-        var counters = new XElement(Ns + "Counters", new XAttribute("total", 9), new XAttribute("executed", 9),
-            new XAttribute("passed", 9 - failed), new XAttribute("failed", failed));
+        var counters = new XElement(Ns + "Counters", new XAttribute("total", cases.Length), new XAttribute("executed", cases.Length),
+            new XAttribute("passed", cases.Length - failed), new XAttribute("failed", failed));
         counters.Add(new[] { "error", "timeout", "aborted", "inconclusive", "passedButRunAborted", "notRunnable", "notExecuted",
             "disconnected", "warning", "completed", "inProgress", "pending" }.Select(name => new XAttribute(name, 0)));
         var warning = new XElement(Ns + "RunInfo", new XAttribute("outcome", "Warning"), new XElement(Ns + "Text", "Blame collector warning"));
