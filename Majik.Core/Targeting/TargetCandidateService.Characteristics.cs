@@ -109,12 +109,12 @@ public static partial class TargetCandidateService
             if (multi && real < 2) return false;
             if (colorless && real != 0) return false;
             if (excludedTypes.Any(t => HasCardType(c, t))) return false;
-            if (excludedSupertypes.Any(c.HasSupertype)) return false;
+            if (excludedSupertypes.Any(st => CurrentTypes.HasSupertype(c, st))) return false;
             if (excludedSubtypes.Any(x => CurrentTypes.HasSubtype(c, x))) return false;
             if (nontoken && c is Permanent { IsToken: true }) return false;
             if (token && c is not Permanent { IsToken: true }) return false;
             if (together is not null && together.Any(t => !HasCardType(c, t))) return false;
-            if (requiredSupertypes.Any(st => !c.HasSupertype(st))) return false;
+            if (requiredSupertypes.Any(st => !CurrentTypes.HasSupertype(c, st))) return false;
             return true;
         };
     }

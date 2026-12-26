@@ -153,6 +153,7 @@ Files another open pull request changes are `--exclude`d and listed as left, so 
 | `exile-cast-price` | #5835 | The price of a permission to play a card from exile, `card.ManaCostValue` or `ManaCost.Zero`, becomes `PermittedCastPrice.ItsManaCost` or `PermittedCastPrice.WithoutPayingItsManaCost` (CR 118.6). Skips written costs and the madness window. |
 | `rename-cast-price` | #5857 | The enum `ExileCastPrice` is named `PermittedCastPrice`: a graveyard grant says it too. |
 | `definition-record-cases` | #6085 | Each row `(typeof(T), () => expr)` of the central list of record examples (`EarlierRecordCases.Makers`) becomes a `RecordCase<T>` class beside it, named after the type and the types it is nested in; the expression is kept as written, and cast to `T` when it is typed as a base. Leaves, in the field that stays, a row whose type is not written `typeof(T)` and a maker that is not a parameterless lambda or method. |
+| `current-type-reads` | Battlefield characteristics | Moves `Card` and `ICard` type, subtype and supertype predicates to `CurrentTypes` (CR 613.1a, 613.1d). Pass explicit paths to reviewed files whose matching calls read battlefield permanents. Review mixed-zone files per call. |
 
 ## Re-running a sweep after `main` moves
 

@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -130,8 +131,7 @@ public static class ArenaOfGloryFactory
         {
             replacements.Register(new ConditionalEntersTappedReplacement(
                 land,
-                entersUntappedIf: (controller, self) =>
-                    ControllerHasSubtype(controller, self, CardSubtype.Mountain)));
+                new PermanentsControlled(CountedControl.You, 1, ObjectFilter.Is(CardSubtype.Mountain))));
         }
 
         // ----------------------------------------------------------------
@@ -179,13 +179,6 @@ public static class ArenaOfGloryFactory
 
         return land;
     }
-
-    private static bool ControllerHasSubtype(
-        Player controller,
-        ICard self,
-        CardSubtype subtype) =>
-        BattlefieldGroupGatherer.ControlledBy(controller)
-            .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(subtype));
 
     /// <summary>
     /// CR 702.10 — grant the creature the exert mana paid for haste until end

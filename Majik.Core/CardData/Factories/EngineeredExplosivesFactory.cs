@@ -121,8 +121,8 @@ public static class EngineeredExplosivesFactory
                 var players = ctx.Game?.AllPlayers
                     ?? (IReadOnlyList<Player>)new[] { owner };
 
-                var victims = ApnapOrdering.PlayersThisTurn(players).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Card>()
-                    .Where(c => !c.HasType(CardType.Land) && c.ManaCostValue.TotalValue == target).ToArray();
+                var victims = ApnapOrdering.PlayersThisTurn(players).SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+                    .Where(c => !CurrentTypes.HasType(c, CardType.Land) && c.GetEffectiveManaValue() == target).ToArray();
                 await Fx.MoveToGraveyardAsync(victims, ctx).ConfigureAwait(false);
             });
 

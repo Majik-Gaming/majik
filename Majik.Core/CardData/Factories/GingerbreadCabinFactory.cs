@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -132,7 +133,7 @@ public static class GingerbreadCabinFactory
         {
             replacements.Register(new ConditionalEntersTappedReplacement(
                 land,
-                entersUntappedIf: (controller, self) => CountOtherForests(controller, self) >= 3));
+                new PermanentsControlled(CountedControl.You, 3, ObjectFilter.Is(CardSubtype.Forest))));
         }
 
         // ----------------------------------------------------------------
@@ -167,15 +168,4 @@ public static class GingerbreadCabinFactory
 
         return land;
     }
-
-    /// <summary>
-    /// Count permanents on <paramref name="controller"/>'s battlefield that
-    /// have the Forest subtype, excluding <paramref name="self"/> (Gingerbread
-    /// Cabin itself — CR 109.2 "other"). Includes all Forests regardless of
-    /// whether they are basic or nonbasic (Forest-typed duals, shock lands
-    /// after retype effects, etc.).
-    /// </summary>
-    private static int CountOtherForests(Player controller, ICard self) =>
-        BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Forest));
 }

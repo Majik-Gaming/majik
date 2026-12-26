@@ -74,6 +74,6 @@ public static class RancorFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => p.HasType(CardType.Creature));
+            predicate: p => CurrentTypes.HasType(p, CardType.Creature));
     }
 }
