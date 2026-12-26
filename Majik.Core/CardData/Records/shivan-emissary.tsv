@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Emissary	hash	65fa44a58abc83f7	
+Shivan Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Wizard 1/1
+Shivan Emissary	1	family:kicker-keyword({1}{B})	Kicker {1}{B}
+Shivan Emissary	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ destroy target nonblack creature. It can't be regenerated.)	When this creature enters, if it was kicked, destroy target nonblack creature. It can't be regenerated.

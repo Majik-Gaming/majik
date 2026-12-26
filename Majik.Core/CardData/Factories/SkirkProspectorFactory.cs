@@ -90,7 +90,7 @@ public static class SkirkProspectorFactory
         // CR 605.3a / 701.21a — the player chooses which Goblin they control
         // to sacrifice, this one included (the shared sacrifice choice).
         var sacrificeAGoblin = new SacrificeFilteredCost(
-            p => p.IsEffectivelyCreature() && p.HasSubtype(CardSubtype.Goblin), "sacrifice a Goblin")
+            p => p.IsEffectivelyCreature() && CurrentTypes.HasSubtype(p, CardSubtype.Goblin), "sacrifice a Goblin")
         {
             Source = card,
         };

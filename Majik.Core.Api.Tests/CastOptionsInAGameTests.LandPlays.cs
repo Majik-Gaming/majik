@@ -54,12 +54,13 @@ public partial class CastOptionsInAGameTests
     /// <summary>Alice holds a Forest and a Shock and controls Crucible of
     /// Worlds, so that a permission exists that covers none of the cases; the
     /// named card is where the case says.</summary>
-    private static LandCase LandTable(string name, bool bobs, ZoneType zone)
+    private static LandCase LandTable(string name, bool bobs, ZoneType zone, bool crucible = true)
     {
         var mine = new List<(string, ZoneType)>
         {
-            ("Forest", ZoneType.Hand), ("Shock", ZoneType.Hand), ("Crucible of Worlds", ZoneType.Battlefield),
+            ("Forest", ZoneType.Hand), ("Shock", ZoneType.Hand),
         };
+        if (crucible) mine.Add(("Crucible of Worlds", ZoneType.Battlefield));
         var theirs = new List<(string, ZoneType)> { ("Shock", ZoneType.Hand) };
         (bobs ? theirs : mine).Add((name, zone));
         var t = Build(mine.ToArray(), [CardSubtype.Mountain], theirs.ToArray(), [CardSubtype.Mountain]);
@@ -175,7 +176,7 @@ public partial class CastOptionsInAGameTests
     [InlineData(true, ZoneType.Hand)]
     public async Task ASeatPlayingABackLandFaceFromElsewhere_IsRefusedByTheEngine(bool bobs, ZoneType zone)
     {
-        var (t, card) = LandTable(MdfcSpellFront, bobs, zone);
+        var (t, card) = LandTable(MdfcSpellFront, bobs, zone, crucible: zone != ZoneType.Graveyard);
 
         var at = await AssertRefused(t, card, onLast => new Proposes((OwnMain,
             () => new PriorityAction.CastSpell(card, [], MdfcBackFace: true))) { OnLast = onLast });

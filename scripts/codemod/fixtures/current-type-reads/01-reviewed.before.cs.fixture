@@ -1,0 +1,9 @@
+using Majik.Core.Cards;
+
+class Probe
+{
+    bool Reads(ICard c, Card p) => c.HasType(Kind.Land) && p.HasSubtype(Kind.Land) && p.HasSupertype(Kind.Land);
+    bool Named(ICard c) => c.HasType(type: Kind.Land);
+    bool Unrelated() => HasType(Kind.Land);
+    bool HasType(Kind type) => true;
+}

@@ -672,6 +672,9 @@ public abstract record RuleChange
     /// <summary>CR 508.1c.</summary>
     internal sealed record CantAttack : RuleChange;
 
+    /// <summary>CR 508.1d, 611.3a — the selected creatures must attack each combat if able.</summary>
+    internal sealed record MustAttack : RuleChange;
+
     internal sealed record CantBeEnchanted(bool KeepsExisting) : RuleChange;
 
     /// <summary>CR 508.1d — the affected creature attacks that player this combat if able. Plain data: a copy of

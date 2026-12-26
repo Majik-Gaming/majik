@@ -1,0 +1,4 @@
+card	line	proved by	text
+Titania's Chosen	hash	20be3d1bf5985b42	
+Titania's Chosen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Archer 1/1
+Titania's Chosen	1	family:triggered(watched-event;Whenever a player casts a green spell^ put a +1/+1 counter on ~.)	Whenever a player casts a green spell, put a +1/+1 counter on this creature.

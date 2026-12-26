@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// The per-card game of <see cref="ExileTopForPlaySpellFamily"/>: the card is cast by name and resolved in the seating a
 /// scenario says. Its controller exiles that many cards from the top of their own library as it resolves (CR 109.5, 406),
-/// may play the land among them and cast a spell among them for its mana cost (CR 305.2, 601.2), and may do neither once
+/// may play a back land face and cast a spell for its alternative cost (CR 305.2, 712.9, 118.9, 601.2), and may do neither once
 /// the printed duration is over (CR 514.2).
 /// </summary>
 internal static class ExileTopForPlaySpellGame
@@ -43,8 +43,8 @@ internal static class ExileTopForPlaySpellGame
     private static string Mana(CardEntity row, EffectiveLine line) =>
         SpellLines.Mana(line.AnnouncesX ? row.ManaCost!.Replace("{X}", $"{{{X}}}", StringComparison.Ordinal) : row.ManaCost!);
 
-    /// <summary>A land and then a creature on top of each library: the first two cards exiled.</summary>
-    private static readonly string[] Deck = ["Forest", "Grizzly Bears", .. ScenarioKit.Library];
+    /// <summary>A back land face and a spell with an alternative cost are the first two cards exiled.</summary>
+    private static readonly string[] Deck = ["Akoum Warrior", "Fireblast", .. ScenarioKit.Library];
 
     private static List<Card> Library(Player player) => [.. player.Zones.Library.GetCards().OfType<Card>()];
 
@@ -61,29 +61,37 @@ internal static class ExileTopForPlaySpellGame
         top.Should().OnlyContain(c => ReferenceEquals(c.RuntimeExileCastAllowedCaster, player));
     }
 
-    /// <summary>The land is played and the creature cast from exile for its mana cost.</summary>
+    /// <summary>Play the land face and cast the spell for its printed alternative cost.</summary>
     private static async Task PlaysWhatWasExiled(TestGame game, Player you, IReadOnlyList<Card> library, int count)
     {
         if (count < 1) return;
         var land = library[0];
-        land.RuntimeExileLandPlayAllowedPlayer.Should().BeSameAs(you);
-        (await game.ActAsync(you, new PriorityAction.PlayLand(land))).Should().BeTrue("the permission is to play, lands included (CR 305.2)");
-        land.Zone.Should().Be(ZoneType.Battlefield);
+        var back = OfferedPriorityActions.For(game.Context(you)).OfType<PriorityAction.CastSpell>()
+            .Single(o => o.Card == land && o.MdfcBackFace == true);
+        (await game.ActAsync(you, back)).Should().BeTrue("the permission is to play the land face (CR 712.9)");
+        you.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Akoum Teeth");
         if (count < 2) return;
-        var creature = library[1];
-        var cast = new PriorityAction.CastSpell(creature, [], AlternativeCost:
-            new ExileCastAlternativeCost("from exile", creature.RuntimeExileCastCost!));
-        (await game.ActAsync(you, cast)).Should().BeFalse("its mana cost is still to be paid");
-        game.AddMana(you, "1G");
-        (await game.ActAsync(you, cast)).Should().BeTrue("it is cast from exile (CR 601.2)");
+
+        var spell = library[1];
+        var first = game.Place(you, "Mountain");
+        var second = game.Place(you, "Mountain");
+        var foe = game.Players.First(p => !ReferenceEquals(p, you));
+        var blast = OfferedPriorityActions.For(game.Context(you)).OfType<PriorityAction.CastSpell>()
+            .Single(o => o.Card == spell && o.AlternativeCost is PrintedAlternativeCost);
+        game.Script(you).QueueTargets([foe]);
+        (await game.ActAsync(you, blast)).Should().BeTrue("the permission leaves the printed alternative cost (CR 118.9)");
         await game.ResolveAsync();
-        creature.Zone.Should().Be(ZoneType.Battlefield);
+        foe.LifeTotal.Should().Be(16);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        you.Zones.Graveyard.GetCards().Should().Contain([first, second]);
     }
 
-    internal static async Task Plays(string name, Variant variant)
+    internal static Task Plays(string name, Variant variant) => Plays(name, variant, seats: 2);
+
+    internal static async Task Plays(string name, Variant variant, int seats)
     {
         var (row, line) = Read(name);
-        using var game = Table.New(variant, Deck);
+        using var game = Table.New(variant, Deck, atLeast: seats);
         var table = Table.Of(game);
         var (you, owner) = (table.You, table.Owner);
         var cast = variant == Variant.Copy ? owner : you;

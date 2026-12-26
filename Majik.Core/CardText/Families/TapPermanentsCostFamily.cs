@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 /// count takes. A count of X, a total power and a rider on the permanents are other costs and are not read.</summary>
 public sealed partial class TapPermanentsCostFamily : INodeFamily<CostDef.TapPermanents>
 {
-    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/]+(?: [A-Za-z/]+)*) you control$")]
+    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/-]+(?: [A-Za-z/-]+)*) you control$")]
     private static partial Regex Printed();
 
     public string Id => "cost.tap-permanents";

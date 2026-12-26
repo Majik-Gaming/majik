@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urborg Emissary	hash	bd42cbddc91699e3	
+Urborg Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Wizard 3/1
+Urborg Emissary	1	family:kicker-keyword({1}{U})	Kicker {1}{U}
+Urborg Emissary	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target permanent to its owner's hand.)	When this creature enters, if it was kicked, return target permanent to its owner's hand.

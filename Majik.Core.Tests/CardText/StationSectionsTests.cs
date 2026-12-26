@@ -116,6 +116,7 @@ public sealed class StationSectionsTests
     [InlineData("Dawnsire, Sunstar Dreadnought")]
     [InlineData("Sledge-Class Seedship")]
     [InlineData("Type-03 Borg Vessel")]
+    [InlineData("Starship Enterprise")]
     public void AProvedStationTriggerWritesAndMatchesTheCompiledDefinition(string name)
     {
         var result = DefinitionGenerator.Generate(Pool(name));
@@ -126,7 +127,6 @@ public sealed class StationSectionsTests
     }
 
     [Theory]
-    [InlineData("Starship Enterprise")]
     [InlineData("S.S. Botany Bay")]
     public void CardsWaitingOnOtherMechanismsAreStillRefused(string name)
     {

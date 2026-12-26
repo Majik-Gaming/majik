@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ebon Drake	hash	259d381fcc0aacd3	
+Ebon Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Drake 3/3
+Ebon Drake	1	family:combat-keyword(flying)	Flying
+Ebon Drake	2	family:triggered(watched-event;Whenever a player casts a spell^ you lose 1 life.)	Whenever a player casts a spell, you lose 1 life.

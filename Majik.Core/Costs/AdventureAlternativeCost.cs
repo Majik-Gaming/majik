@@ -107,7 +107,7 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
     // which zone is CastFrom's question (CR 601.3), not the cost's.
     public bool CanCastFor(ICard card, Player caster) =>
         ConditionsHold(card, caster)
-        && (Permission?.CanCastFor(card, caster) ?? ReferenceEquals(card.Owner, caster));
+        && Permission?.CanCastFor(card, caster) != false;
 
     // CR 608.2g, 716.3 — an effect's permission can name another player's adventurer card.
     public bool ConditionsHold(ICard card, Player caster) =>

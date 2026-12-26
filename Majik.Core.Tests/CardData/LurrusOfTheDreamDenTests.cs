@@ -5,6 +5,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -112,30 +113,39 @@ public class LurrusOfTheDreamDenTests
     }
 
     [Fact]
-    public void Lurrus_OneCastEachTurn()
+    public async Task Lurrus_OneCastEachTurn()
     {
         using var game = new TestGame();
+        game.SetTurn(game.Alice);
         game.Place(game.Alice, "Lurrus of the Dream-Den");
         var bauble = game.Place(game.Alice, "Mishra's Bauble", ZoneType.Graveyard);
-        game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard);
-        var offered = Permitted(game, game.Alice, turn: 1).Single(c => c.Card == bauble).Cost!;
+        var thopter = game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard);
+        var first = Offer(game, bauble);
+        var second = Offer(game, thopter);
 
-        offered.PayAtCast(bauble, game.Alice);
+        (await game.ActAsync(game.Alice, first)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Zones.MoveCardTo(bauble, ZoneType.Graveyard);
 
-        offered.CanCastFor(bauble, game.Alice).Should().BeFalse("the use is spent");
+        (await game.ActAsync(game.Alice, second)).Should().BeFalse("the use is spent");
         Permitted(game, game.Alice, turn: 1).Should().BeEmpty("one each turn");
+        game.SetTurn(game.Alice, turn: 3);
         Permitted(game, game.Alice, turn: 3).Should().HaveCount(2, "a new turn");
+        (await game.ActAsync(game.Alice, Offer(game, thopter))).Should().BeTrue();
     }
 
     /// <summary>The use belongs to the object (CR 400.7): a change of control
     /// and back does not give it again, a new Lurrus does.</summary>
     [Fact]
-    public void Lurrus_ASpentUseStaysSpentUntilItIsANewObject()
+    public async Task Lurrus_ASpentUseStaysSpentUntilItIsANewObject()
     {
         using var game = new TestGame();
+        game.SetTurn(game.Alice);
         var lurrus = game.Place(game.Alice, "Lurrus of the Dream-Den");
         var bauble = game.Place(game.Alice, "Mishra's Bauble", ZoneType.Graveyard);
-        Permitted(game, game.Alice, turn: 1).Single().Cost!.PayAtCast(bauble, game.Alice);
+        (await game.ActAsync(game.Alice, Offer(game, bauble))).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Zones.MoveCardTo(bauble, ZoneType.Graveyard);
 
         lurrus.SetController(game.Bob);
         lurrus.SetController(game.Alice);
@@ -146,6 +156,12 @@ public class LurrusOfTheDreamDenTests
         game.Services.Zones.MoveCardTo(lurrus, ZoneType.Battlefield);
 
         Permitted(game, game.Alice, turn: 1).Should().HaveCount(1, "a new object");
+    }
+
+    private static PriorityAction.CastSpell Offer(TestGame game, Card card)
+    {
+        var permission = Permitted(game, game.Alice, game.Context(game.Alice).TurnNumber).Single(way => way.Card == card);
+        return new(card, [], AlternativeCost: permission.Cost) { ZonePermissionId = permission.Id };
     }
 
     private static IReadOnlyList<PermittedCast> Permitted(TestGame game, Player activePlayer, int turn) =>

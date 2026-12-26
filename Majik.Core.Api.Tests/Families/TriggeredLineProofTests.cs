@@ -56,6 +56,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         if (IsUpkeepExilePlay(node))
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
+        if (node.Rest is { } linked && EmbeddedCardRepository.Shared.GetByName(linked) is { } source)
+        {
+            var kicker = PrintedLines.Of(source).Single(line => line.RecordText.StartsWith("Kicker ", StringComparison.Ordinal));
+            return new CardEntity
+            {
+                Name = source.Name, TypeLine = source.TypeLine,
+                OracleText = kicker.RecordText + "\n" + Family.TryRender(node),
+            };
+        }
         var host = TriggeredLineFamily.Host(node.Self);
         host.OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal);
         return host;

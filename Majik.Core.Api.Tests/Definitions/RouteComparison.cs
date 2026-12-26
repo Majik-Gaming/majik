@@ -7,6 +7,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -114,10 +115,12 @@ internal static partial class RouteComparison
 
         // What each ability is, by its place on the card, and which of them some game used.
         List<string> activated, triggered;
+        bool kickedEntry;
         using (var probe = Table.Set(card, definitions, ZoneType.Battlefield, seats: 2, yes: true, library ?? Library))
         {
             activated = [.. Activatable(probe.Subject).Select(Words)];
             triggered = [.. probe.Subject.Abilities.OfType<ITriggeredAbility>().Select(Words)];
+            kickedEntry = !spell && triggered.Count != 0 && PrintedCastCosts.Kicker(probe.Subject) is not null;
         }
         var used = new HashSet<string>(StringComparer.Ordinal);
         var problems = new SortedDictionary<string, string>(StringComparer.Ordinal);
@@ -129,6 +132,10 @@ internal static partial class RouteComparison
                 Used("cast", subject is Land
                     ? await table.Game.ActAsync(table.Game.Alice, new PriorityAction.PlayLand(subject))
                     : await table.Game.CastAsync(table.Game.Alice, subject)));
+            if (kickedEntry)
+                await Game("cast with kicker", ZoneType.Hand, (table, subject) =>
+                    table.Game.ActAsync(table.Game.Alice,
+                        new PriorityAction.CastSpell(subject, [], AdditionalCosts: [PrintedCastCosts.Kicker(subject)!])));
             if (spell)
             {
                 foreach (var (happens, act) in SpellGames)

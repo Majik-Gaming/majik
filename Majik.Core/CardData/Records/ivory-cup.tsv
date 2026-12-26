@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ivory Cup	hash	d6a2a0cb94395158	
+Ivory Cup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Ivory Cup	1	family:triggered(watched-event;Whenever a player casts a white spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.

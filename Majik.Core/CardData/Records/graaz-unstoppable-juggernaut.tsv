@@ -1,0 +1,6 @@
+card	line	proved by	text
+Graaz, Unstoppable Juggernaut	hash	e5ce8c0fda2dd73e	
+Graaz, Unstoppable Juggernaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Legendary Artifact Creature — Juggernaut 7/5
+Graaz, Unstoppable Juggernaut	1	family:static-combat-restriction(Juggernauts you control;each combat if able)	Juggernauts you control attack each combat if able.
+Graaz, Unstoppable Juggernaut	2	family:static-combat-restriction(Juggernauts you control;be blocked by Walls)	Juggernauts you control can't be blocked by Walls.
+Graaz, Unstoppable Juggernaut	3	family:static-base-and-type(Other_creatures_you_control 5/3 Juggernaut creature)	Other creatures you control have base power and toughness 5/3 and are Juggernauts in addition to their other creature types.

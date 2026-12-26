@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
@@ -31,7 +32,7 @@ internal enum TriggerOffer
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
 
-    /// <summary>A number the event gives ("that much").</summary>
+    /// <summary>One scalar supplied by this event. An instruction asks for its meaning as well as this slot.</summary>
     Amount = 32,
 
     /// <summary>The player the attack is against ("defending player", CR 508.5).</summary>
@@ -64,6 +65,15 @@ internal enum TriggerOffer
 
     /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
     Attack = 8192,
+
+    /// <summary>The damage actually dealt in one combat hit to a player (CR 120.4b, 510.2).</summary>
+    CombatDamageAmount = Amount | 16384,
+}
+
+internal enum TriggerAmountKind : byte
+{
+    None,
+    CombatDamage,
 }
 
 /// <summary>
@@ -172,6 +182,12 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
 
     internal abstract bool Matches(ConditionDef condition);
 
+    /// <summary>Whether the condition can ask this particular event.</summary>
+    internal virtual bool AcceptsEvent(TriggerDef trigger) => true;
+
+    /// <summary>What this condition makes safe for the instruction, beyond what the event offers by itself.</summary>
+    internal virtual TriggerOffer Offers => TriggerOffer.None;
+
     /// <summary>What the condition reads from the event.</summary>
     internal virtual TriggerOffer Needs(ConditionDef condition) => TriggerOffer.None;
 }
@@ -243,7 +259,8 @@ internal static class TriggerProduct
 
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
-        !on.LooksBack && ConditionOf(condition) is { } row && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
+        !on.LooksBack && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
+        && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {
@@ -257,12 +274,34 @@ internal static class TriggerProduct
         return found;
     }
 
+    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger) =>
+        new(words, card, trigger.Referent)
+        {
+            EventAmount = words.Contains("that many", StringComparison.Ordinal)
+                && EventOf(trigger) is { } row && (row.Offers(trigger) & TriggerOffer.CombatDamageAmount) == TriggerOffer.CombatDamageAmount
+                ? TriggerAmountKind.CombatDamage : TriggerAmountKind.None,
+        };
+
+    // Rendering and source emission can be asked about a hand-constructed frame with incompatible event words.
+    internal static bool HasCompatibleAmount(TriggeredAbilityDef frame)
+    {
+        if (frame.Effect is not (EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage }
+            or EffectDef.Instructions or EffectDef.MayPay or EffectDef.InsteadIf))
+            return true;
+
+        var needs = InstructionOf(frame.Effect)?.Needs(frame.Effect) ?? TriggerOffer.None;
+        if ((needs & TriggerOffer.Amount) == 0) return true;
+        var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
+        return (offers & TriggerOffer.CombatDamageAmount) == (needs & TriggerOffer.CombatDamageAmount);
+    }
+
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
-        IReadOnlyList<TargetSpec>? targets = null)
+        IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
         if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger)
+            | (condition is not null && Asks(on, trigger, condition) ? ConditionOf(condition)!.Offers : TriggerOffer.None)
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;

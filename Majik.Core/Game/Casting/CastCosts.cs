@@ -57,8 +57,13 @@ internal static class CastCosts
         var required = new List<IAdditionalCost>();
         required.AddRange(FlashbackParts(alternative, card));
 
+        // CR 118.8 — a graveyard permission can add costs to whatever price the caster chose.
+        var terms = proposal.GraveyardTerms ?? alternative?.PermissionCost as GraveyardCastAlternativeCost;
+        if (proposal.GraveyardTerms is { LifeCost: > 0 } life)
+            required.Add(new PayLifeAdditionalCost(life.LifeCost));
+
         // CR 118.8 — the card's own "cast from your graveyard by …".
-        if (alternative?.PermissionCost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
+        if (terms is { PaysPrintedCost: true }
             && card is Card { PrintedGraveyardCastCost: { } clause }
             && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
         {
@@ -66,7 +71,7 @@ internal static class CastCosts
         }
 
         // CR 118.8, 702.81a — what the permission itself adds to the cast.
-        if (alternative?.PermissionCost is GraveyardCastAlternativeCost { AdditionalCost: { } added })
+        if (terms?.AdditionalCost is { } added)
             required.Add(added());
 
         var optional = proposal.Offered.ToList();
@@ -169,7 +174,9 @@ internal static class CastCosts
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
         if (ReferenceEquals(proposed, proposal.PriceFromEffect)) return true;
-        if (proposal.LibraryPermissionGrantsPrice ?? IsPermissionPrice(proposed, proposal, game))
+        if (proposal.Permission is { } permission
+            && (permission.Cost is { } permitted && SamePrice(permitted, proposed.PermissionCost)
+                || CastFrom.MatchesLegacyPrice(permission, proposed.PermissionCost)))
         {
             return true;
         }
@@ -217,12 +224,6 @@ internal static class CastCosts
             _ => false,
         };
     }
-
-    internal static bool IsPermissionPrice(IAlternativeCost proposed, CastProposal proposal, GameContext game) =>
-        !proposal.WhileResolving
-        && PlayPermissions.Casts(proposal.Caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
-            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price
-                && SamePrice(price, proposed.PermissionCost));
 
     // CR 118.8 — the optional additional costs a player may announce.
     private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster, IAlternativeCost? alternative) => cost switch

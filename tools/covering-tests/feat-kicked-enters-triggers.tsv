@@ -1,0 +1,2 @@
+Majik.Core/CardText/Families/TriggeredRows/KickedConditionRow.cs	Majik.Core.Api.Tests	class	Families.KickedEntryInAGameTests	-	Kicker state belongs to the original entering object
+Majik.Core/CardText/Families/TriggeredRows/KickedConditionRow.cs	Majik.Core.Api.Tests	class	Families.KickedEntryReplayTests	-	Replay with a kicked entry trigger waiting

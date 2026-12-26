@@ -121,7 +121,7 @@ public static class InnkeepersTalentFactory
                 // CR 608.2b — resolve-time legality recheck: still a creature on
                 // the battlefield its trigger's controller controls.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
                 if (!ReferenceEquals(target.Controller, rc.Controller)) return;
 
                 // Through the counter funnel: a replacement (level 3 of this or

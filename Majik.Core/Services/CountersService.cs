@@ -120,6 +120,27 @@ public static class CountersService
         return removed;
     }
 
+    // CR 704.5q, 704.8. The departed object's counters belong to the look-back state.
+    // The event records the debits against its old ref without editing the old or new object.
+    internal static void CancelOpposed(Permanent target, ObjectRef original, bool survives, int plus, int minus,
+        IEventBus? bus, List<Action> notify)
+    {
+        var amount = Math.Min(plus, minus);
+        if (survives)
+        {
+            target.Counters.CancelOpposed(amount);
+            if (target.Counters.OnMutated is { } observer) notify.Add(observer);
+        }
+        var seat = target.Controller ?? target.Owner;
+        bus ??= seat?.Game?.Services.EventBus ?? seat?.AttachedEventBus;
+        if (bus is not { } events) return;
+        notify.Add(() =>
+        {
+            events.Publish(new CountersRemovedEvent(target, CounterType.PlusOnePlusOne, amount, plus - amount) { Object = original });
+            events.Publish(new CountersRemovedEvent(target, CounterType.MinusOneMinusOne, amount, minus - amount) { Object = original });
+        });
+    }
+
     // CR 603.2c — one event per removal, however many counters.
     private static void Announce(Permanent target, CounterType type, int removed)
     {

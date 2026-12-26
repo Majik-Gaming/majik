@@ -1,0 +1,4 @@
+card	line	proved by	text
+Havoc	hash	f17f70cca68fcdcd	
+Havoc	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Havoc	1	family:triggered(watched-event;Whenever an opponent casts a white spell^ they lose 2 life.)	Whenever an opponent casts a white spell, they lose 2 life.

@@ -43,7 +43,7 @@ internal sealed record FaceDownCastCost(FaceDownKind Kind, PermittedCast? Grant 
         && (Grant is null ? way.Cost is null : way.Id == Grant.Id)
         && way.Cost?.CanCastFor(way.Card, caster) != false;
 
-    internal string OptionId => Grant is { Cost: not null } way
+    internal string OptionId => Grant is { Zone: Zones.ZoneType.Exile or Zones.ZoneType.Graveyard } way
         ? $"{MorphId}-{way.Id}" : MorphId;
 
     public string Description => "Morph";

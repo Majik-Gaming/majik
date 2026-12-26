@@ -37,7 +37,7 @@ public sealed class TriggerConditionsInAGameTests
     public static TheoryData<string, string, When> Cases()
     {
         var data = new TheoryData<string, string, When>();
-        foreach (var condition in TriggerConditionGame.All)
+        foreach (var condition in TriggerConditionGame.All.Where(row => !row.OnOwnEntry))
         foreach (var text in condition.Texts)
         foreach (var when in Enum.GetValues<When>())
             // "No other creatures" turns true by leaving, which every seat below plays.

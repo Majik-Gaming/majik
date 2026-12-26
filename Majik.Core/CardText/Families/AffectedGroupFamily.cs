@@ -111,7 +111,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>One group, with its "other", controller and qualifier.</summary>
     private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar,
-        bool declaration = false, bool sweep = false, bool withoutKeyword = false)
+        bool declaration = false, bool sweep = false, bool withoutKeyword = false, bool opposingSides = false)
     {
         var i = 0;
         var all = !each && words[i] == "all" && words.Length > 1;
@@ -124,7 +124,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (words.AsSpan(i).StartsWith(["you", "control"])) { controller = ObjectFilter.YouControl; i += 2; }
         else if (declaration && words.AsSpan(i).StartsWith(["your", "opponents", "control"]))
         {
-            controller = ObjectFilter.OpponentControls;
+            controller = opposingSides ? ObjectFilter.AnOpponentControls : ObjectFilter.OpponentControls;
             i += 3;
         }
         ObjectFilter? qualifier = null;
@@ -156,18 +156,19 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>CR 611.3a. A declaration keeps the group as a live selector. Bare plurals need no "all" here.</summary>
-    internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false)
+    internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false, bool opposingSides = false)
     {
         var words = text.Split(' ');
         if (!IsTypeWord(words[0].TrimEnd(','))) words[0] = SliceInfo.Lower(words[0]);
         var phrase = new Phrase(text, null);
         var grammar = Grammar.Engine.Start();
-        var filter = Group(words, each: false, phrase, grammar, declaration: true, sweep: modifiers, withoutKeyword: modifiers);
+        var filter = Group(words, each: false, phrase, grammar, declaration: true, sweep: modifiers,
+            withoutKeyword: modifiers, opposingSides: opposingSides);
         if (filter is null)
         {
             var join = Array.IndexOf(words, "and");
-            if (join > 0 && join < words.Length - 1 && Group(words[..join], false, phrase, grammar, declaration: true) is { } left
-                && Group(words[(join + 1)..], false, phrase, grammar, declaration: true) is { } right)
+            if (join > 0 && join < words.Length - 1 && Group(words[..join], false, phrase, grammar, declaration: true, opposingSides: opposingSides) is { } left
+                && Group(words[(join + 1)..], false, phrase, grammar, declaration: true, opposingSides: opposingSides) is { } right)
                 filter = left | right;
         }
         return filter is not null && PrintDeclarationGroup(filter, modifiers) is { } printed
@@ -679,7 +680,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.AnyObject when !permanent: permanent = true; break;
                 case ObjectFilter.NotTheSource when whole && !other: other = true; break;
                 case ObjectFilter.ControlledByYou when whole && !mine: mine = true; Fill(ref controller, "you control"); break;
-                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when declaration && whole:
+                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } or ObjectFilter.ControlledByAnOpponent
+                    when declaration && whole:
                     Fill(ref controller, "your opponents control"); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when sweep:
                     Fill(ref controller, opponents ? "your opponents control" : "you don't control"); break;

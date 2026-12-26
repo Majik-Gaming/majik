@@ -4,6 +4,8 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -69,8 +71,7 @@ public sealed class SpellCannotBeCopiedInAGameTests
     [Fact]
     public async Task ConcedingDuringRetargetDoesNotPlaceOrAnnounceACopy()
     {
-        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
-        using var game = new TestGame(seat, seat, seat, dave: seat);
+        using var game = Table(seats: 4);
         game.SetTurn(game.Bob);
         var original = await CannotBeCounteredGames.Cast(game, game.Bob,
             game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Carol);
@@ -128,6 +129,97 @@ public sealed class SpellCannotBeCopiedInAGameTests
                 game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
     }
 
+    // CR 101.2, 702.40a. Storm copies several times: none is made, asked about or seen by "whenever you cast or copy".
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task StormMakesNoCopyOfASpellThatCannotBeCopied(int seats, bool prohibited)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Archmage Emeritus");
+        await ShockBob(game, times: 2);
+        var hand = game.Alice.Zones.Hand.GetCards().Count();
+        var copies = game.Record<SpellCopiedEvent>();
+        var grapeshot = game.Place(game.Alice, "Grapeshot", ZoneType.Hand);
+        if (prohibited) grapeshot.AddAbility(new KeywordAbility(KeywordMarkers.Uncopiable, grapeshot, game.Alice));
+        await CannotBeCounteredGames.Cast(game, game.Alice, grapeshot, "1R", game.Bob);
+        var storm = game.Script(game.Alice);
+        storm.OtherTargets = _ => [game.Bob];
+        var promptsBefore = storm.TargetRequestsSeen.Count;
+
+        await game.ResolveAsync();
+
+        var made = prohibited ? 0 : 2;
+        copies.Should().HaveCount(made);
+        storm.TargetRequestsSeen.Should().HaveCount(promptsBefore + made);
+        game.Bob.LifeTotal.Should().Be(16 - 1 - made);
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(hand + 1 + made, "one draw for the cast and one for each copy");
+    }
+
+    // CR 800.4a. The controller leaves at the second of three copies: no copy and no question comes after that.
+    [Fact]
+    public async Task ConcedingDuringStormStopsTheCopiesThatAreLeft()
+    {
+        using var game = Table(seats: 4);
+        game.SetTurn(game.Alice);
+        await ShockBob(game, times: 3);
+        var copies = game.Record<SpellCopiedEvent>();
+        await CannotBeCounteredGames.Cast(game, game.Alice, game.Place(game.Alice, "Grapeshot", ZoneType.Hand), "1R", game.Bob);
+        var asked = 0;
+        game.Script(game.Alice).OtherTargets = _ =>
+        {
+            if (++asked == 2) game.Game.Leave(game.Alice, LeaveReason.Conceded);
+            return [game.Bob];
+        };
+
+        await game.ResolveAsync();
+
+        asked.Should().Be(2);
+        copies.Should().ContainSingle();
+        game.Bob.LifeTotal.Should().Be(14, "her spells left the game with her");
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    // CR 708.2a, 708.4. A face-down spell has none of its card's abilities, so it can be copied.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AFaceDownSpellDoesNotHaveTheProhibition(bool faceDown)
+    {
+        using var game = Table(seats: 2);
+        game.SetTurn(game.Bob);
+        var card = (Permanent)game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        card.AddAbility(new KeywordAbility(KeywordMarkers.Uncopiable, card, game.Bob));
+        card.AddAbility(new FaceDownCastDef(FaceDownKind.Morph, new CostDef.Mana("{0}")).CreateAbility(card, game.Bob));
+        game.AddMana(game.Bob, faceDown ? "3" : "1G");
+        (await game.ActAsync(game.Bob, new PriorityAction.CastSpell(card, [],
+            AlternativeCost: faceDown ? FaceDownCastCost.Of(card) : null))).Should().BeTrue();
+        var copies = game.Record<SpellCopiedEvent>();
+
+        using (game.Game.EnterScope())
+            SpellCopier.PushCopyOfTopSpell(game.Services.Stack, (Spell)game.Services.Stack.Top!, game.Alice);
+
+        copies.Should().HaveCount(faceDown ? 1 : 0);
+    }
+
+    private static TestGame Table(int seats)
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
+        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+    }
+
+    private static async Task ShockBob(TestGame game, int times)
+    {
+        for (var i = 0; i < times; i++)
+        {
+            await CannotBeCounteredGames.Cast(game, game.Alice, game.Place(game.Alice, "Shock", ZoneType.Hand), "R", game.Bob);
+            await game.ResolveAsync();
+        }
+    }
+
     internal static async Task FixtureRejectsRemoval()
     {
         await Play("{R}", 2, Line);
@@ -148,8 +240,7 @@ public sealed class SpellCannotBeCopiedInAGameTests
     private static async Task Play(string cost, int seats, string? prohibition)
     {
         var canCopy = prohibition is null;
-        var seat = new TestSeat(Deck: Enumerable.Repeat("Forest", 10).ToArray());
-        using var game = new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+        using var game = Table(seats);
         game.SetTurn(game.Bob);
         var original = await CastFixture(game, cost, prohibition);
         var copies = game.Record<SpellCopiedEvent>();

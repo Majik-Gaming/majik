@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravelgill Scoundrel	hash	b00276686edd540c	
+Gravelgill Scoundrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Rogue 1/3
+Gravelgill Scoundrel	1	family:combat-keyword(vigilance)	Vigilance
+Gravelgill Scoundrel	2	family:triggered(watched-event;Whenever ~ attacks^ you may tap another untapped creature you control. If you do^ ~ can't be blocked this turn.)	Whenever this creature attacks, you may tap another untapped creature you control. If you do, this creature can't be blocked this turn.

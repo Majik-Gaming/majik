@@ -13,9 +13,9 @@ namespace Majik.Core.CardText.Families;
 /// is put on the stack (CR 603.3d). The head ends at the one comma where both halves read whole; two readings of one line
 /// are an error. An intervening "if" (CR 603.4) is the one slot <see cref="TriggeredAbilityDef.If"/>: the words after the head
 /// that start with "if " are cut at each following comma into a condition one of the condition families reads and prints back,
-/// and an effect the grammar reads. A condition about the source itself (<see cref="ConditionDef.AsksTheSource"/>) and any
-/// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
-/// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
+/// and an effect the grammar reads. A condition about the source itself (<see cref="ConditionDef.AsksTheSource"/>) needs a
+/// product row that can read the original object. A condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>,
+/// <see cref="TriggerDef.EntersOrDiesSelf"/>) leaves the line unread (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
 /// A counted entry damage instruction, an attack partition or a counted exile can bind X to its printed resolution quantity
 /// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
@@ -95,7 +95,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     private const string IfWord = "if ";
     private const string MayWords = "you may ";
-    private const string PayWords = MayWords + "pay ";
     private const string OptionalDiscard = "you may discard a card. If you do, ";
     private const string HaveItFight = "have it fight " + QuotedAbility.GranterMark;
     private const string FightGranterWords = MayWords + HaveItFight;
@@ -137,13 +136,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
-        // Your own cast is a row of the product: what the rows hold is theirs before any other reader of the family.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You }
+        // Casts are a row of the product. Older owners retain their proof partitions.
+        if (trigger is TriggerDef.SpellCast
             && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
             return cast;
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
+        // A source condition with a product row reads its own event object and any needed last known information.
+        if (condition is { AsksTheSource: true })
+            return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
@@ -207,7 +209,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 return asked;
             // A paid instruction has no older reader of a noncreature cast: its row claims it below.
             if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
-                && !effect.StartsWith(PayWords, StringComparison.Ordinal)) return null;
+                && !MayPayRow.StartsOffer(effect)) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
@@ -245,7 +247,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // of its own ("Regenerate ...") takes it capitalised.
         // An entry the frame's other owners did not take can be a row of the watched events.
         var read = (WatchedEventPartition.Watches(trigger)
-                ? TriggerProduct.ReadOwnWords(new Phrase(effect, phrase.Card, trigger.Referent), session) : null)
+                ? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
@@ -287,6 +289,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
+        if (!TriggerProduct.HasCompatibleAmount(node))
+            throw new InvalidOperationException("The trigger does not supply the instruction's event amount.");
         if (GroupedOpponentModalPartition.Render(node, renderer) is { } modal) return modal;
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;

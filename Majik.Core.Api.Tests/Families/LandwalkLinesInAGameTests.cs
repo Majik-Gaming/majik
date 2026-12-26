@@ -74,6 +74,7 @@ public sealed class LandwalkProof : WholeLineProof<LandwalkFamily>
         bool matching = true, bool omitLine = false, bool removeLand = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
+        OtherLines.SilenceOwnEvents(game);
         var table = Table.Of(game);
         var attacker = table.Put(name);
         var defender = table.Foe;

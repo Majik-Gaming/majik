@@ -1,0 +1,4 @@
+card	line	proved by	text
+Redcap Raiders	hash	cf2859540df405e4	
+Redcap Raiders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warrior 3/2
+Redcap Raiders	1	family:triggered(watched-event;Whenever ~ attacks^ you may tap an untapped non-Human creature you control. If you do^ ~ gets +1/+1 and gains trample until end of turn.)	Whenever this creature attacks, you may tap an untapped non-Human creature you control. If you do, this creature gets +1/+1 and gains trample until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mai, Scornful Striker	hash	8ad766c3bdef07bd	
+Mai, Scornful Striker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Noble Ally 2/2
+Mai, Scornful Striker	1	family:combat-keyword(first strike)	First strike
+Mai, Scornful Striker	2	family:triggered(watched-event;Whenever a player casts a noncreature spell^ they lose 2 life.)	Whenever a player casts a noncreature spell, they lose 2 life.

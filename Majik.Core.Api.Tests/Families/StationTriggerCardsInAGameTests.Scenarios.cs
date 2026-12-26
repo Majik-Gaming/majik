@@ -26,6 +26,7 @@ public sealed partial class StationTriggerCardsInAGameTests
     internal static Task PlayPrintedTrigger(string name, int seats) => name switch
     {
         Galileo => GalileoAttack(seats, 7),
+        Enterprise => new StationTriggerCardsInAGameTests().EnterpriseDrawsOnlyFromItsOwnHitAtSixteen(seats, "prevented"),
         Dreadnought => new StationTriggerCardsInAGameTests().DawnsireOnlyTriggersAtTen(seats, "creature"),
         Seedship => new StationTriggerCardsInAGameTests().SeedshipOffersACreatureOnlyWhenStationed(seats, true),
         Vessel => new StationTriggerCardsInAGameTests().VesselPaysForArtifactsAndTriggersOnlyOnCasts(seats),

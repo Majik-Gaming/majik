@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sol'kanar the Swamp King	hash	b78b6da7c98b79e5	
+Sol'kanar the Swamp King	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B}{R} Legendary Creature — Demon 5/5
+Sol'kanar the Swamp King	1	family:landwalk(swampwalk)	Swampwalk
+Sol'kanar the Swamp King	2	family:triggered(watched-event;Whenever a player casts a black spell^ you gain 1 life.)	Whenever a player casts a black spell, you gain 1 life.

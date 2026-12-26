@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kor Sanctifiers	hash	593ee3e731a50f48	
+Kor Sanctifiers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Cleric 2/3
+Kor Sanctifiers	1	family:kicker-keyword({W})	Kicker {W}
+Kor Sanctifiers	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ destroy target artifact or enchantment.)	When this creature enters, if it was kicked, destroy target artifact or enchantment.

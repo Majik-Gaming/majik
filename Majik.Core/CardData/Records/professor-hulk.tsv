@@ -1,0 +1,5 @@
+card	line	proved by	text
+Professor Hulk	hash	2ce15bb2c6ecc01c	
+Professor Hulk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Legendary Creature — Gamma Scientist Hero 6/6
+Professor Hulk	1	family:combat-keyword(trample)	Trample
+Professor Hulk	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw that many cards.)	Whenever Professor Hulk deals combat damage to a player, draw that many cards.

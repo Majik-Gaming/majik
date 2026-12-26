@@ -1,0 +1,7 @@
+card	line	proved by	text
+Bubble Snare	hash	83712b68b3d5caca	
+Bubble Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Bubble Snare	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Bubble Snare	2	family:enchant-creature(creature)	Enchant creature
+Bubble Snare	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ tap enchanted creature.)	When this Aura enters, if it was kicked, tap enchanted creature.
+Bubble Snare	4	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
