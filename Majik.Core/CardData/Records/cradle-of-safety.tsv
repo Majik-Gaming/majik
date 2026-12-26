@@ -1,0 +1,7 @@
+card	line	proved by	text
+Cradle of Safety	hash	7134b4455e91902c	
+Cradle of Safety	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Cradle of Safety	1	family:flash(this)	Flash
+Cradle of Safety	2	family:enchant-creature(creature you control)	Enchant creature you control
+Cradle of Safety	3	family:triggered(enters;When ~ enters^ enchanted creature gains hexproof until end of turn.)	When this Aura enters, enchanted creature gains hexproof until end of turn.
+Cradle of Safety	4	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
