@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Majik.Bot.Search;
 using Majik.Bot.Tests.Helpers;
+using Majik.Core.Api;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
-using Majik.Core.ValueObjects;
 using Xunit;
 using Majik.Core.Zones;
 
@@ -16,8 +16,7 @@ namespace Majik.Bot.Tests.Search;
 /// A card in the player's EXILE zone carrying a
 /// <see cref="Card.RuntimeExileCastAllowedCaster"/> grant nominating that
 /// player becomes a legal cast when affordable; the enumerator surfaces it as
-/// a <see cref="PriorityAction.CastSpell"/> with a non-null
-/// <see cref="ExileCastAlternativeCost"/>.
+/// a <see cref="PriorityAction.CastSpell"/> for the engine's exile offer.
 /// </summary>
 public class LegalActionEnumeratorExileCastTests
 {
@@ -37,10 +36,13 @@ public class LegalActionEnumeratorExileCastTests
             .OfType<PriorityAction.CastSpell>()
             .ToList();
 
-        var exileCast = casts.SingleOrDefault(c => ReferenceEquals(c.Card, temper));
-        exileCast.Should().NotBeNull();
-        exileCast!.AlternativeCost.Should().BeOfType<ExileCastAlternativeCost>();
-        exileCast.AlternativeCost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
+        var exileCast = casts.Should().ContainSingle(c => ReferenceEquals(c.Card, temper)).Subject;
+        var offer = PriorityLegalActions.Build(s.Context).CastOptions!
+            .Should().ContainSingle(o => o.CardInstanceId == temper.InstanceId).Subject;
+        exileCast.PermissionOfferId.Should().Be(offer.Id);
+        offer.Kind.Should().Be("FromExile");
+        offer.Zone.Should().Be("Exile");
+        offer.ManaCost.Should().Be("{R}");
     }
 
     [Fact]

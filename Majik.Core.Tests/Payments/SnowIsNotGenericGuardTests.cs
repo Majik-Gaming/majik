@@ -41,6 +41,7 @@ public sealed class SnowIsNotGenericGuardTests
         ["WithSymbols"] = c => c.WithSymbols(0, 0, 0, 0, 0, 0, [], [], []),
         ["PayPhyrexian"] = c => c.PayPhyrexian([ManaColor.Green]),
         ["WithColoredFoldedToGeneric"] = c => c.WithColoredFoldedToGeneric(),
+        ["WithColorlessFoldedToGeneric"] = c => c.WithColorlessFoldedToGeneric(),
         ["WithSpendColors"] = c => c.ForPaymentBy(Anyone()),
         ["ForPaymentBy"] = c => c.ForPaymentBy(Anyone()),
     };

@@ -253,6 +253,12 @@ public sealed record TotalCost
     /// For a harness that casts without charging mana; no game does.</summary>
     internal TotalCost WithoutMana() => this with { Mana = ManaCost.Zero, ManaToPay = ManaCost.Zero };
 
+    /// <summary>CR 118.14, 609.4b. "Mana of any type can be spent": a {C} symbol is paid by any mana too.</summary>
+    internal TotalCost WithManaOfAnyType() => this with
+    {
+        Mana = Mana.WithColorlessFoldedToGeneric(), ManaToPay = ManaToPay.WithColorlessFoldedToGeneric(), SpendAsAnyColor = true,
+    };
+
     internal TotalCost WithSpend(ManaSpendContext spend) => this with { Spend = spend };
 
     public override string ToString() =>

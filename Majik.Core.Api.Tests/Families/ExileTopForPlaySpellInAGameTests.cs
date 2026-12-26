@@ -10,7 +10,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// The family of a paragraph of an instant or sorcery that exiles cards from the top of your library and lets you play
 /// them (CR 406, 611.2a). Every card whose only paragraph it is is cast in a real game: its controller exiles exactly
-/// that many cards, plays the land and casts the creature among them, and the permission ends with the printed
+/// that many cards, plays a back land face and casts a spell for its alternative cost, and the permission ends with the printed
 /// duration. A card with another paragraph is read and left unclaimed until that paragraph has a proof.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -37,6 +37,7 @@ public sealed class ExileTopForPlaySpellInAGameTests
     public async Task EveryCard_ExilesThatManyToPlayForItsDuration(string name)
     {
         await ExileTopForPlaySpellGame.Plays(name, Variant.Plain);
+        await ExileTopForPlaySpellGame.Plays(name, Variant.Plain, seats: 4);
         await ExileTopForPlaySpellGame.LastsItsDuration(name);
     }
 

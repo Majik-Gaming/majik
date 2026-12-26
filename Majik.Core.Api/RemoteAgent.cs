@@ -326,12 +326,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     : cs.TargetInstanceIds.Select(id => (object)ResolveCard(id)).ToList();
                 complete = Done<PriorityAction>(tcs, cs.CastOptionId is null
                     // A modal double-faced card's face is asked next.
-                    ? new PriorityAction.CastSpell(option.Card, resolvedTargets) { LibraryHaste = option.LibraryHaste }
+                    ? new PriorityAction.CastSpell(option.Card, resolvedTargets) { LibraryHaste = option.LibraryHaste, ZonePermissionId = option.ZonePermissionId }
                     : new PriorityAction.CastSpell(
                         option.Card, resolvedTargets,
                         AlternativeCost: option.Alternative,
                         AdditionalCosts: option.Additional,
-                        MdfcBackFace: option.BackFace) { LibraryHaste = option.LibraryHaste });
+                        MdfcBackFace: option.BackFace) { LibraryHaste = option.LibraryHaste, ZonePermissionId = option.ZonePermissionId });
                 break;
             case MulliganCommand m:
                 complete = Done<MulliganDecision>(tcs, 
