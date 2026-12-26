@@ -148,10 +148,69 @@ public sealed class SuspendDefinitionsInAGameTests
         card.IsSuspended.Should().BeFalse();
     }
 
+    [Fact]
+    public Task AncestralVisionLosesItsTargetBeforeItResolves() => Play(Vision, 3, Interaction.TargetConcedes);
+
+    [Fact]
+    public async Task AncestralVisionsSecondDrawWaitsForTheTargetsDredgeChoice()
+    {
+        using var game = new TestGame(bob: new TestSeat(Deck: [.. Enumerable.Repeat("Island", 8)]));
+        var top = game.Bob.Zones.Library.GetCards().ToArray();
+        var imp = game.Place(game.Bob, "Stinkweed Imp", ZoneType.Graveyard);
+        var draws = game.Record<CardDrawnEvent>();
+        var card = game.Place(game.Alice, Vision, ZoneType.Hand);
+        game.AddMana(game.Alice, "{U}");
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [],
+            AlternativeCost: PrintedCastCosts.Suspend(card)))).Should().BeTrue();
+        var dredge = new SecondDrawDredge();
+        game.SetAgent(game.Bob, dredge);
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        for (int upkeep = 0; upkeep < 3; upkeep++)
+        {
+            game.SetTurn(game.Alice, turn: upkeep * 2 + 3);
+            await game.BeginStepAsync(StepStateType.Upkeep);
+        }
+        draws.Should().BeEmpty();
+        game.SetTurn(game.Alice, turn: 9);
+        var resolving = game.BeginStepAsync(StepStateType.Upkeep);
+        try
+        {
+            (await Task.WhenAny(resolving, dredge.Asked.Task).WaitAsync(HangGuard.Bound)).Should().BeSameAs(dredge.Asked.Task);
+            draws.Select(draw => draw.Card).Should().Equal(top[0]);
+        }
+        finally
+        {
+            dredge.Answer.TrySetResult(true);
+            await resolving.WaitAsync(HangGuard.Bound);
+        }
+
+        draws.Select(draw => draw.Card).Should().Equal(top[0], top[6]);
+        game.Bob.Zones.Hand.GetCards().Should().Contain(imp);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private sealed class SecondDrawDredge : StubAgent, IPlayerAgent
+    {
+        private int _offers;
+        internal TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct) =>
+            Task.FromResult(PriorityAction.Pass);
+
+        public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct)
+        {
+            if (++_offers == 1) return Task.FromResult(false);
+            Asked.TrySetResult();
+            return Answer.Task.WaitAsync(ct);
+        }
+    }
+
     internal static Task Play(string name, int seats, Action<LiveTable>? check = null) =>
         Play(name, seats, Interaction.Tax, check);
 
-    private enum Interaction { Tax, Counterspell, RemoveTimeCounters, OwnerConcedes }
+    private enum Interaction { Tax, Counterspell, RemoveTimeCounters, OwnerConcedes, TargetConcedes }
 
     private static async Task Play(string name, int seats, Interaction interaction, Action<LiveTable>? check = null)
     {
@@ -184,6 +243,12 @@ public sealed class SuspendDefinitionsInAGameTests
             ? 1 : expected.TimeCounters) * seats + 1;
         var counter = interaction == Interaction.Counterspell ? table.In(table.Bob, ZoneType.Hand, "Counterspell") : null;
         var removedOutsideUpkeep = false;
+        var drawsWhileOnStack = 0;
+        if (interaction == Interaction.TargetConcedes)
+            facade.EventBus.Subscribe<CardDrawnEvent>(draw =>
+            {
+                if (draw.Player == target && card.Zone == ZoneType.Stack) drawsWhileOnStack++;
+            });
         Task? concession = null;
         var paidTax = false;
         var targetHand = -1;
@@ -203,6 +268,9 @@ public sealed class SuspendDefinitionsInAGameTests
                         .Should().Be(expected.TimeCounters);
                 }
             }
+            if (interaction == Interaction.TargetConcedes && concession is null && p.PlayerId == table.Bob.Id
+                && card.Zone == ZoneType.Stack && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+                concession = facade.ConcedeAsync(target.Id);
             if (p.PlayerId == table.Alice.Id && facade.CurrentPhase == StepStateType.Upkeep
                 && card.Zone == ZoneType.Stack && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
             {
@@ -235,6 +303,17 @@ public sealed class SuspendDefinitionsInAGameTests
             table.Alice.HasLost.Should().BeTrue();
             if (seats > 2) card.HasLeftTheGame.Should().BeTrue();
             drain.Should().BeEmpty();
+            table.Problems.Should().OnlyContain(problem => problem.StartsWith("PassPriorityCommand rejected", StringComparison.Ordinal));
+            return;
+        }
+
+        if (interaction == Interaction.TargetConcedes)
+        {
+            concession.Should().NotBeNull();
+            await concession!;
+            target.HasLost.Should().BeTrue();
+            drawsWhileOnStack.Should().Be(0);
+            card.Zone.Should().Be(ZoneType.Graveyard);
             table.Problems.Should().OnlyContain(problem => problem.StartsWith("PassPriorityCommand rejected", StringComparison.Ordinal));
             return;
         }
