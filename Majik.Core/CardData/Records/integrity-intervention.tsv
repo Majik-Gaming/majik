@@ -1,0 +1,5 @@
+card	line	proved by	text
+Integrity // Intervention	hash	bed9e12290783987	
+Integrity // Intervention	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W} // {2}{R}{W} Instant // Instant
+Integrity // Intervention	1	family:spell-instruction(turn-change;target creature gets +2/+2 until end of turn)	Integrity: Target creature gets +2/+2 until end of turn.
+Integrity // Intervention	2	family:ordered-steps-spell(Intervention deals 3 damage to any target and you gain 3 life)	Intervention: Intervention deals 3 damage to any target and you gain 3 life.

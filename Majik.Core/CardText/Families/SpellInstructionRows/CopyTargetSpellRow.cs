@@ -7,9 +7,10 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 /// <summary>One target instant or sorcery spell, with the optional retarget sentence (CR 115.1a, 707.10c).</summary>
 internal sealed class CopyTargetSpellRow : SpellInstructionRow
 {
-    internal const string Copy = "copy target instant or sorcery spell";
-    internal const string Retarget = ". You may choose new targets for the copy";
+    private const string Verb = "copy ";
     private const string Subject = "target instant or sorcery spell";
+    internal const string Copy = Verb + Subject;
+    internal const string Retarget = ". You may choose new targets for the copy";
 
     internal override string Id => "copy-target-spell";
 
@@ -21,7 +22,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         var text = words.Text;
         if (!text.StartsWith(Copy, StringComparison.Ordinal)) return null;
         var retarget = text.EndsWith(Retarget, StringComparison.Ordinal);
-        var subject = retarget ? text[5..^Retarget.Length] : text[5..];
+        var subject = retarget ? text[Verb.Length..^Retarget.Length] : text[Verb.Length..];
         return StackTargetPhrase.Read(subject) is { } target && (Takes(target) || TakesAtMost(target))
             ? new EffectDef.CopySpell(new SpellCopySubject.Target(grammar.DeclareTarget(target)),
                 retarget ? SpellCopyTargetPolicy.MayChooseNew : SpellCopyTargetPolicy.Keep)
@@ -51,7 +52,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         && StackTargetPhrase.Print(target) is { } printed && printed.StartsWith(Subject + " with mana value ", StringComparison.Ordinal)
         && StackTargetPhrase.Read(printed) == target;
 
-    internal override string Render(SpellDef spell) => "copy " + StackTargetPhrase.Print(spell.Targets[0])
+    internal override string Render(SpellDef spell) => Verb + StackTargetPhrase.Print(spell.Targets[0])
         + (((EffectDef.CopySpell)spell.Effect).Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "");
 
     internal static string Print(EffectDef.CopySpell effect, string continuation = "") => Copy + continuation

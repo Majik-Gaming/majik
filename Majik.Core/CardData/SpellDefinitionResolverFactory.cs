@@ -79,14 +79,14 @@ public static class SpellDefinitionResolverFactory
 
         return (card, caster, stack) =>
         {
+            // A definition card supplies its immutable printed spell and face (CR 113.3a).
+            if (card is Card { Definition: not null } defined)
+                return FromDefinition(defined, FaceSelection.Front);
+
             // CR 709.3. The stand-in identifies the face. Its program binds to the physical card.
             if (SplitCards.TryGetHalf(card, out var whole, out var half)
                 && whole is Card { Definition.Layout: Layout.Split } pair)
                 return FromDefinition(pair, half == SplitCardCast.Half.Left ? FaceSelection.Front : FaceSelection.Back);
-
-            // A definition card supplies its immutable printed spell and face (CR 113.3a).
-            if (card is Card { Definition: not null } defined)
-                return FromDefinition(defined, FaceSelection.Front);
 
             return spellFactory.LookupSpellDefinitionWithSource(SplitCards.PrintedName(card),
                 caster, static raw => raw, stack, card, captureOrigin: true).Definition;

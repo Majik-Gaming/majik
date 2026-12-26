@@ -24,7 +24,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
 [OwnCardRows("Two ordered spell definitions and the printed line numbers of each released split card.")]
-public sealed class OrdinarySplitSpellsInAGameTests
+public sealed partial class OrdinarySplitSpellsInAGameTests
 {
     internal const string Collision = "Collision // Colossus";
     internal const string Expansion = "Expansion // Explosion";

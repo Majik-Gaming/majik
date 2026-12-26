@@ -145,11 +145,10 @@ internal abstract class BoardSpellGame : SpellRowGame
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
         var foe = game.Players.First(p => !ReferenceEquals(p, caster));
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var printed = PrintedLines.Of(row);
-        var castsAgain = countered && !printed.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
+        var allLines = PrintedLines.Of(row);
+        var castsAgain = countered && !allLines.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
         // The first cast and Counterspell are both in the recast's turn history (CR 702.40).
-        var stormCopies = castsAgain ? 2 * printed.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
+        var stormCopies = castsAgain ? 2 * allLines.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
         var copies = countered ? game.Record<SpellCopiedEvent>() : null;
         IReadOnlyList<Player> casters = variant == Variant.Copy ? [owner, you] : [caster];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
