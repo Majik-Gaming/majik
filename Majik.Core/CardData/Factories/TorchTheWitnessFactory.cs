@@ -125,7 +125,7 @@ public static class TorchTheWitnessFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

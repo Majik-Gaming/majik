@@ -1626,8 +1626,8 @@ public sealed partial class GameFacade : IDisposable
                     && facade._seatsById[prompt.PlayerId].Player.Zones.Library.GetCards().FirstOrDefault() is { } top
                     && reveal.Question == $"Reveal {top.Name} from the top of your library?")
                 {
-                    var answer = CurrentTypes.HasType(top, Cards.Types.CardType.Instant)
-                        || CurrentTypes.HasType(top, Cards.Types.CardType.Sorcery);
+                    var answer = CurrentCharacteristics.HasType(top, Cards.Types.CardType.Instant)
+                        || CurrentCharacteristics.HasType(top, Cards.Types.CardType.Sorcery);
                     settled = facade.AcceptCommand(new ChooseYesNoCommand(answer) { PlayerId = prompt.PlayerId });
                 }
                 else

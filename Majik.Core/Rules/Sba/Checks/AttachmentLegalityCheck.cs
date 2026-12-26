@@ -17,7 +17,7 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
         foreach (var perm in ctx.Permanents)
         {
             if (perm.Zone != ZoneType.Battlefield) continue;
-            var isAura = CurrentTypes.HasType(perm, CardType.Enchantment) && CurrentTypes.HasSubtype(perm, CardSubtype.Aura);
+            var isAura = CurrentCharacteristics.HasType(perm, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(perm, CardSubtype.Aura);
             if (isAura)
             {
                 if (perm.Enchanted is { } host && CardData.AuraEnchant.CanEnchant(perm, host)) continue;
@@ -28,8 +28,8 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
             var bearer = perm.AttachedTo;
             if (bearer is null && !perm.IsAttachedToAnObjectThatIsGone) continue;
             // CR 704.5p: a permanent without any of these attachment types must detach.
-            if (bearer is not null && (CurrentTypes.HasSubtype(perm, CardSubtype.Equipment) && IsLegalEquipmentBearer(perm, bearer)
-                || CurrentTypes.HasSubtype(perm, CardSubtype.Fortification) && IsLegalFortificationBearer(perm, bearer))) continue;
+            if (bearer is not null && (CurrentCharacteristics.HasSubtype(perm, CardSubtype.Equipment) && IsLegalEquipmentBearer(perm, bearer)
+                || CurrentCharacteristics.HasSubtype(perm, CardSubtype.Fortification) && IsLegalFortificationBearer(perm, bearer))) continue;
             ctx.Add(new DetachPermanent(new(perm), $"{perm.Name} unattached — illegal bearer"));
         }
     }
@@ -42,7 +42,7 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
     // CR 301.6.
     private static bool IsLegalFortificationBearer(Permanent fortification, Permanent bearer) =>
         IsOnBattlefieldWithoutProtection(fortification, bearer)
-        && !fortification.IsEffectivelyCreature() && CurrentTypes.HasType(bearer, CardType.Land);
+        && !fortification.IsEffectivelyCreature() && CurrentCharacteristics.HasType(bearer, CardType.Land);
 
     private static bool IsOnBattlefieldWithoutProtection(Permanent attachment, Permanent bearer) =>
         bearer.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, attachment);

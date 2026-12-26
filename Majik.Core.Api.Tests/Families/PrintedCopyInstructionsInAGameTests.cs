@@ -57,7 +57,7 @@ public sealed class PrintedCopyInstructionsInAGameTests
         await game.ResolveAsync();
 
         copy.GetEffectiveName().Should().Be("Phyrexian Token");
-        CurrentTypes.HasType(copy, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(copy, CardType.Creature).Should().BeTrue();
         copy.GetEffectivePower().Should().Be(1);
         copy.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
         var descendant = TokenFactory.CreateCopies(copy, game.Bob).Single();
@@ -158,7 +158,7 @@ public sealed class PrintedCopyInstructionsInAGameTests
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.IsToken);
         token.GetEffectiveName().Should().Be("Vaultborn Tyrant");
         (token.Power, token.Toughness).Should().Be((7, 7));
-        CurrentTypes.HasType(token, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(token, CardType.Artifact).Should().BeTrue();
         game.Alice.LifeTotal.Should().Be(26, "both the Gargantuan and the token triggered on their own entry");
         game.Services.Zones.MoveCard(token, ZoneType.Battlefield, ZoneType.Graveyard);
         await game.ResolveAsync();

@@ -109,7 +109,7 @@ public sealed class LinkedCreatureTypeCopyInAGameTests
         await CastCopier(game, you, "Insect");
         var grist = await ScenarioKit.Cast(game, you, "Grist, the Hunger Tide", "1BG");
         var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
-        Assert.True(CurrentTypes.HasSubtype(spell.Card, CardSubtype.Insect));
+        Assert.True(CurrentCharacteristics.HasSubtype(spell.Card, CardSubtype.Insect));
         Assert.Single(game.Services.Triggers.WaitingOrDelayed);
 
         var remand = game.Place(game.Bob, "Remand", ZoneType.Hand);
@@ -119,8 +119,8 @@ public sealed class LinkedCreatureTypeCopyInAGameTests
 
         Assert.Equal(ZoneType.Hand, grist.Zone);
         var token = Assert.Single(Tokens(you, grist.Name));
-        Assert.True(CurrentTypes.HasType(token, CardType.Planeswalker));
-        Assert.False(CurrentTypes.HasType(token, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(token, CardType.Planeswalker));
+        Assert.False(CurrentCharacteristics.HasType(token, CardType.Creature));
     }
 
     [Fact]

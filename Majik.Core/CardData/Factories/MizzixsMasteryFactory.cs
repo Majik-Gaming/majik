@@ -180,7 +180,7 @@ public static class MizzixsMasteryFactory
         {
             picked = caster.Zones.Graveyard.GetCards()
                 .FirstOrDefault(c =>
-                    c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery));
+                    CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery));
         }
 
         // No legal target → CR 608.2b illegal-on-resolution: clean no-op.
@@ -190,7 +190,7 @@ public static class MizzixsMasteryFactory
         // the caster's graveyard AND be an instant or sorcery.
         if (picked.Zone != ZoneType.Graveyard) return;
         if (!ReferenceEquals(picked.Owner, caster)) return;
-        if (!picked.HasType(CardType.Instant) && !picked.HasType(CardType.Sorcery)) return;
+        if (!CurrentCharacteristics.HasType(picked, CardType.Instant) && !CurrentCharacteristics.HasType(picked, CardType.Sorcery)) return;
 
         // 4) "Copy that card. You may cast the copy." — execute the
         // bound SpellDefinition's effects in place. v1 lossy semantics

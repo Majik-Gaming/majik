@@ -81,9 +81,10 @@ public static class GreatHallOfTheBiblioplexFactory
             {
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
                 if (effectsInPlay == null) return; // shape-only path
+                abilitySource.ActiveEffects ??= effectsInPlay;
 
                 // CR 613.1c — no-op if already a creature.
-                if (effectsInPlay.Compute(abilitySource).Types.Contains(CardType.Creature)) return;
+                if (CurrentCharacteristics.HasType(abilitySource, CardType.Creature)) return;
 
                 effectsInPlay.Register(TypeEffects.Animation(
                     abilitySource,
@@ -102,8 +103,8 @@ public static class GreatHallOfTheBiblioplexFactory
                 {
                     var caster = rc.You(abilitySource);
                     return ReferenceEquals(e.Spell.Controller, caster)
-                        && (e.Spell.Card.HasType(CardType.Instant)
-                            || e.Spell.Card.HasType(CardType.Sorcery));
+                        && (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Instant)
+                            || CurrentCharacteristics.HasType(e.Spell.Card, CardType.Sorcery));
                 });
                 abilitySource.AddAbility(new TriggeredAbility(
                     source: abilitySource,

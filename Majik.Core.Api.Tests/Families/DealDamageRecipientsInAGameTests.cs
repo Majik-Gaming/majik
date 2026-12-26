@@ -97,7 +97,7 @@ public sealed class DealDamageRecipientsInAGameTests
         effects.Register(TypeEffects.Animation(walker, []));
         effects.Register(PtEffects.AnimatedBasePt(walker, 3, 6));
         walker.IsEffectivelyCreature().Should().BeTrue();
-        CurrentTypes.HasType(walker, Majik.Core.Cards.Types.CardType.Planeswalker).Should().BeTrue();
+        CurrentCharacteristics.HasType(walker, Majik.Core.Cards.Types.CardType.Planeswalker).Should().BeTrue();
     }
 
     private static Planeswalker CreatureWalker(TestGame game)

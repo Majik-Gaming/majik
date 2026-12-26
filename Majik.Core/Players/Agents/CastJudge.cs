@@ -41,13 +41,13 @@ public static class CastJudge
         var definition = game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free: true)) return false;
         if (definition is null)
-            return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
+            return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (!HasPayableAim(game, card, definition, fixedX: 0)) return false;
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && !AimedByXPolicy.Applies(definition)
-            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;
+            && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
         if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
@@ -68,7 +68,7 @@ public static class CastJudge
     public static bool WastedAtZero(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card is Permanent permanent && CurrentTypes.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
+        return card is Permanent permanent && CurrentCharacteristics.IsCreature(card) && permanent.GetEffectiveToughness() <= 0
             && ManaCost.Parse(card.ManaCost ?? "").HasX;
     }
 

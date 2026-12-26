@@ -25,5 +25,5 @@ public sealed class TapAdvisorsYouControlCost : TapPermanentsCost
     public override string Description => $"tap {Count} untapped Advisors you control";
 
     protected override bool Matches(Permanent permanent) =>
-        permanent.IsEffectivelyCreature() && CurrentTypes.HasSubtype(permanent, CardSubtype.Advisor);
+        permanent.IsEffectivelyCreature() && CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Advisor);
 }

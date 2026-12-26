@@ -149,7 +149,7 @@ public static class ConduitOfRuinFactory
     public static bool IsTutorCandidate(ICard candidate)
     {
         if (candidate == null) return false;
-        if (!candidate.HasType(CardType.Creature)) return false;
+        if (!CurrentCharacteristics.HasType(candidate, CardType.Creature)) return false;
         if (CardColors.GetColors(candidate).Count != 0) return false;
 
         var mv = ManaCost.Parse(candidate.ManaCost ?? string.Empty).TotalValue;

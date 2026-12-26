@@ -44,7 +44,7 @@ public static class SpellSupport
         ICard card, Player caster, Func<ICard, Player, SpellDefinition?>? definitions)
     {
         if (definitions is null) return false;
-        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return false;
+        if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return false;
         return definitions(card, caster) is null;
     }
 
@@ -68,7 +68,7 @@ public static class SpellSupport
     public static bool HasADefinitionInAGame(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return true;
+        if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return true;
         return CastableByName.GetOrAdd(card.Name, _ =>
         {
             using var ids = DeterministicIdScope.PushOutsideAnyGame();

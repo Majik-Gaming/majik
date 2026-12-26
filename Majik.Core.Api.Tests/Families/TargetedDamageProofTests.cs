@@ -349,7 +349,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
         public bool OneShot => true;
         public object Tag => this;
         public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
-            intent.Source is ICard source && CurrentTypes.HasType(source, CardType.Sorcery)
+            intent.Source is ICard source && CurrentCharacteristics.HasType(source, CardType.Sorcery)
             && ReferenceEquals(intent.TargetCreature, target);
         public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history) => null;
     }

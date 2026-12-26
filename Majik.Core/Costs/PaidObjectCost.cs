@@ -28,7 +28,7 @@ public sealed record PaidObjectView(
         var permanent = card.Zone == ZoneType.Battlefield ? card as Permanent : null;
         return new(string.Join(" // ", CardNames.Of(card)), card.Zone, permanent?.GetEffectiveManaValue() ?? SpellManaValue.Of(card),
             PowerOf(card), permanent?.GetEffectiveToughness() ?? (card as Permanent)?.PrintedPowerToughness?.Toughness ?? 0,
-            CurrentTypes.Types(card).ToImmutableHashSet(), CurrentTypes.Subtypes(card).ToImmutableHashSet(),
+            CurrentCharacteristics.Types(card).ToImmutableHashSet(), CurrentCharacteristics.Subtypes(card).ToImmutableHashSet(),
             (permanent?.GetEffectiveSupertypes().AsEnumerable() ?? card.Supertypes).ToImmutableHashSet(),
             LiveRead.Colors(card).ToImmutableHashSet());
     }

@@ -86,7 +86,7 @@ public static class GlassCasketFactory
                 // CR 608.2b — illegal-on-resolution checks.
                 if (target.Zone != ZoneType.Battlefield) return;
                 // CR 202.3 — printed "target creature" filter.
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 // CR 109.5 — must be an opponent's permanent at resolution.
                 if (ReferenceEquals(target.Controller, rc.You(abilitySource))) return;
                 // CR 202.3 — printed "mana value 3 or less" cap.

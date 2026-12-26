@@ -42,11 +42,11 @@ public sealed class ArtifactAnimationProof : WholeLineProof<ArtifactAnimationFam
         var source = (Permanent)scene.Facts["source"]!;
         var original = (ActivatedAbilityDef)scene.Facts["original"]!;
         var animation = (EffectDef.AnimateSelf)original.Effect;
-        CurrentTypes.HasType(source, CardType.Artifact).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((animation.Power, animation.Toughness));
         scene.Game.Services.Effects.EffectiveColors(source).Should().BeEquivalentTo(animation.Colors);
-        CreatureTypes.AllSubtypes.Where(type => CurrentTypes.HasSubtype(source, type)).Should().BeEquivalentTo(animation.Subtypes);
+        CreatureTypes.AllSubtypes.Where(type => CurrentCharacteristics.HasSubtype(source, type)).Should().BeEquivalentTo(animation.Subtypes);
         foreach (var keyword in animation.Keywords) source.HasEffectiveKeyword(keyword).Should().BeTrue();
         scene.You.ManaPool.Total.Should().Be(0);
     }

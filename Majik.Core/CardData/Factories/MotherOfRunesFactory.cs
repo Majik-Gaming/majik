@@ -40,7 +40,7 @@ public static class MotherOfRunesFactory
                     TargetSpec.Matching(
                         "target creature you control",
                         static view => view.Viewer.Zones.Battlefield.GetCards()
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Protection),

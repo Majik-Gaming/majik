@@ -673,7 +673,7 @@ public static class CardDefRuntime
                 "target nonblack, nonartifact creature",
                 static view => CreaturesWhere(view.AsViewer,
                     c => !CurrentCharacteristics.Colors(c).Contains(ManaColor.Black)
-                      && !CurrentTypes.HasType(c, CardType.Artifact))),
+                      && !CurrentCharacteristics.HasType(c, CardType.Artifact))),
             BotIntent.Removal),
 
         TargetKind.Permanent => TargetRequest.For(
@@ -875,7 +875,7 @@ public static class CardDefRuntime
                         var live = targetResolver(chosenTarget);
                         if (live is not ISpell spell) return;
                         if (step.Target == TargetKind.NoncreatureSpell
-                            && CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
+                            && CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
                         Fx.Counter(stackInPlay, spell);
                     });
 
@@ -1108,11 +1108,11 @@ public static class CardDefRuntime
         return Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
             // "ANOTHER creature" excludes the source unless includeSelf models
             // "this creature OR another …" (CR 603.6e — Mardu Woe-Reaper).
             if (!includeSelf && ReferenceEquals(e.Card, card)) return false;
-            if (subtype is not null && !CurrentTypes.HasSubtype(e.Card, subtype.Value)) return false;
+            if (subtype is not null && !CurrentCharacteristics.HasSubtype(e.Card, subtype.Value)) return false;
             if (!youControlOnly) return true;
             var controller = card.Controller;
             return controller is not null
@@ -1244,7 +1244,7 @@ public static class CardDefRuntime
             // CR 102.2 — "an opponent" is any player that is not the controller.
             if (ReferenceEquals(e.SacrificingPlayer, controller)) return false;
             // CR 205.2 — card-type gate (e.g. "an artifact").
-            if (permanentType is CardType t && !CurrentTypes.HasType(e.SacrificedCard, t)) return false;
+            if (permanentType is CardType t && !e.LkiHasType(t)) return false;
             // CR 111.7 — a token in the graveyard ceases to exist.
             if (nontokenOnly && e.WasToken) return false;
             // CR 603.3 — stamp "that player" (the sacrificing opponent) for the
@@ -1288,7 +1288,7 @@ public static class CardDefRuntime
             // player's sacrifice (no controller read needed; works even before a
             // controller is set so the shape is inspectable).
             // CR 205.2 — card-type gate (e.g. "a creature").
-            if (permanentType is CardType t && !CurrentTypes.HasType(e.SacrificedCard, t)) return false;
+            if (permanentType is CardType t && !e.LkiHasType(t)) return false;
             // CR 111.7 — a token in the graveyard ceases to exist.
             if (nontokenOnly && e.WasToken) return false;
             // CR 603.3 — stamp "that player" (the sacrificing player) for any
@@ -1398,11 +1398,11 @@ public static class CardDefRuntime
             {
                 return false;
             }
-            if (noncreatureOnly && CurrentTypes.HasType(e.Spell.Card, CardType.Creature))
+            if (noncreatureOnly && CurrentCharacteristics.HasType(e.Spell.Card, CardType.Creature))
             {
                 return false;
             }
-            return spellTypes.Length == 0 || spellTypes.Any(t => CurrentTypes.HasType(e.Spell.Card, t));
+            return spellTypes.Length == 0 || spellTypes.Any(t => CurrentCharacteristics.HasType(e.Spell.Card, t));
         });
     }
 
@@ -1758,13 +1758,13 @@ public static class CardDefRuntime
     {
         // CR 205.4a — a "basic land card" is a Land card with the Basic supertype.
         static bool IsBasicLand(ICard c) =>
-            CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+            CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic);
 
         bool MatchesPrimaryFilter(ICard c)
         {
-            if (requireBasic && !c.HasSupertype(CardSupertype.Basic)) return false;
-            if (cardType is { } ct && !CurrentTypes.HasType(c, ct)) return false;
-            if (subtypes.Length > 0 && !subtypes.Any(x => CurrentTypes.HasSubtype(c, x))) return false;
+            if (requireBasic && !CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)) return false;
+            if (cardType is { } ct && !CurrentCharacteristics.HasType(c, ct)) return false;
+            if (subtypes.Length > 0 && !subtypes.Any(x => CurrentCharacteristics.HasSubtype(c, x))) return false;
             return true;
         }
 
@@ -2014,7 +2014,7 @@ public static class CardDefRuntime
                 if (types.Length == 0 || milled.Count == 0) return;
 
                 var eligible = milled
-                    .Where(c => types.Any(t => CurrentTypes.HasType(c, t)))
+                    .Where(c => types.Any(t => CurrentCharacteristics.HasType(c, t)))
                     .ToList();
 
                 ICard? pick;
@@ -2673,11 +2673,11 @@ public static class CardDefRuntime
                 // loyalty. A permanent that is BOTH (rare) takes the creature
                 // branch (the only such cards are creature-planeswalkers, where
                 // the +1/+1 is the load-bearing buff).
-                if (CurrentTypes.HasType(perm, CardType.Creature))
+                if (CurrentCharacteristics.HasType(perm, CardType.Creature))
                 {
                     CountersService.Add(perm, CounterType.PlusOnePlusOne, 1, replacements);
                 }
-                else if (CurrentTypes.HasType(perm, CardType.Planeswalker))
+                else if (CurrentCharacteristics.HasType(perm, CardType.Planeswalker))
                 {
                     CountersService.Add(perm, CounterType.Loyalty, 1, replacements);
                 }

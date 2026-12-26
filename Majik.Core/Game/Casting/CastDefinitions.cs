@@ -21,11 +21,11 @@ internal static class CastDefinitions
     public static SpellDefinition? OrPermanent(ICard card, SpellDefinition? resolved)
     {
         if (resolved is not null) return resolved;
-        var permanent = CurrentTypes.HasType(card, CardType.Creature)
-            || CurrentTypes.HasType(card, CardType.Artifact)
-            || CurrentTypes.HasType(card, CardType.Enchantment)
-            || CurrentTypes.HasType(card, CardType.Planeswalker)
-            || CurrentTypes.HasType(card, CardType.Battle);
+        var permanent = CurrentCharacteristics.HasType(card, CardType.Creature)
+            || CurrentCharacteristics.HasType(card, CardType.Artifact)
+            || CurrentCharacteristics.HasType(card, CardType.Enchantment)
+            || CurrentCharacteristics.HasType(card, CardType.Planeswalker)
+            || CurrentCharacteristics.HasType(card, CardType.Battle);
         return permanent ? PlainPermanent : null;
     }
 

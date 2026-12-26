@@ -195,8 +195,8 @@ public static class SunderingTitanFactory
             {
                 foreach (var c in p.Zones.Battlefield.GetCards())
                 {
-                    if (!c.HasType(CardType.Land)) continue;
-                    if (!c.HasSubtype(basicType) || leaving.Contains(c)) continue;
+                    if (!CurrentCharacteristics.HasType(c, CardType.Land)) continue;
+                    if (!CurrentCharacteristics.HasSubtype(c, basicType) || leaving.Contains(c)) continue;
                     pick = c;
                     break;
                 }

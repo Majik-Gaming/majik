@@ -129,11 +129,11 @@ public static class ConditionalEntersTappedBinder
 
     private static int CountOtherLands(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasType(c, CardType.Land));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasType(c, CardType.Land));
 
     private static int CountOtherSubtype(Player controller, ICard self, CardSubtype subtype) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, subtype));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, subtype));
 
     private static CardSubtype? ParseSubtype(string raw) =>
         Enum.TryParse<CardSubtype>(raw, ignoreCase: true, out var s) ? s : null;

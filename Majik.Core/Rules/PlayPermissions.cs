@@ -266,7 +266,7 @@ public static class PlayPermissions
 
     private static ICard? TopOfLibrary(Player player) => player.Zones.Library.GetCards().FirstOrDefault();
 
-    private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
+    private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
 
     // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4).
     private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;

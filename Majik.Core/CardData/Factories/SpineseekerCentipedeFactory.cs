@@ -32,7 +32,7 @@ public static class SpineseekerCentipedeFactory
         Permanent source = card;
         var search = new Effect("Search for a basic land", async ctx =>
             await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(ctx.Source ?? source),
-                static card => card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+                static card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic),
                 "basic land card to put into your hand", CardName, "spineseeker-centipede").ConfigureAwait(false));
         card.AddAbility(new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
             effects: [search], activeZones: [ZoneType.Battlefield]));

@@ -25,7 +25,7 @@ public abstract partial record EffectDef
             foreach (var permanent in group)
             {
                 var effects = permanent.ActiveEffects!;
-                if (!CurrentTypes.HasType(permanent, CardType.Artifact))
+                if (!CurrentCharacteristics.HasType(permanent, CardType.Artifact))
                     effects.Register(TypeEffects.AddType(permanent, CardType.Artifact), context.Resolution);
                 effects.Register(TypeEffects.AddType(permanent, CardType.Creature), context.Resolution);
                 effects.Register(PtEffects.AnimatedBasePt(permanent, Power, Toughness, untilEndOfTurn: false), context.Resolution);

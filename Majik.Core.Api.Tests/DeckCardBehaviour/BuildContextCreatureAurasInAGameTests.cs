@@ -105,7 +105,7 @@ public sealed class BuildContextCreatureAurasInAGameTests
             .ContainSingle(p => p.IsToken).Subject;
         token.Name.Should().Be("Warrior Token", "CR 111.4");
         (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((1, 1));
-        CurrentTypes.HasSubtype(token, CardSubtype.Warrior).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(token, CardSubtype.Warrior).Should().BeTrue();
         CombatAbilities.HasKeyword(token, "Vigilance").Should().BeTrue();
         token.TokenColorsOverride.Should().Equal(Majik.Core.ValueObjects.ManaColor.White);
         game.Bob.Zones.Battlefield.GetCards().Should().ContainSingle();
@@ -209,7 +209,7 @@ public sealed class BuildContextCreatureAurasInAGameTests
         await game.ResolveAsync();
 
         AssertEnchanted(Touch, stone);
-        CurrentTypes.HasType(stone, CardType.Artifact).Should().BeTrue("in addition to its other types (CR 205.1b)");
+        CurrentCharacteristics.HasType(stone, CardType.Artifact).Should().BeTrue("in addition to its other types (CR 205.1b)");
         other.IsEffectivelyCreature().Should().BeFalse();
         game.Leave(aura, ZoneType.Exile);
         stone.IsEffectivelyCreature().Should().BeFalse();

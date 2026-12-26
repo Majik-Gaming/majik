@@ -263,8 +263,8 @@ public static class AmpedRaptorFactory
     /// </summary>
     private static bool IsCastable(ICard card)
     {
-        if (card.HasType(CardType.Land)) return false;
-        if (!card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery)) return false;
+        if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
+        if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return false;
 
         int mv = card is Card concrete
             ? concrete.ManaCostValue.TotalValue

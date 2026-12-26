@@ -98,7 +98,7 @@ public static class TurnChangePolicy
                     ? reached.Count(p => p.Controller == self && game.Combat?.IsAttackingOrBlocking(p) == true) : 0);
         // A card cast from exile may not be there later: it needs only someone to help.
         if (card.Zone == Zones.ZoneType.Exile) return !reached.Any(p => p.Controller == self);
-        return !reached.Any(p => Serves(p, change, CurrentTypes.HasType(card, CardType.Sorcery), self, game))
+        return !reached.Any(p => Serves(p, change, CurrentCharacteristics.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
 
@@ -153,7 +153,7 @@ public static class TurnChangePolicy
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
-            && Serves(permanent, change, cast is not null && CurrentTypes.HasType(cast.Card, CardType.Sorcery), game.Self, game);
+            && Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game);
     }
 
     private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>

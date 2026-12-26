@@ -587,8 +587,8 @@ public sealed class LinesBesideArmyTokenAndExertInAGameTests
         game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
         // The predefined token (CR 111.10a): a Treasure artifact with
         // "{T}, Sacrifice this token: Add one mana of any color."
-        CurrentTypes.HasType(treasure, Majik.Core.Cards.Types.CardType.Artifact).Should().BeTrue();
-        CurrentTypes.HasSubtype(treasure, Majik.Core.Cards.Types.CardSubtype.Treasure).Should().BeTrue();
+        CurrentCharacteristics.HasType(treasure, Majik.Core.Cards.Types.CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(treasure, Majik.Core.Cards.Types.CardSubtype.Treasure).Should().BeTrue();
         treasure.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Should().NotBeEmpty()
             .And.OnlyContain(m => m.CostSacrificesOrDiscards);
     }

@@ -164,7 +164,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         $"{StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount)}{LayerState(Keyrune(game))}";
 
     private static (bool Creature, int Power, int Toughness, string Colors, bool Unblockable) LayerState(Permanent source) =>
-        (CurrentTypes.HasType(source, CardType.Creature), source.GetEffectivePower(), source.GetEffectiveToughness(),
+        (CurrentCharacteristics.HasType(source, CardType.Creature), source.GetEffectivePower(), source.GetEffectiveToughness(),
             string.Join(',', source.GetEffectiveColors().Order()),
             source.ActiveEffects!.HasRestriction(source, CombatRestriction.CannotBeBlocked));
 }

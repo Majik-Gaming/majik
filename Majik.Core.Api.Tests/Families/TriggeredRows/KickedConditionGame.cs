@@ -46,11 +46,11 @@ internal sealed class KickedConditionGame : TriggerConditionGame
     internal static async Task Cast(TestGame game, Player caster, Card card, bool kicked)
     {
         game.SetTurn(caster);
-        if (CurrentTypes.HasSubtype(card, CardSubtype.Aura))
+        if (CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura))
         {
             var host = game.Players.Where(player => player != caster)
                 .SelectMany(player => player.Zones.Battlefield.GetCards())
-                .FirstOrDefault(CurrentTypes.IsCreature);
+                .FirstOrDefault(CurrentCharacteristics.IsCreature);
             if (host is not null) game.Script(caster).QueueTargets([host]);
         }
         game.AddMana(caster, card.ManaCost);

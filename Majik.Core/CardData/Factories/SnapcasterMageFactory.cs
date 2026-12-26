@@ -115,7 +115,7 @@ public static class SnapcasterMageFactory
                 // instant or sorcery card.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (!ReferenceEquals(target.Owner, owner)) return;
-                if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
 
                 // Stamp the grant. Cost = the target's printed mana cost.
                 target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);

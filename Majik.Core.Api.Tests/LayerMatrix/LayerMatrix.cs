@@ -25,9 +25,6 @@ internal static class LayerIssues
     public const int CopyNameAndTypes = 3960;
     /// <summary>"Creature" selectors use the C# class, so animated lands are missed.</summary>
     public const int CreatureByClass = 4317;
-    // Filed by #4466.
-    /// <summary>Tezzeret's later set-base never reaches an animated manland (not offered as an artifact).</summary>
-    public const int SetBaseTimestamp = 4482;
     // Filed or reused by #4583.
     /// <summary>Guide of Souls implements other text: no flying counter in the engine.</summary>
     public const int GuideOfSoulsOtherText = 3954;

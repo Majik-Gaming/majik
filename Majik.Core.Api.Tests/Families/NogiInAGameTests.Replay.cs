@@ -71,7 +71,7 @@ public sealed partial class NogiInAGameTests
         static async Task<string> Finish(GameFacade game, Channel<PromptDto> channel, PromptDto prompt)
         {
             var bearer = Bearer(game);
-            CurrentTypes.HasSubtype(bearer, CardSubtype.Dragon).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Dragon).Should().BeFalse();
             var life = game.Alice.LifeTotal;
             while (game.CurrentPhase != StepStateType.PostCombatMain)
                 prompt = await Answer(game, channel, prompt, SnapshotReplayTests.NextCommand(game, prompt));

@@ -124,7 +124,7 @@ public readonly struct SeatCardView
         // a creature and nothing else: never the card's printed types.
         if (UsesFaceDownSeed)
             return type == CardType.Creature;
-        return CurrentTypes.HasType(_card, type);
+        return CurrentCharacteristics.HasType(_card, type);
     }
 
     /// <summary>The object's current mana value (CR 202.3); null when the
@@ -229,11 +229,11 @@ public readonly struct SeatCardFace
     // Forest is no land): the card's are the ones it prints.
     public bool HasType(CardType type) => _card is Card card
         ? card.TypesForPrintInspection.Contains(type)
-        : CurrentTypes.HasType(_card, type);
+        : CurrentCharacteristics.HasType(_card, type);
 
     public bool HasSubtype(CardSubtype subtype) => _card is Card card
         ? card.SubtypesForPrintInspection.Contains(subtype)
-        : CurrentTypes.HasSubtype(_card, subtype);
+        : CurrentCharacteristics.HasSubtype(_card, subtype);
 
     /// <summary>The power and toughness the card prints (CR 208.1); null when it prints none.</summary>
     public (int Power, int Toughness)? PowerAndToughness =>

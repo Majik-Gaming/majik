@@ -70,7 +70,7 @@ public static class ScavengingOozeFactory
                 if (target is null || target.Zone != ZoneType.Graveyard) return;
 
                 // "If it was a creature card" — what it was in the graveyard.
-                var wasCreature = CurrentTypes.IsCreature(target);
+                var wasCreature = CurrentCharacteristics.IsCreature(target);
                 await Fx.MoveToExileAsync(target, ctx).ConfigureAwait(false);
                 if (!wasCreature) return;
 

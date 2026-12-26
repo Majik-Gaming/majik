@@ -145,7 +145,7 @@ public static class FlagstonesOfTrokairFactory
     private static async ValueTask TutorPlainsToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {
         bool IsPlainsCard(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSubtype(CardSubtype.Plains);
+            CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains);
 
         var candidates = player.Zones.Library.GetCards().Where(IsPlainsCard).ToList();
         ICard? pick = null;

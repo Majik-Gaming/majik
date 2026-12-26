@@ -28,7 +28,7 @@ public abstract partial record EffectDef
 
             using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var cap = MaximumManaValue.Evaluate(context);
-            var eligible = cards.Where(card => CurrentTypes.HasType(card, CardType.Creature) && SpellManaValue.Of(card) <= cap).ToArray();
+            var eligible = cards.Where(card => CurrentCharacteristics.HasType(card, CardType.Creature) && SpellManaValue.Of(card) <= cap).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Reveal a creature card with mana value {cap} or less").ConfigureAwait(false);
 

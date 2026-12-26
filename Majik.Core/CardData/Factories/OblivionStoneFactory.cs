@@ -128,7 +128,7 @@ public static class OblivionStoneFactory
                                      .OfType<Permanent>()
                                      .ToList())
                         {
-                            if (perm.HasType(CardType.Land)) continue;
+                            if (CurrentCharacteristics.HasType(perm, CardType.Land)) continue;
                             // CR 121 — counters are markers, not a stacking
                             // resource for this card. Skip if already marked.
                             if (perm.Counters.Count(CounterType.Fate) > 0) continue;
@@ -192,7 +192,7 @@ public static class OblivionStoneFactory
                 {
                     var victims = p.Zones.Battlefield.GetCards()
                         .OfType<Permanent>()
-                        .Where(perm => !perm.HasType(CardType.Land))
+                        .Where(perm => !CurrentCharacteristics.HasType(perm, CardType.Land))
                         .Where(perm => perm.Counters.Count(CounterType.Fate) == 0)
                         .ToList();
 

@@ -130,7 +130,7 @@ public sealed class DazzlingDenialTemplate : ISpellTemplate
     {
         foreach (var permanent in caster.Zones.Battlefield.GetCards())
         {
-            if (permanent.HasSubtype(CardSubtype.Bird)) return true;
+            if (CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Bird)) return true;
         }
         return false;
     }

@@ -213,7 +213,7 @@ public sealed class EshkiInAGameTests
         {
             Assert.True(await game.ActivateAsync(game.Alice, coat, source));
             await game.ResolveAsync();
-            Assert.True(CurrentTypes.HasType(source, CardType.Artifact));
+            Assert.True(CurrentCharacteristics.HasType(source, CardType.Artifact));
         }
         var original = source.Ref;
         await Cast(game, game.Alice, "Craw Wurm", "4GG");

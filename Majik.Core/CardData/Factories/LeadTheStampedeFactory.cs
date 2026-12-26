@@ -94,7 +94,7 @@ public static class LeadTheStampedeFactory
         var toBottom = new List<ICard>();
         foreach (var card in looked)
         {
-            if (card.HasType(CardType.Creature))
+            if (CurrentCharacteristics.HasType(card, CardType.Creature))
                 toHand.Add(card);
             else
                 toBottom.Add(card);

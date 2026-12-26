@@ -203,7 +203,7 @@ public static class BringerOfTheLastGiftFactory
         foreach (var player in ApnapOrdering.PlayersThisTurn(players))
         {
             returnByPlayer[player] = player.Zones.Graveyard.GetCards()
-                .Where(c => c.HasType(CardType.Creature))
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                 .ToList();
         }
 
@@ -216,7 +216,7 @@ public static class BringerOfTheLastGiftFactory
             ?? Majik.Core.Game.GameBuilder.BuildDetached().Services.Zones;
         await game.SacrificeAsync(ApnapOrdering.PlayersThisTurn(players)
             .SelectMany(player => player.Zones.Battlefield.GetCards()
-                .Where(c => c.HasType(CardType.Creature)
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
                          && !ReferenceEquals(c, bringer))
                 .Select(c => ((Player?)player, c))), rc).ConfigureAwait(false);
 

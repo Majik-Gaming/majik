@@ -132,7 +132,7 @@ public static class GraspingDunesFactory
                 if (sacAbility.ChosenTargets[0].Count == 0) return;
 
                 if (sacAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 if (target.Zone != ZoneType.Battlefield) return;
 
                 // CR 122 — put one -1/-1 counter on the target creature.

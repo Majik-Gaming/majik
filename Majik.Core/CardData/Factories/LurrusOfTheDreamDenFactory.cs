@@ -112,9 +112,9 @@ public static class LurrusOfTheDreamDenFactory
     public static bool IsPermanentSpell(ICard card)
     {
         if (card == null) return false;
-        if (Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Instant)) return false;
-        if (Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Sorcery)) return false;
-        return Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+        if (Majik.Core.Cards.CurrentCharacteristics.HasType(card, CardType.Instant)) return false;
+        if (Majik.Core.Cards.CurrentCharacteristics.HasType(card, CardType.Sorcery)) return false;
+        return Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
     }
 
     /// <summary>

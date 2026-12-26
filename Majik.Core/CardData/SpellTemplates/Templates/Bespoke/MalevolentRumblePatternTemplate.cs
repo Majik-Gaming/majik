@@ -82,5 +82,5 @@ public sealed class MalevolentRumblePatternTemplate : ISpellTemplate
         }) };
 
     // CR 110.4a.
-    private static bool IsPermanentCard(ICard c) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(c);
+    private static bool IsPermanentCard(ICard c) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(c);
 }

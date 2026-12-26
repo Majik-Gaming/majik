@@ -139,7 +139,7 @@ public static class BygoneBishopFactory
             // type; HasType works against the spell card's type set
             // including any additive types (Enchantment Creatures,
             // Artifact Creatures still qualify).
-            if (!spellCard.HasType(CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(spellCard, CardType.Creature)) return false;
 
             // CR 202.3 — printed mana value. ManaCostValue lives on
             // Card (not ICard); the cast guards against rare future

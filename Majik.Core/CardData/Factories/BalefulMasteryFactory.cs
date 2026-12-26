@@ -124,8 +124,8 @@ public static class BalefulMasteryFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -165,8 +165,8 @@ public static class BalefulMasteryFactory
                             // creature or planeswalker on the battlefield.
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!target.HasType(CardType.Creature)
-                                && !target.HasType(CardType.Planeswalker)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Creature)
+                                && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 
                             // CR 701.21 — Exile. Routed through the owning
                             // player's zones so owner-of-zone bookkeeping stays

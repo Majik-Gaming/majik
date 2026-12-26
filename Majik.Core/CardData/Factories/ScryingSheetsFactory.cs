@@ -144,7 +144,7 @@ public static class ScryingSheetsFactory
 
         // CR 205.4a — "snow" matches any card with the Snow supertype.
         // Non-snow top card → it stays on top, no reveal, no move.
-        if (!top.HasSupertype(CardSupertype.Snow)) return;
+        if (!CurrentCharacteristics.HasSupertype(top, CardSupertype.Snow)) return;
 
         // CR 701.16 — reveal the snow card (controller "may"; upside, so we
         // accept). Publish CardRevealedEvent so clients can flash it.

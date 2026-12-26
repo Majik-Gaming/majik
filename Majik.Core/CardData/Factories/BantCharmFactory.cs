@@ -121,7 +121,7 @@ public static class BantCharmFactory
                     "target artifact",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => c.HasType(CardType.Artifact))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -133,7 +133,7 @@ public static class BantCharmFactory
                     "target creature",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => c.HasType(CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -199,7 +199,7 @@ public static class BantCharmFactory
             // CR 608.2b — resolution-time legality re-check.
             if (resolved is not Permanent target) return;
             if (target.Zone != ZoneType.Battlefield) return;
-            if (!target.HasType(CardType.Artifact)) return;
+            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) / regeneration
             // (CR 701.15) handled via the Destroy-reason gate.
@@ -241,7 +241,7 @@ public static class BantCharmFactory
             if (resolved is not ISpell spell) return;
 
             // CR 608.2b — oracle constraint: target must be an instant spell.
-            if (!spell.Card.HasType(CardType.Instant)) return;
+            if (!CurrentCharacteristics.HasType(spell.Card, CardType.Instant)) return;
 
             // CR 701.5 — remove from the stack; the helper vetoes per CR 701.5b
             // (uncounterable) and returns false, in which case the spell stays

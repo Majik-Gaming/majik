@@ -9,7 +9,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// #4467 — <see cref="CurrentTypes.HasType"/> / <see cref="CurrentTypes.HasSubtype"/>,
+/// #4467 — <see cref="CurrentCharacteristics.HasType"/> / <see cref="CurrentCharacteristics.HasSubtype"/>,
 /// the reads BannedSymbols.txt names in place of <c>card.HasType</c>.
 /// </summary>
 public sealed class CurrentTypesReadTests
@@ -23,13 +23,13 @@ public sealed class CurrentTypesReadTests
         var effects = _game.Services.Effects;
         var land = _game.Place(alice, new Land("Mutavault") { Owner = alice, Controller = alice, ActiveEffects = effects });
 
-        CurrentTypes.HasType(land, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(land, CardType.Creature).Should().BeFalse();
 
         TypeEffects.RegisterLandAnimation(effects, land, CardSubtype.Elemental, 2, 2, grantsHaste: false);
 
-        CurrentTypes.HasType(land, CardType.Creature).Should().BeTrue("CR 613.1d");
-        CurrentTypes.HasType(land, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasSubtype(land, CardSubtype.Elemental).Should().BeTrue();
+        CurrentCharacteristics.HasType(land, CardType.Creature).Should().BeTrue("CR 613.1d");
+        CurrentCharacteristics.HasType(land, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Elemental).Should().BeTrue();
     }
 
     [Fact]
@@ -41,8 +41,8 @@ public sealed class CurrentTypesReadTests
             Owner = alice,
         }, ZoneType.Graveyard);
 
-        CurrentTypes.HasType(bears, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasType(bears, CardType.Land).Should().BeFalse();
-        CurrentTypes.HasSubtype(bears, CardSubtype.Bear).Should().BeTrue();
+        CurrentCharacteristics.HasType(bears, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(bears, CardType.Land).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(bears, CardSubtype.Bear).Should().BeTrue();
     }
 }

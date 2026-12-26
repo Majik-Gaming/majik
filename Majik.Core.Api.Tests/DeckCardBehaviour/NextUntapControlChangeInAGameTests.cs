@@ -300,16 +300,16 @@ public sealed class NextUntapControlChangeInAGameTests
         game.Script(game.Bob).QueueBlockers(new BlockPlan([new(wall, bastion)]));
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
         {
-            Assert.True(CurrentTypes.HasType(bastion, CardType.Land));
-            Assert.True(CurrentTypes.HasType(bastion, CardType.Artifact));
-            Assert.True(CurrentTypes.HasSubtype(bastion, CardSubtype.Construct));
+            Assert.True(CurrentCharacteristics.HasType(bastion, CardType.Land));
+            Assert.True(CurrentCharacteristics.HasType(bastion, CardType.Artifact));
+            Assert.True(CurrentCharacteristics.HasSubtype(bastion, CardSubtype.Construct));
             Assert.Equal((2, 3), (bastion.GetEffectivePower(), bastion.GetEffectiveToughness()));
             return PriorityAction.Pass;
         });
         await game.RunTurnAsync(game.Alice, seats + 1);
         Assert.True(wall.IsTapped);
         Assert.True(bastion.IsTapped);
-        Assert.False(CurrentTypes.HasType(bastion, CardType.Creature));
+        Assert.False(CurrentCharacteristics.HasType(bastion, CardType.Creature));
         await game.RunTurnAsync(game.Bob, seats + 2);
         Assert.True(wall.IsTapped);
         await game.RunTurnAsync(game.Alice, 2 * seats + 1);

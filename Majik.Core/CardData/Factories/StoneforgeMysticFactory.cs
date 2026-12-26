@@ -74,7 +74,7 @@ public static class StoneforgeMysticFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => card.HasSubtype(CardSubtype.Equipment),
+                    card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Equipment),
                     "Equipment card", "Stoneforge Mystic", "stoneforge-mystic").ConfigureAwait(false);
             });
 
@@ -114,7 +114,7 @@ public static class StoneforgeMysticFactory
             {
                 var player = ctx.You(abilitySource);
                 var equipment = player.Zones.Hand.GetCards()
-                    .Where(static c => CurrentTypes.HasSubtype(c, CardSubtype.Equipment)).ToList();
+                    .Where(static c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Equipment)).ToList();
                 if (equipment.Count == 0) return;
                 var chosen = ctx.Decisions.IsSeated(player)
                     ? await ctx.Decisions.MayFromHandAsync(player, equipment, BotIntent.Buff, ctx.Ct).ConfigureAwait(false)

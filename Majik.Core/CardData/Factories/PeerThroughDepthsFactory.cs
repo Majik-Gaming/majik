@@ -95,7 +95,7 @@ public static class PeerThroughDepthsFactory
         return
         [
             new Effect("Peer Through Depths", static async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller, 5,
-                static c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery), "instant or sorcery card", "Peer Through Depths", max: 1, anyOrder: true).ConfigureAwait(false)),
+                static c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery), "instant or sorcery card", "Peer Through Depths", max: 1, anyOrder: true).ConfigureAwait(false)),
         ];
     }
 }

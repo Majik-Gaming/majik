@@ -148,7 +148,7 @@ public static class RepealFactory
         // non-resolving spell, not an independent instruction).
         if (resolved is not Permanent target) return;
         if (target.Zone != ZoneType.Battlefield) return;
-        if (CurrentTypes.HasType(target, CardType.Land)) return;
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
         if (target.GetEffectiveManaValue() != x) return;
 
         // CR 701.10 — return the single target to its owner's hand, through

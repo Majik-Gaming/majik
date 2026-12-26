@@ -31,7 +31,5 @@ public static class LegendRulePolicy
     }
 
     private static bool IsLegendary(ICard card) =>
-        card is Permanent { Zone: Zones.ZoneType.Battlefield } permanent
-            ? permanent.HasEffectiveSupertype(CardSupertype.Legendary)
-            : card.HasSupertype(CardSupertype.Legendary);
+        CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary);
 }

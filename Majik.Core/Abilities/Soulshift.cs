@@ -21,7 +21,7 @@ internal static class Soulshift
     {
         var target = TargetSpec.Matching($"target Spirit card with mana value {value} or less in your graveyard",
             value, static (view, limit) => view.Viewer.Zones.Graveyard.CardsView
-                .Where(card => card is not Permanent { IsToken: true } && CurrentTypes.HasSubtype(card, CardSubtype.Spirit)
+                .Where(card => card is not Permanent { IsToken: true } && CurrentCharacteristics.HasSubtype(card, CardSubtype.Spirit)
                     && SpellManaValue.Of(card) <= limit)
                 .ToArray());
 

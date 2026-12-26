@@ -193,7 +193,7 @@ public static class HeritageReclamationFactory
             // permanent must still be a battlefield permanent of the mode's
             // required type. (Mode 0 → artifact, mode 1 → enchantment.)
             if (card.Zone != ZoneType.Battlefield) return;
-            if (!CurrentTypes.HasType(card, requiredType)) return;
+            if (!CurrentCharacteristics.HasType(card, requiredType)) return;
 
             // CR 701.7 — Destroy through the indestructible/regeneration gate.
             await Fx.MoveToGraveyardAsync(card, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);

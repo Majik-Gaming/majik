@@ -69,8 +69,8 @@ public sealed class SarkhanBecomeCopyInAGameTests
     {
         sarkhan.Power.Should().Be(5);
         sarkhan.Toughness.Should().Be(5);
-        CurrentTypes.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeTrue();
-        CurrentTypes.HasSubtype(sarkhan, CardSubtype.Human).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Human).Should().BeFalse();
         sarkhan.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 
@@ -78,8 +78,8 @@ public sealed class SarkhanBecomeCopyInAGameTests
     {
         sarkhan.Power.Should().Be(2);
         sarkhan.Toughness.Should().Be(4);
-        CurrentTypes.HasSubtype(sarkhan, CardSubtype.Human).Should().BeTrue();
-        CurrentTypes.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Human).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeFalse();
         sarkhan.HasEffectiveKeyword("Flying").Should().BeFalse();
     }
 

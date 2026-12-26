@@ -31,7 +31,7 @@ public abstract partial record EffectDef
             var original = top.Ref;
             var type = TypeChoice.Read(context) is string name ? CreatureTypes.ToSubtype(name) : null;
             ICard[] eligible = type is { } chosen
-                && CurrentTypes.HasType(top, CardType.Creature) && CurrentTypes.HasSubtype(top, chosen) ? [top] : [];
+                && CurrentCharacteristics.HasType(top, CardType.Creature) && CurrentCharacteristics.HasSubtype(top, chosen) ? [top] : [];
             using var showing = RevealAndChoose.ShowLibraryCards(you, [top], context.SourceName, reveals: false);
             var picked = await decisions.FromLookedAtAsync(you, resolution.Game, [top], eligible,
                 "Reveal a creature card of the chosen type", resolution.Ct).ConfigureAwait(false);

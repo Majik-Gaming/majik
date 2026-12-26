@@ -115,7 +115,7 @@ public static class ScrapheapScroungerFactory
             costs: new ICost[]
             {
                 new ManaCostCost(ActivationManaCost),
-                new ExileGraveyardCardsCost(1, "another creature card", c => c.HasType(CardType.Creature), another: card),
+                new ExileGraveyardCardsCost(1, "another creature card", c => CurrentCharacteristics.HasType(c, CardType.Creature), another: card),
             },
             effects: new IEffect[] { returnEffect })
         {

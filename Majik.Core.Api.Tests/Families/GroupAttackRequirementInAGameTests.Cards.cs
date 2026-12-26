@@ -53,8 +53,8 @@ public sealed partial class GroupAttackRequirementInAGameTests
         var changed = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
         var wall = table.In(table.Bob, ZoneType.Battlefield, "Wall of Stone").InstanceId;
         var giant = table.In(table.Bob, ZoneType.Battlefield, "Hill Giant").InstanceId;
-        Assert.True(CurrentTypes.HasSubtype(changed, CardSubtype.Bear));
-        Assert.True(CurrentTypes.HasSubtype(changed, CardSubtype.Juggernaut));
+        Assert.True(CurrentCharacteristics.HasSubtype(changed, CardSubtype.Bear));
+        Assert.True(CurrentCharacteristics.HasSubtype(changed, CardSubtype.Juggernaut));
         Assert.Equal((5, 3), (changed.GetEffectivePower(), changed.GetEffectiveToughness()));
         Assert.Equal((7, 5), (graaz.GetEffectivePower(), graaz.GetEffectiveToughness()));
 
@@ -97,7 +97,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
         var effects = game.Services.Effects;
         var strips = TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(change);
         effects.Register(strips);
-        Assert.False(CurrentTypes.HasSubtype(change, CardSubtype.Juggernaut));
+        Assert.False(CurrentCharacteristics.HasSubtype(change, CardSubtype.Juggernaut));
         Assert.Equal(1, Request(game, game.Alice).RequirementsToObey);
         effects.Unregister(strips);
         Assert.Equal(2, Request(game, game.Alice).RequirementsToObey);
@@ -107,7 +107,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
         var sourceLosesAbilities = AbilityEffects.LoseAll(source);
         effects.Register(sourceLosesAbilities);
         Assert.Equal(0, Request(game, game.Alice).RequirementsToObey);
-        Assert.True(CurrentTypes.HasSubtype(change, CardSubtype.Juggernaut));
+        Assert.True(CurrentCharacteristics.HasSubtype(change, CardSubtype.Juggernaut));
         effects.Unregister(sourceLosesAbilities);
 
         game.Script(game.Alice).QueueAttackers(_ =>
@@ -178,13 +178,13 @@ public sealed partial class GroupAttackRequirementInAGameTests
         game.Script(game.Alice).QueueAttackers(eligible =>
         {
             Assert.Same(game.Bob, stolen.Controller);
-            Assert.False(CurrentTypes.HasSubtype(stolen, CardSubtype.Juggernaut));
+            Assert.False(CurrentCharacteristics.HasSubtype(stolen, CardSubtype.Juggernaut));
             Assert.Equal((3, 3), (stolen.GetEffectivePower(), stolen.GetEffectiveToughness()));
-            Assert.False(CurrentTypes.HasSubtype(typeLoss, CardSubtype.Juggernaut));
+            Assert.False(CurrentCharacteristics.HasSubtype(typeLoss, CardSubtype.Juggernaut));
             Assert.Equal((5, 3), (typeLoss.GetEffectivePower(), typeLoss.GetEffectiveToughness()));
             Assert.Contains(typeLoss, eligible);
             Assert.True(late.HasSummoningSickness);
-            Assert.True(CurrentTypes.HasSubtype(late, CardSubtype.Juggernaut));
+            Assert.True(CurrentCharacteristics.HasSubtype(late, CardSubtype.Juggernaut));
             Assert.Equal((5, 3), (late.GetEffectivePower(), late.GetEffectiveToughness()));
             Assert.False(BlockLegality.CanBlock(wall, late, out _));
             var request = Request(game, game.Alice);
@@ -195,7 +195,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
         {
             game.Leave(graaz, ZoneType.Exile);
             Assert.True(game.Game.Combat!.IsAttacking(late));
-            Assert.False(CurrentTypes.HasSubtype(late, CardSubtype.Juggernaut));
+            Assert.False(CurrentCharacteristics.HasSubtype(late, CardSubtype.Juggernaut));
             Assert.Equal((1, 1), (late.GetEffectivePower(), late.GetEffectiveToughness()));
             Assert.Equal(0, Request(game, game.Alice).RequirementsObeyed(late, game.Bob));
             return PriorityAction.Pass;

@@ -94,7 +94,7 @@ public sealed class PrintedActivationCondition
     private static int TypesIn(Player you)
     {
         var cards = you.Zones.Graveyard.GetCards().ToList();
-        return Enum.GetValues<CardType>().Count(type => cards.Any(c => CurrentTypes.HasType(c, type)));
+        return Enum.GetValues<CardType>().Count(type => cards.Any(c => CurrentCharacteristics.HasType(c, type)));
     }
 
     private static int? Number(string word) => word switch

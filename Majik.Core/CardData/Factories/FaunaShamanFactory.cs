@@ -140,7 +140,7 @@ public static class FaunaShamanFactory
     private static async ValueTask TutorOneCreatureToHandAsync(Player player, ResolutionContext ctx)
     {
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
-            card => card.HasType(CardType.Creature),
+            card => CurrentCharacteristics.HasType(card, CardType.Creature),
             "creature card", CardName, "fauna-shaman").ConfigureAwait(false);
     }
 }

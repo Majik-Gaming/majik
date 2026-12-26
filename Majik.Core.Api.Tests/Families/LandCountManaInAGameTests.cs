@@ -50,7 +50,7 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
         var temple = (Permanent)game.Place(game.Alice, Temple, ZoneType.Hand);
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(temple)));
         Assert.Equal(ZoneType.Battlefield, temple.Zone);
-        Assert.True(CurrentTypes.HasType(temple, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(temple, CardType.Land));
         Assert.False(temple.HasSupertype(CardSupertype.Basic));
         Assert.Empty(temple.ManaCost);
         var activation = Mana(temple);
@@ -62,7 +62,7 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
         Assert.False(temple.IsTapped);
         Assert.True(game.Alice.ManaPool.IsEmpty);
         game.Services.Effects.Register(TypeEffects.AddType(witness, CardType.Land));
-        Assert.True(CurrentTypes.HasType(witness, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(witness, CardType.Land));
 
         Assert.True(Offered(game, game.Alice, temple));
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(temple, activation)));
@@ -92,8 +92,8 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
         for (var i = 0; i < 3; i++) game.Place(game.Alice, "Mountain");
         var fifth = (Permanent)game.Place(game.Alice, becameLand ? "Grizzly Bears" : "Dryad Arbor");
         if (becameLand) game.Services.Effects.Register(TypeEffects.AddType(fifth, CardType.Land));
-        Assert.True(CurrentTypes.HasType(fifth, CardType.Land));
-        Assert.True(CurrentTypes.HasType(fifth, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(fifth, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(fifth, CardType.Creature));
 
         var mana = ManaCost.Parse("WCC");
         var total = TotalCost.OfMana(mana, ManaSpendContext.None);
@@ -311,7 +311,7 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
         game.Services.Effects.Register(ControlEffects.GainWhile(stolen, game.Alice, keeper,
             new DurationDef.Conditional(Seq.Of(new DurationCondition(DurationObject.Source, DurationState.ControlledByYou)))));
         Assert.Same(game.Alice, stolen.Controller);
-        Assert.Equal(5, game.Alice.Zones.Battlefield.CardsView.Count(card => CurrentTypes.HasType(card, CardType.Land)));
+        Assert.Equal(5, game.Alice.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land)));
 
         var total = TotalCost.OfMana(ManaCost.Parse("RCC"), ManaSpendContext.None);
         var context = PaymentContext.For(game.Alice);

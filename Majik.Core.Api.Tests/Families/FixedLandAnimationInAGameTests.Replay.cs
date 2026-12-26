@@ -160,6 +160,6 @@ public sealed partial class FixedLandAnimationInAGameTests
         $"{StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount)}{AnimationState(TarPit(game))}";
 
     private static (bool Creature, int Power, int Toughness, bool Unblockable) AnimationState(Permanent land) =>
-        (CurrentTypes.HasType(land, CardType.Creature), land.GetEffectivePower(), land.GetEffectiveToughness(),
+        (CurrentCharacteristics.HasType(land, CardType.Creature), land.GetEffectivePower(), land.GetEffectiveToughness(),
             land.ActiveEffects!.HasRestriction(land, CombatRestriction.CannotBeBlocked));
 }

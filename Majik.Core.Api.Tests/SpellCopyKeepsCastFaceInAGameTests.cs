@@ -106,7 +106,7 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
     private static void IsSpellOf(Spell copy, string name, CardType type)
     {
         copy.Card.Name.Should().Be(name);
-        CurrentTypes.Types(copy.Card).Should().Equal(type);
+        CurrentCharacteristics.Types(copy.Card).Should().Equal(type);
     }
 
     [Theory]
@@ -170,7 +170,7 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         var card = Give(game, game.Alice, name);
         if (label == "fuse") game.Script(game.Alice).QueueModes(0, 1);
         var original = await CastAs(game, card, label, mana, targets);
-        var types = CurrentTypes.Types(original.Card).ToArray();
+        var types = CurrentCharacteristics.Types(original.Card).ToArray();
         var value = ((Card)original.Card).ManaCostValue.TotalValue;
         var colors = CardColors.GetColors(original.Card).ToArray();
         var copy = await Flare(game, original, targets);
@@ -182,7 +182,7 @@ public sealed class SpellCopyKeepsCastFaceInAGameTests
         foreach (var spell in new[] { copy, second })
         {
             spell.Card.Name.Should().Be(face);
-            CurrentTypes.Types(spell.Card).Should().BeEquivalentTo(types);
+            CurrentCharacteristics.Types(spell.Card).Should().BeEquivalentTo(types);
             ((Card)spell.Card).ManaCostValue.TotalValue.Should().Be(value);
             CardColors.GetColors(spell.Card).Should().BeEquivalentTo(colors);
         }

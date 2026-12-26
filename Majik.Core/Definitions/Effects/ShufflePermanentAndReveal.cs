@@ -28,7 +28,7 @@ public abstract partial record EffectDef
             if (top is null) return;
 
             using var showing = RevealAndChoose.ShowLibraryCards(owner, [top], context.SourceName, reveals: true);
-            if (CurrentTypes.IsPermanentCard(top))
+            if (CurrentCharacteristics.IsPermanentCard(top))
                 await ZoneService.PutOntoBattlefieldAsync(top, owner, resolution).ConfigureAwait(false);
         }
     }

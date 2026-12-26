@@ -146,8 +146,8 @@ public static class KrosanTuskerFactory
                     ctx: ctx,
                     owner: owner,
                     predicate: c =>
-                        c.HasType(CardType.Land)
-                        && c.HasSupertype(CardSupertype.Basic),
+                        CurrentCharacteristics.HasType(c, CardType.Land)
+                        && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic),
                     kindLabel: "basic land card",
                     shuffleReason: "krosan-tusker-cycle",
                     revealReason: CardName).ConfigureAwait(false);

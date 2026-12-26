@@ -127,8 +127,8 @@ public static class FieldOfRuinFactory
                     : Array.Empty<object>();
                 if (chosen.Count > 0
                     && chosen[0] is ICard target
-                    && target.HasType(CardType.Land)
-                    && !target.HasSupertype(CardSupertype.Basic)
+                    && CurrentCharacteristics.HasType(target, CardType.Land)
+                    && !CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)
                     && target.Zone == ZoneType.Battlefield
                     && target.Controller != null
                     && !ReferenceEquals(target.Controller, ctx.You(abilitySource)))

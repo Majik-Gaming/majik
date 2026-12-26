@@ -55,7 +55,7 @@ public static class Reinforce
     private static void PutCounters(ResolutionContext ctx, int? amount)
     {
         if (ctx.ChosenTargets.Count == 0 || ctx.ChosenTargets[0].Count == 0) return;
-        if (ctx.ChosenTargets[0][0] is not Permanent target || !CurrentTypes.IsCreatureOnBattlefield(target)) return;
+        if (ctx.ChosenTargets[0][0] is not Permanent target || !CurrentCharacteristics.IsCreatureOnBattlefield(target)) return;
         var n = amount ?? ctx.ChosenX ?? 0;
         if (n <= 0) return;
         CountersService.Add(target, CounterType.PlusOnePlusOne, n,

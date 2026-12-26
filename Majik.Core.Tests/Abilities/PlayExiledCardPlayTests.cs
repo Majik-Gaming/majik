@@ -110,7 +110,7 @@ public sealed class PlayExiledCardPlayTests
         await game.ResolveAsync();
 
         var played = game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == face).Subject;
-        CurrentTypes.HasType(played, type).Should().BeTrue();
+        CurrentCharacteristics.HasType(played, type).Should().BeTrue();
         game.Alice.Zones.Exile.GetCards().Should().BeEmpty();
         game.Services.LandDrops.DropsUsedThisTurn(game.Alice).Should().Be(way);
         game.Script(game.Alice).YesNoAsked.Should().ContainSingle().Which.Should().Contain("Blackbloom Rogue");
@@ -128,7 +128,7 @@ public sealed class PlayExiledCardPlayTests
         await game.ResolveAsync();
 
         card.Zone.Should().Be(ZoneType.Battlefield, "the land face is refused and the front is cast");
-        CurrentTypes.HasType(card, CardType.Land).Should().BeFalse();
+        CurrentCharacteristics.HasType(card, CardType.Land).Should().BeFalse();
     }
 
     // ── who and which ───────────────────────────────────────────────────────────────────
