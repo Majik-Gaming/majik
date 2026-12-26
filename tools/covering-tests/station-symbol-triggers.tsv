@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Tests	class	CardText.StationSectionsTests	-	Station symbols admit proved triggered frames
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	Families.StationSymbolLinesInAGameTests	-	Station symbol games and inner reading coverage
+Majik.Core.Api.Tests/DoneRecords/StationTriggerInstallations.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationTriggerTests	-	Station trigger installation mutations
+Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationTriggerTests	-	The joined symbol must install its triggered children
+Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationTriggerTests	-	Compare a station wrapper and its typed trigger separately
+Majik.TestSupport/PrintedAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.UpToTargetsGuardTests	-	Optional targets printed under station symbols
+Majik.TestSupport/PrintedAbilities.cs	Majik.Core.Tests	class	CardData.OptionalTriggerGuardTests	-	Optional triggers printed under station symbols
+Majik.TestSupport/PrintedAbilities.cs	Majik.Core.Tests	class	CardData.TriggerWiringAuditTests	-	Trigger registrations printed under station symbols

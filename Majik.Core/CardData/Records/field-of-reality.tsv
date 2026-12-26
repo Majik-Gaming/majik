@@ -1,0 +1,6 @@
+card	line	proved by	text
+Field of Reality	hash	4d012bfbd06d9775	
+Field of Reality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Field of Reality	1	family:enchant-creature(creature)	Enchant creature
+Field of Reality	2	family:static-combat-restriction(Enchanted creature;be blocked by Spirits)	Enchanted creature can't be blocked by Spirits.
+Field of Reality	3	family:simple-activation(return-self;{1}{U}: Return this Aura to its owner's hand.)	{1}{U}: Return this Aura to its owner's hand.
