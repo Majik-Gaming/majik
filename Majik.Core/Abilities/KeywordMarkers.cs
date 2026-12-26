@@ -22,6 +22,10 @@ namespace Majik.Core.Abilities;
 public static class KeywordMarkers
 {
     internal const string Uncounterable = "Uncounterable";
+    internal const string Uncopiable = "Uncopiable";
+
+    internal static bool IsUncopiable(KeywordAbility marker) =>
+        string.Equals(marker.Keyword, Uncopiable, StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsUncounterable(KeywordAbility marker) =>
         string.Equals(marker.Keyword, Uncounterable, StringComparison.OrdinalIgnoreCase);
@@ -64,6 +68,7 @@ public static class KeywordMarkers
         ReadFromMarker.Contains(keyword)
         || IsIntrinsicCombatMarker(keyword)
         || string.Equals(keyword, Uncounterable, StringComparison.OrdinalIgnoreCase)
+        || string.Equals(keyword, Uncopiable, StringComparison.OrdinalIgnoreCase)
         || keyword.StartsWith("Hexproof from ", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Intrinsic combat restrictions and requirements represented by a marker.</summary>

@@ -51,13 +51,8 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(originalSpell);
 
-        // Only spells can be copied here. (CR 707.10 is spell-copy; ability
-        // copies route through a different surface.)
-        if (originalSpell is not Spell spell) return;
-
-        var copy = BuildCopy(spell, copyController);
-
-        OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+        if (TryBuildCopy(originalSpell, copyController) is { } copy)
+            OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
     }
 
     /// <summary>
@@ -81,10 +76,13 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(originalSpell);
 
-        if (originalSpell is not Spell spell) return;
+        if (TryBuildCopy(originalSpell, copyController) is { } copy)
+            await ChooseAndPlaceAsync(stack, copy, decisions, game, ct).ConfigureAwait(false);
+    }
 
-        var copy = BuildCopy(spell, copyController);
-
+    private static async ValueTask<bool> ChooseAndPlaceAsync(
+        Majik.Core.Stack.Stack stack, Spell copy, IDecisions? decisions, GameContext? game, CancellationToken ct)
+    {
         // CR 707.10c — "you may choose new targets for the copy". Only when the
         // original retained its per-slot requests and we have a live decision
         // surface; otherwise the copy keeps the original's targets verbatim.
@@ -93,9 +91,18 @@ public static class SpellCopier
                 .ConfigureAwait(false);
 
         // CR 707.10c — put on the stack with the targets decided for it, which
-        // become the copy's targets, kept or new (CR 601.2c).
+        // become the copy's targets, kept or new (CR 601.2c). A player who left
+        // during the choice cannot control a newly placed copy (CR 800.4a).
+        if (!copy.Controller.IsInGame) return false;
         OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+        return true;
     }
+
+    // CR 101.2, 113.6g, 707.10. Check the named spell's retained prohibition before building a copy or asking anything.
+    private static Spell? TryBuildCopy(IStackObject original, Player? copyController) =>
+        StackEntry.Unwrap(original) is Spell { CannotBeCopied: false } spell
+            && (copyController ?? spell.Controller) is { IsInGame: true } controller
+            ? BuildCopy(spell, controller) : null;
 
     // The bus of the game the copy is in (a simulated copy of the game has its own).
     private static Majik.Core.Events.IEventBus? EventsOf(Spell copy) => copy.Controller?.Game?.Services.EventBus;
@@ -133,9 +140,8 @@ public static class SpellCopier
     /// when a copying effect can outlive the cast. Rebuild its effects for
     /// the copy's controller and targets.
     /// </summary>
-    private static Spell BuildCopy(Spell spell, Player? copyController)
+    private static Spell BuildCopy(Spell spell, Player controller)
     {
-        var controller = copyController ?? spell.Controller;
         // CR 707.2, 707.10. A rules copy of a face-down spell has the
         // anonymous copiable values. It has no private print or looker.
         var retained = spell.RetainedCopyValues;
@@ -201,7 +207,16 @@ public static class SpellCopier
         PushCopyAsync(rc, stack, originalSpell, SpellCopyTargetPolicy.MayChooseNew, copyController);
 
     /// <summary>CR 707.10, 707.10c. Put the copy on the stack with the target policy of the copying effect.</summary>
-    internal static ValueTask PushCopyAsync(
+    internal static async ValueTask PushCopyAsync(
+        ResolutionContext rc,
+        Majik.Core.Stack.Stack stack,
+        IStackObject originalSpell,
+        SpellCopyTargetPolicy targetPolicy,
+        Player? copyController = null) =>
+        await TryPushCopyAsync(rc, stack, originalSpell, targetPolicy, copyController).ConfigureAwait(false);
+
+    /// <summary>Whether this instruction actually put a copy on the stack (CR 707.10).</summary>
+    internal static ValueTask<bool> TryPushCopyAsync(
         ResolutionContext rc,
         Majik.Core.Stack.Stack stack,
         IStackObject originalSpell,
@@ -209,11 +224,12 @@ public static class SpellCopier
         Player? copyController = null)
     {
         ArgumentNullException.ThrowIfNull(rc);
-        var controller = copyController ?? (originalSpell as Spell)?.Controller;
-        var decisions = targetPolicy == SpellCopyTargetPolicy.MayChooseNew && controller is not null
-            ? rc.DecisionsOf(controller)
-            : null;
-        return PushCopyOfTopSpellAsync(stack, originalSpell, decisions, rc.Game, copyController, rc.Ct);
+        ArgumentNullException.ThrowIfNull(stack);
+        ArgumentNullException.ThrowIfNull(originalSpell);
+        if (TryBuildCopy(originalSpell, copyController) is not { } copy) return ValueTask.FromResult(false);
+
+        var decisions = targetPolicy == SpellCopyTargetPolicy.MayChooseNew ? rc.DecisionsOf(copy.Controller) : null;
+        return ChooseAndPlaceAsync(stack, copy, decisions, rc.Game, rc.Ct);
     }
 
 }

@@ -1,0 +1,6 @@
+Majik.Core/Abilities/KeywordMarkers.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: spell copy prohibition
+Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: generated prohibition marker
+Majik.Core/CardText/Families/SpellCannotBeCopiedFamily.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: standalone prohibition line
+Majik.Core/Services/SpellCopier.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: both copy entry points refuse and survive departure
+Majik.Core/Spells/Spell.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: prohibition travels with the cast
+Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	Families.SpellCannotBeCopiedInAGameTests	-	U57 slice 1p: prohibition survives stack forks
