@@ -30,14 +30,8 @@ namespace Majik.Core.CardData.Factories;
 ///      permanent the controller controlled left the battlefield this
 ///      turn. When no <see cref="TurnState"/> is wired (shape / dispatch
 ///      tests), Revolt is treated as inactive (base clause applies).
-///   3. Threshold = Revolt ? 4 : 2 on the target's
-///      <see cref="Card.ManaCostValue"/> total. Note: this matches
-///      <see cref="SpellTemplates.Templates.Destroy.DestroyCreatureCmcLimitTemplate"/>'s
-///      use of <c>ManaCostValue.TotalValue</c> rather than a CDA-aware
-///      <c>ManaValue</c> (Rule 202.3 — mana value is computed from the
-///      printed mana cost; X spells in zones other than the stack have
-///      X = 0). MDFC back-face / split-card lookups are not normalized
-///      here — same posture as the shared template.
+///   3. Use the target's current mana value against the revolt threshold
+///      (Rules 202.3, 613.1a, 707.2).
 ///   4. When the target's mana value ≤ threshold, destroy via
 ///      <see cref="OracleSpellBinder.MoveToGraveyard"/> with
 ///      <see cref="ZoneMoveReason.Destroy"/> (CR 701.7) so indestructible
@@ -50,12 +44,6 @@ namespace Majik.Core.CardData.Factories;
 /// template. This named factory exists specifically to wire the Revolt
 /// upgrade so production casts of Fatal Push see the full printed effect
 /// (and the bot's removal range expands appropriately when Revolt is live).
-///
-/// ## Deferred
-/// - Mana-value normalization via a CDA-aware <c>ManaValue</c> helper
-///   (split / adventure / MDFC back face). Out of scope until the engine
-///   exposes a unified accessor — matches the rest of the destroy-cmc-limit
-///   surface.
 /// </summary>
 [CardName("Fatal Push")]
 public static class FatalPushFactory
@@ -130,10 +118,7 @@ public static class FatalPushFactory
                                 ? RevoltManaValueLimit
                                 : BaseManaValueLimit;
 
-                            // Rule 202.3 — mana value of the target's
-                            // printed cost. Matches DestroyCreatureCmcLimit-
-                            // Template's accessor.
-                            var manaValue = target.ManaCostValue.TotalValue;
+                            var manaValue = CurrentCharacteristics.ManaValue(target);
                             if (manaValue > threshold) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
