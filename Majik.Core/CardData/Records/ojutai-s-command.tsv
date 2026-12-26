@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ojutai's Command	hash	d35c236b98988438	
+Ojutai's Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Instant
+Ojutai's Command	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;graveyard-return-spell~Return target creature card with mana value 2 or less from your graveyard to the battlefield|spell-instruction~You gain 4 life|spell-instruction~Counter target creature spell|draw-cards~Draw a card)	Choose two — • Return target creature card with mana value 2 or less from your graveyard to the battlefield. • You gain 4 life. • Counter target creature spell. • Draw a card.

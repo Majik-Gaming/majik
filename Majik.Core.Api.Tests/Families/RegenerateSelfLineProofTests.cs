@@ -337,6 +337,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
         AllocationMeasurement.MinimumBytes(LookUpAll).Should().Be(0, "repeat lookups should only read the map");
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Plain)]
     [InlineData(Special)]
@@ -345,6 +346,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ControlledByAPlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Plain)]
     [InlineData(Special)]
@@ -353,6 +355,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_AtThreeSeats(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Plain)]
     [InlineData(Special)]
@@ -361,6 +364,7 @@ public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_AsATokenCopy(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Plain)]
     [InlineData(Special)]

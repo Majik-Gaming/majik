@@ -49,7 +49,7 @@ public static class CastJudge
             && !AimedByXPolicy.Applies(definition)
             && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
-        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition);
+        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, fixedX: 0);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)

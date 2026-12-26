@@ -85,7 +85,8 @@ public sealed class PaidManaDefinitionInAGameTests
 
     private static ManaCounts Counts(string mana) => ManaCounts.Of(ManaCost.Parse(mana));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheGeneratedCard_HasItsPrintedAbilitiesOnce_AndOneGenericBuysTheWholeOutput(string name, string free, string paid)
     {
@@ -109,7 +110,8 @@ public sealed class PaidManaDefinitionInAGameTests
     }
 
     // CR 118.3, 602.2b: with nothing in the pool the price is not paid, and the source cannot pay it with its own {T}.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task WithNoOtherFunding_NothingIsTappedAndNothingIsMade(string name, string free, string paid)
     {

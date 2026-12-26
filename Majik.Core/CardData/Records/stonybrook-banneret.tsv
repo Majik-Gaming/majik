@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stonybrook Banneret	hash	ce2f633ed71447d2	
+Stonybrook Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 1/1
+Stonybrook Banneret	1	family:landwalk(islandwalk)	Islandwalk
+Stonybrook Banneret	2	family:spell-cost-reduction(1;Merfolk spells and Wizard)	Merfolk spells and Wizard spells you cast cost {1} less to cast.

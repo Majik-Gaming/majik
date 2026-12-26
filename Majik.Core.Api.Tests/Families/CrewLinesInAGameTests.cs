@@ -56,7 +56,8 @@ public sealed class CrewLinesInAGameTests
     // No artifact: a Vehicle that raises "other artifact creatures you control" (Salvation Engine) would raise its crew.
     private const string Crewmate = "Eager Cadet";
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCrewLine_IsPaidByExactlyItsPower_AndAnimatesUntilEndOfTurn(string name)
     {

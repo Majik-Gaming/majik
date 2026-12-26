@@ -88,7 +88,8 @@ public sealed class CarnelianOrbInAGameTests
         await proof.Baseline(reading);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCardUsesItsOwnManaBeforeCleanup(string name)
     {

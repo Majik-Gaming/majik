@@ -89,7 +89,8 @@ public sealed partial class PlayExiledCardActivationLinesInAGameTests
     }
 
     // An ability the reading adds beside the printed one is as wrong as one it lacks.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public void TheReadingIsTheOneAbilityAndNothingElse(string name)
     {
@@ -101,7 +102,8 @@ public sealed partial class PlayExiledCardActivationLinesInAGameTests
         frame.Costs.Should().HaveCount(2).And.Contain(cost => cost is CostDef.TapSelf);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheCardIsPlayedWhenTheConditionHolds_AndTheCostIsPaid(string name)
     {
@@ -118,7 +120,8 @@ public sealed partial class PlayExiledCardActivationLinesInAGameTests
         game.Script(game.Alice).YesNoAsked.Should().ContainSingle().Which.Should().Contain("Grizzly Bears");
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task NothingIsPlayedWhenTheConditionFails_ButTheCostWasPaid(string name)
     {

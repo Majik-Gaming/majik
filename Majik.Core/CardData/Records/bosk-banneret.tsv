@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bosk Banneret	hash	381bf77a0d13a6b0	
+Bosk Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Treefolk Shaman 1/3
+Bosk Banneret	1	family:spell-cost-reduction(1;Treefolk spells and Shaman)	Treefolk spells and Shaman spells you cast cost {1} less to cast.

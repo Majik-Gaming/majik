@@ -56,7 +56,8 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryFlashLine_LetsItsCardBeCastWhenAnInstantCouldBe(string name)
     {
@@ -83,16 +84,19 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
         }
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 108.3, 109.5, 601.2a — the caster is not the owner of the card, cast from the owner's exile.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 707.10 — a copy of the spell is made by the other player and is not cast.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 101.4, 102.3 — the caster sits third, and the active player is a seat that is not its own.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]

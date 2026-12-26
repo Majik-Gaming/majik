@@ -77,7 +77,8 @@ public sealed class SpellParagraphsInAGameTests
     [Fact]
     public void TheCardsOfThisShapeAreFound() => Spells.Should().NotBeEmpty("a game over no card proves nothing");
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
     {

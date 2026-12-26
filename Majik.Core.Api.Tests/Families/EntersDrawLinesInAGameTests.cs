@@ -53,7 +53,8 @@ public sealed class EntersDrawLinesInAGameTests
             ? ["Wastes", "Coral Merfolk"]
             : ["Wastes", "Wastes"];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryEntersDrawLine_DrawsItsControllerOneCardAsThePermanentEnters(string name)
     {

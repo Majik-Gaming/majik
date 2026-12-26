@@ -32,6 +32,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         return data;
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -51,6 +52,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "battle cry")]
     public Task ControlChange(string keyword) => Sweep(keyword, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -71,6 +73,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     public Task ThreeSeats(string keyword) =>
         Sweep(keyword, Variant.ThreeSeats, () => DefenderConcedesAfterBlocking(keyword));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -589,8 +592,8 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         var allocated = GC.GetTotalAllocatedBytes(precise: true);
         await Benchmark.OnceAsync(TimeSpan.FromSeconds(30), async () =>
         {
-            await new CombatKeywordProof().Sweep(keyword, variant, PlaysCard, output);
-            if (extra is not null) await extra();
+            var played = await new CombatKeywordProof().Sweep(keyword, variant, PlaysCard, output);
+            if (played && extra is not null) await extra();
         });
         output.WriteLine($"Combat cell: {variant} / {keyword}, " +
             $"{GC.GetTotalAllocatedBytes(precise: true) - allocated} allocated bytes");

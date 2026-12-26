@@ -42,7 +42,8 @@ public sealed class DiscardThenDrawSpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Card]);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_ItsCasterChoosesTheDiscard_ThenDrawsTwo(string name)
     {

@@ -35,7 +35,8 @@ public sealed class ShufflePermanentAndRevealLinesInAGameTests
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheOwnerShufflesAndOnlyTheTopCardIsRevealed(string name, bool fourSeats, bool permanentOnTop)
     {

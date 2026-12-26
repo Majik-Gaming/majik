@@ -43,7 +43,8 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedActivation(string name) => PlayCard(name, Variant.Plain);
 
@@ -63,6 +64,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingPaysThenSearches(LineReading reading) =>
         ProofRunner.For(new LandSearchActivationProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -74,6 +76,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Untap)]
     public Task ControlChange_TheControllerSearchesTheirOwnLibrary(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -85,6 +88,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Untap)]
     public Task ThreeSeats_OnlyTheThirdSeatSearches(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -96,6 +100,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Untap)]
     public Task Copy_ATokenCopySearchesForItsController(string partition) => Sweep(partition, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -109,6 +114,7 @@ public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
         new LandSearchActivationProof().Sweep(partition, Variant.ControlChange,
             (name, variant) => PlayCard(name, variant, leave: true), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 614 — Rest in Peace exiles what the cost would put into a graveyard; the cost is paid all the same.
     [Theory]
     [InlineData(Battlefield)]

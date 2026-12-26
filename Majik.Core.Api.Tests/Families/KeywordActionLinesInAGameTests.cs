@@ -86,7 +86,8 @@ public sealed class KeywordActionLinesInAGameTests
 
     private enum Way { Cast, Enters, Dies }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryFamilyLine_RunsItsActionWithThePrintedParameters(string name)

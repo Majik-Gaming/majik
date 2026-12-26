@@ -208,7 +208,8 @@ public sealed class ZoneKeywordLinesInAGameTests(ITestOutputHelper output)
 
     // ── the family proof ────────────────────────────────────────────────────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryZoneKeywordLine_DoesWhatItsKeywordSays_ForItsPrintedCost(string name)
     {

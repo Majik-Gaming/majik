@@ -1,0 +1,4 @@
+card	line	proved by	text
+Methods of the Mighty	hash	b95bf9186b10297c	
+Methods of the Mighty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Methods of the Mighty	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-more;destroy-target~Destroy target artifact|targeted-removal-spell~Destroy target tapped creature|put-counters-spell~Put a +1/+1 counter on each creature you control)	Choose one or more — • Destroy target artifact. • Destroy target tapped creature. • Put a +1/+1 counter on each creature you control.

@@ -77,7 +77,8 @@ public sealed class DestroyTargetLinesInAGameTests
                     && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryDestroyTargetLine_DestroysAPermanentOfAPrintedKind_AndTargetsNoOther(string name)

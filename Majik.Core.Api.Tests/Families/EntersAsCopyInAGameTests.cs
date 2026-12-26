@@ -50,7 +50,8 @@ public sealed class EntersAsCopyInAGameTests
 
     // ── Every claim: offered what its line names, enters as the chosen one with its exceptions ──────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(CardsBySeats))]
     public async Task EveryClaimIsOfferedWhatItsLineNamesAndEntersAsTheChosenOne(string name, int seats)
     {

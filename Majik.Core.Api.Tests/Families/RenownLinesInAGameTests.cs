@@ -50,7 +50,8 @@ public sealed partial class RenownLinesInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
         HitsPlayer(name, int.Parse(Family.LinesOf(name).Single().Text.AsSpan("Renown ".Length), CultureInfo.InvariantCulture)));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCreatureBecomesRenownedAfterHittingAPlayer(string name)
     {

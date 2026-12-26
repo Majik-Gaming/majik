@@ -37,26 +37,31 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
     public Task Baseline_EachReadingUsesExactlyItsPrintedTargets(string parameters) =>
         ProofRunner.For(new DestroyTargetProof()).Baseline(new LineReading("destroy-target", parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Sacrifice)]
     public Task AStolenTargetGoesToItsOwnersGraveyard() => Sweep(Scenario.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Sacrifice)]
     public Task TheThirdSeatDestroysOnlyTheChosenPermanent() => Sweep(Scenario.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Sacrifice)]
     public Task ACopyDestroysFirstAndTheOriginalHasNoTarget() => Sweep(Scenario.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Sacrifice)]
     public Task ATargetThatReturnedIsANewObject() => Sweep(Scenario.LastKnownInformation);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Spell)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Sacrifice)]

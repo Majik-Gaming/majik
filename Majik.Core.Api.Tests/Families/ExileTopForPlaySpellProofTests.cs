@@ -36,6 +36,7 @@ public sealed class ExileTopForPlaySpellProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingExilesItsCardsForItsDuration(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(ExileTopForPlaySpellFamily.FamilyName, parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Printed)]
     [InlineData(Announced)]
@@ -44,6 +45,7 @@ public sealed class ExileTopForPlaySpellProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ItsCasterExilesFromTheirOwnLibrary(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, ExileTopForPlaySpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Printed)]
     [InlineData(Announced)]
@@ -52,6 +54,7 @@ public sealed class ExileTopForPlaySpellProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_CastByTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, ExileTopForPlaySpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Printed)]
     [InlineData(Announced)]
@@ -60,6 +63,7 @@ public sealed class ExileTopForPlaySpellProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_TheCopyKeepsTheCount_AndItsControllerExilesTheirOwn(string partition) =>
         Proof().Sweep(partition, Variant.Copy, ExileTopForPlaySpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Printed)]
     [InlineData(Announced)]
