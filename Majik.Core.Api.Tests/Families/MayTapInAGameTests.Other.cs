@@ -6,8 +6,10 @@ using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Xunit;
@@ -17,6 +19,52 @@ namespace Majik.Core.Api.Tests.Families;
 [OwnCardRows("Exercises the payment boundary with an untapped attacker and one fewer other creature than the price needs.")]
 public sealed partial class MayTapInAGameTests
 {
+    // CR 109.5, 301.5d, 303.4e, 603.3a: the attachment's controller pays when another player's host attacks.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AnAttachmentPaysForItsTriggerOnAnotherPlayersAttacker(int seats, bool enchanted)
+    {
+        using var game = New(seats);
+        var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        host.ClearSummoningSickness();
+        var yours = DestroyTargetInstructionGame.Trinket(game, game.Bob);
+        var theirs = DestroyTargetInstructionGame.Trinket(game, game.Alice);
+        var definition = enchanted
+            ? CardDefinition.Enchantment("Fixture Aura", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+            : CardDefinition.Artifact("Fixture Equipment", "").WithSubtype(CardSubtype.Equipment);
+        var head = enchanted ? AttachedAttackEventGame.Enchanted : AttachedAttackEventGame.Equipped;
+        var frame = TriggerProductGame.Frame(head, "you may tap an untapped artifact you control. If you do, you gain 3 life");
+        var source = (Permanent)game.Place(game.Bob, DefinitionBuild.Build(definition.WithAbility(frame).Build(), game.Bob));
+        source.AttachTo(host);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(host, game.Bob)]));
+        game.Script(game.Bob).QueueYesNo(true);
+        if (!enchanted)
+            game.Script(game.Bob).QueueChoice(candidates =>
+            {
+                Assert.Equal(2, candidates.Count);
+                Assert.Contains(source, candidates);
+                Assert.Contains(yours, candidates);
+                return [source];
+            });
+        var log = Watch(game);
+        var lifeChanges = game.Record<LifeChangedEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        var offer = Assert.Single(log.Entries.Select(e => e.Decision).OfType<YesNo>(), question => question.Offer is not null);
+        Assert.Same(game.Bob, offer.For);
+        var gain = Assert.Single(lifeChanges, change => change.NewLife > change.PreviousLife);
+        Assert.Same(game.Bob, gain.Player);
+        Assert.Equal(3, gain.NewLife - gain.PreviousLife);
+        Assert.Equal(!enchanted, source.IsTapped);
+        Assert.Equal(enchanted, yours.IsTapped);
+        Assert.False(theirs.IsTapped);
+    }
+
     public static TheoryData<string, string, int, bool, int> AttackingTapCases()
     {
         var cases = new TheoryData<string, string, int, bool, int>();

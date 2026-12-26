@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -43,9 +44,13 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         Assert.True(_scenes.Remove(game, out var scene));
-        var payers = scene.Payers;
+        var taps = words.StartsWith(TapPrice, StringComparison.Ordinal);
+        // The event fixture can supply an eligible source, including an attached Equipment (CR 118.3).
+        Permanent[] payers = taps && source.Zone == ZoneType.Battlefield && source.Controller == you && source.HasType(CardType.Artifact)
+            ? [.. scene.Payers, source]
+            : scene.Payers;
         var tapped = payers.Count(p => p.IsTapped);
-        var price = words.StartsWith(TapPrice, StringComparison.Ordinal) ? 1
+        var price = taps ? 1
             : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
