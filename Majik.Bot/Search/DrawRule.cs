@@ -72,7 +72,7 @@ internal static partial class DrawRule
         return Refuses(ctx, self, action, x, nothingElse, forecast ? added : null);
 
         bool HoldsForUpkeep() => added.Length > 0
-            && !ReachesNextDraw(ctx, self, added, Spare(ctx, self, card) + NextDrawStep);
+            && CostsTheNextDraw(ctx, self, card, added, Spare(ctx, self, card) + NextDrawStep, taken: 0);
     }
 
     /// <summary>Whether the bot holds this activation, for the same reasons.</summary>
@@ -113,7 +113,7 @@ internal static partial class DrawRule
             gains |= mine > 0 || finishes;
             allowed |= finishes || (added is null ? mine == 0 || mine <= spare
                 : mine == 0 && added.Count == 0
-                    || ReachesNextDraw(ctx, self, added, spare + NextDrawStep - mine));
+                    || !CostsTheNextDraw(ctx, self, action.Source, added, spare + NextDrawStep, mine));
         }
         return !allowed || (nothingElse && !gains);
     }
