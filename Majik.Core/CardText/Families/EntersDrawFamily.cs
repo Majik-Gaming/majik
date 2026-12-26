@@ -14,9 +14,7 @@ public sealed class EntersDrawFamily() : WholeLineFamily("enters-draw", "CR 603.
 {
     private static readonly Regex Shape = new(@"^When ~ enters, draw a card\.$", RegexOptions.CultureInvariant);
 
-    private static readonly string[] Required = [" enters, draw a card."];
-
-    protected override IReadOnlyList<string> RequiredWords => Required;
+    protected override IReadOnlyList<string> RequiredWords { get; } = [" enters, draw a card."];
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {

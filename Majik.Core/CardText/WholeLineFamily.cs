@@ -74,9 +74,10 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
     protected virtual bool ClaimsOnInsetFace(LineReading reading) => true;
 
-    /// <summary>Case-sensitive substrings common to every printed line the family accepts, before self references
-    /// are normalised. All declared substrings must be present before parsing. An empty declaration accepts any text
-    /// for parsing. Keep the list in a static field so checking a line does not allocate.</summary>
+    /// <summary>The texts that every line the family reads holds, all of them, as printed (case-sensitive, self-references not
+    /// yet marked). A line without one is turned down before <see cref="ReadLine"/>; a family with none is asked every line.
+    /// Declare it beside the reader as <c>{ get; } = [...]</c>, which makes the list once. A wording added to the reader
+    /// must hold the texts too: RequiredWordsGuardTests names the printed line that does not.</summary>
     protected virtual IReadOnlyList<string> RequiredWords => [];
 
     internal bool DeclaresRequiredWords => RequiredWords.Count != 0;

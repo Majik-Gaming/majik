@@ -17,9 +17,7 @@ public sealed class RequiredWordsGuardTests
 
     private sealed class DeclaringFamily : FixtureFamily
     {
-        private static readonly string[] Required = ["Fly", "ing"];
-
-        protected override IReadOnlyList<string> RequiredWords => Required;
+        protected override IReadOnlyList<string> RequiredWords { get; } = ["Fly", "ing"];
     }
 
     [Fact]
@@ -58,6 +56,18 @@ public sealed class RequiredWordsGuardTests
     }
 
     [Fact]
+    public void TheGuardAsksTheModesAndTheStationLinesOfACard()
+    {
+        var modal = new CardEntity { Name = "Modes", TypeLine = "Creature — Bird", OracleText = "Choose one —\n• Fly\n• Flying" };
+        var station = new CardEntity { Name = "Station", TypeLine = "Artifact — Spacecraft", OracleText = "Station\n8+ | Fly" };
+
+        var error = Assert.ThrowsAny<XunitException>(() => AssertDeclarations([modal, station], [new DeclaringFamily()]));
+
+        Assert.Contains("required-words-fixture: Modes: Fly", error.Message.Split('\n'));
+        Assert.Contains("required-words-fixture: Station: Fly", error.Message.Split('\n'));
+    }
+
+    [Fact]
     public void EveryPoolLineADeclaringFamilyReadsHasItsWords()
     {
         var declaring = DefinitionGenerator.Readers.Where(f => f.DeclaresRequiredWords).ToArray();
@@ -67,11 +77,25 @@ public sealed class RequiredWordsGuardTests
         AssertDeclarations(pool, declaring);
     }
 
+    // The card, and each part of it that is read as a card of its own: a mode (OneLineSpell) and a line under a station symbol.
+    private static IEnumerable<CardEntity> AsRead(CardEntity card)
+    {
+        yield return card;
+        foreach (var mode in PrintedLines.Of(card).Where(line => line.IsModal).SelectMany(line => line.Parts.Skip(1)))
+            yield return new CardEntity
+            {
+                Name = card.Name, ManaCost = card.ManaCost, TypeLine = card.TypeLine, Layout = "normal",
+                OracleText = mode.Text.TrimStart('•', ' '),
+            };
+        if (StationSections.Of(card, out _) is { } sections)
+            foreach (var line in sections.Lines) yield return sections.ReadingCardOf(card, line);
+    }
+
     private static void AssertDeclarations(IEnumerable<CardEntity> cards, IReadOnlyList<WholeLineFamily> declaring)
     {
         var missing = new List<string>();
         var read = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var card in cards)
+        foreach (var card in cards.SelectMany(AsRead))
         {
             using var cache = LineReadingCache.Enter();
             foreach (var line in PrintedLines.Of(card))

@@ -116,6 +116,9 @@ public sealed class ZoneAbilityFamily() : WholeLineFamily("zone-ability", "CR 11
 
     private const char Separator = '\t';
 
+    // "this card", or the "Reveal this creature from your hand" of forecast.
+    protected override IReadOnlyList<string> RequiredWords { get; } = [": ", "this c"];
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         ReadAbility(LineText.Bare(text)) is { } ability ? Reading(ability) : null;
 

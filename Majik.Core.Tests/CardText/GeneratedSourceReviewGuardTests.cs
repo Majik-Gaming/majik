@@ -446,8 +446,24 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         int Line(int position) => tree.GetLineSpan(new Microsoft.CodeAnalysis.Text.TextSpan(position, 0)).StartLinePosition.Line + 1;
     }
 
-    // Profile reads and refusals. Shared LineReadingCache allocations go to the first reader that uses them.
-    private static IEnumerable<string> AllocationsByFamily(IReadOnlyList<CardEntity> rows)
+    // What one family may allocate for an average card. A family that turns a line down on its words stays under 100 bytes;
+    // one that builds a few strings for every line first takes over 600. The pull request that adds such a family fails,
+    // not a later one that meets the limit of the whole scan.
+    private const long FamilyBudget = 512;
+
+    // The frames that read many wordings, each a row, and so grow with every row; and the modes, which ask every family.
+    private static readonly Dictionary<string, long> FrameBudgets = new(StringComparer.Ordinal)
+    {
+        ["triggered"] = 16 * 1024,
+        ["ordered-steps-spell"] = 6 * 1024,
+        ["spell-instruction"] = 4 * 1024,
+        ["simple-activation"] = 4 * 1024,
+        ["modal-spell"] = 2 * 1024,
+    };
+
+    // The bytes per card each family allocates, the largest first, asked as the generator asks them. The lines are cut and
+    // their self-references marked beforehand (LineReadingCache), so no family is charged for what all of them share.
+    private static List<(string Name, long PerCard)> AllocationsByFamily(IReadOnlyList<CardEntity> rows)
     {
         var families = DefinitionGenerator.Readers;
         var bytes = new long[families.Count];
@@ -464,6 +480,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             foreach (var line in PrintedLines.Of(row))
             {
                 if (line.Number == 0) continue;
+                _ = SelfReference.Normalise(LineText.Bare(line.RecordText), row);
                 var read = false;
                 foreach (var i in readers)
                 {
@@ -481,9 +498,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 }
             }
         }
-        return families.Select((f, i) => (f.Name, PerCard: (double)bytes[i] / rows.Count))
-            .OrderByDescending(f => f.PerCard)
-            .Select(f => $"{f.PerCard,8:N0} bytes per card: {f.Name}");
+        return [.. families.Select((f, i) => (f.Name, PerCard: bytes[i] / rows.Count)).OrderByDescending(f => f.PerCard)];
     }
 
     [Fact]
@@ -497,9 +512,11 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A scan of every card is what this selection avoids. About a third of the pool awaits a definition.
         Assert.True(rows.Length <= pool.Count / 2,
             $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
-        // Every line goes through the family list. RequiredWords skips parsers for unrelated text, and LineReadingCache
-        // shares the work a parser needs.
-        const long averageBudget = 35L * 1024;
+        // The whole scan, by the number of families, since each is asked every line: a new family brings its own room, and
+        // only what makes the readers dearer on the whole fails here. On 2026-12-26 a family averaged about 140 bytes on the
+        // CI runner, in the guards leg, where other tests share the patterns (about 2% more than alone).
+        const long budgetPerFamily = 200;
+        var averageBudget = budgetPerFamily * DefinitionGenerator.Readers.Count;
         // A phrase is read once a card (LineReadingCache), so an added event or row costs a refused line little. Locally
         // Ant-Man, Reformed Rogue (three triggers) re-reads at about 210 KB and Olag and Miau, New Friends at about 170 KB;
         // the CI runner reads about a tenth higher.
@@ -554,18 +571,22 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             Assert.True(readBytes <= singleCardBudget,
                 $"Re-reading {row.Name} allocated {readBytes:N0} bytes (single-card budget {singleCardBudget:N0}).");
         }
-        // Profile a second pass for budget failures and opt-in measurements.
-        var overBudget = allocated > averageBudget * rows.Length;
-        var showProfile = Environment.GetEnvironmentVariable("MAJIK_REFUSAL_SCAN_PROFILE") == "1";
-        if (overBudget || showProfile)
-        {
-            var byFamily = AllocationsByFamily(rows);
-            if (showProfile) output.WriteLine(string.Join("\n", byFamily));
-            if (overBudget)
-                Assert.Fail($"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}). "
-                    + "Families allocating the most (declare RequiredWords when the same text is required by every reading)\n"
-                    + string.Join("\n", byFamily.Take(15)));
-        }
+        // Every fourth card: an average does not need them all.
+        var byFamily = AllocationsByFamily([.. rows.Where((_, i) => i % 4 == 0)]);
+        string Table(int families) =>
+            string.Join("\n", byFamily.Take(families).Select(family => $"{family.PerCard,8:N0} bytes per card: {family.Name}"));
+        output.WriteLine(Table(byFamily.Count));
+        var dear = byFamily.Select(family => (family.Name, family.PerCard, Limit: FrameBudgets.GetValueOrDefault(family.Name, FamilyBudget)))
+            .Where(family => family.PerCard > family.Limit).ToArray();
+        Assert.True(dear.Length == 0,
+            "These families allocate more on an average card than they may. Every family is asked every line: turn a line down "
+            + "before building anything, by declaring RequiredWords or testing the line's own text first "
+            + "(docs/reference/card-data.md, \"Reader cost\").\n"
+            + string.Join("\n", dear.Select(family => $"{family.Name}: {family.PerCard:N0} bytes per card (limit {family.Limit:N0})")));
+        Assert.True(allocated <= averageBudget * rows.Length,
+            $"The definition refusal scan averaged {(double)allocated / rows.Length:N0} bytes per card (budget {averageBudget:N0}, "
+            + $"{budgetPerFamily} for each family), {byFamily.Sum(family => family.PerCard):N0} of them in the families. "
+            + $"Those that allocate most:\n{Table(15)}");
 
         // Review successful output after the measured generator loop, using both identity contexts.
         var unexpected = new List<string>();

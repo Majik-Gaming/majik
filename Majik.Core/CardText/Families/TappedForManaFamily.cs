@@ -50,9 +50,7 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
         : base(FamilyName, "CR 106.12", "CR 106.12a", "CR 109.5", "CR 605.1b", "CR 605.4a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352986107" };
 
-    private static readonly string[] Required = ["Whenever ", " for "];
-
-    protected override IReadOnlyList<string> RequiredWords => Required;
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["Whenever ", " for "];
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
