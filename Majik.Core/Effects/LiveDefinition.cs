@@ -115,6 +115,7 @@ internal static class LiveDefinition
         ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
         ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions),
         ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions),
+        ObjectFilter.ExiledWithIt f => Supports(f.Card, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
@@ -153,6 +154,20 @@ internal static class LiveDefinition
 
     public static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj) => Matches(filter, scope, obj, null);
 
+    // CR 607.2a: a card the permanent's linked ability exiled that is still there.
+    private static bool ExiledWithIt(Permanent holder, ObjectFilter card, in LiveScope scope, DeclarationAnswers.Counts? counts) =>
+        LastExiled(holder, card, scope, counts) is not null;
+
+    // CR 607.2a: the last of them that is still there and that the words describe.
+    private static Card? LastExiled(Permanent holder, ObjectFilter card, in LiveScope scope,
+        DeclarationAnswers.Counts? counts = null)
+    {
+        var exiled = holder.ExiledWithActiveAbilities();
+        for (var i = exiled.Count - 1; i >= 0; i--)
+            if (Matches(card, scope, (Card)exiled[i], counts)) return (Card)exiled[i];
+        return null;
+    }
+
     private static bool Matches(ObjectFilter filter, in LiveScope scope, Card obj, DeclarationAnswers.Counts? counts) => filter switch
     {
         ObjectFilter.AnyObject => true,
@@ -186,6 +201,7 @@ internal static class LiveDefinition
             && game.Services.TurnState.CreaturesDeclaredAsAttackersBy(you) >= f.AtLeast,
         ObjectFilter.AnyOnTheBattlefield f => AnyOnTheBattlefield(f.Matching, scope),
         ObjectFilter.ReadAs f => Matches(f.Condition, scope with { You = PlayerFor(f.Who, scope) }, obj, counts),
+        ObjectFilter.ExiledWithIt f => obj is Permanent holder && ExiledWithIt(holder, f.Card, scope, counts),
         ObjectFilter.IsAttachedToTheSource => obj is Permanent { AttachedTo: { } host } && ReferenceEquals(host, scope.Source),
         ObjectFilter.UnspentManaBelow f => (long)Evaluate(f.Amount, scope) - (f.Relative == null ? 0 : Evaluate(f.Relative, scope)) < f.Threshold,
         ObjectFilter.DevotionBelow f => Devotion.To(scope.You, f.Colors.AsSpan()) < f.Threshold,
@@ -305,6 +321,8 @@ internal static class LiveDefinition
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
+        Quantity.OfLastExiled q => scope.Source is { } holder && LastExiled(holder, q.Card, scope) is Permanent last
+            ? q.Toughness ? last.GetEffectiveToughness() : last.GetEffectivePower() : 0,
         Quantity.BandedByCounters q => q.At(scope.Source?.Counters.Count(q.Kind) ?? 0),
         _ => throw Refused(quantity),
     };
@@ -447,10 +465,17 @@ internal static class LiveDefinition
     /// <summary>A change to the type line (CR 613.1d), on the legacy working set.
     /// A new land type takes the land's abilities too (CR 305.7): its keywords leave the set here,
     /// and a later grant adds its own again; the ability objects are the permanent's list's business.</summary>
-    public static void Apply(TypeChange change, PermanentCharacteristics chars)
+    /// <param name="source">The effect's source, for a change that reads what it exiled.</param>
+    public static void Apply(TypeChange change, PermanentCharacteristics chars, Permanent? source = null)
     {
         switch (change)
         {
+            case TypeChange.LastExiledCreatureTypes linked when source is not null:
+                if (LastExiled(source, linked.Card, new LiveScope(source, source.Controller, null)) is not { } last) break;
+                chars.Subtypes.ExceptWith(CreatureTypes.AllSubtypes);
+                chars.Subtypes.UnionWith(CurrentTypes.Subtypes(last).Where(CreatureTypes.IsCreatureType));
+                chars.Subtypes.Add(linked.Keeps);
+                break;
             case TypeChange.AddTypes add:
                 chars.Types.UnionWith(add.Types);
                 // At once, not by doubling: "all creature types" adds about 300 (CR 205.3m).

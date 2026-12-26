@@ -9,6 +9,11 @@ public abstract partial record EffectDef
     /// done in full before the next (CR 608.2c).</summary>
     public record Sequence : EffectDef
     {
+        // Only the plain sequence: another kind keeps its own meaning, and its card is refused.
+        internal override EffectDef? WithExileRecorded(bool recorded) =>
+            GetType() == typeof(Sequence) && Steps.Any(step => step.WithExileRecorded(recorded) is not null)
+                ? new Sequence(new Seq<EffectDef>(Steps.Select(step => step.WithExileRecorded(recorded) ?? step))) : null;
+        internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
 
         public Sequence(Seq<EffectDef> steps)

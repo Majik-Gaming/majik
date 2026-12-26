@@ -65,6 +65,8 @@ public sealed class CharacteristicSetGuardTests
             { "type: add a supertype", new LayerPart.Type(TypeChange.Add(supertypes: [CardSupertype.Legendary])), (int)(CharacteristicSet.Supertypes) },
             { "type: set a creature form", new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.Elk)), (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes) },
             { "type: set land types", new LayerPart.Type(TypeChange.SetLandTypes(CardSubtype.Mountain)), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Abilities) },
+            { "type: the exiled card's creature types",
+                new LayerPart.Type(TypeChange.CreatureTypesOfLastExiled(Creatures, CardSubtype.Shapeshifter)), (int)(CharacteristicSet.Subtypes) },
             { "colour: set", new LayerPart.Color(ColorChange.Set(ManaColor.Red)), (int)(CharacteristicSet.Colors) },
             { "colour: add", new LayerPart.Color(ColorChange.Add(ManaColor.Red)), (int)(CharacteristicSet.Colors) },
             { "abilities: add", new LayerPart.Abilities(AbilityChange.Add(Keyword("Flying"))), (int)(CharacteristicSet.Abilities) },
@@ -92,6 +94,8 @@ public sealed class CharacteristicSetGuardTests
         var b = new LayerBoard();
         var source = b.Add(b.Alice, Permanent("Source", CardType.Enchantment));
         var probe = b.Add(b.Bob, Probe);
+        var exiled = b.Add(b.Bob, Creature("Exiled", 3, 3, CardSubtype.Elf));
+        b.Change(source, obj => obj with { ExiledWithIt = [exiled] });
         var board = b.State;
         var rows = board.Objects.Select(o => o.Printed).ToArray();
         var before = rows[board.IndexOf(probe)];
@@ -102,7 +106,9 @@ public sealed class CharacteristicSetGuardTests
         Each.Where(c => !Same(before, after, c)).Aggregate(CharacteristicSet.None, (all, c) => all | c)
             .Should().Be(expected, name);
         part.Changes.Should().Be(expected, name);
-        part.Reads.Should().Be(CharacteristicSet.None, "a part with no formula is the same whatever the board");
+        // CR 607.2a: the one change without a formula that reads another object, the card the source exiled.
+        part.Reads.Should().Be(ReadsAnExiledCard(part) ? CharacteristicSet.Types | CharacteristicSet.Subtypes : CharacteristicSet.None,
+            "a part with no formula is the same whatever the board");
     }
 
     /// <summary>
@@ -125,9 +131,12 @@ public sealed class CharacteristicSetGuardTests
                 string.Join(",", after.Types.Order()), string.Join(",", after.Subtypes.Order()),
                 string.Join(",", after.Supertypes.Order()), string.Join(",", after.Abilities.Select(a => a.Def.ToString())),
                 after.Power, after.Toughness, after.Controller);
-        });
+        }, probeIsExiled: ReadsAnExiledCard(part));
         (found & ~part.Reads).Should().Be(CharacteristicSet.None, name);
     }
+
+    private static bool ReadsAnExiledCard(LayerPart part) =>
+        part is LayerPart.Type { Change: TypeChange.LastExiledCreatureTypes };
 
     [Fact]
     public void APartOfAKindThatDoesNotSayReadsEverything() =>
@@ -194,6 +203,7 @@ public sealed class CharacteristicSetGuardTests
     public static TheoryData<string, ObjectFilter, int> Filters() => new()
     {
         { "any", ObjectFilter.Any, (int)(CharacteristicSet.None) },
+        { "a card exiled with it", new ObjectFilter.ExiledWithIt(Creatures), (int)(CharacteristicSet.Types) },
         { "card type", Creatures, (int)(CharacteristicSet.Types) },
         { "chosen creature type", ObjectFilter.OfChosenCreatureType, (int)CharacteristicSet.Subtypes },
         { "subtype", ObjectFilter.Is(CardSubtype.Elf), (int)(CharacteristicSet.Subtypes) },
@@ -264,7 +274,7 @@ public sealed class CharacteristicSetGuardTests
         string Select(EffectScope scope) => string.Join(",", selector.Select(scope));
         var observed = filter is ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             ? Read(Select, probePower: 2, sourcePower: 3) | Read(Select, probePower: 3, sourcePower: 3) | Read(Select, probePower: 4, sourcePower: 3)
-            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached);
+            : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
@@ -336,6 +346,8 @@ public sealed class CharacteristicSetGuardTests
             { "by counters on the source", Quantity.ByCountersOnSource(CounterType.Level, [(0, 1, 2)]), (int)(CharacteristicSet.None) },
             { "a sum", creatures + Quantity.Count(Selector.Permanents(ObjectFilter.Is(ManaColor.Red))), (int)(CharacteristicSet.Types | CharacteristicSet.Colors) },
             { "a difference", Quantity.YourLife - creatures, (int)(CharacteristicSet.Types) },
+            { "the exiled card's power", new Quantity.OfLastExiled(Creatures, false), (int)(CharacteristicSet.Types | CharacteristicSet.Power) },
+            { "the exiled card's toughness", new Quantity.OfLastExiled(Creatures, true), (int)(CharacteristicSet.Types | CharacteristicSet.Toughness) },
             { "negated", -Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)), (int)(CharacteristicSet.Controller) },
         };
     }
@@ -349,7 +361,8 @@ public sealed class CharacteristicSetGuardTests
         Read(scope => quantity.Evaluate(scope, scope.Source).ToString(),
             probeIsCommander: quantity is Quantity.GreatestCommanderManaValueOfYou,
             // CR 305.6. A count of basic land types sees only a basic land type come and go.
-            probeSubtype: quantity is Quantity.BasicLandTypesOf ? CardSubtype.Forest : null).Should().Be(expected, name);
+            probeSubtype: quantity is Quantity.BasicLandTypesOf ? CardSubtype.Forest : null,
+            probeIsExiled: quantity is Quantity.OfLastExiled).Should().Be(expected, name);
     }
 
     /// <summary>The two kinds the legacy adapter makes ask the live game and read no row of the
@@ -384,7 +397,7 @@ public sealed class CharacteristicSetGuardTests
     /// </summary>
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
         bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
-        int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null)
+        int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -394,6 +407,7 @@ public sealed class CharacteristicSetGuardTests
         if (probeIsAttachment) b.Attach(probe, source);
         else b.Attach(source, probe);
         b.Change(source, obj => obj with { ChosenCreatureType = CardSubtype.Elf });
+        if (probeIsExiled) b.Change(source, obj => obj with { ExiledWithIt = [probe] });
         b.SetLife(b.Alice, 20);
         var board = b.State;
         var at = board.IndexOf(probe);

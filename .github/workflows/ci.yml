@@ -169,6 +169,11 @@ jobs:
         # tools/test-remote.sh against a throwaway repository and a stand-in gh.
         run: tools/test-remote.tests.sh
 
+      - name: Releasable cards check
+        if: matrix.leg == 'other'
+        # tools/catalog.sh --releasable --check against a canned report.
+        run: tools/releasable-check.tests.sh
+
       - name: Codemod harness self-test
         if: matrix.leg == 'other'
         # #5367: scripts/codemod, every rewrite over its fixtures (before, after,

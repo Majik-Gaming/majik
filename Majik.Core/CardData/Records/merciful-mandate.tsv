@@ -1,0 +1,4 @@
+card	line	proved by	text
+Merciful Mandate	hash	15d80d387f8ba2fe	
+Merciful Mandate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Merciful Mandate	1	family:ordered-steps-spell(untap all creatures you control. If it's a combat phase; you may end the combat phase)	Untap all creatures you control. If it's a combat phase, you may end the combat phase.

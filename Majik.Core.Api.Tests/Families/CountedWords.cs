@@ -74,6 +74,13 @@ internal sealed partial class CountedWords
         }
         else if (head is "Forest") game.Place(seat, "Forest", Zone);
         else if (head == "land") game.Place(seat, "Mountain", Zone);
+        else if (head == "Aura")
+        {
+            // CR 704.5m: an Aura on nothing leaves, so each one is on a creature of its seat.
+            var host = (Permanent)game.Place(seat, (Card)DefinitionBuild.Build(
+                CardDefinition.Creature("Fixture Host", "", 1, 4).Build(), seat));
+            ((Permanent)game.Place(seat, "Holy Strength")).AttachTo(host);
+        }
         else if (head == "instant and sorcery")
         {
             game.Place(seat, "Shock", Zone);
