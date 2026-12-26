@@ -1428,6 +1428,7 @@ public class TriggerManager
                         if (ta.IsReflexive && requests.Where((r, i) =>
                                 r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
                         ta.SetChosenTargets(targets.Targets);
+                        ta.AnnouncedTargetCeilings = targets.Ceilings;
                         ta.SetChosenDamageDivision(targets.Division);
                     }
                     else

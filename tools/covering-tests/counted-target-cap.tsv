@@ -1,0 +1,4 @@
+Majik.Core/Targeting/TargetCeilings.cs	Majik.Core.Api.Tests	class	Families.CountedTargetCapInAGameTests	-	CR 601.2c, 603.3d, 707.10: bounded target declarations, copies, and replay
+Majik.Core/CardText/Families/TriggeredRows/CountedTargetCountersRow.cs	Majik.Core.Api.Tests	class	Families.CountedTargetCapInAGameTests	-	CR 508.6, 603.3d: the printed attack trigger in real games
+Majik.Core/CardData/Defined/Generated/MartokHeroOfTheEmpire.cs	Majik.Core.Api.Tests	class	Families.CountedTargetCapInAGameTests	-	Martok's full printed ability at two and four seats
+Majik.Core/Targeting/TargetCeilings.cs	Majik.Core.Tests	class	Multiplayer.CountedTargetThreeSeatTests	-	CR 508.6: a three-seat card proof counts each attacked player once

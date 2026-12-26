@@ -160,7 +160,8 @@ public static class AimedByXPolicy
             var change = TargetEffect.OfSlot(effect, slot) ?? TargetEffect.OfSpell(card, request, slot, requests.Count);
             var worthwhile = candidates.Count(target => Worthwhile(target, request, change, effect, game));
             if (worthwhile < minimum) return false;
-            foundTarget |= worthwhile > 0 && request.MaxTargets > 0;
+            var maximum = request.MaximumQuantity == QuantityDef.AnnouncedX ? x : request.MaxTargets;
+            foundTarget |= worthwhile > 0 && maximum > 0;
         }
         if (foundBound && !foundTarget && !otherRequired) return false;
         return !requests.Any(request => request.DistinctFromRequest.HasValue || request.ControlledByRequest.HasValue)

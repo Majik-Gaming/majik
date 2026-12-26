@@ -242,6 +242,9 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         // printed maximum is checked by the round trip for this shape.
         if (!HasTerm(filter, f => f is ObjectFilter.IsAttackingAlone))
             yield return node with { Max = node.Max == 1 ? 2 : node.Max - 1, Min = Math.Min(node.Min, node.Max == 1 ? 2 : node.Max - 1) };
+        // The tapped-creature fixture has declared no attacks. A counted ceiling of zero cannot fill its required slot.
+        if (node.Description == "target tapped creature you control")
+            yield return node with { MaximumQuantity = new QuantityDef.OpponentsAttackedThisTurn() };
         yield return node with { Filter = Selector.Permanents(ObjectFilter.Is(CardType.Land)) };
         foreach (var mutant in WithoutAWord(filter)) yield return node with { Filter = Selector.Permanents(mutant) };
         // CR 509.1g: a creature cannot block its own attack. In this shape,

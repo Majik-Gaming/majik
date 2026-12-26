@@ -414,13 +414,19 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     // CR 700.2c. Outside the stack, the firing is announcing, copying or resolving its mode.
+    internal TargetCeilings? AnnouncedTargetCeilings { get; set; }
+
     internal IReadOnlyList<TargetRequest?> EffectiveTargetRequests
     {
         get
         {
-            if (TargetRequests.Count == 0 || !HasTypedMode) return TargetRequests;
-            var choice = _modalState is ModalStackState { Entry: { } entry } ? entry.Mode.Choice : _chosenModes;
-            return choice is null ? TargetRequests : RequestsForMode(choice).Requests;
+            IReadOnlyList<TargetRequest?> requests = TargetRequests;
+            if (HasTypedMode)
+            {
+                var choice = _modalState is ModalStackState { Entry: { } entry } ? entry.Mode.Choice : _chosenModes;
+                if (choice is not null) requests = RequestsForMode(choice).Requests;
+            }
+            return AnnouncedTargetCeilings?.Apply(requests) ?? requests;
         }
     }
 
@@ -431,6 +437,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool TargetCountsFit(IReadOnlyList<TargetRequest?> requests, bool waiting = false)
     {
         var slots = _held.Slots;
+        if (!waiting && AnnouncedTargetCeilings is { } ceilings) requests = ceilings.Apply(requests);
         if (slots.Count > requests.Count || !waiting && slots.Count != requests.Count) return false;
         for (var index = 0; index < slots.Count; index++)
         {
@@ -441,43 +448,44 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         return true;
     }
 
-    /// <summary>CR 700.2g, 707.10b: copy an announced typed mode, using the exact source of that entry.</summary>
-    internal TriggeredAbility CopyModeOnStack(Guid entryId, Player controller)
+    /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
+    internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if (!HasTypedMode || !CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program
-            || Source is not Permanent source)
-            throw new InvalidOperationException("Only an announced typed modal trigger can be copied here.");
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null) || !CarriesOnlyItsProgram
+            || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
+            throw new InvalidOperationException("Only a typed modal or counted-target trigger can be copied here.");
 
-        (ObjectRef? Object, Player? Controller, int? Transforms, Layers.DurationHistory? History) stamp;
-        ModalEntry entry;
-        HeldTargets targets;
         lock (_firingStamps)
         {
-            if (!_entryStamps.TryGetValue(entryId, out stamp) || ModalEntryOf(entryId) is not { } announced)
-                throw new InvalidOperationException("The trigger entry has no announced mode to copy.");
-            if (!TargetCountsFit(RequestsForMode(announced.Mode.Choice).Requests))
-                throw new InvalidOperationException("The trigger entry does not hold its announced mode's targets.");
-            entry = announced;
-            targets = _held;
-        }
-        if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
-            throw new InvalidOperationException("The copy needs a controller still in this game.");
+            var modal = ModalEntryOf(entryId);
+            if (!_entryStamps.TryGetValue(entryId, out var stamp) || HasTypedMode && modal is null)
+                throw new InvalidOperationException("The trigger has no stack entry to copy.");
+            var requests = modal is { } entry ? RequestsForMode(entry.Mode.Choice).Requests : TargetRequests;
+            if (!TargetCountsFit(requests))
+                throw new InvalidOperationException("The trigger entry does not hold its announced targets.");
+            if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
+                throw new InvalidOperationException("The copy needs a controller still in this game.");
 
-        // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-        var copy = program.Frame.Build(source, controller, restored: null, carriedProgram: program);
-        copy.SourceObject = stamp.Object;
-        copy.ControllerWhenTriggered = controller;
-        copy._sourceHistory = stamp.History;
-        copy.Firing = entry.Firing;
-        copy._held = targets;
-        copy.CopyEffect = entry.CopyEffect;
-        copy.CopiedFlipFace = entry.CopiedFlipFace;
-        var mode = entry.Mode;
-        copy._chosenModes = mode.Choice;
-        copy._modalState = new CopiedMode(
-            mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
-            stamp.Transforms);
-        return copy;
+            // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
+            var copy = program.Frame.Build(source, controller, restored: null, carriedProgram: program);
+            copy.SourceObject = stamp.Object;
+            copy.ControllerWhenTriggered = controller;
+            copy._sourceHistory = stamp.History;
+            copy._sourceTransformCount = stamp.Transforms;
+            copy._held = _held;
+            copy.AnnouncedTargetCeilings = AnnouncedTargetCeilings;
+            copy.Firing = modal?.Firing ?? Firing;
+            copy.CopyEffect = modal?.CopyEffect ?? CopyEffect;
+            copy.CopiedFlipFace = modal is { } copied ? copied.CopiedFlipFace : CopiedFlipFace;
+            if (modal is { Mode: var mode })
+            {
+                copy._chosenModes = mode.Choice;
+                copy._modalState = new CopiedMode(
+                    mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
+                    stamp.Transforms);
+            }
+            return copy;
+        }
     }
 
     /// <summary>CR 707.10b. A typed reflexive copy keeps the creator's source and the paid amount in its program.</summary>
@@ -1070,6 +1078,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         Timestamp = LogicalClockScope.Current.NextTimestamp();
         _resolutionState = ResolutionState.NotResolving();
         _held = HeldTargets.None;
+        AnnouncedTargetCeilings = null;
         _chosenModes = null;
         _modalState = null;
         _chosenDamageDivision = null;
@@ -1121,6 +1130,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy._resolutionState = ResolutionState.NotResolving();
         copy.BeingAnnounced = false;
         copy._held = HeldTargets.None;
+        copy.AnnouncedTargetCeilings = null;
         copy._chosenModes = null;
         copy._modalState = null;
         copy._chosenDamageDivision = null;
@@ -1621,6 +1631,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // needs its own empty holder when we discard those choices (#6048, CR 603.3d).
         if (_held.Slots.Count != 0)
             _held = forGameCopy ? new HeldTargets([]) : HeldTargets.None;
+        AnnouncedTargetCeilings = null;
         _chosenModes = null;
         if (_modalState is ModalStackState state) state.Trace = null;
         _chosenDamageDivision = null;

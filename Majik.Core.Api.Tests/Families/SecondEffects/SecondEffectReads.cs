@@ -169,6 +169,8 @@ internal static class SecondEffectReads
                         Add("target/earlier target", "zone identity", ReadTime.Offer);
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Offer);
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Resolve);
+                    if (target.MaximumQuantity is { } ceiling)
+                        Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
                 case SourceSelector:
                     role = "source/selector";
@@ -197,6 +199,9 @@ internal static class SecondEffectReads
                 // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
+                    return;
+                case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
+                    Add(role, "departed opponent", time);
                     return;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
