@@ -12,5 +12,5 @@ public static partial class RuinousUltimatum
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{R}{R}{W}{W}{W}{B}{B}")
         .Spell(static _ => { },
-            new EffectDef.Destroy(new Affected.Each(Selector.Permanents(((ObjectFilter.Any & !ObjectFilter.Is(CardType.Land)) & !ObjectFilter.YouControl)))));
+            new EffectDef.Destroy(new Affected.Each(Selector.Permanents(((ObjectFilter.Any & !ObjectFilter.Is(CardType.Land)) & ObjectFilter.AnOpponentControls)))));
 }

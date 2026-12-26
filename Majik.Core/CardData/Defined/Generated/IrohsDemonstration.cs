@@ -14,6 +14,6 @@ public static partial class IrohsDemonstration
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{R}")
         .WithSubtypes(CardSubtype.Lesson)
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(default, new EffectDef.DealDamage(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & !ObjectFilter.YouControl)), distributive: true), new QuantityDef.Fixed(1)), CardName),
+                EffectDef.Modal.CreateMode(default, new EffectDef.DealDamage(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)), distributive: true), new QuantityDef.Fixed(1)), CardName),
                 EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.CreaturePermanent), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(4)), CardName))));
 }

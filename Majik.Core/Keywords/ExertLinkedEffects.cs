@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
@@ -183,14 +184,8 @@ public static partial class ExertLinkedEffects
         effectText.Trim() != TapTheirs ? null :
         [
             Majik.Core.Players.Agents.TargetRequest.For(
-                TargetSpec.Matching(
-                    TapTheirs,
-                    static view => view.Game.AllPlayers
-                        .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Creatures()
-                        .Where(c => !ReferenceEquals(c.Controller, view.Viewer))
-                        .Cast<object>()
-                        .ToList()),
+                new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)
+                    & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None) { Description = TapTheirs },
                 BotIntent.Removal),
         ];
 

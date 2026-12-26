@@ -928,6 +928,7 @@ public sealed partial class CharacteristicsInAGameTests
         ObjectFilter.Or(var a, var b) => Holds(a, printed) || Holds(b, printed),
         ObjectFilter.Not(var a) => !Holds(a, printed),
         ObjectFilter.ControlledByYou => true,
+        ObjectFilter.ControlledByAnOpponent => false,
         ObjectFilter.HasCardType { Type: var type } => printed.Types.Contains(type.ToString()),
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => printed.Supertypes.Contains(supertype.ToString()),
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => printed.Subtypes.Contains(SubtypeNames.Printed(subtype)),

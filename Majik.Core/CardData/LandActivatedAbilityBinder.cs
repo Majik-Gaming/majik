@@ -1856,7 +1856,7 @@ public static class LandActivatedAbilityBinder
                     || target.Zone != ZoneType.Battlefield
                     || !CurrentCharacteristics.HasType(target, CardType.Land)
                     || (nonbasicOnly && CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic))
-                    || (opponentOnly && ReferenceEquals(target.Controller, you)))
+                    || (opponentOnly && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, target.Controller)))
                 {
                     return; // CR 608.2b
                 }
@@ -2098,11 +2098,11 @@ public static class LandActivatedAbilityBinder
         var result = new List<object>();
         foreach (var p in ctx.AllPlayers)
         {
-            if (opponentOnly && ReferenceEquals(p, you)) continue;
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
                 if (!CurrentCharacteristics.HasType(c, CardType.Land)) continue;
                 if (nonbasicOnly && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)) continue;
+                if (opponentOnly && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, c.Controller)) continue;
                 result.Add(c);
             }
         }

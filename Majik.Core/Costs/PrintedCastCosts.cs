@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -36,7 +37,7 @@ public static class PrintedCastCosts
     /// </summary>
     public static SpectacleAlternativeCost? Spectacle(ICard card, Player caster, IReadOnlyList<Player> allPlayers) =>
         SpectacleCost(card) is { } cost
-            ? new SpectacleAlternativeCost(cost, allPlayers.Where(p => !ReferenceEquals(p, caster)).ToList())
+            ? new SpectacleAlternativeCost(cost, allPlayers.Where(p => ContextOpponents.AreOpposed(caster, p)).ToList())
             : null;
 
     /// <summary>CR 702.118a — the printed spectacle cost the cast options

@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -150,8 +151,6 @@ public class StaticActivationRestriction
     public static bool IsOpponentsArtifact(ICard card, Permanent? restrictor)
     {
         if (!IsArtifact(card, restrictor)) return false;
-        var mine = restrictor?.Controller;
-        var theirs = card.Controller;
-        return theirs is not null && !ReferenceEquals(theirs, mine);
+        return ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, restrictor?.Controller, card.Controller);
     }
 }

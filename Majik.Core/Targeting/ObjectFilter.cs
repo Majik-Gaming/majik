@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -121,11 +122,22 @@ public abstract record ObjectFilter
     /// <summary>"You control": the object's controller is the effect's.</summary>
     public static ObjectFilter YouControl { get; } = new ControlledByYou();
 
-    /// <summary>"An opponent controls".</summary>
+    /// <summary>"You don't control" (CR 109.5), including a teammate's objects.</summary>
     public static ObjectFilter OpponentControls { get; } = new Not(new ControlledByYou());
 
     /// <summary>CR 102.2–4. The object is controlled by a player on an opposing side.</summary>
     internal static ObjectFilter AnOpponentControls { get; } = new ControlledByAnOpponent();
+
+    // CR 109.5. The same controller terms also qualify spells and abilities on the stack.
+    internal static bool MatchesController(ObjectFilter? filter, Player? you, Player? controller) => filter switch
+    {
+        null => true,
+        ControlledByYou => ReferenceEquals(you, controller),
+        Not { A: ControlledByYou } => !ReferenceEquals(you, controller),
+        ControlledByAnOpponent => you is not null && controller is { IsInGame: true }
+            && ContextOpponents.AreOpposed(you, controller),
+        _ => throw new ArgumentException("Expected a controller filter.", nameof(filter)),
+    };
 
     /// <summary>"Other": not the effect's source.</summary>
     public static ObjectFilter Other { get; } = new NotTheSource();
@@ -457,7 +469,13 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Controller;
     }
 
-    internal sealed record ControlledByAnOpponent : LiveOnly;
+    internal sealed record ControlledByAnOpponent : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.IsOpposingController(scope.You, now.Controller);
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Controller;
+    }
 
     /// <summary>The mana value of a spell on the stack against a number, or against the announced X when it is null
     /// (<see cref="SpellSelector"/>). A spell is no object of a characteristics view.</summary>

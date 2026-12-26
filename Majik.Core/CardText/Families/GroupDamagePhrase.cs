@@ -48,9 +48,8 @@ internal static class GroupDamagePhrase
     private static string? Parts(ObjectFilter filter)
     {
         var group = new Affected.Each(Selector.Permanents(filter), distributive: true);
-        foreach (var opponents in new[] { true, false })
-            if (AffectedGroupFamily.PrintSweepGroup(group, opponents) is { } one
-                && ReadPart(one)?.Filter == Selector.Permanents(filter)) return one;
+        if (AffectedGroupFamily.PrintSweepGroup(group) is { } one
+            && ReadPart(one)?.Filter == group.Filter) return one;
         return filter is ObjectFilter.Or(var left, var right) && Parts(left) is { } first && Parts(right) is { } second
             ? first + " and " + second : null;
     }

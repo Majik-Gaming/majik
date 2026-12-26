@@ -49,6 +49,11 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class ContextOpponents
 {
+    /// <summary>CR 102.2–4. Whether the players are on opposing sides, including for
+    /// historical events involving a player who has left (CR 800.4i).</summary>
+    internal static bool AreOpposed(Player controller, Player? other) =>
+        other is not null && (controller.Game?.AreOpponents(controller.Id, other.Id) ?? controller.Id != other.Id);
+
     /// <summary>
     /// CR 102.1 / 102.4 — every opponent of <paramref name="controller"/> that
     /// is still in the game, read from the live resolution context. Returns an
@@ -70,8 +75,8 @@ public static class ContextOpponents
         // memoized GameContext.Opponents list (#2687) instead of spinning up a
         // fresh iterator + filter on every resolution. This is the prod path for
         // Gray Merchant / Sheoldred / Hired Claw etc., which the bot evaluates
-        // repeatedly during search. The list is already filtered to non-Self /
-        // not-lost (CR 102.1 / 800.4a), identical to the slow-path projection.
+        // repeatedly during search. Both paths pick opposing players still in
+        // the game (CR 102.2–4, 800.4a).
         if (ReferenceEquals(controller, game.Self))
         {
             return game.Opponents;
@@ -92,11 +97,8 @@ public static class ContextOpponents
     {
         foreach (var p in players)
         {
-            if (p == null) continue;
-            // CR 102.1 — a player is never their own opponent.
-            if (p.Id == controller.Id || controller.Game?.AreOpponents(controller.Id, p.Id) == false) continue;
             // CR 800.4a — a player who has left the game is no longer an opponent.
-            if (p.HasLost) continue;
+            if (p is not { IsInGame: true } || !AreOpposed(controller, p)) continue;
             yield return p;
         }
     }
@@ -178,7 +180,7 @@ public static class ContextOpponents
         chosenTargets is { Count: > 0 }
         && chosenTargets[0] is { Count: > 0 } slot
         && slot[0] is Player player
-        && !ReferenceEquals(player, controller)
+        && AreOpposed(controller, player)
         && !player.HasLost
             ? player
             : null;

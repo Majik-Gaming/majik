@@ -655,10 +655,7 @@ public static class CardDefRuntime
             BotIntent.Removal),
 
         TargetKind.OpponentCreature => TargetRequest.For(
-            TargetSpec.Matching(
-                "target creature an opponent controls",
-                static view => CreaturesWhere(view.AsViewer,
-                    c => !ReferenceEquals(c.Controller, view.Viewer))),
+            TargetSpec.CreatureAnOpponentControls(),
             BotIntent.Removal),
 
         TargetKind.NonblackCreature => TargetRequest.For(
@@ -693,12 +690,7 @@ public static class CardDefRuntime
             BotIntent.None),
 
         TargetKind.Opponent => TargetRequest.For(
-            TargetSpec.Matching(
-                "target opponent",
-                static view => view.Game.AllPlayers
-                    .Where(p => !ReferenceEquals(p, view.Viewer))
-                    .Cast<object>()
-                    .ToList()),
+            TargetSpec.Opponent(),
             BotIntent.None),
 
         TargetKind.CreatureOrPlayer => TargetRequest.For(
@@ -1241,8 +1233,7 @@ public static class CardDefRuntime
         {
             var controller = card.Controller;
             if (controller is null) return false;
-            // CR 102.2 — "an opponent" is any player that is not the controller.
-            if (ReferenceEquals(e.SacrificingPlayer, controller)) return false;
+            if (!ContextOpponents.AreOpposed(controller, e.SacrificingPlayer)) return false;
             // CR 205.2 — card-type gate (e.g. "an artifact").
             if (permanentType is CardType t && !e.LkiHasType(t)) return false;
             // CR 111.7 — a token in the graveyard ceases to exist.
@@ -1947,9 +1938,8 @@ public static class CardDefRuntime
 
                 using (Fx.ChangeTogether(ctx))
                 {
-                    foreach (var player in ApnapOrdering.PlayersThisTurn(ctx.Game.AllPlayers))
+                    foreach (var player in ContextOpponents.Of(ctx, controller))
                     {
-                        if (ReferenceEquals(player, controller)) continue;
                         Fx.LoseLife(player, amount);
                     }
                 }
@@ -1977,9 +1967,8 @@ public static class CardDefRuntime
                 var source = ctx.Source ?? card as Permanent;
                 using (Fx.ChangeTogether(ctx))
                 {
-                    foreach (var player in ApnapOrdering.PlayersThisTurn(ctx.Game.AllPlayers))
+                    foreach (var player in ContextOpponents.Of(ctx, controller))
                     {
-                        if (ReferenceEquals(player, controller)) continue;
                         Fx.DealDamageAny(player, amount, source);
                     }
                 }
@@ -2451,7 +2440,7 @@ public static class CardDefRuntime
             if (opponentOnly)
             {
                 // CR 109.5 — "an opponent controls": opponent of the resolving ability's controller.
-                if (ReferenceEquals(target.Controller, you)) return false;
+                if (!ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, you, target.Controller)) return false;
             }
             if (maxMv is int cap && target is Card mvCard
                 && CurrentCharacteristics.ManaValue(mvCard) > cap)
@@ -2969,9 +2958,8 @@ public static class CardDefRuntime
 
                 // Step 1 — snapshot the set (opponents' battlefield flyers).
                 var flyers = new List<Permanent>();
-                foreach (var player in Majik.Core.Services.ApnapOrdering.PlayersThisTurn(ctx.Game.AllPlayers))
+                foreach (var player in ContextOpponents.Of(ctx, controller))
                 {
-                    if (ReferenceEquals(player, controller)) continue;
                     var battlefield = player.Zones?.Battlefield;
                     if (battlefield == null) continue;
                     foreach (var c in battlefield.GetCards().Creatures())

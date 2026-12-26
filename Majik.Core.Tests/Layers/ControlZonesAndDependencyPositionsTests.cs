@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -39,6 +40,36 @@ public sealed class ControlZonesAndDependencyPositionsTests
         view[champion].Keywords.Should().Contain("Haste");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rule613_1b_OpponentGroupsReadTheControllerAssignedEarlierInThePass(bool teams)
+    {
+        var b = new LayerBoard();
+        var carol = new PlayerRef(Guid.NewGuid());
+        var dave = new PlayerRef(Guid.NewGuid());
+        b.SetLife(carol, 20);
+        b.SetLife(dave, 20);
+        var opposingCreatures = Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls);
+        b.Add(b.Alice, Creature("Elesh Norn, Grand Cenobite", 4, 7).WithAbilities(Static(opposingCreatures, Gets(-2, -2))));
+        var stolen = b.Add(carol, Creature("Hill Giant", 3, 3));
+        var state = b.State;
+        var board = new BoardState(state.Objects, state.Players)
+        {
+            CreatureTypes = state.CreatureTypes,
+            TeamsByPlayer = teams
+                ? ImmutableDictionary<Guid, int>.Empty.Add(b.Alice.Id, 0).Add(b.Bob.Id, 0).Add(carol.Id, 1).Add(dave.Id, 1)
+                : null,
+        };
+        LayerEngine.Compute(board, b.Effects)[stolen].PowerToughness().Should().Be((1, 1));
+
+        b.ResolveOn(b.Bob, stolen, new LayerPart.Control(PlayerSelector.You));
+
+        var changed = LayerEngine.Compute(board, b.Effects)[stolen];
+        changed.Controller.Should().Be(b.Bob);
+        changed.PowerToughness().Should().Be(teams ? (3, 3) : (1, 1));
+    }
+
     /// <summary>Changeling is a characteristic-defining ability (CR 702.73a), applied first in
     /// layer 4 (CR 613.3), so the creature is the type Plague Engineer's controller chose.</summary>
     [Fact]
@@ -50,7 +81,7 @@ public sealed class ControlZonesAndDependencyPositionsTests
         var b = new LayerBoard();
         // The Engineer is older than the changeling: timestamp order would not help.
         b.Add(b.Bob, Creature("Plague Engineer", 2, 2, CardSubtype.Phyrexian).WithAbilities(
-            Static(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Merfolk) & ObjectFilter.OpponentControls),
+            Static(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardSubtype.Merfolk) & ObjectFilter.AnOpponentControls),
                 Gets(-1, -1))));
         var changeling = b.Add(b.Alice, Creature("Universal Automaton", 1, 1, CardSubtype.Shapeshifter).WithAbilities(Keyword("Changeling"), everyType));
 

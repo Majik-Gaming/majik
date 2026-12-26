@@ -25,7 +25,7 @@ public sealed class CreateTokensThatFightWriterTests
         var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
         Assert.Empty(spell.Targets);
         Assert.Equal(new EffectDef.CreateTokensThatFight(
-            new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls)),
+            new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)),
             4, 4, ManaColor.Green, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Beast)), spell.Effect);
         var writer = (IAbilitySourceWriter)family;
         Assert.Contains("Seq.Of(CardSubtype.Phyrexian, CardSubtype.Beast)", writer.TryWriteSpell(spell, card.Name)!.Value.Call);

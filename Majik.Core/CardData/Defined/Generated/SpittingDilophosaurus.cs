@@ -19,5 +19,5 @@ public static partial class SpittingDilophosaurus
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersOrAttacksSelf(),
             new EffectDef.PutCounters(new Affected.Target(0), CounterType.MinusOneMinusOne, 1),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, 1, new TargetRules())))))
-        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls) & ObjectFilter.HasCounters(CounterType.MinusOneMinusOne))), CombatRestriction.CannotBlock));
+        .WithAbility(RuleEffects.StaticCombatRestrictions(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls) & ObjectFilter.HasCounters(CounterType.MinusOneMinusOne))), CombatRestriction.CannotBlock));
 }

@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -87,7 +88,7 @@ public abstract partial record TriggerDef
         private static bool WhoseIsMet(TriggerPlayer whose, Player? player, Player you) => player is not null && whose switch
         {
             TriggerPlayer.You => ReferenceEquals(player, you),
-            TriggerPlayer.AnOpponent => !ReferenceEquals(player, you) && you.Game?.AreOpponents(you.Id, player.Id) != false,
+            TriggerPlayer.AnOpponent => ContextOpponents.AreOpposed(you, player),
             _ => true,
         };
     }

@@ -49,9 +49,7 @@ public static class TargetFilters
         // resolving controller (ctx.Self), which the context-free predicate
         // cannot see. The gatherer applies the control rider on top of the
         // base creature predicate so the agent is only offered legal picks.
-        // The resolution-time re-check (Matches) treats these as plain
-        // "creature" — control is locked at announcement (CR 601.2c) and not
-        // re-checked unless the printed effect says so.
+        // TargetEvaluator reuses the same candidate pool at resolution (CR 608.2b).
         var controlScope = ControlScopeOf(normalized);
         var request = TargetRequest.For(
                 TargetSpec.Matching(
@@ -69,49 +67,23 @@ public static class TargetFilters
         return request;
     }
 
-    private enum ControlScope { Any, YouControl, YouDontControl, OpponentPlayer }
-
-    private static ControlScope ControlScopeOf(string filter) => filter switch
+    private static (ObjectFilter? Filter, bool Player) ControlScopeOf(string filter) => filter switch
     {
-        "creature_you_control" => ControlScope.YouControl,
-        // CR 109.5 — "creature and/or planeswalker you control" (Semester's
-        // End's mixed-batch exile-with-return). The base predicate gates on a
-        // battlefield creature OR planeswalker; the control rider is applied
-        // context-aware here.
-        "creature_or_planeswalker_you_control" => ControlScope.YouControl,
-        "creature_you_dont_control" or "creature_you_don't_control" => ControlScope.YouDontControl,
-        // CR 109.5 — "tapped creature an opponent controls" (Harbinger of the
-        // Tides). The base predicate gates on a TAPPED battlefield creature;
-        // the "an opponent controls" rider is applied context-aware here
-        // (anyone but the resolving controller), since Resolve/Matches have no
-        // resolving-player context. Reuses YouDontControl — every player other
-        // than ctx.Self is an opponent in a free-for-all game (CR 102.2, 806).
-        "tapped_creature_opponent_controls" => ControlScope.YouDontControl,
-        // CR 109.5 / 205.3m — a "Wizard you control" is a battlefield creature
-        // with the Wizard subtype under the resolving controller. Canonical
-        // case: Riptide Laboratory — "{1}{U}, {T}: Return target Wizard you
-        // control to its owner's hand." The base predicate gates on the Wizard
-        // subtype; the control rider is applied context-aware here.
-        "wizard_you_control" => ControlScope.YouControl,
-        // CR 102.2 / 109.5 — "target opponent" is every player OTHER than the
-        // resolving controller. The player-scoped rider (vs the permanent-only
-        // YouDontControl) is applied to the Player candidate set context-aware
-        // in MatchesControl.
-        "opponent" or "target_opponent" => ControlScope.OpponentPlayer,
-        _ => ControlScope.Any,
+        "creature_you_control" or "creature_or_planeswalker_you_control" or "wizard_you_control" =>
+            (ObjectFilter.YouControl, false),
+        "creature_you_dont_control" or "creature_you_don't_control" => (ObjectFilter.OpponentControls, false),
+        // CR 109.5 — Harbinger of the Tides. Resolve/Matches checks the noun and its state.
+        "tapped_creature_opponent_controls" => (ObjectFilter.AnOpponentControls, false),
+        "opponent" or "target_opponent" => (ObjectFilter.AnOpponentControls, true),
+        _ => default,
     };
 
-    private static bool MatchesControl(ControlScope scope, object o, GameContext ctx)
+    private static bool MatchesControl((ObjectFilter? Filter, bool Player) scope, object o, GameContext ctx)
     {
-        if (scope == ControlScope.Any) return true;
-        // CR 102.2 — "target opponent": a Player other than the resolving
-        // controller (ctx.Self). Player-scoped, so it does NOT key off a
-        // permanent's Controller like the YouControl / YouDontControl riders.
-        if (scope == ControlScope.OpponentPlayer)
-            return o is Player player && !ReferenceEquals(player, ctx.Self);
-        if (o is not Permanent p) return false;
-        var youControl = ReferenceEquals(p.Controller, ctx.Self);
-        return scope == ControlScope.YouControl ? youControl : !youControl;
+        if (scope.Filter is null) return true;
+        return scope.Player
+            ? o is Player player && ObjectFilter.MatchesController(scope.Filter, ctx.Self, player)
+            : o is Permanent p && ObjectFilter.MatchesController(scope.Filter, ctx.Self, p.Controller);
     }
 
     /// <summary>
@@ -147,14 +119,8 @@ public static class TargetFilters
                     o => Majik.Core.Targeting.DamageTargeting.IsAnyTarget(o) && WasDealtDamageThisTurn(o)),
             "player" =>
                 ($"target player to {verb}", o => o is Player),
-            // CR 109.5 / 115.1 — "target opponent". The base predicate gates on
-            // any Player; the "opponent" rider (every player OTHER than the
-            // resolving controller — CR 102.2) is applied context-aware in the
-            // candidate gatherer (ControlScopeOf → OpponentPlayer), since the
-            // context-free predicate cannot see ctx.Self. Canonical case:
-            // Vengeful Bloodwitch — "… target opponent loses 1 life …". Control
-            // is locked at announcement (CR 601.2c), so the resolution-time
-            // re-check treats this as a plain Player.
+            // CR 102.2–4, 109.5, 115.1 — the candidate pool applies the
+            // opposing-side rider to this player noun.
             "opponent" or "target_opponent" =>
                 ($"target opponent to {verb}", o => o is Player),
             "creature" =>
@@ -170,14 +136,8 @@ public static class TargetFilters
                 ($"{verb} target non-Fox creature",
                     o => o is Permanent c && CurrentCharacteristics.IsCreatureOnBattlefield(c)
                          && !CurrentCharacteristics.HasSubtype(c, CardSubtype.Fox)),
-            // CR 109.5 / 701.20 — "tapped creature an opponent controls"
-            // (Harbinger of the Tides ETB). Base predicate: a TAPPED
-            // battlefield creature. The "an opponent controls" rider is layered
-            // on in the candidate gatherer (ToTargetRequest, control-scoped to
-            // "you don't control") so the resolving controller can't pick their
-            // own creature; the CR 608.2b resolution re-check applies the
-            // tapped+creature predicate (control is locked at announcement,
-            // CR 601.2c, and not re-checked).
+            // CR 109.5 / 701.20 — the tapped creature noun of Harbinger of the Tides.
+            // The candidate pool adds the opposing-controller term.
             "tapped_creature_opponent_controls" =>
                 ($"{verb} target tapped creature an opponent controls",
                     o => o is Permanent c && CurrentCharacteristics.IsCreatureOnBattlefield(c) && c.IsTapped),
@@ -509,7 +469,7 @@ public static class TargetFilters
             if (excludedName is not null && o is ICard card && CardNames.Has(card, excludedName)) return false;
             if (opponentControlsOnly
                 && o is Permanent p
-                && ReferenceEquals(p.Controller, ctx.Self))
+                && !ObjectFilter.MatchesController(ObjectFilter.AnOpponentControls, ctx.Self, p.Controller))
             {
                 return false;
             }
