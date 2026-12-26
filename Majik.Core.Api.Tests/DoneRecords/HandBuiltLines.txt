@@ -82,7 +82,6 @@ False Dawn: line 1
 Fatal Push: line 1
 Fatal Push: line 2
 Field of the Dead: line 3
-Flare of Duplication: line 2
 Fledgling Imp: line 1
 Fury: line 2
 Get Lost: line 1
