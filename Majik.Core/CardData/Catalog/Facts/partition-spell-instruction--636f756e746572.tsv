@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	counter	Baseline	passed	InstructionRowProofTests.Counter_Baseline	-
+spell-instruction	counter	ControlChange	passed	InstructionRowProofTests.Counter_ControlChange	-
+spell-instruction	counter	LastKnownInformation	passed	InstructionRowProofTests.Counter_Countered	-
+spell-instruction	counter	ThreeSeats	passed	InstructionRowProofTests.Counter_ThreeSeats	-
+spell-instruction	counter	Replacement	passed	InstructionRowProofTests.Counter_RestInPeace	-
+spell-instruction	counter	Copy	passed	InstructionRowProofTests.Counter_Copy	-

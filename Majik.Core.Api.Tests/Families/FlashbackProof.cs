@@ -278,6 +278,7 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
         if (card.HasType(CardType.Instant))
             LiveAttack.Declare(table.Foe, caster, (Permanent)game.Place(table.Foe, "Hill Giant"));
 
+        CounterSpellGame.Offer(game, caster, table.Foe, EmbeddedCardRepository.Shared.GetByName(name)!.OracleText);
         var fodder = FlashbackProof.Provide(game, caster, printed.Parts);
         var mana = printed.ManaCost.IsZero ? printed.ManaCost : ManaCost.Parse(FlashbackProof.Plain(printed.ManaCost.ToBraceString()));
         if (mana.HasX) mana = mana.WithX(FlashbackProof.X);

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Colossification	hash	31a9a1376dd1d8a2	
+Colossification	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Enchantment — Aura
+Colossification	1	family:enchant-creature(creature)	Enchant creature
+Colossification	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Colossification	3	family:static-bonus(enchanted +20/+20)	Enchanted creature gets +20/+20.

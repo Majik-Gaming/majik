@@ -11,7 +11,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the rows of `covering-tests.tsv` and `covering-tests/`. | `scripts/covering-tests.py --self-test` |
 | `card-guards.sh` | Runs the per-card guards over only the cards your diff changes, against `origin/main` (or a base you name). | `scripts/covering-tests.py --self-test`, `CardFilterTests` |
-| `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips. | `tools/full-check.tests.sh` |
+| `full-check.sh` | Before a push: builds the projects you changed against `origin/main` with analyzers on, which a local build skips, and runs the guard that asks for or refuses `[OwnCardRows]`. | `tools/full-check.tests.sh` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/history.mjs`, `estimate.mjs`, `progress.mjs`, `progress-charts.js` | The page's progress graphs and rough estimate ([below](#the-ability-status-page)). | `status-page/history.test.mjs`, `status-page/estimate.test.mjs`, `status-page/progress.test.mjs` |
 | `status-page/refresh-commander.mjs` | Measures the status page's Commander figures from the private deck fixtures after each merge and publishes a change to the `status-data` branch ([how it runs](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs`, `status-page/commander-push.test.mjs` (real git, a local remote) |
@@ -517,7 +517,10 @@ copies the state file of the older script (`$TMPDIR/pr-shepherd-state-<repo>`).
 
 **Restarting.** A repository and state directory each allow one writer at a time. A second `--loop` or `--once` exits 4. Use the same `TMPDIR` for starts of the same watch. After the script changes,
 run `tools/pr-shepherd.sh --restart` (in the background, like `--loop`); to end it, `--stop`. Both,
-and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. A loop that
+and SIGTERM or SIGINT, let a running prune and a running `pr-refresh.sh` finish, and act on its answer, first. `--stop` and `--restart`
+signal only the process whose lock guard holds the directory's lock (the id in `pid` is used again), for a loop of any version.
+When the lock is held and that process cannot be told, they signal nothing and exit 4 after 30 tries. A loop whose lock guard
+has ended no longer owns the directory: it writes `ERROR` and exits 3. A loop that
 was killed outright (a harness that stops the background task) leaves a marker in `refreshing/`: the
 next one waits for that refresh, checks the current pull request head before applying a completed answer, and retries an interrupted attempt.
 

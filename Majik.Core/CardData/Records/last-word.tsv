@@ -1,0 +1,5 @@
+card	line	proved by	text
+Last Word	hash	9f9aa6a6a1e5193a	
+Last Word	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Last Word	1	family:this-spell-cant-be-countered(this spell)	This spell can't be countered.
+Last Word	2	family:spell-instruction(counter;counter target spell)	Counter target spell.

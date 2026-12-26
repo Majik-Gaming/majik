@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rewind	hash	c4ee1fe01e11bc09	
+Rewind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Rewind	1	family:ordered-steps-spell(counter target spell. Untap up to four lands)	Counter target spell. Untap up to four lands.

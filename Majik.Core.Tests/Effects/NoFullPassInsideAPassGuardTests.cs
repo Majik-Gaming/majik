@@ -44,7 +44,7 @@ public sealed class NoFullPassInsideAPassGuardTests
     };
 
     // Kinds the layer pass of the live game refuses outright, so they read nothing there.
-    private static readonly HashSet<string> Refused = ["card types among"];
+    private static readonly HashSet<string> Refused = ["card types among", "a spell's mana value"];
 
     private static IEnumerable<(string Name, ObjectFilter Filter)> FilterCases() =>
         CharacteristicSetGuardTests.Filters()
@@ -61,6 +61,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                 ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
                 ("a card's mana value", ObjectFilter.CardManaValueAtMost(3)),
+                ("a spell's mana value", ObjectFilter.SpellManaValueAtMost(3)),
             ]);
 
     private static IEnumerable<(string Name, Quantity Quantity)> QuantityCases() =>

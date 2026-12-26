@@ -39,6 +39,11 @@ internal sealed partial class PrintedModeOutcome
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
         ["Forest"] = new(["land", "basic"], "", 0, 0, 0),
+        ["Shock"] = new(["instant"], "red", 0, 0, 1),
+        ["Lightning Helix"] = new(["instant"], "red white", 0, 0, 2),
+        ["Howling Mine"] = new(["artifact"], "", 0, 0, 2),
+        ["Opt"] = new(["instant"], "blue", 0, 0, 1),
+        ["Watchwolf"] = new(["creature", "Wolf"], "green white", 3, 3, 2),
     };
 
     // One object of the table, and what the words have done to it.
@@ -150,6 +155,16 @@ internal sealed partial class PrintedModeOutcome
     private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
         if (words == "It can't be regenerated") return;
+        if (words.StartsWith("Counter target ", StringComparison.Ordinal))
+        {
+            // The one spell on the stack of that kind goes to its owner's graveyard (CR 701.6a).
+            var countered = (Majik.Core.Spells.Spell)picks[slot];
+            offered[slot].Should().ContainSingle().Which.Should().BeSameAs(countered, $"{_card}: \"{words}\"");
+            CounterSpellGame.Is(countered.Card.Name, words["Counter target ".Length..]).Should().BeTrue($"{_card}: \"{words}\"");
+            slot++;
+            _rows.Add(new Row(countered.Card.Name, Table[countered.Card.Name], countered.Controller, ZoneType.Graveyard, null));
+            return;
+        }
         if (words == "Search your library for a basic land card, reveal it, put it into your hand, then shuffle")
         {
             FromLibrary(You, 1);
@@ -232,6 +247,17 @@ internal sealed partial class PrintedModeOutcome
                     Token = $"[{token.Groups["colors"].Value} {(artifact ? "artifact " : "")}creature {string.Join(' ', kinds)}]",
                     Keywords = token.Groups["keyword"].Success ? [token.Groups["keyword"].Value] : [],
                 });
+        }
+        else if (words == "Tap up to two target creatures")
+        {
+            Pick("creature", picks, offered, ref slot)!.Tapped = true;
+        }
+        else if (words == "Surveil 2, then draw two cards")
+        {
+            // CR 701.25a: the seat surveils the two Forests on top into its graveyard, then draws two more.
+            _library[You] -= 2;
+            for (var i = 0; i < 2; i++) _rows.Add(new Row("Forest", Table["Forest"], You, ZoneType.Graveyard, null));
+            FromLibrary(You, 2);
         }
         else if (Draw().Match(words) is { Success: true } draw)
         {
@@ -318,7 +344,9 @@ internal sealed partial class PrintedModeOutcome
         "nonartifact" => !row.Is("artifact"),
         "non-Dragon" => !row.Is("Dragon"),
         "monocolored" => row.Facts.Color.Length > 0,
+        "white" or "blue" or "black" or "red" or "green" => row.Facts.Color.Split(' ').Contains(word),
         "attacking" => row.Attacking,
+        "multicolored" => row.Facts.Color.Contains(' '),
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"

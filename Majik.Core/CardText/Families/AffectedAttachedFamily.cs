@@ -37,5 +37,7 @@ public sealed class AffectedAttachedFamily : INodeFamily<Affected.AttachedHost>
     }
 
     public string Render(Affected.AttachedHost node, IRenderer renderer) =>
-        node.Attachment == Attachment.Enchanted ? "enchanted creature" : "equipped creature";
+        node.Attachment == Attachment.Enchanted
+            ? node.AnyPermanent ? "enchanted permanent" : "enchanted creature"
+            : "equipped creature";
 }

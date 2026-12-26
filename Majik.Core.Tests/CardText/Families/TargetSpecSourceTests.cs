@@ -95,6 +95,44 @@ public sealed class TargetSpecSourceTests
         TargetSpecSource.TryWrite(spec.Another()).Should().BeNull();
     }
 
+    // CR 115.1a: every wording the reader takes is a filter whose words and C# give the same filter again.
+    [Fact]
+    public void ASpellOnTheStackIsWrittenFromItsFilter()
+    {
+        string[] before = ["", "blue ", "red or green ", "multicolored ", "colorless ", "legendary ", "nonblack ", "nonartifact "];
+        string[] types = ["", "creature ", "noncreature ", "instant or sorcery ", "artifact, creature, or planeswalker "];
+        string[] after = ["", " with mana value 3", " with mana value 2 or less", " with mana value 4 or greater", " with mana value X",
+            " with mana value X or less", " with mana value X or greater", " you don't control", " with mana value 1 or less you don't control"];
+        var phrases = (from b in before from t in types from a in after select $"target {b}{t}spell{a}").ToArray();
+        var specs = phrases.Select(phrase => StackTargetPhrase.Read(phrase)!).ToArray();
+
+        specs.Should().NotContainNulls().And.OnlyHaveUniqueItems();
+        specs.Select(StackTargetPhrase.Print).Should().Equal(phrases);
+        specs.Should().OnlyContain(spec => spec.Filter is SpellSelector);
+        DefinitionTargets.RefuseRuntimeBound(Seq.Of(specs));
+        Compile(specs.Select(spec => TargetSpecSource.TryWrite(spec)!).ToArray(), ["Majik.Core.ValueObjects"]).Should().Equal(specs);
+    }
+
+    [Theory]
+    [InlineData("target spell unless its controller pays {1}")]
+    [InlineData("target Spirit or Arcane spell")]
+    [InlineData("target spell that targets a creature")]
+    [InlineData("target spell with mana value 02")]
+    [InlineData("target spell with mana value 99999999999")]
+    [InlineData("target activated ability")]
+    [InlineData("target creature")]
+    public void AWordingWithNoTermIsNoSpellTarget(string phrase) => StackTargetPhrase.Read(phrase).Should().BeNull();
+
+    [Fact]
+    public void ASpellIsNotDescribedByWhatOnlyAPermanentHas()
+    {
+        var tapped = () => Selector.Spells(ObjectFilter.Is(Majik.Core.Cards.Types.CardType.Creature) & ObjectFilter.Tapped);
+        tapped.Should().Throw<ArgumentException>();
+        var spell = StackTargetPhrase.Read("target creature spell")!;
+        TargetSpecSource.TryWrite(spell.UpTo(1)).Should().BeNull();
+        TargetSpecSource.TryWrite(spell with { Description = "target spell" }).Should().BeNull();
+    }
+
     private static TargetSpec[] Compile(IReadOnlyList<string> sources, IEnumerable<string> namespaces)
     {
         var tree = CSharpSyntaxTree.ParseText(string.Concat(namespaces.Select(n => $"using {n};\n")) + """

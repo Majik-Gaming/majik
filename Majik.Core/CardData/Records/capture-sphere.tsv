@@ -1,0 +1,7 @@
+card	line	proved by	text
+Capture Sphere	hash	99409e1f266bec82	
+Capture Sphere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Capture Sphere	1	family:flash(this)	Flash
+Capture Sphere	2	family:enchant-creature(creature)	Enchant creature
+Capture Sphere	3	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Capture Sphere	4	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

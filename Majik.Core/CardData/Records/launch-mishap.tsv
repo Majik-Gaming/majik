@@ -1,0 +1,4 @@
+card	line	proved by	text
+Launch Mishap	hash	3c281771f4ced533	
+Launch Mishap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Launch Mishap	1	family:ordered-steps-spell(counter target creature or planeswalker spell. Create a 1/1 colorless Thopter artifact creature token with flying)	Counter target creature or planeswalker spell. Create a 1/1 colorless Thopter artifact creature token with flying.

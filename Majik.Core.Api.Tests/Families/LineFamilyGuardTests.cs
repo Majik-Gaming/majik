@@ -367,22 +367,26 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
         DestroyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
-    [InlineData("Counterspell", "Counter target spell.", "any")]
-    [InlineData("Negate", "Counter target noncreature spell.", "noncreature")]
-    [InlineData("Essence Scatter", "Counter target creature spell.", "creature")]
-    [InlineData("Dispel", "Counter target instant spell.", "instant")]
-    public void TheCounterReader_TakesAWholeLine(string card, string line, string parameters) =>
-        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters);
+    [InlineData("Counterspell", "Counter target spell.")]
+    [InlineData("Negate", "Counter target noncreature spell.")]
+    [InlineData("Essence Scatter", "Counter target creature spell.")]
+    [InlineData("Dispel", "Counter target instant spell.")]
+    [InlineData("Counterspell", "Counter target red or green spell.")]
+    [InlineData("Counterspell", "Counter target spell with mana value 2 or less.")]
+    [InlineData("Counterspell", "Counter target artifact, creature, or planeswalker spell.")]
+    public void TheCounterRow_TakesAWholeLine(string card, string line) =>
+        InstructionSpellInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line)
+            .Should().Be($"counter;c{line[1..^1]}");
 
     [Theory]
     [InlineData("Counterspell", "Counter target spell unless its controller pays {3}.")]
-    [InlineData("Counterspell", "Counter target red or green spell.")]
-    [InlineData("Counterspell", "Counter target spell with mana value 2 or less.")]
     [InlineData("Counterspell", "Counter target activated ability.")]
+    [InlineData("Counterspell", "Counter target Spirit or Arcane spell.")]
+    [InlineData("Counterspell", "Counter target spell that targets a creature.")]
+    [InlineData("Counterspell", "Counter target spell if it's blue.")]
     [InlineData("Counterspell", "Counter target spell. Draw a card.")]
-    [InlineData("Force of Will", "Counter target spell.")]                    // a card with a second line
-    public void TheCounterReader_LeavesAnythingElse(string card, string line) =>
-        CounterTargetSpellLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
+    public void TheCounterRow_LeavesAnythingElse(string card, string line) =>
+        InstructionSpellInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();
 
     [Theory]
     [InlineData("Divination", "Draw two cards.", "2")]

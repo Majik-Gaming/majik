@@ -32,7 +32,7 @@ Consider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_An
 Consider	1	family:surveil(you;1)	Surveil 1.
 Consider	2	LinesBesideKeywordActionsInAGameTests.ACantrip_DrawsOneCard_AfterItsAction, family:draw-cards(1)	Draw a card.
 Counterspell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
-Counterspell	1	family:counter-target-spell(any)	Counter target spell.
+Counterspell	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
 Cultivate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
 Cultivate	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
 Deadly Dispute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
@@ -113,7 +113,7 @@ Mystical Tutor	1	PoolWideningCardsInAGameTests.ATutor_PutsTheCardTheControllerPi
 Nature's Claim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
 Nature's Claim	1	FactorySpellsInAGameTests.NaturesClaim_DestroysAnArtifactOrEnchantment_AndItsControllerGainsFour	Destroy target artifact or enchantment. Its controller gains 4 life.
 Negate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
-Negate	1	family:counter-target-spell(noncreature)	Counter target noncreature spell.
+Negate	1	family:spell-instruction(counter;counter target noncreature spell)	Counter target noncreature spell.
 Opt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
 Opt	1	family:scry(you;1)	Scry 1.
 Opt	2	LinesBesideKeywordActionsInAGameTests.ACantrip_DrawsOneCard_AfterItsAction, family:draw-cards(1)	Draw a card.

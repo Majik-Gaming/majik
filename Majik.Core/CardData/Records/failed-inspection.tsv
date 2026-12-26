@@ -1,0 +1,4 @@
+card	line	proved by	text
+Failed Inspection	hash	0b96eb89b8057581	
+Failed Inspection	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Failed Inspection	1	family:ordered-steps-spell(counter target spell. Draw a card; then discard a card)	Counter target spell. Draw a card, then discard a card.
