@@ -206,9 +206,9 @@ public static class BezaTheBoundingSpringFactory
 
     /// <summary>CR 305 — land permanents <paramref name="player"/> controls.</summary>
     private static int CountLands(Player player) =>
-        player.Zones.Battlefield.GetCards().Count(c => CurrentTypes.HasType(c, CardType.Land));
+        player.Zones.Battlefield.GetCards().Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
 
     /// <summary>CR 302 — creature permanents <paramref name="player"/> controls.</summary>
     private static int CountCreatures(Player player) =>
-        player.Zones.Battlefield.GetCards().Count(c => CurrentTypes.HasType(c, CardType.Creature));
+        player.Zones.Battlefield.GetCards().Count(c => CurrentCharacteristics.HasType(c, CardType.Creature));
 }

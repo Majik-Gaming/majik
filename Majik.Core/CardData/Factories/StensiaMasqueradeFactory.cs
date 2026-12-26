@@ -165,7 +165,7 @@ public static class StensiaMasqueradeFactory
         // leaves it null).
         if (e.TargetPlayer == null) return null;
         if (e.Source is not Creature vampire) return null;
-        if (!CurrentTypes.HasSubtype(vampire, CardSubtype.Vampire)) return null;
+        if (!CurrentCharacteristics.HasSubtype(vampire, CardSubtype.Vampire)) return null;
         // "you control" — the LIVE controller of Stensia Masquerade (CR 109.5).
         var ctrl = card.Controller ?? owner;
         if (!ReferenceEquals(vampire.Controller, ctrl)) return null;

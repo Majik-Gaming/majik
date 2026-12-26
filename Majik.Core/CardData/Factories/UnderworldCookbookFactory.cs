@@ -223,7 +223,7 @@ public static class UnderworldCookbookFactory
         //    controller's graveyard (no-agent / single-arg dispatcher
         //    posture, matches Eternal Witness's fallback).
         picked ??= controller.Zones.Graveyard.GetCards()
-            .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Creature));
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Creature));
 
         // Empty graveyard / no creature card — clean no-op (CR 608.2b).
         if (picked == null) return;
@@ -231,7 +231,7 @@ public static class UnderworldCookbookFactory
         // CR 608.2b — target must still be a legal creature card in the
         // controller's graveyard at resolve time.
         if (picked.Zone != ZoneType.Graveyard) return;
-        if (!CurrentTypes.HasType(picked, CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(picked, CardType.Creature)) return;
         if (!controller.Zones.Graveyard.GetCards().Contains(picked)) return;
 
         // Move Graveyard → Hand. ZoneService path publishes CardMovedEvent
@@ -262,6 +262,6 @@ public static class UnderworldCookbookFactory
     public sealed class SacrificeAFoodCost : SacrificeFilteredCost
     {
         public SacrificeAFoodCost()
-            : base(p => CurrentTypes.HasType(p, CardType.Artifact) && CurrentTypes.HasSubtype(p, CardSubtype.Food), "sacrifice a Food") { }
+            : base(p => CurrentCharacteristics.HasType(p, CardType.Artifact) && CurrentCharacteristics.HasSubtype(p, CardSubtype.Food), "sacrifice a Food") { }
     }
 }

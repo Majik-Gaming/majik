@@ -147,7 +147,7 @@ public static class RecommissionFactory
         var pick = caster.Zones.Graveyard.GetCards()
             .OfType<Card>()
             .FirstOrDefault(c =>
-                (CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
+                (CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature))
                 && c.ManaCostValue.TotalValue <= MaxManaValue);
 
         if (pick == null) return;
@@ -163,7 +163,7 @@ public static class RecommissionFactory
         // card may be a non-creature Artifact, which skips the counter
         // entirely). Routed through CountersService.Add so Hardened
         // Scales / Doubling Season can rewrite the count (CR 614).
-        if (CurrentTypes.HasType(pick, CardType.Creature) && pick is Permanent perm)
+        if (CurrentCharacteristics.HasType(pick, CardType.Creature) && pick is Permanent perm)
         {
             CountersService.Add(perm, CounterType.PlusOnePlusOne, 1, replacements);
         }

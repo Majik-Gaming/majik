@@ -162,7 +162,7 @@ public static class WhirOfInventionFactory
                         // Chord of Calling (Artifact vs Creature).
                         var candidates = caster.Zones.Library.GetCards()
                             .Where(c =>
-                                CurrentTypes.HasType(c, CardType.Artifact) &&
+                                CurrentCharacteristics.HasType(c, CardType.Artifact) &&
                                 ManaCost.Parse(c.ManaCost).TotalValue <= x)
                             .ToList();
 

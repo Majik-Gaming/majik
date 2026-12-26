@@ -142,7 +142,7 @@ public static class CoruscationMageFactory
             if (caster is null || !ReferenceEquals(caster, abilitySource.Controller ?? owner))
                 return false;
 
-            return !CurrentTypes.HasType(e.Spell.Card, CardType.Creature);
+            return !CurrentCharacteristics.HasType(e.Spell.Card, CardType.Creature);
         });
 
         var damageEffect = new Effect(

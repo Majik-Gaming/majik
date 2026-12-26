@@ -181,5 +181,5 @@ public static class EmryLurkerOfTheLochFactory
     private static Card? FindArtifactCardInGraveyard(Player owner) =>
         owner.Zones.Graveyard.GetCards()
             .OfType<Card>()
-            .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Artifact));
+            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Artifact));
 }

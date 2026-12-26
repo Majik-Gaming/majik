@@ -227,6 +227,6 @@ public static class TimelyReinforcementsFactory
     {
         ArgumentNullException.ThrowIfNull(player);
         return player.Zones.Battlefield.GetCards()
-            .Count(c => CurrentTypes.HasType(c, CardType.Creature));
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Creature));
     }
 }

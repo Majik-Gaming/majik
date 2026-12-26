@@ -289,7 +289,7 @@ public static class SacrificeGain
             var subtype = Enum.TryParse<CardSubtype>(kind, ignoreCase: true, out var parsed) ? parsed : (CardSubtype?)null;
             Add(CreatureSacrificeActivationPolicy.CounterBonus * Count(each.Groups["n"].Value)
                 * self.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => !ReferenceEquals(p, fodder)
-                    && (subtype is { } s ? CurrentTypes.HasSubtype(p, s) : p.IsEffectivelyCreature())));
+                    && (subtype is { } s ? CurrentCharacteristics.HasSubtype(p, s) : p.IsEffectivelyCreature())));
         }
         var thrown = Math.Max(0, fodder.GetEffectivePower());
         if (PowerToOpponents.IsMatch(text))
@@ -490,24 +490,24 @@ public static class SacrificeGain
         bool Named(string word) => kinds.Contains(word, StringComparison.OrdinalIgnoreCase);
         // CR 700.6
         if (Named("historic"))
-            return CurrentTypes.HasType(card, CardType.Artifact) || CurrentTypes.HasSupertype(card, CardSupertype.Legendary)
-                || CurrentTypes.HasSubtype(card, CardSubtype.Saga);
+            return CurrentCharacteristics.HasType(card, CardType.Artifact) || CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+                || CurrentCharacteristics.HasSubtype(card, CardSubtype.Saga);
         var types = Enum.GetValues<CardType>().Where(t => Named(t.ToString())).ToList();
-        return types.Count > 0 ? types.Any(t => CurrentTypes.HasType(card, t))
+        return types.Count > 0 ? types.Any(t => CurrentCharacteristics.HasType(card, t))
             : kinds.EndsWith("target card", StringComparison.OrdinalIgnoreCase)
-                || Named("permanent card") && CurrentTypes.IsPermanentCard(card);
+                || Named("permanent card") && CurrentCharacteristics.IsPermanentCard(card);
     }
 
     /// <summary>Whether <paramref name="p"/> is of the kind a target or group names ("creature or planeswalker").</summary>
     internal static bool IsOfKind(Permanent p, string kinds)
     {
-        var land = CurrentTypes.HasType(p, CardType.Land);
+        var land = CurrentCharacteristics.HasType(p, CardType.Land);
         if (kinds.Contains("nonland", StringComparison.OrdinalIgnoreCase) && land) return false;
         bool Named(string word) => kinds.Contains(word, StringComparison.OrdinalIgnoreCase);
         return Named("permanent")
             || (Named("creature") && p.IsEffectivelyCreature())
-            || (Named("artifact") && CurrentTypes.HasType(p, CardType.Artifact))
-            || (Named("enchantment") && CurrentTypes.HasType(p, CardType.Enchantment))
+            || (Named("artifact") && CurrentCharacteristics.HasType(p, CardType.Artifact))
+            || (Named("enchantment") && CurrentCharacteristics.HasType(p, CardType.Enchantment))
             || (Named("planeswalker") && p.IsEffectivePlaneswalker())
             || (kinds.Contains("land", StringComparison.OrdinalIgnoreCase) && !Named("nonland") && land);
     }

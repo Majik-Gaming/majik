@@ -97,8 +97,8 @@ public sealed class FirespitterWhelpInAGameTests
         var giant = game.Place(foe, "Hill Giant");
         return CastAndVerify(game, you, source, kindred, "1B", fires: true, target: giant, beforeResolution: () =>
         {
-            CurrentTypes.HasType(kindred, CardType.Creature).Should().BeFalse();
-            CurrentTypes.HasSubtype(kindred, CardSubtype.Dragon).Should().BeTrue();
+            CurrentCharacteristics.HasType(kindred, CardType.Creature).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(kindred, CardSubtype.Dragon).Should().BeTrue();
         });
     }
 

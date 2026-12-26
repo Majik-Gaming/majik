@@ -118,7 +118,7 @@ public static class HeartlessActFactory
                     "target creature with no counters on it",
                     static view => view.Game.AllPlayers
                         .SelectMany(pl => pl.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Where(c => c is Permanent perm && !perm.Counters.HasAny)
                         .Cast<object>()
                         .ToList(),
@@ -131,7 +131,7 @@ public static class HeartlessActFactory
                     "target creature",
                     static view => view.Game.AllPlayers
                         .SelectMany(pl => pl.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),

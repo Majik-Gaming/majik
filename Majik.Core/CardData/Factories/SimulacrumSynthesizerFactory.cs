@@ -179,7 +179,7 @@ public static class SimulacrumSynthesizerFactory
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
             if (ReferenceEquals(e.Card, abilitySource)) return false; // "another"
-            if (!CurrentTypes.HasType(e.Card, CardType.Artifact)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Artifact)) return false;
             if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)) return false;
             return ManaValueOf(e.Card) >= ManaValueGate;
         });

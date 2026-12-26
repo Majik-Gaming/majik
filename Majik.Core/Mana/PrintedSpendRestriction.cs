@@ -267,19 +267,19 @@ public static class PrintedSpendRestriction
             case "multicolored": // CR 105.4
                 return new(card => CardColors.GetColors(card).Count >= 2, spend => spend.SourceColorCount >= 2);
             case "legendary": // CR 205.4d
-                return new(card => CurrentTypes.HasSupertype(card, CardSupertype.Legendary),
+                return new(card => CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary),
                     spend => spend.SourceHasSupertype(CardSupertype.Legendary));
             case "noncreature":
-                return new(card => !CurrentTypes.HasType(card, CardType.Creature),
+                return new(card => !CurrentCharacteristics.HasType(card, CardType.Creature),
                     spend => !spend.SourceHasType(CardType.Creature));
         }
         foreach (var form in Singulars(w))
         {
             if (Enum.TryParse<CardType>(form, ignoreCase: true, out var type) && Enum.IsDefined(type))
-                return new(card => CurrentTypes.HasType(card, type), spend => spend.SourceHasType(type));
+                return new(card => CurrentCharacteristics.HasType(card, type), spend => spend.SourceHasType(type));
             if (Enum.TryParse<CardSubtype>(form, ignoreCase: true, out var subtype) && Enum.IsDefined(subtype)
                 && !int.TryParse(form, out _))
-                return new(card => CurrentTypes.HasSubtype(card, subtype), spend => spend.SourceHasSubtype(subtype));
+                return new(card => CurrentCharacteristics.HasSubtype(card, subtype), spend => spend.SourceHasSubtype(subtype));
         }
         return null;
     }

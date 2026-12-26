@@ -103,7 +103,7 @@ public sealed class FlareOfCultivationAltCostProbe : Majik.Core.Players.Agents.I
         foreach (var battlefield in caster.Zones.Battlefield.GetCards())
         {
             if (battlefield is not Permanent perm) continue;
-            if (!CurrentTypes.HasType(perm, CardType.Creature)) continue;
+            if (!CurrentCharacteristics.HasType(perm, CardType.Creature)) continue;
             if (perm.IsToken) continue;
             if (!CardColors.GetColors(perm).Contains(ManaColor.Green)) continue;
             yield return new SacrificeNontokenGreenCreatureAlternativeCost(perm);

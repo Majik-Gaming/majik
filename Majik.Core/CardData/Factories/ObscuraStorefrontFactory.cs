@@ -131,9 +131,9 @@ public static class ObscuraStorefrontFactory
     private static async ValueTask TutorBasicThenGainLifeAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Library.GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land)
-                && CurrentTypes.HasSupertype(c, CardSupertype.Basic)
-                && FetchableSubtypes.Any(candidateType => CurrentTypes.HasSubtype(c, candidateType)))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)
+                && FetchableSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(c, candidateType)))
             .ToList();
 
         var pick = await LibrarySearch.PromptOnlyAsync(

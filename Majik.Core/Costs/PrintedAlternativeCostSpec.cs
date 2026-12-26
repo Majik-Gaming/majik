@@ -40,9 +40,9 @@ public sealed record AlternativeCostFilter(
         if (Color is { } color
             && !(card is Permanent { Zone: ZoneType.Battlefield } permanent
                 ? permanent.GetEffectiveColors() : CardColors.GetColors(card)).Contains(color)) return false;
-        if (Type is { } type && !CurrentTypes.HasType(card, type)) return false;
-        if (Subtypes is { } subtypes && !subtypes.All(s => CurrentTypes.HasSubtype(card, s))) return false;
-        if (Basic && !CurrentTypes.HasSupertype(card, CardSupertype.Basic)) return false;
+        if (Type is { } type && !CurrentCharacteristics.HasType(card, type)) return false;
+        if (Subtypes is { } subtypes && !subtypes.All(s => CurrentCharacteristics.HasSubtype(card, s))) return false;
+        if (Basic && !CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic)) return false;
         if (Nontoken && card is Permanent { IsToken: true }) return false;
         return true;
     }
@@ -103,7 +103,7 @@ public sealed record PrintedAlternativeCostSpec(
     /// permanent of the named subtype, if one is named.</summary>
     public bool ConditionHolds(Player caster) =>
         ControlsSubtype is not { } subtype
-        || Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Any(p => CurrentTypes.HasSubtype(p, subtype));
+        || Majik.Core.Primitives.SacrificeChoice.Controlled(caster).Any(p => CurrentCharacteristics.HasSubtype(p, subtype));
 }
 
 /// <summary>

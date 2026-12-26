@@ -96,8 +96,8 @@ public static class TakeOutTheTrashFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
-            .Any(c => CurrentTypes.HasType(c, CardType.Creature)
-                   && CurrentTypes.HasSubtype(c, CardSubtype.Raccoon));
+            .Any(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                   && CurrentCharacteristics.HasSubtype(c, CardSubtype.Raccoon));
     }
 
     /// <summary>
@@ -129,8 +129,8 @@ public static class TakeOutTheTrashFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
-                                     || CurrentTypes.HasType(c, CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                     || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

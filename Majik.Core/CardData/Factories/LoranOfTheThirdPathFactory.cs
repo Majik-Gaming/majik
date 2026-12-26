@@ -200,8 +200,8 @@ public static class LoranOfTheThirdPathFactory
 
         // CR 608.2b — illegal-on-resolution check.
         if (picked.Zone != ZoneType.Battlefield) return;
-        if (!(CurrentTypes.HasType(picked, CardType.Artifact)
-              || CurrentTypes.HasType(picked, CardType.Enchantment))) return;
+        if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact)
+              || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
 
         // CR 701.7 — destroy. Indestructible (CR 702.12) cancels; active
         // regeneration shield (CR 701.15) is consumed.

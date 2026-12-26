@@ -157,9 +157,9 @@ public static class CabarettiCourtyardFactory
     private static async ValueTask TutorBasicThenGainLifeAsync(Player player, ResolutionContext ctx)
     {
         bool IsFetchable(ICard c) =>
-            CurrentTypes.HasType(c, CardType.Land)
-            && CurrentTypes.HasSupertype(c, CardSupertype.Basic)
-            && FetchableSubtypes.Any(candidateType => CurrentTypes.HasSubtype(c, candidateType));
+            CurrentCharacteristics.HasType(c, CardType.Land)
+            && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic)
+            && FetchableSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(c, candidateType));
 
         var candidates = player.Zones.Library.GetCards().Where(IsFetchable).ToList();
 

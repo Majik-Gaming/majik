@@ -129,8 +129,8 @@ public static class OriginOfMetalbendingFactory
                     "target artifact or enchantment",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
-                                 || CurrentTypes.HasType(c, CardType.Enchantment))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                                 || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -142,7 +142,7 @@ public static class OriginOfMetalbendingFactory
                     "target creature you control",
                     static view => view.Viewer.Zones.Battlefield
                         .GetCards()
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -208,8 +208,8 @@ public static class OriginOfMetalbendingFactory
 
             // Oracle constraint: target must be an artifact or enchantment at
             // resolution (CR 608.2b / CR 301–303).
-            if (!CurrentTypes.HasType(target, CardType.Artifact)
-                && !CurrentTypes.HasType(target, CardType.Enchantment)) return;
+            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)
+                && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) and regeneration
             // (CR 701.15) are honoured via the Destroy-reason gate in

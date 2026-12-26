@@ -125,7 +125,7 @@ public static class MysticSanctuaryFactory
                 // CR 608.2b — illegal-on-resolution rechecks.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (target.Owner is null || !ReferenceEquals(target.Owner, rc.You(abilitySource))) return;
-                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
 
                 target.Owner.Zones.Graveyard.RemoveCard(target);
                 target.Owner.Zones.Library.InsertCardAt(0, target);
@@ -187,7 +187,7 @@ public static class MysticSanctuaryFactory
 
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (target.Owner is null || !ReferenceEquals(target.Owner, rc.You(abilitySource))) return;
-                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
 
                 target.Owner.Zones.Graveyard.RemoveCard(target);
                 target.Owner.Zones.Library.InsertCardAt(0, target);
@@ -220,5 +220,5 @@ public static class MysticSanctuaryFactory
     /// </summary>
     private static int CountOtherIslands(Player controller, ICard self) =>
         controller.Zones.Battlefield.GetCards()
-            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Island));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Island));
 }

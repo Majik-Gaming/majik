@@ -173,7 +173,7 @@ public static class ArenaOfGloryFactory
         exert.Rider = new Majik.Core.Mana.ManaRider(
             "if that mana is spent on a creature spell, it gains haste until end of turn",
             spentOn => GrantHasteIfCreature(spentOn, eventBus),
-            static spell => CurrentTypes.HasType(spell, Majik.Core.Cards.Types.CardType.Creature));
+            static spell => CurrentCharacteristics.HasType(spell, Majik.Core.Cards.Types.CardType.Creature));
 
         land.AddAbility(exert);
 

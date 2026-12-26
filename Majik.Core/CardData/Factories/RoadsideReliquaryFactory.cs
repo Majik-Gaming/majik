@@ -108,10 +108,10 @@ public static class RoadsideReliquaryFactory
                 // Evaluated against the controller's battlefield.
                 var battlefield = controller.Zones.Battlefield.GetCards().ToList();
 
-                if (battlefield.Any(c => CurrentTypes.HasType(c, CardType.Artifact)))
+                if (battlefield.Any(c => CurrentCharacteristics.HasType(c, CardType.Artifact)))
                     Fx.DrawCards(controller, 1);
 
-                if (battlefield.Any(c => CurrentTypes.HasType(c, CardType.Enchantment)))
+                if (battlefield.Any(c => CurrentCharacteristics.HasType(c, CardType.Enchantment)))
                     Fx.DrawCards(controller, 1);
             });
 

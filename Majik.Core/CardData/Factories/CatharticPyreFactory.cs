@@ -116,8 +116,8 @@ public static class CatharticPyreFactory
                     "target creature or planeswalker",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature)
-                            || CurrentTypes.HasType(c, CardType.Planeswalker))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                            || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -179,8 +179,8 @@ public static class CatharticPyreFactory
             // still be a creature or planeswalker on the battlefield.
             if (resolved is not Permanent target) return;
             if (target.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
-            if (!CurrentTypes.HasType(target, CardType.Creature)
-                && !CurrentTypes.HasType(target, CardType.Planeswalker)) return;
+            if (!CurrentCharacteristics.HasType(target, CardType.Creature)
+                && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 
             // CR 120.1a (creature damage) / CR 306.7 (planeswalker loyalty
             // removal) — Fx.DealDamageAny routes both.

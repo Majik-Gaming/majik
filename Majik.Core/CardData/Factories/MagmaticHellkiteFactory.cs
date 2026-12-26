@@ -133,8 +133,8 @@ public static class MagmaticHellkiteFactory
                 // does nothing (its single target gone ⇒ "its controller" has no
                 // referent, so the tutor rider is suppressed too).
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Land)) return;
-                if (CurrentTypes.HasSupertype(target, CardSupertype.Basic)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
+                if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Controller == null) return;
                 if (ReferenceEquals(target.Controller, ctx.You(card))) return;
 
@@ -160,8 +160,8 @@ public static class MagmaticHellkiteFactory
                         static view => view.Game.AllPlayers
                             .Where(p => !ReferenceEquals(p, view.Viewer))
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Land)
-                                        && !CurrentTypes.HasSupertype(c, CardSupertype.Basic))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                                        && !CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

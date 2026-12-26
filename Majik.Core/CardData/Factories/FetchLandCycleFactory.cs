@@ -123,8 +123,8 @@ public static class FetchLandCycleFactory
 
                 await TutorLandToBattlefieldAsync(
                     controller,
-                    c => CurrentTypes.HasType(c, CardType.Land)
-                         && (CurrentTypes.HasSubtype(c, subtypeA) || CurrentTypes.HasSubtype(c, subtypeB)),
+                    c => CurrentCharacteristics.HasType(c, CardType.Land)
+                         && (CurrentCharacteristics.HasSubtype(c, subtypeA) || CurrentCharacteristics.HasSubtype(c, subtypeB)),
                     ctx).ConfigureAwait(false);
             });
 

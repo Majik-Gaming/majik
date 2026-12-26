@@ -29,8 +29,8 @@ public static class OutcasterGreenbladeFactory
         Permanent source = card;
         var search = new Effect("Search for a basic land or Desert", async ctx =>
             await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(ctx.Source ?? source),
-                static card => (CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic))
-                    || CurrentTypes.HasSubtype(card, CardSubtype.Desert),
+                static card => (CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic))
+                    || CurrentCharacteristics.HasSubtype(card, CardSubtype.Desert),
                 "basic land card or Desert card to put into your hand", CardName, "outcaster-greenblade").ConfigureAwait(false));
         card.AddAbility(new TriggeredAbility(card, owner, Triggers.OnEnterBattlefieldSelf(card),
             effects: [search], activeZones: [ZoneType.Battlefield]));
@@ -44,7 +44,7 @@ public static class OutcasterGreenbladeFactory
         var count = 0;
         foreach (var c in controller.Zones.Battlefield.GetCards())
         {
-            if (CurrentTypes.HasSubtype(c, CardSubtype.Desert)) count++;
+            if (CurrentCharacteristics.HasSubtype(c, CardSubtype.Desert)) count++;
         }
         return count;
     }

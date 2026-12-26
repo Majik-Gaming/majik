@@ -220,7 +220,7 @@ public static class MagesAttendantFactory
                         "target noncreature spell",
                         static view => view.Game.Stack.OnStack()
                             .OfType<ISpell>()
-                            .Where(s => s.Card != null && !CurrentTypes.HasType(s.Card, CardType.Creature))
+                            .Where(s => s.Card != null && !CurrentCharacteristics.HasType(s.Card, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Counter),
@@ -267,7 +267,7 @@ public static class MagesAttendantFactory
         var targetCard = spell.Card as Card;
         if (targetCard == null) return null;
         if (targetCard.Zone != ZoneType.Stack) return null;
-        if (CurrentTypes.HasType(targetCard, CardType.Creature)) return null;
+        if (CurrentCharacteristics.HasType(targetCard, CardType.Creature)) return null;
 
         return spell;
     }

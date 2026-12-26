@@ -602,7 +602,7 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
         return Majik.Core.CardData.SpellTemplates.Templates.Destroy.DestroySpellFactory
             .DestroyAllPermanentsSpell(
                 ctx.Caster,
-                card => CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSubtype(card, subtype),
+                card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSubtype(card, subtype),
                 $"all {basic}");
     }
 }

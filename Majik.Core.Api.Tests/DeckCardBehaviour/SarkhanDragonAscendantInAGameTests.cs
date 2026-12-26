@@ -62,7 +62,7 @@ public sealed class SarkhanDragonAscendantInAGameTests
         await game.ResolveAsync();
 
         sarkhan.Zone.Should().Be(ZoneType.Battlefield);
-        CurrentTypes.Types(sarkhan).Should().Equal(CardType.Creature);
+        CurrentCharacteristics.Types(sarkhan).Should().Equal(CardType.Creature);
         sarkhan.GetEffectiveSupertypes().Should().ContainSingle().Which.Should().Be(CardSupertype.Legendary);
         sarkhan.GetEffectiveColors().Should().Equal(ManaColor.Red);
         sarkhan.ManaCost.Should().Be("{1}{R}");
@@ -125,7 +125,7 @@ public sealed class SarkhanDragonAscendantInAGameTests
         await game.ResolveAsync();
 
         sarkhan.Ref.Should().NotBe(firingObject);
-        CurrentTypes.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Dragon).Should().BeFalse();
         reveals.Should().BeEmpty();
         Treasures(game.Alice).Should().ContainSingle();
     }
@@ -263,7 +263,7 @@ public sealed class SarkhanDragonAscendantInAGameTests
         live.Observe = prompt =>
         {
             if (save is null && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) && live.StackCount == 0
-                && CurrentTypes.HasSubtype(sarkhan, CardSubtype.Dragon))
+                && CurrentCharacteristics.HasSubtype(sarkhan, CardSubtype.Dragon))
             {
                 Characteristics(sarkhan, power: 3, dragon: true);
                 Treasures(live.Alice).Should().ContainSingle();

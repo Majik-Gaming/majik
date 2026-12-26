@@ -94,8 +94,8 @@ public sealed class CommanderChoiceSpellInAGameTests
 
     private static void ShouldBeADragon(Permanent token)
     {
-        CurrentTypes.HasType(token, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasSubtype(token, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasType(token, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(token, CardSubtype.Dragon).Should().BeTrue();
         (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((4, 4));
         token.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
@@ -179,7 +179,7 @@ public sealed class CommanderChoiceSpellInAGameTests
         await Play(game, [Token], source);
 
         var token = OnlyToken(game);
-        CurrentTypes.HasType(token, kept).Should().BeTrue();
+        CurrentCharacteristics.HasType(token, kept).Should().BeTrue();
         ShouldBeADragon(token);
         token.Name.Should().Be(name);
     }
@@ -326,7 +326,7 @@ public sealed class CommanderChoiceSpellInAGameTests
         foreach (var token in Tokens(game))
         {
             ShouldBeADragon(token);
-            CurrentTypes.HasType(token, CardType.Artifact).Should().BeTrue();
+            CurrentCharacteristics.HasType(token, CardType.Artifact).Should().BeTrue();
         }
     }
 

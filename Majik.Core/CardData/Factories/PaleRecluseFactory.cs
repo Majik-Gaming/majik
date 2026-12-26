@@ -101,7 +101,7 @@ public static class PaleRecluseFactory
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
-            predicate: c => CurrentTypes.HasSubtype(c, CardSubtype.Forest),
+            predicate: c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Forest),
             typedKeyword: "Forestcycling",
             kindLabel: "Forest card");
 
@@ -114,7 +114,7 @@ public static class PaleRecluseFactory
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
-            predicate: c => CurrentTypes.HasSubtype(c, CardSubtype.Plains),
+            predicate: c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains),
             typedKeyword: "Plainscycling",
             kindLabel: "Plains card");
 

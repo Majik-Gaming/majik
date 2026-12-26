@@ -169,6 +169,6 @@ public static class KembaKhaRegentFactory
     public static int CountEquipmentAttachedTo(Permanent kemba)
     {
         ArgumentNullException.ThrowIfNull(kemba);
-        return kemba.Attachments.Count(a => CurrentTypes.HasSubtype(a, CardSubtype.Equipment));
+        return kemba.Attachments.Count(a => CurrentCharacteristics.HasSubtype(a, CardSubtype.Equipment));
     }
 }

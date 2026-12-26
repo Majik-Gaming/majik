@@ -219,12 +219,12 @@ public static class GraveyardTrespasserFactory
         IReadOnlyList<Player> scope = players ?? new List<Player> { controller };
         var pool = scope
             .SelectMany(p => p.Zones.Graveyard.GetCards())
-            .OrderByDescending(c => CurrentTypes.HasType(c, CardType.Creature) ? 1 : 0)
+            .OrderByDescending(c => CurrentCharacteristics.HasType(c, CardType.Creature) ? 1 : 0)
             .Take(maxCards)
             .ToList();
         if (pool.Count == 0) return; // "up to N" — no card to exile, no-op.
 
-        var creatureCardsExiled = pool.Count(c => CurrentTypes.HasType(c, CardType.Creature));
+        var creatureCardsExiled = pool.Count(c => CurrentCharacteristics.HasType(c, CardType.Creature));
 
         // CR 701.10 — exile the chosen cards from their graveyards.
         await Fx.MoveToExileAsync(pool.ToList<ICard>(), rc).ConfigureAwait(false);

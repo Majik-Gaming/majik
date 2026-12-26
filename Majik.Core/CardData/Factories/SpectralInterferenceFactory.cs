@@ -103,8 +103,8 @@ public static class SpectralInterferenceFactory
                         // CR 608.2b — if the target is no longer an artifact spell
                         // or a creature spell at resolution, the entire effect
                         // does nothing (no counter).
-                        if (!CurrentTypes.HasType(spell.Card, CardType.Artifact)
-                            && !CurrentTypes.HasType(spell.Card, CardType.Creature))
+                        if (!CurrentCharacteristics.HasType(spell.Card, CardType.Artifact)
+                            && !CurrentCharacteristics.HasType(spell.Card, CardType.Creature))
                             return;
 
                         // CR 118.4 — the target's controller may pay {4} to prevent

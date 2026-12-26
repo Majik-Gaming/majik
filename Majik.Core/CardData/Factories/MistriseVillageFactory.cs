@@ -155,5 +155,5 @@ public static class MistriseVillageFactory
         ICard self,
         CardSubtype subtype) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, subtype));
+            .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, subtype));
 }

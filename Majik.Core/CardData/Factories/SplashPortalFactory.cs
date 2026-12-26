@@ -164,7 +164,7 @@ public static class SplashPortalFactory
                             // returned creature's creature type (CR 205.3m).
                             // The flickered card keeps its printed subtypes, so
                             // the post-return object answers correctly.
-                            if (DrawSubtypes.Any(candidateType => CurrentTypes.HasSubtype(target, candidateType)))
+                            if (DrawSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(target, candidateType)))
                             {
                                 Fx.DrawCards(caster, 1);
                             }

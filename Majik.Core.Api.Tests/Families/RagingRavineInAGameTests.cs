@@ -110,8 +110,8 @@ public sealed class RagingRavineInAGameTests
         game.AddMana(game.Bob, "G");
         Assert.True(await game.ActivateAsync(game.Bob, animateOther, land));
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasType(land, CardType.Creature));
-        Assert.True(CurrentTypes.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
         Assert.Empty(land.Abilities.OfType<TriggeredAbility>());
 
         await Attack(game, game.Alice, game.Bob, land, 0);
@@ -284,17 +284,17 @@ public sealed class RagingRavineInAGameTests
 
     private static void AssertRavineForm(TestGame game, Permanent land, int power)
     {
-        Assert.True(CurrentTypes.HasType(land, CardType.Land));
-        Assert.True(CurrentTypes.HasType(land, CardType.Creature));
-        Assert.True(CurrentTypes.HasSubtype(land, CardSubtype.Elemental));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Elemental));
         Assert.Equal(new[] { ManaColor.Red, ManaColor.Green }, game.Services.Effects.EffectiveColors(land).Order());
         Assert.Equal((power, power), (land.GetEffectivePower(), land.GetEffectiveToughness()));
     }
 
     private static void AssertLand(TestGame game, Permanent land)
     {
-        Assert.True(CurrentTypes.HasType(land, CardType.Land));
-        Assert.False(CurrentTypes.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.False(CurrentCharacteristics.HasType(land, CardType.Creature));
         Assert.Empty(game.Services.Effects.EffectiveColors(land));
         Assert.Empty(land.Abilities.OfType<TriggeredAbility>());
     }

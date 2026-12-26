@@ -216,6 +216,6 @@ public static class KonaRescueBeastieFactory
     public static bool IsPermanentCard(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+        return Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
     }
 }

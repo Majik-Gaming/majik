@@ -58,7 +58,7 @@ public sealed record ManaUnit(
     {
         Spells.Spell { IsCopy: true } copy => copy.CopiedSnowSource,
         Spells.Spell spell => IsSnowSource(spell.Card),
-        Card card => CurrentTypes.HasSupertype(card, CardSupertype.Snow),
+        Card card => CurrentCharacteristics.HasSupertype(card, CardSupertype.Snow),
         Abilities.IManaAbility ability => IsSnowSource(ability.Source),
         _ => false,
     };
@@ -90,7 +90,7 @@ public sealed record ManaUnit(
     internal static bool IsTreasureSource(object? producer, ObjectRef source) => producer switch
     {
         Permanent { Zone: Zones.ZoneType.Battlefield } permanent when permanent.Ref == source =>
-            CurrentTypes.HasSubtype(permanent, CardSubtype.Treasure),
+            CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Treasure),
         Card card => WasTreasure(card.Memory?.Of(source)),
         Abilities.IManaAbility ability => IsTreasureSource(ability.Source, source),
         _ => false,

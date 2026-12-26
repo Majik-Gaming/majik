@@ -242,7 +242,7 @@ public static class PrismariCharmFactory
             if (target.Zone != ZoneType.Battlefield) return;
 
             // Nonland gate (Disperse-style). Lands are NOT legal targets.
-            if (CurrentTypes.HasType(target, CardType.Land)) return;
+            if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
             var targetOwner = target.Owner;
             if (targetOwner == null) return;

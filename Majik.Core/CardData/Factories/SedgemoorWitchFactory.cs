@@ -142,8 +142,8 @@ public static class SedgemoorWitchFactory
         var tokenCondition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
             // "you cast": the Witch's controller now (CR 109.5), not its owner.
             ReferenceEquals(e.Spell.Controller, Triggers.You(ability, owner))
-            && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
-                || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery)));
+            && (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Instant)
+                || CurrentCharacteristics.HasType(e.Spell.Card, CardType.Sorcery)));
 
         var tokenEffect = Effect.WithContext(
             $"{CardName}: create a 1/1 black-and-green Pest token (magecraft — whenever you cast an instant or sorcery spell)",

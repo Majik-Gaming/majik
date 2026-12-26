@@ -175,7 +175,7 @@ public static class SinkIntoStuporFactory
                                 if (ReferenceEquals(p, view.Viewer)) continue;
                                 foreach (var perm in p.Zones.Battlefield.GetCards().OfType<Permanent>())
                                 {
-                                    if (CurrentTypes.HasType(perm, CardType.Land)) continue;
+                                    if (CurrentCharacteristics.HasType(perm, CardType.Land)) continue;
                                     pool.Add(perm);
                                 }
                             }
@@ -265,7 +265,7 @@ public static class SinkIntoStuporFactory
     {
         // CR 608.2b illegal-target re-check.
         if (target.Zone != ZoneType.Battlefield) return;
-        if (CurrentTypes.HasType(target, CardType.Land)) return;
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
         if (ReferenceEquals(target.Controller, caster)) return;
 
         var owner = target.Owner;

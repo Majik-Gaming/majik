@@ -176,8 +176,8 @@ public static class HammerOfNazahnFactory
         var etbCondition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Artifact)) return false;
-            if (!CurrentTypes.HasSubtype(e.Card, CardSubtype.Equipment)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Artifact)) return false;
+            if (!CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Equipment)) return false;
             if (!ReferenceEquals(e.Card.Controller, owner)) return false;
 
             enteringEquipment = e.Card;

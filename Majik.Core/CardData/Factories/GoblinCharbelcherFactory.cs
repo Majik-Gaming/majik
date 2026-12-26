@@ -134,10 +134,10 @@ public static class GoblinCharbelcherFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
 
-        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(controller, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
+        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(controller, static card => CurrentCharacteristics.HasType(card, CardType.Land), CardName);
         using var shown = showing;
         var nonlandCount = revealed.Count - hits.Count;
-        var terminatingLandIsMountain = hits.Count > 0 && CurrentTypes.HasSubtype(hits[0], CardSubtype.Mountain);
+        var terminatingLandIsMountain = hits.Count > 0 && CurrentCharacteristics.HasSubtype(hits[0], CardSubtype.Mountain);
 
         var damage = nonlandCount * (terminatingLandIsMountain ? 2 : 1);
 

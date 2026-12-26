@@ -182,5 +182,5 @@ public static class LairOfTheHydraFactory
     /// </summary>
     private static int CountOtherLands(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasType(c, CardType.Land));
+            .Count(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasType(c, CardType.Land));
 }

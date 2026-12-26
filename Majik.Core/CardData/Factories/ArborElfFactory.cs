@@ -91,8 +91,8 @@ public static class ArborElfFactory
                 // CR 608.2b — illegal-on-resolution. Target must still
                 // be on the battlefield AND still be a Forest.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Land)) return;
-                if (!CurrentTypes.HasSubtype(target, CardSubtype.Forest)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
+                if (!CurrentCharacteristics.HasSubtype(target, CardSubtype.Forest)) return;
 
                 // CR 701.27 — untap. Idempotent on already-untapped Forest.
                 Majik.Core.Primitives.Fx.Untap(target);

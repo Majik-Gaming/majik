@@ -25,7 +25,7 @@ internal static class GraveyardTargetPhrase
 
     private static ObjectFilter PermanentTypes()
     {
-        var types = CurrentTypes.PermanentCardTypes;
+        var types = CurrentCharacteristics.PermanentCardTypes;
         var filter = ObjectFilter.Is(types[0]);
         foreach (var type in types[1..]) filter |= ObjectFilter.Is(type);
         return filter;
@@ -201,7 +201,7 @@ internal static class GraveyardTargetPhrase
 
     private static bool IsPermanentCard(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasCardType { Type: var type } => CurrentTypes.PermanentCardTypes.Contains(type),
+        ObjectFilter.HasCardType { Type: var type } => CurrentCharacteristics.PermanentCardTypes.Contains(type),
         ObjectFilter.And(var a, var b) => IsPermanentCard(a) || IsPermanentCard(b),
         ObjectFilter.Or(var a, var b) => IsPermanentCard(a) && IsPermanentCard(b),
         _ => false,

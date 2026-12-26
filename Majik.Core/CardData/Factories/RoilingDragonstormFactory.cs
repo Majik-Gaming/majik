@@ -169,7 +169,7 @@ public static class RoilingDragonstormFactory
             controller: owner,
             condition: Triggers.AfterZoneChange((e, _) =>
                 e.ToZone == ZoneType.Battlefield
-                && CurrentTypes.HasSubtype(e.Card, CardSubtype.Dragon)
+                && CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Dragon)
                 && ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)),
             effects: new IEffect[] { bounceEffect },
             activeZones: new[] { ZoneType.Battlefield });

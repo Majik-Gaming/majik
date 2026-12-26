@@ -8,6 +8,7 @@ class Probe
     bool Named(ICard c) => c.HasType(type: Kind.Land);
     bool AnySubtype(Card c, Kind[] kinds) => kinds.Any(c.HasSubtype);
     int Count(ICard c) => c.CardTypes.Count;
+    bool Effective(Permanent p) => p.HasEffectiveSupertype(Kind.Land) && p.GetEffectiveSubtypes().Contains(Kind.Land);
     Func<Kind, bool> Deferred(Card c) => c.HasSubtype;
     bool Unrelated() => HasType(Kind.Land);
     bool HasType(Kind type) => true;

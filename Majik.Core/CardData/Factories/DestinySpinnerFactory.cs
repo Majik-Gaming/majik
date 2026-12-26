@@ -142,7 +142,7 @@ public static class DestinySpinnerFactory
                     // X = number of enchantments the controller controls,
                     // computed as the ability resolves (CR 608.2).
                     int x = controller.Zones.Battlefield.GetCards()
-                        .Count(c => CurrentTypes.HasType(c, CardType.Enchantment));
+                        .Count(c => CurrentCharacteristics.HasType(c, CardType.Enchantment));
 
                     // Layer 4 — add Creature + Elemental subtype + Trample +
                     // Haste. Printed Land type stays ("It's still a land").

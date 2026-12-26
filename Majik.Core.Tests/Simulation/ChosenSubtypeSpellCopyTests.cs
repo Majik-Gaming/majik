@@ -159,7 +159,7 @@ public sealed class ChosenSubtypeSpellCopyTests
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], MdfcBackFace: false)));
         var first = TopSpell(game);
         Assert.Equal("Front Fixture", first.Card.Name);
-        Assert.True(CurrentTypes.HasSubtype(first.Card, CardSubtype.Elf));
+        Assert.True(CurrentCharacteristics.HasSubtype(first.Card, CardSubtype.Elf));
         var occurrence = first.SourceObject;
         var originalFiring = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.WaitingOrDelayed));
 
@@ -214,7 +214,7 @@ public sealed class ChosenSubtypeSpellCopyTests
             await branch.ResolveAsync();
             var copy = Assert.Single(copies);
             Assert.Equal("Front Fixture", copy.Card.Name);
-            Assert.True(CurrentTypes.HasSubtype(copy.Card, CardSubtype.Elf));
+            Assert.True(CurrentCharacteristics.HasSubtype(copy.Card, CardSubtype.Elf));
             Assert.NotEqual(retained.Id, copy.Id);
             Assert.NotSame(retained.Card, copy.Card);
             Assert.Equal(new[] { 1 }, copy.Program!.Modes);

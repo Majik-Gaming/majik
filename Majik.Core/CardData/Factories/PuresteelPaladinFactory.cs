@@ -81,8 +81,8 @@ public static class PuresteelPaladinFactory
         // ----------------------------------------------------------------
         var equipmentEtbCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Artifact)
-            && CurrentTypes.HasSubtype(e.Card, CardSubtype.Equipment)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Artifact)
+            && CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Equipment)
             && ReferenceEquals(e.Card.Controller, owner));
 
         var drawEffect = new Effect(

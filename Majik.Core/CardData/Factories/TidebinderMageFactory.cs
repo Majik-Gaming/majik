@@ -150,7 +150,7 @@ public static class TidebinderMageFactory
         // a red/green creature on the battlefield. (If it changed zones or lost
         // its red/green colour, the ability does nothing.)
         if (target.Zone != ZoneType.Battlefield) return;
-        if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
         if (!IsRedOrGreen(target)) return;
 
         // CR 701.20 / 701.26a — tap the target creature (no-op if already tapped).

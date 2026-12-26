@@ -123,8 +123,8 @@ public static class AuraOfSilenceFactory
         // Disloyalty, …) are honoured without re-registration.
         // ----------------------------------------------------------------
         card.AddAbility(new SpellCostIncreaseAbility(
-            predicate: c => CurrentTypes.HasType(c, CardType.Artifact)
-                            || CurrentTypes.HasType(c, CardType.Enchantment),
+            predicate: c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                            || CurrentCharacteristics.HasType(c, CardType.Enchantment),
             extraGeneric: (_, caster) =>
                 ReferenceEquals(caster, abilitySource.Controller) ? 0 : 2,
             description: "Artifact and enchantment spells your opponents cast cost {2} more to cast."));
@@ -155,8 +155,8 @@ public static class AuraOfSilenceFactory
 
                 // CR 608.2b — illegal-target check at resolution.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Artifact)
-                    && !CurrentTypes.HasType(target, CardType.Enchantment))
+                if (!CurrentCharacteristics.HasType(target, CardType.Artifact)
+                    && !CurrentCharacteristics.HasType(target, CardType.Enchantment))
                 {
                     return;
                 }

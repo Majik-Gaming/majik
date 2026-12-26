@@ -187,7 +187,7 @@ public static class VibranceFactory
     private static async ValueTask TutorOneLandToHandAsync(Player player, ResolutionContext ctx)
     {
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
-            card => CurrentTypes.HasType(card, CardType.Land),
+            card => CurrentCharacteristics.HasType(card, CardType.Land),
             "land card", CardName, "vibrance").ConfigureAwait(false);
     }
 }

@@ -82,7 +82,7 @@ public static class NighthawkScavengerFactory
         var types = new HashSet<CardType>();
         foreach (var card in opponentGraveyardCards)
         {
-            foreach (var t in CurrentTypes.Types(card))
+            foreach (var t in CurrentCharacteristics.Types(card))
             {
                 types.Add(t);
             }

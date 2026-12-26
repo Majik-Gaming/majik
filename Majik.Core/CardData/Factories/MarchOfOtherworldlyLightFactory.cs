@@ -140,9 +140,9 @@ public static class MarchOfOtherworldlyLightFactory
                         "target artifact, creature, or enchantment",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
-                                || CurrentTypes.HasType(c, CardType.Creature)
-                                || CurrentTypes.HasType(c, CardType.Enchantment))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                                || CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -168,9 +168,9 @@ public static class MarchOfOtherworldlyLightFactory
                             // and must still have MV ≤ X.
                             if (target.Zone != ZoneType.Battlefield) return;
 
-                            var isLegalType = CurrentTypes.HasType(target, CardType.Artifact)
-                                || CurrentTypes.HasType(target, CardType.Creature)
-                                || CurrentTypes.HasType(target, CardType.Enchantment);
+                            var isLegalType = CurrentCharacteristics.HasType(target, CardType.Artifact)
+                                || CurrentCharacteristics.HasType(target, CardType.Creature)
+                                || CurrentCharacteristics.HasType(target, CardType.Enchantment);
                             if (!isLegalType) return;
 
                             // CR 202.3 — mana value uses the printed cost.

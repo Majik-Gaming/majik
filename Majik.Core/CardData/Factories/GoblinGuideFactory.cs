@@ -147,7 +147,7 @@ public static class GoblinGuideFactory
                 ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                     top, victim, ZoneType.Library, "goblin-guide"));
 
-                if (!CurrentTypes.HasType(top, CardType.Land)) return; // Non-land — stays
+                if (!CurrentCharacteristics.HasType(top, CardType.Land)) return; // Non-land — stays
                                                          // on top of library.
 
                 // Land — that player puts it into their hand.

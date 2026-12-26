@@ -154,7 +154,7 @@ public static class SaffiEriksdotterFactory
                 if (sacAbility.ChosenTargets[0].Count == 0) return;
                 var chosen = sacAbility.ChosenTargets[0][0];
                 if (chosen is not ICard target) return;
-                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // No TriggerManager supplied (shape-only path) — skip
                 // delayed-trigger registration. The self-sac still

@@ -29,7 +29,7 @@ public sealed class TriggeringPlayerTargetTests
         game.Services.Effects.Register(new DefinedEffect(
             ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.Elk))),
             Layer.Type, card));
-        CurrentTypes.HasType(card, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(card, CardType.Creature).Should().BeTrue();
         TargetEvaluator.Candidates(spec, context, chooser).Should().BeEmpty();
         TargetEvaluator.StillLegal(spec, held, context, chooser).Should().BeFalse();
     }

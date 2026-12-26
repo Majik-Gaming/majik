@@ -141,7 +141,7 @@ public static class GalvanicIterationFactory
                         var card = spell.Card;
                         if (card is null) return false;
                         var isInstantOrSorcery =
-                            CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery);
+                            CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery);
                         if (!isInstantOrSorcery) return false;
                         captured = spell;
                         return true;

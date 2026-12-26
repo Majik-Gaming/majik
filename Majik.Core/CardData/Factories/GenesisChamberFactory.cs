@@ -123,7 +123,7 @@ public static class GenesisChamberFactory
         var entersCondition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
             // CR 111.1 — exclude token permanents ("nontoken creature").
             if (e.Card is Permanent { IsToken: true }) return false;
             enteringController = e.Card.Controller;

@@ -141,7 +141,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
 
         // CR 707.9 — conditional extra entry counter, keyed on what was copied.
         var extraPlusOne = intent.PlusOneCountersOnEnter;
-        if (_line.PlusOneCounterIfCreature && CurrentTypes.HasType(source, CardType.Creature))
+        if (_line.PlusOneCounterIfCreature && CurrentCharacteristics.HasType(source, CardType.Creature))
         {
             extraPlusOne += 1;
         }
@@ -149,7 +149,7 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         // (a real one, or a DFC flipped to its planeswalker back, CR 712.6):
         // one more counter it enters with.
         if (_line.LoyaltyCounterIfPlaneswalker
-            && (CurrentTypes.HasType(source, CardType.Planeswalker) || source.IsEffectivePlaneswalker()))
+            && (CurrentCharacteristics.HasType(source, CardType.Planeswalker) || source.IsEffectivePlaneswalker()))
         {
             intent = intent.WithExtraCounter(CounterType.Loyalty, 1);
         }

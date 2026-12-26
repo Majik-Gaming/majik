@@ -105,7 +105,7 @@ public static class BrasssBountyFactory
                 // resolves. CR 305.1 — a land is any permanent the caster
                 // controls with the land card type.
                 var landCount = controller.Zones.Battlefield.GetCards()
-                    .Count(c => CurrentTypes.HasType(c, CardType.Land)
+                    .Count(c => CurrentCharacteristics.HasType(c, CardType.Land)
                                 && ReferenceEquals(c.Controller, controller));
 
                 // CR 111.10 — mint one colourless artifact Treasure token per

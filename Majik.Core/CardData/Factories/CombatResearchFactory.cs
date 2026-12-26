@@ -199,7 +199,7 @@ public static class CombatResearchFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => p != null && CurrentTypes.HasType(p, CardType.Creature));
+            predicate: p => p != null && CurrentCharacteristics.HasType(p, CardType.Creature));
     }
 
 
@@ -217,8 +217,8 @@ public static class CombatResearchFactory
     {
         var enchanted = aura.AttachedTo;
         return enchanted != null
-            && CurrentTypes.HasType(enchanted, CardType.Creature)
-            && CurrentTypes.HasSupertype(enchanted, CardSupertype.Legendary);
+            && CurrentCharacteristics.HasType(enchanted, CardType.Creature)
+            && CurrentCharacteristics.HasSupertype(enchanted, CardSupertype.Legendary);
     }
 
     private static void DrawOne(Player player)

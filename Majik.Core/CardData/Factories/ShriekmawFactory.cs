@@ -166,7 +166,7 @@ public static class ShriekmawFactory
                 // changed so it's now an artifact or black, the spell/ability
                 // doesn't affect it (clean no-op).
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (CurrentTypes.HasType(target, CardType.Artifact)) return;
+                if (CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
                 if (IsBlack(target)) return;
 
                 // CR 701.7 — destroy. Indestructible (CR 702.12) cancels;
@@ -189,7 +189,7 @@ public static class ShriekmawFactory
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .Creatures()
-                            .Where(c => !CurrentTypes.HasType(c, CardType.Artifact) && !IsBlack(c))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Artifact) && !IsBlack(c))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

@@ -103,7 +103,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             pair.Check(game, source, game.Alice, game.Bob, scene);
             return Task.CompletedTask;
         }
-        scene.Facts["EquipmentObserved"] = CurrentTypes.HasSubtype(source, CardSubtype.Equipment);
+        scene.Facts["EquipmentObserved"] = CurrentCharacteristics.HasSubtype(source, CardSubtype.Equipment);
         var effects = game.Services.Effects;
         var observed = new List<(bool Attack, bool Block, bool BeBlocked)>();
         var attached = Attached(node.Parameters.Split(';')[0]);

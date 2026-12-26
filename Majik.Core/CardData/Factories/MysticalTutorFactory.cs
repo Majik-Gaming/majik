@@ -78,7 +78,7 @@ public static class MysticalTutorFactory
                 new Effect("tutor instant/sorcery -> top of library", async ctx =>
                 {
                     static bool Pred(ICard c) =>
-                        CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery);
+                        CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery);
 
                     var candidates = caster.Zones.Library.GetCards().Where(Pred).ToList();
 

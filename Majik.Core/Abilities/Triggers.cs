@@ -205,7 +205,7 @@ public static class Triggers
     public static ITriggerCondition OnAnyCreatureEntersBattlefield()
     {
         return Triggers.AfterZoneChange(
-            (e, _) => e.ToZone == ZoneType.Battlefield && CurrentTypes.HasType(e.Card, CardType.Creature));
+            (e, _) => e.ToZone == ZoneType.Battlefield && CurrentCharacteristics.HasType(e.Card, CardType.Creature));
     }
 
     /// <summary>
@@ -239,7 +239,7 @@ public static class Triggers
         // CR 603.3a: "you" is the ability's controller as it triggers, which is a stolen source's new controller.
         return Triggers.AfterZoneChange(
             (e, ability) => e.ToZone == ZoneType.Battlefield
-                   && CurrentTypes.HasType(e.Card, CardType.Creature)
+                   && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
                    && !ReferenceEquals(e.Card, self)
                    && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
@@ -269,7 +269,7 @@ public static class Triggers
         return new EventTriggerCondition<Majik.Core.Events.KeywordActionEvent>((e, _) =>
             e.Action == Majik.Core.Keywords.KeywordActionFamilies.Exert
             && ReferenceEquals(e.Player, source.Controller)
-            && e.Objects.OfType<Permanent>().Any(p => CurrentTypes.HasType(p, CardType.Creature)));
+            && e.Objects.OfType<Permanent>().Any(p => CurrentCharacteristics.HasType(p, CardType.Creature)));
     }
 
     /// <summary>
@@ -316,7 +316,7 @@ public static class Triggers
 
         return new EventTriggerCondition<PermanentTappedEvent>((e, ability) =>
             You(ability, controller) is var you && ReferenceEquals(e.CausedBy, you)
-            && CurrentTypes.HasType(e.Permanent, CardType.Creature)
+            && CurrentCharacteristics.HasType(e.Permanent, CardType.Creature)
             && e.Permanent.Controller != null
             && !ReferenceEquals(e.Permanent.Controller, you));
     }
@@ -453,7 +453,7 @@ public static class Triggers
         // "You" is the controller of the ability now (CR 109.5), not the player it was built for.
         return new EventTriggerCondition<SpellCastEvent>((e, ability) =>
             ReferenceEquals(e.Spell.Controller, You(ability, controller))
-            && !CurrentTypes.HasType(e.Spell.Card, Majik.Core.Cards.Types.CardType.Creature));
+            && !CurrentCharacteristics.HasType(e.Spell.Card, Majik.Core.Cards.Types.CardType.Creature));
     }
 
     /// <summary>
@@ -488,7 +488,7 @@ public static class Triggers
     {
         return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Land)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Land)
             && ReferenceEquals(e.Card.Controller, You(ability, builtFor)));
     }
 
@@ -504,7 +504,7 @@ public static class Triggers
     {
         return Triggers.AfterZoneChange((e, ability) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Artifact)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Artifact)
             && ReferenceEquals(e.Card.Controller, You(ability, controller)));
     }
 
@@ -735,7 +735,7 @@ public static class Triggers
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         return OnSacrifice((e, ability) =>
             !ReferenceEquals(e.SacrificingPlayer, You(ability, controller))
-            && (ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value)));
+            && (ofType is null || CurrentCharacteristics.HasType(e.SacrificedCard, ofType.Value)));
     }
 
     /// <summary>
@@ -762,7 +762,7 @@ public static class Triggers
     public static ITriggerCondition OnAnyPlayerSacrifices(CardType? ofType = null)
     {
         return OnSacrifice((e, _) =>
-            ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value));
+            ofType is null || CurrentCharacteristics.HasType(e.SacrificedCard, ofType.Value));
     }
 
     /// <summary>

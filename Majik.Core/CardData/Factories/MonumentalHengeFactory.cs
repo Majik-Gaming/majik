@@ -148,12 +148,12 @@ public static class MonumentalHengeFactory
     public static bool IsHistoric(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return CurrentTypes.HasType(card, CardType.Artifact)
-            || CurrentTypes.HasSupertype(card, CardSupertype.Legendary)
-            || CurrentTypes.HasSubtype(card, CardSubtype.Saga);
+        return CurrentCharacteristics.HasType(card, CardType.Artifact)
+            || CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
+            || CurrentCharacteristics.HasSubtype(card, CardSubtype.Saga);
     }
 
     private static bool ControllerControlsPlains(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Plains));
+            .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains));
 }

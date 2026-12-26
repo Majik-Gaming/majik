@@ -114,7 +114,7 @@ public static class BaSingSeFactory
                 if (chosen is not Permanent target) return;
                 // CR 608.2b — resolve-time legality recheck.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Land)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (!ReferenceEquals(target.Controller, you)) return;
                 EarthbendAction.Apply(target, you, EarthbendAmount, ResolvingGame.Effects(rc, effects));
             });

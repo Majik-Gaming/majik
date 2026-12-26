@@ -123,7 +123,7 @@ public static class FieryImpulseFactory
         var count = 0;
         foreach (var card in controller.Zones.Graveyard.GetCards())
         {
-            if (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))
+            if (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))
                 count++;
         }
         return count >= SpellMasteryThreshold;

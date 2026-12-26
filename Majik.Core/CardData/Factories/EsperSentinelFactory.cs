@@ -126,7 +126,7 @@ public static class EsperSentinelFactory
             var caster = e.Spell.Controller;
             if (caster is null) return false;
             if (ReferenceEquals(caster, owner)) return false;             // controller's own spells skip
-            if (CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;    // creature spells skip
+            if (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Creature)) return false;    // creature spells skip
 
             // Increment + only fire on the exact transition to 1.
             if (!castsThisTurn.TryGetValue(caster, out var n)) n = 0;
@@ -149,7 +149,7 @@ public static class EsperSentinelFactory
                 // creatures the Sentinel's controller controls (Sentinel
                 // itself counts when on the battlefield).
                 var x = (ctx.You(abilitySource)).Zones.Battlefield.GetCards()
-                    .Count(c => CurrentTypes.HasType(c, CardType.Creature)
+                    .Count(c => CurrentCharacteristics.HasType(c, CardType.Creature)
                                 && ReferenceEquals(c.Controller, owner));
 
                 // CR 117.5 — paying {0} succeeds trivially with no mana

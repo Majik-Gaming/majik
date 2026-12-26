@@ -48,7 +48,7 @@ public sealed class RevealUntilNonlandToHandTemplate : ISpellTemplate
             foreach (var card in you.Zones.Library.GetCards().ToList())
             {
                 revealed.Add(card);
-                if (!CurrentTypes.HasType(card, CardType.Land)) break;
+                if (!CurrentCharacteristics.HasType(card, CardType.Land)) break;
             }
 
             Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(revealed, Majik.Core.Zones.ZoneType.Hand);

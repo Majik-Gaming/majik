@@ -236,7 +236,7 @@ public sealed partial class VerixBladewingInAGameTests
         Assert.Same(controller, token.Controller);
         Assert.True(token.IsToken);
         Assert.True(token.HasEffectiveSupertype(CardSupertype.Legendary));
-        Assert.True(CurrentTypes.HasSubtype(token, CardSubtype.Dragon));
+        Assert.True(CurrentCharacteristics.HasSubtype(token, CardSubtype.Dragon));
         Assert.True(token.HasEffectiveKeyword("Flying"));
         Assert.Equal((4, 4), (token.GetEffectivePower(), token.GetEffectiveToughness()));
         Assert.Equal(ManaColor.Red, Assert.Single(CardColors.GetColors(token)));

@@ -121,7 +121,7 @@ public sealed class CharacteristicContext
     public IEnumerable<ICard> PermanentsYouControl(CardType type) =>
         Players.SelectMany(p => p.Zones.Battlefield.GetCards())
             .Where(c => ReferenceEquals(c.Controller ?? c.Owner, You))
-            .Where(c => CurrentTypes.HasType(c, type));
+            .Where(c => CurrentCharacteristics.HasType(c, type));
 
     /// <summary>CR 207.2c — basic land types among lands you control.</summary>
     public int Domain => Rules.Domain.CountTypes(You, _layers);

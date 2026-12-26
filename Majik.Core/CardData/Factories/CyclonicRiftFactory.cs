@@ -182,7 +182,7 @@ public static class CyclonicRiftFactory
                                 var swept = sweepPlayers.Where(pl => !ReferenceEquals(pl, controller))
                                     .SelectMany(pl => pl.Zones.Battlefield.GetCards())
                                     .OfType<Permanent>()
-                                    .Where(c => !CurrentTypes.HasType(c, CardType.Land) && !ReferenceEquals(c.Controller, controller))
+                                    .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land) && !ReferenceEquals(c.Controller, controller))
                                     .Distinct().ToList<ICard>();
                                 await Majik.Core.Primitives.Fx.BounceToHandAsync(swept, rc).ConfigureAwait(false);
                             }),
@@ -202,7 +202,7 @@ public static class CyclonicRiftFactory
                         "target nonland permanent you don't control",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                             .OfType<Permanent>()
                             .Where(c => !ReferenceEquals(c.Controller, view.Viewer))
                             .Cast<object>()
@@ -223,7 +223,7 @@ public static class CyclonicRiftFactory
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
                             // CR 305 — must be a nonland permanent.
-                            if (CurrentTypes.HasType(target, CardType.Land)) return;
+                            if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
                             // CR 109.5 — must not be controlled by the spell's
                             // controller ("you don't control").
                             if (ReferenceEquals(target.Controller, controller)) return;

@@ -128,7 +128,7 @@ public static class ThespiansStageFactory
                 if (copyAbility.ChosenTargets[0].Count == 0) return;
                 if (copyAbility.ChosenTargets[0][0] is not Permanent source) return;
                 if (source.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(source, CardType.Land)) return;
+                if (!CurrentCharacteristics.HasType(source, CardType.Land)) return;
 
                 // CR 707.2 / 613.2 Layer 1 — becomes a copy in place. NOT
                 // until end of turn: the copy persists while Thespian's Stage
@@ -164,7 +164,7 @@ public static class ThespiansStageFactory
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => CurrentTypes.HasType(p, CardType.Land))
+            .Where(p => CurrentCharacteristics.HasType(p, CardType.Land))
             .Cast<object>()
             .ToList();
     }

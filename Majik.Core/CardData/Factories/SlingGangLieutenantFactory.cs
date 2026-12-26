@@ -313,7 +313,7 @@ public sealed class SlingGangSacrificeAGoblinCost : SacrificeFilteredCost
     public new Creature? Sacrificed => base.Sacrificed as Creature;
 
     public SlingGangSacrificeAGoblinCost(Permanent self, Player controller)
-        : base(p => p.IsEffectivelyCreature() && CurrentTypes.HasSubtype(p, CardSubtype.Goblin), "Sacrifice a Goblin")
+        : base(p => p.IsEffectivelyCreature() && CurrentCharacteristics.HasSubtype(p, CardSubtype.Goblin), "Sacrifice a Goblin")
     {
         _self = self ?? throw new ArgumentNullException(nameof(self));
         _controller = controller ?? throw new ArgumentNullException(nameof(controller));

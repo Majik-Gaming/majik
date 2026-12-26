@@ -164,7 +164,7 @@ public static class OutcasterTrailblazerFactory
         // ----------------------------------------------------------------
         var drawCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Creature)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
             && !ReferenceEquals(e.Card, abilitySource)
             && ReferenceEquals(e.Card.Controller, owner)
             && e.Card is Creature entering

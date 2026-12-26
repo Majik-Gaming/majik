@@ -128,7 +128,7 @@ public static class EnduringInnocenceFactory
         var drawCondition = new BatchedTriggerCondition(Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
             if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)) return false;
             if (ReferenceEquals(e.Card, abilitySource)) return false; // CR 109.5 — "other"
             if (e.Card is not Creature entering) return false;

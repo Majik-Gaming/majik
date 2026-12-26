@@ -120,7 +120,7 @@ public static class KrenkoBaronOfTinStreetFactory
                 // so the iteration set is fixed at resolution.
                 var goblins = controller.Zones.Battlefield.GetCards()
                     .OfType<Permanent>()
-                    .Where(c => CurrentTypes.HasSubtype(c, CardSubtype.Goblin))
+                    .Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Goblin))
                     .ToList();
 
                 using var change = Majik.Core.Primitives.Fx.ChangeTogether(controller);

@@ -478,7 +478,7 @@ internal static partial class RouteComparison
                 text.Append("\noffered to cast: ").AppendJoin(", ", CastOptions.Candidates(Game.Alice, Game.Context(Game.Alice))
                     .Where(o => ReferenceEquals(o.Card, Subject)).Select(o => $"{o.Kind} {o.ManaCost} {o.Label}").Order(StringComparer.Ordinal));
             text.Append("\ncard: ").Append(Subject.Name).Append(' ').Append(Subject.ManaCost).Append(' ')
-                .AppendJoin(' ', CurrentTypes.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
+                .AppendJoin(' ', CurrentCharacteristics.Types(Subject).Order()).Append(' ').AppendJoin(' ', CardColors.GetColors(Subject).Order());
             return text.ToString();
         }
 

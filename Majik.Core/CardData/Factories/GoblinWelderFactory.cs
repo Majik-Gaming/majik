@@ -189,7 +189,7 @@ public static class GoblinWelderFactory
         {
             var battlefieldArtifact = player.Zones.Battlefield.GetCards()
                 .FirstOrDefault(c =>
-                    (c is Artifact || CurrentTypes.HasType(c, CardType.Artifact))
+                    (c is Artifact || CurrentCharacteristics.HasType(c, CardType.Artifact))
                     && ReferenceEquals(c.Controller, player));
 
             if (battlefieldArtifact == null) continue;
@@ -200,7 +200,7 @@ public static class GoblinWelderFactory
             // Artifact (CardType.Artifact). Prefer the strongly-typed
             // Artifact shape, then fall back to HasType.
             var graveyardArtifact = player.Zones.Graveyard.GetCards()
-                .FirstOrDefault(c => c is Artifact || CurrentTypes.HasType(c, CardType.Artifact));
+                .FirstOrDefault(c => c is Artifact || CurrentCharacteristics.HasType(c, CardType.Artifact));
 
             if (graveyardArtifact != null) return (player, battlefieldArtifact, graveyardArtifact);
         }

@@ -72,7 +72,7 @@ public sealed partial class UreniOfTheUnwrittenInAGameTests
         Assert.IsType<TriggeredAbility>(game.LiveStack.CurrentlyResolving);
         var expected = top.Select(card => card.InstanceId).ToArray();
         Assert.Equal(expected, prompt.LibraryView!.Select(card => card.InstanceId));
-        Assert.Equal(top.Where(card => CurrentTypes.HasType(card, CardType.Creature) && CurrentTypes.HasSubtype(card, CardSubtype.Dragon))
+        Assert.Equal(top.Where(card => CurrentCharacteristics.HasType(card, CardType.Creature) && CurrentCharacteristics.HasSubtype(card, CardSubtype.Dragon))
             .Select(card => card.InstanceId), prompt.Candidates!.Select(card => card.InstanceId));
 
         foreach (var seat in game.Seats)

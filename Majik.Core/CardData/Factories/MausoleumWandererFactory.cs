@@ -154,8 +154,8 @@ public static class MausoleumWandererFactory
         // ----------------------------------------------------------------
         var pumpCondition = Triggers.AfterZoneChange(
             (e, _) => e.ToZone == ZoneType.Battlefield
-                      && CurrentTypes.HasType(e.Card, CardType.Creature)
-                      && CurrentTypes.HasSubtype(e.Card, CardSubtype.Spirit)
+                      && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
+                      && CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Spirit)
                       && !ReferenceEquals(e.Card, abilitySource)
                       && ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner));
 
@@ -288,7 +288,7 @@ public static class MausoleumWandererFactory
         var targetCard = spell.Card as Card;
         if (targetCard == null) return null;
         if (targetCard.Zone != ZoneType.Stack) return null;
-        if (!CurrentTypes.HasType(targetCard, CardType.Instant) && !CurrentTypes.HasType(targetCard, CardType.Sorcery)) return null;
+        if (!CurrentCharacteristics.HasType(targetCard, CardType.Instant) && !CurrentCharacteristics.HasType(targetCard, CardType.Sorcery)) return null;
 
         return spell;
     }

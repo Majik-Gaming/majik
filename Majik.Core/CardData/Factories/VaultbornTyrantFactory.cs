@@ -52,7 +52,7 @@ public static class VaultbornTyrantFactory
         var etbCondition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
             if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)) return false;
             if (e.Card is not Creature entering) return false;
             return entering.Power >= PowerThreshold;

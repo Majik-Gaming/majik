@@ -40,14 +40,14 @@ internal static class SearchSpellFactory
             // Returning null = decline to find (legal under 701.19a).
             bool Pred(ICard c) => kindRaw.ToLowerInvariant() switch
             {
-                "basic land" => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic),
-                "land" => CurrentTypes.HasType(c, CardType.Land),
-                "creature" => CurrentTypes.HasType(c, CardType.Creature),
-                "artifact" => CurrentTypes.HasType(c, CardType.Artifact),
-                "enchantment" => CurrentTypes.HasType(c, CardType.Enchantment),
-                "instant" => CurrentTypes.HasType(c, CardType.Instant),
-                "sorcery" => CurrentTypes.HasType(c, CardType.Sorcery),
-                "planeswalker" => CurrentTypes.HasType(c, CardType.Planeswalker),
+                "basic land" => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic),
+                "land" => CurrentCharacteristics.HasType(c, CardType.Land),
+                "creature" => CurrentCharacteristics.HasType(c, CardType.Creature),
+                "artifact" => CurrentCharacteristics.HasType(c, CardType.Artifact),
+                "enchantment" => CurrentCharacteristics.HasType(c, CardType.Enchantment),
+                "instant" => CurrentCharacteristics.HasType(c, CardType.Instant),
+                "sorcery" => CurrentCharacteristics.HasType(c, CardType.Sorcery),
+                "planeswalker" => CurrentCharacteristics.HasType(c, CardType.Planeswalker),
                 // Empty / "card" = generic tutor — any library card qualifies.
                 "" or "card" => true,
                 _ => false,
@@ -109,7 +109,7 @@ internal static class SearchSpellFactory
             var you = ctx.YouOf(caster);
             bool Pred(ICard c)
             {
-                if (!CurrentTypes.HasType(c, CardType.Land)) return false;
+                if (!CurrentCharacteristics.HasType(c, CardType.Land)) return false;
                 if (kindRaw.Contains("basic", StringComparison.OrdinalIgnoreCase))
                     return Majik.Core.Cards.BasicLand.Is(c);
                 return true;
@@ -278,7 +278,7 @@ internal static class SearchSpellFactory
                 var you = ctx.YouOf(caster);
                 var candidates = you.Zones.Library.GetCards()
                     .Where(c =>
-                        CurrentTypes.HasType(c, CardType.Creature) &&
+                        CurrentCharacteristics.HasType(c, CardType.Creature) &&
                         CardColors.GetColors(c).Contains(targetColor) &&
                         ManaCost.Parse(c.ManaCost).TotalValue <= x)
                     .ToList();

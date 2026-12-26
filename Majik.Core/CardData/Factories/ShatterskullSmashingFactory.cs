@@ -184,7 +184,7 @@ public static class ShatterskullSmashingFactory
             // there is nothing to aim it at (the targets are "up to two").
             WouldChangeSomething = probe => probe.X is not 0
                 && probe.Ctx.AllPlayers.Any(pl => pl.Zones.Battlefield.GetCards()
-                    .Any(c => CurrentTypes.HasType(c, Majik.Core.Cards.Types.CardType.Creature) || CurrentTypes.HasType(c, Majik.Core.Cards.Types.CardType.Planeswalker))),
+                    .Any(c => CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Creature) || CurrentCharacteristics.HasType(c, Majik.Core.Cards.Types.CardType.Planeswalker))),
         };
     }
 

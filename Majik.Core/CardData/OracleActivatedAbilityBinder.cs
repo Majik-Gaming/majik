@@ -1587,7 +1587,7 @@ public static class OracleActivatedAbilityBinder
     {
         var pump = SelfPumpRegex.Match(line);
         if (!pump.Success || !RefersToItself(pump.Groups["subject"].Value, selfName)) return null;
-        if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
+        if (!CurrentCharacteristics.HasType(bearer, CardType.Creature)) return null;
 
         var costs = TryBuildCostList(pump.Groups["cost"].Value, bearer, controller);
         if (costs == null) return null; // unsound cost token — skip
@@ -1820,7 +1820,7 @@ public static class OracleActivatedAbilityBinder
     private static ActivatedAbility? TryBuildSelfKeywordGrant(
         Match match, Permanent bearer, Player controller)
     {
-        if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
+        if (!CurrentCharacteristics.HasType(bearer, CardType.Creature)) return null;
 
         var rawKeyword = match.Groups[2].Value.Trim();
         if (!GrantableKeywords.TryGetValue(rawKeyword, out var keyword)) return null;
@@ -1925,7 +1925,7 @@ public static class OracleActivatedAbilityBinder
     private static ActivatedAbility? TryBuildSelfCounter(
         Match match, Permanent bearer, Player controller)
     {
-        if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
+        if (!CurrentCharacteristics.HasType(bearer, CardType.Creature)) return null;
 
         var costs = TryBuildCostList(match.Groups[1].Value, bearer, controller);
         if (costs == null) return null; // unsound cost token — skip
@@ -2413,13 +2413,13 @@ public static class OracleActivatedAbilityBinder
         var cardForm = match.Groups[2].Value.Trim().ToLowerInvariant();
         Func<ICard, bool> predicate = cardForm switch
         {
-            "equipment" => c => CurrentTypes.HasSubtype(c, CardSubtype.Equipment),
+            "equipment" => c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Equipment),
             // CR 305 land + CR 205.4 Basic supertype — a "basic land card" is a
             // land that ALSO carries the Basic supertype (a nonbasic land such
             // as a shock/fetch is excluded). An unambiguous, source-independent
             // predicate, so the candidate filter reconstructs soundly.
-            "basic land" => c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic),
-            "land" => c => CurrentTypes.HasType(c, CardType.Land),
+            "basic land" => c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic),
+            "land" => c => CurrentCharacteristics.HasType(c, CardType.Land),
             _ => null!,
         };
         if (predicate == null) return null; // unrecognised form — skip as unsound
@@ -2797,7 +2797,7 @@ public static class OracleActivatedAbilityBinder
         Permanent bearer,
         Player controller)
     {
-        if (!CurrentTypes.HasType(bearer, CardType.Creature)) return null;
+        if (!CurrentCharacteristics.HasType(bearer, CardType.Creature)) return null;
 
         ActivatedAbility? ability = null;
         var fightEffect = new Effect(
@@ -2886,7 +2886,7 @@ public static class OracleActivatedAbilityBinder
                 // "another nonlegendary creature the BEARER's controller controls").
                 if (original.Zone != ZoneType.Battlefield) return;
                 if (requireAnother && ReferenceEquals(original, self)) return;  // "another"
-                if (CurrentTypes.HasSupertype(original, CardSupertype.Legendary)) return;     // "nonlegendary"
+                if (CurrentCharacteristics.HasSupertype(original, CardSupertype.Legendary)) return;     // "nonlegendary"
                 if (!ReferenceEquals(original.Controller, liveController)) return; // "you control"
 
                 // CR 701.21 — prefer the ambient ZoneService (token-ETB triggers
@@ -3041,7 +3041,7 @@ public static class OracleActivatedAbilityBinder
                 // printed filter ("creature" ⇒ still a creature), else fizzle.
                 if (ability.ChosenTargets[0][0] is not Permanent chosen) return;
                 if (chosen.Zone != ZoneType.Battlefield) return;
-                if (creatureOnly && !CurrentTypes.HasType(chosen, CardType.Creature)) return;
+                if (creatureOnly && !CurrentCharacteristics.HasType(chosen, CardType.Creature)) return;
 
                 // The bounce lands in the TARGET's OWNER's hand, never the
                 // bearer's controller's — Fx.BounceToHand reads chosen.Owner.
@@ -3245,20 +3245,20 @@ public static class OracleActivatedAbilityBinder
         => cardTypeForm.ToLowerInvariant() switch
         {
             "" => _ => true,
-            "creature" => c => CurrentTypes.HasType(c, CardType.Creature),
-            "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
-            "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
-            "land" => c => CurrentTypes.HasType(c, CardType.Land),
-            "planeswalker" => c => CurrentTypes.HasType(c, CardType.Planeswalker),
-            "instant" => c => CurrentTypes.HasType(c, CardType.Instant),
-            "sorcery" => c => CurrentTypes.HasType(c, CardType.Sorcery),
-            "permanent" => CurrentTypes.IsPermanentCard,
+            "creature" => c => CurrentCharacteristics.HasType(c, CardType.Creature),
+            "artifact" => c => CurrentCharacteristics.HasType(c, CardType.Artifact),
+            "enchantment" => c => CurrentCharacteristics.HasType(c, CardType.Enchantment),
+            "land" => c => CurrentCharacteristics.HasType(c, CardType.Land),
+            "planeswalker" => c => CurrentCharacteristics.HasType(c, CardType.Planeswalker),
+            "instant" => c => CurrentCharacteristics.HasType(c, CardType.Instant),
+            "sorcery" => c => CurrentCharacteristics.HasType(c, CardType.Sorcery),
+            "permanent" => CurrentCharacteristics.IsPermanentCard,
             "creature or planeswalker" =>
-                c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Planeswalker),
+                c => CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker),
             "artifact or enchantment" =>
-                c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Enchantment),
+                c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Enchantment),
             "instant or sorcery" =>
-                c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery),
+                c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery),
             _ => _ => true,
         };
 
@@ -3305,7 +3305,7 @@ public static class OracleActivatedAbilityBinder
                 return GraveyardCardFormPredicate(f);
             case "basic land":
                 // CR 305 land + CR 205.4 Basic supertype — only basic lands match.
-                return c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic);
+                return c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic);
         }
 
         // A single subtype word — "Equipment" (CR 301.5d) or a kindred / land
@@ -3317,7 +3317,7 @@ public static class OracleActivatedAbilityBinder
         if (!f.Contains(' '))
         {
             var sub = ParseSubtype(form.Trim());
-            if (sub is { } s) return c => CurrentTypes.HasSubtype(c, s);
+            if (sub is { } s) return c => CurrentCharacteristics.HasSubtype(c, s);
         }
 
         return null; // unrecognised typed sub-filter — skip the clause as unsound
@@ -3334,17 +3334,17 @@ public static class OracleActivatedAbilityBinder
     private static Func<ICard, bool>? PermanentFormPredicate(string targetForm)
         => targetForm.ToLowerInvariant() switch
         {
-            "creature" => c => CurrentTypes.HasType(c, CardType.Creature),
-            "artifact" => c => CurrentTypes.HasType(c, CardType.Artifact),
-            "enchantment" => c => CurrentTypes.HasType(c, CardType.Enchantment),
-            "land" => c => CurrentTypes.HasType(c, CardType.Land),
-            "planeswalker" => c => CurrentTypes.HasType(c, CardType.Planeswalker),
+            "creature" => c => CurrentCharacteristics.HasType(c, CardType.Creature),
+            "artifact" => c => CurrentCharacteristics.HasType(c, CardType.Artifact),
+            "enchantment" => c => CurrentCharacteristics.HasType(c, CardType.Enchantment),
+            "land" => c => CurrentCharacteristics.HasType(c, CardType.Land),
+            "planeswalker" => c => CurrentCharacteristics.HasType(c, CardType.Planeswalker),
             "permanent" => _ => true,
-            "nonland permanent" => c => !CurrentTypes.HasType(c, CardType.Land),
+            "nonland permanent" => c => !CurrentCharacteristics.HasType(c, CardType.Land),
             "creature or planeswalker" =>
-                c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Planeswalker),
+                c => CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker),
             "artifact or enchantment" =>
-                c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Enchantment),
+                c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Enchantment),
             _ => null,
         };
 
@@ -3481,7 +3481,7 @@ public static class OracleActivatedAbilityBinder
                     TargetSpec.Matching(
                         "target creature you control",
                         static view => view.Viewer.Zones.Battlefield.GetCards()
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Protection),

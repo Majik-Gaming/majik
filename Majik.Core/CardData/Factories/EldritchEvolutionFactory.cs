@@ -129,7 +129,7 @@ public static class EldritchEvolutionFactory
                         var cap = sacrificed.ManaValue + 2;
 
                         var candidates = you.Zones.Library.GetCards()
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
                                         && Majik.Core.ValueObjects.ManaCost.Parse(c.ManaCost).TotalValue <= cap)
                             .ToList();
 

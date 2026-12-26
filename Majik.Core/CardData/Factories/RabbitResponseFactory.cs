@@ -162,7 +162,7 @@ public static class RabbitResponseFactory
         // the effect checks). Tokens count; a non-creature with the subtype
         // would count too, but Rabbit is creature-only in practice.
         var controlsRabbit = controller.Zones.Battlefield.GetCards()
-            .Any(c => CurrentTypes.HasSubtype(c, CardSubtype.Rabbit));
+            .Any(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Rabbit));
         if (!controlsRabbit) return;
 
         await ScryAction.RunAsync(controller, ScryAmount, ctx).ConfigureAwait(false);

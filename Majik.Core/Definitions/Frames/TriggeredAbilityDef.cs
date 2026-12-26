@@ -423,7 +423,7 @@ public abstract partial record TriggerDef : IDefinitionData
             {
                 if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged
                     || !ReferenceEquals(hit.Source.Controller, Triggers.You(ability, builtFor))
-                    || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
+                    || !hit.Source.IsEffectivelyCreature() || !CurrentCharacteristics.HasSubtype(hit.Source, Subtype))
                     return false;
                 if (ability is TriggeredAbility firing)
                 {

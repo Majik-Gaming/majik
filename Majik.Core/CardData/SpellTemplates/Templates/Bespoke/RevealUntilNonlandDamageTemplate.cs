@@ -65,7 +65,7 @@ public sealed class RevealUntilNonlandDamageTemplate : ISpellTemplate
                 foreach (var card in you.Zones.Library.GetCards().ToList())
                 {
                     revealed.Add(card);
-                    if (!CurrentTypes.HasType(card, CardType.Land))
+                    if (!CurrentCharacteristics.HasType(card, CardType.Land))
                     {
                         trigger = card;
                         break;

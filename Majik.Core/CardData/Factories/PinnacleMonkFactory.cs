@@ -109,7 +109,7 @@ public static class PinnacleMonkFactory
                 if (target.Zone != ZoneType.Graveyard) return;
                 var controller = rc.You(abilitySource);
                 if (!ReferenceEquals(target.Owner, controller)) return;
-                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
 
                 // CR 701.11 — return to hand.
                 Fx.ReturnFromGraveyardToHand(target);

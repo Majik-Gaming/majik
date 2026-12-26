@@ -267,7 +267,7 @@ public static class BloodthirstyAdversaryFactory
     {
         if (card.Zone != ZoneType.Graveyard) return false;
         if (!ReferenceEquals(card.Owner, controller)) return false;
-        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return false;
+        if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return false;
         return card.ManaCostValue.TotalValue <= MaxTargetManaValue;
     }
 

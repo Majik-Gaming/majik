@@ -32,7 +32,7 @@ internal static class PrintedCastOptions
         // ("Flashback {2}{R}") on an instant or sorcery counts; text that
         // grants flashback to other cards (Snapcaster Mage) does not.
         if (built is Card concrete
-            && (CurrentTypes.HasType(built, CardType.Instant) || CurrentTypes.HasType(built, CardType.Sorcery))
+            && (CurrentCharacteristics.HasType(built, CardType.Instant) || CurrentCharacteristics.HasType(built, CardType.Sorcery))
             && entity?.OracleText is { } oracle
             && PrintedFlashbackLine.Match(oracle) is { Success: true } line
             // Reminder text ("(You may cast this card from your graveyard
@@ -51,7 +51,7 @@ internal static class PrintedCastOptions
         }
         // CR 702.180a — record printed harmonize, on an instant or sorcery.
         if (built is Card harmonizing
-            && (CurrentTypes.HasType(built, CardType.Instant) || CurrentTypes.HasType(built, CardType.Sorcery))
+            && (CurrentCharacteristics.HasType(built, CardType.Instant) || CurrentCharacteristics.HasType(built, CardType.Sorcery))
             && PrintedCastCostParser.Harmonize(entity?.OracleText) is { } harmonize)
         {
             harmonizing.PrintedHarmonize = harmonize;
@@ -91,7 +91,7 @@ internal static class PrintedCastOptions
         {
             withCosts.SetPrintedCastCosts(
                 PrintedCastCostParser.Kicker(costText),
-                CurrentTypes.HasType(built, CardType.Creature)
+                CurrentCharacteristics.HasType(built, CardType.Creature)
                     ? PrintedCastCostParser.Evoke(costText)
                     : null,
                 // CR 702.118a — spectacle, on any card type that prints it.

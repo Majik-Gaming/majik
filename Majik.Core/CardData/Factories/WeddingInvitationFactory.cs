@@ -166,7 +166,7 @@ public static class WeddingInvitationFactory
                 // CR 613.1c — "If it's a Vampire, it also gains lifelink until
                 // end of turn." Read the target's live (computed) subtypes so a
                 // type-changing effect that made it a Vampire still qualifies.
-                if (CurrentTypes.HasSubtype(target, CardSubtype.Vampire))
+                if (CurrentCharacteristics.HasSubtype(target, CardSubtype.Vampire))
                 {
                     target.ActiveEffects.Register(
                         AbilityEffects.GrantUntilEndOfTurn(target, LifelinkKeyword));

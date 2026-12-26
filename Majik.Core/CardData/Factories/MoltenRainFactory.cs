@@ -104,7 +104,7 @@ public static class MoltenRainFactory
                         "target land",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -124,7 +124,7 @@ public static class MoltenRainFactory
                             // no damage).
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!CurrentTypes.HasType(target, CardType.Land)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
                             // Capture BEFORE destroying: the permanent leaves the
                             // battlefield during destruction, after which
@@ -132,7 +132,7 @@ public static class MoltenRainFactory
                             // CR 205.4a — "Basic" is a supertype; nonbasic = no
                             // Basic supertype.
                             var controller = target.Controller;
-                            var wasNonbasic = !CurrentTypes.HasSupertype(target, CardSupertype.Basic);
+                            var wasNonbasic = !CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic);
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12) and
                             // regeneration (CR 701.15) handled via the

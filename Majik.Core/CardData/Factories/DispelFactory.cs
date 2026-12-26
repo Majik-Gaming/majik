@@ -68,7 +68,7 @@ public static class DispelFactory
                         if (stack == null || resolved is not ISpell spell) return;
 
                         // CR 608.2b — only instant spells are legal targets.
-                        if (!CurrentTypes.HasType(spell.Card, CardType.Instant)) return;
+                        if (!CurrentCharacteristics.HasType(spell.Card, CardType.Instant)) return;
 
                         OracleSpellBinder.CounterSpell(stack, spell);
                     }),

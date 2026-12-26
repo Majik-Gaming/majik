@@ -160,8 +160,8 @@ public static class WitchEnchanterFactory
                         static view => view.Game.AllPlayers
                             .Where(p => !ReferenceEquals(p, view.Viewer))
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
-                                     || CurrentTypes.HasType(c, CardType.Enchantment))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                                     || CurrentCharacteristics.HasType(c, CardType.Enchantment))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -184,8 +184,8 @@ public static class WitchEnchanterFactory
         return opponents
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .OfType<Permanent>()
-            .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
-                     || CurrentTypes.HasType(c, CardType.Enchantment))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact)
+                     || CurrentCharacteristics.HasType(c, CardType.Enchantment))
             .ToList();
     }
 
@@ -222,8 +222,8 @@ public static class WitchEnchanterFactory
 
         // CR 608.2b — illegal-on-resolution check.
         if (picked.Zone != ZoneType.Battlefield) return;
-        if (!(CurrentTypes.HasType(picked, CardType.Artifact)
-              || CurrentTypes.HasType(picked, CardType.Enchantment))) return;
+        if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact)
+              || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
         // CR 109.5 — "an opponent controls": the controller's own permanent
         // is never a legal target.
         if (ReferenceEquals(picked.Controller, you)) return;

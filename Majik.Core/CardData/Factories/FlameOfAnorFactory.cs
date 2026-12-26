@@ -108,7 +108,7 @@ public static class FlameOfAnorFactory
     private static bool ControlsWizard(Player caster) =>
         caster.Zones.Battlefield.GetCards()
             .Creatures()
-            .Any(c => CurrentTypes.HasSubtype(c, CardSubtype.Wizard));
+            .Any(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Wizard));
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition. Behaviour is
@@ -155,7 +155,7 @@ public static class FlameOfAnorFactory
                     "target artifact",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -166,7 +166,7 @@ public static class FlameOfAnorFactory
                     "target creature",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -245,7 +245,7 @@ public static class FlameOfAnorFactory
 
             // CR 608.2b — resolution-time legality re-check.
             if (target.Zone != ZoneType.Battlefield) return;
-            if (!CurrentTypes.HasType(target, CardType.Artifact)) return;
+            if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) and
             // regeneration (CR 701.15) handled by the Destroy-reason gate.

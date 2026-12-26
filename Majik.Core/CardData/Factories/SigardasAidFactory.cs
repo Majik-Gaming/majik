@@ -108,8 +108,8 @@ public static class SigardasAidFactory
             {
                 if (c == null) return false;
                 if (!ReferenceEquals(c.Owner, owner)) return false;
-                return CurrentTypes.HasSubtype(c, CardSubtype.Equipment)
-                    || CurrentTypes.HasSubtype(c, CardSubtype.Aura);
+                return CurrentCharacteristics.HasSubtype(c, CardSubtype.Equipment)
+                    || CurrentCharacteristics.HasSubtype(c, CardSubtype.Aura);
             });
         flashGrant.Attach();
 
@@ -126,7 +126,7 @@ public static class SigardasAidFactory
             if (e.ToZone != ZoneType.Battlefield) return false;
             if (e.Card is not Permanent permanent) return false;
             if (!ReferenceEquals(permanent.Controller, owner)) return false;
-            if (!CurrentTypes.HasSubtype(permanent, CardSubtype.Equipment)) return false;
+            if (!CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Equipment)) return false;
             pendingEquipment = permanent;
             return true;
         });

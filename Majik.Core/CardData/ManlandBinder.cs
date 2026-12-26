@@ -496,7 +496,7 @@ public static class ManlandBinder
             // CR 613.1c — Great Hall's conditional: do nothing if the land is
             // already a creature (avoids re-stacking the animation on itself).
             if (capturedConditionalNotCreature &&
-                effects.Compute(abilitySource).Types.Contains(CardType.Creature))
+                CurrentCharacteristics.HasType(abilitySource, CardType.Creature))
             {
                 return ValueTask.CompletedTask;
             }
@@ -852,7 +852,7 @@ public static class ManlandBinder
                 var chosen = FirstChosen(trigger);
                 if (chosen is not Permanent target) return;
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 // CR 608.2b — "you control" recheck against the trigger's
                 // controller (CR 109.5, 603.3a).
                 var you = rc.You(land);
@@ -1453,8 +1453,8 @@ public static class ManlandBinder
             {
                 var caster = rc.You(land);
                 return ReferenceEquals(e.Spell.Controller, caster)
-                    && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
-                        || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery));
+                    && (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Instant)
+                        || CurrentCharacteristics.HasType(e.Spell.Card, CardType.Sorcery));
             });
 
             var trigger = new TriggeredAbility(

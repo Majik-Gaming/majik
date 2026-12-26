@@ -107,7 +107,7 @@ public static class MwonvuliAcidMossFactory
                         "target land",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -131,7 +131,7 @@ public static class MwonvuliAcidMossFactory
         // target (non-land / off-battlefield) is a no-op for this clause.
         if (resolved is Permanent target
             && target.Zone == ZoneType.Battlefield
-            && CurrentTypes.HasType(target, CardType.Land))
+            && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await DestroyToOwnersGraveyardAsync(target, ctx).ConfigureAwait(false);
         }
@@ -154,7 +154,7 @@ public static class MwonvuliAcidMossFactory
     private static async ValueTask SearchForestToBattlefieldTappedAsync(ResolutionContext ctx, Player caster)
     {
         var candidates = caster.Zones.Library.GetCards()
-            .Where(c => CurrentTypes.HasSubtype(c, CardSubtype.Forest))
+            .Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Forest))
             .ToList();
 
         ICard? pick = null;

@@ -99,7 +99,7 @@ public static class VrynWingmareFactory
         // SpellCostIncreaseAbility riders, so the increase fires regardless of
         // whose turn it is or which player is casting.
         card.AddAbility(new SpellCostIncreaseAbility(
-            predicate: c => !CurrentTypes.HasType(c, CardType.Creature),
+            predicate: c => !CurrentCharacteristics.HasType(c, CardType.Creature),
             extraGeneric: (_, _) => 1,
             description: "Noncreature spells cost {1} more to cast."));
 

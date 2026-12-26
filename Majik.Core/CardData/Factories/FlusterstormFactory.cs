@@ -114,8 +114,8 @@ public static class FlusterstormFactory
                             // targets; if the target is neither at resolution
                             // time the effect does nothing for it (mirrors the
                             // defensive type filter in NegateFactory).
-                            if (!CurrentTypes.HasType(spell.Card, CardType.Instant)
-                                && !CurrentTypes.HasType(spell.Card, CardType.Sorcery))
+                            if (!CurrentCharacteristics.HasType(spell.Card, CardType.Instant)
+                                && !CurrentCharacteristics.HasType(spell.Card, CardType.Sorcery))
                             {
                                 return;
                             }

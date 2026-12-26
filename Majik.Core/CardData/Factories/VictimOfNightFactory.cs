@@ -79,9 +79,9 @@ public static class VictimOfNightFactory
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .Creatures()
                             .Where(c =>
-                                !CurrentTypes.HasSubtype(c, CardSubtype.Vampire) &&
-                                !CurrentTypes.HasSubtype(c, CardSubtype.Werewolf) &&
-                                !CurrentTypes.HasSubtype(c, CardSubtype.Zombie))
+                                !CurrentCharacteristics.HasSubtype(c, CardSubtype.Vampire) &&
+                                !CurrentCharacteristics.HasSubtype(c, CardSubtype.Werewolf) &&
+                                !CurrentCharacteristics.HasSubtype(c, CardSubtype.Zombie))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -101,9 +101,9 @@ public static class VictimOfNightFactory
                             if (target.Zone != ZoneType.Battlefield) return;
                             // CR 205.3m — subtype filter: Vampire, Werewolf,
                             // and Zombie are all illegal targets.
-                            if (CurrentTypes.HasSubtype(target, CardSubtype.Vampire)) return;
-                            if (CurrentTypes.HasSubtype(target, CardSubtype.Werewolf)) return;
-                            if (CurrentTypes.HasSubtype(target, CardSubtype.Zombie)) return;
+                            if (CurrentCharacteristics.HasSubtype(target, CardSubtype.Vampire)) return;
+                            if (CurrentCharacteristics.HasSubtype(target, CardSubtype.Werewolf)) return;
+                            if (CurrentCharacteristics.HasSubtype(target, CardSubtype.Zombie)) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
                             // and regeneration (CR 701.15) handled via the

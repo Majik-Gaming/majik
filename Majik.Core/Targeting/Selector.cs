@@ -342,7 +342,7 @@ internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Ty
     internal bool Matches(object candidate, Player? player) =>
         player is { HasLost: false } && candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
         && ReferenceEquals(permanent.Controller, player)
-        && CurrentTypes.HasType(permanent, Type);
+        && CurrentCharacteristics.HasType(permanent, Type);
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
         view.ThatPlayer is not { HasLost: false } player ? []

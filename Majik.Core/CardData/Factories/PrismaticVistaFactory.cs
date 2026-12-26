@@ -102,7 +102,7 @@ public static class PrismaticVistaFactory
     private static async ValueTask TutorBasicLandToBattlefieldAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Library.GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         // CR 701.19a — prompt agent even on zero candidates so the human

@@ -131,7 +131,7 @@ public static class ShamanOfThePackFactory
                 // CR 109.5 — "you control" = controller's battlefield only.
                 // INCLUDES the Shaman itself (no "other" qualifier).
                 var elfCount = controller.Zones.Battlefield.GetCards()
-                    .Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Elf));
+                    .Count(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Elf));
 
                 // CR 119.3 — life loss. Routes through Fx.LoseLife →
                 // Player.LoseLife so LifeLostThisTurn ticks.

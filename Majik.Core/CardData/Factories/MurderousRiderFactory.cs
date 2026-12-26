@@ -136,8 +136,8 @@ public static class MurderousRiderFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
-                                || CurrentTypes.HasType(c, CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -156,8 +156,8 @@ public static class MurderousRiderFactory
                         // (CR 702.12) / regeneration (CR 701.15) handled via
                         // MoveToGraveyard's Destroy-reason gate.
                         if (resolved is Permanent permanent
-                            && (CurrentTypes.HasType(permanent, CardType.Creature)
-                                || CurrentTypes.HasType(permanent, CardType.Planeswalker)))
+                            && (CurrentCharacteristics.HasType(permanent, CardType.Creature)
+                                || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker)))
                         {
                             await OracleSpellBinder.MoveToGraveyardAsync(permanent, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                         }

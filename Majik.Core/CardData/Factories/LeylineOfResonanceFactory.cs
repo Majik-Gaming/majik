@@ -124,8 +124,8 @@ public static class LeylineOfResonanceFactory
             // (b) instant or sorcery.
             var spellCard = spell.Card;
             if (spellCard is null) return false;
-            if (!CurrentTypes.HasType(spellCard, CardType.Instant)
-                && !CurrentTypes.HasType(spellCard, CardType.Sorcery)) return false;
+            if (!CurrentCharacteristics.HasType(spellCard, CardType.Instant)
+                && !CurrentCharacteristics.HasType(spellCard, CardType.Sorcery)) return false;
 
             // (c) "targets only a single creature you control" — exactly one
             // target, a Permanent that is a Creature controlled by you.

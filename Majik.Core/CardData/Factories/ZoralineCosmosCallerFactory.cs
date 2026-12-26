@@ -165,7 +165,7 @@ public static class ZoralineCosmosCallerFactory
             source: card,
             controller: owner,
             condition: new EventTriggerCondition<CreatureAttacksEvent>((e, _) =>
-                CurrentTypes.HasSubtype(e.Attacker, CardSubtype.Bat)
+                CurrentCharacteristics.HasSubtype(e.Attacker, CardSubtype.Bat)
                 && ReferenceEquals(e.Attacker.Controller, owner)),
             effects: new IEffect[] { batLifegainEffect },
             activeZones: new[] { ZoneType.Battlefield });
@@ -320,7 +320,7 @@ public static class ZoralineCosmosCallerFactory
     /// excludes lands; the mana value cap is 3.
     /// </summary>
     private static bool IsEligible(ICard card) =>
-        !CurrentTypes.HasType(card, CardType.Land)
+        !CurrentCharacteristics.HasType(card, CardType.Land)
         && IsPermanentCard(card)
         && card is Card concrete
         && concrete.ManaCostValue.TotalValue <= MaxReanimateManaValue;
@@ -330,5 +330,5 @@ public static class ZoralineCosmosCallerFactory
     /// (CR 110.4a). Land is included here for completeness but the
     /// <see cref="IsEligible"/> caller has already excluded lands ("nonland").
     /// </summary>
-    private static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+    private static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
 }

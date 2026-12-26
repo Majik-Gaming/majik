@@ -207,7 +207,7 @@ public static class ArchmagesCharmFactory
             // CR 608.2b — resolution-time legality. The agent-side filter
             // doesn't yet enforce "nonland permanent with mv ≤ 1"; we
             // guard at resolve.
-            if (CurrentTypes.HasType(perm, CardType.Land)) return;
+            if (CurrentCharacteristics.HasType(perm, CardType.Land)) return;
             if (perm.Zone != ZoneType.Battlefield) return;
             if (perm.ManaCostValue.TotalValue > MaxGainControlManaValue) return;
 

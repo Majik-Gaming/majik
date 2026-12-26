@@ -117,7 +117,7 @@ public static class PlazaOfHeroesFactory
     // predicate shape as Delighted Halfling.
     private static readonly SpendRestriction LegendaryOnly =
         new("legendary spell",
-            spell => CurrentTypes.HasSupertype(spell.Card, CardSupertype.Legendary));
+            spell => CurrentCharacteristics.HasSupertype(spell.Card, CardSupertype.Legendary));
 
     private static readonly (string Pip, ManaColor Color)[] Wubrg =
     {
@@ -239,7 +239,7 @@ public static class PlazaOfHeroesFactory
     {
         foreach (var permanent in cards.OfType<Permanent>())
         {
-            if (!CurrentTypes.HasSupertype(permanent, CardSupertype.Legendary)) continue;
+            if (!CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary)) continue;
             if (CardColors.GetColors(permanent).Contains(color)) return true;
         }
         return false;
@@ -276,7 +276,7 @@ public static class PlazaOfHeroesFactory
 
         if (ability.ChosenTargets[0][0] is not Creature creature) return null;
         if (creature.Zone != ZoneType.Battlefield) return null;
-        if (!CurrentTypes.HasSupertype(creature, CardSupertype.Legendary)) return null;
+        if (!CurrentCharacteristics.HasSupertype(creature, CardSupertype.Legendary)) return null;
         return creature;
     }
 

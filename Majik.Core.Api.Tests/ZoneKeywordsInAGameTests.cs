@@ -292,7 +292,7 @@ public sealed class ZoneKeywordsInAGameTests
         (token.Owner, token.Controller).Should().Be((alice, alice));
         CardColors.GetColors(token).Should().Equal(ManaColor.White);
         token.ManaCost.Should().BeEmpty("it has no mana cost");
-        CurrentTypes.Subtypes(token).Should().BeEquivalentTo([CardSubtype.Human, CardSubtype.Cleric, CardSubtype.Zombie],
+        CurrentCharacteristics.Subtypes(token).Should().BeEquivalentTo([CardSubtype.Human, CardSubtype.Cleric, CardSubtype.Zombie],
             "it is a Zombie in addition to its other types");
         (token.GetPower(), token.GetToughness()).Should().Be((1, 3));
         // CR 707.2 — the copy has the card's abilities: "Whenever a creature
@@ -321,7 +321,7 @@ public sealed class ZoneKeywordsInAGameTests
         CardColors.GetColors(token).Should().Equal(ManaColor.Black);
         token.ManaCost.Should().BeEmpty();
         (token.GetPower(), token.GetToughness()).Should().Be((4, 4), "the printed 1/1 is replaced (CR 702.129a)");
-        CurrentTypes.Subtypes(token).Should().BeEquivalentTo([CardSubtype.Human, CardSubtype.Warrior, CardSubtype.Zombie]);
+        CurrentCharacteristics.Subtypes(token).Should().BeEquivalentTo([CardSubtype.Human, CardSubtype.Warrior, CardSubtype.Zombie]);
     }
 
     // "Eternalize—{2}{W}{W}, Discard a card.": both parts are paid (CR 601.2h).

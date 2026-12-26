@@ -66,7 +66,7 @@ public static class PaymentOfferPolicy
                 if (onlyDiscards && offer.AtStake is ICard kept)
                     return hand >= discards && mana <= ManaValue(kept) + 1;
                 if (hasOther) return false;
-                if (offer.AtStake is ICard land && CurrentTypes.HasType(land, CardType.Land)) return true;
+                if (offer.AtStake is ICard land && CurrentCharacteristics.HasType(land, CardType.Land)) return true;
                 if (offer.AtStake is ICard permanent)
                     return mana <= ManaValue(permanent) + 1;
                 return mana <= 1;
@@ -111,11 +111,11 @@ public static class PaymentOfferPolicy
         var available = sources.Potential;
         return payer.Zones.Hand.GetCards().Any(card =>
         {
-            if (CurrentTypes.HasType(card, CardType.Land)) return false;
+            if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
             var cost = PrintedCost(card);
             var minimum = cost.CheapestTotal;
             if (minimum < mana || minimum > available) return false;
-            if (!ownTurn && !CurrentTypes.HasType(card, CardType.Instant)
+            if (!ownTurn && !CurrentCharacteristics.HasType(card, CardType.Instant)
                 && !card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
                     .Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
                 return false;

@@ -100,7 +100,7 @@ public static partial class NamedCardFactory
             if (withEffects != null)
             {
                 withEffects.SetOwner(owner);
-                if (BuiltCard.AsLand(withEffects) is not null && CurrentTypes.HasSupertype(withEffects, CardSupertype.Basic))
+                if (BuiltCard.AsLand(withEffects) is not null && CurrentCharacteristics.HasSupertype(withEffects, CardSupertype.Basic))
                 {
                     AttachBasicLandMana(withEffects, owner);
                 }
@@ -148,7 +148,7 @@ public static partial class NamedCardFactory
 
         card.SetOwner(owner);
 
-        if (BuiltCard.AsLand(card) is not null && CurrentTypes.HasSupertype(card, CardSupertype.Basic))
+        if (BuiltCard.AsLand(card) is not null && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic))
         {
             AttachBasicLandMana(card, owner);
         }

@@ -124,7 +124,7 @@ public static class WispmareFactory
 
                 // CR 608.2b — resolution-time legality check.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Enchantment)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
 
                 // CR 701.7 — destroy. Indestructible (CR 702.12) cancels;
                 // active regeneration shield (CR 701.15) is consumed.

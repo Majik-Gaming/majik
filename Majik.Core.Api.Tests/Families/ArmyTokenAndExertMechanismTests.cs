@@ -86,8 +86,8 @@ public sealed class ArmyTokenAndExertMechanismTests
         var army = Armies(game.Alice).Should().ContainSingle().Subject;
         army.IsToken.Should().BeTrue();
         army.Name.Should().Be("Zombie Army Token");
-        CurrentTypes.IsCreature(army).Should().BeTrue();
-        CurrentTypes.HasSubtype(army, CardSubtype.Zombie).Should().BeTrue();
+        CurrentCharacteristics.IsCreature(army).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(army, CardSubtype.Zombie).Should().BeTrue();
         CardColors.GetColors(army).Should().Equal(ManaColor.Black);
         Counters(army).Should().Be(3);
         ((Creature)army).Power.Should().Be(3);
@@ -102,9 +102,9 @@ public sealed class ArmyTokenAndExertMechanismTests
         (await AmassAction.AmassAsync(game.Alice, CardSubtype.Orc, 1)).Should().BeSameAs(army);
         Armies(game.Alice).Should().ContainSingle();
         Counters(army).Should().Be(4);
-        CurrentTypes.HasSubtype(army, CardSubtype.Orc).Should().BeTrue("it becomes an Orc");
-        CurrentTypes.HasSubtype(army, CardSubtype.Zombie).Should().BeTrue("in addition to its other types");
-        CurrentTypes.HasSubtype(army, CardSubtype.Army).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(army, CardSubtype.Orc).Should().BeTrue("it becomes an Orc");
+        CurrentCharacteristics.HasSubtype(army, CardSubtype.Zombie).Should().BeTrue("in addition to its other types");
+        CurrentCharacteristics.HasSubtype(army, CardSubtype.Army).Should().BeTrue();
 
         // The largest N the family claims.
         (await AmassAction.AmassAsync(game.Alice, CardSubtype.Zombie, F.Get(F.Amass).MaxAmount)).Should().BeSameAs(army);
@@ -319,7 +319,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         copy.Should().NotBeSameAs(goblin);
         goblins.Should().Contain(copy);
         copy.IsToken.Should().BeTrue();
-        CurrentTypes.HasSubtype(copy, CardSubtype.Goblin).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Goblin).Should().BeTrue();
         CardColors.GetColors(copy).Should().Equal(ManaColor.Red);
         (copy.Power, copy.Toughness).Should().Be((1, 1), "the counters are not copied");
         Counters(copy).Should().Be(0);
@@ -390,15 +390,15 @@ public sealed class ArmyTokenAndExertMechanismTests
         // creature tokens with flying."
         await game.EnterAsync(game.Alice, "Whirler Rogue");
         await game.ResolveAsync();
-        CurrentTypes.HasType(Tokens(game.Alice, "Thopter Token")[0], CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(Tokens(game.Alice, "Thopter Token")[0], CardType.Artifact).Should().BeTrue();
         game.Script(game.Alice).QueueFromBattlefield(tokens => tokens[0]);
 
         await Cast(game, game.Alice, "Wake the Reflections");
         await game.ResolveAsync();
 
         var copy = (Creature)seen.Should().ContainSingle().Subject.Objects.Single();
-        CurrentTypes.HasType(copy, CardType.Artifact).Should().BeTrue("an artifact creature token (CR 707.2)");
-        CurrentTypes.HasSubtype(copy, CardSubtype.Thopter).Should().BeTrue();
+        CurrentCharacteristics.HasType(copy, CardType.Artifact).Should().BeTrue("an artifact creature token (CR 707.2)");
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Thopter).Should().BeTrue();
         Majik.Core.Combat.CombatAbilities.HasKeyword(copy, "Flying").Should().BeTrue();
         Tokens(game.Alice, "Thopter Token").Should().HaveCount(3);
     }

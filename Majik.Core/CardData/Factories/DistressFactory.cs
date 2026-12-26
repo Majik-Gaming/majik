@@ -75,7 +75,7 @@ public static class DistressFactory
                         // are excluded; creatures and other nonland cards are
                         // legal picks (wider than Duress's noncreature filter).
                         var legal = victim.Zones.Hand.GetCards()
-                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                             .ToList();
 
                         // Agent pick (intent HandHate) with deterministic

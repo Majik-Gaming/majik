@@ -157,11 +157,11 @@ public sealed partial class NogiInAGameTests
         var source = (Permanent)game.Place(game.Carol, Nogi);
         Dragons(game, game.Carol, 2);
         var changeling = (Permanent)game.Place(game.Carol, "Universal Automaton");
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Dragon).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Dragon).Should().BeTrue();
         var attackTypes = new List<bool>();
         game.Services.EventBus.Subscribe<CreatureAttacksEvent>(attack =>
         {
-            if (attack.Attacker == source) attackTypes.Add(CurrentTypes.HasSubtype(source, CardSubtype.Dragon));
+            if (attack.Attacker == source) attackTypes.Add(CurrentCharacteristics.HasSubtype(source, CardSubtype.Dragon));
         });
 
         await Attack(game, game.Carol, game.Alice, source, fires: true, transforms: true);
@@ -211,7 +211,7 @@ public sealed partial class NogiInAGameTests
         var original = (Permanent)game.Place(game.Bob, Nogi);
         var copy = Assert.Single(TokenFactory.CreateCopies(original, game.Alice));
         await Verify(game, game.Alice, game.Bob, copy);
-        CurrentTypes.HasSubtype(original, CardSubtype.Dragon).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(original, CardSubtype.Dragon).Should().BeFalse();
         (original.GetEffectivePower(), original.GetEffectiveToughness()).Should().Be((3, 3));
     }
 
@@ -286,7 +286,7 @@ public sealed partial class NogiInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.PostCombatMain, _ =>
         {
             checkedForm = true;
-            CurrentTypes.Types(source).Should().BeEquivalentTo([CardType.Artifact]);
+            CurrentCharacteristics.Types(source).Should().BeEquivalentTo([CardType.Artifact]);
             source.GetEffectiveSubtypes().Should().BeEmpty();
             source.HasEffectiveKeyword("Flying").Should().BeTrue();
             return PriorityAction.Pass;
@@ -313,7 +313,7 @@ public sealed partial class NogiInAGameTests
 
         await Resolve(fork!);
         await Resolve(nested!);
-        CurrentTypes.HasSubtype(source, CardSubtype.Dragon).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Dragon).Should().BeFalse();
 
         static SandboxGame Fork(IReadOnlyList<Player> players, Majik.Core.Game.GameServices services, int seed) =>
             SandboxGame.From(players, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
@@ -323,9 +323,9 @@ public sealed partial class NogiInAGameTests
         {
             copy.State.IsComplete.Should().BeTrue();
             var bearer = (Permanent)copy.State.CardMap[source.InstanceId];
-            CurrentTypes.HasSubtype(bearer, CardSubtype.Dragon).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Dragon).Should().BeFalse();
             using (copy.UncheckedDriver.Open()) await copy.UncheckedDriver.PriorityRoundAsync();
-            CurrentTypes.HasSubtype(bearer, CardSubtype.Dragon).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(bearer, CardSubtype.Dragon).Should().BeTrue();
             (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()).Should().Be((5, 5));
         }
     }
@@ -338,7 +338,7 @@ public sealed partial class NogiInAGameTests
     {
         var originalPt = (source.GetEffectivePower(), source.GetEffectiveToughness());
         var originalSubtypes = source.GetEffectiveSubtypes().ToArray();
-        var originalTypes = CurrentTypes.Types(source).ToArray();
+        var originalTypes = CurrentCharacteristics.Types(source).ToArray();
         var originalColors = source.GetEffectiveColors().ToArray();
         var isLegendary = source.HasEffectiveSupertype(CardSupertype.Legendary);
         var fired = false;
@@ -372,7 +372,7 @@ public sealed partial class NogiInAGameTests
                 : originalSubtypes;
             source.GetEffectiveSubtypes().Should().BeEquivalentTo(expectedSubtypes);
             (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be(transforms ? formPt ?? (5, 5) : originalPt);
-            CurrentTypes.Types(source).Should().BeEquivalentTo(originalTypes);
+            CurrentCharacteristics.Types(source).Should().BeEquivalentTo(originalTypes);
             source.GetEffectiveColors().Should().BeEquivalentTo(originalColors);
             source.HasEffectiveSupertype(CardSupertype.Legendary).Should().Be(isLegendary);
             return PriorityAction.Pass;

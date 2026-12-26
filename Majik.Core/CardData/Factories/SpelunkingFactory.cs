@@ -206,7 +206,7 @@ public static class SpelunkingFactory
         ResolutionContext ctx)
     {
         var candidates = controller.Zones.Hand.GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
             .ToList();
         if (candidates.Count == 0) return; // No lands → "may" no-op.
 
@@ -257,7 +257,7 @@ public static class SpelunkingFactory
         // CR 119.3 — "If you put a Cave onto the battlefield this way, you gain
         // 4 life." Gated on a land having actually been put this way; the Cave
         // subtype check uses CardSubtype.Cave (CR 205.3i).
-        if (CurrentTypes.HasSubtype(land, CardSubtype.Cave))
+        if (CurrentCharacteristics.HasSubtype(land, CardSubtype.Cave))
         {
             Fx.GainLife(controller, CaveLifeGain);
         }

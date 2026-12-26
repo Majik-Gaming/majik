@@ -132,7 +132,7 @@ public static class BragoKingEternalFactory
                             var controller = view.Viewer;
                             return controller.Zones.Battlefield.GetCards()
                                 .OfType<Permanent>()
-                                .Where(p => !CurrentTypes.HasType(p, CardType.Land))
+                                .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land))
                                 .Where(p => ReferenceEquals(p.Controller, controller))
                                 .Cast<object>()
                                 .ToList();
@@ -176,7 +176,7 @@ public static class BragoKingEternalFactory
 
         // CR 608.2b — resolution-time legality.
         if (target.Zone != ZoneType.Battlefield) return null;
-        if (CurrentTypes.HasType(target, CardType.Land)) return null;
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return null;
 
         if (!ReferenceEquals(target.Controller, controller)) return null;
         return target;

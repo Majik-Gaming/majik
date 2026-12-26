@@ -233,7 +233,7 @@ public static class TeferiHeroOfDominariaFactory
                 static view => view.Game.AllPlayers
                     .SelectMany(p => p.Zones.Battlefield.GetCards())
                     .OfType<Permanent>()
-                    .Where(p => !CurrentTypes.HasType(p, CardType.Land)) // "nonland permanent"
+                    .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land)) // "nonland permanent"
                     .Cast<object>()
                     .ToList()),
             BotIntent.Removal);
@@ -251,7 +251,7 @@ public static class TeferiHeroOfDominariaFactory
                             ? rc.ChosenTargets[0][0] as Permanent
                             : null);
                         if (target == null) return;
-                        if (CurrentTypes.HasType(target, CardType.Land)) return; // "nonland permanent"
+                        if (CurrentCharacteristics.HasType(target, CardType.Land)) return; // "nonland permanent"
                         if (target.Zone != ZoneType.Battlefield) return;
 
                         // "its owner's library" (CR 401). Insert third from the top.

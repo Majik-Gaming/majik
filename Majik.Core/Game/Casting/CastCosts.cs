@@ -120,7 +120,7 @@ internal static class CastCosts
         {
             // CR 702.34a — only if the resulting spell is an instant or sorcery.
             FlashbackAlternativeCost flashback =>
-                (CurrentTypes.HasType(concrete, CardType.Instant) || CurrentTypes.HasType(concrete, CardType.Sorcery))
+                (CurrentCharacteristics.HasType(concrete, CardType.Instant) || CurrentCharacteristics.HasType(concrete, CardType.Sorcery))
                 && (flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
                     || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)),
             HarmonizeAlternativeCost harmonize =>

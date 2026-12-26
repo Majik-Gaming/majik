@@ -161,7 +161,7 @@ public static class DwynenGiltLeafDaenFactory
 
                 int attackingElves = attackers.Count(a =>
                     a != null
-                    && CurrentTypes.HasSubtype(a, CardSubtype.Elf)
+                    && CurrentCharacteristics.HasSubtype(a, CardSubtype.Elf)
                     && ReferenceEquals(a.Controller, controller));
 
                 if (attackingElves > 0)

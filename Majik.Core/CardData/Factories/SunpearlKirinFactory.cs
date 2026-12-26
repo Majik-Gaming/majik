@@ -111,7 +111,7 @@ public static class SunpearlKirinFactory
                 static view => (view.Viewer).Zones.Battlefield.GetCards()
                     .OfType<Permanent>()
                     .Where(p => !ReferenceEquals(p, view.SourceCard))
-                    .Where(p => !CurrentTypes.HasType(p, CardType.Land))
+                    .Where(p => !CurrentCharacteristics.HasType(p, CardType.Land))
                     .Where(p => ReferenceEquals(p.Controller, view.Viewer))
                     .Cast<object>()
                     .ToList(),
@@ -179,7 +179,7 @@ public static class SunpearlKirinFactory
         // CR 608.2b — resolution-time legality re-check.
         if (target.Zone != ZoneType.Battlefield) return null;
         if (!ReferenceEquals(target.Controller, owner)) return null;
-        if (CurrentTypes.HasType(target, CardType.Land)) return null; // "nonland" (CR 305)
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return null; // "nonland" (CR 305)
         return target;
     }
 }

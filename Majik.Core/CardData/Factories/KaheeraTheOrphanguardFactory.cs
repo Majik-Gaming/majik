@@ -127,7 +127,7 @@ public static class KaheeraTheOrphanguardFactory
         if (card == null) return false;
         foreach (var st in MatchingSubtypes)
         {
-            if (CurrentTypes.HasSubtype(card, st)) return true;
+            if (CurrentCharacteristics.HasSubtype(card, st)) return true;
         }
         return false;
     }
@@ -266,7 +266,7 @@ internal sealed class KaheeraCompanionRestriction : ICompanionRestriction
         {
             if (card == null) continue;
             // Only creature cards are constrained.
-            if (!CurrentTypes.HasType(card, CardType.Creature)) continue;
+            if (!CurrentCharacteristics.HasType(card, CardType.Creature)) continue;
             if (!KaheeraTheOrphanguardFactory.MatchesSubtype(card)) return false;
         }
         return true;

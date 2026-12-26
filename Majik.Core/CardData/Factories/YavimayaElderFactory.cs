@@ -197,7 +197,7 @@ public static class YavimayaElderFactory
     private static async ValueTask TutorUpToTwoBasicsToHandAsync(Player player, ResolutionContext ctx)
     {
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
-            card => CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic),
+            card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic),
             "basic land card", CardName, "yavimaya-elder", count: 2).ConfigureAwait(false);
     }
 }

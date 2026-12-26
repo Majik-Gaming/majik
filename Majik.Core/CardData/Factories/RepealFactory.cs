@@ -136,7 +136,7 @@ public static class RepealFactory
                         "target nonland permanent with mana value X",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Bounce),
@@ -164,7 +164,7 @@ public static class RepealFactory
         // non-resolving spell, not an independent instruction).
         if (resolved is not Permanent target) return;
         if (target.Zone != ZoneType.Battlefield) return;
-        if (CurrentTypes.HasType(target, CardType.Land)) return;          // CR 305 — nonland only.
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;          // CR 305 — nonland only.
         if (target.ManaCostValue.TotalValue != x) return;   // CR 115.4 — mana value must equal X.
 
         // CR 701.10 — return the single target to its owner's hand, through

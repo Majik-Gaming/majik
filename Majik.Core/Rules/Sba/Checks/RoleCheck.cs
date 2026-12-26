@@ -16,7 +16,7 @@ public sealed class RoleCheck : IStateBasedActionCheck
     {
         var older = ctx.Permanents
             .Where(p => p.Zone == ZoneType.Battlefield && p.AttachedTo is not null && p.Controller is not null
-                && CurrentTypes.HasSubtype(p, CardSubtype.Role))
+                && CurrentCharacteristics.HasSubtype(p, CardSubtype.Role))
             .GroupBy(p => (Host: p.AttachedTo!, Controller: p.Controller!))
             .Where(roles => roles.Count() > 1)
             // CR 613.7 — the one with the most recent timestamp stays.

@@ -127,7 +127,7 @@ public static class BrightglassGearhulkFactory
     /// </summary>
     private static bool IsEligible(Card c) =>
         c.ManaCostValue.TotalValue <= 1
-        && (CurrentTypes.HasType(c, CardType.Artifact)
-            || CurrentTypes.HasType(c, CardType.Creature)
-            || CurrentTypes.HasType(c, CardType.Enchantment));
+        && (CurrentCharacteristics.HasType(c, CardType.Artifact)
+            || CurrentCharacteristics.HasType(c, CardType.Creature)
+            || CurrentCharacteristics.HasType(c, CardType.Enchantment));
 }

@@ -104,7 +104,7 @@ public static class AdelineResplendentCatharFactory
     public static int CountCreatures(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        return cards.Count(c => CurrentTypes.HasType(c, CardType.Creature));
+        return cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Creature));
     }
 
     // -----------------------------------------------------------------------

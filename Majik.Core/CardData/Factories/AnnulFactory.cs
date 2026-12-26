@@ -77,8 +77,8 @@ public static class AnnulFactory
                         // CR 608.2b — if the target is no longer an artifact or
                         // enchantment spell at resolution, the effect does
                         // nothing for it.
-                        if (!CurrentTypes.HasType(spell.Card, CardType.Artifact)
-                            && !CurrentTypes.HasType(spell.Card, CardType.Enchantment))
+                        if (!CurrentCharacteristics.HasType(spell.Card, CardType.Artifact)
+                            && !CurrentCharacteristics.HasType(spell.Card, CardType.Enchantment))
                         {
                             return;
                         }

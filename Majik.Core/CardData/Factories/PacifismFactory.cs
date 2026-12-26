@@ -51,7 +51,7 @@ public static class PacifismFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: static p => CurrentTypes.HasType(p, CardType.Creature),
+            predicate: static p => CurrentCharacteristics.HasType(p, CardType.Creature),
             intent: BotIntent.Removal);
     }
 }

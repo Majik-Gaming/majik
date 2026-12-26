@@ -114,7 +114,7 @@ public static class FertileGroundFactory
             aura,
             targetDescription: "target land",
             battlefield: battlefield,
-            predicate: p => CurrentTypes.HasType(p, CardType.Land),
+            predicate: p => CurrentCharacteristics.HasType(p, CardType.Land),
             intent: BotIntent.None);
     }
 }

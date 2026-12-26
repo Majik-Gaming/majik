@@ -281,7 +281,7 @@ public static class SowingMycospawnFactory
 
         if (chosen[0][0] is not ICard target) return;
         // CR 608.2b — illegal-on-resolution check.
-        if (!CurrentTypes.HasType(target, CardType.Land)) return;
+        if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
         if (target.Zone != ZoneType.Battlefield) return;
 
         await ExilePermanentAsync(target, owner, zones, rc).ConfigureAwait(false);

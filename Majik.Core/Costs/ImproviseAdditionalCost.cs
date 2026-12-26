@@ -113,7 +113,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
             if (a == null) return false;
             if (a.Zone != ZoneType.Battlefield) return false;
             if (!ReferenceEquals(a.Controller, caster)) return false;
-            if (!CurrentTypes.HasType(a, CardType.Artifact)) return false;
+            if (!CurrentCharacteristics.HasType(a, CardType.Artifact)) return false;
             if (a.IsTapped) return false;
             if (!seen.Add(a)) return false;
         }
@@ -176,7 +176,7 @@ public sealed class ImproviseAdditionalCost : IPaysPartOfTotal
         // Creature with CardType.Artifact additively flagged).
         return caster.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => CurrentTypes.HasType(p, CardType.Artifact)
+            .Where(p => CurrentCharacteristics.HasType(p, CardType.Artifact)
                         && !p.IsTapped
                         && ReferenceEquals(p.Controller, caster))
             .ToList();

@@ -163,7 +163,7 @@ public static class BrazenBorrowerFactory
                             .Where(p => !ReferenceEquals(p, view.Viewer))
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
-                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Bounce),
@@ -191,7 +191,7 @@ public static class BrazenBorrowerFactory
     {
         if (resolved is not Permanent target) return;
         if (target.Zone != ZoneType.Battlefield) return;
-        if (CurrentTypes.HasType(target, CardType.Land)) return;
+        if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
         var controller = target.Controller;
         // CR 109.5 — must be controlled by an opponent at resolution.

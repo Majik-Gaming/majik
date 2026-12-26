@@ -128,8 +128,8 @@ public static class FatefulAbsenceFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
-                                || CurrentTypes.HasType(c, CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -150,8 +150,8 @@ public static class FatefulAbsenceFactory
                             // AND investigate) is skipped (CR 608.2c).
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!CurrentTypes.HasType(target, CardType.Creature)
-                                && !CurrentTypes.HasType(target, CardType.Planeswalker)) return;
+                            if (!CurrentCharacteristics.HasType(target, CardType.Creature)
+                                && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 
                             // "Its controller" — capture before the destroy so
                             // the investigate is attributed to the permanent's

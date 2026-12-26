@@ -134,7 +134,7 @@ public static class JeskaiCharmFactory
                     "target creature",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature))
+                        .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                         .Cast<object>()
                         .ToList(),
                     min: 0, max: 1),
@@ -151,7 +151,7 @@ public static class JeskaiCharmFactory
                         {
                             if (!ReferenceEquals(p, view.Viewer)) candidates.Add(p);
                             candidates.AddRange(p.Zones.Battlefield.GetCards()
-                                .Where(c => CurrentTypes.HasType(c, CardType.Planeswalker))
+                                .Where(c => CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                                 .Cast<object>());
                         }
                         return candidates;

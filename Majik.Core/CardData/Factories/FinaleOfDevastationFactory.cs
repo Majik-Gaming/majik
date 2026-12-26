@@ -187,7 +187,7 @@ public static class FinaleOfDevastationFactory
         // the library or the graveyard. No colour restriction (unlike Green
         // Sun's Zenith). CR 202.3 — mana value reads off the printed cost.
         bool IsEligible(ICard c) =>
-            CurrentTypes.HasType(c, CardType.Creature) &&
+            CurrentCharacteristics.HasType(c, CardType.Creature) &&
             ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue <= x;
 
         var libraryCandidates = caster.Zones.Library.GetCards().Where(IsEligible).ToList();

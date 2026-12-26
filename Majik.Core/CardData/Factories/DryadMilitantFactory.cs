@@ -114,6 +114,6 @@ public static class DryadMilitantFactory
     internal static bool IsInstantOrSorcery(ICard card)
     {
         if (card == null) return false;
-        return CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery);
+        return CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery);
     }
 }

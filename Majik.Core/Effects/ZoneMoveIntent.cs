@@ -83,14 +83,14 @@ public sealed record ZoneMoveIntent(
 
     internal bool EntersWithType(Cards.Types.CardType type) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Types)?.Types.Contains(type) ?? EntryFace?.Types.Contains(type)
-            ?? CurrentTypes.HasType(Card, type);
+            ?? CurrentCharacteristics.HasType(Card, type);
     internal bool EntersWithSubtype(Cards.Types.CardSubtype type) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Subtypes)?.Subtypes.Contains(type) ?? EntryFace?.HasSubtype(type)
-            ?? CurrentTypes.HasSubtype(Card, type);
+            ?? CurrentCharacteristics.HasSubtype(Card, type);
 
     internal bool EntersWithSupertype(Cards.Types.CardSupertype supertype) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Supertypes)?.Supertypes.Contains(supertype)
-            ?? EntryFace?.Supertypes.Contains(supertype) ?? CurrentTypes.HasSupertype(Card, supertype);
+            ?? EntryFace?.Supertypes.Contains(supertype) ?? CurrentCharacteristics.HasSupertype(Card, supertype);
 
     internal Definitions.PrintedFace? EntryFace => Card is Card
         { PrintedDefinition: { } print } and not Permanent { IsFaceDown: true }

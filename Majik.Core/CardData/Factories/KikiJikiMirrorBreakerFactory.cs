@@ -177,7 +177,7 @@ public static class KikiJikiMirrorBreakerFactory
                 // "another than the BEARER, that the BEARER's controller controls".
                 if (original.Zone != ZoneType.Battlefield) return;
                 if (ReferenceEquals(original, self)) return;          // "another"
-                if (CurrentTypes.HasSupertype(original, CardSupertype.Legendary)) return;   // "nonlegendary"
+                if (CurrentCharacteristics.HasSupertype(original, CardSupertype.Legendary)) return;   // "nonlegendary"
                 if (!ReferenceEquals(original.Controller, controller)) return; // "you control"
 
                 // CR 707.2, 707.9a — a token with every copiable value of the creature, except it has haste.

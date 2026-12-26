@@ -155,7 +155,7 @@ public static class TeferiTimeRavelerFactory
             if (ResolvingGame.Effects(rc, effects) is not { } game) return;
             var me = rc.You(abilitySource);
             var token = new object();
-            Majik.Core.Rules.FlashGrantRegistry.AddGrant(token, c => ReferenceEquals(c.Owner, me) && CurrentTypes.HasType(c, CardType.Sorcery));
+            Majik.Core.Rules.FlashGrantRegistry.AddGrant(token, c => ReferenceEquals(c.Owner, me) && CurrentCharacteristics.HasType(c, CardType.Sorcery));
             game.Register(RuleEffects.WhenItEnds(() => Majik.Core.Rules.FlashGrantRegistry.RemoveGrant(token)).UntilNextTurnOf(me));
         }));
 
@@ -182,8 +182,8 @@ public static class TeferiTimeRavelerFactory
 
     private static bool IsBounceTarget(Permanent p)
     {
-        return CurrentTypes.HasType(p, CardType.Artifact)
-            || CurrentTypes.HasType(p, CardType.Creature)
-            || CurrentTypes.HasType(p, CardType.Enchantment);
+        return CurrentCharacteristics.HasType(p, CardType.Artifact)
+            || CurrentCharacteristics.HasType(p, CardType.Creature)
+            || CurrentCharacteristics.HasType(p, CardType.Enchantment);
     }
 }

@@ -190,7 +190,7 @@ public static class AugurOfBolasFactory
         // Creatures, lands, artifacts, enchantments, planeswalkers are
         // excluded by the printed wording.
         var eligible = peeked
-            .Where(c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery))
             .ToList();
 
         // "You may reveal…" — controller chooses one or declines (CR 603.6c).

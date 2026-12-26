@@ -117,7 +117,7 @@ public static class CastleEmberethFactory
                 land,
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
-                        .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Mountain))));
+                        .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain))));
         }
 
         // ----------------------------------------------------------------

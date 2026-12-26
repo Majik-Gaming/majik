@@ -65,11 +65,11 @@ public class PermanentSacrificedEvent : GameEvent
 
     /// <summary>CR 603.10a. The permanent's type as it was sacrificed.</summary>
     internal bool LkiHasType(CardType type) =>
-        Move?.LkiHasType(type) ?? CurrentTypes.HasType(SacrificedCard, type);
+        Move?.LkiHasType(type) ?? CurrentCharacteristics.HasType(SacrificedCard, type);
 
     /// <summary>CR 603.10a. The permanent's subtype as it was sacrificed.</summary>
     internal bool LkiHasSubtype(CardSubtype subtype) =>
-        Move?.LkiHasSubtype(subtype) ?? CurrentTypes.HasSubtype(SacrificedCard, subtype);
+        Move?.LkiHasSubtype(subtype) ?? CurrentCharacteristics.HasSubtype(SacrificedCard, subtype);
 
     /// <summary>The event of simultaneous moves the sacrifice was part of (#5344).</summary>
     internal SimultaneousMoves? Simultaneous => Move?.Simultaneous;

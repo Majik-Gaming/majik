@@ -97,7 +97,7 @@ public static class CastleLocthwainFactory
                 land,
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
-                        .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Swamp))));
+                        .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Swamp))));
         }
 
         // ----------------------------------------------------------------

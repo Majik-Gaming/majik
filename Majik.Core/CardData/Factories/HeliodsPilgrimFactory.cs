@@ -103,7 +103,7 @@ public static class HeliodsPilgrimFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => CurrentTypes.HasSubtype(card, CardSubtype.Aura),
+                    card => CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura),
                     "Aura card", CardName, "heliods-pilgrim").ConfigureAwait(false);
             });
 

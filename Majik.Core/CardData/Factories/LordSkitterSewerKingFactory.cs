@@ -135,10 +135,10 @@ public static class LordSkitterSewerKingFactory
         // ----------------------------------------------------------------
         var ratEntersCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Creature)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
             && !ReferenceEquals(e.Card, abilitySource)
             && ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)
-            && CurrentTypes.HasSubtype(e.Card, CardSubtype.Rat));
+            && CurrentCharacteristics.HasSubtype(e.Card, CardSubtype.Rat));
 
         TriggeredAbility? ratEntersTrigger = null;
         var exileEffect = new Effect(

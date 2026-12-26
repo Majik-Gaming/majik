@@ -105,7 +105,7 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
                 "target artifact",
                 static view => view.Game.AllPlayers
                     .SelectMany(p => p.Zones.Battlefield.GetCards())
-                    .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                     .Cast<object>()
                     .ToList()),
             BotIntent.Removal);
@@ -125,7 +125,7 @@ public sealed class GleefulDemolitionTemplate : ISpellTemplate
                     // CR 608.2b — resolution-time legality re-check.
                     if (resolved is not Permanent target) return;
                     if (target.Zone != ZoneType.Battlefield) return;
-                    if (!CurrentTypes.HasType(target, CardType.Artifact)) return;
+                    if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
 
                     // CR 608.2 — "If you controlled that artifact": snapshot the
                     // controller BEFORE the destroy mutates zones. The whole

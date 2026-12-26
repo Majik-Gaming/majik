@@ -105,7 +105,7 @@ public static class TouchTheSpiritRealmFactory
 
                 // CR 608.2b — resolution-time legality re-check.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Artifact) && !CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Artifact) && !CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — exile until this leaves.
                 await until.ExileAsync(rc, target, etbTrigger).ConfigureAwait(false);
@@ -125,7 +125,7 @@ public static class TouchTheSpiritRealmFactory
                         "up to one target artifact or creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: 1),
@@ -160,7 +160,7 @@ public static class TouchTheSpiritRealmFactory
 
                 // CR 608.2b — resolution-time legality re-check.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Artifact) && !CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Artifact) && !CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — exile. Prefer ZoneService so LTB events fire.
                 if (zonesInPlay != null)
@@ -221,7 +221,7 @@ public static class TouchTheSpiritRealmFactory
                         "target artifact or creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

@@ -92,7 +92,7 @@ public static class ByForceFactory
                         "X target artifacts",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: int.MaxValue),
@@ -122,7 +122,7 @@ public static class ByForceFactory
 
         // CR 608.2b — only a target that is still an artifact on the battlefield.
         var leaving = chosenTargets.OfType<Permanent>()
-            .Where(perm => perm.Zone == ZoneType.Battlefield && CurrentTypes.HasType(perm, CardType.Artifact)).ToList();
+            .Where(perm => perm.Zone == ZoneType.Battlefield && CurrentCharacteristics.HasType(perm, CardType.Artifact)).ToList();
         // CR 701.8 — they are destroyed together. One that is indestructible (CR 702.12)
         // or regenerates (CR 701.15) stays and is not among those destroyed.
         await Fx.MoveToGraveyardAsync(leaving, ZoneMoveReason.Destroy, ctx).ConfigureAwait(false);

@@ -136,7 +136,7 @@ public static class SamwiseGamgeeFactory
             (e, _) =>
             {
                 if (e.ToZone != ZoneType.Battlefield) return false;
-                if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+                if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
                 // "another" — Samwise's own ETB does not fire it (CR 603.6e).
                 if (ReferenceEquals(e.Card, abilitySource)) return false;
                 // "you control" — the entering creature is the controller's.
@@ -220,8 +220,8 @@ public static class SamwiseGamgeeFactory
 
         var foods = player.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Count(p => CurrentTypes.HasType(p, CardType.Artifact)
-                     && CurrentTypes.HasSubtype(p, CardSubtype.Food));
+            .Count(p => CurrentCharacteristics.HasType(p, CardType.Artifact)
+                     && CurrentCharacteristics.HasSubtype(p, CardSubtype.Food));
 
         return foods >= foodCosts;
     }

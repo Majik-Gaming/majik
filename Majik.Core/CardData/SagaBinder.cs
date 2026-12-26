@@ -33,7 +33,7 @@ public static partial class SagaBinder
         if (card is not Permanent { Owner: { } owner } perm) return false;
 
         var print = perm.PrintedDefinition ?? entity.Print;
-        if (print is null ? !CurrentTypes.HasSubtype(perm, CardSubtype.Saga)
+        if (print is null ? !CurrentCharacteristics.HasSubtype(perm, CardSubtype.Saga)
                 : !print.Faces.Any(f => f.Printed.Subtypes.Contains(CardSubtype.Saga)))
         {
             if (print is null) ReadAhead.BindGrant(perm, entity.OracleText);
@@ -91,7 +91,7 @@ public static partial class SagaBinder
         if (chapter == 3)
         {
             var eligible = controller.Zones.Library.GetCards().Where(static c =>
-                CurrentTypes.HasType(c, CardType.Artifact) && c.ManaCost is "{0}" or "{1}").ToArray();
+                CurrentCharacteristics.HasType(c, CardType.Artifact) && c.ManaCost is "{0}" or "{1}").ToArray();
             var pick = await LibrarySearch.PromptOnlyAsync(rc, controller, eligible,
                 "an artifact card with mana cost {0} or {1}").ConfigureAwait(false);
             if (pick is not null && liveZones is not null)
@@ -395,9 +395,9 @@ public static partial class SagaBinder
     {
         var pick = controller.Zones.Library.GetCards()
             .FirstOrDefault(c =>
-                CurrentTypes.HasType(c, CardType.Land) &&
-                CurrentTypes.HasSupertype(c, CardSupertype.Basic) &&
-                CurrentTypes.HasSubtype(c, CardSubtype.Plains));
+                CurrentCharacteristics.HasType(c, CardType.Land) &&
+                CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic) &&
+                CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains));
 
         if (pick != null)
         {
@@ -560,8 +560,8 @@ public static partial class SagaBinder
         // Reflexive "if you do" — Rule 701.23a, 701.24a. Search the controller's
         // library for a creature OR basic land card, put it into hand, shuffle.
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, controller,
-            card => CurrentTypes.HasType(card, CardType.Creature) ||
-                (CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic)),
+            card => CurrentCharacteristics.HasType(card, CardType.Creature) ||
+                (CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic)),
             "creature or basic land card", "The Huntsman's Redemption", "huntsmans-redemption").ConfigureAwait(false);
     }
 

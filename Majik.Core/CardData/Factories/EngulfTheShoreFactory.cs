@@ -112,7 +112,7 @@ public static class EngulfTheShoreFactory
                     // fixed once at resolution.
                     var threshold = caster.Zones.Battlefield.GetCards()
                         .OfType<Permanent>()
-                        .Count(p => CurrentTypes.HasSubtype(p, CardSubtype.Island));
+                        .Count(p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Island));
 
                     // CR 115.6 — not a targeted effect, so every battlefield is
                     // scanned regardless of shroud/hexproof. Snapshot first so

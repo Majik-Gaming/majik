@@ -59,7 +59,7 @@ public static class ShootTheSheriffFactory
     {
         foreach (var subtype in OutlawSubtypes)
         {
-            if (CurrentTypes.HasSubtype(creature, subtype)) return true;
+            if (CurrentCharacteristics.HasSubtype(creature, subtype)) return true;
         }
 
         return false;

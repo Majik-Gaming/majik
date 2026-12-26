@@ -12,10 +12,16 @@ public class Card : ICard
     public bool HasSupertype(Kind supertype) => true;
     public System.Collections.Generic.IReadOnlyList<Kind> CardTypes => [Kind.Land];
 }
-public static class CurrentTypes
+public class Permanent : Card
+{
+    public bool HasEffectiveSupertype(Kind supertype) => true;
+    public System.Collections.Generic.IReadOnlyCollection<Kind> GetEffectiveSubtypes() => [Kind.Land];
+}
+public static class CurrentCharacteristics
 {
     public static bool HasType(ICard c, Kind type) => true;
     public static bool HasSubtype(ICard c, Kind subtype) => true;
     public static bool HasSupertype(ICard c, Kind supertype) => true;
     public static System.Collections.Generic.IReadOnlyCollection<Kind> Types(ICard c) => c.CardTypes;
+    public static System.Collections.Generic.IReadOnlyCollection<Kind> Subtypes(ICard c) => c.CardTypes;
 }

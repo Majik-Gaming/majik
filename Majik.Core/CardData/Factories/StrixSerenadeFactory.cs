@@ -126,9 +126,9 @@ public static class StrixSerenadeFactory
                         // effect does nothing for it: no counter, and (because
                         // the spell was not countered) no Bird token.
                         var card = spell.Card;
-                        var isLegal = CurrentTypes.HasType(card, CardType.Artifact)
-                            || CurrentTypes.HasType(card, CardType.Creature)
-                            || CurrentTypes.HasType(card, CardType.Planeswalker);
+                        var isLegal = CurrentCharacteristics.HasType(card, CardType.Artifact)
+                            || CurrentCharacteristics.HasType(card, CardType.Creature)
+                            || CurrentCharacteristics.HasType(card, CardType.Planeswalker);
                         if (!isLegal) return;
 
                         // CR 701.5 — counter the spell.

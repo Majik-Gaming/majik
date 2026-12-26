@@ -92,14 +92,14 @@ public static class ValleyRannetFactory
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
-            predicate: static c => CurrentTypes.HasSubtype(c, CardSubtype.Mountain),
+            predicate: static c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Mountain),
             typedKeyword: "Mountaincycling",
             kindLabel: "Mountain card");
 
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
-            predicate: static c => CurrentTypes.HasSubtype(c, CardSubtype.Forest),
+            predicate: static c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Forest),
             typedKeyword: "Forestcycling",
             kindLabel: "Forest card");
 

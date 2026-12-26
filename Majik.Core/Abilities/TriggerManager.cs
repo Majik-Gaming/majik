@@ -1044,7 +1044,7 @@ public class TriggerManager
             if (!(trigger?.IsTriggered(occurrence, before, out occurrences) ?? ability.IsTriggered(occurrence))) return null;
             if (before is null && CreatureEtbTriggerSuppressionCount > 0
                 && occurrence is CardMovedEvent { ToZone: ZoneType.Battlefield } moved
-                && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
+                && CurrentCharacteristics.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
             var source = MatchSource(ability, before);
             if (!(trigger?.CanBePutOnStack(source) ?? ability.CanBePutOnStack())) return null;

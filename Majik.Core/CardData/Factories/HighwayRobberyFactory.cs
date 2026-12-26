@@ -161,7 +161,7 @@ public static class HighwayRobberyFactory
                     // CR 701.17 — sacrifice a land. Only reached when the hand
                     // is empty (deterministic v1 prefers the discard arm).
                     var land = caster.Zones.Battlefield.GetCards()
-                        .LastOrDefault(c => CurrentTypes.HasType(c, CardType.Land));
+                        .LastOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land));
                     if (land != null)
                     {
                         await Fx.SacrificeIfYouControlAsync(land, caster, ctx).ConfigureAwait(false);

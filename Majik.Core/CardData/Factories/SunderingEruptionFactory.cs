@@ -138,7 +138,7 @@ public static class SunderingEruptionFactory
                         "target land",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -170,7 +170,7 @@ public static class SunderingEruptionFactory
         // shuffle (CR 701.23).
         if (resolved is Permanent target
             && target.Zone == ZoneType.Battlefield
-            && CurrentTypes.HasType(target, CardType.Land))
+            && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await (LandSearchRider.BasicLandCard with { EntersTapped = true })
                 .DestroyThenSearchAsync(ctx, target, CardName)

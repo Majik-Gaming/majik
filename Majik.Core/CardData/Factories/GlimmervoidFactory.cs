@@ -121,7 +121,7 @@ public static class GlimmervoidFactory
         {
             foreach (var permanent in controller.Zones.Battlefield.GetCards())
             {
-                if (CurrentTypes.HasType(permanent, CardType.Artifact))
+                if (CurrentCharacteristics.HasType(permanent, CardType.Artifact))
                     return false;
             }
             return true;
@@ -168,7 +168,7 @@ public static class GlimmervoidFactory
         ArgumentNullException.ThrowIfNull(player);
         foreach (var card in player.Zones.Battlefield.GetCards())
         {
-            if (CurrentTypes.HasType(card, CardType.Artifact))
+            if (CurrentCharacteristics.HasType(card, CardType.Artifact))
                 return false;
         }
         return true;

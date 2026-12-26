@@ -131,8 +131,8 @@ before a push.
 
 Use the funnel, layered read or entry point the error names. For `MJKB09`, every non-static card lambda in
 the file is listed once the file is over its count: make the new one `static`. For a card that may not be on the battlefield,
-`CurrentTypes.HasType`, `HasSubtype` and `HasSupertype` read the layers on the battlefield and the card's own types elsewhere
-(cast face and CR 604.3 off-battlefield characteristics included); `CurrentTypes.Types` / `Subtypes` give the
+`CurrentCharacteristics.HasType`, `HasSubtype` and `HasSupertype` read the layers on the battlefield and the card's own types elsewhere
+(cast face and CR 604.3 off-battlefield characteristics included); `CurrentCharacteristics.Types` / `Subtypes` give the
 whole lists. A leaves-the-battlefield or sacrifice trigger reads the event's last known characteristics (CR 603.10a).
 A binder that wires behaviour for the class a card was built as (a land's mana abilities, a
 planeswalker's loyalty abilities) asks `BuiltCard` (`Majik.Core/CardData/BuiltCard.cs`), which is for

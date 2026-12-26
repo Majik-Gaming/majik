@@ -108,7 +108,7 @@ public static class PulseOfMurasaFactory
     {
         ArgumentNullException.ThrowIfNull(card);
         return card.Zone == ZoneType.Graveyard
-            && (CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Land));
+            && (CurrentCharacteristics.HasType(card, CardType.Creature) || CurrentCharacteristics.HasType(card, CardType.Land));
     }
 
     /// <summary>

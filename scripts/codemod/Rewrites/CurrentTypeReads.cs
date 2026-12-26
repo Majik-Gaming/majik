@@ -11,11 +11,12 @@ public sealed class CurrentTypeReads : Rewrite
     private const string CardsNamespace = "Majik.Core.Cards";
 
     public override string Name => "current-type-reads";
-    public override string Description => "Read Card/ICard type predicates and collections through CurrentTypes";
+    public override string Description => "Read card type predicates and collections through CurrentCharacteristics";
 
     public override bool MayApplyTo(string text) => text.Contains("HasType", StringComparison.Ordinal)
         || text.Contains("HasSubtype", StringComparison.Ordinal)
         || text.Contains("HasSupertype", StringComparison.Ordinal)
+        || text.Contains("HasEffectiveSupertype", StringComparison.Ordinal)
         || text.Contains("CardTypes", StringComparison.Ordinal)
         || text.Contains("Subtypes", StringComparison.Ordinal);
 
@@ -23,7 +24,7 @@ public sealed class CurrentTypeReads : Rewrite
     {
         var importsCards = file.Root is CompilationUnitSyntax root
             && root.Usings.Any(u => u.Alias is null && u.Name?.ToString() == CardsNamespace);
-        var currentTypes = importsCards ? "CurrentTypes" : $"global::{CardsNamespace}.CurrentTypes";
+        var reader = importsCards ? "CurrentCharacteristics" : $"global::{CardsNamespace}.CurrentCharacteristics";
 
         foreach (var member in file.Root.DescendantNodes().OfType<MemberAccessExpressionSyntax>())
         {
@@ -33,18 +34,28 @@ public sealed class CurrentTypeReads : Rewrite
                 if (file.Model.GetSymbolInfo(member).Symbol is IPropertySymbol p && IsCardMember(p))
                 {
                     var read = name == "CardTypes" ? "Types" : name;
-                    file.Rewritten(member, $"reads {name} through CurrentTypes",
-                        FileContext.Replace(member.Span, $"{currentTypes}.{read}({member.Expression})"));
+                    file.Rewritten(member, $"reads {name} through CurrentCharacteristics",
+                        FileContext.Replace(member.Span, $"{reader}.{read}({member.Expression})"));
                 }
                 continue;
             }
-            if (name is not ("HasType" or "HasSubtype" or "HasSupertype")) continue;
+            if (name is not ("HasType" or "HasSubtype" or "HasSupertype" or "HasEffectiveSupertype" or "GetEffectiveSubtypes"))
+                continue;
             if (member.Parent is InvocationExpressionSyntax call && call.Expression == member)
             {
                 var symbol = file.Model.GetSymbolInfo(call).Symbol;
                 if (symbol is null)
-                    file.Skipped(call, "does not bind to Card or ICard's type predicate");
-                if (symbol is not IMethodSymbol { IsStatic: false } method || !IsCardMember(method))
+                    file.Skipped(call, "does not bind to an engine type reader");
+                if (symbol is not IMethodSymbol { IsStatic: false } method)
+                    continue;
+                var permanentReader = Roslyn.IsType(method.ContainingType, CardsNamespace, "Permanent");
+                if (name == "GetEffectiveSubtypes" && permanentReader && call.ArgumentList.Arguments.Count == 0)
+                {
+                    file.Rewritten(call, "reads effective subtypes through CurrentCharacteristics",
+                        FileContext.Replace(call.Span, $"{reader}.Subtypes({member.Expression})"));
+                    continue;
+                }
+                if (!IsCardMember(method) && !(permanentReader && name == "HasEffectiveSupertype"))
                     continue;
                 if (call.ArgumentList.Arguments.Count != 1)
                 {
@@ -53,8 +64,9 @@ public sealed class CurrentTypeReads : Rewrite
                 }
 
                 var prefix = TextSpan.FromBounds(member.SpanStart, call.ArgumentList.OpenParenToken.Span.End);
-                file.Rewritten(call, $"reads {name} through CurrentTypes",
-                    FileContext.Replace(prefix, $"{currentTypes}.{name}({member.Expression}, "));
+                var predicate = name == "HasEffectiveSupertype" ? "HasSupertype" : name;
+                file.Rewritten(call, $"reads {name} through CurrentCharacteristics",
+                    FileContext.Replace(prefix, $"{reader}.{predicate}({member.Expression}, "));
                 continue;
             }
 
@@ -73,8 +85,8 @@ public sealed class CurrentTypeReads : Rewrite
             var parameter = "candidateType";
             for (var suffix = 2; file.Model.LookupSymbols(member.SpanStart, name: parameter).Length > 0; suffix++)
                 parameter = $"candidateType{suffix}";
-            file.Rewritten(member, $"reads {name} through CurrentTypes",
-                FileContext.Replace(member.Span, $"{parameter} => {currentTypes}.{name}({member.Expression}, {parameter})"));
+            file.Rewritten(member, $"reads {name} through CurrentCharacteristics",
+                FileContext.Replace(member.Span, $"{parameter} => {reader}.{name}({member.Expression}, {parameter})"));
         }
     }
 

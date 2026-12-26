@@ -170,7 +170,7 @@ public static class ExtirpateFactory
             });
 
     private static bool IsBasicLand(ICard card) =>
-        CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic);
+        CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic);
 
     /// <summary>
     /// CR 701.20a — library shuffle via the shared primitive.

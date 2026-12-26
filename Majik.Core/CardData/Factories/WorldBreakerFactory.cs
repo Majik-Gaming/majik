@@ -117,8 +117,8 @@ public static class WorldBreakerFactory
                 if (chosen[0][0] is not ICard target) return;
 
                 // CR 608.2b — re-check at resolution.
-                if (!CurrentTypes.HasType(target, CardType.Land)) return;
-                if (CurrentTypes.HasSupertype(target, CardSupertype.Basic)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
+                if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Zone != ZoneType.Battlefield) return;
 
                 await ExileFromBattlefieldAsync(target, owner, ResolvingGame.Zones(rc, zones), rc).ConfigureAwait(false);
@@ -142,8 +142,8 @@ public static class WorldBreakerFactory
                             {
                                 foreach (var c in p.Zones.Battlefield.GetCards())
                                 {
-                                    if (CurrentTypes.HasType(c, CardType.Land)
-                                        && !CurrentTypes.HasSupertype(c, CardSupertype.Basic))
+                                    if (CurrentCharacteristics.HasType(c, CardType.Land)
+                                        && !CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
                                     {
                                         pool.Add(c);
                                     }

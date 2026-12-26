@@ -29,7 +29,7 @@ public static class HandEntryPolicy
     internal static bool Worth(ICard card) =>
         !CastJudge.WastedAtZero(card)
         && !(ManaCost.Parse(card.ManaCost ?? "").HasX
-            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)))
+            && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery)))
         && (card.Owner is not { Game: { } game } owner || EntryReturnPolicy.WorthEntry(card, owner, game.Players));
 
     /// <summary>Answer a pick of several of the chooser's own hand cards to put onto the battlefield

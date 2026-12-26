@@ -110,7 +110,7 @@ public static class LonisCryptozoologistFactory
         // ----------------------------------------------------------------
         var investigateCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && CurrentTypes.HasType(e.Card, CardType.Creature)
+            && CurrentCharacteristics.HasType(e.Card, CardType.Creature)
             && !(e.Card is Permanent perm && perm.IsToken)
             && ReferenceEquals(e.Card.Controller, owner)
             && !ReferenceEquals(e.Card, abilitySource));

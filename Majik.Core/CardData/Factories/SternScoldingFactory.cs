@@ -75,7 +75,7 @@ public static class SternScoldingFactory
                         if (stack == null || resolved is not ISpell spell) return;
 
                         // CR 608.2b — only creature spells are legal targets.
-                        if (!CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
+                        if (!CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
                         // P/T condition: the creature must have power ≤ 2 OR toughness ≤ 2.
                         if (spell.Card is not Creature creature) return;

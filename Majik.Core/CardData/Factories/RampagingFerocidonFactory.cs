@@ -151,7 +151,7 @@ public static class RampagingFerocidonFactory
         var condition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+            if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
             if (ReferenceEquals(e.Card, abilitySource)) return false; // "another" — exclude self
             enteringController = e.Card.Controller;
             return true;

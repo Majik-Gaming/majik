@@ -82,13 +82,13 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             game.AddMana(game.Alice, "3U");
             (await game.CastAsync(game.Alice, clone)).Should().BeTrue();
             await game.ResolveAsync();
-            CurrentTypes.HasSubtype(clone, CardSubtype.Dragon).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(clone, CardSubtype.Dragon).Should().BeTrue();
         }
         else
         {
             await CastAndResolve(game, game.Bob, "Nameless Inversion", "1B", dragon);
             dragon.Zone.Should().Be(ZoneType.Battlefield);
-            CurrentTypes.HasSubtype(dragon, CardSubtype.Dragon).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(dragon, CardSubtype.Dragon).Should().BeFalse();
         }
 
         var temple = game.Place(game.Alice, "Temple of the Dragon Queen", ZoneType.Hand);
@@ -126,7 +126,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         using var game = new TestGame();
         var prospector = game.Place(game.Alice, "Skirk Prospector");
         var goblin = await MakeCreature(game, game.Alice, copy, "Raging Goblin");
-        CurrentTypes.HasSubtype(goblin, CardSubtype.Goblin).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(goblin, CardSubtype.Goblin).Should().BeTrue();
         game.Script(game.Alice).QueueChoice(candidates => [candidates.Single(c => ReferenceEquals(c, goblin))]);
 
         await ActivateMana(game, prospector);
@@ -219,7 +219,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         var target = await MakeLand(game, copy);
         game.Script(game.Alice).QueueTargets([target]);
         await CastAndResolve(game, game.Alice, "Badgermole Cub", "1G");
-        CurrentTypes.IsCreatureOnBattlefield(target).Should().BeTrue();
+        CurrentCharacteristics.IsCreatureOnBattlefield(target).Should().BeTrue();
     }
 
     [Theory]
@@ -236,7 +236,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeTrue();
         await game.ResolveAsync();
         game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
-            .Should().Contain(c => c.IsToken && CurrentTypes.HasSubtype(c, CardSubtype.Zombie));
+            .Should().Contain(c => c.IsToken && CurrentCharacteristics.HasSubtype(c, CardSubtype.Zombie));
     }
 
     [Theory]
@@ -274,7 +274,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             game.Script(game.Bob).QueueFromPile(mountain);
             game.Script(game.Bob).QueueYesNo(true);
             (await game.ActAsync(game.Bob, new PriorityAction.PlayLand(vesuva))).Should().BeTrue();
-            CurrentTypes.HasSupertype(vesuva, CardSupertype.Basic).Should().BeTrue();
+            CurrentCharacteristics.HasSupertype(vesuva, CardSupertype.Basic).Should().BeTrue();
             game.SetTurn(game.Alice);
             var targets = TargetEvaluator.Candidates(ability.TargetRequests.Single().Spec,
                 game.Context(), new TargetChooser(game.Alice, wasteland));
@@ -367,7 +367,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         var plusOne = karn.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == 1);
         (await game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(plusOne, []))).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.IsCreatureOnBattlefield(target).Should().BeTrue();
+        CurrentCharacteristics.IsCreatureOnBattlefield(target).Should().BeTrue();
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         await game.ResolveAsync();
 
         game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
-            .Should().NotContain(c => c.IsToken && CurrentTypes.HasSubtype(c, CardSubtype.Zombie));
+            .Should().NotContain(c => c.IsToken && CurrentCharacteristics.HasSubtype(c, CardSubtype.Zombie));
     }
 
     [Theory]
@@ -616,7 +616,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
 
         await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
 
-        CurrentTypes.IsCreature(land).Should().BeFalse();
+        CurrentCharacteristics.IsCreature(land).Should().BeFalse();
         aura.Zone.Should().Be(name == "Rancor" ? ZoneType.Hand : ZoneType.Graveyard, "the land is no longer a legal host (CR 303.4c, 704.5m)");
     }
 
@@ -629,7 +629,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         var goblin = (Permanent)game.Place(game.Alice, "Raging Goblin");
         CountersService.Add(goblin, CounterType.PlusOnePlusOne, 4);
         await CastAndResolve(game, game.Alice, "Nameless Inversion", "1B", goblin);
-        CurrentTypes.HasSubtype(goblin, CardSubtype.Goblin).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(goblin, CardSubtype.Goblin).Should().BeFalse();
 
         await ActivateMana(game, prospector);
 
@@ -687,7 +687,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             game.Place(game.Alice, source);
             game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Land));
         }
-        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Land).Should().BeTrue();
         var life = game.Alice.LifeTotal;
 
         await ActivateMana(game, source);
@@ -722,7 +722,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             var target = copy ? await MakeLand(game, copy: true, player: game.Bob) : game.Place(game.Bob, "Sol Ring");
             if (!copy)
                 game.Services.Effects.Register(TypeEffects.AddType((Permanent)target, CardType.Land));
-            CurrentTypes.HasType(target, CardType.Land).Should().BeTrue();
+            CurrentCharacteristics.HasType(target, CardType.Land).Should().BeTrue();
 
             game.SetTurn(game.Alice);
             await CastAndResolve(game, game.Alice, name, mana, target);
@@ -770,7 +770,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         game.AddMana(player, "2");
         (await game.ActivateAsync(player, target.Abilities.OfType<IActivatedAbility>().Single(), model)).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.HasType(target, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(target, CardType.Land).Should().BeTrue();
         return target;
     }
 
@@ -790,7 +790,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
             (await game.ActivateAsync(player, ability)).Should().BeTrue();
         }
         await game.ResolveAsync();
-        CurrentTypes.IsCreatureOnBattlefield(target).Should().BeTrue();
+        CurrentCharacteristics.IsCreatureOnBattlefield(target).Should().BeTrue();
         return target;
     }
 
@@ -826,7 +826,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         game.Place(game.Bob, "Island", ZoneType.Library);
         game.SetTurn(game.Bob);
         await CastAndResolve(game, game.Bob, "Spreading Seas", "1U", target);
-        CurrentTypes.Subtypes(target).Should().BeEquivalentTo([CardSubtype.Island]);
+        CurrentCharacteristics.Subtypes(target).Should().BeEquivalentTo([CardSubtype.Island]);
     }
 
     private static async Task ActivateMana(TestGame game, ICard land)

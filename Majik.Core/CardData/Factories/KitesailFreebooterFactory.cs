@@ -148,7 +148,7 @@ public static class KitesailFreebooterFactory
                 using var revealed = Majik.Core.CardData.SpellTemplates.Templates.Bespoke.RevealHelper
                     .RevealHand(ResolvingGame.EventBus(ctx, null), targetOpponent, CardName);
                 var pick = await RevealAndChoose.ChooseFromHandAsync(ctx, ctx.You(abilitySource), targetOpponent,
-                    c => !CurrentTypes.HasType(c, CardType.Creature) && !CurrentTypes.HasType(c, CardType.Land), optional: false,
+                    c => !CurrentCharacteristics.HasType(c, CardType.Creature) && !CurrentCharacteristics.HasType(c, CardType.Land), optional: false,
                     $"{CardName}: choose a noncreature, nonland card to exile").ConfigureAwait(false);
 
                 if (pick == null) return; // no matching card → no exile.

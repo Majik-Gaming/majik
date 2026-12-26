@@ -169,7 +169,7 @@ public static class SanctumOfUginFactory
                 // Search library for a colourless creature card (CR 302 /
                 // CR 105). Consult the agent; fall back to first candidate.
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, controller,
-                    card => CurrentTypes.HasType(card, CardType.Creature) && CardColors.GetColors(card).Count == 0,
+                    card => CurrentCharacteristics.HasType(card, CardType.Creature) && CardColors.GetColors(card).Count == 0,
                     "colorless creature card", CardName, "sanctum-of-ugin").ConfigureAwait(false);
             });
 

@@ -159,7 +159,7 @@ public static class SurrakElusiveHunterFactory
                 if ((concrete.TargetType == TargetType.Permanent
                         || concrete.TargetType == TargetType.Card)
                     && concrete.TargetObject is Creature targetCreature
-                    && CurrentTypes.HasType(targetCreature, CardType.Creature)
+                    && CurrentCharacteristics.HasType(targetCreature, CardType.Creature)
                     && ReferenceEquals(targetCreature.Controller, controller))
                 {
                     return true;
@@ -168,7 +168,7 @@ public static class SurrakElusiveHunterFactory
                 // (b) A creature SPELL on the stack the controller controls.
                 if (concrete.TargetType == TargetType.Spell
                     && concrete.TargetObject is ISpell spell
-                    && CurrentTypes.HasType(spell.Card, CardType.Creature)
+                    && CurrentCharacteristics.HasType(spell.Card, CardType.Creature)
                     && ReferenceEquals(SpellController(spell), controller))
                 {
                     return true;

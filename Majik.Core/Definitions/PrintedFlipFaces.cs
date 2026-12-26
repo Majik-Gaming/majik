@@ -187,7 +187,7 @@ internal static partial class PrintedFlipFaces
             context.Add(new TriggeredAbility(source, context.Owner,
                 new EventTriggerCondition<SpellCastEvent>((e, _) => e.Spell.Controller == source.Controller
                     && e.Spell.Card is { } card
-                    && (CurrentTypes.HasSubtype(card, CardSubtype.Spirit) || CurrentTypes.HasSubtype(card, CardSubtype.Arcane))),
+                    && (CurrentCharacteristics.HasSubtype(card, CardSubtype.Spirit) || CurrentCharacteristics.HasSubtype(card, CardSubtype.Arcane))),
                 effects: [new BoundTrigger(this, Line, async rc =>
                 {
                     if (source.Zone == ZoneType.Battlefield && !rc.SourceHasLeft(source)
@@ -208,7 +208,7 @@ public abstract partial record EffectDef
             var services = player.Game?.Services;
             TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(Power, Toughness,
                 [Subtype], Colors: [Color]), player, 1, services?.Zones, services?.Replacements);
-            if (player.Zones.Battlefield.GetCards().Count(c => CurrentTypes.HasType(c, CardType.Creature)) >= Threshold)
+            if (player.Zones.Battlefield.GetCards().Count(c => CurrentCharacteristics.HasType(c, CardType.Creature)) >= Threshold)
                 await new FlipSelf().Resolve(context).ConfigureAwait(false);
         }
     }

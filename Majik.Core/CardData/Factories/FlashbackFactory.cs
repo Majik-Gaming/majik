@@ -172,7 +172,7 @@ public static class FlashbackFactory
         // or sorcery card. Any failure → clean no-op (CR 608.2b).
         if (target.Zone != ZoneType.Graveyard) return;
         if (!ReferenceEquals(target.Owner, caster)) return;
-        if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
+        if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
 
         // Stamp the runtime flashback grant. CR 702.34 — "The flashback
         // cost is equal to its mana cost" so we read ManaCostValue

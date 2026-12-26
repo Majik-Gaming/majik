@@ -210,7 +210,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
                 token.Name.Should().Be($"{string.Join(' ', Subtypes)} Token", "CR 111.4: the line gives no explicit name");
                 token.Controller.Should().BeSameAs(creator);
                 token.Owner.Should().BeSameAs(creator);
-                CurrentTypes.Types(token).Should().BeEquivalentTo(Extra is { } extra
+                CurrentCharacteristics.Types(token).Should().BeEquivalentTo(Extra is { } extra
                     ? [extra, CardType.Creature] : new[] { CardType.Creature });
                 token.GetEffectiveSubtypes().Should().Equal(Subtypes);
                 token.GetEffectiveColors().Should().BeEquivalentTo(Colors);

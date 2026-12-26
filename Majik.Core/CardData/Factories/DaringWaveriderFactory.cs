@@ -129,7 +129,7 @@ public static class DaringWaveriderFactory
                 // sorcery card, MV ≤ 4.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (!ReferenceEquals(target.Owner, owner)) return;
-                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Instant) && !CurrentCharacteristics.HasType(target, CardType.Sorcery)) return;
                 if (target.ManaCostValue.TotalValue > MaxTargetManaValue) return;
 
                 // CR 118.5 — "without paying its mana cost": stamp a ZERO-cost

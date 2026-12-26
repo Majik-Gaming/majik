@@ -137,7 +137,7 @@ public static class BloodghastFactory
             condition: Triggers.AfterZoneChange((e, _) =>
             {
                 if (e.ToZone != ZoneType.Battlefield) return false;
-                if (!CurrentTypes.HasType(e.Card, CardType.Land)) return false;
+                if (!CurrentCharacteristics.HasType(e.Card, CardType.Land)) return false;
                 // "under your control" — entering card's controller must be
                 // Bloodghast's owner at the moment the event fires (CR 614.6
                 // — controller is assessed on the live battlefield state after

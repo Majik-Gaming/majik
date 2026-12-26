@@ -25,5 +25,5 @@ public sealed class DestroyLandTemplate : ISpellTemplate
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
         DestroySpellFactory.DestroyTargetSpell(
             ctx.Resolver, "target land",
-            c => CurrentTypes.HasType(c, CardType.Land));
+            c => CurrentCharacteristics.HasType(c, CardType.Land));
 }

@@ -114,7 +114,7 @@ public static class EtchedChampionFactory
         var count = 0;
         foreach (var c in controller.Zones.Battlefield.GetCards())
         {
-            if (CurrentTypes.HasType(c, CardType.Artifact))
+            if (CurrentCharacteristics.HasType(c, CardType.Artifact))
             {
                 count++;
                 if (count >= MetalcraftThreshold) return true;

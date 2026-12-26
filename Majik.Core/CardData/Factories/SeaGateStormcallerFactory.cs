@@ -209,7 +209,7 @@ public static class SeaGateStormcallerFactory
             if (card is null) return false;
 
             var isInstantOrSorcery =
-                CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery);
+                CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery);
             if (!isInstantOrSorcery) return false;
 
             // CR 707.10 — "with mana value 2 or less". Read the spell card's

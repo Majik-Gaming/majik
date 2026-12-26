@@ -3,10 +3,9 @@ Card.ZoneChangeCount	Cards/Card.cs	the incarnation counter: the zone setter bump
 Creature.BasePower	Cards/Creature.cs	the declaring class: construction and Power with no layer service
 Creature.BaseToughness	Cards/Creature.cs	the declaring class: construction and Toughness with no layer service
 Creature.TakeDamage(int)	Cards/Creature.cs	Creature.MarkDamage override
-ICard.HasSubtype(CardSubtype)	Cards/CurrentTypes.cs	CurrentTypes.HasSubtype
-ICard.HasSupertype(CardSupertype)	Cards/CurrentTypes.cs	CurrentTypes.HasSupertype: a card that is not a permanent on the battlefield
-ICard.HasType(CardType)	Cards/CurrentTypes.cs	CurrentTypes.HasType: a card that is not a permanent on the battlefield
-Card.CardTypes	Cards/Permanent.cs	IsEffectivelyCreature with no layer service
+ICard.HasSubtype(CardSubtype)	Cards/CurrentCharacteristics.cs	CurrentCharacteristics.HasSubtype
+ICard.HasSupertype(CardSupertype)	Cards/CurrentCharacteristics.cs	CurrentCharacteristics.HasSupertype: a card that is not a permanent on the battlefield
+ICard.HasType(CardType)	Cards/CurrentCharacteristics.cs	CurrentCharacteristics.HasType: a card that is not a permanent on the battlefield
 Card.Subtypes	Cards/Permanent.cs	GetEffectiveSubtypes with no layer service
 CounterCollection.Add(CounterType, int)	Cards/Permanent.cs	status carried to a simulation copy or the face-up card (CR 708.8)
 CounterCollection.Clear()	Cards/Permanent.cs	new object on a zone change and turning face up (CR 400.7, 708.8)
@@ -59,8 +58,8 @@ one player of several	Game/GameDriver.cs	a hand-opened game starts on the first 
 one player of several	Game/TurnManager.cs	the first turn goes to the first seat (CR 103.1: the seats are given in starting order)
 one player of several	Game/SpellSupport.cs	the one seat of a detached game built to read spell definitions
 one player of several	Simulation/GameStateCloner.cs	a per-game value read off any seat
-ICard.CardTypes	Cards/CurrentTypes.cs	CurrentTypes.Types: a card that is not a permanent on the battlefield
-ICard.Subtypes	Cards/CurrentTypes.cs	CurrentTypes.Subtypes: a card that is not a permanent on the battlefield
+ICard.CardTypes	Cards/CurrentCharacteristics.cs	CurrentCharacteristics.Types: a card that is not a permanent on the battlefield
+ICard.Subtypes	Cards/CurrentCharacteristics.cs	CurrentCharacteristics.Subtypes: a card that is not a permanent on the battlefield
 class test: Creature	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)
 class test: Land	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)
 class test: Planeswalker	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)

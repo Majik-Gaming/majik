@@ -186,7 +186,7 @@ public sealed class ExileCreaturesFromGraveyardAdditionalCost : IAdditionalCost,
         player == null
             ? Array.Empty<ICard>()
             : Majik.Core.Players.Agents.GraveyardExileCostPolicy.LeastValuableFirst(
-                player.Zones.Graveyard.GetCards().Where(c => CurrentTypes.HasType(c, CardType.Creature)));
+                player.Zones.Graveyard.GetCards().Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)));
 
     public bool CanPay(Player caster)
     {

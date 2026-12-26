@@ -167,7 +167,7 @@ public static class MyrBattlesphereFactory
                 var untappedMyr = controller.Zones.Battlefield.GetCards()
                     .OfType<Permanent>()
                     .Where(p => !ReferenceEquals(p, abilitySource)
-                                && CurrentTypes.HasSubtype(p, CardSubtype.Myr)
+                                && CurrentCharacteristics.HasSubtype(p, CardSubtype.Myr)
                                 && !p.IsTapped)
                     .ToList();
 

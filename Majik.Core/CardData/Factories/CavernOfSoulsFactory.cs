@@ -103,7 +103,7 @@ public static class CavernOfSoulsFactory
 
     private static bool IsOfChosenType(ICard card, Permanent land) =>
         Majik.Core.Effects.CreatureTypes.WrittenOn(land) is { } written
-            ? CurrentTypes.HasSubtype(card, written)
+            ? CurrentCharacteristics.HasSubtype(card, written)
             : Majik.Core.Effects.CreatureTypes.IsOfChosenType(card, land);
 
     /// <summary>
@@ -165,7 +165,7 @@ public static class CavernOfSoulsFactory
         // the one given at construction.
         var restriction = new SpendRestriction(
             "creature spell of the chosen type",
-            spell => CurrentTypes.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, source));
+            spell => CurrentCharacteristics.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, source));
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {
@@ -208,7 +208,7 @@ public static class CavernOfSoulsFactory
     private static void MarkUncounterableIfCreatureSpell(ICard? spentOn)
     {
         if (spentOn is not Card card) return;
-        if (!CurrentTypes.HasType(card, CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(card, CardType.Creature)) return;
         card.MarkPendingCastUncounterable();
     }
 

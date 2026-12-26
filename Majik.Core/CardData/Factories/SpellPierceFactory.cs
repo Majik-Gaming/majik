@@ -104,7 +104,7 @@ public static class SpellPierceFactory
                             // CR 608.2b — if the target has become a
                             // creature spell by resolution time, the effect
                             // does nothing for it (mirrors NegateFactory).
-                            if (CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
+                            if (CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
                             // CR 118.4 — if the target's controller has
                             // {2} in their mana pool, they auto-pay (v1

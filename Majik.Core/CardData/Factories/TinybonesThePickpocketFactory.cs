@@ -124,7 +124,7 @@ public static class TinybonesThePickpocketFactory
                 foreach (var gyCard in victim.Zones.Graveyard.GetCards().ToList())
                 {
                     if (gyCard is not Card concrete) continue;
-                    if (CurrentTypes.HasType(concrete, CardType.Land)) continue;
+                    if (CurrentCharacteristics.HasType(concrete, CardType.Land)) continue;
                     if (!IsPermanentCard(concrete)) continue;
 
                     concrete.GrantRuntimeGraveyardNonOwnerCast(owner, anyTypeMana: true);
@@ -175,5 +175,5 @@ public static class TinybonesThePickpocketFactory
     /// explicitly says "nonland", so the land check is applied at the call site;
     /// this probe covers the remaining permanent types.
     /// </summary>
-    private static bool IsPermanentCard(Card card) => Majik.Core.Cards.CurrentTypes.IsNonlandPermanentCard(card);
+    private static bool IsPermanentCard(Card card) => Majik.Core.Cards.CurrentCharacteristics.IsNonlandPermanentCard(card);
 }

@@ -149,6 +149,6 @@ public static class SunbondFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => p != null && CurrentTypes.HasType(p, CardType.Creature));
+            predicate: p => p != null && CurrentCharacteristics.HasType(p, CardType.Creature));
     }
 }

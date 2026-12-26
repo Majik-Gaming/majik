@@ -120,7 +120,7 @@ public static class TasigurTheGoldenFangFactory
                 Majik.Core.Primitives.Fx.Mill(you, 2);
 
                 var candidates = you.Zones.Graveyard.GetCards()
-                    .Where(c => !CurrentTypes.HasType(c, CardType.Land))
+                    .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                     .ToList();
                 if (candidates.Count == 0) return;
 

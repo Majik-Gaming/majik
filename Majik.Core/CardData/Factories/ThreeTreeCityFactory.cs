@@ -162,7 +162,7 @@ public static class ThreeTreeCityFactory
             source: land,
             controller: controller,
             manaGenerator: ManaRead.Battlefield(land, cards => chosenType() is { } chosen
-                ? BuildColorMana(color, cards.Count(c => CurrentTypes.HasType(c, CardType.Creature) && CurrentTypes.HasSubtype(c, chosen)))
+                ? BuildColorMana(color, cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Creature) && CurrentCharacteristics.HasSubtype(c, chosen)))
                 : ManaCost.Zero),
             canActivateCheck: null,
             additionalCostPayer: ManaAbilityCosts.PayMana(TapAdditionalCost));
@@ -179,8 +179,8 @@ public static class ThreeTreeCityFactory
         foreach (var perm in player.Zones.Battlefield.GetCards())
         {
             if (perm is Card card
-                && CurrentTypes.HasType(card, CardType.Creature)
-                && CurrentTypes.HasSubtype(card, type))
+                && CurrentCharacteristics.HasType(card, CardType.Creature)
+                && CurrentCharacteristics.HasSubtype(card, type))
             {
                 count++;
             }

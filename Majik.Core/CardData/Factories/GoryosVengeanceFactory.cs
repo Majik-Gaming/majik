@@ -201,7 +201,7 @@ public static class GoryosVengeanceFactory
                         // caster's graveyard, or the spell does nothing.
                         if (target is Creature c && c.Zone == ZoneType.Graveyard
                             && ctx.Caster.Zones.Graveyard.GetCards().Contains(c)
-                            && CurrentTypes.HasSupertype(c, CardSupertype.Legendary))
+                            && CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary))
                         {
                             ReturnWithHaste(ctx.Caster, c, ctx.Zones, ctx.Triggers);
                         }
@@ -220,7 +220,7 @@ public static class GoryosVengeanceFactory
         // -------------------------------------------------------------------
         var pick = caster.Zones.Graveyard.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => CurrentTypes.HasSupertype(c, CardSupertype.Legendary));
+            .FirstOrDefault(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Legendary));
         if (pick == null) return;
         ReturnWithHaste(caster, pick, zoneService, triggers);
     }

@@ -163,7 +163,7 @@ public static class IzzetCharmFactory
 
             // CR 608.2b — noncreature spell gate (enforce at resolution;
             // agent-side filter doesn't yet check this during targeting).
-            if (CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
+            if (CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
             // CR 118.4 — "unless its controller pays {2}": v1 auto-resolves.
             // If the target's controller has {2} in pool they pay and

@@ -120,8 +120,8 @@ public static class NivixCyclopsFactory
         // while it is on the stack as a Creature spell, failing the predicate.
         var riderCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, owner)
-            && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
-                || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery)));
+            && (CurrentCharacteristics.HasType(e.Spell.Card, CardType.Instant)
+                || CurrentCharacteristics.HasType(e.Spell.Card, CardType.Sorcery)));
 
         var riderEffect = new Effect(
             $"{CardName}: +{PumpPower}/+{PumpToughness} until end of turn and can attack this turn as though it didn't have defender",

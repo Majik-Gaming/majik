@@ -208,7 +208,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
         if (army is not null) amassed.Should().BeSameAs(army, "she had an Army: no token is created");
         amassed.IsToken.Should().BeTrue();
         Counters(amassed).Should().Be(action.Amount + (army is null ? 0 : 1));
-        CurrentTypes.HasSubtype(amassed, subtype).Should().BeTrue($"the amassed Army is a {subtype}");
+        CurrentCharacteristics.HasSubtype(amassed, subtype).Should().BeTrue($"the amassed Army is a {subtype}");
         if (army is null) amassed.Name.Should().Be($"{subtype} Army Token");
         Counters(theirs).Should().Be(1);
     }

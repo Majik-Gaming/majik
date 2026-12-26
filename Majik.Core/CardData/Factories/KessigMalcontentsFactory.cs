@@ -76,7 +76,7 @@ public static class KessigMalcontentsFactory
     /// </summary>
     private static int CountHumansControlled(Player controller) =>
         controller.Zones.Battlefield.GetCards()
-            .Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Human));
+            .Count(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Human));
 
     /// <summary>
     /// Construct Kessig Malcontents owned and controlled by

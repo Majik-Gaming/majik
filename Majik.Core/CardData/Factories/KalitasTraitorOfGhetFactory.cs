@@ -101,7 +101,7 @@ public static class KalitasTraitorOfGhetFactory
             {
                 new ManaCostCost(PumpActivationCost),
                 new SacrificeFilteredCost(
-                    p => CurrentTypes.HasSubtype(p, CardSubtype.Vampire) || CurrentTypes.HasSubtype(p, CardSubtype.Zombie),
+                    p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Vampire) || CurrentCharacteristics.HasSubtype(p, CardSubtype.Zombie),
                     "sacrifice another Vampire or Zombie",
                     eventBus,
                     excludeSelf: card),

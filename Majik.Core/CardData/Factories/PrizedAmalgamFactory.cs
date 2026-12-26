@@ -75,7 +75,7 @@ public static class PrizedAmalgamFactory
         // Any creature, either player's control; the origin is the shared
         // class check. (The old shape fired on any creature you control.)
         var anotherCreatureEtbCondition = Triggers.AfterZoneChange((e, _) =>
-            CurrentTypes.HasType(e.Card, CardType.Creature)
+            CurrentCharacteristics.HasType(e.Card, CardType.Creature)
             && !ReferenceEquals(e.Card, abilitySource)
             && Triggers.EnteredFromYourGraveyardOrCastFromIt(e, owner));
 

@@ -111,7 +111,7 @@ public static class SkyclaveApparitionFactory
                 // Must still be on the battlefield.
                 if (target.Zone != ZoneType.Battlefield) return;
                 // Must still be nonland, nontoken, mv ≤ 4.
-                if (CurrentTypes.HasType(target, CardType.Land)) return;
+                if (CurrentCharacteristics.HasType(target, CardType.Land)) return;
                 if (target.IsToken) return;
                 var mv = target.ManaCostValue.TotalValue;
                 if (mv > MaxTargetManaValue) return;

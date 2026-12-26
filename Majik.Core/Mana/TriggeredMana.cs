@@ -35,7 +35,7 @@ internal static class TriggeredMana
                 last?.DamageCharacteristics?.Types.Contains(Cards.Types.CardType.Land) == true, counts);
         }
         return new(player.Id, reference, source is Spells.ISpell spell ? spell.Controller.Id : (source as ICard)?.Controller?.Id,
-            source is ICard c && CurrentTypes.HasType(c, Cards.Types.CardType.Land), counts);
+            source is ICard c && CurrentCharacteristics.HasType(c, Cards.Types.CardType.Land), counts);
     }
 
     internal static IReadOnlyList<ManaFiring> OnAdded(Player player, object? source, ManaCost mana, TriggerManager? manager = null,

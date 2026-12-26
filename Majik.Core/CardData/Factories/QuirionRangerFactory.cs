@@ -86,7 +86,7 @@ public static class QuirionRangerFactory
         // CR 118 — "Return a Forest you control to its owner's hand" is the entire
         // activation cost.
         var returnForestCost = new ReturnPermanentYouControlCost(
-            "a Forest", static p => CurrentTypes.HasSubtype(p, CardSubtype.Forest));
+            "a Forest", static p => CurrentCharacteristics.HasSubtype(p, CardSubtype.Forest));
 
         // CR 701.27 — "Untap target creature." Re-validate the chosen target
         // at resolution (CR 608.2b) and untap if still a creature on the
@@ -105,7 +105,7 @@ public static class QuirionRangerFactory
                 // CR 608.2b — illegal-on-resolution. Target must still be on
                 // the battlefield AND still be a Creature.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
                 // CR 701.27 — untap. Permanent.Untap() throws when not tapped,
                 // so guard with IsTapped (idempotent no-op when untapped).

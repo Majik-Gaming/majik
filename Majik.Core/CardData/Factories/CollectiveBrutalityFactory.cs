@@ -227,7 +227,7 @@ public static class CollectiveBrutalityFactory
 
             // CR 700.2 — "You choose an instant or sorcery card from it."
             var eligible = victim.Zones.Hand.GetCards()
-                .Where(c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery))
                 .ToList();
             if (eligible.Count == 0) return; // lands/creatures only → no discard
 

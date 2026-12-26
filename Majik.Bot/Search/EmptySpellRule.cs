@@ -78,7 +78,7 @@ internal static class EmptySpellRule
         if (definition.Effect is null && definition.TargetRequests.Count > 0
             && CastJudge.OnlyReachesTheWrongSide(definition, card, ctx,
                 pools is null ? null : (spec, chooser) => pools.For(spec, ctx, chooser),
-                harmOnly: !CurrentTypes.HasSubtype(card, CardSubtype.Aura))) return true;
+                harmOnly: !CurrentCharacteristics.HasSubtype(card, CardSubtype.Aura))) return true;
         // CR 608.2b, 608.2g — cast as something resolves, aimed at what will be gone.
         if (TargetPoolDefaults.AimsOnlyAtResolving(definition, ctx)) return true;
         // A group taken off the battlefield and sized by X is judged by what some X would take (XSweep), its own

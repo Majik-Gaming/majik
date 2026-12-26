@@ -154,7 +154,7 @@ public static class NahirisWrathFactory
             // #4908 — the card prints no player (CR 115.1).
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
-                if (CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Planeswalker))
+                if (CurrentCharacteristics.HasType(c, CardType.Creature) || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                 {
                     candidates.Add(c);
                 }

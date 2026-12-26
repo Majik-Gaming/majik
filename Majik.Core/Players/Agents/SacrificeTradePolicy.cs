@@ -68,10 +68,10 @@ public static class SacrificeTradePolicy
             // nothing to give up, so it goes first.
             .ThenBy(x => !CreatureSacrificeActivationPolicy.ReturnsWhenItDies(x.Permanent))
             .ThenBy(x => IsManaSourceOrEngine(x.Permanent))
-            .ThenBy(x => !x.Permanent.IsToken && CurrentTypes.HasType(x.Permanent, CardType.Creature))
+            .ThenBy(x => !x.Permanent.IsToken && CurrentCharacteristics.HasType(x.Permanent, CardType.Creature))
             .ThenBy(x => x.Cost)
             .ThenBy(x => !x.Permanent.IsToken)
-            .ThenBy(x => CurrentTypes.HasType(x.Permanent, CardType.Creature))
+            .ThenBy(x => CurrentCharacteristics.HasType(x.Permanent, CardType.Creature))
             .Select(x => x.Permanent)
             .ToList();
 
@@ -95,9 +95,9 @@ public static class SacrificeTradePolicy
     /// <summary>A land, a permanent with a mana ability (CR 605.1a) or a Saga
     /// (CR 715): it keeps paying, so it is given up last.</summary>
     private static bool IsManaSourceOrEngine(Permanent p) =>
-        CurrentTypes.HasType(p, CardType.Land)
+        CurrentCharacteristics.HasType(p, CardType.Land)
         || p.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Any()
-        || CurrentTypes.HasSubtype(p, CardSubtype.Saga);
+        || CurrentCharacteristics.HasSubtype(p, CardSubtype.Saga);
 
     /// <summary>What a mana source adds to a permanent's worth when it is
     /// given up: a land or a permanent with a mana ability pays for every
@@ -123,9 +123,9 @@ public static class SacrificeTradePolicy
     {
         ArgumentNullException.ThrowIfNull(permanent);
         var value = Value(permanent);
-        if (CurrentTypes.HasType(permanent, CardType.Land) || permanent.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Any())
+        if (CurrentCharacteristics.HasType(permanent, CardType.Land) || permanent.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Any())
             value += ManaSourceValue;
-        if (CurrentTypes.HasSubtype(permanent, CardSubtype.Saga)) value += EngineValue;
+        if (CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Saga)) value += EngineValue;
         // A Clue, Food or Blood token has no mana value, and still is a card or three life later.
         if (permanent.IsToken && permanent.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Any())
             value += TokenAbilityValue;
@@ -140,7 +140,7 @@ public static class SacrificeTradePolicy
         Permanent p => ManaCost.Parse(p.ManaCost ?? "").TotalValue * 2
             + (p.IsToken ? 0 : 2)
             + (p.IsEffectivelyCreature() ? Math.Max(0, p.GetEffectivePower()) + Math.Max(0, p.GetEffectiveToughness()) : 0)
-            + (CurrentTypes.HasSupertype(p, CardSupertype.Legendary) ? 2 : 0)
+            + (CurrentCharacteristics.HasSupertype(p, CardSupertype.Legendary) ? 2 : 0)
             + (p.GetEffectiveLoyalty() is { } loyalty ? 4 + Math.Max(0, loyalty) : 0),
         ICard card => CardValue(card),
         _ => 0,

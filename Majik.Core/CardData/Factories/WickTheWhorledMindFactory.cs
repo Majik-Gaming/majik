@@ -160,7 +160,7 @@ public static class WickTheWhorledMindFactory
         var condition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
             && e.Card is Creature entering
-            && CurrentTypes.HasSubtype(entering, CardSubtype.Rat)
+            && CurrentCharacteristics.HasSubtype(entering, CardSubtype.Rat)
             && ReferenceEquals(e.Card.Controller, card.Controller ?? owner));
 
         var effect = Effect.WithContext(
@@ -254,7 +254,7 @@ public static class WickTheWhorledMindFactory
     private static Creature? FirstControlledSnail(Player controller) =>
         controller.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => CurrentTypes.HasSubtype(c, CardSubtype.Snail));
+            .FirstOrDefault(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Snail));
 
     /// <summary>
     /// CR 111.4 — create a 1/1 black Snail creature token under

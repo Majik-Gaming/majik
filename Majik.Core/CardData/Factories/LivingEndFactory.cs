@@ -127,13 +127,13 @@ public static class LivingEndFactory
                 // Step 1: each player exiles all creature cards from their graveyard. Step 3
                 // returns EXACTLY those: a creature step 2 sacrifices is not among them.
                 var exiled = players.Select(player => (Player: player, Cards: player.Zones.Graveyard.GetCards()
-                    .Where(c => CurrentTypes.HasType(c, CardType.Creature)).ToList())).ToList();
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)).ToList())).ToList();
                 await game.MoveCardsToAsync(
                     exiled.SelectMany(e => e.Cards).Select(card => new ZoneMove(card, ZoneType.Exile)).ToList(), rc).ConfigureAwait(false);
 
                 // Step 2: each player sacrifices all creatures they control (CR 701.21a).
                 await game.SacrificeAsync(players.SelectMany(player => player.Zones.Battlefield.GetCards()
-                    .Where(c => CurrentTypes.HasType(c, CardType.Creature)).Select(c => ((Player?)player, c))), rc).ConfigureAwait(false);
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)).Select(c => ((Player?)player, c))), rc).ConfigureAwait(false);
 
                 // Step 3: each player puts the cards they exiled onto the battlefield under
                 // their own control (CR 110.2). They enter at once, with timestamps in APNAP
@@ -146,7 +146,7 @@ public static class LivingEndFactory
         // #4318 — with no creature card in a graveyard and no creature on the
         // battlefield, all three clauses move nothing (CR 701.21, 608.2c).
         WouldChangeSomething = probe => probe.Ctx.AllPlayers.Any(pl =>
-            pl.Zones.Graveyard.GetCards().Any(c => CurrentTypes.HasType(c, CardType.Creature))
-            || pl.Zones.Battlefield.GetCards().Any(c => CurrentTypes.HasType(c, CardType.Creature))),
+            pl.Zones.Graveyard.GetCards().Any(c => CurrentCharacteristics.HasType(c, CardType.Creature))
+            || pl.Zones.Battlefield.GetCards().Any(c => CurrentCharacteristics.HasType(c, CardType.Creature))),
     };
 }

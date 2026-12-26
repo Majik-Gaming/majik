@@ -134,6 +134,6 @@ public sealed class EnsoulArtifactFactory
             aura,
             targetDescription: "target artifact",
             battlefield: battlefield,
-            predicate: p => p != null && CurrentTypes.HasType(p, CardType.Artifact));
+            predicate: p => p != null && CurrentCharacteristics.HasType(p, CardType.Artifact));
     }
 }

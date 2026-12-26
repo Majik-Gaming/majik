@@ -27,7 +27,7 @@ public abstract partial record EffectDef
             ICard? land = null;
             foreach (var card in library.CardsView)
             {
-                if (CurrentTypes.HasType(card, CardType.Land))
+                if (CurrentCharacteristics.HasType(card, CardType.Land))
                 {
                     land = card;
                     break;

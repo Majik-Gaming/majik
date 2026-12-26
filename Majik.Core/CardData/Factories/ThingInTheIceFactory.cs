@@ -77,8 +77,8 @@ public static class ThingInTheIceFactory
                 return false;
 
             var spellCard = e.Spell.Card;
-            return CurrentTypes.HasType(spellCard, CardType.Instant)
-                || CurrentTypes.HasType(spellCard, CardType.Sorcery);
+            return CurrentCharacteristics.HasType(spellCard, CardType.Instant)
+                || CurrentCharacteristics.HasType(spellCard, CardType.Sorcery);
         });
 
         var castEffect = Effect.WithContext(
@@ -122,7 +122,7 @@ public static class ThingInTheIceFactory
                 var toBounce = ApnapOrdering.PlayersThisTurn(players)
                     .SelectMany(player => player.Zones.Battlefield.GetCards())
                     .OfType<Permanent>()
-                    .Where(permanent => permanent.IsEffectivelyCreature() && !CurrentTypes.HasSubtype(permanent, CardSubtype.Horror))
+                    .Where(permanent => permanent.IsEffectivelyCreature() && !CurrentCharacteristics.HasSubtype(permanent, CardSubtype.Horror))
                     .ToList();
                 await zones.MoveCardsToAsync(
                     toBounce.Select(permanent => new ZoneMove(permanent, ZoneType.Hand)).ToArray(), rc).ConfigureAwait(false);

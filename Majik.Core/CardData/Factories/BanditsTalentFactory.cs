@@ -153,7 +153,7 @@ public static class BanditsTalentFactory
                     ContextOpponents.Of(ctx, controller),
                     new DiscardRule(2)
                     {
-                        InsteadKind = static c => !CurrentTypes.HasType(c, CardType.Land),
+                        InsteadKind = static c => !CurrentCharacteristics.HasType(c, CardType.Land),
                         InsteadPrompt = "Discard a nonland card instead of two cards? (choose none to discard two)",
                     }).ConfigureAwait(false);
             });

@@ -26,7 +26,7 @@ internal abstract class TriggeredManaAbility(object source, Player controller, b
 
     internal static bool AttachedLand(TriggeredManaAbility ability, ManaProduction production) =>
         ability.Source is Permanent aura && ReferenceEquals(aura.AttachedTo, production.Source)
-        && production.Source is Permanent land && CurrentTypes.HasType(land, CardType.Land);
+        && production.Source is Permanent land && CurrentCharacteristics.HasType(land, CardType.Land);
 
     internal static IReadOnlyList<ManaCost> OneOfProduced(ManaProduction production) =>
         ManaUnit.Of(production.Mana, default, ManaDuration.Step)

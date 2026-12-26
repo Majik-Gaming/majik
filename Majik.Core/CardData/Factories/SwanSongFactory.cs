@@ -88,9 +88,9 @@ public static class SwanSongFactory
                         // CR 608.2b — only enchantment / instant / sorcery
                         // spells are legal targets.
                         var c = spell.Card;
-                        if (!(CurrentTypes.HasType(c, CardType.Enchantment)
-                              || CurrentTypes.HasType(c, CardType.Instant)
-                              || CurrentTypes.HasType(c, CardType.Sorcery)))
+                        if (!(CurrentCharacteristics.HasType(c, CardType.Enchantment)
+                              || CurrentCharacteristics.HasType(c, CardType.Instant)
+                              || CurrentCharacteristics.HasType(c, CardType.Sorcery)))
                         {
                             return;
                         }

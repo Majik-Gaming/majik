@@ -112,7 +112,7 @@ public static class CracklingDrakeFactory
         foreach (var card in cards)
         {
             if (!ReferenceEquals(card.Owner, owner)) continue;
-            if (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)) count++;
+            if (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery)) count++;
         }
         return count;
     }

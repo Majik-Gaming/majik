@@ -119,7 +119,7 @@ public static class WrennAndRealmbreakerFactory
             MillAction.Apply(owner, 3);
 
             var landPick = owner.Zones.Graveyard.GetCards()
-                .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Land));
+                .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land));
             if (landPick == null) return; // "you may" — no eligible land
 
             owner.Zones.Graveyard.RemoveCard(landPick);
@@ -155,7 +155,7 @@ public static class WrennAndRealmbreakerFactory
                         if (p == null) continue;
                         var pick = p.Zones.Graveyard.GetCards()
                             .OfType<Permanent>()
-                            .FirstOrDefault(c => !CurrentTypes.HasType(c, CardType.Land));
+                            .FirstOrDefault(c => !CurrentCharacteristics.HasType(c, CardType.Land));
                         if (pick == null) continue;
 
                         if (zoneServiceInPlay != null)

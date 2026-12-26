@@ -118,7 +118,7 @@ public static class ValleyMightcallerFactory
             if (e.ToZone != ZoneType.Battlefield) return false;
             if (ReferenceEquals(e.Card, card)) return false; // "another"
             if (e.Card is not Creature entered) return false;
-            if (!MatchedSubtypes.Any(candidateType => CurrentTypes.HasSubtype(entered, candidateType))) return false;
+            if (!MatchedSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(entered, candidateType))) return false;
 
             var controller = card.Controller ?? owner;
             return ReferenceEquals(entered.Controller, controller);

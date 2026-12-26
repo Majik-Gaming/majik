@@ -148,7 +148,7 @@ public static class GuideOfSoulsFactory
             (e, _) =>
             {
                 if (e.ToZone != ZoneType.Battlefield) return false;
-                if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
+                if (!CurrentCharacteristics.HasType(e.Card, CardType.Creature)) return false;
                 if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller)) return false;
                 if (e.Card is not Creature entering) return false;
                 return entering.BasePower <= EnergyEtbPowerThreshold;

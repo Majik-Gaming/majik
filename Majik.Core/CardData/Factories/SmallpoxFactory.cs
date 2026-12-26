@@ -177,7 +177,7 @@ public static class SmallpoxFactory
 
         // 4. CR 608.2 "then" — each player sacrifices a land of their choice,
         //    AFTER the creature sacrifices.
-        await SacrificeOfTheirChoiceAsync(rc, players, static c => CurrentTypes.HasType(c, CardType.Land), "land", agentSelector)
+        await SacrificeOfTheirChoiceAsync(rc, players, static c => CurrentCharacteristics.HasType(c, CardType.Land), "land", agentSelector)
             .ConfigureAwait(false);
     }
 

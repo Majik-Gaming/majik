@@ -192,8 +192,8 @@ public class FableOfTheMirrorBreakerTests
         _alice.Zones.Battlefield.GetCards().Should().Contain(reflection);
         reflection.GetEffectivePower().Should().Be(2);
         reflection.GetEffectiveToughness().Should().Be(2);
-        CurrentTypes.HasType(reflection, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasType(reflection, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(reflection, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(reflection, CardType.Enchantment).Should().BeTrue();
         reflection.GetEffectiveSubtypes().Should().Contain([CardSubtype.Goblin, CardSubtype.Shaman])
             .And.NotContain(CardSubtype.Saga);
         reflection.SagaState.Should().BeNull();

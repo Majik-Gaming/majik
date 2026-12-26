@@ -207,18 +207,18 @@ public static class TibaltsTrickeryFactory
     }
 
     private static IReadOnlyList<CardType> SnapshotTypes(ICard card) =>
-        CurrentTypes.Types(card)?.ToArray() ?? Array.Empty<CardType>();
+        CurrentCharacteristics.Types(card)?.ToArray() ?? Array.Empty<CardType>();
 
     /// <summary>CR 308.2 — two cards "share a card type" iff their card-type
     /// sets intersect. Lands are excluded per oracle text ("nonland card").</summary>
     private static bool IsEligible(ICard card, IReadOnlyList<CardType> counteredTypes)
     {
-        if (CurrentTypes.HasType(card, CardType.Land)) return false;
+        if (CurrentCharacteristics.HasType(card, CardType.Land)) return false;
         for (int i = 0; i < counteredTypes.Count; i++)
         {
             var t = counteredTypes[i];
             if (t == CardType.Land) continue;
-            if (CurrentTypes.HasType(card, t)) return true;
+            if (CurrentCharacteristics.HasType(card, t)) return true;
         }
         return false;
     }

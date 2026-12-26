@@ -182,7 +182,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         effects.Register(TypeEffects.Animation(source, [CardSubtype.Golem], replaceCreatureSubtypes: true));
         effects.Register(ColorEffects.BecomesColors(source, [ManaColor.Red]));
         effects.Register(PtEffects.AnimatedBasePt(source, 1, 2));
-        CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().BeTrue();
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((1, 2));
         await Activate(game, source, expected.Cost);
         // The loss applies to the first grant. The activation on the stack still resolves (CR 113.7a).
@@ -190,9 +190,9 @@ public sealed partial class FixedLandAnimationInAGameTests
         source.HasEffectiveKeyword("Flying").Should().BeFalse();
         await game.ResolveAsync();
         AssertAnimated(game, source, expected);
-        CurrentTypes.HasType(source, CardType.Enchantment).Should().BeTrue();
-        CurrentTypes.HasSubtype(source, CardSubtype.Island).Should().BeTrue();
-        CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("\"still a land\" keeps all prior subtypes (CR 205.1b)");
+        CurrentCharacteristics.HasType(source, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Island).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("\"still a land\" keeps all prior subtypes (CR 205.1b)");
         await game.RunTurnAsync(game.Alice);
 
         await Activate(game, source, expected.Cost);

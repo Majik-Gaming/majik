@@ -197,7 +197,7 @@ public static class CrimePunishmentFactory
     /// <summary>True when <paramref name="card"/> is a creature card OR an
     /// enchantment card — the two card types Crime can reanimate.</summary>
     private static bool IsCreatureOrEnchantmentCard(ICard card)
-        => CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Enchantment);
+        => CurrentCharacteristics.HasType(card, CardType.Creature) || CurrentCharacteristics.HasType(card, CardType.Enchantment);
 
     // ── Punishment face — X-gated mass destroy (mv == X) ─────────────────────
 
@@ -270,7 +270,7 @@ public static class CrimePunishmentFactory
     }
 
     private static bool IsArtifactCreatureOrEnchantment(Card card)
-        => CurrentTypes.HasType(card, CardType.Artifact)
-           || CurrentTypes.HasType(card, CardType.Creature)
-           || CurrentTypes.HasType(card, CardType.Enchantment);
+        => CurrentCharacteristics.HasType(card, CardType.Artifact)
+           || CurrentCharacteristics.HasType(card, CardType.Creature)
+           || CurrentCharacteristics.HasType(card, CardType.Enchantment);
 }
