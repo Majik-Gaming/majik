@@ -128,7 +128,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     private const string Chooses = "return a creature you control to its owner's hand";
     private const string Sweeps = "destroy all creatures";
 
-    private static bool ActsOnAnObject(string line) => Clauses(line).Any(words =>
+    private static bool AnnouncedXHandCast(string line) =>
+        line.Contains(" deals X damage to ", StringComparison.Ordinal)
+        && line.Contains(". You may cast a spell with mana value X or less ", StringComparison.Ordinal);
+
+    private static bool ActsOnAnObject(string line) => AnnouncedXHandCast(line) || Clauses(line).Any(words =>
         Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps or UntapsTheTeam);
 
     // "gets +1/+0 and gains first strike" is one instruction.

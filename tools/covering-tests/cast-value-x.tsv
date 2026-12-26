@@ -1,0 +1,4 @@
+Majik.Core.Api.Tests/Families/AnnouncedXHandCastInAGameTests.cs	Majik.Core.Api.Tests	touched	-	-	Announced X in a joined hand cast
+Majik.Core.Tests/CardText/Families/AnnouncedXHandCastReadingTests.cs	Majik.Core.Tests	touched	-	-	Announced X spell-line round trip and refusals
+Majik.Core/Definitions/Effects/CastFromHandForFree.cs	Majik.Core.Api.Tests	class	Families.AnnouncedXHandCastInAGameTests	-	Announced bound in a real game
+Majik.Core/CardText/Families/SpellInstructionRows/CastFromHandSpellRow.cs	Majik.Core.Tests	class	CardText.Families.AnnouncedXHandCastReadingTests	-	Announced X in the hand-cast row

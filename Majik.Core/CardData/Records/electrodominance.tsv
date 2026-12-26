@@ -1,0 +1,4 @@
+card	line	proved by	text
+Electrodominance	hash	f8e0ca0221b4fb95	
+Electrodominance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Electrodominance	1	family:ordered-steps-spell(Electrodominance deals X damage to any target. You may cast a spell with mana value X or less from your hand without paying its mana cost)	Electrodominance deals X damage to any target. You may cast a spell with mana value X or less from your hand without paying its mana cost.
