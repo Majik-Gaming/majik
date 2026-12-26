@@ -269,15 +269,20 @@ internal static class EffectQuestions
     public static Task<ICard?> FromLookedAtAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> lookedAt,
         IReadOnlyList<ICard> candidates, string label, CancellationToken ct = default, bool mayDecline = true) =>
+        FromLookedAtAsync(decisions, player, view, lookedAt, candidates, label, casting: null, ct, mayDecline);
+
+    internal static Task<ICard?> FromLookedAtAsync(
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> lookedAt,
+        IReadOnlyList<ICard> candidates, string label, Game.EffectCast? casting, CancellationToken ct, bool mayDecline = true) =>
         decisions.Ask(
-            LibraryCard(DecisionReason.LookedAt, player, view, [.. lookedAt], candidates, label, mayDecline), ct);
+            LibraryCard(DecisionReason.LookedAt, player, view, [.. lookedAt], candidates, label, mayDecline, casting), ct);
 
     private static ChooseOne<ICard> LibraryCard(
         DecisionReason reason, Player player, GameContext? view, IReadOnlyList<ICard> shown,
-        IReadOnlyList<ICard> candidates, string label, bool mayDecline) =>
+        IReadOnlyList<ICard> candidates, string label, bool mayDecline, Game.EffectCast? casting = null) =>
         new(
             player,
-            new DecisionContext(reason, label) { View = view, Intent = BotIntent.Tutor },
+            new DecisionContext(reason, label) { View = view, Intent = BotIntent.Tutor, Casting = casting },
             candidates,
             mayDecline)
         {
@@ -380,9 +385,14 @@ internal static class EffectQuestions
     public static Task<ICard?> FromRevealedAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> revealed,
         IReadOnlyList<ICard> eligible, bool optional, string label, CancellationToken ct = default) =>
+        FromRevealedAsync(decisions, player, view, revealed, eligible, optional, label, casting: null, ct);
+
+    internal static Task<ICard?> FromRevealedAsync(
+        this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> revealed,
+        IReadOnlyList<ICard> eligible, bool optional, string label, Game.EffectCast? casting, CancellationToken ct) =>
         decisions.Ask(
             new ChooseOne<ICard>(
-                player, new DecisionContext(DecisionReason.FromRevealed, label) { View = view }, eligible, optional)
+                player, new DecisionContext(DecisionReason.FromRevealed, label) { View = view, Casting = casting }, eligible, optional)
             {
                 Shown = revealed,
             },
