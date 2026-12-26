@@ -97,6 +97,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (UncounterableSibling.Is(row, line)) continue;
             // CR 702.33a: the kicked paragraph's game casts the card both ways and pays the kicker.
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
+            else if (StormKeywordProofTests.ReadsStorm(row, line))
+                await StormKeywordProofTests.PlayAtSeats(name, seats);
             else if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
             else if (line.Text.StartsWith("Wizardcycling {2}", StringComparison.Ordinal)) await Wizardcycles(name, seats);
             else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
@@ -120,6 +122,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (Harmonize().Match(line.Text) is { Success: true } harmonize) await Harmonizes(row, harmonize.Groups["cost"].Value, seats);
             else if (CostsLess().Match(line.Text) is { Success: true } less)
                 await CostsLessWith(row, less.Groups["type"].Value, int.Parse(less.Groups["less"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
+            else if (ZoneAbilityFamily.HandDiscardFrame(line.Text) is not null)
+                await PrintedZoneAbilityLinesInAGameTests.PlayLineAtSeats(row, line, seats);
             else if (Spoken(row, line.Text) is not null) await CastsFromHand(row, line.Text, seats);
             else throw new InvalidOperationException($"{name} prints a line with no game here: {line.Text}");
         }

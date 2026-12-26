@@ -262,7 +262,8 @@ public sealed class ScryfallCardFactory
         if (card is not null && SplitCards.TryGetHalf(card, out var whole, out var half)
             && SplitCards.For(whole) is { } halfOf)
         {
-            var wholeEntity = _repo.GetByName(SplitCards.PrintedName(whole));
+            if (!Costs.CastFaces.HasSplitCastRoute(halfOf)) return (null, SpellDefinitionSource.None);
+            var wholeEntity = _repo.GetByName(halfOf.Name);
             if (wholeEntity is null || BindSplitHalf(wholeEntity, halfOf[half].Name, whole, caster, targetResolver, stack)
                 is not { } halfSpell) return (null, SpellDefinitionSource.None);
             if (captureOrigin && !string.IsNullOrEmpty(wholeEntity.ScryfallId))
@@ -335,7 +336,11 @@ public sealed class ScryfallCardFactory
         // for the whole card, so it is consulted first; templates are for cards
         // that have none. The guard test
         // (SpellDefinitionPrecedenceTests) checks it over every factory definition.
-        if (NamedDefinition(name, entity) is { } definition)
+        var split = entity.Layout == "split" ? SplitCards.Named(entity.Name) : null;
+        if (split is not null && !Costs.CastFaces.HasSplitCastRoute(split))
+            return (null, SpellDefinitionSource.None);
+
+        if (NamedDefinition(name, entity, split) is { } definition)
         {
             return Selected(definition(new SpellTemplates.SpellBindContext(
                 entity, caster, targetResolver, _effects, stack, _replacements,
@@ -382,10 +387,10 @@ public sealed class ScryfallCardFactory
             ? d
             : null;
 
-    private static Func<SpellTemplates.SpellBindContext, SpellDefinition>? NamedDefinition(string name, CardEntity entity) =>
+    private static Func<SpellTemplates.SpellBindContext, SpellDefinition>? NamedDefinition(string name, CardEntity entity, SplitCardSpec? split) =>
         NamedSpellDefinitions.TryGet(name, out var d)
         || NamedSpellDefinitions.TryGet(entity.Name, out d)
-        || (SplitCards.Named(entity.Name) is { } split && NamedSpellDefinitions.TryGet(split.Left.Name, out d))
+        || (split is not null && NamedSpellDefinitions.TryGet(split.Left.Name, out d))
             ? d
             : null;
 

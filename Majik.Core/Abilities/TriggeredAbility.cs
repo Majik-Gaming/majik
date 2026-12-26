@@ -117,8 +117,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// game state the condition reads. A card in a graveyard has only an owner.</summary>
     internal Player? ControllerNow() => _readingSource?.Controller
         ?? SourceController()
+        ?? SpellController()
         ?? (this is not DelayedTriggeredAbility && Condition.ZoneTiming == ZoneTriggerTiming.Arrival
             && Source is ICard { Zone: ZoneType.Graveyard } arrived ? arrived.Owner : null);
+
+    // CR 112.2, 603.3a: the player who cast a spell controls its own cast triggers, whoever owns the card.
+    private Player? SpellController() =>
+        this is not DelayedTriggeredAbility && Source is ICard { Zone: ZoneType.Stack } card
+            ? _builtFor.Game?.Services.Stack.ControllerOfCast(card) : null;
 
     private TriggerSourceAtMove? _readingSource;
 
@@ -452,10 +458,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if (!CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program
-            || Source is not Permanent source
-            || !HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount && TargetRequests.Count > 0)
-            throw new InvalidOperationException("The typed trigger's announced choices cannot be copied here.");
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount) || !CarriesOnlyItsProgram
+            || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
+            throw new InvalidOperationException("Only a typed modal, counted-target, or cast target-count trigger can be copied here.");
 
         lock (_firingStamps)
         {

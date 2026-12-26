@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elemental Masterpiece	hash	2561f0372615fbfc	
+Elemental Masterpiece	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{R} Sorcery
+Elemental Masterpiece	1	family:fixed-creature-token-spell(Create two 4/4 blue and red Elemental creature tokens.)	Create two 4/4 blue and red Elemental creature tokens.
+Elemental Masterpiece	2	family:zone-ability(hand;{U/R}{U/R};Discard this card)	{U/R}{U/R}, Discard this card: Create a Treasure token.

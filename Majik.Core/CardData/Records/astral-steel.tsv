@@ -1,0 +1,5 @@
+card	line	proved by	text
+Astral Steel	hash	fc924807245c50e7	
+Astral Steel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Astral Steel	1	family:target-creature-gets(+1/+2)	Target creature gets +1/+2 until end of turn.
+Astral Steel	2	family:storm(1)	Storm

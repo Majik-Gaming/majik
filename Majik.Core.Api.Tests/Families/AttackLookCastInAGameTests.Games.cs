@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
@@ -137,7 +138,7 @@ public sealed partial class AttackLookCastInAGameTests
     [InlineData(2)]
     [InlineData(4)]
     [SecondEffectCase]
-    public async Task TheOriginalLooksAtTheLibraryLeftByItsCopy(int seats)
+    public async Task ASelectedModeAndItsCopyLookAtDifferentSets(int seats)
     {
         using var table = TestGame.AtLeastSeats(seats);
         using var game = new TestGame();
@@ -147,7 +148,15 @@ public sealed partial class AttackLookCastInAGameTests
         var second = PutSpell(game, you, "Second set", "{5}");
         for (var i = 0; i < 6; i++) game.Place(you, "Forest", ZoneType.Library);
 
-        var source = (Permanent)game.Enter(you, Dragon);
+        // The existing stack copier takes announced modal abilities. Use the printed operation as one mode.
+        var effect = TriggeredLineFamily.PrintedFrame(Dragon, 2).Value.Effect;
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Look and cast", default, effect),
+            new ModeDef("Gain 1 life", default, new EffectDef.GainLife(QuantityDef.Of(1)))));
+        var fixture = CardDefinition.Creature("Fixture modal attacker", "", 5, 5).WithKeyword("Haste")
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"), modes)).Build();
+        var source = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(fixture, you));
+        game.Script(you).QueueMode(0);
         await Attack(game, you, source);
         using (game.Game.EnterScope())
         {

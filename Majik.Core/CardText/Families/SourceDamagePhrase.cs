@@ -20,11 +20,19 @@ internal static class SourceDamagePhrase
     internal const string To = " damage to ";
     internal const string AnnouncedX = FixedDamagePhrase.AnnouncedX;
     private const string AnyTarget = "any target";
+    private const string PowerDamage = "damage equal to its power to ";
+    private static readonly QuantityDef.SourcePower ItsPower = QuantityDef.SourcePower.Its;
 
-    internal static (string Source, QuantityDef Amount, string Recipient)? Read(string text, string verb = Deals)
+    internal static (string Source, QuantityDef Amount, string Recipient)? Read(
+        string text, string verb = Deals, bool sourcePower = false)
     {
         var at = text.IndexOf(To, StringComparison.Ordinal);
-        if (at <= 0) return null;
+        if (at <= 0)
+        {
+            if (!sourcePower) return null;
+            var powerAt = text.IndexOf(Deals + PowerDamage, StringComparison.Ordinal);
+            return powerAt > 0 ? (text[..powerAt], ItsPower, text[(powerAt + (Deals + PowerDamage).Length)..]) : null;
+        }
         var head = text[..at];
         var split = head.LastIndexOf(verb, StringComparison.Ordinal);
         return split > 0 && AmountOf(head[(split + verb.Length)..]) is { } amount
@@ -33,15 +41,16 @@ internal static class SourceDamagePhrase
     }
 
     /// <summary>The words <see cref="Read"/> reads, or null for an amount it does not.</summary>
-    internal static string? Print(string source, QuantityDef amount, string recipient) =>
-        IsRead(amount)
+    internal static string? Print(string source, QuantityDef amount, string recipient, bool sourcePower = false) =>
+        sourcePower && amount == ItsPower ? source + Deals + PowerDamage + recipient
+        : IsRead(amount)
             ? source + Deals + (amount is QuantityDef.Fixed number ? DefinitionLiterals.Number(number.Value) : AnnouncedX)
                 + To + recipient
             : null;
 
     /// <summary>A positive number or the announced X (CR 107.3a, 107.3m).</summary>
-    internal static bool IsRead(QuantityDef amount) =>
-        amount == QuantityDef.AnnouncedX || amount is QuantityDef.Fixed { Value: > 0 };
+    internal static bool IsRead(QuantityDef amount, bool sourcePower = false) =>
+        amount == QuantityDef.AnnouncedX || amount is QuantityDef.Fixed { Value: > 0 } || sourcePower && amount == ItsPower;
 
     /// <summary>The target the recipient's words name, when damage can be dealt to it.</summary>
     /// <param name="recipient">The words after "damage to".</param>

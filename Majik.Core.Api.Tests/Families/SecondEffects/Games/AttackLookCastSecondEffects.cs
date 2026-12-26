@@ -15,7 +15,7 @@ internal sealed class AttackLookCastSecondEffects : ISecondEffectGames
             [4, 1, true, true], "Guttersnipe"),
         Game("additional price", ReadTime.Pay, nameof(AttackLookCastInAGameTests.ItsCastPaysTheTaxAndARevertedCastIsBottomed),
             [2, true], "Sphere of Resistance", "Lotus Petal"),
-        Game("library order", ReadTime.Resolve, nameof(AttackLookCastInAGameTests.TheOriginalLooksAtTheLibraryLeftByItsCopy),
+        Game("library order", ReadTime.Resolve, nameof(AttackLookCastInAGameTests.ASelectedModeAndItsCopyLookAtDifferentSets),
             [4], "Memnite", "Forest"),
     ];
 

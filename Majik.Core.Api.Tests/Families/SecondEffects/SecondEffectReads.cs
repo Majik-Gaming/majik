@@ -129,7 +129,15 @@ internal static class SecondEffectReads
             var location = line with { Path = path };
             var start = slots.Count;
             expression ??= node as ObjectFilter;
-            switch (node)
+            // A new record type is read from its own file, ahead of the cases below (project item 358013513): a case for
+            // it here would conflict with every other new one. The switch takes edits to its existing cases only.
+            if (SecondEffectReadRegistry.All.TryGetValue(type, out var own))
+            {
+                var context = new ReadContext(slots, location, reader, playable, node, definition, role, time, expression, Visit);
+                if (own.Read(node, ref context) == ReadFlow.Stop) return;
+                (role, time) = (context.Role, context.Time);
+            }
+            else switch (node)
             {
                 case AbilityDef.Keyword { Name: UndyingFactory.Keyword } when reader == "undying":
                     Add("source/undying", "counter cancellation", ReadTime.PreCheck);
@@ -170,10 +178,6 @@ internal static class SecondEffectReads
                     return;
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
-                    return;
-                case QuantityDef.TriggeringCastTargetCount:
-                    Add("operand/cast target count", "target choices", ReadTime.Event);
-                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
                     return;
                 case EnchantCreatureFamily.EnchantCreatureDef
                 {
@@ -228,6 +232,10 @@ internal static class SecondEffectReads
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
+                case EffectDef.PutCounters { Who: Affected.ThisObject } put
+                    when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
+                    Add("source/named counter placement", "counter replacement", ReadTime.Resolve);
+                    break;
                 case SourceSelector:
                     role = "source/selector";
                     break;
@@ -239,6 +247,9 @@ internal static class SecondEffectReads
                 case ZoneSelector { Zone: not ZoneType.Battlefield } zone when ReadsCharacteristics(zone.Filter):
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
+                    return;
+                case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
+                    Add("token recipient", "Controller", ReadTime.Resolve);
                     return;
                 case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
                     Add("resource/Discard", "other faces", ReadTime.Pay);
@@ -259,6 +270,12 @@ internal static class SecondEffectReads
                 case QuantityDef.CastManaSpent:
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
+                    return;
+                case QuantityDef.SourcePower when definition is TriggeredAbilityDef { Effect: EffectDef.Instructions }:
+                    Add("source/power damage", "Power", ReadTime.Resolve);
+                    Add("source/power damage", "counter replacement", ReadTime.Resolve);
+                    Add("source/power damage", "zone identity", ReadTime.Resolve);
+                    Add("source/power damage", "damage prevention", ReadTime.Resolve);
                     return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
@@ -358,11 +375,6 @@ internal static class SecondEffectReads
                     break;
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
-                    return;
-                case EffectDef.LookAndCastBySourcePower:
-                    Add("operand/private resolving cast", "Power", ReadTime.Resolve);
-                    Add("operand/private resolving cast", "additional price", ReadTime.Pay);
-                    Add("operand/private resolving cast", "library order", ReadTime.Resolve);
                     return;
                 case EffectDef.LookAndDistribute:
                     Add("operand/private library look", "library order", ReadTime.Resolve);

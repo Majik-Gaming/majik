@@ -1,0 +1,6 @@
+card	line	proved by	text
+Firemind's Research	hash	5a0b423f2fbe8665	
+Firemind's Research	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Enchantment
+Firemind's Research	1	family:triggered(marker-counter;Whenever you cast an instant or sorcery spell^ put a charge counter on ~.)	Whenever you cast an instant or sorcery spell, put a charge counter on this enchantment.
+Firemind's Research	2	family:simple-activation(draw;{1}{U}%2C Remove two charge counters from this enchantment: Draw a card.)	{1}{U}, Remove two charge counters from this enchantment: Draw a card.
+Firemind's Research	3	family:targeted-damage-activation(any-target;{1}{R}%2C Remove five charge counters from this enchantment: It deals 5 damage to any target.)	{1}{R}, Remove five charge counters from this enchantment: It deals 5 damage to any target.

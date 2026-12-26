@@ -66,7 +66,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
     {
-        ["Violent Outburst"] = "#5308 Cascade asks the owner to cast from exile when someone else casts the spell.",
+        ["Violent Outburst"] = "#3638 its printed cascade has no line proof, so its record stays open.",
     };
 
     // Neither card can be played by this family's game source while its other line is missing.

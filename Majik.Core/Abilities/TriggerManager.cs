@@ -1084,7 +1084,10 @@ public class TriggerManager
                     $"{trigger} needs a card's turn history.")).TurnLedger;
                 if (trigger.OnceEachTurnLine is not null && UsedUp(trigger, ledger)) return null;
             }
-            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences);
+            var count = ContinuousEffectsService.TriggerCountFor(trigger, occurrence, source);
+            if (count.Denied) return null;
+            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences,
+                count.Additional);
         }
         finally
         {
@@ -1104,25 +1107,29 @@ public class TriggerManager
 
     private void PublishMatch(TriggerMatch match, bool zoneMatch = false)
     {
-        for (var i = 0; i < match.Occurrences; i++) PublishOccurrence(match, zoneMatch);
+        for (var occurrence = 0; occurrence < match.Occurrences; occurrence++)
+        {
+            if (AlreadyCountedInBatch(match)) return;
+
+            // CR 603.2c–d. Deduplicate the cause, then announce each firing independently.
+            for (var firing = 0; firing <= match.AdditionalFirings; firing++)
+                PublishOccurrence(match, zoneMatch);
+        }
     }
+
+    private static bool AlreadyCountedInBatch(TriggerMatch match) =>
+        match.Ability.Condition is IBatchedTriggerCondition batched && match.Event switch
+        {
+            CardMovedEvent move => move.Simultaneous?.FirstOccurrenceOf(match.Ability) == false,
+            PermanentSacrificedEvent sacrifice => sacrifice.Move?.Simultaneous?.FirstOccurrenceOf(match.Ability) == false,
+            DiscardedEvent discard => !discard.Together.FirstOccurrenceOf(
+                match.Ability, batched.AcrossPlayers ? null : discard.Player),
+            _ => false,
+        };
 
     private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
     {
         var ability = match.Ability;
-        if (ability.Condition is IBatchedTriggerCondition batched)
-        {
-            // CR 603.2c. Every event of one simultaneous action after the first is the same occurrence.
-            var repeated = match.Event switch
-            {
-                CardMovedEvent move => move.Simultaneous?.FirstOccurrenceOf(ability) == false,
-                PermanentSacrificedEvent sacrifice => sacrifice.Move?.Simultaneous?.FirstOccurrenceOf(ability) == false,
-                DiscardedEvent discard => !discard.Together.FirstOccurrenceOf(
-                    ability, batched.AcrossPlayers ? null : discard.Player),
-                _ => false,
-            };
-            if (repeated) return;
-        }
         // CR 603.2 — two events may both have matched before either was counted.
         if (match.TurnLedger is { } counted && ability is TriggeredAbility { OnceEachTurnLine: not null } limited
             && UsedUp(limited, counted)) return;

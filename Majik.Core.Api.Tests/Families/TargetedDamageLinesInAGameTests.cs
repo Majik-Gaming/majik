@@ -46,6 +46,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || UncounterableSibling.Is(card, sibling)
+                || StormKeywordProofTests.ReadsStorm(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null));
 
@@ -101,6 +102,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Flame Slash", 4, "{R}", false },
         { "Ragefire", 3, "{1}{R}", false },
         { "Repulsor Rays", 3, "{R}", false },
+        { "Scattershot", 1, "{2}{R}", true },
         { "Scorching Shot", 5, "{R}{R}", false },
         { "Spit Flame", 4, "{2}{R}", true },
     };
@@ -234,6 +236,7 @@ public sealed class TargetedDamageLinesInAGameTests
             using var game = new TestGame(alice: new(Deck: [name]), carol: threeSeats ? new() : null);
             var opponent = threeSeats ? game.Carol : game.Bob;
             var target = (Permanent)game.Place(opponent, threeSeats ? "Grizzly Bears" : "Wall of Stone");
+            var lethal = amount >= target.GetEffectiveToughness();
             var bystander = (Permanent)game.Place(game.Alice, "Wall of Stone");
             var targetRef = target.Ref;
             var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
@@ -284,8 +287,8 @@ public sealed class TargetedDamageLinesInAGameTests
             (hit.SourceCard, hit.TargetCard, hit.Amount, hit.DamageType).Should().Be((card, target, amount, DamageType.Spell));
             history.DamageCount.Should().Be(previous + 1);
             history.WasDealtDamageBy(targetRef, source, combat: false).Should().BeTrue();
-            target.Zone.Should().Be(threeSeats ? ZoneType.Graveyard : ZoneType.Battlefield);
-            if (!threeSeats) target.MarkedDamage.Should().Be(amount);
+            target.Zone.Should().Be(lethal ? ZoneType.Graveyard : ZoneType.Battlefield);
+            if (!lethal) target.MarkedDamage.Should().Be(amount);
             bystander.MarkedDamage.Should().Be(0);
             game.Players.Should().OnlyContain(seat => seat.LifeTotal == 20);
             cycles.Should().BeEmpty();

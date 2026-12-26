@@ -401,6 +401,11 @@ public static class Fx
         return drawn is null ? Array.Empty<ICard>() : drawn;
     }
 
+    /// <summary>CR 121.2b, 121.3, 608.2d — whether <paramref name="player"/> may choose an option that includes drawing
+    /// <paramref name="count"/> cards: not when a "can't" stops any of the draws. A short library stops nobody.</summary>
+    internal static bool MayChooseToDraw(Player player, int count) =>
+        player.Replacements?.Prohibits(new DrawCardIntent(player) { Ahead = count - 1 }) != true;
+
     /// <summary>Draws in order and awaits each replacement choice before continuing (CR 121.6b).</summary>
     public static async ValueTask<IReadOnlyList<ICard>> DrawCardsAsync(Player player, int count, ResolutionContext ctx)
     {

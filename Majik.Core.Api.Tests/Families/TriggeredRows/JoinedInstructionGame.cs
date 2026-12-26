@@ -55,16 +55,23 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Counter = "put a +1/+1 counter on this creature";
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
+    private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == SourcePowerDamage)
+        {
+            var foe = game.Players.Last(seat => seat != you);
+            for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([foe]);
+            return;
+        }
         if (words == ThatPlayerAndYou) return;
         // A card to discard before anything is drawn.
         if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
@@ -92,6 +99,19 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             var named = game.Players.Last(seat => seat != you);
             return Life(game, seat => seat == you ? 2 : seat == named ? -1 : 0);
+        }
+
+        if (words == SourcePowerDamage)
+        {
+            var foe = game.Players.Last(seat => seat != you);
+            var life = foe.LifeTotal;
+            var body = source.IsEffectivelyCreature() ? source.GetEffectivePower() : (int?)null;
+            return times =>
+            {
+                var damage = body is { } power ? Enumerable.Range(1, times).Sum(i => Math.Max(0, power + i)) : 0;
+                Assert.Equal(life - damage, foe.LifeTotal);
+                Assert.Equal(times, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+            };
         }
 
         if (words is Unblockable or LifeGain)

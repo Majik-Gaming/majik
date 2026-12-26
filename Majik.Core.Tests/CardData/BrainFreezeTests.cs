@@ -29,8 +29,6 @@ namespace Majik.Core.Tests.CardData;
 /// - Mill 3 resolves against the chosen target player.
 /// - The storm copies are proved in real games (<c>StormInAGameTests</c>).
 /// </summary>
-// Brain Freeze is not in the card data, so no game can build it by name: these
-// tests call its factory.
 public class BrainFreezeTests
 {
     private readonly TestGame _game = new();
@@ -44,7 +42,7 @@ public class BrainFreezeTests
     [Fact]
     public void Create_HasInstantShape_OneGenericOneBlue()
     {
-        var bf = BrainFreezeFactory.Create(_alice);
+        var bf = _game.Place(_alice, "Brain Freeze", ZoneType.Hand);
 
         bf.Name.Should().Be("Brain Freeze");
         bf.HasType(CardType.Instant).Should().BeTrue();
@@ -73,7 +71,7 @@ public class BrainFreezeTests
     [Fact]
     public void Card_HasStructuralStormTrigger()
     {
-        var bf = BrainFreezeFactory.Create(_alice);
+        var bf = _game.Place(_alice, "Brain Freeze", ZoneType.Hand);
 
         var triggers = bf.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1, "Brain Freeze prints one triggered ability — Storm.");
@@ -89,7 +87,7 @@ public class BrainFreezeTests
     [Fact]
     public void StormTrigger_Condition_MatchesOnlyThisCardsSpellCastEvent()
     {
-        var bf = BrainFreezeFactory.Create(_alice);
+        var bf = _game.Place(_alice, "Brain Freeze", ZoneType.Hand);
         var trigger = bf.Abilities.OfType<TriggeredAbility>().Single();
 
         var other = new Instant("Other Spell", "{U}");

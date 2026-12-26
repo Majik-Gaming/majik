@@ -47,7 +47,6 @@ rules	owner	note
 603.2e	#5310	Effects that change triggering (Torpor Orb, Hushbringer, Panharmonicon
 603.3	#5305	Ward keeps one captured slot per permanent and uses the owner as the c
 603.3	#5307	A triggered ability firing is not its own stack object, so abilities c
-603.3a	#5308	Triggers of a spell on the stack are controlled by its owner, not the 
 603.4	#5329	State triggers are one-shot rising edges and are lost if Stifled
 603.8	#5329	State triggers are one-shot rising edges and are lost if Stifled
 603.10a	#5301	One last-known-information record for characteristics, controller and 
@@ -92,7 +91,6 @@ rules	owner	note
 702.37	#5309	Special actions (turning face up, suspend, companion, foretell, plot) 
 702.61	#5327	Split second is only a marker
 702.62	#5309	Special actions (turning face up, suspend, companion, foretell, plot) 
-702.85	#5308	Triggers of a spell on the stack are controlled by its owner, not the 
 703.4a	#5326	Phasing is not implemented
 704.3	#5303	State-based actions are performed one check at a time, so losers leave
 704.5	#5303	State-based actions are performed one check at a time, so losers leave
