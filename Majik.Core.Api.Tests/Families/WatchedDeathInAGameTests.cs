@@ -185,8 +185,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
-        var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
-            .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
+        var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
+        if (words.TapsToPay is { } tap)
+            subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));
+        var subtypes = subtypeWords
+            .Select(word => Enum.TryParse<CardSubtype>(word, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         // The source has what the noun says beside a creature, so "another" has something to leave out.
@@ -253,7 +256,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             [
                 Regex.Replace(line, "you control", "an opponent controls"),
                 Regex.Replace(line, "an opponent controls", "you control"),
-                line.Replace("another ", "a ", StringComparison.Ordinal),
+                line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
+                    .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
                 line.Replace(" dies,", " leaves the battlefield,", StringComparison.Ordinal),
                 line.Replace(" leaves the battlefield,", " dies,", StringComparison.Ordinal),

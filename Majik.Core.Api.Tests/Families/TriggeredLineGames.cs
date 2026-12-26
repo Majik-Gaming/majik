@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -264,7 +265,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             if (paid.Groups["mana"].Success) return instruction with { Pays = paid.Groups["mana"].Value };
             var amount = paid.Groups["amount"].Value;
             var count = amount is "an" or "another" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1;
-            return instruction with { TapsToPay = (count, paid.Groups["noun"].Value) };
+            return instruction with { TapsToPay = (count, paid.Groups["noun"].Value, amount == "another" || paid.Groups["other"].Success) };
         }
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
@@ -387,14 +388,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
-    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?: other)? untapped (?<noun>[^.]+) you control)\. If you do, (?<then>.+)$")]
+    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control)\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
     /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
     public string? Pays { get; init; }
 
     /// <summary>The untapped permanents the printed line asks the payer to tap (CR 118.12).</summary>
-    internal (int Count, string Noun)? TapsToPay { get; init; }
+    internal (int Count, string Noun, bool ExcludesSource)? TapsToPay { get; init; }
 
     private static int Signed(Group group) =>
         group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
@@ -1121,6 +1122,14 @@ internal static partial class TriggeredLineGames
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
         game.SetTurn(you);
+        DecisionLog? payments = null;
+        if (!sourceLeaves && words.TapsToPay is { } tap && TapNouns.Names(tap.Noun, source))
+        {
+            // CR 702.20b: an already-tapped attacker would also be absent when the reading loses "other".
+            using (game.Game.EnterScope()) EffectDef.GrantKeywords.GrantTo(source, "Vigilance");
+            payments = new DecisionLog();
+            payments.Attach(game.Game);
+        }
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
@@ -1141,6 +1150,15 @@ internal static partial class TriggeredLineGames
         before.Should().NotBeNull($"the turn reaches {step}");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
         Compare(game, you, words, before!, after!);
+
+        if (payments is not null && words.TapsToPay is { } price)
+        {
+            before!.Snap.Tapped!.Should().NotContain(source, "the attacking source has vigilance");
+            var choice = payments.Entries.Select(entry => entry.Decision).OfType<DeclarativeChoice>()
+                .Single(decision => decision.Request.Tap is not null);
+            choice.Request.Candidates!.Contains(source).Should().Be(!price.ExcludesSource,
+                "an untapped source matching the noun is offered according to whether the price says another or other");
+        }
     }
 
     // CR 121.1, 119.3: the controller of the ability draws and gains what the words say, and no other seat is touched.
