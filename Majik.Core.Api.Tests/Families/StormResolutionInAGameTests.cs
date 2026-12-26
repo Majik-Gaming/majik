@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Combat;
 using Majik.Core.Cards;
@@ -17,6 +18,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[OwnCardRows("where a bot aims the copies, and whose they are when another player owns the card")]
 public sealed class StormResolutionInAGameTests
 {
     [Theory]
@@ -155,6 +157,76 @@ public sealed class StormResolutionInAGameTests
         Assert.All(copies, copy => Assert.Same(bob, Assert.Single(((Spell)copy.Spell).ChosenTargets)));
         Assert.Equal("Grapeshot", Assert.Single(casts).Spell.Card.Name);
         Assert.True(bob.HasLost);
+    }
+
+    /// <summary>CR 112.2, 603.3a, 707.10: storm and cascade of a card another player owns are the caster's.</summary>
+    [Theory]
+    [InlineData("Chatterstorm", 2)]
+    [InlineData("Chatterstorm", 4)]
+    [InlineData("Bloodbraid Elf", 2)]
+    public async Task ACastTriggerOfAnotherPlayersCardIsTheCasters(string name, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        game.Place(alice, "Grizzly Bears", ZoneType.Library);
+        game.Place(bob, "Forest", ZoneType.Library);
+        var card = game.Place(bob, name, ZoneType.Library);
+        game.SetTurn(alice);
+        for (var i = 0; i < 2; i++)
+        {
+            await ScenarioKit.Cast(game, alice, "Mishra's Bauble", "");
+            await game.ResolveAsync();
+        }
+        game.Services.EventBus.Publish(new CombatDamageDealtEvent((Permanent)game.Place(alice, "Fallen Shinobi"), bob, 5));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, card.Zone);
+
+        var copies = game.Record<SpellCopiedEvent>();
+        var casts = game.Record<SpellCastEvent>();
+        game.Script(alice).QueueYesNo(true);
+        var way = CastOptions.Candidates(alice, game.Context(alice)).First(o => ReferenceEquals(o.Card, card));
+        Assert.True(await game.ActAsync(alice, new PriorityAction.CastSpell(card, [], AlternativeCost: way.Alternative)));
+        await game.ResolveAsync();
+
+        Assert.All(copies, copy => Assert.Same(alice, copy.Spell.Controller));
+        Assert.All(casts, cast => Assert.Same(alice, cast.Spell.Controller));
+        Assert.Equal(name == "Chatterstorm" ? (2, 1) : (0, 2), (copies.Count, casts.Count));
+        Assert.Equal(name == "Chatterstorm" ? 3 : 0, alice.Zones.Battlefield.GetCards().Count(c => c is Permanent { IsToken: true }));
+        Assert.DoesNotContain(bob.Zones.Battlefield.GetCards(), c => c is Creature);
+    }
+
+    /// <summary>A copy that would only repeat what the copies before it do goes to the next target worth having.</summary>
+    [Theory]
+    [InlineData("Volcanic Awakening", "4RR", "Mountain,Island,Swamp", 3)]
+    [InlineData("Temporal Fissure", "4U", "Hill Giant,Grizzly Bears", 2)]
+    [InlineData("Scattershot", "2R", "Grizzly Bears,Grizzly Bears", 2)]
+    [InlineData("Reaping the Graves", "2B", "", 2)]
+    public async Task ABotSpreadsCopiesThatWouldRepeatEachOther(string name, string mana, string board, int taken)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat);
+        var (alice, bob) = (game.Alice, game.Bob);
+        game.SetTurn(alice);
+        var theirs = board.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(card => game.Place(bob, card)).ToArray();
+        var graves = new[] { "Grizzly Bears", "Hill Giant" }.Select(card => game.Place(alice, card, ZoneType.Graveyard)).ToArray();
+        var own = game.Place(alice, "Hill Giant");
+        for (var i = 0; i < 3; i++)
+        {
+            await ScenarioKit.Cast(game, alice, "Mishra's Bauble", "");
+            await game.ResolveAsync();
+        }
+        game.Place(alice, name, ZoneType.Hand);
+        game.AddMana(alice, mana);
+        game.SetAgent(alice, Majik.Bot.BotSeat.Create(alice, "Burn", seed: 1));
+        var copies = game.Record<SpellCopiedEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Equal(3, copies.Count);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        Assert.Equal(taken, theirs.Count(card => card.Zone != ZoneType.Battlefield)
+            + (theirs.Length == 0 ? graves.Count(card => card.Zone != ZoneType.Graveyard) : 0));
     }
 
     [Theory]

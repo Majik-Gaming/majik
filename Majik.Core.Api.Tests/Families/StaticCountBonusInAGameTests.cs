@@ -27,23 +27,26 @@ public sealed class StaticCountBonusInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    /// <summary>A card is played when its definition holds the family's ability; an Aura also needs its plain "Enchant
-    /// creature" line.</summary>
+    private const string EnchantOwn = "Enchant " + ControllerAuraClauseInAGameTests.Own;
+
+    /// <summary>A card is played when its definition holds the family's ability; an Aura also needs an enchant line
+    /// <see cref="CastAura"/> plays: any creature, or a creature you control.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
-            || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword))
+        (!card.TypeLine.Contains("Aura", StringComparison.Ordinal) || PrintedLines.Of(card).Any(IsEnchant))
         && NamedCardFactory.DefinitionOf(card.Name)?.Faces is [var face]
         && Family.Read(card, line) is { } reading
         && Family.Define(reading) is { Count: 1 } defined
         && face.Abilities.Contains(defined[0]);
 
+    private static bool IsEnchant(PrintedLine printed) => printed.Text is EnchantCreatureFamily.Keyword or EnchantOwn;
+
     /// <summary>A generated Aura with a counted bonus: its enchant line is played by <see cref="CastAura"/>.</summary>
     internal static bool Enchants(CardEntity card) => card.TypeLine.Contains("Aura", StringComparison.Ordinal)
         && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => line.Text == EnchantCreatureFamily.Keyword)
+        && PrintedLines.Of(card).Any(IsEnchant)
         && PrintedLines.Of(card).Any(line => Family.Read(card, line) is not null);
 
-    // CR 303.4a, 702.5a: the Aura is cast on a creature of either controller, no land, and enters attached to it.
+    // CR 303.4a, 702.5a: the Aura is cast on a creature its enchant line names, no land, and enters attached to it.
     internal static async Task CastAura(CardEntity row, int seats)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
@@ -54,9 +57,10 @@ public sealed class StaticCountBonusInAGameTests
         game.Place(game.Alice, "Forest");
         KeywordLines.Give(game, game.Alice, KeywordLines.Mana(row.ManaCost));
         var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, mine));
-        Assert.Equal(2, offered.Count);
+        var ownOnly = PrintedLines.Of(row).Any(line => line.Text == EnchantOwn);
+        Assert.Equal(ownOnly ? 1 : 2, offered.Count);
         Assert.Contains(mine, offered);
-        Assert.Contains(theirs, offered);
+        Assert.Equal(!ownOnly, offered.Contains(theirs));
         await game.ResolveAsync();
         game.CheckStateBasedActions();
         Assert.Same(mine, aura.AttachedTo);

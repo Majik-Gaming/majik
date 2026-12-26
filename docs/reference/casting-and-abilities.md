@@ -222,7 +222,8 @@ A standalone storm paragraph materializes one stack trigger through `StormHelper
 from a definition or from the legacy keyword binder (CR 702.40). The trigger looks up the cast's position in
 the shared turn ledger once. `SpellCopier` uses the retained cast choices and offers a fresh target choice for
 each copy, including when the original left the stack (CR 608.2h, 707.10c). A permanent spell copy uses the
-same token resolution as other spell copies (CR 608.3f).
+same token resolution as other spell copies (CR 608.3f). A spell's own cast trigger (storm, cascade) belongs to
+the player who cast it, also when another player owns the card (CR 112.2, 603.3a).
 
 An "as though it had flash" permission is checked for the actual caster and the proposed spell's characteristics (CR 109.5, 601.2a, 601.3, 609.4, 702.8a). `TimingRules` consults the game's flash grant registry. A typed battlefield permission follows its source's effective ability and current controller (CR 611.3a, 613.1f). A cast still requires its own zone permission, payment and priority.
 

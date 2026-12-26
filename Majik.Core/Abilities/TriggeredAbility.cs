@@ -117,8 +117,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// game state the condition reads. A card in a graveyard has only an owner.</summary>
     internal Player? ControllerNow() => _readingSource?.Controller
         ?? SourceController()
+        ?? SpellController()
         ?? (this is not DelayedTriggeredAbility && Condition.ZoneTiming == ZoneTriggerTiming.Arrival
             && Source is ICard { Zone: ZoneType.Graveyard } arrived ? arrived.Owner : null);
+
+    // CR 112.2, 603.3a: the player who cast a spell controls its own cast triggers, whoever owns the card.
+    private Player? SpellController() =>
+        this is not DelayedTriggeredAbility && Source is ICard { Zone: ZoneType.Stack } card
+            ? _builtFor.Game?.Services.Stack.ControllerOfCast(card) : null;
 
     private TriggerSourceAtMove? _readingSource;
 

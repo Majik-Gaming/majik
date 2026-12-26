@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tempest Technique	hash	70f9a7d4a36bf1e1	
+Tempest Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Tempest Technique	1	family:storm(1)	Storm
+Tempest Technique	2	family:enchant-creature(creature you control)	Enchant creature you control
+Tempest Technique	3	family:static-count-bonus(enchanted +1/+1; enchantment you control)	Enchanted creature gets +1/+1 for each enchantment you control.
