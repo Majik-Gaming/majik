@@ -51,6 +51,28 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
     public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{CastFromHand};{Game().Words}"));
 
+    [Theory]
+    [InlineData("3", "X", "Centaur Courser:Hand:Alice")]
+    [InlineData("X", "3", "Alice: Elite Vanguard,Grizzly Bears")]
+    public async Task ChangingTheBoundFailsBecauseTheGameOffersDifferentCards(string originalBound, string changedBound,
+        string changedOutcome)
+    {
+        static LineReading Reading(string bound) => new(InstructionSpellFamily.FamilyName,
+            $"{CastFromHand};you may cast a spell with mana value {bound} or less from your hand without paying its mana cost");
+
+        var proof = new InstructionSpellProof();
+        var original = Reading(originalBound);
+        await ProofRunner.For(proof).Baseline(original);
+
+        using var scene = proof.NewScene();
+        proof.Arrange(original, scene);
+        var before = scene.Snapshot();
+        await proof.Play(Reading(changedBound), scene);
+
+        ((string)scene.Facts["seen"]!).Should().Contain(changedOutcome);
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => proof.Check(original, scene, before, scene.Snapshot()));
+    }
+
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = CastFromHand)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
 
