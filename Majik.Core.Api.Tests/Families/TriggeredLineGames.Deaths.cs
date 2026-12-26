@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -166,7 +167,15 @@ internal static partial class TriggeredLineGames
     {
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
-        if (words.Pays is { } price) Fund(game, you, price);
+        var paidSelfReturn = words is { Pays: not null, Returns: true, Subject: "~" };
+        if (words.Pays is { } price) Fund(game, you, price, queueAnswers: !paidSelfReturn);
+        var payments = new List<(Player Payer, bool Accepted)>();
+        if (paidSelfReturn)
+            game.Services.Decisions.Decided += entry =>
+            {
+                if (entry is { Decision: YesNo { Offer: not null } question, Answer: bool accepted })
+                    payments.Add((question.For, accepted));
+            };
         var victims = Victims(game, words, you);
         words.Own?.Arrange(game, you, words, () => source);
         // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
@@ -224,16 +233,27 @@ internal static partial class TriggeredLineGames
             : new Board(Gallery(game, you), Gallery(game, game.Players.First(seat => seat != you))) { Game = game };
         var targets = aimed ? Chosen(words, board, source, you) : null;
 
-        foreach (var (moves, named) in groups)
+        bool ExpectsFiring(List<ZoneMove> moves, bool named) => many ? named
+            : (moves[0].To != ZoneType.Exile || !graveyard)
+                && DiesNamed(words.Trigger, (Permanent)moves[0].Card, source, you);
+
+        // Decline until the last eligible departure so the same watcher tests the full board. A returned source is a
+        // new object that has lost the old control effect, and a returned token ceases to exist (CR 111.7, 400.7).
+        var lastPayment = paidSelfReturn ? groups.FindLastIndex(group =>
+            group.Moves.All(move => !ReferenceEquals(move.Card, source)) && ExpectsFiring(group.Moves, group.Named)) : -1;
+        if (paidSelfReturn) lastPayment.Should().BeGreaterThanOrEqualTo(0, "a departure lets the watcher pay and return");
+        var script = game.Script(you);
+        for (var i = 0; i < groups.Count; i++)
         {
+            var (moves, named) = groups[i];
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
             if (leaving.Count == 0) continue;
-            var expected = many ? named
-                : leaving[0].To != ZoneType.Exile || !graveyard
-                    ? DiesNamed(words.Trigger, (Permanent)leaving[0].Card, source, you) : false;
+            var expected = ExpectsFiring(leaving, named);
+            var decline = paidSelfReturn && i != lastPayment;
+            var asked = payments.Count;
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
             if (aimed) Target(game, you, words, targets, () => source);
-            if (words.Optional && expected) game.Script(you).QueueYesNo(true);
+            if (expected && (paidSelfReturn || words.Optional)) script.QueueYesNo(!decline);
             if (words.Dealt is not null) AimDamage(game, you, words, () => source);
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
@@ -245,7 +265,10 @@ internal static partial class TriggeredLineGames
             if (expected)
             {
                 fired++;
-                Compare(game, you, words, before, after);
+                if (paidSelfReturn)
+                    payments.Skip(asked).Should().Equal((you, !decline));
+                Compare(game, you, decline ? words with { Returns = false } : words,
+                    decline ? before with { Named = [] } : before, after);
             }
             else
                 Compare(game, you, words with
@@ -255,13 +278,6 @@ internal static partial class TriggeredLineGames
                     Investigated = words.Investigated is var (clue, _, down) ? (clue, 0, down) : null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null, Token = words.Token is { } token ? token with { Count = 0 } : null,
                 }, before with { Named = [] }, after);
-            // A payment may have returned the source to its owner's hand: it enters again, so that each later departure
-            // is still asked of the same words.
-            if (words.Pays is not null && source.Zone == ZoneType.Hand)
-            {
-                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield);
-                await game.ResolveAsync();
-            }
         }
 
         fired.Should().BeGreaterThan(0, $"some departure on this board is '{words.Trigger}'");
