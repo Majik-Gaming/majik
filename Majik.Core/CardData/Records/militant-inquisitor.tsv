@@ -1,0 +1,4 @@
+card	line	proved by	text
+Militant Inquisitor	hash	4b3d6a4c7fc9b6c9	
+Militant Inquisitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 2/3
+Militant Inquisitor	1	family:self-count-bonus(+1/+0 Equipment you control)	This creature gets +1/+0 for each Equipment you control.

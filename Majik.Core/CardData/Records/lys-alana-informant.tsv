@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lys Alana Informant	hash	1da9c565dac407ee	
+Lys Alana Informant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Scout 3/1
+Lys Alana Informant	1	family:surveil(you;1;this enters or dies)	When this creature enters or dies, surveil 1.

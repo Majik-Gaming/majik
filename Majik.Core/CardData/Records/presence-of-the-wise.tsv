@@ -1,0 +1,4 @@
+card	line	proved by	text
+Presence of the Wise	hash	fbace18e3329e603	
+Presence of the Wise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Presence of the Wise	1	family:spell-instruction(counted;you gain 2 life for each card in your hand)	You gain 2 life for each card in your hand.

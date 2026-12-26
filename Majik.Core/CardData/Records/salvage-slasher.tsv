@@ -1,0 +1,4 @@
+card	line	proved by	text
+Salvage Slasher	hash	56e73b702b71683c	
+Salvage Slasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Human Rogue 1/1
+Salvage Slasher	1	family:self-count-bonus(+1/+0 artifact card in your graveyard)	This creature gets +1/+0 for each artifact card in your graveyard.

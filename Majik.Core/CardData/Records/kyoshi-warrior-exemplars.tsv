@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kyoshi Warrior Exemplars	hash	e0eb5ba4cad9e621	
+Kyoshi Warrior Exemplars	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Warrior Ally 4/3
+Kyoshi Warrior Exemplars	1	family:triggered(watched-event;Whenever ~ attacks^ if you control eight or more lands^ creatures you control get +2/+2 until end of turn.)	Whenever this creature attacks, if you control eight or more lands, creatures you control get +2/+2 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cosmic Epiphany	hash	06bd32ebe3faadb4	
+Cosmic Epiphany	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Cosmic Epiphany	1	family:spell-instruction(counted;draw cards equal to the number of instant and sorcery cards in your graveyard)	Draw cards equal to the number of instant and sorcery cards in your graveyard.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relm's Sketching	hash	23e168effa3dcc04	
+Relm's Sketching	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Relm's Sketching	1	family:spell-instruction(token-copy;create a token that's a copy of target artifact%2C creature%2C or land)	Create a token that's a copy of target artifact, creature, or land.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bountiful Harvest	hash	d0cc760d326ad768	
+Bountiful Harvest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Bountiful Harvest	1	family:spell-instruction(counted;you gain 1 life for each land you control)	You gain 1 life for each land you control.

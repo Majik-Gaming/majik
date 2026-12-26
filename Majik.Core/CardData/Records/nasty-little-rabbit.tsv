@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nasty Little Rabbit	hash	8edb31ae3cd3c47f	
+Nasty Little Rabbit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Rabbit 1/2
+Nasty Little Rabbit	1	family:triggered(watched-event;Ferocious — At the beginning of combat on your turn^ if you control a creature with power 4 or greater^ put a +1/+1 counter on ~.)	Ferocious — At the beginning of combat on your turn, if you control a creature with power 4 or greater, put a +1/+1 counter on this creature.

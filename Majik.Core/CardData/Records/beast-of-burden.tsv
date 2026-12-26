@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beast of Burden	hash	4fbcad875958ac8f	
+Beast of Burden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem */*
+Beast of Burden	1	family:counted-size(each the number of creatures on the battlefield)	Beast of Burden's power and toughness are each equal to the number of creatures on the battlefield.
