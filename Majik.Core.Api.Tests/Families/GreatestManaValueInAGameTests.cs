@@ -76,6 +76,8 @@ public sealed class GreatestManaValueInAGameTests
     [InlineData("treasure", "", true)]
     [InlineData("transformed", "{1}", true)]
     [InlineData("transformed", "{2}", false)]
+    [InlineData("became a copy", "{5}", true)]
+    [InlineData("became a copy", "{6}", false)]
     public async Task TheManaValueIsThePermanents(string kind, string theirs, bool draws)
     {
         using var game = Seats(4);
@@ -86,6 +88,11 @@ public sealed class GreatestManaValueInAGameTests
             case "copy": Assert.Single(TokenFactory.CreateCopies(Relic(game, game.Bob, "{5}"), game.Alice)); break;
             case "treasure":
                 using (game.Game.EnterScope()) TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+                break;
+            case "became a copy":
+                var trinket = Relic(game, game.Alice, "{1}");
+                var model = Relic(game, game.Bob, "{5}");
+                using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, trinket, model);
                 break;
             default:
                 var gargoyle = Place(game, game.Alice, "Thraben Gargoyle");
