@@ -32,10 +32,17 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
+    internal static bool HasPair(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return Majik.Core.CardText.PrintedLines.Of(card).Any(line => StaticCombatPairCase.On(card, line) is not null);
+    }
+
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line) =>
         !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
         && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
-        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name)
+        || StaticCombatPairCase.On(card, line) is not null;
 
     public static TheoryData<string, string, string, bool?> Readings => new()
     {

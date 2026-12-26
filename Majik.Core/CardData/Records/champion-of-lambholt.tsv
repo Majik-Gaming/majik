@@ -1,0 +1,5 @@
+card	line	proved by	text
+Champion of Lambholt	hash	86019f7b70604386	
+Champion of Lambholt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Human Warrior 1/1
+Champion of Lambholt	1	family:static-combat-restriction(Creatures with power less than this creature's power;block creatures you control)	Creatures with power less than this creature's power can't block creatures you control.
+Champion of Lambholt	2	family:triggered(watched-event;Whenever another creature you control enters^ put a +1/+1 counter on ~.)	Whenever another creature you control enters, put a +1/+1 counter on this creature.

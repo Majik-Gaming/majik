@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hedgewitch's Mask	hash	06069612f17d3648	
+Hedgewitch's Mask	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact — Equipment
+Hedgewitch's Mask	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Hedgewitch's Mask	2	family:static-combat-restriction(Equipped creature;be blocked by creatures with power 4 or greater)	Equipped creature can't be blocked by creatures with power 4 or greater.
+Hedgewitch's Mask	3	family:equip({2})	Equip {2}
