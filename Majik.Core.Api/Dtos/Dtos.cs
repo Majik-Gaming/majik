@@ -695,7 +695,8 @@ public sealed record PromptDto(
     /// </summary>
     int? MinX = null,
     /// <summary>
-    /// Largest X the player could currently pay for, when the engine can tell:
+    /// Largest X offered for the choice, limited by any required number of distinct
+    /// targets and by the engine's estimate of mana the player can pay:
     /// only for a spell being cast with {X} in its mana cost, computed as
     /// (floating mana + one activation of every untapped mana source − the rest
     /// of the effective cost) ÷ the number of {X} symbols. A hint for the UI,

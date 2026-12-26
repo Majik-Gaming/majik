@@ -744,6 +744,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
+        if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
+            return Task.FromResult<IReadOnlyList<object>>([]);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {

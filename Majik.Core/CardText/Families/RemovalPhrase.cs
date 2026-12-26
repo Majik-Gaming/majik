@@ -19,9 +19,10 @@ internal static class RemovalPhrase
     internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group)
         ?? throw new InvalidOperationException($"\"Destroy\" and \"exile\" have no words for {group}.");
 
-    internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar) =>
+    internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar, bool exactX = false) =>
         grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = targets }) is
             { Filter: ZoneSelector { Zone: ZoneType.Battlefield } } spec
+            && (!spec.CountIsX || exactX && phrase.Card?.ManaCost?.Contains("{X}", StringComparison.Ordinal) != false)
             ? new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1)
             : null;
 

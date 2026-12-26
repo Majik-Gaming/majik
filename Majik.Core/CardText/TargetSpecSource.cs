@@ -13,6 +13,8 @@ internal static class TargetSpecSource
     /// <param name="filters">The writer of its filter, for a family that spells more terms than the battlefield ones here.</param>
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
     {
+        if (spec.HasConflictingExactCount || spec.CountIsX && spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield })
+            return null;
         if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
         if (spec == TargetSpec.CreatureDefendingPlayerControls) return "TargetSpec.CreatureDefendingPlayerControls";
         if (spec == TargetSpec.ArtifactThatOpponentControls) return "TargetSpec.ArtifactThatOpponentControls";
@@ -63,7 +65,7 @@ internal static class TargetSpecSource
         var min = DefinitionLiterals.Number(spec.Min);
         var max = DefinitionLiterals.Number(spec.Max);
         var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
-        var ceiling = "";
+        var ceiling = spec.CountIsX ? ".ExactlyX()" : "";
         if (spec.MaximumQuantity is { } quantity)
         {
             if (filters is null || quantity.SourceIn(filters) is not { } amount) return null;

@@ -227,6 +227,11 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    if (target.CountIsX)
+                    {
+                        Add("target/exact count", "cost increase", ReadTime.Offer);
+                        Add("target/exact count", "copy", ReadTime.Resolve);
+                    }
                     return;
                 case EffectDef.PutCounters { Who: Affected.ThisObject } put
                     when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:

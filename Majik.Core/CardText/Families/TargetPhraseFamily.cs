@@ -30,12 +30,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 115.1, 614.1: choosing a target is the controller's choice as the ability is put on the stack, not an event a replacement effect modifies")],
     };
 
+    private const string ExactX = "X ";
     private const string UpToX = "up to X ";
     private const string WhereX = ", where X is ";
 
     public TargetSpec? Read(Phrase phrase, IGrammar grammar)
     {
-        var text = SliceInfo.Lower(phrase.Text);
+        var text = phrase.Text.StartsWith(ExactX, StringComparison.Ordinal) ? phrase.Text : SliceInfo.Lower(phrase.Text);
         var label = text;
         QuantityDef? maximum = null;
         if (text.StartsWith(UpToX, StringComparison.Ordinal))
@@ -55,6 +56,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (target < 0) return null;
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
+        var exactX = prefix == ExactX;
+        // This slice reads the unqualified removal nouns. Other exact-X wordings need their own proof.
+        if (exactX && body is not ("artifacts" or "creatures" or "lands" or "nonland permanents")) return null;
         var count = maximum is null ? ReadCount(prefix)
             : prefix switch { UpToX => (0, int.MaxValue, false), "up to X other " => (0, int.MaxValue, true), _ => null };
         // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
@@ -66,11 +70,12 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (filter is null) return null;
         var rendered = WriteFilter(filter);
         if ((terms.Max > 1 ? WritePlural(rendered) : rendered) != body) return null;
-        return new TargetSpec(Selector.Permanents(filter), terms.Min, terms.Max, new TargetRules(terms.Other))
+        var spec = new TargetSpec(Selector.Permanents(filter), terms.Min, terms.Max, new TargetRules(terms.Other))
         {
             Description = label,
             MaximumQuantity = maximum,
         };
+        return exactX ? spec.ExactlyX() : spec;
     }
 
     // The target phrase without the words that say what X is.
@@ -95,6 +100,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static (int Min, int Max, bool Other)? ReadCount(string prefix)
     {
         if (prefix == "") return (1, 1, false);
+        if (prefix == ExactX) return (0, int.MaxValue, false);
         if (prefix == "another ") return (1, 1, true);
         var other = prefix.EndsWith(" other ", StringComparison.Ordinal);
         var count = other ? prefix[..^" other ".Length] : prefix.TrimEnd();
@@ -111,6 +117,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (spec is { Min: 1, Max: 1 }) return spec.Rules.NotItsSource ? "another " : "";
         var count = spec switch
         {
+            { CountIsX: true } => "X",
             { MaximumQuantity: not null } => "up to X",
             { Min: 0, Max: int.MaxValue } => "any number of",
             { Min: 0 } when NumberWord(spec.Max) is { } n => $"up to {n}",
@@ -205,6 +212,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     internal static string Print(TargetSpec node)
     {
+        if (node.HasConflictingExactCount)
+            throw new InvalidOperationException("An exact X target cannot have another count.");
         if (node.Filter is AnnouncedXSelector bounded)
         {
             if (bounded.Basis is ZoneSelector { Zone: Zones.ZoneType.Graveyard })

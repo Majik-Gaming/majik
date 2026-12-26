@@ -1135,11 +1135,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // and an effect's own choice carries its objects.
         var candidates = request.LegalCandidates;
         _pendingTargetCandidates = candidates;
-        // #4349 — fewer targets than needed is not refused here: it backs out a
-        // cast or activation (CR 601.2c, 734.1), and the channel, which knows
-        // whether that is open, judges it.
-        Judge<IReadOnlyList<object>>(
-            new ChooseTargets(_player, Asks(DecisionReason.Targets), request) { MayBackOut = true }.Check);
+        // An exact-X announcement takes a complete selection or the explicit
+        // CancelCastCommand. A copied slot may keep all its old targets (CR 707.10c).
+        Judge<IReadOnlyList<object>>(new ChooseTargets(_player, Asks(DecisionReason.Targets), request)
+        {
+            MayBackOut = !request.CountIsX || request.CopyRetarget is not null,
+        }.Check);
 
         // #4349 — CR 115.1b / 601.2c / 602.2b: how many targets this
         // requirement takes, and which requirement it is. Always shipped, so a
@@ -1338,7 +1339,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         {
             throw new InvalidOperationException("A prompt is already pending.");
         }
-        var asked = number is { CanPayAmount: not null } ? number : new ChooseNumber(_player, Asks(DecisionReason.X));
+        var asked = number ?? new ChooseNumber(_player, Asks(DecisionReason.X));
         Judge<int>(asked.Check);
         _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max is { } most
             ? Math.Min(most, AffordableMaxX(ctx, source) ?? most) : AffordableMaxX(ctx, source));

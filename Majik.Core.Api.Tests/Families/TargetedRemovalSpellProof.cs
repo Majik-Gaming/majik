@@ -24,8 +24,11 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = "{0}", OracleText = Family.TryRender(node) ?? "",
+        Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = Mana(node), OracleText = Family.TryRender(node) ?? "",
     };
+
+    private static string Mana(LineReading node) =>
+        TargetedRemovalSpellGame.AnnouncesExactCount(TargetedRemovalSpellGame.Parts(node).Words) ? "{X}" : "{0}";
 
     public override void Arrange(LineReading node, Scene scene) { }
 
@@ -35,7 +38,13 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         var you = scene.You;
         game.SetTurn(you);
         await TargetedRemovalSpellGame.Board(game, you, combat: true);
-        var definition = CardDefinition.Instant(Fixture, "{0}");
+        var mana = Mana(node);
+        var definition = CardDefinition.Instant(Fixture, mana);
+        if (mana == "{X}")
+        {
+            game.Script(you).QueueX(TargetedRemovalSpellGame.Picks(TargetedRemovalSpellGame.Parts(node).Words));
+            game.AddMana(you, "2");
+        }
         var spell = Family.DefineSpell(node)!;
         if (!omitLine) definition.Spell(targets => targets.Target(spell.Targets[0]), spell.Effect);
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);

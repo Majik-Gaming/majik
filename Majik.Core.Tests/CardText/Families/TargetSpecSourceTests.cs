@@ -189,6 +189,26 @@ public sealed class TargetSpecSourceTests
         return (TargetSpec[])Assembly.Load(image.ToArray()).GetType("Rebuilt")!.GetMethod("Specs")!.Invoke(null, null)!;
     }
 
+    [Theory]
+    [InlineData("X target artifacts")]
+    [InlineData("X target creatures")]
+    [InlineData("X target lands")]
+    [InlineData("X target nonland permanents")]
+    public void ExactXTargetsRoundTripThroughTheWriter(string wording)
+    {
+        var spec = Read(wording);
+        spec.CountIsX.Should().BeTrue();
+        Grammar.Engine.Start().Render(NodeKind.Filter, spec).Should().Be(wording);
+        var source = TargetSpecSource.TryWrite(spec);
+        source.Should().Contain(".ExactlyX()");
+        Compile([source!], []).Should().Equal(spec);
+
+        var conflicting = spec with { MaximumQuantity = QuantityDef.AnnouncedX };
+        TargetSpecSource.TryWrite(conflicting).Should().BeNull();
+        var validate = () => DefinitionTargets.RefuseRuntimeBound(Seq.Of(conflicting));
+        validate.Should().Throw<ArgumentException>();
+    }
+
     [Fact]
     public void AnUnsupportedFilterHasNoSource() =>
         TargetSpecSource.TryWrite(Read("target creature that's attacking alone")).Should().BeNull();
