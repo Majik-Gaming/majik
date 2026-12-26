@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infernal Pet	hash	646c89fcdd6d0edd	
+Infernal Pet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Imp 2/2
+Infernal Pet	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ put a +1/+1 counter on ~ and it gains flying until end of turn.)	Whenever you cast your second spell each turn, put a +1/+1 counter on this creature and it gains flying until end of turn.

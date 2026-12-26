@@ -150,6 +150,14 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             : $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")})";
     }
 
+    private static string? SpellCast(TriggerDef.SpellCast cast, DefinitionSourceWriter writer)
+    {
+        var filter = cast.Spell is { } spell ? SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) : "null";
+        if (filter is null) return null;
+        var nth = cast.Nth is { } n ? $", {n}" : "";
+        return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
+    }
+
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
@@ -201,10 +209,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",
         TriggerDef.SpellCastOrCopied copied => SpellCostReductionFamily.SourceOf(copied.Spell, writer.Namespaces) is { } copiedFilter
             ? $"new TriggerDef.SpellCastOrCopied({copiedFilter})" : null,
-        TriggerDef.SpellCast { Spell: { } spell } cast =>
-            SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
-                ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,
-        TriggerDef.SpellCast { Spell: null } t => $"new TriggerDef.SpellCast(TriggerPlayer.{t.Who}, null)",
+        TriggerDef.SpellCast cast => SpellCast(cast, writer),
         _ => null,
     };
 }

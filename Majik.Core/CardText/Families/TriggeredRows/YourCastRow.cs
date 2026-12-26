@@ -3,7 +3,7 @@ using Majik.Core.Definitions;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A spell cast by you, an opponent or any player (CR 601.2i, 603.2).
-/// The other-caster heads offer the caster. None offers the spell itself.</summary>
+/// An ordinal limits when the cast matches. The other-caster heads offer the caster.</summary>
 internal sealed class YourCastRow : TriggerEventRow
 {
     internal override string Id => "your-cast";
