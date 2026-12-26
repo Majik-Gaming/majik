@@ -138,11 +138,13 @@ public abstract partial record EffectDef
 
         public override bool TakesLife() => Players != DamagedPlayers.None || Recipient is Affected.Target;
 
-        // CR 120.3a: damage to a player is that much life lost. A player only the firing names is not known here.
+        // CR 120.3a: damage to a player is that much life lost. A player only the firing names is known when the probe
+        // supposes one.
         public override int LifeChange(LibraryTakeProbe probe, Player player)
         {
             var own = ReferenceEquals(player, probe.Controller);
-            var named = Recipient is Affected.Target && probe.Targeted.Contains(player);
+            var named = Recipient is Affected.Target && probe.Targeted.Contains(player)
+                || Recipient is Affected.TriggeringPlayer && ReferenceEquals(player, probe.TriggeringPlayer);
             var grouped = Players switch
             {
                 DamagedPlayers.Each => true,
