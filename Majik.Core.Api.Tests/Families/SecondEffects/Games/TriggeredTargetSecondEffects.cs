@@ -441,8 +441,8 @@ public sealed class TriggeredTargetGames
         var ring = Put(game, opponent, Ring);
         var godBefore = god.Ref;
         var manBefore = man.Ref;
-        if (card == Sweepers) game.Script(game.Alice).OtherDeclarativeYesNoAnswer = _ => true;
 
+        // CR 608.2b: Sweepers has no resolution choice once its sole target becomes illegal.
         await EnterAndChoose(game, card, variant.Mana, god);
         await ScenarioKit.Cast(game, opponent, Unsummon, "U", lion);
         await game.ResolveAsync();
