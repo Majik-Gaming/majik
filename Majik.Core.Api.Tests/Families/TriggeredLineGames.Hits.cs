@@ -22,6 +22,7 @@ internal static partial class TriggeredLineGames
     private static async Task Hit(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
         Board board, bool sourceLeaves)
     {
+        var named = 0;
         var said = Hits().Match(words.Trigger);
         var (before_, kind, with) = (said.Groups["before"].Value, said.Groups["kind"].Value, said.Groups["with"].Value);
         var narrow = before_.Length > 0 || kind is not "creature" || with.Length > 0;
@@ -41,19 +42,25 @@ internal static partial class TriggeredLineGames
         const StepStateType step = StepStateType.CombatDamage;
         Moment? before = null;
         Snap? after = null;
-        game.Script(you).QueuePriorityAt(step, _ =>
-        {
-            if (sourceLeaves) Leave(game, source);
-            before = Look(game, words, source, you, targets, attackers, board);
-            return PriorityAction.Pass;
-        });
+        // The board is read with the first ability on the stack, and again once combat is over, so a firing of a creature
+        // the noun does not name is counted whichever damage step it came in (CR 510.4).
         void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
-            if (game.Services.Stack.Count > 0) Watch();
-            else after = Capture(game, words);
+            if (game.Services.Stack.Count == 0) Watch();
+            else
+            {
+                if (sourceLeaves) Leave(game, source);
+                before = Look(game, words, source, you, targets, attackers, board);
+            }
+
             return PriorityAction.Pass;
         });
         Watch();
+        game.Script(you).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
+        {
+            after = Capture(game, words);
+            return PriorityAction.Pass;
+        });
         await game.RunTurnAsync(you);
         before.Should().NotBeNull($"'{words.Trigger}' triggers on the damage");
         after.Should().NotBeNull("priority comes back once the abilities have resolved");
@@ -62,7 +69,8 @@ internal static partial class TriggeredLineGames
         // A creature the noun names, or one it lacks a word of.
         Permanent Raider(string adjective, string noun, string rider, bool counted)
         {
-            var definition = CardDefinition.Creature("Fixture Raider", "", 1, 4);
+            // Each has a name of its own, so two legendary ones both stay (CR 704.5j).
+            var definition = CardDefinition.Creature($"Fixture Raider {++named}", "", 1, 4);
             var token = false;
             switch (noun)
             {
@@ -73,6 +81,9 @@ internal static partial class TriggeredLineGames
             }
 
             if (noun == "token") token = counted;
+            // One the noun does not name deals its damage first, by itself (CR 702.7b): a game that took it for one would
+            // fire once more, "one or more" too.
+            if (!counted) definition.WithKeyword("First strike");
             switch (adjective)
             {
                 case "": break;
@@ -80,6 +91,9 @@ internal static partial class TriggeredLineGames
                     if (counted) definition.WithType(CardType.Artifact);
                     break;
                 case "creature" when noun == "token": break;
+                case "legendary":
+                    if (counted) definition.WithSupertype(CardSupertype.Legendary);
+                    break;
                 case "nontoken": token = !counted; break;
                 case "non-Human":
                     if (!counted) definition.WithSubtypes(CardSubtype.Human);
@@ -92,6 +106,9 @@ internal static partial class TriggeredLineGames
                 case "": break;
                 case " with deathtouch":
                     if (counted) definition.WithKeyword("Deathtouch");
+                    break;
+                case " with shadow":
+                    if (counted) definition.WithKeyword("Shadow");
                     break;
                 case " with flying":
                     if (counted) definition.WithKeyword("Flying");
