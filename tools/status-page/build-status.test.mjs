@@ -254,6 +254,24 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   assert.doesNotMatch(finished, /full games verified/);
 });
 
+test('the heading, meter, list, table and graph agree when a deck fell back and the others stay', () => {
+  const data = settled();
+  const [kept, fallen] = data.other.decks;
+  set(kept, seats(0));
+  verify(data, kept);
+  set(fallen, seats(2));
+  const { html, finished } = parts(data, group(1, 2, 3, 4), { previouslyVerified: new Set([fallen.name]) });
+  const rows = [...html.matchAll(/<tr data-deck="([^"]+)">\s*<th scope="row">([^<]+)</g)];
+  assert.equal(finishedSummary(data), '5 of 40 Commander decks finished');
+  assert.match(html, /aria-label="5 finished, 3 in progress, 32 to come"/);
+  assert.match(finished, /Finished decks \(5\)/);
+  assert.equal([...finished.matchAll(/<li data-finished-deck>/g)].length, 5);
+  assert.equal(rows.filter(row => row[1] === 'finished').length, 5);
+  checkDeckFilters(rows, 5);
+  assert.equal(deckCounts(data).finished, 5);
+  assert.ok(finished.includes(`${fallen.name} is no longer finished: it has 2 cards left again.`));
+});
+
 test('with fewer than four unfinished decks the page shows those and keeps the whole table', () => {
   const data = settled();
   data.other.decks.slice(2).forEach(deck => set(deck, seats(0)));
