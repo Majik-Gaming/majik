@@ -33,6 +33,8 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // Scry uses the Aura's controller (CR 109.5, 603.3a).
         // AttachedAttackInAGameTests.AqueousFormScriesForItsControllerWhenAnOpponentsCreatureAttacks.
         ["Aqueous Form"] = "the Aura's controller",
+        // EventAmountTokensInAGameTests casts it on another player's creature and changes control after the hit.
+        ["Pollenbright Wings"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).

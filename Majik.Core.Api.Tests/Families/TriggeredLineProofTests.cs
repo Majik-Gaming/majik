@@ -246,6 +246,17 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With("Landfall — " + line);
             yield return With(line.Replace("^ exile", "^ if you control a creature with power 4 or greater^ exile"));
         }
+        if (line.Contains("create that many ", StringComparison.Ordinal))
+        {
+            yield return With(line.Replace("create that many ", "create two ", StringComparison.Ordinal));
+            yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            if (line.Contains("Blood tokens", StringComparison.Ordinal))
+                yield return With(line.Replace("Blood tokens", "Treasure tokens", StringComparison.Ordinal));
+            if (line.Contains("Treasure tokens", StringComparison.Ordinal))
+                yield return With(line.Replace("Treasure tokens", "Blood tokens", StringComparison.Ordinal));
+            if (line.Contains("with prowess", StringComparison.Ordinal))
+                yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
+        }
         var mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @" -(\d)/-(\d)", m => $" -{int.Parse(m.Groups[1].Value) + 1}/-{m.Groups[2].Value}");
@@ -315,9 +326,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("your upkeep", "your end step", StringComparison.Ordinal));
             yield return With(line.Replace($"if you control {count} or more lands^ ", "", StringComparison.Ordinal));
         }
-        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}/{m.Groups[3].Value} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two|that many) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}/{m.Groups[3].Value} ");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {m.Groups[2].Value}/{int.Parse(m.Groups[3].Value) + 1} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two|that many) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {m.Groups[2].Value}/{int.Parse(m.Groups[3].Value) + 1} ");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @"(\bcreate (?:a|two) \d+/\d+) (\w+) (\w+) creature token", m =>
             $"{m.Groups[1].Value} {(m.Groups[2].Value == "red" ? "blue" : "red")} {m.Groups[3].Value} creature token");

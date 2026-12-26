@@ -1,0 +1,5 @@
+card	line	proved by	text
+Living Hive	hash	dadeca620c5f3d4d	
+Living Hive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G} Creature — Elemental Insect 6/6
+Living Hive	1	family:combat-keyword(trample)	Trample
+Living Hive	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create that many 1/1 green Insect creature tokens.)	Whenever this creature deals combat damage to a player, create that many 1/1 green Insect creature tokens.

@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -17,11 +16,7 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
     {
         var before = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var eventAmount = words.EndsWith("that many cards", StringComparison.Ordinal);
-        var amount = eventAmount
-            ? game.Services.Stack.GetAll().OfType<TriggeredAbility>().Where(firing => firing.Source == source)
-                .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("The hit must supply an amount."))
-            : Number(words);
-        if (eventAmount) Assert.True(amount > 0);
+        var amount = eventAmount ? HitDamage(game, source) : Number(words);
         return times =>
         {
             // The actor of an entry keeps no card in hand: what entered left it.

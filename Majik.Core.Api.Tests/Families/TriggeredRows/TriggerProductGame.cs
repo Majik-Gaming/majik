@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -86,6 +87,15 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     protected static int Number(string words) => words.Contains(" two ", StringComparison.Ordinal) ? 2
         : words.Contains(" three ", StringComparison.Ordinal) ? 3 : 1;
 
+    protected static int HitDamage(TestGame game, Permanent source)
+    {
+        var amount = game.Services.Stack.GetAll().OfType<TriggeredAbility>()
+            .Where(firing => firing.Source == source)
+            .Sum(firing => firing.TriggeringAmount ?? throw new InvalidOperationException("The hit must supply an amount."));
+        Assert.True(amount > 0);
+        return amount;
+    }
+
     // Every seat's life: the change is exactly the named one, seat by seat.
     protected static Action<int> Life(TestGame game, Func<Player, int> perTrigger)
     {
@@ -134,10 +144,10 @@ internal static class TriggerProductGame
         TriggerInstructionGame then, string words, bool accepts = true, int half = 0)
     {
         // An Aura's source is a fixture Aura the event game attaches as it enters.
-        var card = (Self(head) == "this Aura"
+        var card = (Self(head) == "this Aura" || head == AttachedCombatDamageEventGame.Enchanted
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : on is AttachedAttackEventGame
+                : on is AttachedAttackEventGame or AttachedCombatDamageEventGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));

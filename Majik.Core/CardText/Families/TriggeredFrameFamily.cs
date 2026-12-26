@@ -147,7 +147,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
-        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws or TriggerDef.ObjectAttacks { Host: not null })
+        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws
+            or TriggerDef.ObjectAttacks { Host: not null } or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
@@ -158,8 +159,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SelfCounterState) return null;
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;
-        if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
-            return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
@@ -294,7 +293,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.FightGranter ? HaveItFight : null)
-            ?? CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)

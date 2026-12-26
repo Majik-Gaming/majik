@@ -88,6 +88,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// <summary>What this shape of the row's events hands over. Declare only what an instruction's games read on it.</summary>
     internal abstract TriggerOffer Offers(TriggerDef trigger);
 
+    /// <summary>Which event inputs the instruction must actually use when the event has a narrower proof.</summary>
+    internal virtual TriggerOffer RequiredInstructionOffers => TriggerOffer.None;
+
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
@@ -278,14 +281,32 @@ internal static class TriggerProduct
     // Rendering and source emission can be asked about a hand-constructed frame with incompatible event words.
     internal static bool HasCompatibleAmount(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is not (EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage }
-            or EffectDef.Instructions or EffectDef.MayPay or EffectDef.InsteadIf))
-            return true;
-
-        var needs = InstructionOf(frame.Effect)?.Needs(frame.Effect) ?? TriggerOffer.None;
-        if ((needs & TriggerOffer.Amount) == 0) return true;
+        var needs = EventAmountNeeds(frame.Effect);
+        if (needs == TriggerOffer.None) return true;
         var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
-        return (offers & TriggerOffer.CombatDamageAmount) == (needs & TriggerOffer.CombatDamageAmount);
+        return (offers & needs) == needs;
+    }
+
+    private static TriggerOffer EventAmountNeeds(EffectDef effect)
+    {
+        switch (effect)
+        {
+            case EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage }:
+                return TriggerOffer.CombatDamageAmount;
+            case EffectDef.CreateCreatureTokens { Count: QuantityDef.TriggeringCombatDamage }
+                or EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage }:
+                return TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount;
+            case EffectDef.MayPay paid:
+                return EventAmountNeeds(paid.Then);
+            case EffectDef.InsteadIf choice:
+                return EventAmountNeeds(choice.Usually) | EventAmountNeeds(choice.Instead);
+            case EffectDef.Instructions joined:
+                var needs = TriggerOffer.None;
+                foreach (var step in joined.Steps) needs |= EventAmountNeeds(step);
+                return needs;
+            default:
+                return TriggerOffer.None;
+        }
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
@@ -297,7 +318,9 @@ internal static class TriggerProduct
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
-        return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;
+        var needs = then.Needs(effect);
+        return (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+            && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
 
     // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).

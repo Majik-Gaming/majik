@@ -51,7 +51,8 @@ public sealed class TriggerProductInAGameTests
         // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
         string[] noPermanent = ["attached-attack", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
-            noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
+            pair.On == "attached-combat-damage"
+            || noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
             || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
@@ -68,9 +69,12 @@ public sealed class TriggerProductInAGameTests
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
-            || pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
+            || (pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
+                || pair.Then is "creature-tokens" or "predefined-tokens"
+                    && pair.Words.StartsWith("create that many ", StringComparison.Ordinal))
                 && pair.On != "self-combat-damage"
                 && !pair.Head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
+                && !pair.Head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)

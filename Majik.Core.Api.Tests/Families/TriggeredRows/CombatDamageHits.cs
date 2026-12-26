@@ -21,6 +21,7 @@ internal static class CombatDamageHits
         var card = CardDefinition.Creature("Fixture Raider", "", 1, 4);
         if (head.Contains("artifact", StringComparison.Ordinal)) card = card.WithType(CardType.Artifact);
         if (head.Contains("flying", StringComparison.Ordinal)) card = card.WithKeyword("Flying");
+        if (head.StartsWith("Whenever a Saproling ", StringComparison.Ordinal)) card = card.WithSubtype(CardSubtype.Saproling);
         var raider = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(card.Build(), you), ZoneType.Battlefield);
         raider.ClearSummoningSickness();
         return raider;

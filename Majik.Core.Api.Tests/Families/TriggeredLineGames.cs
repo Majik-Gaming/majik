@@ -877,6 +877,10 @@ internal static partial class TriggeredLineGames
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);
                 return;
+            case AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted:
+                await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves,
+                    bearer.AttachedTo ?? throw new InvalidOperationException("The combat damage fixture needs an attached creature."));
+                return;
             case "Whenever ~ deals combat damage to a player" or "Whenever ~ deals combat damage to an opponent":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.CombatDamage, sourceLeaves);
                 return;

@@ -429,6 +429,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 {
                     firing.SetTriggeringObject(hit.Source);
                     firing.SetTriggeringPlayer(damaged);
+                    firing.SetTriggeringAmount(hit.Amount);
                 }
                 return true;
             });

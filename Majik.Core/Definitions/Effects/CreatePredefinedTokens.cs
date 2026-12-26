@@ -39,6 +39,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
+            if (Count is QuantityDef.TriggeringCombatDamage
+                && (Investigate || !CardText.Families.PredefinedTokensEffectFamily.SupportsCombatDamage(Token))) return null;
             if (Count.SourceIn(writer) is not { } count) return null;
             var tapped = Tapped ? ", Tapped: true" : "";
             var investigate = Investigate ? ", Investigate: true" : "";
@@ -50,8 +52,12 @@ public abstract partial record EffectDef
             var count = Count.Evaluate(context);
             if (count <= 0) return;
             // CR 111.2: the token's controller is the player who controls the ability as it resolves, never its source's.
-            await new CreatePredefinedTokenEffect(Token, count, Tapped, Investigate)
-                .ExecuteAsync(context.Resolution).ConfigureAwait(false);
+            if (Investigate)
+                await new CreatePredefinedTokenEffect(Token, count, investigate: true)
+                    .ExecuteAsync(context.Resolution).ConfigureAwait(false);
+            else
+                await TokenFactory.CreatePredefinedAsync(Token, context.Controller, count, context.Resolution, Tapped)
+                    .ConfigureAwait(false);
         }
     }
 }

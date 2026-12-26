@@ -9,15 +9,13 @@ namespace Majik.Core.CardText.Families;
 internal sealed class CombatDamageTokensPartition : TriggeredLinePartition
 {
     internal const string Name = "combat-damage-predefined-tokens";
-    private const string Untapped = "create that many Treasure tokens";
-    private const string Tapped = "create that many tapped Treasure tokens";
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
         frame.When is TriggerDef.CombatDamageSelf && frame.Effect is EffectDef.CreatePredefinedTokens
-            { Count: QuantityDef.TriggeringCombatDamage };
+            { Count: QuantityDef.TriggeringCombatDamage, Token: var token } && token == PredefinedToken.Treasure;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
@@ -31,16 +29,4 @@ internal sealed class CombatDamageTokensPartition : TriggeredLinePartition
         Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Investigate: false } tokens,
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0, RequiredAnchor: null,
     } && HasSelfReference(hit) && tokens.Token == PredefinedToken.Treasure;
-
-    internal static TriggeredAbilityDef? Read(TriggerDef trigger, string effect)
-    {
-        if (trigger is not TriggerDef.CombatDamageSelf hit || !HasSelfReference(hit) || effect is not (Tapped or Untapped))
-            return null;
-        return new(hit, new EffectDef.CreatePredefinedTokens(new QuantityDef.TriggeringCombatDamage(),
-            PredefinedToken.Treasure, Tapped: effect == Tapped));
-    }
-
-    internal static string? Render(TriggeredAbilityDef frame) => Matches(frame)
-        ? ((EffectDef.CreatePredefinedTokens)frame.Effect).Tapped ? Tapped : Untapped
-        : null;
 }
