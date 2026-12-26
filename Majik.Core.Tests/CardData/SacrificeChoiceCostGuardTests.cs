@@ -139,7 +139,7 @@ public sealed class SacrificeChoiceCostGuardTests
     /// <summary>"Sacrifice a/an &lt;kind&gt; ..." in a cost clause (before a colon),
     /// capturing the kind's first word.</summary>
     private static readonly Regex AWording = new(
-        @"[Ss]acrifice an? (\w+)[^:\n""]*:", RegexOptions.CultureInvariant);
+        @"[Ss]acrifice an? (\w+)\b(?! with )[^:\n""]*:", RegexOptions.CultureInvariant);
 
     /// <summary>
     /// "a" includes the source, "another" excludes it (CR 701.21a; #4066,

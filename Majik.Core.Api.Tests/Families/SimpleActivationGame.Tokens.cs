@@ -48,6 +48,9 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
         token.HasType(CardType.Artifact).Should().Be(Extra == CardType.Artifact, line);
         token.HasType(CardType.Enchantment).Should().Be(Extra == CardType.Enchantment, line);
         foreach (var subtype in Subtypes) token.HasSubtype(subtype).Should().BeTrue($"{subtype}: {line}");
+        // And no other: what the token itself is created with.
+        token.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword.ToLowerInvariant())
+            .Should().BeEquivalentTo(Keywords, line);
         foreach (var keyword in Keywords.Where(word => word is not ("changeling" or "prowess")))
             token.HasEffectiveKeyword(keyword).Should().BeTrue($"{keyword}: {line}");
     }

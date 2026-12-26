@@ -177,6 +177,11 @@ public sealed class TapCostClassGuardTests
         new("Tyvar, the Pummeler", ["Memnite"], []),
         new("Warden of the Inner Sky", ["Memnite", "Memnite"], ["Memnite"]),
         new("Whirler Rogue", ["Memnite", "Memnite"], ["Memnite"]),
+        new("Selesnya Evangel", ["Memnite", "Wastes"], ["Wastes"]),
+        new("Grove of the Guardian", ["Memnite", "Memnite", "Forest", "Plains", "Wastes", "Wastes", "Wastes"],
+            ["Memnite", "Forest", "Plains", "Wastes", "Wastes", "Wastes"]),
+        new("Voice of the Woods", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"],
+            ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
     ];
 
     // Mana abilities are listed once per permanent, so these are read off the
