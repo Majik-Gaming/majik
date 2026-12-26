@@ -27,7 +27,6 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [Families.SecondEffects.SecondEffectCase]
     public async Task TalesEndCanCounterEitherAbility(bool counterCast)
     {
         var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]),
@@ -326,7 +325,6 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [Families.SecondEffects.SecondEffectCase]
     public async Task TheCastPaysTheTaxAndCanBeCancelledAtTargets(bool cancel)
     {
         var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]),

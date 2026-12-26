@@ -8,6 +8,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -48,6 +49,7 @@ public sealed class SuspendDefinitionsInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [SecondEffectCase]
     public async Task ThePrintedCardSuspendsAndCastsBesideATaxAtTwoAndFourSeats(string name)
     {
         await Play(name, 2);
@@ -57,6 +59,7 @@ public sealed class SuspendDefinitionsInAGameTests
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [SecondEffectCase]
     public async Task ThePrintedCardHandlesResponsesAndDepartureAtTwoAndFourSeats(string name)
     {
         foreach (int seats in new[] { 2, 4 })
