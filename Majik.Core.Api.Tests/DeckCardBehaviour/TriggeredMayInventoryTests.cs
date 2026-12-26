@@ -144,14 +144,18 @@ public sealed class TriggeredMayInventoryTests
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
 
-    /// <summary>A spell of the kind "whenever you cast [kind] spell" names, when the plain casts of
-    /// <see cref="Drive.Battlefield"/> have none.</summary>
+    /// <summary>A spell Alice can cast to match the trigger, when the regular battlefield fixture lacks one.</summary>
     private static string? OwnCastFor(string line) =>
-        Regex.Match(line, @"^Whenever you cast an? (?<kind>enchantment|Aura|Spirit or Arcane) spell,").Groups["kind"].Value switch
+        Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell,").Groups["kind"].Value switch
         {
             "enchantment" => "Ghostly Prison",
             "Aura" => "Alexi's Cloak",
             "Spirit or Arcane" => "Blessed Spirits",
+            "white" => "Isamaru, Hound of Konda",
+            "blue" => "Merfolk of the Pearl Trident",
+            "black" => "Dark Ritual",
+            "green" => "Llanowar Elves",
+            "Goblin" => "Goblin Guide",
             _ => null,
         };
 
