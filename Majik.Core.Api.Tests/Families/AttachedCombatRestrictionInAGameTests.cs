@@ -36,6 +36,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
         if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);
+        if (StaticCombatPairCase.ReadsAura(row)) return StaticCombatPairCase.CastAura(row);
         if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
         if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
@@ -55,6 +56,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
         || GroupAttackRequirementCase.Enchants(card)
+        || StaticCombatPairCase.ReadsAura(card)
         || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
         || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
@@ -141,27 +143,6 @@ public sealed class AttachedCombatRestrictionInAGameTests
         }
     }
 
-    internal static Permanent PlaceAura(TestGame game, Table table, string name, Permanent host, bool textRoute)
-    {
-        var aura = textRoute
-            ? (Permanent)new ScryfallCardFactory(EmbeddedCardRepository.Shared, effects: game.Services.Effects,
-                triggers: game.Services.Triggers, eventBus: game.Services.EventBus, zones: game.Services.Zones).Create(name, table.Owner)
-            : (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
-        if (textRoute) game.Place(table.Owner, aura, ZoneType.Hand);
-        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner, auraEntry: AuraEntry.AttachedTo(host));
-        if (table.Variant == Variant.Copy)
-        {
-            var token = Assert.Single(TokenFactory.CreateCopies(aura, table.You, zones: game.Services.Zones,
-                auraEntry: AuraEntry.AttachedTo(host)));
-            ScenarioKit.Leave(game, aura);
-            aura = token;
-        }
-        else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
-        Assert.Same(table.You, aura.Controller);
-        Assert.Same(host, aura.AttachedTo);
-        return aura;
-    }
-
     private static bool StopsAttackingAndBlocking(string name) =>
         name is "Bound in Silence" or "Detained by Legionnaires" or "Luminous Bonds" or "Pious Interdiction";
 
@@ -216,6 +197,27 @@ public sealed class AttachedCombatRestrictionInAGameTests
         game.Script(table.Foe).QueueBlockers(plan);
         await game.RunTurnAsync(table.You);
         Assert.Equal(defendingLife - (allowed.Length == 0 ? 3 : 0), table.Foe.LifeTotal);
+    }
+
+    internal static Permanent PlaceAura(TestGame game, Table table, string name, Permanent host, bool textRoute)
+    {
+        var aura = textRoute
+            ? (Permanent)new ScryfallCardFactory(EmbeddedCardRepository.Shared, effects: game.Services.Effects,
+                triggers: game.Services.Triggers, eventBus: game.Services.EventBus, zones: game.Services.Zones).Create(name, table.Owner)
+            : (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+        if (textRoute) game.Place(table.Owner, aura, ZoneType.Hand);
+        game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner, auraEntry: AuraEntry.AttachedTo(host));
+        if (table.Variant == Variant.Copy)
+        {
+            var token = Assert.Single(TokenFactory.CreateCopies(aura, table.You, zones: game.Services.Zones,
+                auraEntry: AuraEntry.AttachedTo(host)));
+            ScenarioKit.Leave(game, aura);
+            aura = token;
+        }
+        else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
+        Assert.Same(table.You, aura.Controller);
+        Assert.Same(host, aura.AttachedTo);
+        return aura;
     }
 
     [Theory]

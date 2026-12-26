@@ -71,7 +71,8 @@ public static class SacrificeCostPrompt
         var parts = costs.ToArray();
         if (parts.Any(ObjectPayment.ConsumesObjects))
         {
-            var total = TotalCost.Of(parts, actor, ManaSpendContext.ForAbilityCost(source as ICard)).WithoutMana();
+            // This path chooses objects only. The activation's mana price has already been locked.
+            var total = TotalCost.Of(parts.Where(part => part is not ManaCostCost), actor, ManaSpendContext.ForAbilityCost(source as ICard));
             await Payment.ChooseObjectPartsAsync(total, PaymentContext.For(actor), source, decisions, ctx, ct).ConfigureAwait(false);
         }
         var taken = new HashSet<ICard>(ReferenceEqualityComparer.Instance);

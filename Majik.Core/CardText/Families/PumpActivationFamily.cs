@@ -108,7 +108,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
 
     private static bool Accepts(ActivatedAbilityDef frame)
     {
-        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.Timing.If is not null
+        if (frame.Boast || frame.MaxSpeed || frame.ActivatedFrom is not null || frame.Timing.If is not null || frame.CostsLess is not null
             || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { } change
             || OwnedElsewhere(frame))
             return false;

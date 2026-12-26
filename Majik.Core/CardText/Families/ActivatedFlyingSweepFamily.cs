@@ -64,7 +64,7 @@ public sealed class ActivatedFlyingSweepFamily : WholeLineFamily, IAbilitySource
 
     private static bool Supports(ActivatedAbilityDef frame) => frame is
     {
-        Costs: [CostDef.Mana mana], Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null,
+        Costs: [CostDef.Mana mana], Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null,
         Effect: EffectDef.DealDamage
         {
             Recipient: Affected.Each group, Amount: QuantityDef.Fixed { Value: > 0 }, Players: DamagedPlayers.None,

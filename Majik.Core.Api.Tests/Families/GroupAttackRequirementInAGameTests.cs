@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-[Trait("NotAGuard", "Plays selected combat scenarios and two whole cards")]
+[Trait("NotAGuard", "Plays selected combat scenarios and three whole cards")]
 public sealed partial class GroupAttackRequirementInAGameTests
 {
     [Theory]

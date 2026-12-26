@@ -66,7 +66,7 @@ public sealed class CommanderLifelinkFamily : WholeLineFamily, IAbilitySourceWri
             Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
             Keywords: [{ Name: "Lifelink", Value: null }],
         } grant,
-        FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null,
+        FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, CostsLess: null,
     } frame && target == Commander && frame.Timing == TimingDef.AnyTime && grant.Duration == DurationDef.UntilEndOfTurn
         && ManaCostFamily.IsFixedCost(mana.Cost) ? mana.Cost : null;
 

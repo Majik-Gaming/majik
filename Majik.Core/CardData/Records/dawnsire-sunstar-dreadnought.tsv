@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dawnsire, Sunstar Dreadnought	hash	5d53d7c964b9102b	
+Dawnsire, Sunstar Dreadnought	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Spacecraft 20/20
+Dawnsire, Sunstar Dreadnought	1	family:station()	Station
+Dawnsire, Sunstar Dreadnought	2	StationTriggerCardsInAGameTests.DawnsireOnlyTriggersAtTen, family:station-symbol(10|-|1|family:triggered(watched-event;Whenever you attack^ ~ deals 100 damage to up to one target creature or planeswalker.))	10+ | Whenever you attack, Dawnsire deals 100 damage to up to one target creature or planeswalker.
+Dawnsire, Sunstar Dreadnought	3	family:station-symbol(20|20/20|1|family:combat-keyword(flying))	20+ | Flying

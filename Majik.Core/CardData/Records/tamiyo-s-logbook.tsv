@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tamiyo's Logbook	hash	a670c19424123026	
+Tamiyo's Logbook	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact — Book
+Tamiyo's Logbook	1	family:simple-activation(draw;{5}{U}%2C {T}: Draw a card. This ability costs {1} less to activate for each other artifact you control.)	{5}{U}, {T}: Draw a card. This ability costs {1} less to activate for each other artifact you control.

@@ -80,14 +80,13 @@ internal sealed record GroupAttackRequirementCase(string Subject)
     public async Task Observe(TestGame game, Permanent source, Scene scene)
     {
         Setup(game, source, scene.Game.Bob);
-        var expected = new List<Permanent>();
+        var expected = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .Where(c => c.IsEffectivelyCreature() && Matches(source, c)).ToList();
         var offered = new List<Permanent>();
         var attacks = game.Record<CreatureAttacksEvent>();
         var turn = 2;
         foreach (var player in game.Players)
         {
-            expected.AddRange(player.Zones.Battlefield.GetCards().OfType<Permanent>()
-                .Where(c => c.IsEffectivelyCreature() && Matches(source, c)));
             var asked = false;
             game.Script(player).QueueAttackers(_ =>
             {
@@ -136,6 +135,21 @@ internal sealed record GroupAttackRequirementCase(string Subject)
         Assert.NotNull(request.Check(CombatPlan.None));
         var attack = new CombatPlan(required.Select(c => new AttackerDeclaration(c, defender)).ToArray());
         Assert.Null(request.Check(attack));
+
+        foreach (var pair in printed.Select(line => StaticCombatPairCase.On(card, line)).OfType<StaticCombatPairCase>())
+        {
+            // A pair clause sharing the required group also constrains its blockers (CR 509.1b).
+            Assert.Equal(reading.Subject, pair.Subject);
+            Assert.Equal("Walls", pair.Other);
+            Assert.False(pair.BlockerSide || pair.Except);
+            var wall = (Permanent)game.Place(defender, "Wall of Stone");
+            var ordinary = (Permanent)game.Place(defender, "Grizzly Bears");
+            foreach (var creature in required)
+            {
+                Assert.False(BlockLegality.CanBlock(wall, creature, out _));
+                Assert.True(BlockLegality.CanBlock(ordinary, creature, out _));
+            }
+        }
 
         var attacks = game.Record<CreatureAttacksEvent>();
         game.Script(attacker).QueueAttackers(attack);

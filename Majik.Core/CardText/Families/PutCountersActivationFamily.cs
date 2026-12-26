@@ -142,7 +142,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     private static Shape? Match(ActivatedAbilityDef frame)
     {
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null,
-                Effect: EffectDef.PutCounters put }
+                CostsLess: null, Effect: EffectDef.PutCounters put }
             || put.Counter != CounterType.PlusOnePlusOne
             || frame.Costs.Any(cost => cost is CostDef.Mana mana && !ManaCostFamily.IsFixedCost(mana.Cost))
             || frame.Costs.Any(cost => cost is CostDef.PutCounters || ActivationCostRows.SacrificesSeveralOrReturns(cost)))

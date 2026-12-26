@@ -58,7 +58,7 @@ internal sealed record ActivatedLoot
             {
                 Effect: EffectDef.Sequence { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 or 2 } count },
                     EffectDef.Discard { Count: 1 }] },
-                Targets: [], FlavorWord: null, ActivatedFrom: null, Boast: false, MaxSpeed: false,
+                Targets: [], FlavorWord: null, ActivatedFrom: null, Boast: false, MaxSpeed: false, CostsLess: null,
             } || frame.Timing != TimingDef.AnyTime)
             return null;
 

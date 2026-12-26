@@ -5,8 +5,10 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -76,7 +78,7 @@ public class TriggerWiringAuditTests
     }
 
     private static bool HasTriggerAbility(Majik.Core.Cards.ICard card) =>
-        card.Abilities.OfType<ITriggeredAbility>().Any();
+        PrintedAbilities.IncludingStationSymbols(card).OfType<ITriggeredAbility>().Any();
 
     /// <summary>
     /// Build a card through the same path as GameFacade.BuildDeckCard:
@@ -331,7 +333,8 @@ public class TriggerWiringAuditTests
         var gaps = new List<string>();
         foreach (var entity in implemented)
         {
-            if (!HasTriggerText(entity.OracleText)) continue;
+            if (!HasTriggerText(entity.OracleText) && (StationSections.Of(entity, out _) is not { } sections
+                || !sections.Lines.Any(line => HasTriggerText(line.Body)))) continue;
             withTriggerText++;
 
             // Sagas: chapter triggers wired by SagaBinder, not OracleTriggeredAbilityBinder.

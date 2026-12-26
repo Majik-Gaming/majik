@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sanctum of Tranquil Light	hash	7cb04c2a8dae1970	
+Sanctum of Tranquil Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Enchantment — Shrine
+Sanctum of Tranquil Light	1	family:simple-activation(tap-target;{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control.)	{5}{W}: Tap target creature. This ability costs {1} less to activate for each Shrine you control.

@@ -66,6 +66,33 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(otherAttacker, refused) is not null));
     }
 
+    [Fact]
+    public void APrintedGroupRuleAddsNoBytesToAWarmPair()
+    {
+        using var game = new TestGame(carol: new());
+        var effects = game.Services.Effects;
+        var attacker = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var otherAttacker = (Permanent)game.Place(game.Carol, "Hill Giant");
+        var flying = (Permanent)game.Place(game.Bob, "Serra Angel");
+        var ground = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var control = WarmTotal(() => BlockLegality.CanBlock(ground, attacker, effects));
+        var controlFlying = WarmTotal(() => BlockLegality.CanBlock(flying, attacker, effects));
+        var bower = (Permanent)game.Place(game.Alice, "Bower Passage");
+        Assert.NotNull(effects.ForbiddenBlock(attacker, flying));
+        Assert.Null(effects.ForbiddenBlock(otherAttacker, flying));
+        Assert.Null(effects.ForbiddenBlock(attacker, ground));
+        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(attacker, flying) is not null));
+        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(otherAttacker, flying) is not null));
+        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(attacker, ground) is not null));
+        Assert.Equal(control, WarmTotal(() => BlockLegality.CanBlock(ground, attacker, effects)));
+        Assert.True(WarmTotal(() => BlockLegality.CanBlock(flying, attacker, effects)) <= controlFlying);
+
+        effects.Register(ControlEffects.Gain(bower, game.Carol));
+        Assert.Null(effects.ForbiddenBlock(attacker, flying));
+        Assert.NotNull(effects.ForbiddenBlock(otherAttacker, flying));
+        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(otherAttacker, flying) is not null));
+    }
+
     [Theory]
     [InlineData("color", false)]
     [InlineData("keyword", false)]

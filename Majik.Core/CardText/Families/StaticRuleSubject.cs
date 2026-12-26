@@ -31,9 +31,15 @@ internal static class StaticRuleSubject
         if (AffectedGroupFamily.ReadDeclarationGroup(subject, modifiers, opposingSides: attackGroup) is not { } selector
             || AffectedGroupFamily.PrintDeclarationGroup(selector.Filter, modifiers) is not { Length: > 0 } printed
             || char.ToUpperInvariant(printed[0]) + printed[1..] != subject
-            || TargetSpecSource.WriteFilter(selector.Filter) is null) return null;
+            || WriteGroupFilter(selector.Filter) is null) return null;
         return selector;
     }
+
+    // The relative power belongs to the source of this static declaration rule (CR 509.1b, 613.11).
+    private static string? WriteGroupFilter(ObjectFilter filter) =>
+        filter is ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.LowerPowerThanSource }
+            ? new DefinitionSourceWriter(string.Empty).Filter(filter)
+            : TargetSpecSource.WriteFilter(filter);
 
     internal static string? Write(Selector selector, bool modifiers = false, bool attackGroup = false) => selector switch
     {
@@ -43,7 +49,7 @@ internal static class StaticRuleSubject
         ZoneSelector { Zone: ZoneType.Battlefield } zone
             when AffectedGroupFamily.PrintDeclarationGroup(zone.Filter, modifiers) is { } group
                 && AffectedGroupFamily.ReadDeclarationGroup(group, modifiers, opposingSides: attackGroup) == zone
-                && TargetSpecSource.WriteFilter(zone.Filter) is { } filter => $"Selector.Permanents({filter})",
+                && WriteGroupFilter(zone.Filter) is { } filter => $"Selector.Permanents({filter})",
         _ => null,
     };
 }

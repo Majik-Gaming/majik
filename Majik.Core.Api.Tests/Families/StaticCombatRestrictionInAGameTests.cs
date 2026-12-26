@@ -27,13 +27,26 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(StaticCombatRestrictionFamily.FamilyName)]
 public sealed class StaticCombatRestrictionInAGameTests
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
-        StaticCombatRestrictionProofTests.Play(name, Variant.Plain, omitLine: false));
-
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayClaimed(name, Variant.Plain));
+
+    internal static Task PlayClaimed(string name, Variant variant, bool omitLine = false)
+    {
+        if (HasGroupAttack(name)) return GroupAttackRequirementCase.Play(name, variant, omitLine);
+        if (AttachedCombatRestrictionInAGameTests.IsProvedHere(name))
+            return AttachedCombatRestrictionInAGameTests.PlayReading(name, variant, omitLine);
+        return HasPair(name) ? StaticCombatPairCase.Play(name, variant, omitLine) : Play(name, variant, omitLine);
+    }
 
     internal static bool HasGroupAttack(string name) =>
         GroupAttackRequirementCase.Exists(EmbeddedCardRepository.Shared.GetByName(name)!);
+
+    internal static bool HasPair(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return Majik.Core.CardText.PrintedLines.Of(card).Any(line => StaticCombatPairCase.On(card, line) is not null);
+    }
 
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line)
     {
@@ -42,7 +55,8 @@ public sealed class StaticCombatRestrictionInAGameTests
 
         return !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
             && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
-            || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+            || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name)
+            || StaticCombatPairCase.On(card, line) is not null;
     }
 
     public static TheoryData<string, string, string, bool?> Readings => new()
