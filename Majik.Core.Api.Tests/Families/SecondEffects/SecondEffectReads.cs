@@ -217,6 +217,11 @@ internal static class SecondEffectReads
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;
+                case EffectDef.CreatePredefinedTokens { Creator: not null }:
+                    Add("operand/token creator", "copy targets", ReadTime.Resolve);
+                    Add("operand/token creator", "player hexproof", ReadTime.Offer);
+                    Add("operand/token creator", "departed player", ReadTime.Resolve);
+                    break;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
                     return;
