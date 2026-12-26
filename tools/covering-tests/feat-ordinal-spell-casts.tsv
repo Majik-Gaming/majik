@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.OrdinalSpellCastInAGameTests	-	Project 350947752: a caster's turn history, changed controllers and characteristics as cast
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.SpellCastTriggerFamilyTests	-	Ordinal spell-cast wording round trips and rejects filters with no tally
+Majik.Core.Api.Tests/Families/OrdinalSpellCastInAGameTests.cs	Majik.Core.Api.Tests	class	Families.OrdinalSpellCastInAGameTests	-	Ordinal triggers in games at two and four seats

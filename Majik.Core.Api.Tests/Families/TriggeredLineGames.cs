@@ -968,10 +968,21 @@ internal static partial class TriggeredLineGames
     {
         // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
         // CR 707.10: a card's line is played by its cast; the product's games play the copy of "cast or copy".
-        var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
         const StepStateType step = StepStateType.PreCombatMain;
         game.SetTurn(caster, step);
-        var card = CastSpells.Hold(game, caster, spell!);
+        Card card;
+        if (OrdinalCastGame.IsOrdinal(words.Trigger))
+        {
+            var (nth, match, miss) = OrdinalCastGame.Fixtures(words.Trigger);
+            await OrdinalCastGame.LeadUp(game, caster, nth, match, miss);
+            await game.ResolveAsync();
+            card = CastSpells.Hold(game, caster, match);
+        }
+        else
+        {
+            var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
+            card = CastSpells.Hold(game, caster, spell!);
+        }
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);

@@ -103,7 +103,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
         // Only the trigger product's pairs play a draw.
-        if (frame.When is TriggerDef.PlayerDraws) return false;
+        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SpellCast { Nth: not null }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
