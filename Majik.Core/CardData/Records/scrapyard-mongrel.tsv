@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrapyard Mongrel	hash	06304aaf227608f8	
+Scrapyard Mongrel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Dog 3/3
+Scrapyard Mongrel	1	family:conditional-self-static(first;+2/+0;trample;you control an artifact;)	As long as you control an artifact, this creature gets +2/+0 and has trample.

@@ -142,14 +142,13 @@ public static class FamilyLines
     private static IReadOnlyList<FoundLine> Find(WholeLineFamily family)
     {
         var play = PlayOf(family);
-        var rows = play.Card is null ? FamilyCards.Rows().Select(r => r.Name).ToHashSet(StringComparer.Ordinal) : null;
         var found = new List<FoundLine>();
         foreach (var (card, lines) in FamilyCards.PoolLines())
         {
             var read = lines.Select(line => (Line: line, Reading: family.Read(card, line)))
                 .Where(hit => hit.Reading is not null && (play.Line?.Invoke(card, hit.Line) ?? true)).ToList();
             if (read.Count == 0) continue;
-            if (play.Card is not null ? !play.Card(card) : !rows!.Contains(card.Name)) continue;
+            if (play.Card is not null ? !play.Card(card) : !FamilyCards.IsRow(card)) continue;
             // A card another rule refuses cannot be played: no game proves it.
             if (!CardImplementation.IsImplementedInFull(card.Name, out _) || !CanBePlayedWhole(family, card)) continue;
             found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)

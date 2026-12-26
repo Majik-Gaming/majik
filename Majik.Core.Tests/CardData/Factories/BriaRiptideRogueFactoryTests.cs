@@ -169,7 +169,7 @@ public class BriaRiptideRogueFactoryTests
     // ── Cast-trigger: target creature you control can't be blocked ───────
 
     [Fact]
-    public void BriaRiptideRogue_NoncreatureCast_MakesControlledCreatureUnblockable()
+    public async Task BriaRiptideRogue_NoncreatureCast_MakesControlledCreatureUnblockable()
     {
         // CR 603.1 / 509.1b — on a noncreature cast, a creature Alice controls
         // can't be blocked this turn.
@@ -179,21 +179,23 @@ public class BriaRiptideRogueFactoryTests
         var blocker = MakeBear(_bob, "Bob Blocker");
         PutOnBattlefield(blocker, _bob);
 
-        // Sanity: before the cast, Bria can be blocked.
-        BlockLegality.CanBlock(blocker, bria, out _).Should().BeTrue(
-            "no restriction yet — the block is legal.");
+        var picked = MakeBear(_alice);
+        PutOnBattlefield(picked, _alice);
+        BlockLegality.CanBlock(blocker, picked, out _).Should().BeTrue();
 
-        CastNoncreatureSpell(_alice);
+        // CR 603.3d. Choose the second creature while the ability is put on the stack.
+        _game.Script(_alice).QueueTargets([picked]);
+        _game.AddMana(_alice, "C");
+        (await _game.CastAsync(_alice, _game.Place(_alice, "Sol Ring", ZoneType.Hand))).Should().BeTrue();
+        await _game.ResolveAsync();
 
-        // CR 509.1b — the unblockable grant landed on a creature Alice controls
-        // (v1 deterministic: the first, i.e. Bria). No blocker can be declared.
-        BlockLegality.CanBlock(blocker, bria, out var reason).Should().BeFalse(
-            "Bria's cast trigger made a controlled creature unblockable.");
+        BlockLegality.CanBlock(blocker, bria, out _).Should().BeTrue();
+        BlockLegality.CanBlock(blocker, picked, out var reason).Should().BeFalse();
         reason.Should().Contain("can't be blocked");
 
         // CR 514.2 — "this turn" expires at end of turn.
         _effects.ExpireEndOfTurn();
-        BlockLegality.CanBlock(blocker, bria, out _).Should().BeTrue(
+        BlockLegality.CanBlock(blocker, picked, out _).Should().BeTrue(
             "the unblockable grant is only for this turn.");
     }
 }

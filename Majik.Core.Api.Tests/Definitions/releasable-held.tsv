@@ -1,0 +1,7 @@
+# Cards that `tools/catalog.sh --releasable --check` lets wait: the generator would write their definition, and there is a
+# stated reason not to. A row is deleted when its card is released. One card per line, tab separated, sorted; merged row by row.
+# card, the reason
+Benalish Honor Guard	No game plays it whole: needs a legendary creature as a counting fixture (board item 348769741)
+Crown-Hunter Hireling	Needs the three-seat defending player and monarch proof (board item 348769741)
+Squirrel Mob	No game plays it whole: needs a fixture with the Squirrel subtype (board item 348769741)
+Wiccan, Rising Magician	Needs a Saga entry route game (board item 348769741)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fretwork Colony	hash	672190c931cafda2	
+Fretwork Colony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Insect 1/1
+Fretwork Colony	1	family:blocking-restriction(cant-block)	This creature can't block.
+Fretwork Colony	2	family:triggered(watched-event;At the beginning of your upkeep^ put a +1/+1 counter on ~ and you lose 1 life.)	At the beginning of your upkeep, put a +1/+1 counter on this creature and you lose 1 life.

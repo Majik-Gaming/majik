@@ -1,0 +1,4 @@
+card	line	proved by	text
+Summoner's Bane	hash	6067f4782d99dba0	
+Summoner's Bane	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Summoner's Bane	1	family:ordered-steps-spell(counter target creature spell. Create a 2/2 blue Illusion creature token)	Counter target creature spell. Create a 2/2 blue Illusion creature token.

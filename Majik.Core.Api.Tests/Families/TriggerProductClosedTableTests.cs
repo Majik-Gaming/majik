@@ -18,7 +18,7 @@ public sealed partial class TriggerProductClosedTableTests
     [Theory]
     [InlineData("When this creature dies, this creature gains flying until end of turn.")]
     [InlineData("When this creature dies, put a +1/+1 counter on this creature.")]
-    [InlineData("At the beginning of your upkeep, this creature can't block this turn.")]
+    [InlineData("When this creature dies, this creature can't block this turn.")]
     public void APairNoGamePlayedIsRefused(string line)
     {
         var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, TriggeredLineFamily.Host("this creature"), out _);
@@ -51,7 +51,7 @@ public sealed partial class TriggerProductClosedTableTests
     [Fact]
     public void TheTwoOldPartitionsAreRowsOfTheProduct()
     {
-        Assert.Equal(["attacking-hand-entry", "grouped-damage-hand-entry", "marker-counter", "not-put-with-hand-entry", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
+        Assert.Equal(["attacking-hand-entry", "grouped-damage-hand-entry", "marker-counter", "not-put-with-hand-entry", "self-counter-state-exile-life", "self-trigger-creature-token"], TriggerProduct.OwnEventRows.Select(row => row.Id));
         Assert.DoesNotContain(TriggeredLinePartition.All, partition => partition.Id is "marker-counter" or "self-trigger-creature-token");
     }
 

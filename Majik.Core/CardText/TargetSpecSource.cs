@@ -29,6 +29,9 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
+        if (spec.Filter is SpellSelector spells)
+            return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
+                ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;
         if (spec is not { Filter: ZoneSelector selector,
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
@@ -38,9 +41,12 @@ internal static class TargetSpecSource
         try
         {
             if (selector.IsOwnedGraveyard)
+            {
+                filters?.Namespaces.Add("Majik.Core.Zones");
                 return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
                     ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))"
                     : null;
+            }
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }
         catch (InvalidOperationException)
@@ -96,6 +102,13 @@ internal static class TargetSpecSource
         ObjectFilter.PermanentManaValue { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PermanentManaValue{(atLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
             + $"({DefinitionLiterals.Number(value)})",
+        ObjectFilter.SpellManaValue { Value: var value, AtLeast: var atLeast } => (value, atLeast) switch
+        {
+            (null, null) => "ObjectFilter.SpellManaValueIsX",
+            (null, _) => $"ObjectFilter.SpellManaValueAt{(atLeast.Value ? "Least" : "Most")}X",
+            ({ } number, _) => $"ObjectFilter.SpellManaValue{(atLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
+                + $"({DefinitionLiterals.Number(number)})",
+        },
         ObjectFilter.ToughnessCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.ToughnessAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
         ObjectFilter.CardManaValue { Value: var value } =>

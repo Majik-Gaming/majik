@@ -276,7 +276,7 @@ Kaito, Bane of Nightmares	2	Static	present	static ability or continuous effect	D
 Kaito, Bane of Nightmares	3	Loyalty	present	loyalty ability	+1: You get an emblem with "Ninjas you control get +1/+1."
 Kaito, Bane of Nightmares	4	Loyalty	present	loyalty ability	0: Surveil 2. Then draw a card for each opponent who lost life this turn.
 Kaito, Bane of Nightmares	5	Loyalty	present	loyalty ability	−2: Tap target creature. Put two stun counters on it.
-Kappa Cannoneer	1	Keyword:Improvise	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Improvise
+Kappa Cannoneer	1	Keyword:Improvise	cannot tell	marker from the card data only; the factory's wiring is not judged here	Improvise
 Kappa Cannoneer	2	Keyword:Ward	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Ward {4}
 Kappa Cannoneer	3	Triggered	present	triggered ability	Whenever this creature or another artifact you control enters, put a +1/+1 counter on this creature. It can't be blocked this turn.
 Karn, the Great Creator	1	Static	cannot tell	no object of its shape; left over: 2 event handlers	Activated abilities of artifacts your opponents control can't be activated.

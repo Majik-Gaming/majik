@@ -1,0 +1,4 @@
+card	line	proved by	text
+Geist Snatch	hash	8a8fa5790fe68e82	
+Geist Snatch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Geist Snatch	1	family:ordered-steps-spell(counter target creature spell. Create a 1/1 blue Spirit creature token with flying)	Counter target creature spell. Create a 1/1 blue Spirit creature token with flying.

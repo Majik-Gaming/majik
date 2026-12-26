@@ -1,0 +1,5 @@
+card	line	proved by	text
+Baral's Expertise	hash	ce77c5b80c5885a5	
+Baral's Expertise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Baral's Expertise	1	family:spell-instruction(return-to-hand;return up to three target artifacts and/or creatures to their owners' hands)	Return up to three target artifacts and/or creatures to their owners' hands.
+Baral's Expertise	2	family:spell-instruction(cast-from-hand;you may cast a spell with mana value 4 or less from your hand without paying its mana cost)	You may cast a spell with mana value 4 or less from your hand without paying its mana cost.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Protomatter Powder	hash	5f12b6b7c0772d54	
+Protomatter Powder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact
+Protomatter Powder	1	family:simple-activation(graveyard-return;{4}{W}%2C {T}%2C Sacrifice this artifact: Return target artifact card from your graveyard to the battlefield.)	{4}{W}, {T}, Sacrifice this artifact: Return target artifact card from your graveyard to the battlefield.

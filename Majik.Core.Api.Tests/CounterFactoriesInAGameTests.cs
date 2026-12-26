@@ -19,6 +19,7 @@ namespace Majik.Core.Api.Tests;
 /// factories fell back to listing the card in the graveyard or exile while
 /// the spell stayed on the stack and resolved anyway.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("deck-built factories counter the spell on the stack itself, not only list its card")]
 public class CounterFactoriesInAGameTests
 {
     private static readonly EmbeddedCardRepository Repo = new();

@@ -32,7 +32,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Layer 7c CR 613.1g, expiry CR 514.2) like
 /// Plated Geopede, gated by the artifact-count
 /// intervening-if (CR 603.4) read through
-/// <see cref="MasterOfEtheriumFactory.CountArtifactsControlled"/>.
+/// <see cref="CardCounts.CountArtifactsControlled"/>.
 ///
 /// Coverage:
 /// - Identity (Creature — Dwarf Artificer, 1/1, {W}, owner/controller).

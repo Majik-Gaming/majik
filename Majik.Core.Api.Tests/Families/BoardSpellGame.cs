@@ -103,7 +103,7 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
 
-    internal Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
+    internal virtual Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
 
     internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
     {
@@ -123,6 +123,15 @@ internal abstract class BoardSpellGame : SpellRowGame
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
         if (lines.Any(line => line.Game.TargetsAnOpponent))
             casters = [.. casters.Where(c => !ReferenceEquals(c, foe))];
+        // CR 707.10, 608.2b: the copy returns every shared target. The original cannot offer
+        // a free cast. Return the original caster's cards so the copier has just its own hand.
+        var originalAsked = false;
+        if (variant == Variant.Copy && lines is [(ReturnToHandSpellGame, _), (CastFromHandSpellGame, _)])
+        {
+            casters = [you];
+            foe = owner;
+            game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
+        }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
@@ -135,7 +144,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
             (await game.CastAsync(owner, spell)).Should().BeTrue($"{name} is cast");
-            var original = game.Services.Stack.GetAll().Single();
+            var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             // CR 707.10c: the copier keeps each target, by choosing none anew.
@@ -164,7 +173,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                     .BeEquivalentTo(named, $"these are what \"{words}\" names");
             if (countered)
             {
-                await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+                await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
                 await game.ResolveAsync();
                 // CR 101.2: a spell that can't be countered has resolved; the board below is what it left.
                 if (!PrintedLines.Of(row).Any(line => line.Number > 0 && UncounterableSibling.Is(row, line)))
@@ -182,6 +191,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         if (restInPeace) Put(game, foe, ScenarioKit.GraveyardReplacement);
         await game.ResolveAsync();
         await board.Then();
+        originalAsked.Should().BeFalse("an original with no legal target does not resolve");
         board.Observe().Should().Be(board.Expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flash Counter	hash	afd7194534fdd823	
+Flash Counter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Flash Counter	1	family:spell-instruction(counter;counter target instant spell)	Counter target instant spell.

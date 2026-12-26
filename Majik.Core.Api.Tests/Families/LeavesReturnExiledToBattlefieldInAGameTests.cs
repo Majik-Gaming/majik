@@ -1,13 +1,21 @@
 using System.Collections.Frozen;
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
@@ -291,4 +299,223 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
 
         bearer.ExiledBy(bearer.Ref).Should().BeEmpty();
     }
+
+    // CR 603.6c, 800.4a: a permanent that leaves the game with its owner has left the battlefield, and the trigger is the
+    // player's who controlled it then.
+    [Theory]
+    [MemberData(nameof(ReturningCards))]
+    public async Task ABearerThatLeavesTheGameWithItsOwnerReturnsTheCards(string name)
+    {
+        using var game = Table(4);
+        var victims = PlaceVictims(game, name, game.Carol);
+        var bearer = await Enter(game, name, victims);
+        bearer.ChangeController(game.Bob);
+        game.SetTurn(game.Bob);
+
+        using (game.Game.EnterScope()) game.Game.Leave(game.Alice, LeaveReason.Conceded);
+        await game.ResolveAsync();
+
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Battlefield && ReferenceEquals(((Permanent)card).Controller, game.Carol));
+    }
+
+    // CR 607.2a, 707.2, 707.7: as a copy of another it has that card's abilities, which exiled nothing; as itself again, its own
+    // trigger returns the card its own ability exiled.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABearerThatBecameACopyReturnsItsCardOnlyAsItselfAgain(bool endsFirst)
+    {
+        using var game = Table();
+        var victim = game.Place(game.Bob, "Grizzly Bears");
+        var bearer = await Enter(game, "Fiend Hunter", [victim]);
+        var butcher = (Permanent)game.Place(game.Alice, "Faceless Butcher");
+        using (game.Game.EnterScope())
+            CopyEffects.RegisterCopy(game.Services.Effects, bearer, butcher, expiresAtEndOfTurn: true);
+        if (endsFirst) await game.RunTurnAsync(game.Alice);
+
+        await Leaves(game, bearer);
+
+        victim.Zone.Should().Be(endsFirst ? ZoneType.Battlefield : ZoneType.Exile);
+    }
+
+    // CR 111.7: an exiled token ceases to exist, and never comes back.
+    [Fact]
+    public async Task AnExiledTokenNeverReturns()
+    {
+        using var game = Table();
+        var token = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        token.IsToken = true;
+        var bearer = await Enter(game, "Journey to Nowhere", [token]);
+        game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
+
+        await Leaves(game, bearer);
+
+        game.Bob.Zones.Battlefield.GetCards().Should().BeEmpty();
+    }
+
+    // CR 903.9a: the owner leaves the commander in exile, so it is still the exiled card.
+    [Fact]
+    public async Task ACommanderLeftInExileReturns()
+    {
+        using var game = new TestGame(
+            format: GameFormat.Commander,
+            alice: new TestSeat(Commanders: ["Isamaru, Hound of Konda"]),
+            bob: new TestSeat(Commanders: ["Isamaru, Hound of Konda"]));
+        var commander = game.Enter(game.Bob, game.CommandersOf(game.Bob)[0]);
+        await game.ResolveAsync();
+        game.Script(game.Bob).QueueYesNo(false);
+        var hunter = await Enter(game, "Fiend Hunter", [commander]);
+        commander.Zone.Should().Be(ZoneType.Exile);
+
+        await Leaves(game, hunter);
+
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 603.5: "you may" is asked as it resolves, and "no" exiles nothing.
+    [Theory]
+    [InlineData("Fiend Hunter")]
+    [InlineData("Leonin Relic-Warder")]
+    public async Task DecliningExilesNothing(string name)
+    {
+        using var game = Table();
+        var victims = PlaceVictims(game, name, game.Bob);
+        game.Script(game.Alice).QueueTargets([.. victims]);
+        game.Script(game.Alice).QueueYesNo(false);
+        var bearer = (Permanent)game.Enter(game.Alice, name);
+        await game.ResolveAsync();
+
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Battlefield);
+        bearer.ExiledBy(bearer.Ref).Should().BeEmpty();
+
+        await Leaves(game, bearer);
+
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Battlefield);
+    }
+
+    // CR 115.1: these lines name no controller, so your own permanent is as good a target, and it comes back to you.
+    [Theory]
+    [InlineData("Journey to Nowhere")]
+    [InlineData("Leonin Relic-Warder")]
+    public async Task YourOwnPermanentIsExiledAndComesBackToYou(string name)
+    {
+        using var game = Table();
+        var victims = PlaceVictims(game, name, game.Alice);
+        var bearer = await Enter(game, name, victims);
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Exile);
+
+        await Leaves(game, bearer);
+
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Battlefield && ReferenceEquals(((Permanent)card).Controller, game.Alice));
+    }
+
+    // CR 608.2b, 603.6a: with one land gone the other is still exiled; with both exiled they come back in one entry, each to its owner.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PetradonExilesWhatIsStillLegalAndReturnsItTogether(bool oneLeaves)
+    {
+        using var game = Table(4);
+        var forest = game.Place(game.Bob, "Forest");
+        var plains = game.Place(game.Carol, "Plains");
+        game.Script(game.Alice).QueueTargets([forest, plains]);
+        var bearer = (Permanent)game.Enter(game.Alice, "Petradon");
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            if (oneLeaves) game.Leave(forest, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        plains.Zone.Should().Be(ZoneType.Exile);
+
+        await Leaves(game, bearer);
+
+        forest.Zone.Should().Be(oneLeaves ? ZoneType.Graveyard : ZoneType.Battlefield);
+        game.Carol.Zones.Battlefield.GetCards().Should().Contain(plains);
+        if (!oneLeaves) game.Bob.Zones.Battlefield.GetCards().Should().Contain(forest);
+    }
+
+    // The bot looks ahead in a fork: the bearer leaves there, its cards come back there, and the game is unchanged.
+    [Theory]
+    [MemberData(nameof(ReturningCards))]
+    public async Task AForkedGameReturnsItsOwnCards(string name)
+    {
+        using var game = Table();
+        var victims = PlaceVictims(game, name, game.Bob);
+        var bearer = await Enter(game, name, victims);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        fork.State.IsComplete.Should().BeTrue();
+
+        using (fork.Driver.Open())
+        {
+            var there = (Permanent)fork.State.CardMap[bearer.InstanceId];
+            await fork.Game.Services.Zones.MoveCardAsync(there, ZoneType.Battlefield, ZoneType.Graveyard,
+                ResolutionContext.For(there.Controller!, null, null, chosenTargets: null));
+            await fork.Driver.PriorityRoundAsync();
+        }
+
+        victims.Should().OnlyContain(card => fork.State.CardMap[card.InstanceId].Zone == ZoneType.Battlefield);
+        victims.Should().OnlyContain(card => card.Zone == ZoneType.Exile);
+    }
+
+    // CR 603.6c: saved with the return on the stack, the replayed game has the link and returns the card.
+    [Fact]
+    public async Task ASavedGameWithTheReturnOnTheStackReplays()
+    {
+        const int seed = 7114;
+        using var game = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = game.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
+        PromptDto prompt;
+        for (var seen = 0; ; seen++)
+        {
+            seen.Should().BeLessThan(200, "both spells are cast in the first main phase");
+            prompt = await Next(prompts);
+            if (Bears(game).Zone == ZoneType.Exile && game.LiveStack.Count == 1
+                && game.Alice.Zones.Graveyard.GetCards().Any(c => c.Name == Journey)) break;
+            var next = Bears(game).Zone == ZoneType.Exile ? "Disenchant" : Journey;
+            var spell = game.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == next);
+            GameCommand command = prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+                    ? new ChooseTargetsCommand([next == Journey ? Bears(game).InstanceId
+                        : game.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == Journey).InstanceId])
+                : spell is not null && prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
+                    ? new CastSpellCommand(spell.InstanceId, [], null, null)
+                    : SnapshotReplayTests.NextCommand(game, prompt);
+            await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+        }
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(game.SaveSnapshot()))!;
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(snapshot, Position,
+            onFacadeCreated: facade => facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(replayPrompts);
+        while (replayPrompts.Reader.TryRead(out var later)) restored = later;
+        replay.LiveStack.Count.Should().Be(1);
+        Bears(replay).Zone.Should().Be(ZoneType.Exile);
+
+        while (replay.LiveStack.Count > 0)
+        {
+            await replay.SubmitAsync(new PassPriorityCommand { PlayerId = restored.PlayerId }).WaitAsync(HangGuard.Bound);
+            restored = await Next(replayPrompts);
+        }
+
+        Bears(replay).Zone.Should().Be(ZoneType.Battlefield);
+
+        static GameFacade Position()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            return LiveTable.Create(new Seat(Hand: [Journey, "Disenchant"], Battlefield: ["Plains", "Plains", "Plains", "Plains"]),
+                new Seat(Battlefield: ["Grizzly Bears"])).Facade;
+        }
+
+        static ICard Bears(GameFacade facade) => facade.Seats.SelectMany(p =>
+            p.Zones.Battlefield.GetCards().Concat(p.Zones.Exile.GetCards())).Single(c => c.Name == "Grizzly Bears");
+
+        static Task<PromptDto> Next(Channel<PromptDto> from) => from.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+    }
+
+    private const string Journey = "Journey to Nowhere";
 }

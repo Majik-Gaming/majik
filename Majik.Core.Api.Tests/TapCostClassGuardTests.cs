@@ -118,17 +118,37 @@ public sealed class TapCostClassGuardTests
     /// whole cost itself, so no board is short.</summary>
     private sealed record TapCard(string Name, string[] Payable, string[]? Short);
 
+    // CR 602.2b, 601.2h. Read the tap/untap lines independently of the built costs. A matching
+    // source can pay once, unless "another" excludes it or the tap symbol already uses it.
+    private static IEnumerable<TapCard> TapAndUntapBoards()
+    {
+        foreach (var card in Repo.SearchWithRules())
+        foreach (var line in (card.OracleText ?? "").Split('\n'))
+        {
+            var match = Regex.Match(line,
+                @"^(?:\{(?<mana>\d+)\}, )?(?<self>\{T\}, )?Tap (?<amount>an|another|two|three) untapped (?<kind>artifact|creature|Human|Spirit|Wizard)s? you control: (?:Tap|Untap) target ");
+            if (!match.Success) continue;
+            var amount = match.Groups["amount"].Value;
+            var kind = match.Groups["kind"].Value;
+            var needed = amount switch { "two" => 2, "three" => 3, _ => 1 };
+            if (!match.Groups["self"].Success && amount != "another"
+                && card.TypeLine.Split(' ').Contains(kind, StringComparer.OrdinalIgnoreCase)) needed--;
+            var payer = kind is "artifact" or "creature" ? "Memnite" : "Woodland Changeling";
+            var mana = match.Groups["mana"].Success ? int.Parse(match.Groups["mana"].Value) : 0;
+            string[] Board(int count) => [.. Enumerable.Repeat(payer, count), .. Enumerable.Repeat("Wastes", mana)];
+            yield return new(card.Name, Board(needed), needed == 0 ? null : Board(needed - 1));
+        }
+    }
+
     private static readonly TapCard[] Activated =
     [
+        .. TapAndUntapBoards(),
         new("Adaptive Gemguard", ["Memnite"], []),
         new("Ancestor's Prophet", ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling", "Woodland Changeling", "Woodland Changeling"]),
-        new("Aphetto Grifter", ["Woodland Changeling"], []),
         new("Crookclaw Elder", ["Woodland Changeling"], []),
-        new("Diversionary Tactics", ["Memnite", "Memnite"], ["Memnite"]),
         new("Keeper of the Nine Gales", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Kumena, Tyrant of Orazca", ["Woodland Changeling"], []),
         new("Larder Zombie", ["Memnite", "Memnite"], ["Memnite"]),
-        new("Opposition", ["Memnite"], []),
         new("Shimmer Dragon", ["Ornithopter", "Ornithopter"], ["Ornithopter"]),
         new("Skystrike Officer", ["Woodland Changeling", "Woodland Changeling"], ["Woodland Changeling"]),
         new("Tradewind Rider", ["Memnite", "Memnite"], ["Memnite"]),
@@ -151,7 +171,6 @@ public sealed class TapCostClassGuardTests
         new("Revelsong Horn", ["Memnite", "Plains"], ["Plains"]),
         new("Root-Kin Ally", ["Memnite"], []),
         new("Scotty, Chief Engineer", ["Memnite"], []),
-        new("Shacklegeist", ["Shacklegeist"], []),
         new("Spurred Wolverine", ["Spurred Wolverine"], []),
         new("Telethopter", [], null),
         new("Topan Ascetic", [], null),

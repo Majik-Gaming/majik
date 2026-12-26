@@ -1,0 +1,4 @@
+card	line	proved by	text
+Salvage Scout	hash	4d5e11371c53c41e	
+Salvage Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Scout 1/1
+Salvage Scout	1	family:simple-activation(graveyard-return;{W}%2C Sacrifice this creature: Return target artifact card from your graveyard to your hand.)	{W}, Sacrifice this creature: Return target artifact card from your graveyard to your hand.

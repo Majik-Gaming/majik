@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kargan Dragonrider	hash	b0f9ebd3fbdf67ea	
+Kargan Dragonrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 2/2
+Kargan Dragonrider	1	family:conditional-self-static(first;;flying;you control a Dragon;)	As long as you control a Dragon, this creature has flying.

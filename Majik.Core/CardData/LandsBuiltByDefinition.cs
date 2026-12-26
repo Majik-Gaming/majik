@@ -28,7 +28,6 @@ public static class LandsBuiltByDefinition
     /// <summary>The land names, ordinal.</summary>
     public static readonly IReadOnlySet<string> Names = new HashSet<string>(StringComparer.Ordinal)
     {
-        "Academy Ruins",
         "Barbarian Ring",
         "Blast Zone",
         "Blinkmoth Well",
@@ -48,7 +47,6 @@ public static class LandsBuiltByDefinition
         "Geier Reach Sanitarium",
         "Gingerbread Cabin",
         "Grasping Dunes",
-        "Hall of Heliod's Generosity",
         "Hanweir Battlements",
         "Holdout Settlement",
         "Idyllic Grange",

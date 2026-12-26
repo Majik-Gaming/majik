@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valgavoth's Faithful	hash	f5c592c5cec91a9d	
+Valgavoth's Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Cleric 1/1
+Valgavoth's Faithful	1	family:simple-activation(graveyard-return;{3}{B}%2C Sacrifice this creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.)	{3}{B}, Sacrifice this creature: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.

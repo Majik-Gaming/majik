@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nobilis of War	hash	2c0fb0adc55d8188	
+Nobilis of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{R/W}{R/W}{R/W}{R/W} Creature — Spirit Avatar 3/4
+Nobilis of War	1	family:combat-keyword(flying)	Flying
+Nobilis of War	2	family:static-bonus(of attacking_creatures_you_control +2/+0)	Attacking creatures you control get +2/+0.

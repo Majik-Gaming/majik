@@ -9,6 +9,8 @@ public abstract partial record Affected
     /// affected.</summary>
     public sealed record ThisObject(string? PrintedReference = null) : Affected
     {
+        internal override Referent AsAntecedent => Referent.Source;
+
         /// <summary>The same source object with the standard creature reference for rendered labels (CR 201.5).</summary>
         internal static ThisObject ThisCreature { get; } = new("This creature");
 
@@ -33,6 +35,8 @@ public abstract partial record Affected
     /// <summary>The permanent named by this trigger, provided it is still the same object (CR 400.7).</summary>
     internal sealed record TriggeringPermanent(string? PrintedReference = null) : Affected
     {
+        internal override Referent AsAntecedent => Referent.TriggeringPermanent;
+
         internal override bool OnlyWhileACreature => false;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => PrintedReference is null

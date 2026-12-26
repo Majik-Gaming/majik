@@ -1,0 +1,6 @@
+card	line	proved by	text
+Castaway's Despair	hash	5a8297e72bf4f216	
+Castaway's Despair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Castaway's Despair	1	family:enchant-creature(creature)	Enchant creature
+Castaway's Despair	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Castaway's Despair	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

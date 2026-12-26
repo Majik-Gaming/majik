@@ -1,0 +1,4 @@
+card	line	proved by	text
+Champion of Dusk	hash	ed7a42c939b4bfee	
+Champion of Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Knight 4/4
+Champion of Dusk	1	family:triggered(watched-event;When ~ enters^ you draw X cards and you lose X life^ where X is the number of Vampires you control.)	When this creature enters, you draw X cards and you lose X life, where X is the number of Vampires you control.

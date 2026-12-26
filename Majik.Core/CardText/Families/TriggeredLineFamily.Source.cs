@@ -51,6 +51,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
+        TriggerDef.SelfCounterState t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
         TriggerDef.AttacksOrBlocksSelf t => t.PrintedReference,
@@ -169,6 +170,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
+        TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",
+            $"new TriggerDef.SelfCounterState({PutCountersEffectFamily.SourceOf(t.Counter)}, {t.AtLeast}, {writer.Self(t.PrintedReference)})"
+            + (t.SaysHas ? " { SaysHas = true }" : "")),
         TriggerDef.YourStep t => writer.Using("Majik.Core.StateMachine", $"new TriggerDef.YourStep(StepStateType.{t.Step})"),
         TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",

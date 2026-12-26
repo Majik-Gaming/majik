@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran Armorer	hash	c756b476d24e76ce	
+Veteran Armorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Veteran Armorer	1	family:static-bonus(of other_creatures_you_control +0/+1)	Other creatures you control get +0/+1.

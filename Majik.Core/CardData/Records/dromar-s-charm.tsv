@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dromar's Charm	hash	ae3d30c0da131e3f	
+Dromar's Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B} Instant
+Dromar's Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~You gain 5 life|spell-instruction~Counter target spell|target-creature-gets~Target creature gets -2/-2 until end of turn)	Choose one — • You gain 5 life. • Counter target spell. • Target creature gets -2/-2 until end of turn.

@@ -5,7 +5,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Players;
-using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -18,10 +17,9 @@ namespace Majik.Core.Tests.CardData;
 ///   "This creature enters with three +1/+1 counters on it.
 ///    Remove a +1/+1 counter from this creature: It deals 1 damage to any target."
 ///
-/// The enters-with-counters clause is modelled as an <c>etb_self</c> triggered
-/// ability that puts three +1/+1 counters on Triskelion (CR 614.1d describes the
-/// printed clause as a replacement; the engine's etb_self trigger reaches the
-/// same observable battlefield state — three counters present after it enters).
+/// The enters-with-counters clause is the replacement
+/// <c>EntersWithCountersBinder</c> registers (CR 122.6, 614.1c); real games
+/// prove it in <c>EntryCountersOnceInAGameTests</c>.
 /// The ping is a remove-+1/+1-counter activated ability dealing 1 damage to any
 /// target (CR 115.3 / 306.7 / 608.2b), identical in shape to Walking Ballista's.
 /// </summary>
@@ -69,32 +67,16 @@ public class TriskelionTests
     }
 
     // -----------------------------------------------------------------------
-    // Ability shape: one ETB trigger + one activated ping
+    // Ability shape: the activated ping and no entry trigger
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Triskelion_HasOneTriggeredAndOneActivatedAbility()
+    public void Triskelion_HasOneActivatedAbility_AndNoTrigger()
     {
         var trike = TriskelionFactory.Create(_alice);
 
-        trike.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1);
+        trike.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
         trike.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
-    }
-
-    // -----------------------------------------------------------------------
-    // Enters with three +1/+1 counters (etb_self -> put_counter 3)
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Triskelion_EtbTrigger_AddsThreePlusOnePlusOneCounters_OnResolve()
-    {
-        using var game = new TestGame();
-        var trike = game.Place(game.Alice, TriskelionFactory.Create(game.Alice));
-
-        var etb = trike.Abilities.OfType<TriggeredAbility>().Single();
-        etb.Resolve();
-
-        trike.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3);
     }
 
     // -----------------------------------------------------------------------
@@ -116,7 +98,7 @@ public class TriskelionTests
     public void Triskelion_PingAbility_CannotPayWhenNoCounters()
     {
         var trike = TriskelionFactory.Create(_alice);
-        // starts at 0 counters (ETB trigger not yet resolved)
+        // built, never entered: no counters
 
         var ping = trike.Abilities.OfType<ActivatedAbility>()
             .First(a => a.Costs.OfType<RemovePlusOnePlusOneCounterCost>().Any());

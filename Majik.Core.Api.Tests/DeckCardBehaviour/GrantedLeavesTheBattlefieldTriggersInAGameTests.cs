@@ -23,6 +23,48 @@ public sealed class GrantedLeavesTheBattlefieldTriggersInAGameTests
 {
     private static bool HasPriority(PromptDto p) => p.ExpectedKinds.Contains(nameof(PassPriorityCommand));
 
+    // CR 603.10a, 700.4. The Diviner grants itself the trigger only while another Wizard is present.
+    // Put that Wizard first so the sweep must look back even when it processes the enabler first.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ExpeditionDiviner_LooksBackForAnotherWizardWhenBothDie(int seats, bool wizardDiedEarlier)
+    {
+        var alice = new Seat(Hand: ["Lightning Bolt", "Day of Judgment"],
+            Battlefield: ["Fugitive Wizard", "Expedition Diviner", "Mountain", "Plains", "Plains", "Plains", "Plains"]);
+        var t = seats == 2 ? LiveTable.Create(alice, new Seat()) : LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
+        using var facade = t.Facade;
+        var wizard = t.In(t.Alice, ZoneType.Battlefield, "Fugitive Wizard");
+        var diviner = t.In(t.Alice, ZoneType.Battlefield, "Expedition Diviner");
+        var bolt = t.In(t.Alice, ZoneType.Hand, "Lightning Bolt");
+        var sweep = t.In(t.Alice, ZoneType.Hand, "Day of Judgment");
+        t.PreferTargets.Add(wizard.InstanceId);
+        var firings = 0;
+        facade.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (ReferenceEquals(e.Ability.Source, diviner)) firings++;
+        });
+        var draws = new List<CardDrawnEvent>();
+        facade.EventBus.Subscribe<CardDrawnEvent>(e =>
+        {
+            if (t.IsMain) draws.Add(e);
+        });
+
+        await t.RunAsync(t.InMain(
+            () => LiveTable.Cast(wizardDiedEarlier ? bolt : sweep),
+            () => wizardDiedEarlier ? LiveTable.Cast(sweep) : null));
+
+        t.Problems.Should().BeEmpty();
+        wizard.Zone.Should().Be(ZoneType.Graveyard);
+        diviner.Zone.Should().Be(ZoneType.Graveyard);
+        sweep.Zone.Should().Be(ZoneType.Graveyard);
+        firings.Should().Be(wizardDiedEarlier ? 0 : 1);
+        if (wizardDiedEarlier) draws.Should().BeEmpty();
+        else draws.Should().ContainSingle().Which.Player.Should().BeSameAs(t.Alice);
+    }
+
     /// <summary>Undying Malice: "Until end of turn, target creature gains 'When
     /// this creature dies, return it to the battlefield tapped under its owner's
     /// control with a +1/+1 counter on it.'" Bolted in the same turn, the Bears

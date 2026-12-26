@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blood Fountain	hash	d7eb2320b8ff1d60	
+Blood Fountain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact
+Blood Fountain	1	family:blood(you;1;this enters)	When this artifact enters, create a Blood token.
+Blood Fountain	2	family:simple-activation(graveyard-return;{3}{B}%2C {T}%2C Sacrifice this artifact: Return up to two target creature cards from your graveyard to your hand.)	{3}{B}, {T}, Sacrifice this artifact: Return up to two target creature cards from your graveyard to your hand.

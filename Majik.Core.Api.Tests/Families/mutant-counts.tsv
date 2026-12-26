@@ -67,7 +67,7 @@ line.flash	6
 line.flash-permission	114
 line.flashback-keyword	742
 line.graveyard-return-activation	7
-line.graveyard-return-spell	147
+line.graveyard-return-spell	177
 line.group-tap-mana	36
 line.harmonize-keyword	56
 line.intrinsic-color-protection	121
@@ -93,14 +93,16 @@ line.sacrifice-source-fixed-draw	196
 line.self-cost-reduction	172
 line.self-keyword-grant	582
 line.self-pt-trade	160
-line.simple-activation	2702
+line.simple-activation	3165
 line.soulshift	65
 line.source-counter-draw	5
 line.spell-cost-reduction	283
-line.spell-instruction	1195
-line.static-bonus	4592
+line.spell-instruction	1323
+line.spells-cant-be-countered	45
+line.static-bonus	4635
 line.static-combat-restriction	272
-line.static-grant	245
+line.static-does-not-untap	88
+line.static-grant	252
 line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
@@ -108,5 +110,6 @@ line.targeted-damage	1395
 line.targeted-damage-activation	1439
 line.targeted-removal-activation	876
 line.targeted-removal-spell	568
-line.triggered	13397
+line.this-spell-cant-be-countered	5
+line.triggered	13604
 quantity.signed	16

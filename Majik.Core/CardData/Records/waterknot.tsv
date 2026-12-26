@@ -1,0 +1,6 @@
+card	line	proved by	text
+Waterknot	hash	d86ca8bc0d2b7423	
+Waterknot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Enchantment — Aura
+Waterknot	1	family:enchant-creature(creature)	Enchant creature
+Waterknot	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Waterknot	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

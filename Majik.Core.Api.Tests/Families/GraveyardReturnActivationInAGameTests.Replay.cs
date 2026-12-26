@@ -16,21 +16,23 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class GraveyardReturnActivationInAGameTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReplayKeepsTheOfferedAlternativesAndTheExactSelectedCard(bool afterPayment)
+    [InlineData(Haven, Dragon, Ugin, false)]
+    [InlineData(Haven, Dragon, Ugin, true)]
+    [InlineData("Buried Ruin", "Mind Stone", "Ornithopter", false)]
+    [InlineData("Buried Ruin", "Mind Stone", "Ornithopter", true)]
+    public async Task ReplayKeepsTheOfferedAlternativesAndTheExactSelectedCard(string name, string pick, string alternate, bool afterPayment)
     {
         const int seed = 348578405;
-        static GameFacade Position() => LiveTable.Create(
-            new Seat(Battlefield: [Haven, "Wastes", "Forest"], Graveyard: [Dragon, Ugin, Dragon, "Nameless Inversion"]),
-            new Seat(Graveyard: [Ugin, Dragon])).Facade;
+        GameFacade Position() => LiveTable.Create(
+            new Seat(Battlefield: [name, "Wastes", "Forest"], Graveyard: [pick, alternate, pick, "Nameless Inversion"]),
+            new Seat(Graveyard: [alternate, pick])).Facade;
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
-        var source = live.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(card => card.Name == Haven);
-        var dragons = live.Alice.Zones.Graveyard.GetCards().Where(card => card.Name == Dragon).ToArray();
-        var ugin = live.Alice.Zones.Graveyard.GetCards().Single(card => card.Name == Ugin);
-        var chosen = dragons[^1].InstanceId;
+        var source = live.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(card => card.Name == name);
+        var options = live.Alice.Zones.Graveyard.GetCards().Where(card => card.Name == pick).ToArray();
+        var other = live.Alice.Zones.Graveyard.GetCards().Single(card => card.Name == alternate);
+        var chosen = options[^1].InstanceId;
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
@@ -40,7 +42,7 @@ public sealed partial class GraveyardReturnActivationInAGameTests
             question = await Answer(live, prompts, question, SnapshotReplayTests.NextCommand(live, question));
         question = await Answer(live, prompts, question, new ActivateAbilityCommand(source.InstanceId, ReturnAbility(source).Id));
         question.ExpectedKinds.Should().Contain(nameof(ChooseTargetsCommand));
-        question.Candidates!.Select(c => c.InstanceId).Should().BeEquivalentTo([dragons[0].InstanceId, chosen, ugin.InstanceId]);
+        question.Candidates!.Select(c => c.InstanceId).Should().BeEquivalentTo([options[0].InstanceId, chosen, other.InstanceId]);
         if (afterPayment) question = await Pay(live, prompts, question, chosen);
 
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
@@ -63,10 +65,10 @@ public sealed partial class GraveyardReturnActivationInAGameTests
             game.LiveStack.Count.Should().Be(1);
             while (game.LiveStack.Count != 0)
                 prompt = await Answer(game, stream, prompt, new PassPriorityCommand());
-            game.Alice.Zones.Hand.GetCards().Where(card => card.Name == Dragon).Should().ContainSingle()
+            game.Alice.Zones.Hand.GetCards().Where(card => card.Name == pick).Should().ContainSingle()
                 .Which.InstanceId.Should().Be(target);
             game.Alice.Zones.Graveyard.GetCards().Should().Contain(card => card.InstanceId == land);
-            game.Alice.Zones.Graveyard.GetCards().Should().Contain(card => card.InstanceId == dragons[0].InstanceId);
+            game.Alice.Zones.Graveyard.GetCards().Should().Contain(card => card.InstanceId == options[0].InstanceId);
             return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
         }
     }

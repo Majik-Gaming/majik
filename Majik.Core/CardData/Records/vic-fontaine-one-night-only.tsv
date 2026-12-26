@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vic Fontaine, One Night Only	hash	a7429812db7a4e20	
+Vic Fontaine, One Night Only	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Artifact Creature — Illusion Performer 3/3
+Vic Fontaine, One Night Only	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ one or two target creatures each get +2/+0 and gain lifelink until end of turn.)	Seek out — Whenever you draw your second card each turn, one or two target creatures each get +2/+0 and gain lifelink until end of turn.

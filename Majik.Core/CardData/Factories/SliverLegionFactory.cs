@@ -42,9 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   </list>
 ///   The existing <see cref="Majik.Core.Effects.PtEffects.Lord"/> applies a FIXED ±P/±T;
 ///   Sliver Legion's pump is a live count of all Slivers on the
-///   battlefield, so a tailored variant is shipped here (same posture as
-///   <see cref="MasterOfEtheriumLordEffect"/>, whose pump filters on a
-///   card-TYPE the generic lord can't express).
+///   battlefield, so a tailored variant is shipped here.
 ///
 /// ## All-players count resolver
 ///
@@ -186,8 +184,7 @@ public static class SliverLegionFactory
 /// The generic <see cref="Majik.Core.Effects.PtEffects.Lord"/> applies a FIXED ±P/±T and
 /// is controller-scoped by default; Sliver Legion needs (a) an
 /// all-players scope ("All Sliver creatures") and (b) a LIVE count of all
-/// Slivers on the battlefield. A tailored variant is shipped here (same
-/// posture as <see cref="MasterOfEtheriumLordEffect"/>).
+/// Slivers on the battlefield. A tailored variant is shipped here.
 ///
 /// Filter (CR 613.7c — continuous effects apply only to permanents):
 ///   - Target is on the battlefield.

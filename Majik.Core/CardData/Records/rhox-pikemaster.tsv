@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhox Pikemaster	hash	fb73741a03a60867	
+Rhox Pikemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Rhino Soldier 3/3
+Rhox Pikemaster	1	family:combat-keyword(first strike)	First strike
+Rhox Pikemaster	2	family:static-bonus(of other_Soldier_creatures_you_control first strike)	Other Soldier creatures you control have first strike.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tragic Poet	hash	1da2ae82e925c442	
+Tragic Poet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human 1/1
+Tragic Poet	1	family:simple-activation(graveyard-return;{T}%2C Sacrifice this creature: Return target enchantment card from your graveyard to your hand.)	{T}, Sacrifice this creature: Return target enchantment card from your graveyard to your hand.

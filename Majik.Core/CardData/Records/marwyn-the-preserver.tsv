@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marwyn, the Preserver	hash	62795bb0b8049f4a	
+Marwyn, the Preserver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Elf Druid 3/2
+Marwyn, the Preserver	1	family:static-bonus(of lands_you_control hexproof)	Lands you control have hexproof.
+Marwyn, the Preserver	2	family:simple-activation(graveyard-return;{2}: Return target land card from your graveyard to your hand.)	{2}: Return target land card from your graveyard to your hand.

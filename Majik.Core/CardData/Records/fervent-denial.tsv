@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fervent Denial	hash	86e766a12afa1c97	
+Fervent Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Fervent Denial	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
+Fervent Denial	2	family:flashback-keyword({5}{U}{U})	Flashback {5}{U}{U}

@@ -13,7 +13,7 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for Bridge from Below (Future Sight, {B}, Enchantment).
+/// Tests for Bridge from Below (Future Sight, {B}{B}{B}, Enchantment).
 ///
 /// Coverage:
 /// - Identity (name / type / mana cost) + NamedCardFactory dispatch.
@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData;
 ///   opponent's graveyard (those route to the self-exile trigger).
 /// - Self-exile trigger fires when a creature moves from battlefield →
 ///   opponent's graveyard; effect moves Bridge graveyard → exile.
-/// - Intervening-if gates the Zombie trigger on Bridge being in
+/// - Intervening-if gates both triggers on Bridge being in
 ///   controller's graveyard (CR 603.4).
 /// </summary>
 public class BridgeFromBelowFactoryTests
@@ -54,7 +54,7 @@ public class BridgeFromBelowFactoryTests
 
         c.Name.Should().Be("Bridge from Below");
         c.HasType(CardType.Enchantment).Should().BeTrue();
-        c.ManaCost.Should().Be("{B}");
+        c.ManaCost.Should().Be("{B}{B}{B}");
         c.Owner.Should().BeSameAs(_alice);
         c.Controller.Should().BeSameAs(_alice);
 
@@ -81,6 +81,7 @@ public class BridgeFromBelowFactoryTests
 
         triggers.Should().AllSatisfy(t =>
         {
+            t.InterveningIf.Should().NotBeNull();
             t.ActiveZones.Should().BeEquivalentTo(new[] { ZoneType.Graveyard },
                 "CR 603.6d — Bridge's abilities function while it is in its owner's graveyard");
         });
@@ -101,10 +102,8 @@ public class BridgeFromBelowFactoryTests
         // Simulate the dies move: Battlefield → Graveyard.
         creature.SetZone(ZoneType.Graveyard);
 
-        // Pick the Zombie-token trigger (the one with an intervening-if;
-        // the self-exile trigger has no intervening-if).
         var zombieTrigger = bridge.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
+            .First();
 
         var movedEvent = new CardMovedEvent(
             creature, ZoneType.Battlefield, ZoneType.Graveyard);
@@ -136,7 +135,7 @@ public class BridgeFromBelowFactoryTests
         var tokenCreature = MakeCreature("Saproling Token", _alice, isToken: true);
 
         var zombieTrigger = bridge.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
+            .First();
 
         var movedEvent = new CardMovedEvent(
             tokenCreature, ZoneType.Battlefield, ZoneType.Graveyard);
@@ -152,13 +151,14 @@ public class BridgeFromBelowFactoryTests
         // Bridge is NOT in the graveyard — intervening-if must reject.
         bridge.Zone.Should().NotBe(ZoneType.Graveyard);
         var zombieTrigger = bridge.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf != null);
+            .First();
         zombieTrigger.CanBePutOnStack().Should().BeFalse(
             "CR 603.4 — intervening-if checks 'Bridge is in your graveyard' at trigger evaluation");
 
-        // Place Bridge in graveyard — intervening-if now passes.
+        // The trigger manager names the source for the firing before asking the condition.
         _alice.Zones.Graveyard.AddCard(bridge);
         bridge.SetZone(ZoneType.Graveyard);
+        zombieTrigger.NameSourceObject(null);
         zombieTrigger.CanBePutOnStack().Should().BeTrue();
     }
 
@@ -177,9 +177,8 @@ public class BridgeFromBelowFactoryTests
         var bobsCreature = MakeCreature("Wolf Token", _bob);
         bobsCreature.SetZone(ZoneType.Graveyard);
 
-        // Pick the self-exile trigger (no intervening-if).
         var exileTrigger = bridge.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf == null);
+            .Last();
 
         var movedEvent = new CardMovedEvent(
             bobsCreature, ZoneType.Battlefield, ZoneType.Graveyard);
@@ -206,7 +205,7 @@ public class BridgeFromBelowFactoryTests
         var alicesCreature = MakeCreature("Bear", _alice);
 
         var exileTrigger = bridge.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.InterveningIf == null);
+            .Last();
 
         var movedEvent = new CardMovedEvent(
             alicesCreature, ZoneType.Battlefield, ZoneType.Graveyard);

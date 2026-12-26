@@ -92,11 +92,11 @@ public class MoggWarMarshalTests
                 System.StringComparison.OrdinalIgnoreCase));
         echoMarker.Should().NotBeNull(
             "Echo {1}{R} surfaces a description-only KeywordAbility marker " +
-            "(CR 702.49) alongside the live upkeep trigger.");
+            "(CR 702.30) alongside the live upkeep trigger.");
     }
 
     // -----------------------------------------------------------------------
-    // Echo live behaviour (CR 702.49a) — first-upkeep sacrifice-unless-pay
+    // Echo live behaviour (CR 702.30a) — first-upkeep sacrifice-unless-pay
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -109,7 +109,7 @@ public class MoggWarMarshalTests
         var aliceUpkeep = new Majik.Core.Events.StepStartedEvent(
             Majik.Core.StateMachine.StepStateType.Upkeep, _alice);
         echo.IsTriggered(aliceUpkeep).Should().BeTrue(
-            "Echo fires at the controller's upkeep (CR 702.49a).");
+            "Echo fires at the controller's upkeep (CR 702.30a).");
 
         var bobUpkeep = new Majik.Core.Events.StepStartedEvent(
             Majik.Core.StateMachine.StepStateType.Upkeep, _bob);
@@ -129,7 +129,7 @@ public class MoggWarMarshalTests
         foreach (var e in echo.Effects) e.Execute();
 
         mwm.Zone.Should().Be(ZoneType.Graveyard,
-            "unpaid echo sacrifices the permanent (Battlefield -> Graveyard, CR 702.49a).");
+            "unpaid echo sacrifices the permanent (Battlefield -> Graveyard, CR 702.30a).");
         _alice.Zones.Graveyard.GetCards().Should().Contain(mwm);
     }
 
@@ -160,7 +160,7 @@ public class MoggWarMarshalTests
 
         var echo = GetEchoTrigger(mwm);
 
-        // Before resolution the intervening-if (CR 603.4 / CR 702.49a) admits it.
+        // Before resolution the intervening-if (CR 603.4 / CR 702.30a) admits it.
         echo.CanBePutOnStack().Should().BeTrue(
             "the first qualifying upkeep arms Echo.");
 
@@ -171,7 +171,7 @@ public class MoggWarMarshalTests
         // Subsequent upkeeps: Echo no longer fires (it 'came under control
         // since the last upkeep' is now false — the one-shot flag is cleared).
         echo.CanBePutOnStack().Should().BeFalse(
-            "Echo fires only on the FIRST upkeep after entering (CR 702.49a); " +
+            "Echo fires only on the FIRST upkeep after entering (CR 702.30a); " +
             "after it resolves once the intervening-if suppresses it forever.");
     }
 
@@ -185,7 +185,7 @@ public class MoggWarMarshalTests
         var mwm = MoggWarMarshalFactory.Create(_alice);
 
         mwm.Abilities.OfType<TriggeredAbility>().Should().HaveCount(2,
-            "\"enters or dies\" is one ability (CR 603.2), and Echo is the other (CR 702.49a)");
+            "\"enters or dies\" is one ability (CR 603.2), and Echo is the other (CR 702.30a)");
         GetTokenTrigger(mwm).ActiveZones.Should().BeEquivalentTo(new[] { ZoneType.Battlefield });
     }
 

@@ -143,7 +143,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
         return null;
     }
 
-    private static EffectDef.Sequence? ReadBeside(Phrase phrase, IGrammar grammar)
+    internal static EffectDef.Sequence? ReadTogether(Phrase phrase, IGrammar grammar)
     {
         var body = phrase.Text;
         if (!body.EndsWith(" this turn", StringComparison.Ordinal)) return null;
@@ -157,10 +157,22 @@ public sealed partial class CombatRestrictionThisTurnFamily
             var who = SubjectOf(effect);
             if (who is not (Affected.Target { Slot: 0, JoinedSource: null } or Affected.ThisObject)
                 || grammar is not IRenderer renderer
-                || SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect!)) != first.Text) return null;
+                || renderer.Render(NodeKind.Effect, effect!) is not { } printed
+                || printed != first.Text && SliceInfo.Sentence(printed) != first.Text) return null;
             return new(Seq.Of<EffectDef>(effect!, new EffectDef.RestrictCombat(who, words.Restrictions)));
         }
 
+        return null;
+    }
+
+    internal static string RenderTogether(EffectDef change, EffectDef.RestrictCombat restriction, IRenderer renderer) =>
+        renderer.Render(NodeKind.Effect, change) + Together + RestrictCombatEffectFamily.VerbOf(restriction.Restrictions) + " this turn";
+
+    private static EffectDef.Sequence? ReadBeside(Phrase phrase, IGrammar grammar)
+    {
+        var body = phrase.Text;
+        if (!body.EndsWith(" this turn", StringComparison.Ordinal)) return null;
+        if (ReadTogether(phrase, grammar) is { } together) return together;
         var sentence = body.IndexOf(". ", StringComparison.Ordinal);
         if (sentence <= 0 || ReadRestriction(body[(sentence + 2)..]) is not { } anaphora
             || anaphora.Subject is not ("It" or "That creature")) return null;
@@ -213,7 +225,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
             var text = renderer.Render(NodeKind.Effect, first);
             if (first is EffectDef.PutCounters)
                 return $"{text}. {(frame.Timing == TimingDef.Sorcery ? "It" : "That creature")} {verb}";
-            return text + Together + verb;
+            return RenderTogether(first, restriction, renderer);
         });
     }
 

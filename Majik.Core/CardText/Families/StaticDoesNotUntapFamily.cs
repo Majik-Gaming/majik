@@ -19,7 +19,7 @@ public sealed class StaticDoesNotUntapFamily : WholeLineFamily, IAbilitySourceWr
     private const string GroupStep = " don't untap during their controllers' untap steps.";
     private const string Monarch = " unless that player is the monarch";
 
-    public StaticDoesNotUntapFamily() : base(FamilyName, "CR 502.3", "CR 604.1", "CR 611.3a", "CR 613.11", "CR 724")
+    public StaticDoesNotUntapFamily() : base(FamilyName, "CR 502.3", "CR 604.1", "CR 611.3a", "CR 613.11", "CR 726")
     {
         Info = Info with
         {

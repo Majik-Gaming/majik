@@ -1,0 +1,4 @@
+card	line	proved by	text
+Contemplation	hash	ebd8f6011ee70cb0	
+Contemplation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Contemplation	1	family:triggered(watched-event;Whenever you cast a spell^ you gain 1 life.)	Whenever you cast a spell, you gain 1 life.

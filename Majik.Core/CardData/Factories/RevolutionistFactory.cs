@@ -33,10 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TargetRequest"/> for an instant or sorcery card in the
 ///   controller's graveyard, with a live
 ///   target filter that enumerates the
-///   controller's graveyard restricted to instant / sorcery cards (the new
-///   instant-or-sorcery graveyard candidate predicate this factory wires onto
-///   the existing gatherer system — sibling of
-///   <see cref="DowsingShamanFactory"/>'s enchantment-card gatherer). On
+///   controller's graveyard restricted to instant and sorcery cards. On
 ///   resolution it moves the chosen card to the controller's hand via
 ///   <see cref="Fx.ReturnFromGraveyardToHand(Majik.Core.Cards.ICard, Majik.Core.Services.ZoneService?)"/>.
 ///   CR 608.2b — if the target is no longer a legal instant/sorcery in the

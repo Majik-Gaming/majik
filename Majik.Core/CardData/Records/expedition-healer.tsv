@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expedition Healer	hash	9e41cca39c7043e7	
+Expedition Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Cleric 2/2
+Expedition Healer	1	family:combat-keyword(vigilance)	Vigilance
+Expedition Healer	2	family:conditional-self-static(last;;lifelink;you control another Cleric;)	This creature has lifelink as long as you control another Cleric.

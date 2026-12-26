@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ana Disciple	hash	d0a4e3173764a3aa	
+Ana Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Wizard 1/1
+Ana Disciple	1	family:pump-activation(target;{U}%2C {T}: Target creature gains flying until end of turn.)	{U}, {T}: Target creature gains flying until end of turn.
+Ana Disciple	2	family:pump-activation(target;{B}%2C {T}: Target creature gets -2/-0 until end of turn.)	{B}, {T}: Target creature gets -2/-0 until end of turn.

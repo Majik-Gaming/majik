@@ -1,0 +1,5 @@
+card	line	proved by	text
+Paragon of Fierce Defiance	hash	d89dba6b0dd84c4a	
+Paragon of Fierce Defiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Warrior 2/2
+Paragon of Fierce Defiance	1	family:static-bonus(of other_red_creatures_you_control +1/+1)	Other red creatures you control get +1/+1.
+Paragon of Fierce Defiance	2	family:pump-activation(target;{R}%2C {T}: Another target red creature you control gains haste until end of turn.)	{R}, {T}: Another target red creature you control gains haste until end of turn.

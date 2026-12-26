@@ -87,8 +87,57 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
+        else if (lines is [var first, var second] && first.StartsWith("Return up to ", StringComparison.Ordinal)
+            && second.StartsWith("You may cast a spell with mana value ", StringComparison.Ordinal))
+        {
+            await ReturnsThenCastsFromHand(name, seats, choose: true, remove: false);
+            await ReturnsThenCastsFromHand(name, seats, choose: false, remove: false);
+            await ReturnsThenCastsFromHand(name, seats, choose: true, remove: true);
+        }
         else if (lines is [var exile, BurnsEachCreature] && ReturnsWhatItExiles(exile)) await ExilesThenBurns(name, seats);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    // CR 115.6, 608.2b-c, 608.2g. Choosing no targets still lets the caster play a spell.
+    // If every chosen target is illegal, even the untargeted instruction is skipped.
+    private static async Task ReturnsThenCastsFromHand(string name, int seats, bool choose, bool remove)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        var spell = InHand(game, name);
+        var recast = choose && !remove;
+        var creature = game.Place(you, "Hill Giant", recast ? ZoneType.Battlefield : ZoneType.Hand);
+        var artifact = game.Place(foe, "Darksteel Relic");
+        var other = game.Place(foe, "Memnite");
+        var above = game.Place(you, "Spined Wurm", ZoneType.Hand);
+        game.Script(you).QueueTargets(!choose ? [] : remove ? [artifact, other] : [creature, artifact, other]);
+        var asked = 0;
+        game.Script(you).QueueFromHand(candidates =>
+        {
+            asked++;
+            candidates.Should().Equal(creature);
+            creature.Zone.Should().Be(ZoneType.Hand);
+            if (choose) artifact.Zone.Should().Be(ZoneType.Hand);
+            return creature;
+        });
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        if (remove)
+        {
+            game.Leave((Permanent)artifact, ZoneType.Exile);
+            game.Leave((Permanent)other, ZoneType.Exile);
+        }
+        await game.ResolveAsync();
+
+        asked.Should().Be(remove ? 0 : 1);
+        creature.Zone.Should().Be(remove ? ZoneType.Hand : ZoneType.Battlefield);
+        var destination = !choose ? ZoneType.Battlefield : remove ? ZoneType.Exile : ZoneType.Hand;
+        artifact.Zone.Should().Be(destination);
+        other.Zone.Should().Be(destination);
+        above.Zone.Should().Be(ZoneType.Hand);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Services.Stack.GetAll().Should().BeEmpty();
     }
 
     // CR 608.2c, 608.2g: the tokens are made, then the caster is asked, and what they cast waits on the stack until the
@@ -208,7 +257,7 @@ public sealed class SpellParagraphsInAGameTests
 
         if (copy)
         {
-            var original = game.Services.Stack.GetAll().Single();
+            var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             game.Script(you).QueueTargets([original]);
@@ -242,7 +291,7 @@ public sealed class SpellParagraphsInAGameTests
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue();
-        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
         await game.ResolveAsync();
 
         // CR 101.2: a spell that can't be countered resolves through the counterspell, so there is no new object to cast.
@@ -259,6 +308,9 @@ public sealed class SpellParagraphsInAGameTests
         spell.Zone.Should().Be(ZoneType.Graveyard);
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        // What the first cast had to counter has resolved since: the new object needs a new spell to counter.
+        if (Lines(name)[0].Text.StartsWith("Counter target ", StringComparison.Ordinal))
+            done = await Arrange(game, row, Lines(name)[0].Text, you);
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
@@ -288,10 +340,11 @@ public sealed class SpellParagraphsInAGameTests
         });
         await game.ResolveAsync();
 
+        // A return to the top supplies the draw even with a library that started empty.
         // Nothing more is played by a player with no card left: a shield is seen as it is.
         doneAsItResolved.Should().BeTrue($"{Lines(name)[0].Text} is done");
         game.CheckStateBasedActions();
-        you.HasLost.Should().BeTrue();
+        you.HasLost.Should().Be(!done.SuppliesDraw);
         game.Bob.HasLost.Should().BeFalse();
     }
 
@@ -304,6 +357,7 @@ public sealed class SpellParagraphsInAGameTests
 
         // A copy's draw comes before the original's instruction.
         public bool SeenOnlyAfterwards { get; init; }
+        public bool SuppliesDraw { get; init; }
     }
 
     private static async Task<Arranged> Arrange(
@@ -320,7 +374,9 @@ public sealed class SpellParagraphsInAGameTests
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
                 TargetsAreTheCasters: ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
-                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction))
+                // A countered spell has left the stack: the other of a copy and its original has no legal target.
+                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction)
+                    && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {
                 Then = async () =>
                 {
@@ -379,6 +435,16 @@ public sealed class SpellParagraphsInAGameTests
             var named = GraveyardReturnSpellGame.Named(you, words);
             var picked = GraveyardReturnSpellGame.Pick(named, words);
             var others = GraveyardReturnSpellGame.Others(game, picked);
+            if (GraveyardReturnSpellFamily.PartitionOf(returned) == GraveyardReturnSpellFamily.ToLibrary)
+            {
+                // CR 401.4, 608.2c: choose the last target as the next draw. The others stay on top in that order.
+                var ordered = picked.AsEnumerable().Reverse().ToList();
+                game.Script(you).QueueChoice(_ => [.. ordered]);
+                return new([.. picked], [.. named], () => ordered[0].Zone == ZoneType.Hand
+                    && you.Zones.Library.GetCards().Take(ordered.Count - 1).SequenceEqual(ordered.Skip(1)),
+                    _ => others.Should().OnlyContain(c => c.Zone == ZoneType.Graveyard), TargetsAreTheCasters: true)
+                    { SuppliesDraw = true };
+            }
             return new([.. picked], [.. named], () => picked.All(c => c.Zone == ZoneType.Hand),
                 _ => GraveyardReturnSpellGame.Returned(picked, others, you, returned), TargetsAreTheCasters: true);
         }

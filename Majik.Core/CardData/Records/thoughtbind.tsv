@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtbind	hash	c79bec2e326c8040	
+Thoughtbind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Thoughtbind	1	family:spell-instruction(counter;counter target spell with mana value 4 or less)	Counter target spell with mana value 4 or less.

@@ -57,6 +57,7 @@ internal static class TapNouns
         var land = types.Contains(CardType.Land) || subtypes.Any(LandSubtypes.Contains);
         var definition = creature ? CardDefinition.Creature(name, mana, 1, 1)
             : land ? CardDefinition.Land(name)
+            : types.Contains(CardType.Enchantment) ? CardDefinition.Enchantment(name, mana)
             : CardDefinition.Artifact(name, mana);
         if (creature && types.Contains(CardType.Artifact)) definition.WithType(CardType.Artifact);
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);

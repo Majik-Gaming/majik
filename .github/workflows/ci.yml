@@ -169,6 +169,11 @@ jobs:
         # tools/test-remote.sh against a throwaway repository and a stand-in gh.
         run: tools/test-remote.tests.sh
 
+      - name: Releasable cards check
+        if: matrix.leg == 'other'
+        # tools/catalog.sh --releasable --check against a canned report.
+        run: tools/releasable-check.tests.sh
+
       - name: Codemod harness self-test
         if: matrix.leg == 'other'
         # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
@@ -812,6 +817,15 @@ jobs:
         if: matrix.leg == 'tests'
         # #4512 — as in core-tests, over the bot and all the test projects.
         run: python3 scripts/banned-api-baseline.py --check
+
+      # The one guard that asks for or refuses [OwnCardRows], some 5 minutes into the
+      # run; its own guards leg reports near the end. The same test runs there too.
+      - name: Per-card tables ([OwnCardRows])
+        if: matrix.leg == 'tests'
+        run: |
+          dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
+            --filter "FullyQualifiedName~WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads" \
+            -- RunConfiguration.TreatNoTestsAsError=true
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'

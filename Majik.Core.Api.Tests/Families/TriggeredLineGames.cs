@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -134,8 +135,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static partial Regex Makes();
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
-    // tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate))")]
+    // a counter, a keyword grant or tokens.
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put ))")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
@@ -151,6 +152,15 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         foreach (var part in parts)
         {
             var lower = SliceInfo.Lower(part);
+            if (Puts().IsMatch(lower) || lower.StartsWith("it gains ", StringComparison.Ordinal))
+            {
+                var step = Of($"{trigger}, {lower}.");
+                words = words with
+                {
+                    Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
+                };
+                continue;
+            }
             if (lower == "investigate") { words = words with { Made = ("Clue Token", 1, false) }; continue; }
             if (Makes().Match(lower) is { Success: true } made)
             {
@@ -161,7 +171,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
             if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
             if (Part().Match(part) is not { Success: true } m) return null;
-            var theirs = m.Groups["who"].Value == "each opponent ";
+            var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
             if (verb.StartsWith("draw", StringComparison.Ordinal)) words = words with { Draws = words.Draws + n };
@@ -260,6 +270,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
                 { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
         }
+        if (effect.IndexOf(". It gains ", StringComparison.Ordinal) is var it && it > 0)
+        {
+            var putOn = Of($"{trigger}, {effect[..it]}.");
+            var grant = Of($"{trigger}, {SliceInfo.Lower(effect[(it + 2)..])}.");
+            return putOn with { Keywords = grant.Keywords };
+        }
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
@@ -291,6 +307,20 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             }
             return new(trigger, subject, 0, 0, [], null, 0, []) { Returns = true, Optional = may };
         }
+        if (Restricts().Match(effect) is { Success: true } restrict)
+        {
+            CombatRestriction[] what = restrict.Groups["what"].Value switch
+            {
+                "can't be blocked" => [CombatRestriction.CannotBeBlocked],
+                "can't block" => [CombatRestriction.CannotBlock],
+                _ => [CombatRestriction.CannotAttack, CombatRestriction.CannotBlock],
+            };
+            // CR 608.2c. In two sentences "It" names the object just changed, even after an entry.
+            var subject = restrict.Groups["subject"].Value;
+            if (subject.EndsWith(". It", StringComparison.Ordinal) || subject.EndsWith(" and", StringComparison.Ordinal))
+                return Of($"{trigger}, {subject[..^4]}.") with { Restrictions = what };
+            return new(trigger, subject, 0, 0, [], null, 0, what);
+        }
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {
@@ -306,16 +336,6 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         const string permission = " can attack this turn as though it didn't have defender";
         if (effect.EndsWith(permission, StringComparison.Ordinal))
             return new(trigger, effect[..^permission.Length], 0, 0, [], null, 0, []) { IgnoresDefender = true };
-        if (Restricts().Match(effect) is { Success: true } restrict)
-        {
-            CombatRestriction[] what = restrict.Groups["what"].Value switch
-            {
-                "can't be blocked" => [CombatRestriction.CannotBeBlocked],
-                "can't block" => [CombatRestriction.CannotBlock],
-                _ => [CombatRestriction.CannotAttack, CombatRestriction.CannotBlock],
-            };
-            return new(trigger, restrict.Groups["subject"].Value, 0, 0, [], null, 0, what);
-        }
         if (Draw().Match(effect) is { Success: true } draw)
         {
             var n = draw.Groups["n"].Value;
@@ -553,7 +573,7 @@ internal static partial class TriggeredLineGames
 
     private static bool IsSource(string subject) => subject is "~" or "it";
 
-    private static bool IsHost(string subject) => subject is "enchanted creature" or "equipped creature";
+    private static bool IsHost(string subject) => subject is "enchanted creature" or "enchanted permanent" or "equipped creature";
 
     // How many targets the subject has, and the words that pick them.
     private static (int Count, string Filter) TargetNoun(string subject)
@@ -578,7 +598,7 @@ internal static partial class TriggeredLineGames
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame
-            || count > 1)
+            || count > 1 || Regex.IsMatch(filter, @"\btoken\b"))
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
             pool = [.. pool, .. yours ? first : second];
@@ -603,7 +623,7 @@ internal static partial class TriggeredLineGames
         }
         if (targets is null) return;
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
-        var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0)
+        var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
         if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame
             && !changes)
@@ -718,10 +738,11 @@ internal static partial class TriggeredLineGames
         if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
-            words.ChangesAPlayer && !words.Destroys ? []
+            words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0
+                && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
-            : IsHost(words.Subject) ? [board.Yours[0]]
+            : IsHost(words.Subject) ? [Hosts.TryGetValue(source, out var host) ? host : board.Yours[0]]
             : [.. states.Keys.Where(p => Picks(words.Subject, p, source, you, attackers))];
         // CR 611.2b: "for as long as you control it" never starts once the source is gone.
         if (words.WhileSource && !states.ContainsKey(source)) return new(snap, [], lifelink);
@@ -887,19 +908,26 @@ internal static partial class TriggeredLineGames
 
         Moment? before = null;
         Snap? after = null;
-        game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
         {
+            // CR 603.3b, 702.108. Prowess on the source or its neighbours can resolve first.
+            if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { KeywordName: Majik.Core.Keywords.ProwessFactory.Keyword })
+            {
+                Watch();
+                return PriorityAction.Pass;
+            }
             card.Zone.Should().Be(ZoneType.Stack);
             draws.Should().BeEmpty("the draw waits for the triggered ability to resolve");
             before = Look(game, words, source, you, targets, [], board);
+            game.Script(you).QueuePriorityAt(step, _ =>
+            {
+                card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
+                after = Capture(game, words);
+                return PriorityAction.Pass;
+            });
             return PriorityAction.Pass;
         });
-        game.Script(you).QueuePriorityAt(step, _ =>
-        {
-            card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
-            after = Capture(game, words);
-            return PriorityAction.Pass;
-        });
+        Watch();
         await game.ResolveAsync();
         before.Should().NotBeNull();
         after.Should().NotBeNull();
@@ -1004,10 +1032,19 @@ internal static partial class TriggeredLineGames
         Compare(game, you, words, before, Capture(game, words));
     }
 
+    private static readonly ConditionalWeakTable<Permanent, Permanent> Hosts = [];
+
     // CR 303.4, 301.5: what an Aura or an Equipment names as its host is what it is attached to.
     private static void Attach(Permanent source, TriggeredWords words, Board board)
     {
-        if (IsHost(words.Subject) || source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) source.AttachTo(board.Yours[0]);
+        var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
+        if (!IsHost(words.Subject) && !aura) return;
+        // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
+        var host = aura && words.Own is TapHostEffectGame
+            ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))
+            : board.Yours[0];
+        source.AttachTo(host);
+        Hosts.AddOrUpdate(source, host);
     }
 
     // The attack is the turn's own declaration (CR 508.1), and the ability is looked at around its resolution, in the step
