@@ -11,7 +11,7 @@ internal sealed class CastTargetCountDrawEffectGame : TriggeredEffectGame
     internal override string Id => "cast-target-count-draw";
     internal override (string Trigger, string Effect) Example => (Head, Draw);
 
-    // The cast game supplies Shock, with one target, and watches the draw before Shock resolves (CR 603.2).
+    // The cast game supplies a spell with one target and watches the draw before the spell resolves (CR 603.2).
     internal override TriggeredWords? Read(string trigger, string effect) =>
         trigger.EndsWith(" spell with one or more targets", StringComparison.Ordinal) && effect == Draw
             ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, Draws = 1 } : null;

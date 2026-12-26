@@ -1,8 +1,10 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Api.Tests.Families.CastWithTargetsInAGameTests;
 
@@ -10,6 +12,22 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class CastTargetCountReadingTests
 {
+    [Fact]
+    public async Task TheEventGameRejectsAnUnqualifiedCastTrigger()
+    {
+        using var game = new TestGame();
+        const string instruction = "you gain 3 life";
+        var wrong = TriggerProductGame.Frame("Whenever you cast a spell", instruction);
+        var definition = CardDefinition.Creature("Fixture Reader", "", 3, 3).WithAbility(wrong).Build();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var eventGame = new YourCastEventGame();
+        var effectGame = new GainLifeInstructionGame();
+
+        await Assert.ThrowsAsync<Xunit.Sdk.EqualException>(() => eventGame.Cause(game, game.Alice, source, Head,
+            () => effectGame.Watch(game, game.Alice, source, instruction)));
+        Assert.Equal(29, game.Alice.LifeTotal);
+    }
+
     [Fact]
     public void ThePrintedLineRoundTripsAndWritesTheTypedCount()
     {
