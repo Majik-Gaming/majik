@@ -101,6 +101,8 @@ internal abstract record TriggerProgram
     /// <summary>The program of the keyword trigger <paramref name="keyword"/> (<see cref="KeywordTriggers"/>).</summary>
     internal static TriggerProgram OfKeyword(string keyword, int? value = null) => new KeywordProgram(keyword, value);
 
+    internal static FrameProgram OfKeyword(SuspendTrigger kind) => new SuspendProgram(kind);
+
     internal static TriggerProgram OfRule(RuleTrigger kind, int roomIndex = 0, int targets = 0) =>
         new RuleProgram(kind, roomIndex, targets);
 
@@ -259,6 +261,9 @@ internal abstract record TriggerProgram
             Chapter.Build((Permanent)bearer, builtFor, Number,
                 identity ?? throw new ArgumentNullException(nameof(identity)));
     }
+
+    // The ordinary frame route also restores triggers whose source is a nonpermanent card.
+    internal sealed record SuspendProgram(SuspendTrigger Kind) : FrameProgram(SuspendAbility.FrameOf(Kind));
 
     internal sealed record OffspringProgram(Costs.OffspringPayment Payment) : TriggerProgram
     {

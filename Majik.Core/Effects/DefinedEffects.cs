@@ -232,6 +232,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     private readonly ObjectTracking _tracking;
     private ContinuousEffectsService? _service;
     private bool _controlLost;
+    internal bool EndsOnLossOfControl => _def.Duration == DurationDef.UntilYouLoseControl;
     internal BoundDuration? Condition { get; private set; }
 
     internal DefinedEffect(
@@ -350,7 +351,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
         && NextTurnDuration is null;
 
     public override bool IsActive() =>
-        _def.Duration == DurationDef.UntilYouLoseControl
+        EndsOnLossOfControl
             ? StillUnderControl()
             : (!_whileOnBattlefield || _anchor!.Zone == ZoneType.Battlefield) && (Condition is not { } duration
                 || (_service is null ? duration.Holds(_anchor?.ActiveEffects) : !duration.Ended));
@@ -367,6 +368,12 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
             return false;
         }
         return _anchor.Zone is ZoneType.Battlefield or ZoneType.Stack;
+    }
+
+    // A loss and regain can both occur between characteristic reads.
+    internal void NoteControlChange(Permanent card)
+    {
+        if (ReferenceEquals(_anchor, card)) _ = StillUnderControl();
     }
 
     public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
@@ -390,7 +397,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     {
         _service = service;
         // Standing spell grants are carried into a fork before its spell resolves.
-        if (_tracking == ObjectTracking.CommittedSpell && _anchor is { Zone: ZoneType.Stack } spell)
+        if ((_tracking == ObjectTracking.CommittedSpell || EndsOnLossOfControl)
+            && _anchor is { Zone: ZoneType.Stack } spell)
             spell.ActiveEffects ??= service;
         Control?.Begin(this, service);
         Copy?.Begin(service);
@@ -414,6 +422,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
             Rule = Rule,
             Condition = Condition,
             Summary = Summary,
+            _controlLost = _controlLost,
         };
         return copy;
     }

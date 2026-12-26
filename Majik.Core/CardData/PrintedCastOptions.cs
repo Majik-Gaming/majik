@@ -59,11 +59,14 @@ internal static class PrintedCastOptions
 
         // CR 702.62a — record printed suspend ("Suspend 3—{2}{B}{B}") so the
         // priority prompt can offer suspending the card from hand.
-        if (built is Card suspendable && suspendable.PrintedSuspend is null
-            && entity?.OracleText is { } suspendOracle
-            && SuspendOracleParser.TryParse(suspendOracle) is { } suspend)
+        if (built is Card suspendable)
         {
-            suspendable.SetPrintedSuspend(suspend);
+            if (suspendable.PrintedSuspend is null
+                && entity?.OracleText is { } suspendOracle
+                && SuspendOracleParser.TryParse(suspendOracle) is { } suspend)
+                suspendable.SetPrintedSuspend(suspend);
+            if (suspendable.PrintedSuspend is not null && suspendable.Owner is { } owner)
+                SuspendAbility.Attach(suspendable, owner);
         }
 
         // CR 702.175b. The same attachment registers the linked trigger and its

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -63,6 +64,34 @@ public sealed partial class FactorySpellsInAGameTests
         t.Bob.LifeTotal.Should().Be(17, "Rift Bolt deals 3 damage to any target");
         bolt.Zone.Should().Be(ZoneType.Graveyard);
         bolt.SuspendTimeCounters.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task RiftBolt_OpponentHasPriorityBeforeEachSuspendAbilityResolves()
+    {
+        var alice = new Seat { Hand = ["Rift Bolt"], Lands = Lands(CardSubtype.Mountain, 1) };
+        var bob = new Seat();
+        var t = Build(alice, bob);
+        var bolt = (Card)t.Find(t.Alice, "Rift Bolt", ZoneType.Hand)!;
+        var windows = new List<string>();
+        t.Observe = prompt =>
+        {
+            var state = t.Facade.GetState();
+            if (state.TurnNumber != 3 || state.Phase != "Upkeep") return;
+            if ((prompt.YesNoView?.Question ?? prompt.Label)?.Contains("last time counter", StringComparison.Ordinal) == true)
+                windows.Add("offer");
+            if (prompt.PlayerId != t.Bob.Id || !prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand))
+                || state.Stack.Count != 1) return;
+            windows.Add(bolt.Zone == ZoneType.Exile
+                ? bolt.SuspendTimeCounters == 1 ? "remove trigger" : "cast trigger"
+                : "spell");
+        };
+
+        await Play(t, alice, bob, 3, 0,
+            new Step(true, "Rift Bolt", () => true) { OptionKind = "Suspend", Targets = ["Bob"] });
+
+        windows.Should().Equal("remove trigger", "cast trigger", "offer", "spell");
+        t.Bob.LifeTotal.Should().Be(17);
     }
 
     [Fact]
@@ -178,7 +207,7 @@ public sealed partial class FactorySpellsInAGameTests
         await Play(t, alice, bob, 3, 0,
             new Step(true, "Rift Bolt", () => true) { OptionKind = "Suspend", Expected = false });
 
-        t.Prompts.Should().Contain(p => p.StartsWith("A:ChoiceCommand"), "the cast is a \"you may\" (CR 702.62a)");
+        t.Questions.Should().Contain(p => p.Contains("last time counter"), "the cast is a \"you may\" (CR 702.62a)");
         t.Cast.Should().NotContain("Rift Bolt", "Alice declined");
         bolt.Zone.Should().Be(ZoneType.Exile, "if you don't cast it, it remains exiled (CR 702.62a)");
         bolt.IsSuspended.Should().BeFalse("it has no time counters left");
