@@ -630,7 +630,7 @@ public class Spell : ISpell, IHoldsObjects
         {
             if (abilities[index] is not KeywordAbility keyword) continue;
             IntrinsicallyUncounterable |= KeywordMarkers.IsUncounterable(keyword);
-            CannotBeCopied |= KeywordMarkers.IsUncopiable(keyword) && card is not Permanent { IsFaceDown: true };
+            CannotBeCopied |= KeywordMarkers.IsUncopiable(keyword);
         }
         // PLAN 08 — per-game deterministic id (portal's `stackId`). Reseeded
         // from the ambient DeterministicIdSource inside a game scope; falls back
