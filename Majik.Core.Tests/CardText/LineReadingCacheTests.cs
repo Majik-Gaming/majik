@@ -24,6 +24,26 @@ public sealed class LineReadingCacheTests
         Assert.NotSame(PrintedLines.Of(card), PrintedLines.Of(card));
     }
 
+    [Theory]
+    [InlineData("Flying (This creature can't be blocked except by creatures with flying or reach.)")]
+    [InlineData("  Flying  ")]
+    public void ALineIsReadWithoutItsReminderTextOnceInsideAScope(string line)
+    {
+        var outside = LineText.Bare(line);
+        using var cache = LineReadingCache.Enter();
+        Assert.Equal(outside, LineText.Bare(line));
+        Assert.Same(LineText.Bare(line), LineText.Bare(line));
+    }
+
+    // "this <noun>" is marked at word boundaries only (CR 201.5).
+    [Theory]
+    [InlineData("This creature gets +1/+1.", "~ gets +1/+1.")]
+    [InlineData("Sacrifice this bird: this permanent's controller gains 1 life.", "Sacrifice ~: ~'s controller gains 1 life.")]
+    [InlineData("Athis creature, this creatures, this creature_, this creatureling.", "Athis creature, this creatures, this creature_, this creatureling.")]
+    [InlineData("Exile this this creature", "Exile this ~")]
+    public void ThisAndOneOfTheCardsNounsIsItsOwnMark(string line, string marked) =>
+        Assert.Equal(marked, SelfReference.Normalise(line, Card()));
+
     [Fact]
     public void ACardWhoseTextChangedIsCutAgain()
     {

@@ -1,4 +1,3 @@
-using System.Reflection;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -15,7 +14,7 @@ public sealed class Grammar
     private readonly IReadOnlyList<Entry> _entries;
 
     public Grammar(IEnumerable<INodeFamily> families) =>
-        _entries = [.. families.Select(f => new Entry(f))];
+        _entries = [.. families.Select(Entry.Of)];
 
     /// <summary>The families of the engine's own assembly.</summary>
     public static Grammar Engine { get; } = new(NodeFamilyRegistry.Discover(typeof(Grammar).Assembly));
@@ -62,47 +61,32 @@ public sealed class Grammar
         return body is null ? null : ReadAbilitySyntax<ActivatedAbilityDef>(body, face, out _);
     }
 
-    private sealed class Entry
+    /// <summary>A family, asked without its node type. Every family of a kind is asked for every phrase, so the call is
+    /// typed: a reflected one makes an argument array and a boxed phrase for each family that turns the phrase down.</summary>
+    private abstract class Entry
     {
-        private readonly Func<Phrase, IGrammar, object?> _read;
-        private readonly Func<object, IRenderer, string> _render;
+        public abstract INodeFamily Family { get; }
 
-        public Entry(INodeFamily family)
+        public abstract object? Read(Phrase phrase, IGrammar grammar);
+
+        public abstract string Render(object node, IRenderer renderer);
+
+        public static Entry Of(INodeFamily family)
         {
-            Family = family;
             var contract = family.GetType().GetInterfaces()
                 .Single(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(INodeFamily<>));
-            var read = contract.GetMethod("Read")!;
-            var render = contract.GetMethod("Render")!;
-            _read = (phrase, grammar) => read.Invoke(family, [phrase, grammar]);
-            _render = (node, renderer) => (string)render.Invoke(family, [node, renderer])!;
+            return (Entry)Activator.CreateInstance(typeof(Entry<>).MakeGenericType(contract.GetGenericArguments()), family)!;
         }
+    }
 
-        public INodeFamily Family { get; }
+    private sealed class Entry<TNode>(INodeFamily<TNode> family) : Entry
+        where TNode : notnull, IEquatable<TNode>
+    {
+        public override INodeFamily Family => family;
 
-        // Asked of every family for every phrase: no closure is made for a call.
-        public object? Read(Phrase phrase, IGrammar grammar)
-        {
-            try { return _read(phrase, grammar); }
-            catch (TargetInvocationException e) when (e.InnerException is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
-                throw;
-            }
-        }
+        public override object? Read(Phrase phrase, IGrammar grammar) => family.Read(phrase, grammar);
 
-        public string Render(object node, IRenderer renderer) => Unwrap(() => _render(node, renderer))!;
-
-        // A family's own exception, not the reflection wrapper's.
-        private static T Unwrap<T>(Func<T> call)
-        {
-            try { return call(); }
-            catch (TargetInvocationException e) when (e.InnerException is not null)
-            {
-                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
-                throw;
-            }
-        }
+        public override string Render(object node, IRenderer renderer) => family.Render((TNode)node, renderer);
     }
 
     /// <summary>Two families read one phrase to different nodes.</summary>
