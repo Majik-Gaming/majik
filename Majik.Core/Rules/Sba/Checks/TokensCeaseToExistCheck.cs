@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Rules.Sba.Checks;
@@ -38,30 +37,21 @@ public sealed class TokensCeaseToExistCheck : IStateBasedActionCheck
 
     public string Name => "TokensCeaseToExist";
 
-    public ValueTask<bool> ExecuteAsync(SbaContext ctx) => ValueTask.FromResult(Execute(ctx));
-
-    private static bool Execute(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
-        var anyExecuted = false;
         foreach (var player in ctx.Players)
+        foreach (var type in NonBattlefieldZones)
         {
-            foreach (var zoneType in NonBattlefieldZones)
+            var zone = player.Zones.GetZone(type);
+            var cards = zone.CardsView;
+            for (var i = 0; i < cards.Count; i++)
             {
-                var zone = player.Zones.GetZone(zoneType);
-                // Snapshot — RemoveCard mutates the underlying list.
-                foreach (var card in zone.GetCards())
-                {
-                    var copy = card is Card { IsCardCopy: true } && zoneType != ZoneType.Stack;
-                    if (!copy && card is not Permanent { IsToken: true }) continue;
-
-                    zone.RemoveCard(card);
-                    if (card is Card ended) ended.EndZoneRegistrations();
-                    ctx.EventBus?.Publish(new StateBasedActionExecutedEvent(
+                var card = cards[i];
+                var copy = card is Card { IsCardCopy: true } && type != ZoneType.Stack;
+                if (copy || card is Permanent { IsToken: true })
+                    ctx.Add(new CeaseObject(new(card), zone,
                         copy ? $"Copy of {card.Name} ceases to exist" : $"Token {card.Name} ceases to exist"));
-                    anyExecuted = true;
-                }
             }
         }
-        return anyExecuted;
     }
 }

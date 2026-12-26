@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -28,21 +29,9 @@ namespace Majik.Core.CardData.Factories;
 /// ### Card identity
 /// Plain Enchantment at {R}{G}, owner / controller wired.
 ///
-/// ### "Whenever an opponent casts a noncreature spell, deal 1 to that
-/// player" (CR 603.1)
-/// <see cref="EventTriggerCondition{TEvent}"/> over
-/// <see cref="SpellCastEvent"/> — same shape as
-/// <see cref="KambalConsulOfAllocationFactory"/>:
-///   * CR 109.5 — the spell's controller is not Cindervines' controller
-///     ("an opponent"). The controller's own casts do not fire.
-///   * CR 202.3 — the spell's card is not a <see cref="CardType.Creature"/>
-///     (printed-type check; same posture as the Kambal / Eidolon
-///     noncreature-spell trigger family).
-/// On resolution the caster takes 1 damage via <see cref="Fx.DealDamage"/>
-/// (CR 119 — routes a Player target through <see cref="Player.LoseLife"/>,
-/// so <see cref="Player.LifeLostThisTurn"/> ticks). The pending caster is
-/// boxed in a single-element array so the resolve body re-reads the right
-/// player (Kambal / Eidolon-style closure).
+/// ### Opponent noncreature casts
+/// The triggered frame uses the spell as cast, matches opponents of the current controller,
+/// and deals damage to the caster captured by the firing (CR 102.3, 109.5, 601.2i, 603.3a).
 ///
 /// ### "{1}, Sacrifice this enchantment: Destroy target artifact or
 /// enchantment. Deal 2 to that permanent's controller." (CR 602)
@@ -77,9 +66,6 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AdditionalCost"/> sacrifice payment is a no-op stub; the
 ///   closure performs the zone move directly. Remove the explicit move
 ///   once <see cref="AdditionalCost.Pay"/> performs the sacrifice itself.
-/// - <b>Spell-type check for split / DFC / Adventure casts</b>: the
-///   noncreature gate reads <see cref="ICard.HasType"/> on the cast card's
-///   printed type set — the same shape gap noted on Kambal / Eidolon.
 /// </summary>
 [CardName("Cindervines")]
 public static class CindervinesFactory
@@ -127,46 +113,10 @@ public static class CindervinesFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // "Whenever an opponent casts a noncreature spell, this enchantment
-        //  deals 1 damage to that player." (CR 603.1)
-        // ----------------------------------------------------------------
-        var condition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-        {
-            var caster = e.Spell.Controller;
-            if (caster is null) return false;
-
-            // CR 109.5 — "an opponent" reads against the trigger's
-            // controller. Cindervines' own casts do not fire.
-            if (ReferenceEquals(caster, abilitySource.Controller)) return false;
-
-            // CR 202.3 — noncreature spell (printed-type check on the
-            // spell's source card; same posture as Kambal / Eidolon).
-            if (e.Spell.Card.HasType(CardType.Creature)) return false;
-
-            (ability as TriggeredAbility)?.SetTriggeringPlayer(caster);
-            return true;
-        });
-
-        var damageEffect = Effect.WithContext(
-            $"{CardName}: deal 1 to that opponent",
-            rc =>
-            {
-                var caster = rc.TriggeringPlayer; // this firing's "that player" (CR 603.2c)
-                if (caster is null) return;
-
-                // CR 119 — damage to a player. Fx.DealDamage routes a
-                // Player target through Player.LoseLife (LifeLostThisTurn
-                // ticks).
-                Fx.DealDamage(caster, 1);
-            });
-
-        var trigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: condition,
-            effects: new IEffect[] { damageEffect },
-            activeZones: new[] { ZoneType.Battlefield });
+        var trigger = new TriggeredAbilityDef(
+            new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))),
+            new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(1))
+                { PrintedSource = "this enchantment" }).Build(card, owner);
 
         card.AddAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);

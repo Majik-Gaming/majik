@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Badger	hash	4363c4fabc3662d7	
+Bog Badger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Badger 3/3
+Bog Badger	1	family:kicker-keyword({B})	Kicker {B}
+Bog Badger	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ creatures you control gain menace until end of turn.)	When this creature enters, if it was kicked, creatures you control gain menace until end of turn.

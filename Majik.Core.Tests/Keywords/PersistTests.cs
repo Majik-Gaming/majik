@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Primitives;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -49,6 +50,39 @@ public class PersistTests
     {
         _game.Place(owner, perm);
         perm.SetController(owner);
+    }
+
+    // CR 704.8, 603.10a, 702.79a: persist checks the minus counter before cancellation.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task SimultaneousLethalDamageAndCancellationUsesOldCounters(int seats, bool hasPair)
+    {
+        var seat = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        var beast = game.Place(game.Alice, MakePersistBeast("Persist Test", game.Alice));
+        var original = beast.Ref;
+        if (hasPair)
+        {
+            CountersService.Add(beast, CounterType.PlusOnePlusOne);
+            CountersService.Add(beast, CounterType.MinusOneMinusOne);
+        }
+        Fx.DealDamage(beast, 2);
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.ResolveAsync();
+
+        var death = moves.Single(move => move.Card == beast && move.ToZone == ZoneType.Graveyard);
+        var counters = death.LastKnown!.Counters;
+        counters.Count(CounterType.PlusOnePlusOne).Should().Be(hasPair ? 1 : 0);
+        counters.Count(CounterType.MinusOneMinusOne).Should().Be(hasPair ? 1 : 0);
+        moves.Count(move => move.Card == beast && move.ToZone == ZoneType.Battlefield).Should().Be(hasPair ? 0 : 1);
+        beast.Ref.Should().NotBe(original);
+        beast.Zone.Should().Be(hasPair ? ZoneType.Graveyard : ZoneType.Battlefield);
+        beast.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(hasPair ? 0 : 1);
     }
 
     // -------------------------------------------------------------------------

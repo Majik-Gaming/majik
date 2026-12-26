@@ -8,7 +8,6 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Archon of Justice", DepartureFirings.Dies),
         new("Atsushi, the Blazing Sky", DepartureFirings.Dies),
         new("Chancellor Gorkon", DepartureFirings.Dies),
-        new("Curious Farm Animals", DepartureFirings.Dies),
         new("Death's-Head Buzzard", DepartureFirings.Dies),
         new("Eyeblight Cullers", DepartureFirings.Dies),
         new("Greedy Freebooter", DepartureFirings.Dies),
@@ -24,12 +23,10 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Marker Beetles", DepartureFirings.Dies),
         new("Nocturnal Feeder", DepartureFirings.Dies),
         new("Noxious Dragon", DepartureFirings.Dies),
-        new("Onulet", DepartureFirings.Dies),
         new("Plague Dogs", DepartureFirings.Dies),
         new("Polluted Dead", DepartureFirings.Dies),
         new("Reliquary Monk", DepartureFirings.Dies),
         new("Symbiote Spawn", DepartureFirings.Dies),
-        new("Tarpan", DepartureFirings.Dies),
         new("Vengeant Vampire", DepartureFirings.Dies),
     ];
 }

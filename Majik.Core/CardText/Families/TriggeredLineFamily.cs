@@ -438,7 +438,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         foreach (var family in DefinitionGenerator.Readers)
             if (family.GetType() != typeof(TriggeredLineFamily) && family.Read(card, printed) is not null) return null;
         // The citation must stand for the same line on its own: a word only this card's row gives a meaning is not read.
-        var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self);
+        var linked = (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName;
+        var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
         return Reread(reading) is not null ? reading : null;
     }
 
@@ -470,7 +471,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static (string Printed, TriggeredAbilityDef Frame)? Reread(LineReading reading)
     {
-        if (reading.Family != FamilyName || reading.Rest is not null) return null;
+        if (reading.Family != FamilyName) return null;
         var at = reading.Parameters.IndexOf(';');
         if (at <= 0) return null;
         var line = reading.Parameters[(at + 1)..].Replace(CitedComma, Comma);
@@ -478,8 +479,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (self is null == line.Contains(SelfReference.Mark, StringComparison.Ordinal) || self == SelfReference.Mark) return null;
 
         var printed = self is null ? line : Named(line, self);
-        var host = Host(self);
-        return FrameOf(printed, host) is { } frame && ProofOf(frame) is { } proof && Render(frame) == printed
+        // The linked kicker lives on another printed line of this card (CR 702.33e).
+        var host = reading.Rest is { } linked ? EmbeddedCardRepository.Shared.GetByName(linked) : Host(self);
+        return host is not null && FrameOf(printed, host) is { } frame
+            && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
+            && ProofOf(frame) is { } proof && Render(frame) == printed
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
                 ? (printed, frame) : null;
     }

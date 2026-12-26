@@ -152,14 +152,14 @@ public static class KarnTheGreatCreatorFactory
         // 602.2b); the resolver is the legacy direct-activation fallback.
         karn.AddAbility(TargetedLoyalty.Create(karn, +1,
             LoyaltyTarget.Permanent("Up to one target noncreature artifact becomes an artifact creature", BotIntent.Buff,
-                (p, _) => p.HasType(CardType.Artifact) && !p.HasType(CardType.Creature), upToOne: true),
+                (p, _) => CurrentTypes.HasType(p, CardType.Artifact) && !CurrentTypes.HasType(p, CardType.Creature), upToOne: true),
             (rc, targets) =>
         {
             if (targets.Count == 0 || targets[0] is not Permanent target) return; // "up to one" — empty is legal
             var layers = effects ?? target.ActiveEffects;
             if (layers == null) return; // no service wired — shape-only path
 
-            var mv = target.ManaCostValue.TotalValue;
+            var mv = target.GetEffectiveManaValue(); // CR 202.3, 707.2
 
             // Layer 4 type-add — chars.Types gains Creature for the duration.
             // CR 611.2b: "until your next turn", not end of turn.
@@ -234,8 +234,8 @@ public static class KarnTheGreatCreatorFactory
         foreach (var perm in board)
         {
             // "noncreature artifact" — CR 109.1, 301.1.
-            if (!perm.HasType(CardType.Artifact)) continue;
-            if (perm.HasType(CardType.Creature)) continue;
+            if (!CurrentTypes.HasType(perm, CardType.Artifact)) continue;
+            if (CurrentTypes.HasType(perm, CardType.Creature)) continue;
             return perm;
         }
         return null;

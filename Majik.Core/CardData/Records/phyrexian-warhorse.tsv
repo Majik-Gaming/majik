@@ -1,0 +1,6 @@
+card	line	proved by	text
+Phyrexian Warhorse	hash	6b3a72f70f5712d1	
+Phyrexian Warhorse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Horse 3/3
+Phyrexian Warhorse	1	family:kicker-keyword({W})	Kicker {W}
+Phyrexian Warhorse	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ create a 1/1 white Soldier creature token.)	When this creature enters, if it was kicked, create a 1/1 white Soldier creature token.
+Phyrexian Warhorse	3	family:pump-activation(self;{1}%2C Sacrifice another creature: This creature gets +2/+1 until end of turn.)	{1}, Sacrifice another creature: This creature gets +2/+1 until end of turn.

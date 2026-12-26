@@ -660,12 +660,15 @@ public class Permanent : Card
             throw new InvalidOperationException("Permanent is already tapped");
         }
 
-        State.IsTapped = true;
-        // CR 613 — tap state gates some continuous effects (Paradise Druid's
-        // "hexproof as long as untapped", vehicles, etc.); invalidate.
-        ActiveEffects?.BumpGeneration(Effects.GrantMutation.Tapped);
-
+        CommitTap();
         AnnounceTapped(causedBy);
+    }
+
+    private void CommitTap()
+    {
+        State.IsTapped = true;
+        // CR 613: tap status gates some continuous effects.
+        ActiveEffects?.BumpGeneration(Effects.GrantMutation.Tapped);
     }
 
     /// <summary>Announce a committed tap once its full event has changed the board (CR 701.21, 508.1f).</summary>
@@ -732,7 +735,8 @@ public class Permanent : Card
     /// <param name="power">Its power on the battlefield, read before the zone changed.</param>
     /// <param name="toughness">Toughness companion to <paramref name="power"/>.</param>
     internal PermanentState? OnBecameNewObject(
-        ZoneType from, ZoneType to, PermanentState? was, int? power, int? toughness)
+        ZoneType from, ZoneType to, PermanentState? was, int? power, int? toughness,
+        (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments)? links)
     {
         if (from != ZoneType.Battlefield)
         {
@@ -752,7 +756,7 @@ public class Permanent : Card
         _hasBeenOnTheBattlefield = true;
         // CR 301.5c, 303.4 — no attachment in either direction; state-based
         // actions (704.5m/n) then deal with what was attached to it.
-        gone.EndLinks();
+        gone.EndLinks(links);
         Unlink(gone, keepsHost: false);
         ClassState?.ResetToLevelOne(); // CR 717.2a
         DropFaceDownAbilities();
@@ -795,7 +799,8 @@ public class Permanent : Card
     /// <summary>What a permanent was on the pre-event battlefield (CR 603.10a, 608.2h).</summary>
     internal readonly record struct Departure(
         (int? Power, int? Toughness) Body, Effects.CopyEffects.Snapshot Copiable, ObjectNames Names,
-        Effects.DamageKeywords DamageKeywords, Effects.DamageSourceCharacteristics DamageCharacteristics);
+        Effects.DamageKeywords DamageKeywords, Effects.DamageSourceCharacteristics DamageCharacteristics,
+        (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments)? Links = null);
 
     [NotCopied(CopyRule.Transient, "Only held during a simultaneous move (#5293).")]
     private Departure? _heldAsItLeaves;
@@ -811,7 +816,8 @@ public class Permanent : Card
     }
 
     // Rules 603.10a, 608.2h: all members of a simultaneous move see the same pre-event battlefield.
-    internal void HoldAsItLeaves() => _heldAsItLeaves = ReadDeparture();
+    internal void HoldAsItLeaves(bool holdLinks = false) =>
+        _heldAsItLeaves = ReadDeparture() with { Links = holdLinks ? State.ReadDepartureLinks() : null };
 
     internal void ReleaseAsItLeaves() => _heldAsItLeaves = null;
 
@@ -1353,6 +1359,20 @@ public class Permanent : Card
         // rest of the combat.
         Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
         return true;
+    }
+
+    // CR 701.19a, 704.3: a regeneration included in the pass's event.
+    internal void RegenerateForStateCheck(bool storedShield, List<Action> notify)
+    {
+        if (storedShield) State.RegenerationShields--;
+        if (!IsTapped)
+        {
+            var controller = Controller;
+            CommitTap();
+            notify.Add(() => AnnounceTapped(controller));
+        }
+        ClearMarkedDamage();
+        Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
     }
 
     /// <summary>

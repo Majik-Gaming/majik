@@ -56,6 +56,39 @@ public sealed class EldraziTronInteractionSequencesInAGameTests
     }
 
     [Fact]
+    public async Task Tron_MineAndPlantPayFourManaWhenVesuvaCopiesTheTower()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Vesuva", "Juggernaut"], Battlefield: ["Urza's Mine", "Urza's Power Plant"]),
+            new Seat(Battlefield: ["Urza's Tower"]));
+        var mine = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Urza's Mine");
+        var plant = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Urza's Power Plant");
+        var tower = t.In(t.Bob, ZoneType.Battlefield, "Urza's Tower");
+        var vesuva = (Permanent)t.In(t.Alice, ZoneType.Hand, "Vesuva");
+        var juggernaut = t.In(t.Alice, ZoneType.Hand, "Juggernaut");
+        t.PreferTargets.Add(tower.InstanceId);
+        t.YesNoAnswer = true;
+        var payments = 0;
+        t.ManaAnswer = _ =>
+        {
+            payments++;
+            return new ChooseManaCommand([mine.InstanceId, plant.InstanceId]);
+        };
+
+        await t.RunAsync(t.InMain(
+            () => new PlayLandCommand(vesuva.InstanceId),
+            () => LiveTable.Cast(juggernaut)));
+
+        t.Problems.Should().BeEmpty();
+        vesuva.GetEffectiveName().Should().Be("Urza's Tower");
+        vesuva.IsTapped.Should().BeTrue("Vesuva enters tapped");
+        payments.Should().Be(1);
+        juggernaut.Zone.Should().Be(ZoneType.Battlefield, "the two named lands each produced two mana");
+        mine.IsTapped.Should().BeTrue();
+        plant.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
     public async Task ChaliceAtOne_AgainstBurn_CountersTheirBolt_ButNotTheirCharm()
     {
         var t = LiveTable.Create(

@@ -197,7 +197,7 @@ public static class BounceLandCycleFactory
                 var controller = ctx.You(abilitySource);
 
                 var candidates = controller.Zones.Battlefield.GetCards()
-                    .Where(c => c.HasType(CardType.Land) && !ReferenceEquals(c, abilitySource))
+                    .Where(c => CurrentTypes.HasType(c, CardType.Land) && !ReferenceEquals(c, abilitySource))
                     .ToList();
                 if (candidates.Count == 0) return; // CR 608.2b — no legal pick.
 

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Majik.Core.CardData;
+using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -20,6 +21,8 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// </summary>
 internal static class ConstructedEntryReplacements
 {
+    private const string ControlPrefix = "This land enters tapped unless you control ";
+
     private static readonly EntersTappedUnlessPlayerLifeFamily Life = new();
     private static readonly EntersTappedUnlessBasicLandsFamily BasicLands = new();
     private static readonly EntersTappedUnlessYouControlFamily YouControl = new();
@@ -68,9 +71,10 @@ internal static class ConstructedEntryReplacements
                     return conditional ? MatchesCondition(row, line, card, f.Inner) : f.Inner is EntersTappedReplacement;
                 }
 
-                // Single-face legacy factories register the callback directly, without a face wrapper.
+                // Single-face legacy builds register their callback or shared count directly.
                 return conditional && LineText.HasOneFace(row) && face == 0
-                    && live is ConditionalEntersTappedReplacement { Condition: null }
+                    && (live is ConditionalEntersTappedReplacement { Condition: null }
+                        || !unconditional && live is ConditionalEntersTappedReplacement { Condition: PermanentsControlled })
                     && MatchesCondition(row, line, card, live);
             }
 
@@ -114,6 +118,14 @@ internal static class ConstructedEntryReplacements
             return live.Condition.Equals(new PermanentsControlled(CountedControl.You,
                 int.Parse(others.Parameters, CultureInfo.InvariantCulture), ObjectFilter.Is(CardType.Land), fewer is not null));
 
+        var subtype = ReadSubtypeCount(line.Text);
+        if (subtype is { } countedSubtype && live.Condition is PermanentsControlled installed)
+        {
+            var expected = new PermanentsControlled(CountedControl.You, countedSubtype.Count, ObjectFilter.Is(countedSubtype.Type));
+            return installed == expected
+                && (!countedSubtype.Other || ExcludesEntering(installed, countedSubtype.Type));
+        }
+
         // A check land: one permanent of the two types, in the printed order. A build from text still holds a
         // predicate, which the boards below probe.
         if (YouControl.Read(row, line.RecordText) is { } either && live.Condition is PermanentsControlled)
@@ -139,9 +151,8 @@ internal static class ConstructedEntryReplacements
             return live.Preview(move, [])!.EntersTapped;
         }
 
-        const string prefix = "This land enters tapped unless you control ";
-        if (!line.Text.StartsWith(prefix, StringComparison.Ordinal)) return false;
-        var words = line.Text[prefix.Length..];
+        if (!line.Text.StartsWith(ControlPrefix, StringComparison.Ordinal)) return false;
+        var words = line.Text[ControlPrefix.Length..];
         switch (words)
         {
             case "two or fewer other lands.":
@@ -150,8 +161,14 @@ internal static class ConstructedEntryReplacements
                 return Taps() && Taps("Forest") && !Taps("Forest", "Mutavault");
             case "two or more basic lands.":
                 return Taps("Forest") && Taps("Forest", "Mutavault") && !Taps("Forest", "Wastes");
-            case "three or more other Forests.":
-                return Taps("Forest", "Forest", "Island") && !Taps("Forest", "Forest", "Forest");
+        }
+
+        if (subtype is { Other: true } other)
+        {
+            var land = other.Type.ToString();
+            var wrong = other.Type == CardSubtype.Island ? "Forest" : "Island";
+            var oneFewer = Enumerable.Repeat(land, other.Count - 1).ToArray();
+            return Taps([.. oneFewer, wrong]) && !Taps([.. oneFewer, land]);
         }
 
         string[] types = ["Plains", "Island", "Swamp", "Mountain", "Forest"];
@@ -160,5 +177,29 @@ internal static class ConstructedEntryReplacements
         return printed.Length is 1 or 2 && allowed.Length == printed.Length
             && allowed.All(type => printed.Contains($"{LineText.Article(type)} {type}"))
             && Taps() && types.All(type => Taps(type) != allowed.Contains(type));
+    }
+
+    private static (CardSubtype Type, int Count, bool Other)? ReadSubtypeCount(string text)
+    {
+        if (!text.StartsWith(ControlPrefix, StringComparison.Ordinal) || !text.EndsWith('.')) return null;
+        var words = text[ControlPrefix.Length..^1];
+        if (words.Split(' ', 2) is [var article, var name] && article == LineText.Article(name)
+            && BasicLandWords.Singular.TryGetValue(name, out var single))
+            return (single, 1, false);
+
+        if (words.Split(" or more other ", StringSplitOptions.None) is [var number, var plural]
+            && BasicLandWords.Plural.TryGetValue(plural, out var type)
+            && SpellTemplateHelpers.WordToInt(number) is > 0 and var count)
+            return (type, count, true);
+        return null;
+    }
+
+    private static bool ExcludesEntering(PermanentsControlled condition, CardSubtype subtype)
+    {
+        using var game = new TestGame();
+        var entering = game.Place(game.Alice, subtype.ToString());
+        for (var i = 1; i < condition.Count; i++) game.Place(game.Alice, subtype.ToString());
+        // The entering object is normally absent. Present it here so counting it crosses the printed boundary (CR 614.12).
+        return !condition.Holds(game.Alice, entering);
     }
 }

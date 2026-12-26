@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lapis Lazuli Talisman	hash	3b4f08a010f00db1	
+Lapis Lazuli Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Lapis Lazuli Talisman	1	family:triggered(watched-event;Whenever a player casts a blue spell^ you may pay {3}. If you do^ untap target permanent.)	Whenever a player casts a blue spell, you may pay {3}. If you do, untap target permanent.

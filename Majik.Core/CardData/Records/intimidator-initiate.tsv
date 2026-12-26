@@ -1,0 +1,4 @@
+card	line	proved by	text
+Intimidator Initiate	hash	665d5b7dbff765f0	
+Intimidator Initiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 1/1
+Intimidator Initiate	1	family:triggered(watched-event;Whenever a player casts a red spell^ you may pay {1}. If you do^ target creature can't block this turn.)	Whenever a player casts a red spell, you may pay {1}. If you do, target creature can't block this turn.

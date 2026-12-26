@@ -11,7 +11,7 @@ public sealed class OpponentSpellSpiderWriterTests
 {
     [Theory]
     [InlineData("Whenever an opponent casts an instant or sorcery spell, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.")]
-    [InlineData("Whenever an opponent casts an instant or sorcery spell, draw a card.")]
+    [InlineData("Whenever an opponent casts an instant or sorcery spell, put a -1/-1 counter on this creature.")]
     public void AnInstantOrSorceryTriggerDoesNotClaimAnUnprovedEffect(string line)
     {
         var row = new CardEntity

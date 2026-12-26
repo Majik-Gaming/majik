@@ -106,7 +106,7 @@ public static class BadgermoleCubFactory
                 // as a Creature C# instance. Filter on the land TYPE, not the
                 // Land C# class (CR 701.59).
                 if (chosen[0][0] is not Permanent land
-                    || !land.HasType(CardType.Land)) return;
+                    || !CurrentTypes.HasType(land, CardType.Land)) return;
                 // CR 608.2b — target must still be a land the controller
                 // controls on the battlefield at resolution.
                 if (land.Zone != ZoneType.Battlefield) return;
@@ -135,7 +135,7 @@ public static class BadgermoleCubFactory
                             var controller = view.Viewer;
                             return controller.Zones.Battlefield.GetCards()
                                 .OfType<Permanent>()
-                                .Where(p => p.HasType(CardType.Land))
+                                .Where(p => CurrentTypes.HasType(p, CardType.Land))
                                 .Cast<object>()
                                 .ToList();
                         }),

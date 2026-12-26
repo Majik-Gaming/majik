@@ -81,6 +81,30 @@ public class ModularTests
         return ac;
     }
 
+    // CR 704.8, 603.10a, 702.43a: modular transfers the complete pre-event count.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SimultaneousCancellationDoesNotReduceTheModularTransfer(int seats)
+    {
+        var seat = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        var beast = game.Place(game.Alice, MakeModularBeast("Modular Test", 2, game.Alice));
+        var target = new Creature("Modular Target", "{2}", 2, 2);
+        target.AddCardType(CardType.Artifact);
+        game.Place(game.Alice, target);
+        CountersService.Add(beast, CounterType.PlusOnePlusOne, 2);
+        CountersService.Add(beast, CounterType.MinusOneMinusOne, 2);
+        game.Script(game.Alice).QueueTargets([target]);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await game.ResolveAsync();
+
+        beast.Zone.Should().Be(ZoneType.Graveyard);
+        target.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
+    }
+
     // -------------------------------------------------------------------------
     // 1. Keyword marker
     // -------------------------------------------------------------------------

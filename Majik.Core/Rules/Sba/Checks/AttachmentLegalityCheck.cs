@@ -1,6 +1,5 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Rules.Sba.Checks;
@@ -13,11 +12,8 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
 {
     public string Name => "AttachmentLegality";
 
-    public ValueTask<bool> ExecuteAsync(SbaContext ctx) => ValueTask.FromResult(Execute(ctx));
-
-    private static bool Execute(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
-        var anyExecuted = false;
         foreach (var perm in ctx.Permanents)
         {
             if (perm.Zone != ZoneType.Battlefield) continue;
@@ -25,23 +21,17 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
             if (isAura)
             {
                 if (perm.Enchanted is { } host && CardData.AuraEnchant.CanEnchant(perm, host)) continue;
-                perm.Unattach();
-                MoveAuraToGraveyard(ctx, perm, "no legal attachment");
-                anyExecuted = true;
+                FindAuraDeparture(ctx, perm, "no legal attachment");
                 continue;
             }
 
             var bearer = perm.AttachedTo;
             if (bearer is null && !perm.IsAttachedToAnObjectThatIsGone) continue;
-            // CR 704.5p: what is no Aura, Equipment or Fortification (one that was a copy of an Equipment until end of
-            // turn) is attached to nothing.
+            // CR 704.5p: a permanent without any of these attachment types must detach.
             if (bearer is not null && (CurrentTypes.HasSubtype(perm, CardSubtype.Equipment) && IsLegalEquipmentBearer(perm, bearer)
                 || CurrentTypes.HasSubtype(perm, CardSubtype.Fortification) && IsLegalFortificationBearer(perm, bearer))) continue;
-            perm.Unattach();
-            ctx.EventBus?.Publish(new StateBasedActionExecutedEvent($"{perm.Name} unattached — illegal bearer"));
-            anyExecuted = true;
+            ctx.Add(new DetachPermanent(new(perm), $"{perm.Name} unattached — illegal bearer"));
         }
-        return anyExecuted;
     }
 
     /// <summary>Rule 301.5c and 702.16d. Whether an Equipment can be attached to this bearer.</summary>
@@ -59,8 +49,8 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
 
     /// <summary>The one way a state-based action puts an Aura into its
     /// owner's graveyard (CR 704.5m; <see cref="RoleCheck"/>, 704.5z).</summary>
-    internal static void MoveAuraToGraveyard(SbaContext ctx, Permanent aura, string why)
+    internal static void FindAuraDeparture(SbaContext ctx, Permanent aura, string why)
     {
-        ctx.PutIntoGraveyard(aura, $"Aura {aura.Name} put into graveyard — {why}");
+        ctx.Add(new SendToGraveyard(new(aura), $"Aura {aura.Name} put into graveyard — {why}"));
     }
 }

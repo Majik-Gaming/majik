@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightning Cloud	hash	f3201fd0b3da72a6	
+Lightning Cloud	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Lightning Cloud	1	family:triggered(watched-event;Whenever a player casts a red spell^ you may pay {R}. If you do^ ~ deals 1 damage to any target.)	Whenever a player casts a red spell, you may pay {R}. If you do, this enchantment deals 1 damage to any target.

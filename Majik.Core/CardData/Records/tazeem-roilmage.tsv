@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tazeem Roilmage	hash	64bea45da0e01f4b	
+Tazeem Roilmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Wizard 2/1
+Tazeem Roilmage	1	family:kicker-keyword({4})	Kicker {4}
+Tazeem Roilmage	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target instant or sorcery card from your graveyard to your hand.)	When this creature enters, if it was kicked, return target instant or sorcery card from your graveyard to your hand.

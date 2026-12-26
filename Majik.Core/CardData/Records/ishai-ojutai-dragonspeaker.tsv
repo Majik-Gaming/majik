@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ishai, Ojutai Dragonspeaker	hash	e6bcb6898b0c7eaa	
+Ishai, Ojutai Dragonspeaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Legendary Creature — Bird Monk 1/1
+Ishai, Ojutai Dragonspeaker	1	family:combat-keyword(flying)	Flying
+Ishai, Ojutai Dragonspeaker	2	family:triggered(watched-event;Whenever an opponent casts a spell^ put a +1/+1 counter on ~.)	Whenever an opponent casts a spell, put a +1/+1 counter on Ishai.
+Ishai, Ojutai Dragonspeaker	3	family:partner(this)	Partner

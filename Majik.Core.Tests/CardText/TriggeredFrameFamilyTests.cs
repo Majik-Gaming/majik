@@ -281,9 +281,18 @@ public sealed class TriggeredFrameFamilyTests
         ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
     }
 
+    [Fact]
+    public void TheProductClaimsTheOpponentVersionOfWhelpsTrigger()
+    {
+        const string line = "Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.";
+        var row = Creature(oracle: line);
+        var reading = new TriggeredLineFamily().Read(row, line);
+        reading.Should().NotBeNull();
+        reading!.Parameters.Should().StartWith(WatchedEventPartition.Name + ";");
+    }
+
     [Theory]
     [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
-    [InlineData("Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]
     public void WhelpReaderRefusesOtherFrames(string line)

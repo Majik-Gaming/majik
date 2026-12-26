@@ -56,7 +56,7 @@ public static partial class TargetCandidateService
         }
 
         if (words.Contains("historic")
-            && !(CurrentTypes.HasType(c, CardType.Artifact) || c.HasSupertype(CardSupertype.Legendary) || HasSubtypeNow(c, CardSubtype.Saga)))
+            && !(CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasSupertype(c, CardSupertype.Legendary) || HasSubtypeNow(c, CardSubtype.Saga)))
             return false;
         if (words.Contains("outlaw") && !OutlawSubtypes.Any(st => HasSubtypeNow(c, st))) return false;
         if ((words.Contains("non-outlaw") || words.Contains("nonoutlaw")) && OutlawSubtypes.Any(st => HasSubtypeNow(c, st)))

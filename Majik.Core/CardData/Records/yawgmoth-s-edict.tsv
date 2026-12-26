@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yawgmoth's Edict	hash	145a7100c9bff8da	
+Yawgmoth's Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Yawgmoth's Edict	1	family:triggered(watched-event;Whenever an opponent casts a white spell^ that player loses 1 life and you gain 1 life.)	Whenever an opponent casts a white spell, that player loses 1 life and you gain 1 life.
