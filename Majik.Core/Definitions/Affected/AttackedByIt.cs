@@ -1,0 +1,33 @@
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Players;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record Affected
+{
+    /// <summary>The player or planeswalker the creature named by the attack firing is attacking (CR 506.4c, 508.7a).</summary>
+    public sealed record AttackedByIt : Affected
+    {
+        internal override bool OnlyWhileACreature => false;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.AttackedByIt()";
+
+        internal override IReadOnlyList<object> Resolve(EffectContext context)
+        {
+            if (context.Resolution.TriggeringAttack?.Attacker is not { } attacker) return [];
+
+            // CR 506.4, 608.2h: combat retains the attack of a departed object, but has no attack for a creature
+            // removed from combat while still present. A reselection replaces the attack's current defender (508.7a).
+            var defender = CombatStatus.Of(context.Controller)?.DefenderOfRecordedAttack(attacker);
+            return defender switch
+            {
+                Player { HasLost: false } player => [player],
+                Permanent { IsBattle: false } permanent when CurrentTypes.HasType(permanent, CardType.Planeswalker) => [permanent],
+                _ => [],
+            };
+        }
+    }
+}
