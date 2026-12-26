@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -149,6 +150,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static async Task<(bool Cast, string Before, string After, string Problems)> Play(string name, bool leaveAtOnce)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var witness = PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
@@ -156,9 +158,13 @@ public sealed class EntersTriggerLookBackInventoryTests
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
         string[] hand = row.OracleText?.Contains("you may behold a Dragon.", StringComparison.Ordinal) == true
             ? [name, Bounce, .. Hand, "Dragon Whelp"] : [name, Bounce, .. Hand];
+        // Every opening shuffle leaves a match in the look. Keep the card it takes so the snapshot can see it.
+        var library = witness is null ? Library : Enumerable.Repeat(witness, 20).ToArray();
         var t = LiveTable.Create(
-            new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: Library),
+            new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: library,
+                Wastes: witness is null ? 20 : 0),
             new Seat(Hand: Hand, Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library));
+        t.KeepOpeningHands = witness is not null;
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (needsExtraTarget)
@@ -188,6 +194,14 @@ public sealed class EntersTriggerLookBackInventoryTests
         var left = !leaveAtOnce || (moved && bounce.Zone is not (ZoneType.Hand or ZoneType.Stack) && card.Zone != ZoneType.Battlefield);
         var cast = (leaveAtOnce || card.Zone != ZoneType.Hand) && after != null && left;
         return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '));
+    }
+
+    private static string? LookWitness(string name, string line)
+    {
+        var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
+        return look >= 0 && line.EndsWith("in a random order.", StringComparison.Ordinal) && EntersSelf.IsMatch(SelfAsTilde(name, line))
+            ? LookAndTakeEffectGame.Witnesses(line[(look + 2)..^1]).FirstOrDefault()
+            : null;
     }
 
     [Fact]
