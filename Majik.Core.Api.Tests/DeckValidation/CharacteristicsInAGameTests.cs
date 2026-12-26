@@ -262,6 +262,9 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
+        // CR 603.5: with nothing else to exile, "you may" is declined rather than the card exiling itself.
+        if (MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.YesNoAnswer = false;
+
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -326,6 +329,10 @@ public sealed partial class CharacteristicsInAGameTests
         @"^(When [^\n]+? enters|At the beginning of your end step), (you may )?return (?![^.\n]*\b(another|other|card)\b)[^.\n]* to (its|their) owner('s|s') hands?",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
+
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\bWhen [^\n]+? enters, you may exile target (?![^.\n]*\b(another|other)\b)[^.\n]*\bcreature\b")]
+    private static partial System.Text.RegularExpressions.Regex MayExileACreatureOnEntry();
 
     [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, (destroy up to (one|three)|exile up to two) target ",
         System.Text.RegularExpressions.RegexOptions.Multiline)]

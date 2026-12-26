@@ -138,6 +138,8 @@ public partial class Card : ICard
     internal IReadOnlyList<ICard> ExiledBy(ObjectRef self, bool imprintedOnly = false, Layers.Timestamp? copyEffect = null) =>
         Links?.Of(self, imprintedOnly, copyEffect) ?? System.Array.Empty<ICard>();
 
+    internal bool HasAnyExileLink(ObjectRef self) => Links?.Any(self) == true;
+
     internal bool HasCardsExiledBy(ObjectRef self, Layers.Timestamp copyEffect) =>
         Links?.HasCards(self, copyEffect) == true;
 
@@ -149,6 +151,8 @@ public partial class Card : ICard
         var links = Links ?? throw new System.InvalidOperationException(
             $"{Name} has no owner, so it is in no game that could remember what it exiled.");
         links.Add(self, exiled, imprinted, copyEffect, looksFollowControl);
+        // A static ability may read the card (CR 607.2a), and the move to exile came first.
+        InvalidateCharacteristics();
     }
 
     /// <summary>CR 702.75a — this permanent changed controller: the new controller may look at the cards it
@@ -157,8 +161,14 @@ public partial class Card : ICard
 
     /// <summary>Take <paramref name="exiled"/> off what <paramref name="self"/>
     /// has exiled.</summary>
-    internal void ForgetExiledBy(ObjectRef self, ICard exiled, Layers.Timestamp copyEffect = default) =>
+    internal void ForgetExiledBy(ObjectRef self, ICard exiled, Layers.Timestamp copyEffect = default)
+    {
         Links?.Remove(self, exiled, copyEffect);
+        InvalidateCharacteristics();
+    }
+
+    private void InvalidateCharacteristics() =>
+        ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
 
     private void BecomeNewObject(ZoneType from, ZoneType to)
     {

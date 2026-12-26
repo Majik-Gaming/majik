@@ -271,6 +271,18 @@ public abstract record Quantity
         internal override bool CanProjectMana(BoardState board) => A.CanProjectMana(board);
     }
 
+    /// <summary>The power, or the toughness, of the last <paramref name="Card"/> exiled with the source (CR 607.2a);
+    /// 0 when none is.</summary>
+    internal sealed record OfLastExiled(ObjectFilter Card, bool Toughness) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected) =>
+            scope.View.Board.Find(scope.Source) is { } source && LinkedExileRead.Last(scope, source, Card) is { } card
+                ? (Toughness ? scope.View[card].Toughness : scope.View[card].Power) ?? 0 : 0;
+
+        internal override CharacteristicSet Reads =>
+            Card.Reads | (Toughness ? CharacteristicSet.Toughness : CharacteristicSet.Power);
+    }
+
     internal sealed record SourceCounterCount(CounterType Kind) : Quantity
     {
         public override int Evaluate(EffectScope scope, ObjectRef affected) =>

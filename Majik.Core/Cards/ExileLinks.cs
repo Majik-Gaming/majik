@@ -70,6 +70,10 @@ internal sealed class ExileLinks
         return cards;
     }
 
+    /// <summary>Whether <paramref name="source"/> has a link at all, so a reader of every permanent costs nothing for
+    /// one that exiled nothing.</summary>
+    public bool Any(ObjectRef source) => _bySource.Count > 0 && _bySource.ContainsKey(source);
+
     /// <summary>Whether the indicated linked abilities have exiled any card that is still there.</summary>
     public bool HasCards(ObjectRef source, Layers.Timestamp copyEffect)
     {

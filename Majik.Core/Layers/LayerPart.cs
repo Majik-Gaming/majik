@@ -133,11 +133,10 @@ public abstract record LayerPart
 
         internal override CharacteristicSet Changes => Change.Changes;
 
-        /// <summary>Reads only the row it changes.</summary>
-        internal override CharacteristicSet Reads => CharacteristicSet.None;
+        internal override CharacteristicSet Reads => Change.Reads;
 
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) =>
-            Change.Apply(row);
+            Change.Apply(row, context);
     }
 
     /// <summary>Layer 5 (CR 613.1e) — colours change.</summary>
@@ -375,8 +374,38 @@ public abstract record TypeChange
 
     internal abstract ObjectCharacteristics Apply(ObjectCharacteristics row);
 
+    /// <summary><see cref="Apply(ObjectCharacteristics)"/> for a change that reads another object of the view.</summary>
+    internal virtual ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) => Apply(row);
+
+    /// <summary>What the change reads from the rest of the view (<see cref="LayerPart.Reads"/>).</summary>
+    internal virtual CharacteristicSet Reads => CharacteristicSet.None;
+
     /// <summary>What the change can alter (<see cref="LayerPart.Changes"/>).</summary>
     internal abstract CharacteristicSet Changes { get; }
+
+    /// <summary>"The creature types of the last <paramref name="card"/> exiled with it" (CR 607.2a), and it also has
+    /// <paramref name="keeps"/> ("It's still a Shapeshifter").</summary>
+    internal static TypeChange CreatureTypesOfLastExiled(ObjectFilter card, CardSubtype keeps) =>
+        new LastExiledCreatureTypes(card, keeps);
+
+    internal sealed record LastExiledCreatureTypes(ObjectFilter Card, CardSubtype Keeps) : TypeChange
+    {
+        internal override ObjectCharacteristics Apply(ObjectCharacteristics row) =>
+            throw new NotSupportedException("The creature types are read from another object of the view.");
+
+        internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context)
+        {
+            if (context.Scope.View.Board.Find(context.Scope.Source) is not { } source
+                || LinkedExileRead.Last(context.Scope, source, Card) is not { } card) return row;
+            var subtypes = row.Subtypes.Except(SubtypeClasses.Creatures)
+                .Union(context.Scope.View[card].Subtypes.Intersect(SubtypeClasses.Creatures)).Add(Keeps);
+            return row with { Subtypes = subtypes };
+        }
+
+        internal override CharacteristicSet Changes => CharacteristicSet.Subtypes;
+
+        internal override CharacteristicSet Reads => Card.Reads | CharacteristicSet.Subtypes;
+    }
 
     /// <summary>Whether this change keeps Land and the requested basic land type, or all five (CR 305.6).</summary>
     internal bool PreservesIntrinsicLandMana(CardSubtype? kind = null) => this switch

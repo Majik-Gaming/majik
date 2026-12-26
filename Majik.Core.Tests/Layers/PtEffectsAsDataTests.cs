@@ -83,6 +83,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.PowerGreaterThanSource,
         ObjectFilter.AttachedHost,
         ObjectFilter.SharesCreatureTypeWithAttachedHost,
+        new ObjectFilter.ExiledWithIt(ObjectFilter.Is(CardType.Creature)),
         ObjectFilter.SourceAttached,
         ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Elf)),
         ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Forest) & ObjectFilter.Tapped),
@@ -107,6 +108,8 @@ public sealed class PtEffectsAsDataTests
     private static Quantity[] Quantities =>
     [
         Quantity.Of(3),
+        new Quantity.OfLastExiled(ObjectFilter.Is(CardType.Creature), false),
+        new Quantity.OfLastExiled(ObjectFilter.Is(CardType.Creature), true),
         Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
         Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
         GreatestControlledCreaturePower,
