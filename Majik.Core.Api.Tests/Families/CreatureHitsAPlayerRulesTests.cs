@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// played with printed cards at two and four seats. Each draw is one resolved ability.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [OwnCardRows("how often a combat hit triggers: groups, seats, damage steps, control and no damage")]
-public sealed class CreatureHitsAPlayerRulesTests
+public sealed partial class CreatureHitsAPlayerRulesTests
 {
     private const string Singular = "Research Thief";
     private const string Group = "Thopter Spy Network";

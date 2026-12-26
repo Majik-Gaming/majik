@@ -753,6 +753,8 @@ public sealed class FrameTriggersInAForkTests
                 carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
                 carried.TriggeringAmount.Should().Be(1);
             }
+            if (shape.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer)
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1], "the player hit is this firing's (CR 510.2)");
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.SpellCastFromHand)

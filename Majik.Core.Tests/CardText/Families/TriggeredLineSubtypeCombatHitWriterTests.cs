@@ -35,6 +35,16 @@ public sealed class TriggeredLineSubtypeCombatHitWriterTests
     [InlineData("Whenever a Dinosaur an opponent controls deals combat damage to a player, draw a card.")]
     [InlineData("Whenever a Dinosaur you control deals damage to a player, draw a card.")]
     [InlineData("Whenever a Dinosaur you control deals combat damage to a creature, draw a card.")]
+    [InlineData("Whenever another creature you control deals combat damage to a player, draw a card.")]
+    [InlineData("Whenever one or more other creatures you control deal combat damage to a player, draw a card.")]
+    [InlineData("Whenever a creature deals combat damage to a player, draw a card.")]
+    [InlineData("Whenever a creature an opponent controls deals combat damage to a player, draw a card.")]
+    [InlineData("Whenever an equipped creature you control deals combat damage to a player, draw a card.")]
+    [InlineData("Whenever a creature you control deals combat damage to a player or planeswalker, draw a card.")]
+    [InlineData("Whenever a creature you control deals combat damage to one of your opponents, draw a card.")]
+    [InlineData("Whenever a creature you control deals combat damage to a player, untap that creature.")]
+    [InlineData("Whenever a creature you control deals combat damage to a player, put a +1/+1 counter on it.")]
+    [InlineData("Whenever a creature you control deals combat damage to a player, you gain that much life.")]
     public void UnprovedTriggerOrEffectShapesHaveNoWholeLineClaim(string text) =>
         Family.Read(Row("Fixture", "Creature — Dinosaur", text), text).Should().BeNull();
 
