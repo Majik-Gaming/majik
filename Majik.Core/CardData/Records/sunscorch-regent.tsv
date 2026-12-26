@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunscorch Regent	hash	b05522e621c5e1dc	
+Sunscorch Regent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Dragon 4/3
+Sunscorch Regent	1	family:combat-keyword(flying)	Flying
+Sunscorch Regent	2	family:triggered(watched-event;Whenever an opponent casts a spell^ put a +1/+1 counter on ~ and you gain 1 life.)	Whenever an opponent casts a spell, put a +1/+1 counter on this creature and you gain 1 life.

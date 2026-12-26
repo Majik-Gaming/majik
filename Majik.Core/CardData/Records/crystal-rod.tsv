@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crystal Rod	hash	cc1b94e52e99cca5	
+Crystal Rod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Crystal Rod	1	family:triggered(watched-event;Whenever a player casts a blue spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a blue spell, you may pay {1}. If you do, you gain 1 life.

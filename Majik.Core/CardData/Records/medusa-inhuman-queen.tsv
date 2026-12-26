@@ -1,0 +1,5 @@
+card	line	proved by	text
+Medusa, Inhuman Queen	hash	4e38974ba4e63985	
+Medusa, Inhuman Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Inhuman Noble Hero 2/2
+Medusa, Inhuman Queen	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+Medusa, Inhuman Queen	2	family:triggered(watched-event;Whenever a player casts a noncreature spell^ put a +1/+1 counter on ~.)	Whenever a player casts a noncreature spell, put a +1/+1 counter on Medusa.

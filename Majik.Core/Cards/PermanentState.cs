@@ -175,9 +175,12 @@ public sealed class PermanentState
         ? ended.Host is Permanent host && host.Ref == ended.HostRef ? host : null
         : Host?.Current as Permanent;
 
-    internal void EndLinks()
+    internal (object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments) ReadDepartureLinks() =>
+        (Enchanted, AttachedTo?.Ref, Attachments);
+
+    internal void EndLinks((object? Host, ObjectRef? HostRef, IReadOnlyList<Permanent> Attachments)? held)
     {
-        _asItEnded = (Enchanted, AttachedTo?.Ref, Attachments);
+        _asItEnded = held ?? ReadDepartureLinks();
         // Last known information keeps the goader mask (CR 608.2h). The
         // departed object no longer holds live duration bindings.
         if (!ConditionalGoads.IsEmpty) ConditionalGoads = [];

@@ -169,6 +169,7 @@ internal static partial class TriggeredLineGames
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var paidSelfReturn = words is { Pays: not null, Returns: true, Subject: "~" };
         if (words.Pays is { } price) Fund(game, you, price, queueAnswers: !paidSelfReturn);
+        if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         var payments = new List<(Player Payer, bool Accepted)>();
         if (paidSelfReturn)
             game.Services.Decisions.Decided += entry =>

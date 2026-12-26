@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malachite Talisman	hash	83d4b2671c284918	
+Malachite Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Malachite Talisman	1	family:triggered(watched-event;Whenever a player casts a green spell^ you may pay {3}. If you do^ untap target permanent.)	Whenever a player casts a green spell, you may pay {3}. If you do, untap target permanent.

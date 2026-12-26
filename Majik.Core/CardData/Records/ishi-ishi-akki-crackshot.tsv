@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ishi-Ishi, Akki Crackshot	hash	67fbf3f139aa8d1d	
+Ishi-Ishi, Akki Crackshot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Goblin Warrior 1/1
+Ishi-Ishi, Akki Crackshot	1	family:triggered(watched-event;Whenever an opponent casts a Spirit or Arcane spell^ ~ deals 2 damage to that player.)	Whenever an opponent casts a Spirit or Arcane spell, Ishi-Ishi deals 2 damage to that player.

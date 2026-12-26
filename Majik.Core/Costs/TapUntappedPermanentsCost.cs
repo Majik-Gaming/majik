@@ -34,6 +34,11 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
         init => _requirement = value is null ? _requirement : _requirement with { PowerCountsFor = value };
     }
 
+    internal bool Resolving
+    {
+        init => _requirement = value ? _requirement with { Resolving = true } : _requirement;
+    }
+
     ObjectCostAction IRecordsPaidObjects.PaidAction => ObjectCostAction.Tap;
 
     ImmutableArray<PaidObject> IRecordsPaidObjects.PaidObjects => _paid;
@@ -54,6 +59,7 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
         _alreadyTapping is not null && ReferenceEquals(oldSource, _alreadyTapping) && newSource is Permanent p
             ? new TapUntappedPermanentsCost(Requirement.Count, _noun, p, _printed)
             {
+                Resolving = Requirement.Resolving,
                 PowerCountsFor = Requirement.PowerCountsFor is null ? null : p,
             }
             : this;

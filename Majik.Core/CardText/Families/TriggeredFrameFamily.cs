@@ -95,7 +95,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     private const string IfWord = "if ";
     private const string MayWords = "you may ";
-    private const string PayWords = MayWords + "pay ";
     private const string OptionalDiscard = "you may discard a card. If you do, ";
     private const string HaveItFight = "have it fight " + QuotedAbility.GranterMark;
     private const string FightGranterWords = MayWords + HaveItFight;
@@ -137,8 +136,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
-        // Your own cast is a row of the product: what the rows hold is theirs before any other reader of the family.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You }
+        // Casts are a row of the product. Older owners retain their proof partitions.
+        if (trigger is TriggerDef.SpellCast
             && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
             return cast;
         // An unfiltered controller cast needs a whole-line partition with its own proof.
@@ -210,7 +209,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 return asked;
             // A paid instruction has no older reader of a noncreature cast: its row claims it below.
             if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
-                && !effect.StartsWith(PayWords, StringComparison.Ordinal)) return null;
+                && !MayPayRow.StartsOffer(effect)) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)

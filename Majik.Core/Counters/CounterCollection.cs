@@ -60,15 +60,27 @@ public sealed class CounterCollection
     public void Remove(CounterType type, int amount = 1)
     {
         if (amount <= 0) return;
-        var cur = Count(type);
-        var next = Math.Max(0, cur - amount);
+        Debit(type, amount);
+        Changed(type);
+    }
+
+    // CR 704.5q: both counts change before the permanent or an observer reads them.
+    internal void CancelOpposed(int amount)
+    {
+        Debit(CounterType.PlusOnePlusOne, amount);
+        Debit(CounterType.MinusOneMinusOne, amount);
+        InvalidateCharacteristics?.Invoke(null);
+    }
+
+    private void Debit(CounterType type, int amount)
+    {
+        var next = Math.Max(0, Count(type) - amount);
         if (next == 0)
         {
             _counts.Remove(type);
             _since?.Remove(type);
         }
         else _counts[type] = next;
-        Changed(type);
     }
 
     /// <summary>
