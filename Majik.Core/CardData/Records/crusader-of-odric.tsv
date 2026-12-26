@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crusader of Odric	hash	c5d10ba2ff966682	
+Crusader of Odric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier */*
+Crusader of Odric	1	family:counted-size(each the number of creatures you control)	Crusader of Odric's power and toughness are each equal to the number of creatures you control.

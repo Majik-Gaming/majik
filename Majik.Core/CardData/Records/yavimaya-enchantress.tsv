@@ -1,0 +1,4 @@
+card	line	proved by	text
+Yavimaya Enchantress	hash	9ff325b0c89a4afa	
+Yavimaya Enchantress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Druid 2/2
+Yavimaya Enchantress	1	family:self-count-bonus(+1/+1 enchantment on the battlefield)	This creature gets +1/+1 for each enchantment on the battlefield.

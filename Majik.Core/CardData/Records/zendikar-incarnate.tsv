@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zendikar Incarnate	hash	ff745277caa4e5d3	
+Zendikar Incarnate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Elemental */4
+Zendikar Incarnate	1	family:counted-size(power the number of lands you control)	Zendikar Incarnate's power is equal to the number of lands you control.

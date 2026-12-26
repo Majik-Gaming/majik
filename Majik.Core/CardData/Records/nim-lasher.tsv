@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nim Lasher	hash	52248def1168b911	
+Nim Lasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 1/1
+Nim Lasher	1	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.

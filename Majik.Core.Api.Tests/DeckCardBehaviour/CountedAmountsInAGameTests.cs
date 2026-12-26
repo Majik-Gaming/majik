@@ -47,6 +47,30 @@ public sealed class CountedAmountsInAGameTests
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)
     {
         ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
+        ["Beast of Burden"] = (12, 12),            // all creatures: seven, four and itself
+        ["Boneclub Berserker"] = (4, 4),         // the Goblin Guide
+        ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
+        ["Crusader of Odric"] = (8, 8),          // seven creatures and itself
+        ["Earth Servant"] = (4, 5),              // Stomping Ground is the Mountain
+        ["Graceblade Artisan"] = (2, 3),         // no Aura
+        ["Grim Strider"] = (3, 3),               // three cards in hand
+        ["Liliana's Elite"] = (2, 2),            // one creature card
+        ["Lord of Extinction"] = (7, 7),         // seven cards in the two graveyards
+        ["Loxodon Punisher"] = (2, 2),           // no Equipment
+        ["Maro"] = (3, 3),                       // three cards in hand
+        ["Matca Rioters"] = (3, 3),              // Forest, Swamp, Mountain
+        ["Militant Inquisitor"] = (2, 3),        // no Equipment
+        ["Myr Adapter"] = (1, 1),                // no Equipment
+        ["Nim Grotesque"] = (5, 6),              // two artifacts
+        ["Nim Lasher"] = (3, 1),                 // two artifacts
+        ["Regal Bunnicorn"] = (9, 9),            // eight nonland permanents and itself
+        ["Salvage Slasher"] = (1, 1),            // no artifact card
+        ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
+        ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
+        ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
+        ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself
+        ["Yavimaya Enchantress"] = (2, 2),       // no enchantment on the battlefield
+        ["Zendikar Incarnate"] = (3, 4),         // three lands
         ["Akiri, Line-Slinger"] = (2, 3),           // Alice's artifacts: Ornithopter, Sol Ring
         ["Allosaurus Rider"] = (4, 4),              // 1 plus three lands
         ["An-Havva Constable"] = (2, 5),            // 1 plus three green creatures and itself
@@ -251,6 +275,11 @@ public sealed class CountedAmountsInAGameTests
     [InlineData("Goblin Gaveleer", "Bonesplitter", true, 5, 1)]
     [InlineData("Uril, the Miststalker", "Pacifism", true, 7, 7)]
     [InlineData("Serpent of the Endless Sea", "Island", false, 1, 1)]
+    [InlineData("Graceblade Artisan", "Pacifism", true, 4, 5)]
+    [InlineData("Loxodon Punisher", "Bonesplitter", true, 6, 4)]
+    [InlineData("Myr Adapter", "Bonesplitter", true, 4, 2)]
+    [InlineData("Militant Inquisitor", "Bonesplitter", false, 3, 3)]
+    [InlineData("Yavimaya Enchantress", "Glorious Anthem", false, 4, 4)]
     public void TheCountRisesWithOneMoreCountedThing(string name, string counted, bool attached, int power, int toughness)
     {
         using var game = Board(2);

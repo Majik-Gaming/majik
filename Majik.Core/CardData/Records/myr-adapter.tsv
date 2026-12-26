@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Adapter	hash	4533462913a7a4bc	
+Myr Adapter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Myr 1/1
+Myr Adapter	1	family:self-count-bonus(+1/+1 Equipment attached to it)	This creature gets +1/+1 for each Equipment attached to it.

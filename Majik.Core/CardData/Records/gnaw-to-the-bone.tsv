@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gnaw to the Bone	hash	e916003e3d69c826	
+Gnaw to the Bone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Gnaw to the Bone	1	family:spell-instruction(counted;you gain 2 life for each creature card in your graveyard)	You gain 2 life for each creature card in your graveyard.
+Gnaw to the Bone	2	family:flashback-keyword({2}{G})	Flashback {2}{G}

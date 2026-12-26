@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cybernetic Specialist	hash	86bfc697becce9d9	
+Cybernetic Specialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Human Scientist 2/1
+Cybernetic Specialist	1	family:surveil(you;1;this enters)	When this creature enters, surveil 1.
+Cybernetic Specialist	2	family:simple-activation(graveyard-return;{1}%2C {T}: Put target card from your graveyard on the bottom of your library.)	{1}, {T}: Put target card from your graveyard on the bottom of your library.

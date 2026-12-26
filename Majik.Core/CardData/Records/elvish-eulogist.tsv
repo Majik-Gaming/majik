@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Eulogist	hash	1f02e2740f4a51ae	
+Elvish Eulogist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Shaman 1/1
+Elvish Eulogist	1	family:simple-activation(counted-gain-life;Sacrifice this creature: You gain 1 life for each Elf card in your graveyard.)	Sacrifice this creature: You gain 1 life for each Elf card in your graveyard.

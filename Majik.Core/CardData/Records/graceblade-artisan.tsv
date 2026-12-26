@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graceblade Artisan	hash	a09613f8fdf05d93	
+Graceblade Artisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk 2/3
+Graceblade Artisan	1	family:self-count-bonus(+2/+2 Aura attached to it)	This creature gets +2/+2 for each Aura attached to it.

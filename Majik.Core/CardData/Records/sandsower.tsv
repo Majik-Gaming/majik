@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sandsower	hash	87f4ad639d782411	
+Sandsower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Spirit 1/3
+Sandsower	1	family:simple-activation(tap-target;Tap three untapped creatures you control: Tap target creature.)	Tap three untapped creatures you control: Tap target creature.
