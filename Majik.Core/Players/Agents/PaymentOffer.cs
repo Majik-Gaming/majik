@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 
@@ -67,6 +68,9 @@ public sealed record PaymentOffer(
     BotIntent Intent)
 {
     internal ManaSpendContext Spend { get; init; }
+
+    /// <summary>The typed instruction and public inputs of the conditional payment, when known (CR 118.12).</summary>
+    public (EffectDef.MayPay Effect, LibraryTakeProbe Probe)? ConditionalEffect { get; internal init; }
 
     /// <summary>The source's name, for the prompt's label.</summary>
     public string? SourceName => Source?.Name;

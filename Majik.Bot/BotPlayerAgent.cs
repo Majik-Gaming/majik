@@ -445,7 +445,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     /// <see cref="ChoosePaymentAsync"/> as for any payment.
     /// </summary>
     public Task<bool> ChooseToPayAsync(GameContext? ctx, PaymentOffer offer, CancellationToken ct = default)
-        => WrapAsync(() => PaymentOfferPolicy.ShouldPay(offer), ct);
+        => WrapAsync(() => DrawRule.AnswerDrawPayment(ctx, offer) ?? PaymentOfferPolicy.ShouldPay(offer), ct);
 
     /// <summary>
     /// PLAN 01 (Slice C) — declarative choice sink. Yes/No is answered by
