@@ -171,14 +171,17 @@ public static class TurnChangePolicy
             : theirs.Sum() - killed.Where(p => p.Controller == self).Sum(p => (double)SacrificeTradePolicy.Value(p));
     }
 
-    private static bool IsProtective(string keyword) => keyword is "Hexproof" or "Shroud" or "Indestructible";
+    private static bool IsProtective(string keyword) => StopsTargeting(keyword) || keyword is "Indestructible";
+
+    // What the change grants (CR 702.11b, 702.18a), not whether a permanent can be targeted: that is Targetability's to say.
+    private static bool StopsTargeting(string keyword) => keyword is "Hexproof" or "Shroud";
 
     // CR 608.2b, 702.11b, 702.12b: an opponent's spell or ability aims at it, which hexproof and shroud answer whatever it does
     // and indestructible only when it may destroy; or a spell that aims at nothing may destroy it. What an ability that aims at
     // nothing does is not read, so it is no threat.
     private static bool ThreatenedOnTheStack(Permanent permanent, TurnChange change, Player self, GameContext game)
     {
-        var untargetable = change.Keywords.Contains("Hexproof") || change.Keywords.Contains("Shroud");
+        var untargetable = change.Keywords.Any(StopsTargeting);
         var indestructible = change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent);
         // The bot's own spell on top may be the answer already: a second one is not spent beside it.
         if (ReferenceEquals(game.Stack.Top?.Controller, self)) return false;
