@@ -24,7 +24,7 @@ const failures = {
   build: isBuild,
   dispatch: call => isCall(call, 'gh', 'workflow', 'run'),
   push: call => isCall(call, 'git', 'push'),
-  workReading: call => isCall(call, 'gh', 'pr', 'list') && call.args.at(-1).includes('changedFiles'),
+  workReading: call => isCall(call, 'gh', 'pr', 'list') && call.args.at(-1).includes('headRefOid'),
 };
 
 /**

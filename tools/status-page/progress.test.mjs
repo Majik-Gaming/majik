@@ -162,3 +162,13 @@ test('the current deck uses the shared chart styles and keeps its figures availa
   assert.match(result.html, /<table[\s\S]*>32<\/td>/);
   assert.deepEqual(result.readings.map(reading => reading.left), [40, 36, 32]);
 });
+
+test('the deck\'s last day ends at the page, not at an older reading, and a run of equal readings is listed once', () => {
+  const hour = DAY / 24;
+  const readings = [40, 36, 36, 36, 35, 35].map((left, i) => ({ time: start + i * hour, left }));
+  const result = renderCurrentDeckChart(readings, start + 5 * hour);
+  assert.equal(result.daily, undefined, 'no reading is a day old');
+  assert.deepEqual(result.readings.map(r => [(r.time - start) / hour, r.left]), [[0, 40], [1, 36], [4, 35], [5, 35]]);
+  assert.equal(renderCurrentDeckChart(readings, start + DAY + 2 * hour).daily, 1);
+  assert.equal(renderCurrentDeckChart(readings, start + 3 * DAY).daily, 0, 'nothing finished in the last day');
+});

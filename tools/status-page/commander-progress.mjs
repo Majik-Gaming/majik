@@ -317,7 +317,7 @@ function workList(title, note, names) {
   </article>`;
 }
 
-function latestWork(checked, newest) {
+function latestWork(checked, newest, reopened) {
   if (checked === undefined && newest === undefined) return '';
   return `<section id="latest-work" class="section" aria-labelledby="latest-work-title">
     <div class="section-heading"><h2 id="latest-work-title">Latest work</h2>
@@ -327,7 +327,7 @@ function latestWork(checked, newest) {
         `They count once every check has passed. <span class="revision">Checked ${checkedTime(checked.measured)}</span>`,
         checked.names)}
       ${newest === undefined ? '' : workList(`Newest playable cards: ${number.format(newest.length)} in the last day`,
-        'Newest first.', newest)}
+        `Newest first.${reopened ? ` ${plural(reopened, 'card', 'cards')} stopped being playable.` : ''}`, newest)}
     </div>
   </section>`;
 }
@@ -430,12 +430,12 @@ function explorer({ table: decks, total, current }, progress) {
   </section>`;
 }
 
-export function renderCommanderProgress(progress, focus = null, graphs = '', { dates = new Map(), previouslyVerified, checking, daily, chart, checked, newest } = {}) {
+export function renderCommanderProgress(progress, focus = null, graphs = '', { dates = new Map(), previouslyVerified, checking, daily, chart, checked, newest, reopened } = {}) {
   validate(progress);
   const decks = arrange(progress, focus, previouslyVerified);
   return `${renderDeckMeter(decks)}
   ${leadSection(decks, { checking, daily, chart })}
-  ${latestWork(checked, newest)}
+  ${latestWork(checked, newest, reopened)}
   ${finishedDecks(progress.priority, decks, dates)}
   ${graphs}
   ${explorer(decks, progress)}`;

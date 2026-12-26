@@ -431,7 +431,10 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     let workFile;
     if (!options.acceptance) {
       try {
-        const candidates = readBeingChecked({ run });
+        const candidates = readBeingChecked({
+          run, main: tip, git: (...args) => run('git', ['-C', repoRoot, ...args]),
+          fetch: (...heads) => fetch('Fetching the open pull requests', '--no-tags', remote, ...heads),
+        });
         workFile = path.join(scratch, 'work-names.txt');
         fs.writeFileSync(workFile, candidates.join('\n'));
       } catch (error) {

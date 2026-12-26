@@ -81,8 +81,9 @@ export function effective(checkedIn, data, isAncestor, older = []) {
   if (verified.length) result.verifiedDecks = verified;
   keepMissingCards(result, latest, checkedIn);
   if (latest.focus) result.focus = latest.focus;
-  if (latest.beingChecked && groups.every(group => result[group] === latest[group] ||
-      (noMissing(result[group]) && noMissing(latest[group]))))
+  // The work belongs to the reading of the other decks; the first four may show their recorded games instead.
+  if (latest.beingChecked && result.other === latest.other && (result.priority === latest.priority ||
+      (noMissing(result.priority) && noMissing(latest.priority))))
     result.beingChecked = latest.beingChecked;
   return result;
 }

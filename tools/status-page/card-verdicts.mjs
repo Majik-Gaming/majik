@@ -45,7 +45,9 @@ export function pageCardWork({ git, run, bin, revision, time, total, warn }) {
         warn(error.message);
       }
     }
-    return { ...verdicts, newest };
+    // Cards that stopped being playable: the count of playable cards rose by the newest less these.
+    const reopened = newest && [...verdicts.before].filter(name => !verdicts.playable.has(name)).length;
+    return { ...verdicts, newest, reopened };
   } finally {
     fs.rmSync(scratch, { recursive: true, force: true });
   }

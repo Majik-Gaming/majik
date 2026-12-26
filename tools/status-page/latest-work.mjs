@@ -1,9 +1,14 @@
-// Pull request bodies and files are untrusted. Only exact, unplayable pool names from new release files count.
+// Pull request files are untrusted. Only exact, unplayable pool names from new release files count.
 export const RELEASE_DIRECTORY = 'Majik.Core.Api.Tests/Definitions/released-cards/';
 const repository = 'Majik-Gaming/majik';
 const maxPullRequests = 300;
 
-export function readBeingChecked({ run, pool, playable }) {
+/**
+ * The names in the release files that open pull requests add to `main`. The files are read as git objects, never
+ * checked out or run: GitHub refuses the diff of a pull request of more than 300 files or 20,000 lines, and one of
+ * those must not hide the others. `fetch` gets the head commits.
+ */
+export function readBeingChecked({ run, git, fetch, main, pool, playable }) {
   const read = (description, args) => {
     try {
       const result = run('gh', args);
@@ -16,7 +21,7 @@ export function readBeingChecked({ run, pool, playable }) {
     }
   };
   const prs = read('the open pull requests', ['pr', 'list', '--repo', repository, '--state', 'open',
-    '--limit', String(maxPullRequests), '--json', 'number,author,isCrossRepository,changedFiles']);
+    '--limit', String(maxPullRequests), '--json', 'number,author,isCrossRepository,headRefOid']);
   if (prs.length === maxPullRequests || new Set(prs.map(pr => pr.number)).size !== prs.length) throw new Error('The open pull request reading may be incomplete.');
   const own = prs.filter(pr => pr.isCrossRepository === false && typeof pr.author?.login === 'string');
   if (!own.length) return [];
@@ -25,43 +30,22 @@ export function readBeingChecked({ run, pool, playable }) {
     ['api', `repos/${repository}/collaborators?per_page=100`, '--paginate', '--slurp']);
   const writers = new Set(collaborators.flat().filter(user => user.permissions?.push === true)
     .map(user => user.login.toLowerCase()));
+  const heads = own.filter(pr => writers.has(pr.author.login.toLowerCase())).map(pr => pr.headRefOid);
+  if (!heads.length) return [];
+  if (heads.some(head => !/^[0-9a-f]{40}$/.test(head))) throw new Error('An open pull request has no head commit.');
+  fetch(...heads);
 
   const names = new Set();
-  for (const { number, author, changedFiles } of own) {
-    if (!writers.has(author.login.toLowerCase())) continue;
-    if (!Number.isSafeInteger(number) || number < 1 || !Number.isSafeInteger(changedFiles) || changedFiles < 0)
-      throw new Error('An open pull request has an incomplete file reading.');
-    if (!changedFiles) continue;
-    // The diff representation includes the whole PR in one request, even above 100 files.
-    const result = run('gh', ['api', '-H', 'Accept: application/vnd.github.diff', `repos/${repository}/pulls/${number}`]);
-    if (result.status !== 0) throw new Error('GitHub could not read the files of an open pull request.');
-    const files = result.stdout.split(/^diff --git /m);
-    if (files.shift() !== '' || files.length !== changedFiles)
-      throw new Error('An open pull request has an incomplete file reading.');
-    for (const file of files) {
-      const [, ...lines] = file.split(/\r?\n/);
-      if (!lines[0]?.startsWith('new file mode ')) continue;
-      const prefix = `b/${RELEASE_DIRECTORY}`;
-      const marker = lines.findIndex(line => line.startsWith(`+++ ${prefix}`));
-      const headerPath = file.slice(0, file.indexOf('\n'));
-      const relative = marker >= 0 ? lines[marker].slice(4 + prefix.length).replace(/\t$/, '') :
-        headerPath.includes(` ${prefix}`) ? headerPath.split(` ${prefix}`).at(-1) : '';
-      if (!/^[^/]+\.txt$/.test(relative)) continue;
-      if (marker < 0) {
-        if (lines.some(line => /^index 0+\.\.e69de29/.test(line))) continue; // empty blob
-        throw new Error('An open pull request has an incomplete release file.');
-      }
-      const header = /^@@ -0,0 \+1(?:,(\d+))? @@$/.exec(lines[marker + 1]);
-      const body = lines.slice(marker + 2);
-      const added = body.filter(line => line.startsWith('+'));
-      if (!header || added.length !== Number(header[1] ?? 1) ||
-          body.some(line => !line.startsWith('+') && line !== '\\ No newline at end of file' && line !== ''))
-        throw new Error('An open pull request has an incomplete release file.');
-      for (const line of added) {
-        const name = line.slice(1);
+  for (const head of heads) {
+    const added = git('diff', '--name-only', '-z', '--find-renames', '--diff-filter=A', `${main}...${head}`, '--', RELEASE_DIRECTORY);
+    if (added.status !== 0) throw new Error('The files of an open pull request could not be read.');
+    for (const file of added.stdout.split('\0')) {
+      if (!/^[^/]+\.txt$/.test(file.slice(RELEASE_DIRECTORY.length))) continue;
+      const text = git('show', `${head}:${file}`);
+      if (text.status !== 0) throw new Error('A release file of an open pull request could not be read.');
+      for (const name of text.stdout.split(/\r?\n/))
         if (name && !/[\u0000-\u001f\u007f]/.test(name) && (!pool || (pool.has(name) && !playable.has(name))))
           names.add(name);
-      }
     }
   }
   return [...names].sort();
@@ -87,11 +71,9 @@ export function archiveBaseline(git, revision, baseline, archive) {
     throw new Error('The previous day’s card records could not be read.');
 }
 
-/** Every gained name corresponds to one additional playable card. A day with losses cannot express both figures. */
+/** The names playable now and not at the baseline, newest first. */
 export function newestPlayable(git, revision, baseline, playable, before) {
   const gained = [...playable].filter(name => !before.has(name));
-  if (gained.length !== playable.size - before.size)
-    throw new Error('The last day both gained and lost playable cards.');
   if (!gained.length) return [];
   const log = git('log', '--first-parent', '--diff-merges=first-parent', '--format=%ct', '--name-only',
     `${baseline}..${revision}`, '--', recordsDirectory, poolFile);

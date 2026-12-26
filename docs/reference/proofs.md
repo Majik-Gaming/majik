@@ -137,25 +137,27 @@ the next three picks using the same order.
 
 Cards left is the higher number refused at two or four seats. The bar shows one block per distinct card,
 with the counts for cards that work, cards being checked, and cards still to build. The last category
-is the number left minus those being checked. The deck chart uses the published readings from the first
-one, with a keyboard-readable graph and a table. The day’s net change uses the last reading at least 24
-hours before the newest. With the cards admitted and games pending, the page says that the full games
-are still to be played.
+is the number left minus those being checked. The three states are one measurement, with its time shown; a
+card merged since then moves at the next one. The deck chart uses the published readings from the first
+one, with a keyboard-readable graph and a table that lists each change. The day’s net change compares the
+newest reading with the last one at least 24 hours before it or before the built commit, whichever is later.
+With the cards admitted and games pending, the page says that the full games are still to be played.
 
 **Latest work** shows pool-wide names. The refresh reads same-repository open pull requests by authors
-with write access and checks each diff once. An added file under
-`Majik.Core.Api.Tests/Definitions/released-cards/` contributes exact names of cards in the pool that
-the catalog's card-record judge still refuses. Each name counts once. Only the public names, their
+with write access: two GitHub calls, then one `git fetch` of their head commits, whose files are read as
+data and never checked out or run. A pull request too large for GitHub to show its diff is read the same way.
+An added file under `Majik.Core.Api.Tests/Definitions/released-cards/` contributes exact names of cards in
+the pool that the catalog's card-record judge still refuses. Each name counts once. Drafts and pull requests
+with a red check or a conflict count too, until they are merged or closed. Only the public names, their
 count, the measurement time and the current deck's overlap count are published. If a reading fails,
 the refresh logs the reason and publishes without the work list. The build drops names that are now
-playable. If any drop out before the next measurement, the current deck shows its work and left counts
-until its overlap is measured again.
+playable.
 
 The build uses the same card-record judge as the coverage total to compare main with the first-parent
 revision at least 24 hours before the build revision. It shows newly playable names ordered by their
-record changes, newest first. If some cards stopped being playable during the same time, the number
-of added names and the change in the playable total differ. The build logs that case and leaves the
-list out. Each work list shows eight names initially and can be expanded without JavaScript.
+record changes, newest first. If some cards stopped being playable during the same time, a note gives
+their number: the playable total rose by the difference. Each work list shows eight names initially and
+can be expanded without JavaScript.
 
 **Finished decks** includes each deck with no refused card or other deck issue at both table sizes and
 verified full games. The stock full-game result supplies proof for each of the first four individually.

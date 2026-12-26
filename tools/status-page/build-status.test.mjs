@@ -566,6 +566,8 @@ test('the three card states partition the current deck and public lists are esca
   assert.match(html, /<summary>Show all 9<\/summary>/);
   assert.match(html, /&lt;name&gt;&amp;/);
   assert.doesNotMatch(html, /<name>/);
+  assert.doesNotMatch(html, /stopped being playable/);
+  assert.match(parts(data, null, { newest: names, reopened: 1 }).html, /Newest first\. 1 card stopped being playable\./);
 });
 
 test('the focus file accepts one published name and a start date, or no file', () => {

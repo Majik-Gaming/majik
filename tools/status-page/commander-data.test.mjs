@@ -284,3 +284,22 @@ test('the new fields accept only measured deck work and exact pool names', () =>
   const invalid = { ...progress, beingChecked: { ...progress.beingChecked, names: ['card a'] } };
   assert.throws(() => strict(format(invalid), options), /outside the embedded pool/);
 });
+
+test('work read with older deck figures is left out, not shown with newer ones, even with every card working', () => {
+  const done = revision => {
+    const progress = at(revision);
+    for (const deck of progress.other.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+    return progress;
+  };
+  const latest = done(a);
+  latest.beingChecked = { revision: a, measured: latest.other.measured, count: 1, names: ['Card A'], currentDeckCount: 0 };
+  assert.ok(effective(done(a), [latest], () => true).beingChecked);
+  // Only main's copy of the other decks is newer.
+  const checkedIn = done(b);
+  checkedIn.priority.revision = a;
+  const newer = effective(checkedIn, [latest], revision => revision !== b);
+  assert.equal(newer.priority, latest.priority);
+  assert.equal(newer.other.revision, b);
+  assert.equal(newer.beingChecked, undefined);
+  assert.doesNotThrow(() => renderCommanderProgress(newer));
+});

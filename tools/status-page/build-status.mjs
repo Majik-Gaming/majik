@@ -227,18 +227,18 @@ try {
   const graphs = renderProgress({
     catalog: catalogReadings(), decks: history.decks, missingCards: current.missingCards,
   });
-  const chart = renderCurrentDeckChart(history.selected);
+  const chart = renderCurrentDeckChart(history.selected, committed);
   data.progress = { ...graphs.data, currentDeck: chart.readings };
   graphsLink = graphs.html ? '\n      <a href="#progress">Progress</a>' : '';
   const work = current.beingChecked;
   const checked = cardWork && work && { ...work, names: work.names.filter(name => !cardWork.playable.has(name)) };
-  // Once some work lands, its old deck subtotal cannot be reconciled without exposing a deck list.
-  const checking = working?.left === 0 ? 0 : checked && checked.names.length === work.count &&
-    working?.name === current.focus?.current?.deck ? work.currentDeckCount : undefined;
+  // The three states are one reading, with the time shown: a card merged since is still in its old state in all of them.
+  const checking = working?.left === 0 ? 0
+    : work && working?.name === current.focus?.current?.deck ? work.currentDeckCount : undefined;
   finished = finishedSummary(current);
   commander = renderCommanderProgress(current, focus, graphs.html, {
     dates: finishDates(current), previouslyVerified: published.previouslyVerified, chart: chart.html, daily: chart.daily,
-    checked, newest: cardWork?.newest, checking,
+    checked, newest: cardWork?.newest, reopened: cardWork?.reopened, checking,
   });
 } catch (error) {
   fail(`${reading}: ${error.message}`);
