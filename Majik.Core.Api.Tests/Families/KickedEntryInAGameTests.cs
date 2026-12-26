@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -137,6 +138,56 @@ public sealed class KickedEntryInAGameTests
         Assert.Equal(before + (kicked ? 2 : 0), other.Zones.Hand.GetCards().Count());
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheKickedTokenIsRememberedAfterItLeaves(int seats)
+    {
+        using var game = Seats(seats);
+        var other = game.Players[^1];
+        var copy = await KickedConditionGame.Enter(game, game.Alice, InHand(game), other);
+        Assert.True(copy.IsToken);
+        var hand = other.Zones.Hand.GetCards().Count();
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Leave(copy, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+
+        await game.ResolveAsync();
+
+        Assert.NotEqual(ZoneType.Battlefield, copy.Zone);
+        Assert.Equal(hand + 2, other.Zones.Hand.GetCards().Count()); // CR 608.2h
+    }
+
+    /// <summary>CR 118.9d, 702.33a. A spell cast without paying its mana cost may still be kicked, for the kicker's mana.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFreeCastCanStillPayTheKicker(bool kicked)
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Bloodbraid Elf"], Battlefield: [.. Enumerable.Repeat("Forest", 6), "Mountain"],
+                Library: [.. Enumerable.Repeat(DrawSource, 20)], Wastes: 0), new Seat());
+        table.KeepOpeningHands = true;
+        table.ModeAnswer = kicked ? 1 : 0;
+        var elf = table.In(table.Alice, ZoneType.Hand, "Bloodbraid Elf");
+        var hand = 0;
+        await table.RunAsync(table.InMain(
+            () => { hand = table.Alice.Zones.Hand.GetCards().Count(); return LiveTable.Cast(elf); },
+            () =>
+            {
+                Assert.Equal(hand - 1 + (kicked ? 2 : 0), table.Alice.Zones.Hand.GetCards().Count());
+                Assert.Equal(kicked ? 7 : 4, table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => card.IsTapped));
+                hand = -1;
+                return null;
+            }));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(-1, hand);
+        Assert.Equal(kicked, Assert.Single(table.Alice.Zones.Battlefield.GetCards().OfType<Card>(), card => card.Name == DrawSource).WasKicked);
+    }
+
     [Fact]
     public async Task FourKickedEntriesWaitingTogetherUseApnapOrder()
     {
@@ -264,6 +315,39 @@ public sealed class KickedEntryInAGameTests
 
         Assert.Equal(ZoneType.Battlefield, source.Zone);
         Assert.Equal(kicked, source.WasKicked);
+    }
+
+    /// <summary>A bonus that ends at cleanup (CR 514.2) is bought only for a creature that can still use it: an untapped one
+    /// before combat, or the entrant itself with haste (CR 302.6).</summary>
+    [Theory]
+    [InlineData(Champion, "ready", true)]
+    [InlineData(Champion, "tapped", false)]
+    [InlineData(Champion, "after combat", false)]
+    [InlineData("Bog Badger", "ready", true)]
+    [InlineData("Bog Badger", "alone", false)]
+    [InlineData("Kor Aeronaut", "ready", true)]
+    [InlineData("Kor Aeronaut", "tapped", false)]
+    [InlineData("Scorch Rider", "alone", true)]
+    [InlineData("Scorch Rider", "after combat", false)]
+    [InlineData("Yavimaya Iconoclast", "alone", true)]
+    [InlineData("Goblin Bushwhacker", "alone", true)]
+    [InlineData("Goblin Bushwhacker", "after combat", false)]
+    public async Task BotBuysATurnsBonusOnlyForACreatureThatCanUseIt(string name, string board, bool kicked)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = Seats(seats);
+            game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 1)));
+            if (board != "alone" && game.Place(game.Alice, "Grizzly Bears") is Permanent ally && board == "tapped") ally.Tap();
+            var source = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+            game.SetTurn(game.Alice, board == "after combat" ? StepStateType.PostCombatMain : StepStateType.PreCombatMain);
+            game.AddMana(game.Alice, "{W}{W}{W}{W}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}");
+
+            await game.ResolveAsync();
+
+            Assert.Equal(ZoneType.Battlefield, source.Zone);
+            Assert.Equal(kicked, source.WasKicked);
+        }
     }
 
     [Theory]

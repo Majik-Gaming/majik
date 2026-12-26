@@ -7,7 +7,6 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
-using Majik.Core.Effects;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -120,16 +119,8 @@ public static class CastJudge
 
     private static bool WorthKickedEntry(GameContext game, ICard card, TriggeredAbilityDef frame)
     {
-        if (card is Permanent entrant
-            && frame.Effect is EffectDef.GrantKeywords { Who: Affected.Each { Filter: ZoneSelector group } } grant)
-        {
-            // The spell will have become a permanent when the group is picked (CR 603.6a, 608.2c).
-            var scope = new LiveScope(entrant, game.Self, game.Self.Game?.Services.Effects);
-            return game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
-                .Append(entrant)
-                .Any(permanent => LiveDefinition.Matches(group.Filter, scope, permanent)
-                    && grant.Keywords.Any(keyword => !permanent.HasEffectiveKeyword(keyword.Name)));
-        }
+        // A bonus that ends at cleanup is paid for only when someone can use it this turn.
+        if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
 
         var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
         if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
