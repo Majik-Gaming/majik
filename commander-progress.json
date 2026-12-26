@@ -14,18 +14,18 @@
     }
   },
   "other": {
-    "revision": "f5a2ec78ee5f649ef23893f39de0106558d6aeed",
-    "measured": "2026-12-26T02:09Z",
+    "revision": "0e6f25e12927d3e7c2d0359afc609d6f33cdc2da",
+    "measured": "2026-12-26T03:03Z",
     "decks": [
-      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":12,"deckProblems":0},"fourSeats":{"refusedCards":12,"deckProblems":0}},
+      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":11,"deckProblems":0},"fourSeats":{"refusedCards":11,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":29,"deckProblems":0},"fourSeats":{"refusedCards":29,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":32,"deckProblems":0},"fourSeats":{"refusedCards":32,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":33,"deckProblems":0},"fourSeats":{"refusedCards":33,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
+      {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
-      {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
