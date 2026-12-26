@@ -17,6 +17,10 @@ public sealed class EntersGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
         Info = Info with { Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#5905", Partitions = ["1", "more than 1"] };
     }
 
+    private static readonly string[] Required = [" enters, you gain "];
+
+    protected override IReadOnlyList<string> RequiredWords => Required;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;

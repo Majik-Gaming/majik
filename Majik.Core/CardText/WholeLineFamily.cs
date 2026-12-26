@@ -74,6 +74,21 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
     protected virtual bool ClaimsOnInsetFace(LineReading reading) => true;
 
+    /// <summary>Case-sensitive substrings common to every printed line the family accepts, before self references
+    /// are normalised. All declared substrings must be present before parsing. An empty declaration accepts any text
+    /// for parsing. Keep the list in a static field so checking a line does not allocate.</summary>
+    protected virtual IReadOnlyList<string> RequiredWords => [];
+
+    internal bool DeclaresRequiredWords => RequiredWords.Count != 0;
+
+    private bool HasRequiredWords(string text)
+    {
+        var words = RequiredWords;
+        for (var i = 0; i < words.Count; i++)
+            if (!text.Contains(words[i], StringComparison.Ordinal)) return false;
+        return true;
+    }
+
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
         || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
         || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed)
@@ -133,14 +148,20 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// <summary>The reading of <paramref name="text"/> on <paramref name="card"/>, or null.</summary>
     public LineReading? Read(CardEntity? card, string text)
     {
-        if (card is null) return ReadLine(text, null);
+        if (card is null) return HasRequiredWords(text) ? ReadLine(text, null) : null;
+        // A detached string can include reminder text or a face name. Check the classified paragraph's text.
         return (LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters)
                 ?? (ReadsStationSections ? LineText.UnderStationSymbol(card, LineText.Bare(text)) : null)) is { } printed
+            && HasRequiredWords(printed.Text)
             ? ReadOwned(printed, card, text) : null;
     }
 
     /// <summary>Read an occurrence supplied by <see cref="PrintedLines.Of"/> for the specified card.</summary>
     internal LineReading? Read(CardEntity card, PrintedLine printed) =>
+        HasRequiredWords(printed.Text) ? ReadIgnoringWords(card, printed) : null;
+
+    /// <summary>Read a printed occurrence with the word check bypassed so the pool guard can find hidden readings.</summary>
+    internal LineReading? ReadIgnoringWords(CardEntity card, PrintedLine printed) =>
         PrintedLines.Contains(card, printed) && ReadsScope(printed)
             ? ReadOwned(printed, card, printed.RecordText) : null;
 

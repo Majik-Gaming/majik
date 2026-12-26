@@ -32,6 +32,10 @@ public sealed class ProwessKeywordFamily : WholeLineFamily
         Partitions = [Single, Multiple],
     };
 
+    private static readonly string[] Required = ["rowess"]; // Shared by "Prowess" and "prowess" in a list.
+
+    protected override IReadOnlyList<string> RequiredWords => Required;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;

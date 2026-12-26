@@ -39,6 +39,10 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
     internal static bool IsLine(CardEntity card, string line) =>
         line.Contains(Verb, StringComparison.Ordinal) && Parse(line, card) is not null;
 
+    private static readonly string[] Required = [Verb];
+
+    protected override IReadOnlyList<string> RequiredWords => Required;
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         Parse(text, card) is { } read ? new LineReading(Name, read.Cost, read.Self, read.PrintedName) : null;
 

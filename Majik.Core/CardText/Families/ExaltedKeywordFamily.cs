@@ -25,6 +25,10 @@ public sealed class ExaltedKeywordFamily : WholeLineFamily
         Form = ProofForm.Scenarios,
     };
 
+    private static readonly string[] Required = [First];
+
+    protected override IReadOnlyList<string> RequiredWords => Required;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !LineText.HasOneFace(card) || !IsAPermanent(card)) return null;
