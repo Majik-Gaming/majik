@@ -57,9 +57,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     // "Target creatures your opponents control" and "... an opponent controls" are one filter (CR 102.2, 109.5), printed two
     // ways: the words a spec was read from say which.
-    private const string YourOpponents = " your opponents control";
+    private const string YourOpponents = " " + ControllerPhrase.OpposingPlural;
     private const string AttackingAlone = " that's attacking alone";
-    private const string AnOpponent = " an opponent controls";
+    private const string AnOpponent = " " + ControllerPhrase.Opposing;
 
     private static TargetSpec? PlayerTarget(string text) => text switch
     {
@@ -211,9 +211,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" blocking this creature", new ObjectFilter.BlocksSource()),
-        (" you don't control", ObjectFilter.OpponentControls),
-        (" you control", ObjectFilter.YouControl),
-        (" an opponent controls", ObjectFilter.AnOpponentControls),
+        (" " + ControllerPhrase.Different, ObjectFilter.OpponentControls),
+        (" " + ControllerPhrase.Yours, ObjectFilter.YouControl),
+        (AnOpponent, ObjectFilter.AnOpponentControls),
         // CR 108.3. The owner, whoever controls it.
         (" you own", ObjectFilter.OwnedByYou),
     ];

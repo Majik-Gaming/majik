@@ -58,8 +58,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
         if (reading.Parameters.Split(';') is not [var verb, var words]
             || verb is not (Destroy or NoRegeneration or Exile)
             || AffectedGroupFamily.ReadSweepGroup(words) is not { } group
-            || AffectedGroupFamily.PrintSweepGroup(group, words.Contains("your opponents control", StringComparison.Ordinal))
-                is not { } printed)
+            || AffectedGroupFamily.PrintSweepGroup(group) is not { } printed)
             return null;
         var rider = verb != NoRegeneration ? "" : group.Distributive ? " It can't be regenerated." : " They can't be regenerated.";
         return $"{(verb == Exile ? "Exile" : "Destroy")} {printed}.{rider}";
@@ -91,7 +90,7 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
         // The removal alone: a sequence with a removal among its steps is another family's.
         if (spell.Targets.Count != 0 || spell.Effect is not (EffectDef.Destroy or EffectDef.Exile)
             || spell.Effect.Removes is not { } group) return null;
-        // Only a group this family reads, in either spelling of "you don't control".
+        // Only a group this family reads.
         if (AffectedGroupFamily.PrintSweepGroup(group) is not { } words || AffectedGroupFamily.ReadSweepGroup(words) != group)
             return null;
         var writer = new DefinitionSourceWriter(cardName);

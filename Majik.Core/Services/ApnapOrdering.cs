@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Game;
 using Majik.Core.Players;
 
@@ -87,12 +88,7 @@ public static class ApnapOrdering
         ArgumentNullException.ThrowIfNull(player);
         var ordered = Players(game.AllPlayers, game.ActivePlayer);
         var opponents = new List<Player>(Math.Max(0, ordered.Count - 1));
-        for (var i = 0; i < ordered.Count; i++)
-        {
-            var other = ordered[i];
-            if (other is null || other.HasLost || ReferenceEquals(other, player)) continue;
-            opponents.Add(other);
-        }
+        opponents.AddRange(ContextOpponents.Of(ordered, player));
         return opponents;
     }
 

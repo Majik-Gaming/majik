@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -301,8 +302,8 @@ public static class Triggers
     /// "Whenever you tap an untapped creature an opponent controls" — fires on
     /// a <see cref="PermanentTappedEvent"/> when (a) the tap was caused by
     /// <paramref name="controller"/> (the "you"), (b) the tapped permanent is
-    /// a creature, and (c) it is controlled by a player other than
-    /// <paramref name="controller"/> (an opponent). Models Solitary Sanctuary
+    /// a creature, and (c) it is controlled by an opponent of
+    /// <paramref name="controller"/>. Models Solitary Sanctuary
     /// (CR 603.2 — the trigger event is "you tapping", so a tap with no
     /// attributed actor, or a tap of your own / your other opponents'
     /// creatures by someone else, does not fire).
@@ -317,8 +318,7 @@ public static class Triggers
         return new EventTriggerCondition<PermanentTappedEvent>((e, ability) =>
             You(ability, controller) is var you && ReferenceEquals(e.CausedBy, you)
             && CurrentTypes.HasType(e.Permanent, CardType.Creature)
-            && e.Permanent.Controller != null
-            && !ReferenceEquals(e.Permanent.Controller, you));
+            && Targeting.ObjectFilter.MatchesController(Targeting.ObjectFilter.AnOpponentControls, you, e.Permanent.Controller));
     }
 
     /// <summary>
@@ -550,16 +550,15 @@ public static class Triggers
     /// <summary>
     /// CR 119.3 / CR 109.5 — "Whenever an opponent gains life, …" trigger. The
     /// opponent-scoped mirror of <see cref="OnLifeGainedByPlayer"/>: fires on
-    /// <see cref="LifeChangedEvent"/> where the player whose life increased is
-    /// NOT <paramref name="controller"/> (every other player in the game is an
-    /// opponent — CR 102.2) AND the life total strictly increased
+    /// <see cref="LifeChangedEvent"/> where the player is on the opposing side
+    /// from <paramref name="controller"/> (CR 102.2–4) and the life total strictly increased
     /// (NewLife &gt; PreviousLife — life *gain*, not life loss). Models the
     /// Kavu Predator / "whenever an opponent gains life" punish family.
     /// </summary>
     public static ITriggerCondition OnLifeGainedByOpponent(Player controller)
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
-        return OnLifeGained((p, ability) => !ReferenceEquals(p, You(ability, controller)));
+        return OnLifeGained((p, ability) => ContextOpponents.AreOpposed(You(ability, controller), p));
     }
 
     /// <summary>"Whenever [a player] gains life" (CR 119.9: once for each gain),
@@ -617,7 +616,7 @@ public static class Triggers
     /// <summary>"Whenever an opponent discards a card, …": <see cref="YouDiscard"/> for every player but the
     /// ability's controller (CR 102.2).</summary>
     public static ITriggerCondition AnOpponentDiscards() =>
-        DiscardOf((e, ability) => !ReferenceEquals(e.Player, You(ability, ability.Controller!)));
+        DiscardOf((e, ability) => ContextOpponents.AreOpposed(You(ability, ability.Controller!), e.Player));
 
     private static ITriggerCondition DiscardOf(Func<DiscardedEvent, ITriggeredAbility, bool> who) =>
         new EventTriggerCondition<DiscardedEvent>((e, ability) =>
@@ -734,7 +733,7 @@ public static class Triggers
     {
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         return OnSacrifice((e, ability) =>
-            !ReferenceEquals(e.SacrificingPlayer, You(ability, controller))
+            ContextOpponents.AreOpposed(You(ability, controller), e.SacrificingPlayer)
             && (ofType is null || CurrentTypes.HasType(e.SacrificedCard, ofType.Value)));
     }
 

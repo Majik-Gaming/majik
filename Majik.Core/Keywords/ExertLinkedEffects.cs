@@ -183,14 +183,7 @@ public static partial class ExertLinkedEffects
         effectText.Trim() != TapTheirs ? null :
         [
             Majik.Core.Players.Agents.TargetRequest.For(
-                TargetSpec.Matching(
-                    TapTheirs,
-                    static view => view.Game.AllPlayers
-                        .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Creatures()
-                        .Where(c => !ReferenceEquals(c.Controller, view.Viewer))
-                        .Cast<object>()
-                        .ToList()),
+                TargetSpec.Target(TapTheirs),
                 BotIntent.Removal),
         ];
 

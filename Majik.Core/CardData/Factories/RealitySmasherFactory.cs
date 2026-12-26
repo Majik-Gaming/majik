@@ -170,8 +170,7 @@ public static class RealitySmasherFactory
             //     stack object must be a spell, controlled by an opponent.
             if (e.TargetingSpell is null) return false;
             var sourceController = e.TargetingController;
-            if (sourceController == null) return false;
-            if (ReferenceEquals(sourceController, controller)) return false;
+            if (!ContextOpponents.AreOpposed(controller, sourceController)) return false;
 
             // (b) "this creature becomes the target" — Reality Smasher itself
             //     must be one of the chosen targets.

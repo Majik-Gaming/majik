@@ -1,6 +1,7 @@
 using System;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Spells;
@@ -132,7 +133,7 @@ public static partial class TargetCandidateService
         IEnumerable<Majik.Core.Players.Player> owners = ctx.AllPlayers;
         if (d.Contains("your graveyard")) owners = owners.Where(p => ReferenceEquals(p, caster));
         else if (d.Contains("opponent's graveyard") || d.Contains("opponents' graveyards"))
-            owners = owners.Where(p => !ReferenceEquals(p, caster));
+            owners = ContextOpponents.Of(ctx.AllPlayers, caster);
 
         return owners.SelectMany(p => p.Zones.Graveyard.GetCards()).Where(c => MatchesGraveyardCard(c, d));
     }
@@ -160,6 +161,12 @@ public static partial class TargetCandidateService
     /// target ("target opponent"), not a controller ("a creature an opponent
     /// controls").</summary>
     internal static bool NamesOpponent(string d) => OpponentNoun.IsMatch(d);
+
+    private static bool NamesOnlyAnOpponent(string? description)
+    {
+        var noun = TargetNounPhrase(description);
+        return !NamesAnyTarget(noun) && !noun.Contains("player") && NamesOpponent(noun);
+    }
 
     /// <summary>CR 202.3 — a spell's mana value: its mana cost, with X as
     /// announced (CR 202.3e).</summary>

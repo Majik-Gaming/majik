@@ -225,9 +225,8 @@ internal static class LiveDefinition
         ObjectFilter.HigherPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } greaterSource && greaterSource.IsEffectivelyCreature()
             && candidate.GetEffectivePower() > greaterSource.GetEffectivePower(),
-        ObjectFilter.ControlledByYou => ReferenceEquals(obj.Controller, scope.You),
-        ObjectFilter.ControlledByAnOpponent => scope.You is { } you && obj.Controller is { IsInGame: true } other
-            && (you.Game?.AreOpponents(you.Id, other.Id) ?? !ReferenceEquals(you, other)),
+        ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent =>
+            ObjectFilter.MatchesController(filter, scope.You, obj.Controller),
         // CR 400.7: a source that left and came back is another object than the one the ability is from.
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
