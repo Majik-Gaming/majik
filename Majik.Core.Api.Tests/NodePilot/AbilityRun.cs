@@ -164,7 +164,8 @@ public sealed partial class AbilityRun
         if (witness.BlocksSource) return;
         // "An opponent controls": no match can be the source, which you control (CR 602.2). The whole offer is still compared.
         if (TargetWords.Read(_tree.Targets.Single().Description).Alternatives
-                .All(terms => terms.Any(l => l is { Lit: Lit.YouControl, Positive: false })))
+                .All(terms => terms.Any(l => l is { Lit: Lit.YouControl, Positive: false }
+                    or { Lit: Lit.OpponentControls, Positive: true })))
         {
             _compareCandidates = true;
             return;
@@ -339,7 +340,7 @@ public sealed partial class AbilityRun
         {
             var baseTraits = Dnf.Build(alternative, new Traits());
             // A phrase that says nothing of its controller is matched under either player's.
-            var variants = alternative.Any(l => l.Lit is Lit.YouControl or Lit.IsHost or Lit.BlocksSource)
+            var variants = alternative.Any(l => l.Lit is Lit.YouControl or Lit.OpponentControls or Lit.IsHost or Lit.BlocksSource)
                 ? new[] { baseTraits }
                 : [baseTraits, baseTraits with { Mine = false }];
             foreach (var traits in variants)

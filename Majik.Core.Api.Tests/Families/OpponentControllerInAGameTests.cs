@@ -93,6 +93,13 @@ public sealed class OpponentControllerInAGameTests
         Assert.Equal(teams ? 3 : 1, secondSeat.GetEffectiveToughness());
         Assert.Equal(teams ? 3 : 1, stolen.GetEffectiveToughness());
         Assert.All(otherSeats, creature => Assert.Equal(1, creature.GetEffectiveToughness()));
+
+        var row = EmbeddedCardRepository.Shared.GetByName("Hill Giant")!;
+        bool CountedAsOpposing(Permanent creature) => CountedSizeGame.Matches(ObjectFilter.AnOpponentControls,
+            new CountedSizeGame.Put((Card)creature, row, Yours: false, ZoneType.Battlefield, OnSource: false), game.Alice);
+        Assert.Equal(!teams, CountedAsOpposing(secondSeat));
+        Assert.Equal(!teams, CountedAsOpposing(stolen));
+        Assert.All(otherSeats, creature => Assert.True(CountedAsOpposing(creature)));
     }
 
     [Theory]
