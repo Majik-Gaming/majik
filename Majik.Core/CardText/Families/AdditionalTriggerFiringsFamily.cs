@@ -25,7 +25,7 @@ public sealed class AdditionalTriggerFiringsFamily : WholeLineFamily, IAbilitySo
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         text == Wording && card is { Faces.Count: 0 } && LineText.HasOneFace(card)
-            && !LineText.IsInstantOrSorcery(card) ? Reading : null;
+            && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery") ? Reading : null;
 
     protected override string? PrintLine(LineReading reading) => reading == Reading ? Wording : null;
 
