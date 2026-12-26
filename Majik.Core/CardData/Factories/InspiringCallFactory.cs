@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="TaintedStrikeFactory"/>. No new mechanic: variable card-draw
 /// (draw-N over a counted set, like <see cref="DivinationFactory"/>) plus the
 /// <see cref="AbilityEffects.GrantUntilEndOfTurn"/>("Indestructible") grant used
-/// by <see cref="AdantoVanguardFactory"/> / <see cref="BorosCharmFactory"/>.
+/// by <see cref="AdantoVanguardFactory"/> / the BorosCharm spell.
 ///
 /// The spell has no targets (CR 601 — "each creature you control with a +1/+1
 /// counter on it" is a counted set evaluated at resolution, not a target).

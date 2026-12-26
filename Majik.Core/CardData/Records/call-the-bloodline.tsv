@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call the Bloodline	hash	d978b1d243ea25fe	
+Call the Bloodline	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment
+Call the Bloodline	1	family:simple-activation(creature-token;{1}%2C Discard a card: Create a 1/1 black Vampire Knight creature token with lifelink. Activate only once each turn.)	{1}, Discard a card: Create a 1/1 black Vampire Knight creature token with lifelink. Activate only once each turn.

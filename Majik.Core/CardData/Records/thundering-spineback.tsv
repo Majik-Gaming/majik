@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thundering Spineback	hash	51f026561375423d	
+Thundering Spineback	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Dinosaur 5/5
+Thundering Spineback	1	family:static-bonus(group-pt-other Dinosaur +1/+1)	Other Dinosaurs you control get +1/+1.
+Thundering Spineback	2	family:simple-activation(creature-token;{5}{G}: Create a 3/3 green Dinosaur creature token with trample.)	{5}{G}: Create a 3/3 green Dinosaur creature token with trample.

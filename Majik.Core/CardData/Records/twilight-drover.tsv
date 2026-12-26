@@ -1,0 +1,5 @@
+card	line	proved by	text
+Twilight Drover	hash	c98d00df227f7729	
+Twilight Drover	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 1/1
+Twilight Drover	1	family:triggered(watched-event;Whenever a creature token leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever a creature token leaves the battlefield, put a +1/+1 counter on this creature.
+Twilight Drover	2	family:simple-activation(creature-token;{2}{W}%2C Remove a +1/+1 counter from this creature: Create two 1/1 white Spirit creature tokens with flying.)	{2}{W}, Remove a +1/+1 counter from this creature: Create two 1/1 white Spirit creature tokens with flying.

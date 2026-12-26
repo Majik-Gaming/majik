@@ -43,6 +43,7 @@ public sealed class TriggerConditionsOnCardsInAGameTests
         { "Noggle Hedge-Mage", When.Enters, "you control two or more Islands" },
         { "Opal Lake Gatekeepers", When.Enters, "you control two or more Gates" },
         { "Ornery Dilophosaur", When.Attacks, "you control a creature with power 4 or greater" },
+        { "Padeem, Consul of Innovation", When.Upkeep, "you control the artifact with the greatest mana value or tied for the greatest mana value" },
         { "Pests of Honor", When.Combat, "two or more nonland permanents entered the battlefield under your control this turn" },
         { "Resistance Squad", When.Enters, "you control another Human" },
         { "Rhox Meditant", When.Enters, "you control a green permanent" },

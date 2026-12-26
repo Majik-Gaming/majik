@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jump	hash	1190b1b5f2cff32e	
+Jump	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Jump	1	family:spell-instruction(turn-change;target creature gains flying until end of turn)	Target creature gains flying until end of turn.

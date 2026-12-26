@@ -1,0 +1,5 @@
+card	line	proved by	text
+Replication Specialist	hash	447598a3c1f966f9	
+Replication Specialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Moonfolk Artificer 3/4
+Replication Specialist	1	family:combat-keyword(flying)	Flying
+Replication Specialist	2	family:triggered(watched-event;Whenever a nontoken artifact you control enters^ you may pay {1}{U}. If you do^ create a token that's a copy of that artifact.)	Whenever a nontoken artifact you control enters, you may pay {1}{U}. If you do, create a token that's a copy of that artifact.

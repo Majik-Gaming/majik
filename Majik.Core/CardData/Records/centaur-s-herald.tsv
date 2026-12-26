@@ -1,0 +1,4 @@
+card	line	proved by	text
+Centaur's Herald	hash	dba9892170cc9e80	
+Centaur's Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Scout 0/1
+Centaur's Herald	1	family:simple-activation(creature-token;{2}{G}%2C Sacrifice this creature: Create a 3/3 green Centaur creature token.)	{2}{G}, Sacrifice this creature: Create a 3/3 green Centaur creature token.

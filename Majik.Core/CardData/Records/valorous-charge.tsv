@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valorous Charge	hash	622afa450a566653	
+Valorous Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Sorcery
+Valorous Charge	1	family:spell-instruction(turn-change;white creatures get +2/+0 until end of turn)	White creatures get +2/+0 until end of turn.

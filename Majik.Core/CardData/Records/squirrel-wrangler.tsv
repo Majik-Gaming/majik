@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squirrel Wrangler	hash	32e62f2a76e6aaf8	
+Squirrel Wrangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Human Druid 2/2
+Squirrel Wrangler	1	family:simple-activation(creature-token;{1}{G}%2C Sacrifice a land: Create two 1/1 green Squirrel creature tokens.)	{1}{G}, Sacrifice a land: Create two 1/1 green Squirrel creature tokens.
+Squirrel Wrangler	2	family:pump-activation(group;{1}{G}%2C Sacrifice a land: Squirrel creatures get +1/+1 until end of turn.)	{1}{G}, Sacrifice a land: Squirrel creatures get +1/+1 until end of turn.

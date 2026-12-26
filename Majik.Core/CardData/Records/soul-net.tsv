@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul Net	hash	b8818b2d8da7fd39	
+Soul Net	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Soul Net	1	family:triggered(watched-event;Whenever a creature dies^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a creature dies, you may pay {1}. If you do, you gain 1 life.

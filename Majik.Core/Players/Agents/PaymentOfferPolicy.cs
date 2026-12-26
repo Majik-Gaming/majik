@@ -1,5 +1,8 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
@@ -23,7 +26,8 @@ namespace Majik.Core.Players.Agents;
 /// 10 life; otherwise keep the last card and lose the life.</item>
 /// <item>An opponent's benefit (Esper Sentinel's draw): pay {1} or less.</item>
 /// <item>A benefit forgone ("you may pay ... If you do"): the effect's intent
-/// decides, as before (an upside intent pays, a cost-to-decline does not).</item>
+/// decides, as before (an upside intent pays, a cost-to-decline does not), but the mana is kept when a card in hand
+/// could use it first.</item>
 /// </list>
 /// A cost with parts other than mana is paid to avoid losing the game; a life
 /// part is otherwise paid only while the bot stays at 10 life or more; any
@@ -85,14 +89,43 @@ public static class PaymentOfferPolicy
                     return false;
                 return offer.Intent.HasAny(BotIntent.Burn | BotIntent.Buff | BotIntent.Reanimate
                     | BotIntent.Token | BotIntent.Draw | BotIntent.CardAdvantage | BotIntent.Tutor
-                    | BotIntent.Removal | BotIntent.Ramp | BotIntent.Heal);
+                    | BotIntent.Removal | BotIntent.Ramp | BotIntent.Heal)
+                    && !ManaIsWantedForACard(offer.Payer, offer.Mana, mana);
         }
     }
 
-    private static int ManaValue(ICard card)
+    // Paying would leave the bot unable to cast a card in hand that costs at least as much mana and that it could cast
+    // before it untaps: any card on its own turn, an instant or a card with flash on another's (CR 117.1a, 702.8a).
+    private static bool ManaIsWantedForACard(Player payer, ManaCost price, int mana)
     {
-        try { return ManaCost.Parse(card.ManaCost ?? "").TotalValue; }
-        catch (FormatException) { return 0; }
-        catch (ArgumentException) { return 0; }
+        if (mana <= 0 || payer.Zones.Hand.Count == 0 || payer.Game is not { } game) return false;
+        var ownTurn = ReferenceEquals(game.Services.Effects.ActivePlayer, payer);
+        var sources = new ManaAvailability(PaymentContext.For(payer));
+        var available = sources.Potential;
+        return payer.Zones.Hand.GetCards().Any(card =>
+        {
+            if (CurrentTypes.HasType(card, CardType.Land)) return false;
+            var cost = PrintedCost(card);
+            var minimum = cost.CheapestTotal;
+            if (minimum < mana || minimum > available) return false;
+            if (!ownTurn && !CurrentTypes.HasType(card, CardType.Instant)
+                && !card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>()
+                    .Any(k => string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
+                return false;
+
+            // A spare land may be the wrong colour for the offer or for the spell.
+            var spend = ManaSpendContext.ForProspectiveCast(card, payer);
+            return sources.CanPayWithAnySource(cost, spend, card)
+                && (minimum > available - mana || !sources.CanPayWithAnySource(cost.Combine(price), spend, card));
+        });
+    }
+
+    private static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
+
+    private static ManaCost PrintedCost(ICard card)
+    {
+        try { return ManaCost.Parse(card.ManaCost ?? ""); }
+        catch (FormatException) { return ManaCost.Zero; }
+        catch (ArgumentException) { return ManaCost.Zero; }
     }
 }

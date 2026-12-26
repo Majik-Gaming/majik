@@ -1,0 +1,5 @@
+card	line	proved by	text
+Panic Spellbomb	hash	1111ee52c324a802	
+Panic Spellbomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Panic Spellbomb	1	family:combat-restriction-this-turn(activated;{T}+ Sacrifice this artifact;target creature;can't block)	{T}, Sacrifice this artifact: Target creature can't block this turn.
+Panic Spellbomb	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {R}. If you do^ draw a card.)	When this artifact is put into a graveyard from the battlefield, you may pay {R}. If you do, draw a card.

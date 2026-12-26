@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cutthroat Maneuver	hash	38519eec08aa2cb5	
+Cutthroat Maneuver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Cutthroat Maneuver	1	family:spell-instruction(turn-change;up to two target creatures each get +1/+1 and gain lifelink until end of turn)	Up to two target creatures each get +1/+1 and gain lifelink until end of turn.

@@ -29,6 +29,8 @@ internal static partial class TriggeredIfWitness
 {
     private const string Entries = "two or more nonland permanents entered the battlefield under your control this turn";
 
+    private const string Greatest = "you control the artifact with the greatest mana value or tied for the greatest mana value";
+
     /// <summary>"N or more" of a thing; <see cref="Things"/> lists each thing the words allow ("artifact or
     /// enchantment").</summary>
     private sealed record Count(int Needed, bool Another, IReadOnlyList<Thing> Things);
@@ -37,7 +39,7 @@ internal static partial class TriggeredIfWitness
         bool Token = false);
 
     public static bool Knows(string condition) =>
-        condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries
+        condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 
     [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]
@@ -110,6 +112,7 @@ internal static partial class TriggeredIfWitness
         else if (condition == "you're the monarch") Crown(game, you);
         else if (condition == "you control your commander") Commander(game, you, Fixture(you, new(CardType.Enchantment, []), 0));
         else if (condition == "you have max speed") you.Speed = 4;
+        else if (condition == Greatest) Place(game, you, Artifact(you, 16));
         else if (Read(condition) is { } count && count.Things[0].Type != CardType.Creature)
             for (var i = 0; i < count.Needed; i++) Place(game, you, Fixture(you, count.Things[0], i));
     }
@@ -142,6 +145,12 @@ internal static partial class TriggeredIfWitness
             }
             else if (condition == "you have max speed") you.Speed = met ? 4 : 3;
             else if (condition == Entries) Enter(game, you, met ? 2 : 1);
+            else if (condition == Greatest)
+            {
+                // A tie meets the words; one more mana value on the other side misses them.
+                Place(game, you, Artifact(you, 3));
+                Place(game, game.Bob, Artifact(game.Bob, met ? 3 : 4));
+            }
             else
             {
                 var counted = !count!.Another && Is(source, thing) ? 1 : 0;
@@ -172,6 +181,9 @@ internal static partial class TriggeredIfWitness
         card.IsToken = thing.Token;
         return card;
     }
+
+    private static Permanent Artifact(Player you, int manaValue) =>
+        (Permanent)DefinitionBuild.Build(CardDefinition.Artifact($"Fixture Relic {manaValue}", $"{{{manaValue}}}").Build(), you);
 
     private static void Place(TestGame game, Player you, Permanent card)
     {

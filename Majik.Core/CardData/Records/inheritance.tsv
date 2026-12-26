@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inheritance	hash	b4fd5f0d951008e1	
+Inheritance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Inheritance	1	family:triggered(watched-event;Whenever a creature dies^ you may pay {3}. If you do^ draw a card.)	Whenever a creature dies, you may pay {3}. If you do, draw a card.

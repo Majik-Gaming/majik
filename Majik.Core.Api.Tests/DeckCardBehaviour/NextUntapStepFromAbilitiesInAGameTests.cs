@@ -90,6 +90,32 @@ public sealed class NextUntapStepFromAbilitiesInAGameTests
         Assert.False(bears.IsTapped);
     }
 
+    // CR 118.12, 502.3, 701.26a: the same payment buys the tap and the missed untap.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    public async Task QuietContemplationTapsAndHoldsOnlyWhenPaid(int seats, bool pay)
+    {
+        using var game = Table(seats);
+        Put(game, game.Alice, "Quiet Contemplation");
+        var island = Put(game, game.Alice, "Island");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Mox Amber", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        game.Script(game.Alice).QueueTargets([bears]);
+        game.Script(game.Alice).QueueYesNo(pay);
+        await game.ResolveAsync();
+        Assert.Equal(pay, island.IsTapped);
+        Assert.Equal(pay, bears.IsTapped);
+        if (!pay) bears.Tap();
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.Equal(pay, bears.IsTapped);
+        await game.RunTurnAsync(game.Bob, 2 + seats);
+        Assert.False(bears.IsTapped);
+    }
+
     // CR 109.5: "your next untap step" is the step of the player who activated it, whoever controls the land then.
     [Theory]
     [InlineData(2)]

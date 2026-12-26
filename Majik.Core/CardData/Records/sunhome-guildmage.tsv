@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunhome Guildmage	hash	f4e0eaf0e167b1a6	
+Sunhome Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Wizard 2/2
+Sunhome Guildmage	1	family:pump-until-end-of-turn(team;1;0;{1}{R}{W})	{1}{R}{W}: Creatures you control get +1/+0 until end of turn.
+Sunhome Guildmage	2	family:simple-activation(creature-token;{2}{R}{W}: Create a 1/1 red and white Soldier creature token with haste.)	{2}{R}{W}: Create a 1/1 red and white Soldier creature token with haste.

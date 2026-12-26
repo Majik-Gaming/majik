@@ -602,9 +602,11 @@ public sealed partial class CharacteristicsInAGameTests
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
-                || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true);
+                || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
+                || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 
-    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature";
+    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature"
+        || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
     /// <summary>The target words of a card with a destroy or exile paragraph; null for any other card.</summary>
     private static string? RemovalTargetWords(string name) =>
@@ -674,7 +676,8 @@ public sealed partial class CharacteristicsInAGameTests
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
-            ? new[] { "Memnite" } : [];
+            ? new[] { "Memnite" }
+            : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
         // A God shows its printed types only with its devotion (CR 700.5).
         var devotion = text.Contains("your devotion to white is less than five", StringComparison.Ordinal)
             ? Enumerable.Repeat("Savannah Lions", 4)
@@ -718,7 +721,7 @@ public sealed partial class CharacteristicsInAGameTests
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : [], .. held],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text), .. counting], Graveyard: [.. counted, .. own]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)

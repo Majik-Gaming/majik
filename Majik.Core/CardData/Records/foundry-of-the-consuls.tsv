@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foundry of the Consuls	hash	0d5e6c5c1a39a1f9	
+Foundry of the Consuls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Foundry of the Consuls	1	family:tap-for-mana(C)	{T}: Add {C}.
+Foundry of the Consuls	2	family:simple-activation(creature-token;{5}%2C {T}%2C Sacrifice this land: Create two 1/1 colorless Thopter artifact creature tokens with flying.)	{5}, {T}, Sacrifice this land: Create two 1/1 colorless Thopter artifact creature tokens with flying.

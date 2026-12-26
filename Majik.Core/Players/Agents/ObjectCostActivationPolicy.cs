@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -37,6 +38,24 @@ public static class ObjectCostActivationPolicy
         foreach (var player in ApnapOrdering.Players(ctx.AllPlayers, ctx.ActivePlayer))
             if (!player.HasLost && !ReferenceEquals(player, ctx.ActivePlayer)) return ReferenceEquals(player, self);
         return false;
+    }
+
+    // The lands a bot keeps in play before it gives one up for something that is not a card.
+    private const int LandsKept = 5;
+
+    /// <summary>Whether the source is a land the seat still needs: without it, fewer lands are left than
+    /// <see cref="LandsKept"/> or than the costliest card in hand asks for.</summary>
+    internal static bool NeedsTheLand(BotCostQuestion question)
+    {
+        var (source, self) = (question.Source, question.Self);
+        if (!CurrentTypes.HasType(source, CardType.Land)) return false;
+        var needed = LandsKept;
+        foreach (var card in self.Zones.Hand.GetCards())
+            needed = Math.Max(needed, Rules.SpellManaValue.Of(card));
+        var left = 0;
+        foreach (var permanent in self.Zones.Battlefield.GetCards())
+            if (!ReferenceEquals(permanent, source) && CurrentTypes.HasType(permanent, CardType.Land)) left++;
+        return left < needed;
     }
 
     // Enough to pay with that can't attack and make no mana.

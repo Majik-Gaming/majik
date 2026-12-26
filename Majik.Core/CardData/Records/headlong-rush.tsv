@@ -1,0 +1,4 @@
+card	line	proved by	text
+Headlong Rush	hash	5c06e052bf655d72	
+Headlong Rush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Headlong Rush	1	family:spell-instruction(turn-change;attacking creatures gain first strike until end of turn)	Attacking creatures gain first strike until end of turn.

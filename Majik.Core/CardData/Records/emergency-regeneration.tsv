@@ -1,0 +1,4 @@
+card	line	proved by	text
+Emergency Regeneration	hash	3ceaf54c923d1341	
+Emergency Regeneration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Emergency Regeneration	1	family:spell-instruction(turn-change;artifacts you control gain hexproof and indestructible until end of turn)	Artifacts you control gain hexproof and indestructible until end of turn.

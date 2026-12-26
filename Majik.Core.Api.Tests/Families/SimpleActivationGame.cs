@@ -131,6 +131,9 @@ internal sealed partial record PrintedActivation(
         return null;
     }
 
+    /// <summary>The creature tokens the line creates.</summary>
+    internal TokenWords? Tokens { get; init; }
+
     /// <summary>The words of a copy the source becomes.</summary>
     internal CopyWords? Copies { get; init; }
 
@@ -163,7 +166,8 @@ internal sealed partial record PrintedActivation(
         var putting = PuttingFromHand().Match(instruction);
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
-            && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null)
+            && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
+            && TokenWords.Of(instruction) is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -205,6 +209,7 @@ internal sealed partial record PrintedActivation(
             FromHand = fromHand,
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
             Copies = CopyWords.Of(instruction),
+            Tokens = TokenWords.Of(instruction),
         };
     }
 }
@@ -314,6 +319,10 @@ internal sealed partial class SimpleActivationGame
             _picked.Should().NotBeEmpty(_line);
             _others = GraveyardReturnSpellGame.Others(_game, _picked);
         }
+        // A card's own "whenever another Spirit you control enters" line is its own family's games' (Drogskol Cavalry).
+        if (_printed.Tokens is not null)
+            _game.Services.Triggers.AddAbilitySuppression(this, ability => ability is TriggeredAbility { Source: Permanent by }
+                && by.Name == _source.Name);
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
@@ -428,7 +437,7 @@ internal sealed partial class SimpleActivationGame
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.CreateCreatureTokens or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -492,6 +501,7 @@ internal sealed partial class SimpleActivationGame
         _sorcery = ability.IsSorcerySpeed;
         _before = _game.Players.ToDictionary(p => p, Look);
         _sourceWasToken = _source.IsToken;
+        RememberPermanents();
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         QueueAnswers();
         var tapped = _game.Record<PermanentTappedEvent>();
@@ -558,7 +568,7 @@ internal sealed partial class SimpleActivationGame
 
     /// <summary>What the printed words say the activation did, to every seat.</summary>
     internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
-        ZoneType returnedTo = ZoneType.Hand)
+        ZoneType returnedTo = ZoneType.Hand, int tokens = 1)
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
@@ -595,6 +605,7 @@ internal sealed partial class SimpleActivationGame
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
         CheckCopy(sourceLeft: false);
+        CheckTokens(tokens);
     }
 
     // CR 701.26a, 502.3: the chosen permanents are tapped or untapped, or held for their controller's next untap step.
@@ -699,6 +710,7 @@ internal sealed partial class SimpleActivationGame
         CheckReturned(ZoneType.Hand, sourceLeft);
         CheckCopy(sourceLeft);
         CheckFromHand(redirected: false);
+        CheckTokens();
         CheckTaps();
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);

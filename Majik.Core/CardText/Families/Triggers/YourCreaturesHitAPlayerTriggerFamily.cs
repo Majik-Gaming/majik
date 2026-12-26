@@ -1,20 +1,17 @@
-using System.Globalization;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Whenever one or more creatures you control [with power N or greater] deal combat damage to a player"
-/// (CR 510.2, 603.2c): once for each player hit at one time.</summary>
+/// <summary>"Whenever one or more [nouns] you control deal combat damage to a player" or "to an opponent"
+/// (CR 510.2, 603.2c): once for each player hit at one time. A plain creature subtype is read by
+/// <see cref="YourCreatureSubtypeGroupHitsAPlayerTriggerFamily"/> and not here.</summary>
 public sealed class YourCreaturesHitAPlayerTriggerFamily : INodeFamily<TriggerDef.YourCreaturesHitAPlayer>
 {
-    private const string Prefix = "Whenever one or more creatures you control";
-    private const string Suffix = " deal combat damage to a player";
-    private const string PowerPrefix = " with power ";
-    private const string PowerSuffix = " or greater";
-
-    private static readonly ObjectFilter Creatures = ObjectFilter.Is(CardType.Creature);
+    private const string Prefix = "Whenever one or more ";
+    private const string PlayerSuffix = " deal combat damage to a player";
+    private const string OpponentSuffix = " deal combat damage to an opponent";
 
     public string Id => "trigger.your-creatures-hit";
 
@@ -22,30 +19,26 @@ public sealed class YourCreaturesHitAPlayerTriggerFamily : INodeFamily<TriggerDe
 
     public Type NodeType => typeof(TriggerDef.YourCreaturesHitAPlayer);
 
-    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.1", "CR 603.2c", "CR 510.2");
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 102.3", "CR 109.5", "CR 510.2", "CR 603.1", "CR 603.2c");
 
     public TriggerDef.YourCreaturesHitAPlayer? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal)
-            || text.Length < Prefix.Length + Suffix.Length) return null;
-        var rider = text[Prefix.Length..^Suffix.Length];
-        if (rider.Length == 0) return new(Creatures);
-        if (!rider.StartsWith(PowerPrefix, StringComparison.Ordinal) || !rider.EndsWith(PowerSuffix, StringComparison.Ordinal)
-            || rider.Length <= PowerPrefix.Length + PowerSuffix.Length) return null;
-        var number = rider[PowerPrefix.Length..^PowerSuffix.Length];
-        return int.TryParse(number, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
-            && number == power.ToString(CultureInfo.InvariantCulture)
-                ? new(Creatures & ObjectFilter.PowerAtLeast(power))
-                : null;
+        // The words a line must have are asked of the line as it is, before anything is built from it.
+        if (!text.StartsWith(Prefix, StringComparison.Ordinal) || !text.Contains(" you control", StringComparison.Ordinal))
+            return null;
+        var to = text.EndsWith(OpponentSuffix, StringComparison.Ordinal) ? TriggerPlayer.AnOpponent : TriggerPlayer.APlayer;
+        var suffix = DamageTo(to);
+        if (text.Length <= Prefix.Length + suffix.Length || !text.EndsWith(suffix, StringComparison.Ordinal)) return null;
+        return PermanentPhrase.Read(text[Prefix.Length..^suffix.Length], phrase.Card, plural: true)
+            is { Whose: TriggerPlayer.You, What: var what }
+            && !ObjectAttacksTriggerFamily.IsCreatureSubtype(what) ? new(what, to) : null;
     }
 
-    public string Render(TriggerDef.YourCreaturesHitAPlayer node, IRenderer renderer)
-    {
-        if (node.Creatures == Creatures) return Prefix + Suffix;
-        if (node.Creatures is ObjectFilter.And(var left, ObjectFilter.PowerCompared { AtLeast: true, Value: var power })
-            && left == Creatures)
-            return string.Create(CultureInfo.InvariantCulture, $"{Prefix}{PowerPrefix}{power}{PowerSuffix}{Suffix}");
-        throw new InvalidOperationException($"{Id} does not write {node}.");
-    }
+    private static string DamageTo(TriggerPlayer to) => to == TriggerPlayer.AnOpponent ? OpponentSuffix : PlayerSuffix;
+
+    public string Render(TriggerDef.YourCreaturesHitAPlayer node, IRenderer renderer) =>
+        PermanentPhrase.Print(new PermanentPhrase(node.Creatures, TriggerPlayer.You, Another: false), plural: true) is { } subject
+            ? Prefix + subject + DamageTo(node.To)
+            : throw new InvalidOperationException($"{Id} does not write {node}.");
 }

@@ -50,6 +50,18 @@ public sealed class ResolutionPaymentReachGuardTests
         ["Summoner's Pact"] = "the Pacts' delayed upkeep trigger is not created in a game (#3538, #4032)",
     };
 
+    private static readonly System.Text.RegularExpressions.Regex SharedMayPay =
+        new(@"you may pay (?:\{[^}]+\})+\. If you do,");
+
+    /// <summary>A card whose only payment is the shared "you may pay {cost}. If you do, ..." instruction (CR 118.12), with
+    /// every line read by a family: <see cref="WholeCards.WholeCards"/> plays it, and what follows "If you do" happens
+    /// there only once the cost is paid from lands.</summary>
+    private static bool PlayedWhole(string card, List<string> kinds) =>
+        kinds is ["may-pay"] && SharedMayPay.IsMatch(Printed.GetByName(card)?.OracleText ?? "")
+        && Majik.Core.CardData.CardRecords.All.TryGetValue(card, out var record)
+        && record.Lines.Where(line => line.Line > 0).All(line => line.ProvedBy.Any(proof =>
+            proof.StartsWith(Majik.Core.CardData.CardRecords.FamilyProofPrefix, StringComparison.Ordinal)));
+
     private static readonly string[] AliceLands =
         ["Mountain", "Forest", "Forest", "Plains", "Swamp", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"];
 
@@ -157,9 +169,10 @@ public sealed class ResolutionPaymentReachGuardTests
     [Fact]
     public void EveryCardInTheInventory_HasAScenario_OrIsListed()
     {
-        var inventory = ResolutionPaymentClassGuardTests.Inventory().Keys.ToHashSet(StringComparer.Ordinal);
+        var kinds = ResolutionPaymentClassGuardTests.Inventory();
+        var inventory = kinds.Keys.ToHashSet(StringComparer.Ordinal);
 
-        inventory.Except(Scenarios.Keys).Except(NotReached.Keys).Should().BeEmpty(
+        inventory.Except(Scenarios.Keys).Except(NotReached.Keys).Where(card => !PlayedWhole(card, kinds[card])).Should().BeEmpty(
             "every implemented card in the class is proven to reach the shared payment in a real game, or is listed with the reason");
         Scenarios.Keys.Intersect(NotReached.Keys).Should().BeEmpty("a card is proven or listed, not both");
         NotReached.Keys.Concat(Scenarios.Keys).Except(inventory).Should().BeEmpty(

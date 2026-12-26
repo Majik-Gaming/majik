@@ -1,0 +1,4 @@
+card	line	proved by	text
+Army of Allah	hash	7300cc536cea3051	
+Army of Allah	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Instant
+Army of Allah	1	family:spell-instruction(turn-change;attacking creatures get +2/+0 until end of turn)	Attacking creatures get +2/+0 until end of turn.

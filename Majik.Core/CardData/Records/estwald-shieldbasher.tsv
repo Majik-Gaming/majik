@@ -1,0 +1,4 @@
+card	line	proved by	text
+Estwald Shieldbasher	hash	6bcb133591894323	
+Estwald Shieldbasher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 4/2
+Estwald Shieldbasher	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {1}. If you do^ it gains indestructible until end of turn.)	Whenever this creature attacks, you may pay {1}. If you do, it gains indestructible until end of turn.

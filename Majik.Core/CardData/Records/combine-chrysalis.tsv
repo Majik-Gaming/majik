@@ -1,0 +1,5 @@
+card	line	proved by	text
+Combine Chrysalis	hash	f3513d17ee760fc6	
+Combine Chrysalis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Artifact
+Combine Chrysalis	1	family:static-bonus(of creature_tokens_you_control flying)	Creature tokens you control have flying.
+Combine Chrysalis	2	family:simple-activation(creature-token;{2}{G}{U}%2C {T}%2C Sacrifice a token: Create a 4/4 green Beast creature token. Activate only as a sorcery.)	{2}{G}{U}, {T}, Sacrifice a token: Create a 4/4 green Beast creature token. Activate only as a sorcery.

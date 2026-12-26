@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raze the Effigy	hash	00d0dfe2b250241d	
+Raze the Effigy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Raze the Effigy	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;destroy-target~Destroy target artifact|spell-instruction~Target attacking creature gets +2/+2 until end of turn)	Choose one — • Destroy target artifact. • Target attacking creature gets +2/+2 until end of turn.

@@ -100,6 +100,7 @@ public sealed class CountedAmountsInAGameTests
         ["Heedless One"] = (3, 3),                  // both Llanowar Elves and itself
         ["Kavu Scout"] = (3, 2),                    // Forest, Swamp, Mountain
         ["Keldon Warlord"] = (7, 7),                // all but the Wall of Omens, and itself
+        ["Ironroot Warlord"] = (8, 5),              // eight creatures with itself
         ["Living Lies of Loki"] = (2, 3),           // the Phantasmal Bear, not itself
         ["Mirkwood Pathmaker"] = (3, 3),
         ["Mogg Squad"] = (-8, -8),                  // eleven other creatures

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Widow, Deadly Hunter	hash	50af06ab86f35177	
+Black Widow, Deadly Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Human Assassin Hero 3/3
+Black Widow, Deadly Hunter	1	family:combat-keyword(deathtouch)	Deathtouch
+Black Widow, Deadly Hunter	2	family:triggered(watched-event;Whenever a creature you control with deathtouch deals combat damage to a player^ you draw a card and lose 1 life.)	Whenever a creature you control with deathtouch deals combat damage to a player, you draw a card and lose 1 life.

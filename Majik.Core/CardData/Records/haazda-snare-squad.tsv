@@ -1,0 +1,4 @@
+card	line	proved by	text
+Haazda Snare Squad	hash	ced227c5b91f5cba	
+Haazda Snare Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 1/4
+Haazda Snare Squad	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {W}. If you do^ tap target creature an opponent controls.)	Whenever this creature attacks, you may pay {W}. If you do, tap target creature an opponent controls.

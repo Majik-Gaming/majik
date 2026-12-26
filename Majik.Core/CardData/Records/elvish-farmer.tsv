@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elvish Farmer	hash	567aa517225f611b	
+Elvish Farmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 0/2
+Elvish Farmer	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Elvish Farmer	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Elvish Farmer	3	family:simple-activation(gain-life;Sacrifice a Saproling: You gain 2 life.)	Sacrifice a Saproling: You gain 2 life.

@@ -98,9 +98,9 @@ public sealed record PaymentOffer(
         Make(payer, mana, null, source, $"or {otherwise}", UnpaidConsequence.OpponentBenefits, null, BotIntent.CostToDecline);
 
     /// <summary>"You may pay ... If you do, <paramref name="benefit"/>."</summary>
-    public static PaymentOffer MayPay(Player payer, ManaCost mana, ICard? source, string benefit, BotIntent intent,
+    public static PaymentOffer MayPay(Player payer, ManaCost mana, ICard? source, string? benefit, BotIntent intent,
         IReadOnlyList<ICost>? otherCosts = null) =>
-        Make(payer, mana, otherCosts, source, $"to {benefit}", UnpaidConsequence.ForgoBenefit, null, intent);
+        Make(payer, mana, otherCosts, source, benefit is null ? "for its effect" : $"to {benefit}", UnpaidConsequence.ForgoBenefit, null, intent);
 
     private static PaymentOffer Make(Player payer, ManaCost mana, IReadOnlyList<ICost>? otherCosts, ICard? source,
         string tail, UnpaidConsequence ifUnpaid, object? atStake, BotIntent intent)

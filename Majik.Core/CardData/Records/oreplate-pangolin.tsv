@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oreplate Pangolin	hash	e04c5498fd875ee3	
+Oreplate Pangolin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Robot Pangolin 2/2
+Oreplate Pangolin	1	family:triggered(watched-event;Whenever another artifact you control enters^ you may pay {1}. If you do^ put a +1/+1 counter on ~.)	Whenever another artifact you control enters, you may pay {1}. If you do, put a +1/+1 counter on this creature.

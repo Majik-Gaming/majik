@@ -1,0 +1,6 @@
+card	line	proved by	text
+Research Thief	hash	1a4d40167c9a9cb1	
+Research Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Moonfolk Wizard 3/3
+Research Thief	1	family:flash(this)	Flash
+Research Thief	2	family:combat-keyword(flying)	Flying
+Research Thief	3	family:triggered(watched-event;Whenever an artifact creature you control deals combat damage to a player^ draw a card.)	Whenever an artifact creature you control deals combat damage to a player, draw a card.

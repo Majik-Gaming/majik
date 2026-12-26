@@ -1,0 +1,4 @@
+card	line	proved by	text
+Offer Immortality	hash	bb877243bea42dd7	
+Offer Immortality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Offer Immortality	1	family:spell-instruction(turn-change;target creature gains deathtouch and indestructible until end of turn)	Target creature gains deathtouch and indestructible until end of turn.

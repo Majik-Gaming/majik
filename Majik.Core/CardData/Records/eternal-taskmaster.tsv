@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eternal Taskmaster	hash	678098cfecf2a743	
+Eternal Taskmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/3
+Eternal Taskmaster	1	family:enters-tapped(this)	This creature enters tapped.
+Eternal Taskmaster	2	family:triggered(watched-event;Whenever ~ attacks^ you may pay {2}{B}. If you do^ return target creature card from your graveyard to your hand.)	Whenever this creature attacks, you may pay {2}{B}. If you do, return target creature card from your graveyard to your hand.

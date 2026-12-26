@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Same snapshot-at-resolution pattern as <see cref="BerserkFactory"/>.
 /// - <b>"Gains first strike until end of turn"</b> — Layer 6 grant
 ///   (CR 613.1c) via <see cref="AbilityEffects.GrantUntilEndOfTurn"/>
-///   ("First strike"). Same pattern as <see cref="BorosCharmFactory"/>
+///   ("First strike"). Same pattern as the BorosCharm spell
 ///   mode 2 (double strike swap). CR 514.2 — both effects expire at
 ///   cleanup.
 /// - <b>CR 608.2b guards</b>: non-Creature resolver result, off-
@@ -160,7 +160,7 @@ public static class LegionLeadershipFactory
         // CR 613.1c Layer 6 — grant First strike until end of turn.
         // CR 514.2 — expires at cleanup.
         // Same AbilityEffects.GrantUntilEndOfTurn pattern as
-        // BorosCharmFactory mode 2 (double-strike) and
+        // BorosCharm mode 2 (double-strike) and
         // TemurBattleRageFactory.
         target.ActiveEffects.Register(
             AbilityEffects.GrantUntilEndOfTurn(target, GrantedKeyword));
