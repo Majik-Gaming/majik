@@ -46,7 +46,7 @@ public sealed class TriggerProductInAGameTests
                     from words in then.Words
                     from head in then.Hosted(words) ? at.HostedHeads : at.Heads
                     where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
-                    select (On: at.Id, Then: then.Id, Words: words)).ToList();
+                    select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
 
         // Neither a death nor "enters or dies" leaves a permanent to change; "it" is read after the source's own event only.
         string[] noPermanent = ["self-death", "self-entry-or-death"];
@@ -68,6 +68,9 @@ public sealed class TriggerProductInAGameTests
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
+            || pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
+                && pair.On != "self-combat-damage"
+                && !pair.Head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)

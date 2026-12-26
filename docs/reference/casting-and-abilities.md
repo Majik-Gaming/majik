@@ -264,6 +264,12 @@ sacrifices, discards, "it" and "that creature" wording, reflexive triggers and q
 body carry none. A hand-written card gets a key by wording its `OptionalTriggerPrompt` as its printed line
 ("Name: put a quest counter on this enchantment?").
 
+A triggered instruction can refer to a scalar supplied by its event. The triggered ability grammar checks that
+the event supplies the right kind of amount. For an individual combat hit, it is the damage actually dealt after
+prevention (CR 120.4b, 510.2). The amount and the controller belong to the firing and follow it through copies and
+replay (CR 603.3a, 707.10). An optional draw asks once for the whole instruction, and each draw is still processed
+separately (CR 603.5, 121.2, 121.6b).
+
 ## Activating an ability (CR 602.2, 606; #4605)
 
 `ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.6, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.
