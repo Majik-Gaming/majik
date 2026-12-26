@@ -43,13 +43,15 @@ public abstract partial record EffectDef
     }
 
     private static async ValueTask<ICard?> ChooseLookedAtLibraryCard(
-        EffectContext context, IReadOnlyList<ICard> cards, IReadOnlyList<ICard> eligible, string label, bool mayDecline = true)
+        EffectContext context, IReadOnlyList<ICard> cards, IReadOnlyList<ICard> eligible, string label, bool mayDecline = true,
+        LibraryDistributionPick? distribution = null)
     {
         var player = context.Controller;
         var resolution = context.Resolution;
         var decisions = resolution.DecisionsOf(player);
         return decisions is null ? eligible.FirstOrDefault()
-            : await decisions.FromLookedAtAsync(player, resolution.Game, cards, eligible, label, resolution.Ct, mayDecline)
+            : await decisions.FromLookedAtAsync(player, resolution.Game, cards, eligible, label, casting: null,
+                resolution.Ct, mayDecline, distribution)
                 .ConfigureAwait(false);
     }
 }

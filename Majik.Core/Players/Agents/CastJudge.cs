@@ -8,6 +8,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -54,6 +55,22 @@ public static class CastJudge
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
             && !OnlyReachesTheWrongSide(definition, card, game);
+    }
+
+    // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
+    // The real play will still be judged from exile with priority (CR 305.2, 601.3).
+    internal static bool CanPlayAfterLook(GameContext game, Player player, ICard card, HiddenZoneReveals.Scope showing)
+    {
+        var step = game.CurrentPhase;
+        var hasMainThisTurn = ReferenceEquals(game.ActivePlayer, player)
+            && step is not (StepStateType.End or StepStateType.Cleanup);
+        if (hasMainThisTurn && game.WhyNotPlayLandWhileResolving is { } land
+            && (land(player, card, false) is null || land(player, card, true) is null)) return true;
+        if (step is { } now && Rules.ActionValidator.WhyCantCastNow(card, player, hasMainThisTurn, now) is not null) return false;
+        return game.WhyNotCastWhileResolving is { } spell
+            && spell(player, card, EffectCast.PayingItsCosts.ForLibrarySelection(showing)) is null
+            && (game.SpellDefinitions?.Invoke(card, player) is not { } definition
+                || !TargetPoolDefaults.AimsOnlyAtResolving(definition, game));
     }
 
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, and a copy

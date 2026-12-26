@@ -350,8 +350,14 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
-                case EffectDef.LookAndDistribute:
+                case EffectDef.LookAndDistribute distribution:
                     Add("operand/private library look", "library order", ReadTime.Resolve);
+                    if (distribution.Remainder == EffectDef.LookRemainder.ChosenBottom)
+                        Add("operand/private library look", "chosen bottom order", ReadTime.Resolve);
+                    if (distribution.Remainder == EffectDef.LookRemainder.RandomBottom)
+                        Add("operand/private library look", "random bottom order", ReadTime.Resolve);
+                    if (distribution.Destinations.Contains(EffectDef.LookDestination.ExileForPlay))
+                        Add("operand/play permission", "cast cost", ReadTime.Offer);
                     break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
