@@ -1,0 +1,4 @@
+card	line	proved by	text
+Throne Warden	hash	be784f14711b0d8e	
+Throne Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Throne Warden	1	family:triggered(watched-event;At the beginning of your end step^ if you're the monarch^ put a +1/+1 counter on ~.)	At the beginning of your end step, if you're the monarch, put a +1/+1 counter on this creature.

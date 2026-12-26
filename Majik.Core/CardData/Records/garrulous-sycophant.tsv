@@ -1,0 +1,4 @@
+card	line	proved by	text
+Garrulous Sycophant	hash	e486d069565e2a82	
+Garrulous Sycophant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Advisor 1/4
+Garrulous Sycophant	1	family:triggered(watched-event;At the beginning of your end step^ if you're the monarch^ each opponent loses 1 life and you gain 1 life.)	At the beginning of your end step, if you're the monarch, each opponent loses 1 life and you gain 1 life.

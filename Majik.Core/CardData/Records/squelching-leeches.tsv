@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squelching Leeches	hash	e15c1a9eae893379	
+Squelching Leeches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Leech */*
+Squelching Leeches	1	family:counted-size(each the number of Swamps you control)	Squelching Leeches's power and toughness are each equal to the number of Swamps you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boneclub Berserker	hash	e0b23d998500dc59	
+Boneclub Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Berserker 2/4
+Boneclub Berserker	1	family:self-count-bonus(+2/+0 other Goblin you control)	This creature gets +2/+0 for each other Goblin you control.

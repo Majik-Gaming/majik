@@ -1,0 +1,4 @@
+card	line	proved by	text
+Collective Unconscious	hash	1fdbcd8dd0fe243b	
+Collective Unconscious	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Collective Unconscious	1	family:spell-instruction(counted;draw a card for each creature you control)	Draw a card for each creature you control.

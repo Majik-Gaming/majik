@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gruesome Fate	hash	8267e342cab55d4d	
+Gruesome Fate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Gruesome Fate	1	family:spell-instruction(counted;each opponent loses 1 life for each creature you control)	Each opponent loses 1 life for each creature you control.

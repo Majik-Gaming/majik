@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slag Fiend	hash	b051acd9cd69a767	
+Slag Fiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Phyrexian Construct */*
+Slag Fiend	1	family:counted-size(each the number of artifact cards in all graveyards)	Slag Fiend's power and toughness are each equal to the number of artifact cards in all graveyards.

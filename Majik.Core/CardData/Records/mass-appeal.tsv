@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mass Appeal	hash	126579b071c599cf	
+Mass Appeal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Mass Appeal	1	family:spell-instruction(counted;draw a card for each Human you control)	Draw a card for each Human you control.

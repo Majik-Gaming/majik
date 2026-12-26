@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth Servant	hash	0b8bdaffe9121468	
+Earth Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Creature — Elemental 4/4
+Earth Servant	1	family:self-count-bonus(+0/+1 Mountain you control)	This creature gets +0/+1 for each Mountain you control.

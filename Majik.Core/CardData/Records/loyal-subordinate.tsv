@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loyal Subordinate	hash	128acc730ff99552	
+Loyal Subordinate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 3/1
+Loyal Subordinate	1	family:combat-keyword(menace)	Menace
+Loyal Subordinate	2	family:triggered(watched-event;Lieutenant — At the beginning of combat on your turn^ if you control your commander^ each opponent loses 3 life.)	Lieutenant — At the beginning of combat on your turn, if you control your commander, each opponent loses 3 life.
