@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "cd15ccc117d852c4e16191bb5b72384745bf6225",
-    "measured": "2026-12-26T19:52Z",
+    "revision": "40bd95ff56dc746c73175c12447bfd6ca78ec035",
+    "measured": "2026-12-26T20:14Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":23,"deckProblems":0},"fourSeats":{"refusedCards":23,"deckProblems":0}},
@@ -57,5 +57,6 @@
   },
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
-  ]
+  ],
+  "missingCards": 1364
 }
