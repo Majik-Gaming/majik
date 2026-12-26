@@ -52,13 +52,14 @@ public static class PrintedAbilityEffects
     public static IReadOnlyList<EffectKind> Kinds(string effect) =>
         Regex.Split(Reminder.Replace(effect, "").Trim(), @"(?<=\.)\s+")
             .Select(s => s.Trim().TrimEnd('.'))
-            .Where(s => s.Length > 0)
+            .Where(s => s.Length > 0 && !s.StartsWith("This ability costs ", StringComparison.Ordinal))
             .Select(s => Selection.IsMatch(s) ? EffectKind.CardSelection : EffectKind.Other)
             .ToArray();
 
     /// <summary>The kinds of the printed effect of the ability's line on its
     /// source's Oracle text: the "[Cost]: [Effect]" line whose mana symbols
-    /// are the ability's mana cost. Null when the card or the line is not
+    /// match the printed cost. The printed cost identifies the line even
+    /// when the amount to pay changes. Null when the card or the line is not
     /// found (a token, a test-built card).</summary>
     public static IReadOnlyList<EffectKind>? Of(IActivatedAbility ability)
     {

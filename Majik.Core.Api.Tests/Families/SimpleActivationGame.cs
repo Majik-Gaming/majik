@@ -210,6 +210,7 @@ internal sealed partial record PrintedActivation(
             Graveyard = graveyard.Success ? (graveyard.Groups["what"].Value, graveyard.Groups["to"].Value) : null,
             Copies = CopyWords.Of(instruction),
             Tokens = TokenWords.Of(instruction),
+            Reduction = ReadReduction(effect),
         };
     }
 }
@@ -295,7 +296,8 @@ internal sealed partial class SimpleActivationGame
             _kept.Add(HandCards.Hold(_game, _you, miss));
             foreach (var seat in _game.Players.Where(p => !ReferenceEquals(p, _you))) _kept.Add(HandCards.Hold(_game, seat, match));
         }
-        if (withMana && _printed.Mana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(_printed.Mana, 0, 0).Units);
+        var payableMana = ArrangeReducedPrice();
+        if (withMana && payableMana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(payableMana, 0, 0).Units);
         _source.ClearSummoningSickness();
         // A source whose size is the cards in hand (CR 704.5f) needs one.
         if (_source.IsEffectivelyCreature() && _source.GetEffectiveToughness() <= 0) _game.Place(_you, "Island", ZoneType.Hand);

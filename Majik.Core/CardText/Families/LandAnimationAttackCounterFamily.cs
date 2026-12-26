@@ -57,7 +57,7 @@ public sealed class LandAnimationAttackCounterFamily : WholeLineFamily, IAbility
     private static (ActivatedAbilityDef Plain, EffectDef.GrantTriggeredThisTurn Grant)? ReadAbility(AbilityDef ability)
     {
         if (ability is not ActivatedAbilityDef
-            { Effect: EffectDef.Sequence { Steps: [EffectDef.AnimateSelf body, EffectDef.GrantTriggeredThisTurn grant] } } frame
+            { CostsLess: null, Effect: EffectDef.Sequence { Steps: [EffectDef.AnimateSelf body, EffectDef.GrantTriggeredThisTurn grant] } } frame
             || grant.Ability != CounterAttack)
             return null;
         var plain = WithEffect(frame, body);

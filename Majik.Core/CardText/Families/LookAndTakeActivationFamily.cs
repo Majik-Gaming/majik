@@ -83,7 +83,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
     }
 
     private static bool Supports(ActivatedAbilityDef frame) =>
-        frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null,
+        frame is { Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, CostsLess: null,
             Effect: EffectDef.LookAndTakeToHand effect }
         && frame.Timing == TimingDef.AnyTime && LookAndTakePhrase.Print(effect) is not null
         && frame.Costs.Count > 0 && frame.Costs.All(cost => cost is CostDef.TapSelf

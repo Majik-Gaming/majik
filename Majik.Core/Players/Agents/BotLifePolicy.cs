@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 
 namespace Majik.Core.Players.Agents;
 
@@ -51,9 +52,9 @@ public static class BotLifePolicy
         var costs = activation.Ability.Costs;
         if (!costs.Any(c => c is ManaCostCost mana && mana.Cost.PhyrexianPips.Count > 0)) return 0;
         var source = activation.Ability.Source as Cards.ICard;
-        var spend = Mana.ManaSpendContext.ForAbilityCost(source);
-        var total = Payments.TotalCost.Of(costs, self, spend).Mana;
-        return LifeForPips(total, spend, self, Payments.TotalCost.SourceSpentBy(costs, source));
+        var total = ActivationTotal.Of(Activatable.Of(activation.Ability), costs, self,
+            activation.Targets.Count == 0 ? [] : [activation.Targets]);
+        return LifeForPips(total.Mana, total.Spend, self, Payments.TotalCost.SourceSpentBy(costs, source));
     }
 
     /// <summary>

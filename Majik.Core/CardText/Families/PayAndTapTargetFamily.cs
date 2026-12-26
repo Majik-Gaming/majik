@@ -85,7 +85,7 @@ public sealed class PayAndTapTargetFamily : WholeLineFamily, IAbilitySourceWrite
         {
             Costs: [CostDef.Mana mana, CostDef.TapSelf], Targets: [var target],
             Effect: EffectDef.Tap { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
-            FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null,
+            FlavorWord: null, Boast: false, MaxSpeed: false, ActivatedFrom: null, SourceParagraph: null, CostsLess: null,
         } frame && target == CreatureTarget && frame.Timing == TimingDef.AnyTime
             && !mana.Cost.Contains('\n') && ManaCostFamily.IsFixedCost(mana.Cost)
             ? mana.Cost : null;

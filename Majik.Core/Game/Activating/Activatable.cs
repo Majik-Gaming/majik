@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Players;
@@ -70,8 +72,16 @@ internal abstract class Activatable
         public override IReadOnlyList<ICost> Costs => ability.Costs;
 
         public override int MinimumX => _concrete?.MinimumX ?? 0;
-        public override int GenericDiscount(Player activator) => _concrete?.IsBoast == true
-            ? Keywords.BoastAbility.GenericDiscount(activator) : 0;
+        public override int GenericDiscount(Player activator)
+        {
+            var boast = _concrete?.IsBoast == true ? Keywords.BoastAbility.GenericDiscount(activator) : 0;
+            if (_concrete?.Definition is not ActivatedAbilityDef { CostsLess: { } less }) return boast;
+            // CR 109.5, 601.2f, 602.2b. Read the current objects with the activator as "you".
+            var layers = activator.Game?.Services.Effects;
+            var scope = new LiveScope(Source as Permanent, activator, layers) { CostSource = Source as ICard };
+            var count = Math.Max(0, LiveDefinition.Evaluate(less.Count, scope));
+            return (int)Math.Min(int.MaxValue, boast + (long)less.GenericEach * count);
+        }
 
         public override IReadOnlyList<TargetRequest> TargetRequests =>
             _concrete?.TargetRequests ?? Array.Empty<TargetRequest>();
@@ -151,7 +161,17 @@ internal abstract class Activatable
         public override void Activated(ActivationProposal proposal, ActivatedAbility onStack, IEventBus events)
         {
             base.Activated(proposal, onStack, events);
-            if (proposal.Costs.Count > 0) events.Publish(new CostsPaidEvent(onStack, proposal.Costs.ToList()));
+            if (proposal.Costs.Count == 0) return;
+            var costs = proposal.Costs.ToList();
+            var firstMana = costs.FindIndex(static cost => cost is ManaCostCost);
+            if (firstMana >= 0 && proposal.ToPay is { } paid
+                && (costs[firstMana] is ManaCostCost printed && printed.Cost != paid.Mana
+                    || firstMana != costs.FindLastIndex(static cost => cost is ManaCostCost)))
+            {
+                costs.RemoveAll(static cost => cost is ManaCostCost);
+                costs.Insert(firstMana, new ManaCostCost(paid.Mana));
+            }
+            events.Publish(new CostsPaidEvent(onStack, costs));
         }
     }
 

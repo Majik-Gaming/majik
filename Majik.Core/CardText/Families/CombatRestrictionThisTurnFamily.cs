@@ -192,6 +192,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     /// <summary>What a citation says of a frame the family reads, or null for any other frame.</summary>
     private static Shape? Match(ActivatedAbilityDef frame)
     {
+        if (frame.CostsLess is not null) return null;
         if (PlainAnimation(frame) is { } animation)
             return new Shape((RetainsLand(animation) ? LandAnimationPartition : AnimationPartition)
                 + ";" + FixedAnimationFamily.Render(animation)[..^1], null);

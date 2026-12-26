@@ -23,7 +23,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
         "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 502.3", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1",
-        "CR 707.2", "CR 707.4", "CR 707.9", "CR 514.2", "CR 613.2a") => Info = Info with
+        "CR 707.2", "CR 707.4", "CR 707.9", "CR 514.2", "CR 613.2a", "CR 118.7a", "CR 601.2f") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
@@ -40,6 +40,12 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
             || ActivationCostRows.Accepts(ActivationCostRows.Counted, cost) || ActivationCostRows.Placement.Accepts(cost);
+
+    // The simple activation games supply and count these nouns independently of the frame reader.
+    private protected override bool AcceptsReduction(ActivatedAbilityDef frame, ActivationCostReduction reduction) =>
+        frame.Timing == TimingDef.AnyTime && frame.Costs.Any(cost => cost is CostDef.Mana)
+        && CountNoun.Print(reduction.Count, plural: false) is
+            "other artifact you control" or "Island you control" or "Shrine you control";
 
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
