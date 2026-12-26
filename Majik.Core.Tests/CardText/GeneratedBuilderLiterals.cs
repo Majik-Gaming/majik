@@ -82,6 +82,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static readonly Call[] Grant = Methods(typeof(EffectDef), nameof(EffectDef.Grant), "keywords", Rule.Keyword);
     private static readonly Call[] AddKeywords = Methods(typeof(AbilityChange), nameof(AbilityChange.AddKeywords), "keywords", Rule.PlainKeyword);
     private static readonly Call[] HasKeyword = Methods(typeof(ObjectFilter), nameof(ObjectFilter.HasKeyword), "keyword", Rule.FilterKeyword);
+    private static readonly Call[] TapChosenX = Methods(typeof(CostDef.TapPermanents), nameof(CostDef.TapPermanents.ChosenX), "noun", Rule.TapNoun);
     private static readonly Call[] Mana = Methods(typeof(CostListBuilder), nameof(CostListBuilder.Mana), "cost", Rule.ManaCost);
     private static readonly Call[] Target = Methods(typeof(TargetListBuilder), nameof(TargetListBuilder.Target), "phrase", Rule.TargetCreature);
     private static readonly Call[] Sequence = Methods(typeof(Seq), nameof(Seq.Of), "items", Rule.SequenceItem);
@@ -219,6 +220,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(CardDefinitionBuilder.WithKeyword) when IsCardBuilder(member.Expression) => Bind(WithKeyword, list, argument),
             nameof(EffectDef.Grant) when NamesType(member.Expression, typeof(EffectDef)) => Bind(Grant, list, argument),
             nameof(AbilityChange.AddKeywords) when NamesType(member.Expression, typeof(AbilityChange)) => Bind(AddKeywords, list, argument),
+            nameof(CostDef.TapPermanents.ChosenX) when NamesType(member.Expression, typeof(CostDef.TapPermanents)) => Bind(TapChosenX, list, argument),
             nameof(ObjectFilter.HasKeyword) when NamesType(member.Expression, typeof(ObjectFilter)) => Bind(HasKeyword, list, argument),
             nameof(CostListBuilder.Mana) when IsLambdaBuilder(member.Expression, Rule.CostsLambda) => Bind(Mana, list, argument),
             nameof(TargetListBuilder.Target) when IsLambdaBuilder(member.Expression, Rule.TargetsLambda) => Bind(Target, list, argument),

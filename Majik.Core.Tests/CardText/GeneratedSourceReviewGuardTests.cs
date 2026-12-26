@@ -61,6 +61,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.ObjectEnters(player, \"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
+    [InlineData("CostDef.TapPermanents.ChosenX(\"Myr you control gets +1/+1\");", "string")]
     [InlineData("new CostDef.RemoveCounters(kind, 1, \"this artifact: Draw a card.\");", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying until end of turn.\"));", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Seq.Of(\"Flying\"), keywords);", "string")]
@@ -171,6 +172,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
+
+    [Fact]
+    public void TheNounOfATapCostWithAChosenNumberIsBuilderData() =>
+        Assert.Empty(UnexpectedText("CostDef.TapPermanents.ChosenX(\"Myr\");"));
 
     [Theory]
     [InlineData("Creature — Bird", "new TriggerDef.AttacksSelf(\"this creature\");")]

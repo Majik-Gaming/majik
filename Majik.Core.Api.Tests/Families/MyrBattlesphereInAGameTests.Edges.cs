@@ -204,7 +204,7 @@ public sealed partial class MyrBattlesphereInAGameTests
             game.Script(game.Alice).QueueChoice(_ => [game.Bob]);
             defender = await game.EnterAsync(game.Alice, "Invasion of Gobakhan // Lightshield Array");
             await game.ResolveAsync();
-            // The pumped attack defeats the Siege. Decline casting its back face (CR 310.11b).
+            // The pumped attack defeats the Siege. Decline casting its back face (CR 310.12b).
             game.Script(game.Alice).QueueYesNo(false);
         }
         if (response == "prevented")

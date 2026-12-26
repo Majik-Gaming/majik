@@ -44,7 +44,7 @@ public sealed record TapRequirement
     public static TapRequirement PowerAtLeast(int power) =>
         power >= 0 ? new(0, power) : throw new ArgumentOutOfRangeException(nameof(power));
 
-    public static TapRequirement AnyNumber { get; } = new(0, null);
+    public static TapRequirement AnyNumber => new(0, null);
 
     public int Count { get; }
     public int? TotalPower { get; }
