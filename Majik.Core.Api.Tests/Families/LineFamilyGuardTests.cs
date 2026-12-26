@@ -380,7 +380,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Counterspell", "Counter target spell unless its controller pays {3}.")]
-    [InlineData("Counterspell", "Counter target activated ability.")]
+    [InlineData("Counterspell", "Counter target activated ability from an artifact source.")]
     [InlineData("Counterspell", "Counter target Spirit or Arcane spell.")]
     [InlineData("Counterspell", "Counter target spell that targets a creature.")]
     [InlineData("Counterspell", "Counter target spell if it's blue.")]

@@ -2,8 +2,8 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
-/// <summary>"Counter target spell." and its kinds of spell (<see cref="StackTargetPhrase"/>): the chosen spell is countered
-/// if it is still legal as this resolves (CR 701.6a, 608.2b).</summary>
+/// <summary>Counter a target spell or ability (<see cref="StackTargetPhrase"/>) if it is still legal as this resolves
+/// (CR 701.6a, 608.2b).</summary>
 internal sealed class CounterSpellRow : SpellInstructionRow
 {
     private const string Verb = "counter ";

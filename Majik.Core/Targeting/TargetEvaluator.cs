@@ -178,6 +178,8 @@ public static class TargetEvaluator
             return defending.Matches(o, chooser.DefendingPlayer);
         if (spec.Filter is SpellSelector spells)
             return spells.Matches(o, chooser.Controller, chooser.X);
+        if (spec.Filter is StackObjectSelector stackObjects)
+            return StackObjectSelector.Matches(o, stackObjects.Kinds);
         if (spec.Filter is SpellOrPermanentSelector alternatives)
             return alternatives.Matches(o, chooser);
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
@@ -215,6 +217,8 @@ public static class TargetEvaluator
     {
         ArgumentNullException.ThrowIfNull(target);
         if (!Admits(spec, target, chooser)) return false;
+        if (spec.Filter is StackObjectSelector)
+            return target is Majik.Core.Stack.IStackObject entry && game.Stack.Contains(entry);
         return Pool(spec, game, chooser).Any(c => Majik.Core.Stack.StackEntry.SameTarget(c, target));
     }
 

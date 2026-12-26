@@ -41,7 +41,7 @@ public static partial class TargetCandidateService
         // ("target activated or triggered ability", "target triggered
         // ability or colorless spell", "target spell or ability"). Matched
         // first: these descriptions also contain "spell".
-        if (StackKinds(d) is { } kinds && (kinds.Activated || kinds.Triggered))
+        if (StackKinds(d) is not null)
             return TargetCategory.StackObject;
 
         if (d.Contains("graveyard")) return TargetCategory.GraveyardCard;
