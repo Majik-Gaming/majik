@@ -267,6 +267,53 @@ public sealed partial class ResolvingCastFromSetTests
         Assert.Equal(useful ? ZoneType.Graveyard : ZoneType.Library, card.Zone);
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ABotDeclinesASpellThatCouldOnlyHarmItsOwnSide(bool shippedBot, bool revealed)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", 1)) : new HeuristicBotAgent());
+        var own = game.Place(you, "Grizzly Bears");
+        var harmful = game.Place(you, "Murder", ZoneType.Library);
+        var casts = game.Record<SpellCastEvent>();
+
+        await Enter(game, new LookAndOffer(EffectCast.WithoutPayingUpTo(5).OfKinds(Spells), Revealed: revealed));
+        await game.ResolveAsync();
+
+        Assert.Empty(casts);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        Assert.Equal(ZoneType.Library, harmful.Zone);
+    }
+
+    // The creature of an adventurer is outside a kind its adventure meets; a split card's halves are judged apart, never together.
+    [Theory]
+    [InlineData("Bonecrusher Giant", 2, 2)]
+    [InlineData("Bonecrusher Giant", 1, null)]
+    [InlineData("Wear // Tear", 1, 1)]
+    [InlineData("Wear // Tear", 0, null)]
+    public async Task AnAdventureOrASplitHalfIsJudgedAsTheSpellItWouldBe(string name, int maximum, int? castFor)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var card = game.Place(you, name, ZoneType.Library);
+        var enchantment = game.Place(game.Bob, "Glorious Anthem");
+        game.Place(game.Bob, "Sol Ring");
+        var casts = game.Record<SpellCastEvent>();
+        game.Script(you).QueueLibraryPick(eligible => Assert.Single(eligible));
+        game.Script(you).QueueTargets([name == "Bonecrusher Giant" ? game.Bob : enchantment]);
+
+        await Enter(game, new LookAndOffer(EffectCast.WithoutPayingUpTo(maximum).OfKinds(Spells)));
+        await game.ResolveAsync();
+
+        Assert.Equal(castFor is null ? 0 : 1, game.Script(you).LibraryPicksSeen.Count);
+        Assert.Equal(castFor is { } value ? [value] : [], casts.Select(cast => cast.AnnouncedManaValue));
+        if (castFor is null) Assert.Equal(ZoneType.Library, card.Zone);
+    }
+
     private static Card Put(TestGame game, Card card) => game.Place(game.Alice, card, ZoneType.Library);
 
     private static CardDefinition LifeSpell(string name, int cost) =>
@@ -301,15 +348,15 @@ public sealed partial class ResolvingCastFromSetTests
     }
 
     private sealed record LookAndOffer(EffectCast Price, int Count = 7, Action<EffectContext, bool>? After = null,
-        ZoneType Rest = ZoneType.Library) : EffectDef
+        ZoneType Rest = ZoneType.Library, bool Revealed = false) : EffectDef
     {
         internal override async ValueTask Resolve(EffectContext context)
         {
             var you = context.Controller;
             var looked = you.Zones.Library.CardsView.Take(Count).ToArray();
-            using var showing = RevealAndChoose.ShowLibraryCards(you, looked, context.SourceName, reveals: false);
+            using var showing = RevealAndChoose.ShowLibraryCards(you, looked, context.SourceName, reveals: Revealed);
             var cast = await new ResolvingCastOffer(you, Price)
-                .FromLibraryAsync(context.Resolution, looked, showing, revealed: false).ConfigureAwait(false);
+                .FromLibraryAsync(context.Resolution, looked, showing, revealed: Revealed).ConfigureAwait(false);
             if (Rest == ZoneType.Library) LibraryBottom.PutInRandomOrder(you, looked, showing);
             else if (!you.HasLost)
                 await ZoneServiceRegistry.Get(you)!.MoveCardsToAsync(

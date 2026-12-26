@@ -415,7 +415,7 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
             Assert.Equal<ICard>(cards.Take(4), reveals.Select(reveal => reveal.Card));
             var whyNot = game.Context(you).WhyNotCastWhileResolving!;
             Assert.Contains("no effect lets you cast it from the top", whyNot(you, cards[2], EffectCast.WithoutPaying(5)));
-            var wrongObject = EffectCast.WithoutPayingFromRevealedLibrary(((Card)cards[1]).Ref, 5);
+            var wrongObject = EffectCast.WithoutPaying(5).ForRevealedLibraryObject(((Card)cards[1]).Ref);
             Assert.Contains("no longer the revealed card", whyNot(you, cards[2], wrongObject));
             return cards[2];
         });

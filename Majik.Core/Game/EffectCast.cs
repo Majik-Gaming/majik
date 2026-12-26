@@ -42,12 +42,9 @@ public sealed record EffectCast
     /// <summary>For a defeated Siege, offer only the back face and waive the mana cost (CR 310.12b, 712.8a).</summary>
     public static EffectCast TransformedWithoutPaying => new() { WithoutPayingManaCost = true, Transformed = true };
 
-    /// <summary>CR 608.2g, 400.7. This resolution authorizes one revealed object in the caster's library.</summary>
-    internal static EffectCast WithoutPayingFromRevealedLibrary(ObjectRef card, int? manaValueBelow) =>
-        WithoutPaying(manaValueBelow).ForRevealedLibraryObject(card);
-
     internal EffectCast ForLibrarySelection(HiddenZoneReveals.Scope scope) => this with { LibrarySelection = scope };
 
+    /// <summary>CR 608.2g, 400.7. This resolution authorizes one shown object in the caster's library.</summary>
     internal EffectCast ForRevealedLibraryObject(ObjectRef card) => this with { RevealedLibraryObject = card };
 
     /// <summary>CR 400.7, 608.2g. Restrict this permission to the offered exile incarnation.</summary>
