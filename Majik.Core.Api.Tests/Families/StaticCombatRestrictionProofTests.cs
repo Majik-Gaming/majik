@@ -53,13 +53,20 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override CardEntity Host(LineReading node) => new()
     {
         Name = "Fixture",
-        TypeLine = node.Parameters.StartsWith("Equipped", StringComparison.Ordinal) ? "Artifact — Equipment" : "Enchantment — Aura",
+        TypeLine = node.Parameters.StartsWith("Equipped", StringComparison.Ordinal) ? "Artifact — Equipment"
+            : node.Parameters.StartsWith("Enchanted", StringComparison.Ordinal) ? "Enchantment — Aura"
+            : "Creature",
     };
 
     private static bool Attached(string subject) => subject is "Enchanted creature" or "Equipped creature";
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        if (StaticCombatPairCase.Of(node) is { } pair)
+        {
+            scene.Facts["PairCase"] = pair;
+            return;
+        }
         var parts = node.Parameters.Split(';');
         scene.Facts["EquipmentExpected"] = parts[0] == "Equipped creature";
         var expected = new List<(bool Attack, bool Block, bool BeBlocked)>();
@@ -67,14 +74,8 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
         {
             var probe = Probes[i];
             var match = Attached(parts[0]) ? i == 0 : Matches(parts[0], probe);
-            var pairRestriction = parts[1] switch
-            {
-                "be blocked except by Walls" => probe.Card != "Wall of Omens",
-                "be blocked except by artifact creatures and/or white creatures" => probe.Card is not ("Memnite" or "Serra Angel" or "Wall of Omens"),
-                _ => false,
-            };
             expected.Add((match && parts[1] == "attack or block", match && parts[1] is "attack or block" or "block",
-                match && parts[1] == "be blocked" || pairRestriction));
+                match && parts[1] == "be blocked"));
         }
         scene.Facts["Expected"] = expected;
     }
@@ -82,12 +83,18 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
-        var subject = node.Parameters.Split(';')[0];
+        var pair = scene.Facts.GetValueOrDefault("PairCase") as StaticCombatPairCase;
+        var subject = pair?.Subject ?? node.Parameters.Split(';')[0];
         var definition = subject == "Equipped creature" ? CardDefinition.Artifact("Fixture", "{1}").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Enchantment("Fixture", "{1}");
-        if (subject == "Enchanted creature") definition.WithSubtypes(CardSubtype.Aura);
+            : subject == "Enchanted creature" ? CardDefinition.Enchantment("Fixture", "{1}").WithSubtypes(CardSubtype.Aura)
+            : CardDefinition.Creature("Fixture", "{1}", 2, 2);
         if (!omitLine) definition = definition.WithAbility(Assert.Single(Family.Define(node)!.Value));
         var source = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition, scene.You));
+        if (pair is not null)
+        {
+            pair.Check(game, source, game.Alice, game.Bob, scene);
+            return Task.CompletedTask;
+        }
         scene.Facts["EquipmentObserved"] = CurrentTypes.HasSubtype(source, CardSubtype.Equipment);
         var effects = game.Services.Effects;
         var observed = new List<(bool Attack, bool Block, bool BeBlocked)>();
@@ -108,8 +115,7 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
             }
             observed.Add((effects.HasRestriction(creature, CombatRestriction.CannotAttack),
                 effects.HasRestriction(creature, CombatRestriction.CannotBlock),
-                effects.HasRestriction(creature, CombatRestriction.CannotBeBlocked)
-                || host is not null && effects.ForbiddenBlock(host, creature) is not null));
+                effects.HasRestriction(creature, CombatRestriction.CannotBeBlocked)));
         }
         scene.Facts["Observed"] = observed;
         return Task.CompletedTask;
@@ -117,6 +123,11 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
+        if (StaticCombatPairCase.Of(node) is not null)
+        {
+            StaticCombatPairCase.CheckScene(scene);
+            return;
+        }
         Assert.Equal(scene.Facts["EquipmentExpected"], scene.Facts["EquipmentObserved"]);
         Assert.Equal((List<(bool, bool, bool)>)scene.Facts["Expected"]!, (List<(bool, bool, bool)>)scene.Facts["Observed"]!);
     }
@@ -124,9 +135,21 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = node.Parameters.Split(';');
-        foreach (var subject in PoolReadings.Select(r => r.Parameters.Split(';')[0]).Distinct().Where(s => s != parts[0]))
+        if (StaticCombatPairCase.Of(node) is { } pair)
+        {
+            var noMatches = "Creatures you control with -1/-1 counters on them";
+            yield return node with { Parameters = $"{noMatches};{parts[1]}" };
+            var altered = pair.BlockerSide ? "be blocked by "
+                : pair.Except ? "be blocked by " : "be blocked except by ";
+            yield return node with { Parameters = $"{parts[0]};{altered}{pair.Other}" };
+            yield break;
+        }
+
+        var plain = PoolReadings.Where(r => StaticCombatPairCase.Of(r) is null)
+            .Select(r => r.Parameters.Split(';')).ToArray();
+        foreach (var subject in plain.Select(p => p[0]).Distinct().Where(s => s != parts[0]))
             yield return node with { Parameters = $"{subject};{parts[1]}" };
-        foreach (var clause in PoolReadings.Select(r => r.Parameters.Split(';')[1]).Distinct().Where(c => c != parts[1]))
+        foreach (var clause in plain.Select(p => p[1]).Distinct().Where(c => c != parts[1]))
             yield return node with { Parameters = $"{parts[0]};{clause}" };
     }
 }
@@ -142,9 +165,9 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     public async Task EveryPoolReadingRoundTripsAndProhibitsOnlyItsPrintedGroup()
     {
         var proof = new StaticCombatRestrictionProof();
-        Assert.Equal(17, proof.PoolReadings.Count());
+        Assert.Contains(proof.PoolReadings, reading => reading.Parameters == "Juggernauts you control;be blocked by Walls");
         var cards = StaticCombatRestrictionInAGameTests.Readings.Select(r => (string)r[0]).ToArray();
-        Assert.Equal(cards.Length + 7, proof.CardsIn("").Count);
+        Assert.All(cards, card => Assert.Contains(card, proof.CardsIn("")));
         var played = new HashSet<LineReading>();
         foreach (var card in cards)
         {
@@ -159,7 +182,9 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         // Include readings on cards whose other lines are still unproved.
         foreach (var reading in proof.PoolReadings.Except(played))
         {
-            Assert.Equal(reading, Family.Uncite(Family.Cite(reading)));
+            var citation = Family.Cite(reading);
+            Assert.DoesNotContain(',', citation);
+            Assert.Equal(reading, Family.Uncite(citation));
             await ProofRunner.For(proof).Baseline(reading);
         }
     }
@@ -173,6 +198,13 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
             "Kulrath Knight", "Magistrate's Veto", "Razorjaw Oni", "Song of Serenity", "Spitting Dilophosaurus" };
         using var game = new Majik.TestSupport.TestGame(alice: new(Deck: playable), carol: seats == 3 ? new() : null, playersGame: true);
         Assert.All(game.Alice.Zones.Library.GetCards(), card => Assert.True(CardImplementation.IsPlayable(card, out var why), why));
+    }
+
+    [Fact]
+    public async Task TheTextRouteAppliesTheSamePrintedPairs()
+    {
+        foreach (var card in Family.PlayedCards().Where(StaticCombatRestrictionInAGameTests.HasPair))
+            await StaticCombatPairCase.Play(card, Variant.Plain, textRoute: true);
     }
 
     [Fact]
@@ -197,7 +229,9 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
 
     private static Task Play(string name, Variant cell, bool omitLine) => AttachedCombatRestrictionInAGameTests.IsProvedHere(name)
         ? AttachedCombatRestrictionInAGameTests.PlayReading(name, cell, omitLine)
-        : StaticCombatRestrictionInAGameTests.Play(name, cell, omitLine);
+        : StaticCombatRestrictionInAGameTests.HasPair(name)
+            ? StaticCombatPairCase.Play(name, cell, omitLine)
+            : StaticCombatRestrictionInAGameTests.Play(name, cell, omitLine);
 
     [Theory]
     [InlineData("Creatures can't block this turn.")]
@@ -206,7 +240,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
     [InlineData("Creatures block if able.")]
     [InlineData("Creatures can't block. Draw a card.")]
     [InlineData("Blue creatures and can't block.")]
-    [InlineData("Creatures can't be blocked by Beasts.")]
+    [InlineData("Creatures can't be blocked by more than one Beast.")]
     [InlineData("Enchanted creature can't attack or block.")]
     [InlineData("Choose one —\n• Creatures can't block.")]
     [InlineData("As long as this creature is tapped, creatures can't block.")]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shifting Sliver	hash	7aab06491a43ea4b	
+Shifting Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Sliver 2/2
+Shifting Sliver	1	family:static-combat-restriction(Slivers;be blocked except by Slivers)	Slivers can't be blocked except by Slivers.

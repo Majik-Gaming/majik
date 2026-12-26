@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -28,10 +29,22 @@ public sealed class StaticCombatRestrictionInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        AttachedCombatRestrictionInAGameTests.IsProvedHere(name) ? AttachedCombatRestrictionInAGameTests.PlayReading(name, Variant.Plain)
+        : HasPair(name) ? StaticCombatPairCase.Play(name, Variant.Plain)
+        : Play(name, Variant.Plain));
+
+    internal static bool HasPair(string name)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        return Majik.Core.CardText.PrintedLines.Of(card).Any(line => StaticCombatPairCase.On(card, line) is not null);
+    }
+
     internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line) =>
         !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
         && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
-        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name)
+        || StaticCombatPairCase.On(card, line) is not null;
 
     public static TheoryData<string, string, string, bool?> Readings => new()
     {
