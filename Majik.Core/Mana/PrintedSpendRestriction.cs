@@ -267,7 +267,7 @@ public static class PrintedSpendRestriction
             case "multicolored": // CR 105.4
                 return new(card => CardColors.GetColors(card).Count >= 2, spend => spend.SourceColorCount >= 2);
             case "legendary": // CR 205.4d
-                return new(card => card.HasSupertype(CardSupertype.Legendary),
+                return new(card => CurrentTypes.HasSupertype(card, CardSupertype.Legendary),
                     spend => spend.SourceHasSupertype(CardSupertype.Legendary));
             case "noncreature":
                 return new(card => !CurrentTypes.HasType(card, CardType.Creature),

@@ -43,6 +43,8 @@ M:Majik.Core.Cards.ICard.HasSubtype(Majik.Core.Cards.Types.CardSubtype);Use Curr
 P:Majik.Core.Cards.Card.Subtypes;Use CurrentTypes.HasSubtype(card, subtype), or Permanent.GetEffectiveSubtypes()
 P:Majik.Core.Cards.ICard.Subtypes;Use CurrentTypes.HasSubtype(card, subtype), or Permanent.GetEffectiveSubtypes()
 P:Majik.Core.Cards.Card.PrintedSubtypes;Use CurrentTypes.HasSubtype(card, subtype); printed subtypes are for copiable values only (CR 707.2)
+M:Majik.Core.Cards.Card.HasSupertype(Majik.Core.Cards.Types.CardSupertype);Use CurrentTypes.HasSupertype(card, supertype) or Permanent.HasEffectiveSupertype(); if the permanent left, read its last known characteristics (CR 608.2h)
+M:Majik.Core.Cards.ICard.HasSupertype(Majik.Core.Cards.Types.CardSupertype);Use CurrentTypes.HasSupertype(card, supertype) or Permanent.HasEffectiveSupertype(); if the permanent left, read its last known characteristics (CR 608.2h)
 
 // --- Object identity (CR 400.7) ----------------------------------------------
 P:Majik.Core.Cards.Card.ZoneChangeCount;Hold an ObjectRef (Card.Ref) and resolve it with Game.TryGet, which gives null once the card has changed zones (CR 400.7)

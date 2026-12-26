@@ -4,6 +4,7 @@ Creature.BasePower	Cards/Creature.cs	the declaring class: construction and Power
 Creature.BaseToughness	Cards/Creature.cs	the declaring class: construction and Toughness with no layer service
 Creature.TakeDamage(int)	Cards/Creature.cs	Creature.MarkDamage override
 ICard.HasSubtype(CardSubtype)	Cards/CurrentTypes.cs	CurrentTypes.HasSubtype
+ICard.HasSupertype(CardSupertype)	Cards/CurrentTypes.cs	CurrentTypes.HasSupertype: a card that is not a permanent on the battlefield
 ICard.HasType(CardType)	Cards/CurrentTypes.cs	CurrentTypes.HasType: a card that is not a permanent on the battlefield
 Card.CardTypes	Cards/Permanent.cs	IsEffectivelyCreature with no layer service
 Card.Subtypes	Cards/Permanent.cs	GetEffectiveSubtypes with no layer service
@@ -23,8 +24,6 @@ Player.PoisonCounters.set	Players/Player.cs	the player's own counter store and s
 CounterCollection.Remove(CounterType, int)	Services/CountersService.cs	CountersService.Remove: the counter funnel
 Permanent.Tap(Player?)	Primitives/Fx.cs	Fx.Tap
 Permanent.Untap()	Primitives/Fx.cs	Fx.Untap
-ICard.HasSubtype(CardSubtype)	Events/CardMovedEvent.cs	CardMovedEvent.LkiHasSubtype: a move with no snapshot
-ICard.HasType(CardType)	Events/CardMovedEvent.cs	CardMovedEvent.LkiHasType: a move with no snapshot
 Player.GainLife(int)	Primitives/Fx.cs	Fx.GainLife
 Player.LoseLife(int)	Primitives/Fx.cs	Fx.LoseLife
 CounterCollection.Add(CounterType, int)	Services/CountersService.cs	CountersService.Add: the counter funnel
@@ -67,8 +66,6 @@ class test: Land	CardData/BuiltCard.cs	definition building: the class a card was
 class test: Planeswalker	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)
 class test: Artifact	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)
 class test: Enchantment	CardData/BuiltCard.cs	definition building: the class a card was built as, asked of a card that is not in a game (no layers apply, CR 613)
-Card.PrintedCardTypes	CardData/AdditiveLandSubtypeBinder.cs	the scope of a layer 4 effect ("each land"): it cannot read the pass it is part of (CR 613.8), so it reads the printed types; a data selector after #4589
-Card.PrintedSubtypes	CardData/OracleActivatedAbilityBinder.cs	a token that is a copy of a creature: copiable values (CR 707.2)
 Card.PrintedSubtypes	Keywords/OffspringAbility.cs	offspring's token is a copy of the creature: copiable values (CR 707.2, 702.175a)
 Card.PrintedSubtypes	Tokens/TokenFactory.cs	a token that is a copy of a token (populate): copiable values (CR 707.2, 701.36a)
 Card.PrintedCardTypes	Tokens/TokenFactory.cs	a token that is a copy of a token (populate): copiable values (CR 707.2, 701.36a)

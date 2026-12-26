@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -15,6 +16,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using ManaCost = Majik.Core.ValueObjects.ManaCost;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
@@ -663,6 +665,105 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         (await game.ActivateAsync(game.Bob, copy, plains)).Should().BeTrue();
         await game.ResolveAsync();
         stage.Zone.Should().Be(ZoneType.Battlefield, "the target became basic in response (CR 608.2b, 707.2)");
+    }
+
+    [Theory]
+    [InlineData("Overabundance", 1, true, 2)]
+    [InlineData("Overabundance", 1, true, 4)]
+    [InlineData("Overabundance", 1, false, 2)]
+    [InlineData("Overabundance", 1, false, 4)]
+    [InlineData("Caged Sun", 0, true, 2)]
+    [InlineData("Caged Sun", 0, true, 4)]
+    [InlineData("Caged Sun", 0, false, 2)]
+    [InlineData("Caged Sun", 0, false, 4)]
+    public async Task ManaTriggerReadsTheLandThatWasTappedAndSacrificed(string watcher, int damage, bool copy, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var manaTrigger = game.Place(game.Alice, watcher);
+        if (watcher == "Caged Sun") ColorChoice.Of(manaTrigger)!.Choose(ManaColor.Green);
+        Permanent source;
+        if (copy)
+        {
+            var model = new Land("Land with a tap-and-sacrifice mana ability");
+            model.AddAbility(TapAndSacrificeForMana(model, game.Bob));
+            game.Place(game.Bob, model);
+            source = (Permanent)game.Place(game.Alice, "Mirage Mirror");
+            game.AddMana(game.Alice, "2");
+            (await game.ActivateAsync(game.Alice, source.Abilities.OfType<IActivatedAbility>().Single(), model)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+        else
+        {
+            source = new Artifact("Artifact with a tap-and-sacrifice mana ability", "1");
+            source.AddAbility(TapAndSacrificeForMana(source, game.Alice));
+            game.Place(game.Alice, source);
+            game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Land));
+        }
+        CurrentTypes.HasType(source, CardType.Land).Should().BeTrue();
+        var life = game.Alice.LifeTotal;
+
+        await ActivateMana(game, source);
+
+        source.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.ManaPool.Green.Should().Be(2, "the trigger reads the land as it last existed (CR 608.2h)");
+        game.Alice.LifeTotal.Should().Be(life - damage);
+    }
+
+    private static ManaAbility TapAndSacrificeForMana(Permanent source, Player controller) =>
+        new(source, controller, ManaCost.OneOf(ManaColor.Green), canActivateCheck: null,
+            ManaAbilityCosts.Pays(Majik.Core.Primitives.Costs.SacrificeSelf(source)))
+        {
+            CostSacrificesOnlyItsSource = true,
+            RebuildFor = TapAndSacrificeForMana,
+        };
+
+    [Theory]
+    [InlineData("Craterize", "3R", 2)]
+    [InlineData("Craterize", "3R", 4)]
+    [InlineData("Rain of Tears", "1BB", 2)]
+    [InlineData("Rain of Tears", "1BB", 4)]
+    [InlineData("Volcanic Upheaval", "3R", 2)]
+    [InlineData("Volcanic Upheaval", "3R", 4)]
+    public async Task DestroyTargetLandReadsTheCurrentType(string name, string mana, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        CardImplementation.IsPlayable(name, out var reason).Should().BeTrue(reason);
+        foreach (var copy in new[] { true, false })
+        {
+            using var game = new TestGame();
+            var target = copy ? await MakeLand(game, copy: true, player: game.Bob) : game.Place(game.Bob, "Sol Ring");
+            if (!copy)
+                game.Services.Effects.Register(TypeEffects.AddType((Permanent)target, CardType.Land));
+            CurrentTypes.HasType(target, CardType.Land).Should().BeTrue();
+
+            game.SetTurn(game.Alice);
+            await CastAndResolve(game, game.Alice, name, mana, target);
+            target.Zone.Should().Be(ZoneType.Graveyard, "the target is a land after the copy or type layer (CR 613.1a, 613.1d)");
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 2)]
+    [InlineData(true, 4)]
+    [InlineData(false, 2)]
+    [InlineData(false, 4)]
+    public async Task SacrificeTriggerReadsTheArtifactThatLeft(bool copy, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var novelist = (Permanent)game.Place(game.Alice, "Crime Novelist");
+        var artifact = await MakeArtifact(game, game.Alice, copy);
+        game.Place(game.Alice, "Swamp", ZoneType.Library);
+        game.Place(game.Alice, "Swamp", ZoneType.Library);
+        game.Script(game.Alice).QueueFromBattlefield(artifact);
+        game.Script(game.Alice).QueueChoice(candidates => [candidates.Single(c => ReferenceEquals(c, artifact))]);
+        await CastAndResolve(game, game.Alice, "Village Rites", "B");
+
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        novelist.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
+            "the sacrifice looks back at the artifact before it left (CR 603.10a)");
+        game.Alice.ManaPool.Red.Should().Be(1);
     }
 
     private static async Task<ICard> MakeLand(TestGame game, bool copy, Player? player = null)

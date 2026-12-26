@@ -490,7 +490,7 @@ public static class SacrificeGain
         bool Named(string word) => kinds.Contains(word, StringComparison.OrdinalIgnoreCase);
         // CR 700.6
         if (Named("historic"))
-            return CurrentTypes.HasType(card, CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary)
+            return CurrentTypes.HasType(card, CardType.Artifact) || CurrentTypes.HasSupertype(card, CardSupertype.Legendary)
                 || CurrentTypes.HasSubtype(card, CardSubtype.Saga);
         var types = Enum.GetValues<CardType>().Where(t => Named(t.ToString())).ToList();
         return types.Count > 0 ? types.Any(t => CurrentTypes.HasType(card, t))

@@ -53,7 +53,7 @@ public sealed class PermanentNoun
     }
 
     public bool Matches(ICard card) => _alternatives.Any(a =>
-        a.Supertypes.All(card.HasSupertype)
+        a.Supertypes.All(type => CurrentTypes.HasSupertype(card, type))
         && a.Types.All(t => CurrentTypes.HasType(card, t))
         && a.Subtypes.All(s => CurrentTypes.HasSubtype(card, s))
         && (a.Token is null || (card is Permanent { IsToken: true }) == a.Token)

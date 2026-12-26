@@ -112,7 +112,7 @@ public static class PriorityLegalActions
             var permitted = Guard<IReadOnlyList<ICard>>(self, "lands playable from outside the hand",
                 () => PlayPermissions.Lands(self, ctx.AllPlayers, ctx.ActivePlayer).ToList(),
                 fallback: Array.Empty<ICard>());
-            foreach (var card in self.Zones.Hand.GetCards().Where(c => c.HasType(CardType.Land)).Concat(permitted))
+            foreach (var card in self.Zones.Hand.GetCards().Where(c => CurrentTypes.HasType(c, CardType.Land)).Concat(permitted))
             {
                 if (!lands.Contains(card.InstanceId)
                     && Guard(card, "land play", () => dry.WhyNotPlayLand(card) is null))

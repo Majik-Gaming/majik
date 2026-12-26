@@ -124,7 +124,7 @@ internal static class DungeonCatalog
 
     private static async ValueTask SearchForABasicLandAsync(ResolutionContext context) =>
         await LibrarySearch.RevealToHandAndShuffleAsync(context, context.Controller,
-            card => CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+            card => CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic),
             "basic land card", "Undercity: Secret Entrance", "search:Undercity").ConfigureAwait(false);
 
     private static Permanent? TargetCreature(ResolutionContext context) =>

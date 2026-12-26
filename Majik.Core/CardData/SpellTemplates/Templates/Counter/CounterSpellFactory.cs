@@ -228,7 +228,7 @@ internal static class CounterSpellFactory
                         var isCreature = CurrentTypes.HasType(spell.Card, Majik.Core.Cards.Types.CardType.Creature);
                         if (requireCreature && !isCreature) return null;
                         if (requireNonCreature && isCreature) return null;
-                        if (anyOfTypes is not null && !anyOfTypes.Any(spell.Card.HasType)) return null;
+                        if (anyOfTypes is not null && !anyOfTypes.Any(type => CurrentTypes.HasType(spell.Card, type))) return null;
                         if (notType is { } excluded && CurrentTypes.HasType(spell.Card, excluded)) return null;
                         return spell;
                     },

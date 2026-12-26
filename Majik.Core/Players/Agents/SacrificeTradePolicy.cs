@@ -140,7 +140,7 @@ public static class SacrificeTradePolicy
         Permanent p => ManaCost.Parse(p.ManaCost ?? "").TotalValue * 2
             + (p.IsToken ? 0 : 2)
             + (p.IsEffectivelyCreature() ? Math.Max(0, p.GetEffectivePower()) + Math.Max(0, p.GetEffectiveToughness()) : 0)
-            + (p.HasSupertype(CardSupertype.Legendary) ? 2 : 0)
+            + (CurrentTypes.HasSupertype(p, CardSupertype.Legendary) ? 2 : 0)
             + (p.GetEffectiveLoyalty() is { } loyalty ? 4 + Math.Max(0, loyalty) : 0),
         ICard card => CardValue(card),
         _ => 0,

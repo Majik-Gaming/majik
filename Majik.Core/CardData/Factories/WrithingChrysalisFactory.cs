@@ -161,7 +161,7 @@ public static class WrithingChrysalisFactory
             // honoured (the source's controller at trigger time).
             if (!ReferenceEquals(e.SacrificingPlayer, abilitySource.Controller ?? owner)) return false;
             if (ReferenceEquals(e.SacrificedCard, abilitySource)) return false; // "another"
-            return CurrentTypes.HasSubtype(e.SacrificedCard, CardSubtype.Eldrazi);
+            return e.LkiHasSubtype(CardSubtype.Eldrazi);
         });
 
         var counterEffect = new Effect(

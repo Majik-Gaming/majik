@@ -95,7 +95,7 @@ public abstract record CostSpellFilter
 
         // CR 205.4: an instant or sorcery has its supertypes too ("legendary sorcery").
         internal static bool Has(ICard spell, CardSupertype value) =>
-            spell is Permanent permanent ? permanent.HasEffectiveSupertype(value) : spell.HasSupertype(value);
+            spell is Permanent permanent ? permanent.HasEffectiveSupertype(value) : CurrentTypes.HasSupertype(spell, value);
     }
 
     internal sealed record Color(ManaColor Value) : CostSpellFilter

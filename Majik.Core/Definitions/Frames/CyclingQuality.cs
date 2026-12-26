@@ -13,7 +13,7 @@ public abstract record CyclingQuality
 
     public sealed record Supertype(CardSupertype Value) : CyclingQuality
     {
-        internal override bool Matches(ICard card) => card.HasSupertype(Value);
+        internal override bool Matches(ICard card) => CurrentTypes.HasSupertype(card, Value);
         internal override string Word => Value.ToString().ToLowerInvariant();
     }
 

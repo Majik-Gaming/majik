@@ -1244,7 +1244,7 @@ public static class CardDefRuntime
             // CR 102.2 — "an opponent" is any player that is not the controller.
             if (ReferenceEquals(e.SacrificingPlayer, controller)) return false;
             // CR 205.2 — card-type gate (e.g. "an artifact").
-            if (permanentType is CardType t && !CurrentTypes.HasType(e.SacrificedCard, t)) return false;
+            if (permanentType is CardType t && !e.LkiHasType(t)) return false;
             // CR 111.7 — a token in the graveyard ceases to exist.
             if (nontokenOnly && e.WasToken) return false;
             // CR 603.3 — stamp "that player" (the sacrificing opponent) for the
@@ -1288,7 +1288,7 @@ public static class CardDefRuntime
             // player's sacrifice (no controller read needed; works even before a
             // controller is set so the shape is inspectable).
             // CR 205.2 — card-type gate (e.g. "a creature").
-            if (permanentType is CardType t && !CurrentTypes.HasType(e.SacrificedCard, t)) return false;
+            if (permanentType is CardType t && !e.LkiHasType(t)) return false;
             // CR 111.7 — a token in the graveyard ceases to exist.
             if (nontokenOnly && e.WasToken) return false;
             // CR 603.3 — stamp "that player" (the sacrificing player) for any

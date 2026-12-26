@@ -114,13 +114,17 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         };
 
     internal static TappedForManaAbility ForLandSubtype(object source, Player controller, CardSubtype subtype,
-        ImmutableArray<ManaCost> landOptions, ImmutableArray<ManaCost> snowOptions, SpendRestriction restriction) =>
-        new(source, controller, (_, tap) => tap.Source is Permanent land
-            && CurrentTypes.HasType(land, CardType.Land) && CurrentTypes.HasSubtype(land, subtype),
-            (_, tap) => ManaUnit.IsSnowSource(tap.Source) ? snowOptions : landOptions, restriction: restriction)
+        ImmutableArray<ManaCost> landOptions, ImmutableArray<ManaCost> snowOptions, SpendRestriction restriction)
+    {
+        var landWithSubtype = ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(subtype);
+        return new(source, controller, (_, tap) => tap.Source is Permanent land
+            && TapFacts.Matches(landWithSubtype, land, tap.As),
+            (_, tap) => ManaUnit.IsSnowSource(tap.Source, tap.Player.Game, tap.As ?? ManaUnit.SourceOf(tap.Source))
+                ? snowOptions : landOptions, restriction: restriction)
         {
             ReadsOnlyTapFacts = true,
         };
+    }
 
     // CR 605.3a, 605.4a. Ask only after proving type and control stable. An
     // Aura listens to its enchanted land, regardless of who controls the Aura.
@@ -194,6 +198,6 @@ internal sealed record ManaFiring(Player Controller, Player Recipient, Player Ch
     IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, bool DealsDamageToPayer = false)
 {
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
-        ManaUnit.Of(output, Source, Duration, Restriction, snow: ManaUnit.IsSnowSource(Card),
+        ManaUnit.Of(output, Source, Duration, Restriction, snow: ManaUnit.IsSnowSource(Card, Recipient.Game, Source),
             treasure: ManaUnit.IsTreasureSource(Card, Source));
 }

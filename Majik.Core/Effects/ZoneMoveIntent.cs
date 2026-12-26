@@ -90,7 +90,7 @@ public sealed record ZoneMoveIntent(
 
     internal bool EntersWithSupertype(Cards.Types.CardSupertype supertype) =>
         Layers.Legacy.LegacyBoard.EntryCharacteristics(this, Layers.CharacteristicSet.Supertypes)?.Supertypes.Contains(supertype)
-            ?? EntryFace?.Supertypes.Contains(supertype) ?? Card.HasSupertype(supertype);
+            ?? EntryFace?.Supertypes.Contains(supertype) ?? CurrentTypes.HasSupertype(Card, supertype);
 
     internal Definitions.PrintedFace? EntryFace => Card is Card
         { PrintedDefinition: { } print } and not Permanent { IsFaceDown: true }

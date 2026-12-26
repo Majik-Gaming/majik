@@ -86,7 +86,7 @@ public abstract record ProtectionQuality
             Entering { Copy: { } copy } => copy.Values.Supertypes.Contains(Supertype),
             _ when Characteristics.LastKnown(source)?.DamageCharacteristics is { } last => last.Supertypes.Contains(Supertype),
             DamageSourceInfo { Source: Permanent permanent } => permanent.HasEffectiveSupertype(Supertype),
-            _ => Characteristics.Card(source) is { } c && c.HasSupertype(Supertype),
+            _ => Characteristics.Card(source) is { } c && CurrentTypes.HasSupertype(c, Supertype),
         };
     }
 

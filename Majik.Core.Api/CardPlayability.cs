@@ -48,7 +48,7 @@ public static class CardPlayability
         // chosen as it is cast (CR 712.3, 709.3): judged per face by the offer.
         if (card is not Card { MdfcState: not null }
             && !card.Name.Contains(" // ", StringComparison.Ordinal)
-            && (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
+            && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))
             && !SpellSupport.HasADefinitionInAGame(card))
         {
             return new(false, SpellSupport.NotSupportedMessage(card), CardRefusal.SpellNotSupported);
