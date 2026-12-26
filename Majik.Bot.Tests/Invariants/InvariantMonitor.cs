@@ -140,10 +140,12 @@ public sealed class InvariantMonitor : IGameObserver
                 break;
             case CastReversedEvent reversed when _pending is { Action: PriorityAction.CastSpell } p:
                 p.Kept.AddRange(reversed.Kept);
+                NoteReversalState(p);
                 break;
             case ActivationReversedEvent reversed when _pending is
                 { Action: PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility } p:
                 p.Kept.AddRange(reversed.Kept);
+                NoteReversalState(p);
                 break;
             case AbilityActivatedEvent activated when _pending is
                 { Action: PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility } p:
@@ -224,7 +226,18 @@ public sealed class InvariantMonitor : IGameObserver
         };
     }
 
-    private void Reversed(string reason) => _pending?.Reversals.Add(reason);
+    private void NoteReversalState(TakenAction action)
+    {
+        if (action.StateBefore is not null)
+            action.StateAfterReversal ??= _game.Fingerprint(_game.Stack);
+    }
+
+    private void Reversed(string reason)
+    {
+        if (_pending is not { } action) return;
+        action.Reversals.Add(reason);
+        NoteReversalState(action);
+    }
 
     private void Run(CheckPoint point)
     {
