@@ -891,7 +891,8 @@ public sealed record TargetsViewDto(
 /// several players they may differ between attackers (CR 802.3).</param>
 /// <param name="MustAttack">It has an attack requirement it can obey without
 /// paying a cost (CR 508.1d): "attacks each combat if able", or one about whom
-/// it attacks. How many it obeys is in
+/// it attacks. False for one that can't attack alone when nothing can attack
+/// beside it without a cost (CR 506.5). How many it obeys is in
 /// <paramref name="RequirementsByDefender"/>.</param>
 /// <param name="CantAttackAlone">It can't be the only attacker (CR 506.5).</param>
 /// <param name="RequirementsByDefender">One number per

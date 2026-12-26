@@ -398,7 +398,7 @@ public class CombatDeclarationRulesPropertyTests
         var eligible = new Permanent[] { flunkies, bears };
         var players = new[] { alice, bob };
 
-        CombatDeclarationRules.MustAttack(eligible, alice, players, null, registry).Should().Equal(flunkies);
+        CombatDeclarationRules.MustAttack(eligible, alice, players, null, registry).Should().BeEmpty();
         CombatDeclarationRules.MaxAttackRequirements(eligible, alice, players, null, registry).Should().Be(0);
         CombatDeclarationRules.ValidateAttacks(CombatPlan.None, eligible, alice, players, null, registry).Should().BeNull();
     }
