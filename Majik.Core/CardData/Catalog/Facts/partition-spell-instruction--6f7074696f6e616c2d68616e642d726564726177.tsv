@@ -3,5 +3,5 @@ spell-instruction	optional-hand-redraw	Baseline	passed	OptionalHandRedrawTests.T
 spell-instruction	optional-hand-redraw	ControlChange	passed	OptionalHandRedrawTests.ASpellOwnedByAnotherSeatStartsWithTheActivePlayer	-
 spell-instruction	optional-hand-redraw	LastKnownInformation	passed	OptionalHandRedrawTests.ACounteredWheelLeavesBothHandsUntouched	-
 spell-instruction	optional-hand-redraw	ThreeSeats	passed	OptionalHandRedrawTests.EveryoneChoosesBeforeTheFirstDiscard	-
-spell-instruction	optional-hand-redraw	Replacement	passed	OptionalHandRedrawTests.ReplacedDiscardsStillDrawSubjectToNarset	-
+spell-instruction	optional-hand-redraw	Replacement	passed	OptionalHandRedrawTests.ReplacedDiscardsStillDraw	-
 spell-instruction	optional-hand-redraw	Copy	passed	OptionalHandRedrawTests.ASpellCopyAsksAgainAndSeatsMayChangeTheirAnswers	-

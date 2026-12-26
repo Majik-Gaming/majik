@@ -100,15 +100,65 @@ public sealed partial class OptionalHandRedrawTests
         trace.Should().NotContain(e => e.StartsWith("Bob/", StringComparison.Ordinal));
     }
 
-    private static GameFacade Position()
+    // CR 121.2b, 800.4a: the draw limit leaves with its controller, so the seats it stopped are asked after all.
+    [Fact]
+    public async Task ADrawLimitThatLeavesWithItsControllerLetsTheOthersChoose()
     {
-        var table = LiveTable.Create(new Seat(Hand: ["Lightning Bolt"]), new Seat(), new Seat(), new Seat());
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var game = Position(bob: new Seat(Battlefield: ["Narset, Parter of Veils"]));
+        var flow = Channel.CreateUnbounded<PromptDto>();
+        using var prompts = game.SubscribePrompts(p => flow.Writer.TryWrite(p));
+        var bob = await Start(game, flow, firstAsked: game.Bob.Id);
+        await game.ConcedeAsync(game.Bob.Id).WaitAsync(HangGuard.Bound);
+
+        var alice = await Next(flow);
+        alice.PlayerId.Should().Be(game.Alice.Id);
+        alice.YesNoView.Should().NotBeNull();
+        var carol = await Answer(game, flow, alice, new ChooseYesNoCommand(true));
+        carol.PlayerId.Should().Be(game.Seats[2].Id);
+        var dan = await Answer(game, flow, carol, new ChooseYesNoCommand(true));
+        await Answer(game, flow, dan, new ChooseYesNoCommand(false));
+
+        bob.PlayerId.Should().NotBe(alice.PlayerId);
+        game.Alice.Zones.Hand.Count.Should().Be(5);
+        game.Seats[2].Zones.Hand.Count.Should().Be(5);
+    }
+
+    // CR 800.4a: the spell leaves with its caster while another seat decides; the table plays on.
+    [Fact]
+    public async Task TheCasterCanLeaveWhileAnotherSeatDecides()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var game = Position();
+        var flow = Channel.CreateUnbounded<PromptDto>();
+        using var prompts = game.SubscribePrompts(p => flow.Writer.TryWrite(p));
+        var bob = await Answer(game, flow, await Start(game, flow), new ChooseYesNoCommand(true));
+        bob.PlayerId.Should().Be(game.Bob.Id);
+        await game.ConcedeAsync(game.Alice.Id).WaitAsync(HangGuard.Bound);
+
+        var next = await Next(flow);
+        for (var i = 0; next.YesNoView?.SourceCardName == Fixture && i < 4; i++)
+        {
+            next.YesNoView.Question.Should().NotContain("Alice accepted.");
+            next = await Answer(game, flow, next, new ChooseYesNoCommand(false));
+        }
+
+        next.PlayerId.Should().NotBe(game.Alice.Id);
+        game.Alice.HasLost.Should().BeTrue();
+        game.LiveStack.CurrentlyResolving.Should().BeNull();
+    }
+
+    private static GameFacade Position() => Position(new Seat());
+
+    private static GameFacade Position(Seat bob)
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Lightning Bolt"]), bob, new Seat(), new Seat());
         table.KeepOpeningHands = true;
         table.StartInHand(table.Alice, DefinitionBuild.Build(WheelDefinition(), table.Alice));
         return table.Facade;
     }
 
-    private static async Task<PromptDto> Start(GameFacade game, Channel<PromptDto> flow)
+    private static async Task<PromptDto> Start(GameFacade game, Channel<PromptDto> flow, Guid? firstAsked = null)
     {
         var card = game.Alice.Zones.Hand.CardsView.Single(c => c.Name == Fixture);
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(Seed));
@@ -122,7 +172,7 @@ public sealed partial class OptionalHandRedrawTests
         }
 
         prompt.YesNoView!.SourceCardName.Should().Be(Fixture);
-        prompt.PlayerId.Should().Be(game.Alice.Id);
+        prompt.PlayerId.Should().Be(firstAsked ?? game.Alice.Id);
         return prompt;
     }
 

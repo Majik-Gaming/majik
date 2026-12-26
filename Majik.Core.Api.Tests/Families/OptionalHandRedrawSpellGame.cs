@@ -16,6 +16,7 @@ internal sealed class OptionalHandRedrawSpellGame : BoardSpellGame
         "each player discards their hand and draws five cards",
         "each opponent may discard their hand and draw five cards",
         "each player may discard their hand and draw that many cards",
+        "each player may discard their hand. If they do, they draw five cards",
         "each player may discard their hand and draw five cards, then lose 5 life",
     ];
 
@@ -31,10 +32,9 @@ internal sealed class OptionalHandRedrawSpellGame : BoardSpellGame
         }
         var drawn = game.Record<CardDrawnEvent>();
         var discarded = game.Record<DiscardedEvent>();
-        bool PaidCost(DiscardedEvent e) => e.WasCost == words.Contains("If they do", StringComparison.Ordinal);
 
         return new Board(
-            () => $"{drawn.Count}:{discarded.Count}:{discarded.All(PaidCost)}:{foe.Zones.Hand.Count}",
-            $"{accepting.Length * casters.Count * count}:{accepting.Length * (1 + count * (casters.Count - 1))}:True:1");
+            () => $"{drawn.Count}:{discarded.Count}:{discarded.Any(e => e.WasCost)}:{foe.Zones.Hand.Count}",
+            $"{accepting.Length * casters.Count * count}:{accepting.Length * (1 + count * (casters.Count - 1))}:False:1");
     }
 }

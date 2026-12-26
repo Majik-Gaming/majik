@@ -35,8 +35,8 @@ public static class DiscardForDrawPolicy
     /// and the library count are read.</summary>
     public static bool ShouldRedraw(Player player, int count)
     {
-        if (count > player.Zones.Library.Count
-            || player.Replacements?.Prohibits(new Effects.DrawCardIntent(player)) == true) return false;
+        // CR 704.5b — a card must be left for the next draw step.
+        if (count >= player.Zones.Library.Count) return false;
 
         var landsInPlay = player.Zones.Battlefield.GetCards().Count(IsLand);
         var hand = player.Zones.Hand.GetCards();

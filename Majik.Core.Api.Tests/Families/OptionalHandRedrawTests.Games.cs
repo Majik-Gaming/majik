@@ -25,7 +25,6 @@ public sealed partial class OptionalHandRedrawTests
     private const string F = "line." + InstructionSpellFamily.FamilyName;
     private const string Row = OptionalHandRedrawSpellGame.Partition;
     private const string Seven = "Each player may discard their hand and draw seven cards";
-    private const string Conditional = "Each player may discard their hand. If they do, they draw five cards";
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Row)]
     public Task TheRowResolves() => ProofRunner.For(new InstructionSpellProof()).Baseline(
@@ -90,14 +89,13 @@ public sealed partial class OptionalHandRedrawTests
     }
 
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Row)]
-    public async Task ReplacedDiscardsStillDrawSubjectToNarset()
+    public async Task ReplacedDiscardsStillDraw()
     {
         using var game = new TestGame(carol: new());
         Stock(game);
         game.Place(game.Bob, "Leyline of the Void");
         var held = game.Place(game.Alice, "Island", ZoneType.Hand);
         var madness = game.Place(game.Alice, "Fiery Temper", ZoneType.Hand);
-        game.Place(game.Bob, "Narset, Parter of Veils");
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Bob).QueueYesNo(false);
         game.Script(game.Carol!).QueueYesNo(true);
@@ -112,7 +110,31 @@ public sealed partial class OptionalHandRedrawTests
         madness.Zone.Should().Be(ZoneType.Exile);
         resolved.Select(e => e.StackObject).OfType<ITriggeredAbility>().Should().ContainSingle(ability => ability.Source == madness);
         discards.Select(e => e.Player).Should().Equal(game.Alice, game.Alice);
-        draws.Select(e => e.Player).Should().Equal(game.Alice, game.Carol!);
+        draws.Select(e => e.Player).Should().Equal(new[] { game.Alice, game.Carol! }.SelectMany(p => Enumerable.Repeat(p, 5)));
+    }
+
+    // CR 121.2b, 121.3, 608.2d: the draws are part of the option, so a player who can't make all of them can't take it.
+    [Theory]
+    [InlineData("Narset, Parter of Veils", true)]
+    [InlineData("Spirit of the Labyrinth", false)]
+    public async Task APlayerWhoCannotDrawFiveCardsIsNotOfferedTheRedraw(string limit, bool itsControllerMay)
+    {
+        using var game = new TestGame(carol: new());
+        Stock(game);
+        game.Place(game.Bob, limit);
+        foreach (var player in game.Players)
+        {
+            game.Place(player, "Island", ZoneType.Hand);
+            game.Script(player).QueueYesNo(true);
+        }
+        var draws = game.Record<CardDrawnEvent>();
+        var discards = game.Record<DiscardedEvent>();
+
+        (await game.CastAsync(game.Alice, PlaceWheel(game, game.Alice))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        discards.Select(e => e.Player).Should().Equal(itsControllerMay ? [game.Bob] : []);
+        draws.Select(e => e.Player).Should().Equal(Enumerable.Repeat(game.Bob, itsControllerMay ? 5 : 0));
     }
 
     [Fact]
@@ -134,10 +156,8 @@ public sealed partial class OptionalHandRedrawTests
         game.Alice.Zones.Library.Count.Should().Be(1);
     }
 
-    [Theory]
-    [InlineData(Words, false)]
-    [InlineData(Conditional, true)]
-    public async Task AShortLibraryLosesOnlyAfterTheOtherPlayersDraw(string words, bool discardIsCost)
+    [Fact]
+    public async Task AShortLibraryLosesOnlyAfterTheOtherPlayersDraw()
     {
         using var game = new TestGame(carol: new());
         game.Place(game.Alice, "Mountain", ZoneType.Library);
@@ -149,10 +169,10 @@ public sealed partial class OptionalHandRedrawTests
         var discards = game.Record<DiscardedEvent>();
         var draws = game.Record<CardDrawnEvent>();
 
-        (await game.CastAsync(game.Alice, PlaceWheel(game, game.Alice, words))).Should().BeTrue();
+        (await game.CastAsync(game.Alice, PlaceWheel(game, game.Alice))).Should().BeTrue();
         await game.ResolveAsync();
 
-        Assert.Equal(discardIsCost, Assert.Single(discards).WasCost);
+        Assert.False(Assert.Single(discards).WasCost);
         draws.Select(e => e.Player).Should().Equal(new[] { game.Alice }.Concat(Enumerable.Repeat(game.Carol!, 5)));
         game.Alice.HasLost.Should().BeTrue();
     }
@@ -160,7 +180,8 @@ public sealed partial class OptionalHandRedrawTests
     [Theory]
     [InlineData("Plains", 9, 4, false)]
     [InlineData("Hill Giant", 9, 0, true)]
-    [InlineData("Hill Giant", 4, 0, false)]
+    [InlineData("Hill Giant", 6, 0, true)]
+    [InlineData("Hill Giant", 5, 0, false)] // CR 704.5b: nothing would be left for its next draw step.
     public async Task TheBotWeighsItsHandAndLibrary(string held, int library, int lands, bool accepts)
     {
         using var game = new TestGame();
