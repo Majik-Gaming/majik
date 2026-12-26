@@ -19,7 +19,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
-public sealed class AnnouncedXHandCastInAGameTests
+public sealed partial class AnnouncedXHandCastInAGameTests
 {
     private const string Name = "Electrodominance";
 
@@ -393,6 +393,7 @@ public sealed class AnnouncedXHandCastInAGameTests
 
         spell.Zone.Should().Be(ZoneType.Graveyard);
         free.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(20, "the bot aims the damage at another player");
         game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
