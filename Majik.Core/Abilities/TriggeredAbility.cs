@@ -413,9 +413,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps) return ModalEntryOf(entryId)?.Mode;
     }
 
-    // CR 700.2c. Outside the stack, the firing is announcing, copying or resolving its mode.
+    // CR 603.3d. The counted target limits this firing was put on the stack with.
     internal TargetCeilings? AnnouncedTargetCeilings { get; set; }
 
+    // CR 700.2c. Outside the stack, the firing is announcing, copying or resolving its mode.
     internal IReadOnlyList<TargetRequest?> EffectiveTargetRequests
     {
         get

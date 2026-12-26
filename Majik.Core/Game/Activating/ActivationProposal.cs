@@ -40,6 +40,8 @@ internal sealed record ActivationProposal : IPayingProposal
 
     public IReadOnlyList<IReadOnlyList<object>> Targets { get; init; } = Array.Empty<IReadOnlyList<object>>();
 
+    public Targeting.TargetCeilings? TargetCeilings { get; init; }
+
     public IReadOnlyList<DamageAllocation>? Division { get; init; }
 
     internal Domain.DomainEvents.TargetsChosenEvent? Targeting { get; init; }

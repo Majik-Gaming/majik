@@ -203,10 +203,7 @@ public static class TargetCollection
         };
 
         if (requests is not null && (ceilings ??= TargetCeilings.Bind(requests, ctx, who)) is { } boundCeilings)
-        {
             requests = boundCeilings.Apply(requests);
-            if (requirementTotal is not null) requirementTotal = requests.Count(request => request is { MaxTargets: > 0 });
-        }
 
         IReadOnlyList<DamageAllocation>? division = null;
         LiveTargets? current = null;
@@ -283,6 +280,8 @@ public static class TargetCollection
 
             if (requests![index] is not { } req || req.MinTargets == 0 && ceilings?.At(index) == 0)
             {
+                // A requirement whose ceiling is zero is announced without a question and keeps its position (CR 601.2c).
+                if (requests[index] is not null) promptIndex++;
                 collected.Add([]);
                 legalCounts?.Add(-1);
                 continue;
