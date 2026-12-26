@@ -1,0 +1,5 @@
+card	line	proved by	text
+Portal Mage	hash	b20358e1bf98b471	
+Portal Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/2
+Portal Mage	1	family:flash(this)	Flash
+Portal Mage	2	family:triggered(entry-reselect-attack;When ~ enters during the declare attackers step^ you may reselect which player or permanent target attacking creature is attacking.)	When this creature enters during the declare attackers step, you may reselect which player or permanent target attacking creature is attacking.

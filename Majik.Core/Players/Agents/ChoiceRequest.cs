@@ -143,6 +143,10 @@ public sealed record ChoiceRequest(
     /// </summary>
     public IReadOnlyList<object>? HarmonizeAnswer { get; init; }
 
+    /// <summary>What a bot reads of an attack it may move (CR 508.7, <see cref="AttackReselectionPolicy"/>). Not shown to
+    /// a person; null for every other choice.</summary>
+    public Majik.Core.Combat.AttackReselectionHint? Reselects { get; init; }
+
     /// <summary>
     /// Materialize the live candidate pool — the union of <see cref="Candidates"/>
     /// and any objects produced by <see cref="CandidateGatherer"/> (deduped by

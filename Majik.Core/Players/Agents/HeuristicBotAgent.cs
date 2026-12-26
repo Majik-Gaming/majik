@@ -741,6 +741,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             _aim = null;
             return Task.FromResult(aimed);
         }
+        // CR 508.7: whose attack to move, the policy shared by both bots.
+        if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
+            return Task.FromResult(moved);
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a
@@ -1754,6 +1757,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
+        // CR 508.7 — where an attack is moved to: the policy shared by both bots.
+        if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
+            return Task.FromResult(reselected);
         // What a tap cost taps: the policy shared by both bots.
         if (req.Legends is { } legends)
             return Task.FromResult(legends.RankedAnswer());

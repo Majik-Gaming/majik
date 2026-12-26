@@ -52,6 +52,9 @@ public sealed partial class Game
     /// skipped ahead: nobody gets priority. Null otherwise (<see cref="EndPeriod"/>).</summary>
     internal EndedPeriod? PeriodEnding { get; set; }
 
+    /// <summary>The step or main phase in progress (CR 500.1), as the turn driver set it; null before a turn.</summary>
+    internal Majik.Core.StateMachine.StepStateType? CurrentStep { get; set; }
+
     /// <summary>The players in the order the setup listed their seats: the
     /// same as <see cref="Players"/> unless the seating was drawn at random
     /// (<see cref="GameSetup.SeatingSeed"/>, CR 806.3).</summary>
