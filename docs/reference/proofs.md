@@ -189,10 +189,11 @@ At three seats, each wording row requires coverage of every mode that uses its w
 
 Each printed part carries the Station, numeric threshold and multiline quotation context from its face. `LineText.UnconditionalParagraph` uses that context when a reader looks up the complete record text. For a continuation of a quotation, it compares the text up to the closing mark. If the same text names a standalone occurrence and a detached modal or section body, a text-only lookup refuses it. Repeated unrestricted occurrences keep their own line numbers.
 
-For a trigger under a station symbol (CR 722.2a), the constructed and unbuilt guards compare the installed child
-at the printed charge threshold. The constructed definition comparison still checks the joined symbol, including
-its creature box and ordered children. The station family requires a named game when a symbol grants an inner
-reading that no ordinary card proves.
+For a nonmana trigger or activation under a station symbol (CR 722.2a), the constructed and unbuilt guards
+compare the installed child at the printed charge threshold. Activations use the same installed comparison
+for cost, timing, targets and effect as ordinary activations. The constructed definition comparison checks
+the joined symbol, including its creature box and ordered children. The station family requires a named game
+when a symbol grants an inner reading that no ordinary card proves.
 
 A header that chooses an anchor word as the permanent enters stays grouped with its linked bullet paragraphs (CR 614.12c, 607.2m). The catalog labels those paragraphs as anchors. Their proof plays both entry choices and the corresponding abilities. The modal resolution trace covers modes chosen for spells and abilities on the stack (CR 700.2).
 

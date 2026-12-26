@@ -95,13 +95,13 @@ public sealed class StationSectionsTests
             .Card.Should().BeNull();
     }
 
-    // CR 605, 702, 722.2: only materialized keywords and typed, proved nonmana triggers are admitted.
+    // CR 605, 702, 722.2: admission needs materialized keywords and typed, proved nonmana abilities.
     [Theory]
     [InlineData("Prowess")]
     [InlineData("Flying, exalted")]
     [InlineData("Undying")]
     [InlineData("Changeling")]
-    [InlineData("{T}: Draw a card.")]
+    [InlineData("{T}: Draw a card. Then lizards sing.")]
     [InlineData("{T}: Add {C}.")]
     [InlineData("Whenever you tap a land for mana, add {G}.")]
     [InlineData("Whenever this creature attacks, draw a card. When it dies, draw a card.")]
@@ -117,7 +117,8 @@ public sealed class StationSectionsTests
     [InlineData("Sledge-Class Seedship")]
     [InlineData("Type-03 Borg Vessel")]
     [InlineData("Starship Enterprise")]
-    public void AProvedStationTriggerWritesAndMatchesTheCompiledDefinition(string name)
+    [InlineData("Debris Field Crusher")]
+    public void AProvedStationAbilityWritesAndMatchesTheCompiledDefinition(string name)
     {
         var result = DefinitionGenerator.Generate(Pool(name));
         result.Refusals.Should().BeEmpty();
@@ -128,6 +129,7 @@ public sealed class StationSectionsTests
 
     [Theory]
     [InlineData("S.S. Botany Bay")]
+    [InlineData("Transwarp Hub")]
     public void CardsWaitingOnOtherMechanismsAreStillRefused(string name)
     {
         CardImplementation.RefusalOf(name).Should().NotBeNull();
