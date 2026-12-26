@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Bot;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
 using StackSpell = Majik.Core.Spells.Spell;
@@ -176,6 +177,63 @@ public sealed class TargetDrawDiscardInAGameTests
         discarded.Select(e => e.Together).Distinct().Should().HaveCount(counterOriginal ? 1 : 2);
         log.Entries.Select(entry => entry.Decision).OfType<ChooseTargets>()
             .Count(choice => choice.For == game.Carol).Should().Be(2, "one target for Twincast and one for its copy");
+    }
+
+    // CR 121.4, 704.3, 704.5b: the draw an empty library could not give loses the game only after the whole instruction.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WistfulThinking_AnEmptyLibraryLosesOnlyAfterTheDiscard(int seats)
+    {
+        using var game = Table(seats);
+        foreach (var extra in game.Bob.Zones.Library.GetCards().Skip(1).ToArray())
+            game.Services.Zones.MoveCard(extra, ZoneType.Library, ZoneType.Exile, game.Bob);
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        var drawn = game.Record<CardDrawnEvent>();
+        var lostAtDiscard = new List<bool>();
+        game.Services.EventBus.Subscribe<DiscardedEvent>(e => lostAtDiscard.Add(e.Player.HasLost));
+
+        await Cast(game, game.Alice, game.Bob);
+        await game.ResolveAsync();
+
+        drawn.Should().ContainSingle();
+        lostAtDiscard.Should().Equal(false, false, false, false);
+        game.Bob.HasLost.Should().BeTrue();
+        game.Players.Where(p => p != game.Bob).Should().OnlyContain(p => !p.HasLost);
+    }
+
+    // CR 603.2c, 603.3, 702.35a: the draw's and each discard's triggers wait for the spell to finish, the madness card's too.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task WistfulThinking_DrawAndDiscardTriggersSeeEveryCardOnceItIsDone(int seats, bool atYourself)
+    {
+        using var game = Table(seats);
+        var (caster, target) = (atYourself ? game.Bob : game.Alice, game.Bob);
+        game.SetTurn(caster);
+        game.Place(game.Alice, "Underworld Dreams");
+        var tourach = (Permanent)game.Place(game.Alice, "Tourach, Dread Cantor");
+        var temper = game.Place(target, "Fiery Temper", ZoneType.Hand);
+        game.Place(target, "Hill Giant", ZoneType.Hand);
+        game.Script(target).QueueYesNo(false);
+        var discarded = game.Record<DiscardedEvent>();
+        var early = new List<(int Life, int Counters)>();
+        game.Services.EventBus.Subscribe<DiscardedEvent>(__ =>
+            early.Add((target.LifeTotal, Grown())));
+
+        await Cast(game, caster, target);
+        await game.ResolveAsync();
+
+        discarded.Should().HaveCount(4).And.OnlyContain(e => e.Player == target);
+        discarded.Select(e => e.Card).Should().Contain(temper);
+        early.Should().HaveCount(4).And.OnlyContain(seen => seen.Life == 20 && seen.Counters == 0, "no trigger resolves inside the spell");
+        target.LifeTotal.Should().Be(18, "two draws under Underworld Dreams");
+        Grown().Should().Be(4, "one for each card discarded");
+        temper.Zone.Should().Be(ZoneType.Graveyard, "its madness cast was declined");
+
+        int Grown() => tourach.Counters.Count(CounterType.PlusOnePlusOne);
     }
 
     [Theory]
