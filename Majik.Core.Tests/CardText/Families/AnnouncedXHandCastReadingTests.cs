@@ -17,13 +17,14 @@ public sealed class AnnouncedXHandCastReadingTests
     private static readonly OrderedStepsSpellFamily Family = new();
 
     [Fact]
-    public void TwoInstructionsKeepTheirTargetAndTheAnnouncedXWhenCited()
+    public void TwoInstructionsKeepTheirTargetAndTheAnnouncedXWhenCitedForTheCard()
     {
         var text = $"{Damage} {Cast}";
-        var reading = Family.Read(Spell(text, Cost), text);
+        var card = Spell(text, Cost);
+        var reading = Family.Read(card, text);
         reading.Should().NotBeNull();
 
-        Family.Uncite(Family.Cite(reading!)).Should().Be(reading);
+        Family.Uncite(Family.Cite(reading!), card).Should().Be(reading);
         Family.TryRender(reading!).Should().Be(text);
         var spell = Family.DefineSpell(reading!)!;
         spell.Targets.Should().ContainSingle();
