@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Effects/ReorderLibraryTop.cs	Majik.Core.Api.Tests	class	Families.ReorderLibraryTopProofTests	-	Project 350981247: the library reorder spell row
+Majik.Core/Decisions/EffectQuestions.cs	Majik.Core.Api.Tests	class	Families.ReorderLibraryTopAdversarialTests	-	Project 350981247: the library order remains bound to the looked-at objects
+Majik.Core/Decisions/EffectQuestions.cs	Majik.Core.Api.Tests	class	Families.ReorderLibrarySpellAtTheTableTests	-	Project 350981247: private choices, concession and replay

@@ -1666,8 +1666,8 @@
    "head": "c942886cb6da67bad99731e7b555de898ea0bc1b",
    "digest": "c565ec0e82739ae688b3c43bb6d303ae189533bfbcdc3fc3892ffc09cadb7233",
    "logged": false,
-   "budget": 249,
-   "note": "A keyword family and its generated records, as #6149 merged. Includes the 7 s recorded for the constructed-line guard added by #6312, which replays named games since #6317. And the 2.5 s of the three-seat table guard, selected for card records since #6866.",
+   "budget": 252,
+   "note": "A keyword family and its generated records, as #6149 merged. Includes the 7 s recorded for the constructed-line guard added by #6312, which replays named games since #6317. And the 2.5 s of the three-seat table guard, selected for card records since #6866. And the 2.8 s of the required-words guard, selected for every family since #7131.",
    "touched": [
     {
      "project": "Majik.Core.Api.Tests",

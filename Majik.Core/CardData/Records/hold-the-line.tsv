@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hold the Line	hash	739aa088f3cb4680	
+Hold the Line	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Instant
+Hold the Line	1	family:spell-instruction(turn-change;blocking creatures get +7/+7 until end of turn)	Blocking creatures get +7/+7 until end of turn.

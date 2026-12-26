@@ -1,0 +1,4 @@
+card	line	proved by	text
+Smaug's Fury	hash	40e4f8e35a214256	
+Smaug's Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Smaug's Fury	1	family:spell-instruction(turn-change;target creature gets +3/+0 and gains reach and first strike until end of turn)	Target creature gets +3/+0 and gains reach and first strike until end of turn.

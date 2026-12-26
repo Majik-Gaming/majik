@@ -1,0 +1,5 @@
+card	line	proved by	text
+Casey Jones, Jury-Rig Justiciar	hash	fd8de9d3c0b03a04	
+Casey Jones, Jury-Rig Justiciar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Human Berserker 2/1
+Casey Jones, Jury-Rig Justiciar	1	family:combat-keyword(haste)	Haste
+Casey Jones, Jury-Rig Justiciar	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When Casey Jones enters, look at the top four cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

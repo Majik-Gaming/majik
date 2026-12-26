@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soaring Show-Off	hash	47ea7abee1fa0d0b	
+Soaring Show-Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Warrior 2/2
+Soaring Show-Off	1	EachPlayerDrawsTriggersInAGameTests.SoaringShowOff_Flies_AndEachPlayerDrawsAsItEnters, family:combat-keyword(flying)	Flying
+Soaring Show-Off	2	EachPlayerDrawsTriggersInAGameTests.SoaringShowOff_Flies_AndEachPlayerDrawsAsItEnters, family:triggered(watched-event;When ~ enters^ each player draws a card.)	When this creature enters, each player draws a card.

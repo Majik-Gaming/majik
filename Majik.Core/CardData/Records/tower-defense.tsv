@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tower Defense	hash	452754665782352d	
+Tower Defense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Tower Defense	1	family:spell-instruction(turn-change;creatures you control get +0/+5 and gain reach until end of turn)	Creatures you control get +0/+5 and gain reach until end of turn.

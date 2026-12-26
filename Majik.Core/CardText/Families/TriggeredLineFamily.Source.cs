@@ -139,6 +139,17 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
+    private static string? ObjectAttacks(TriggerDef.ObjectAttacks attack, DefinitionSourceWriter writer)
+    {
+        if (writer.Filter(attack.What) is not { } what) return null;
+        if (attack.Host is { } host)
+            return $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose})"
+                + $" {{ Host = {host.SourceIn(writer)} }}";
+        return attack is { Whose: TriggerPlayer.You, Goaded: false }
+            ? $"new TriggerDef.ObjectAttacks({what})"
+            : $"new TriggerDef.ObjectAttacks({what}, TriggerPlayer.{attack.Whose}, Goaded: {(attack.Goaded ? "true" : "false")})";
+    }
+
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
@@ -153,10 +164,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
-        TriggerDef.ObjectAttacks t => writer.Filter(t.What) is { } attacker
-            ? t is { Whose: TriggerPlayer.You, Goaded: false } ? $"new TriggerDef.ObjectAttacks({attacker})"
-                : $"new TriggerDef.ObjectAttacks({attacker}, TriggerPlayer.{t.Whose}, Goaded: {(t.Goaded ? "true" : "false")})"
-            : null,
+        TriggerDef.ObjectAttacks t => ObjectAttacks(t, writer),
         TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
         TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
             ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")

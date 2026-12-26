@@ -34,9 +34,9 @@ public abstract partial record EffectDef
         public DealDamage(Affected Recipient, QuantityDef Amount, Affected? Dealer = null)
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
-                or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
+                or Affected.TriggeringPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
                 ? Recipient
-                : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the firing.",
+                : throw new ArgumentException("Damage requires an unjoined target, a group, or a recipient identified by the firing.",
                     nameof(Recipient));
             this.Amount = Amount;
             this.Dealer = Dealer is null or Affected.TriggeringPermanent or Affected.Target { Distributive: false, JoinedSource: null }
@@ -59,7 +59,7 @@ public abstract partial record EffectDef
         /// <summary>The printed words for the ability's source, for rendering (CR 201.5).</summary>
         public string? PrintedSource { get; init; }
 
-        /// <summary>The unjoined target slot, group of permanents or player named by the firing.</summary>
+        /// <summary>The unjoined target slot, group of permanents or recipient named by the firing.</summary>
         public Affected? Recipient { get; }
 
         /// <summary>The damage to each, evaluated once as the instruction resolves (CR 120.8, 608.2h).</summary>
@@ -126,7 +126,7 @@ public abstract partial record EffectDef
             if (Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is Affected.Target { JoinedSource: not null } or Affected.Target { Distributive: true }
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
-                    or Affected.Target)) return null;
+                    or Affected.AttackedByIt or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);

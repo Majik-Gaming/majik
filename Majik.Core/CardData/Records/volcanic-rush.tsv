@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volcanic Rush	hash	ac55f5096ff23c69	
+Volcanic Rush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Volcanic Rush	1	family:spell-instruction(turn-change;attacking creatures get +2/+0 and gain trample until end of turn)	Attacking creatures get +2/+0 and gain trample until end of turn.

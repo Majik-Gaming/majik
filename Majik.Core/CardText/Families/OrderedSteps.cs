@@ -30,7 +30,7 @@ internal static partial class OrderedSteps
     internal static bool Independent(EffectDef effect) => effect is
         EffectDef.Draw { Count: QuantityDef.Fixed }
         or EffectDef.GainLife { Amount: QuantityDef.Fixed }
-        or EffectDef.LoseLife { Amount: QuantityDef.Fixed }
+        or EffectDef.LoseLife { Amount: QuantityDef.Fixed, Who: not LifeLosers.ThatPlayer }
         or EffectDef.Discard
         or EffectDef.Mill { Count: QuantityDef.Fixed }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }

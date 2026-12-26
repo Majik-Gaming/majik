@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashe, Princess of Dalmasca	hash	4ba1715c8d1fcf7d	
+Ashe, Princess of Dalmasca	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Rebel Noble 3/2
+Ashe, Princess of Dalmasca	1	family:triggered(watched-event;Whenever ~ attacks^ look at the top five cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	Whenever Ashe attacks, look at the top five cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

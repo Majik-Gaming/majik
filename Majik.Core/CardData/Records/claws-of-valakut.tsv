@@ -1,0 +1,5 @@
+card	line	proved by	text
+Claws of Valakut	hash	b965656464295354	
+Claws of Valakut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Enchantment — Aura
+Claws of Valakut	1	family:enchant-creature(creature)	Enchant creature
+Claws of Valakut	2	family:static-count-bonus(enchanted +1/+0 first strike; Mountain you control)	Enchanted creature gets +1/+0 for each Mountain you control and has first strike.

@@ -34,6 +34,7 @@ public sealed class SpellParagraphsInAGameTests
     private const string DrawX = "Draw X cards.";
     private const string BurnsEachCreature = "Explosive Getaway deals 4 damage to each creature.";
     private const string Convoke = "Convoke";
+    private const string ShrinkAll = "All creatures get -3/-3 until end of turn.";
     private const string CounterOnTarget = "Put a +1/+1 counter on target creature.";
     private const string DestroyEnchantments = "Destroy all enchantments.";
     private const string Shakes = "Shake the Foundations deals 1 damage to each creature without flying.";
@@ -87,6 +88,7 @@ public sealed class SpellParagraphsInAGameTests
         else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else if (lines is [OpponentDraws, GainSeven]) await AnOpponentDrawsThenYouGain(name, seats);
         else if (lines is [ThreeServos, CastUpToThree]) await CreatesThenCastsFromHand(name, seats);
+        else if (lines is [ShrinkAll, CastUpToThree]) await ShrinksThenCastsFromHand(name, seats);
         else if (lines is [var first, var second] && first.StartsWith("Return up to ", StringComparison.Ordinal)
             && second.StartsWith("You may cast a spell with mana value ", StringComparison.Ordinal))
         {
@@ -170,6 +172,36 @@ public sealed class SpellParagraphsInAGameTests
         giant.Zone.Should().Be(ZoneType.Hand);
         spell.Zone.Should().Be(ZoneType.Graveyard);
         game.Players.Skip(1).Should().OnlyContain(other => other.Zones.Hand.GetCards().Count() == 1 && Servos(other).Count == 0);
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    // CR 608.2c, 704.3, 611.2c: every creature shrinks, the caster casts before any dies, and what they cast is not shrunk.
+    private static async Task ShrinksThenCastsFromHand(string name, int seats)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var spell = InHand(game, name);
+        var courser = (Card)game.Place(you, "Centaur Courser", ZoneType.Hand);
+        var theirs = game.Players.Select(player => (Creature)game.Place(player, "Grizzly Bears")).ToList();
+        var wurm = (Creature)game.Place(game.Bob, "Craw Wurm");
+        var toughnessAtTheQuestion = int.MinValue;
+        game.Script(you).QueueFromHand(candidates =>
+        {
+            toughnessAtTheQuestion = wurm.GetEffectiveToughness();
+            candidates.Should().Equal(courser);
+            return courser;
+        });
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+        await game.ResolveAsync();
+
+        toughnessAtTheQuestion.Should().Be(1, "the lines are followed in printed order");
+        theirs.Should().OnlyContain(bears => bears.Zone == ZoneType.Graveyard);
+        wurm.GetEffectivePower().Should().Be(3);
+        courser.Zone.Should().Be(ZoneType.Battlefield);
+        ((Creature)courser).GetEffectiveToughness().Should().Be(3);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
 

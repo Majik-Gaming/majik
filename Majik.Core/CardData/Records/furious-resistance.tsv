@@ -1,0 +1,4 @@
+card	line	proved by	text
+Furious Resistance	hash	23e0c86c2d9b8c7a	
+Furious Resistance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Furious Resistance	1	family:spell-instruction(turn-change;target blocking creature gets +3/+0 and gains first strike until end of turn)	Target blocking creature gets +3/+0 and gains first strike until end of turn.

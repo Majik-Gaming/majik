@@ -29,6 +29,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string HandEntry = "hand-entry";
     private const string DrawDiscardUnless = "draw-discard-unless";
     private const string TargetDiscards = "target-discards";
+    private const string TurnChange = "turn-change";
     private const string EndTurn = "end-turn";
     private const string UntapGroup = "untap-group";
 
@@ -45,6 +46,18 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private Task RestInPeace(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
         (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output);
 
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TurnChange)]
+    public Task TurnChange_Baseline() => Baseline(TurnChange);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = TurnChange)]
+    public Task TurnChange_ControlChange() => Sweep(TurnChange, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = TurnChange)]
+    public Task TurnChange_ThreeSeats() => Sweep(TurnChange, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = TurnChange)]
+    public Task TurnChange_Copy() => Sweep(TurnChange, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = TurnChange)]
+    public Task TurnChange_Countered() => Countered(TurnChange);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TurnChange)]
+    public Task TurnChange_RestInPeace() => RestInPeace(TurnChange);
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Counter)]
     public Task Counter_Baseline() => Baseline(Counter);
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Counter)]

@@ -137,7 +137,9 @@ internal static class TriggerProductGame
         var card = (Self(head) == "this Aura"
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
-                : CardDefinition.Creature(SourceName, "", 2, 8))
+                : on is AttachedAttackEventGame
+                    ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
+                    : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);

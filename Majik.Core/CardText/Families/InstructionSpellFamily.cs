@@ -23,14 +23,30 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     };
 
     // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record. The
-    // other's cast line, with the draw paragraph before it, is its own (CR 608.2c).
+    // other's cast line, with the draw paragraph before it, is its own (CR 608.2c). The last two print the older
+    // until-end-of-turn spells, which the turn-change row leaves to them.
     private static readonly IReadOnlyList<WholeLineFamily> Narrower =
-        [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily()];
+        [new OrderedCreatureDrawLifeGainFamily(), new OrderedPowerDrawHandCastFamily(), new TargetCreatureGetsFamily(),
+            new PumpUntilEndOfTurnFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
 
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
+
+    // Whether the turn-change row is the one row that could read the paragraph.
+    internal static bool OnlyTurnChange(string paragraph)
+    {
+        var turnChange = false;
+        foreach (var row in SpellInstructionRow.All)
+        {
+            if (!row.Candidate(paragraph)) continue;
+            if (row.Id != "turn-change") return false;
+            turnChange = true;
+        }
+
+        return turnChange;
+    }
 
     private protected override bool Candidate(string paragraph)
     {

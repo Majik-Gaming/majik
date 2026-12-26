@@ -146,7 +146,6 @@ public class UnsupportedSpellsTests
         ["Memory Deluge"] = 4076,
         ["Past in Flames"] = 4076,
         ["Pelakka Predation"] = 3641,
-        ["Ponder"] = 4795,
         ["Punishment"] = 3730,
         ["Reanimate"] = 4795,
         ["Reforge the Soul"] = 4405,

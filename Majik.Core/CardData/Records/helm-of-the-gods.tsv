@@ -1,0 +1,5 @@
+card	line	proved by	text
+Helm of the Gods	hash	ac9b1d90ff3bf2f2	
+Helm of the Gods	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Helm of the Gods	1	family:static-count-bonus(equipped +1/+1; enchantment you control)	Equipped creature gets +1/+1 for each enchantment you control.
+Helm of the Gods	2	family:equip({1})	Equip {1}

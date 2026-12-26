@@ -35,6 +35,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
+        if (StaticCountBonusInAGameTests.Enchants(row)) return StaticCountBonusInAGameTests.CastAura(row, 2);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
         if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
             return new TapHostAndCrownInAGameTests().TheAuraEnchantsAnyCreatureAndTapsIt(name, 2);
@@ -52,6 +53,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+        || StaticCountBonusInAGameTests.Enchants(card)
         || StaticDoesNotUntapProofTests.Enchants(card)
         || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)
@@ -60,7 +62,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         || ReturnSourceInAGameTests.Selects(card)
         || StaticGrantLinesInAGameTests.SelectsAura(card);
 
-    internal static bool IsProvedHere(string name) => name is "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
+    internal static bool IsProvedHere(string name) => name is "Aqueous Form" or "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";
 
     [Fact]
@@ -85,7 +87,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
         Assert.Null(family.Read(seeker, "Enchant creature. Draw a card."));
         Assert.Null(family.Read(seeker, "Create a token with \"Enchant creature\"."));
         Assert.Null(family.Read(EmbeddedCardRepository.Shared.GetByName("Convulsing Licid"), "Enchant creature"));
-        Assert.All(new[] { "Aqueous Form", "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
+        Assert.All(new[] { "Captured by Lagacs", "Convulsing Licid", "Hot Soup" },
             card => Assert.False(CardImplementation.IsPlayable(card, out _)));
     }
 

@@ -61,6 +61,9 @@ internal enum TriggerOffer
     /// <summary>The source is an Aura, so it has a host as it enters, and keeps the last one it had if it has left
     /// (CR 303.4f, 608.2h).</summary>
     Host = 4096,
+
+    /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
+    Attack = 8192,
 }
 
 /// <summary>

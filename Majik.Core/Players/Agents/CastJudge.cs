@@ -43,6 +43,7 @@ public static class CastJudge
         if (LifeLossRule.RefusesCast(game, self, card, definition, free: true)) return false;
         if (definition is null)
             return !CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery);
+        if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         // CR 107.3b: a free cast's X is 0.
         if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))) return false;

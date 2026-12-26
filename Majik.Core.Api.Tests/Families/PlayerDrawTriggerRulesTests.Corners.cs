@@ -164,7 +164,7 @@ public sealed partial class PlayerDrawTriggerRulesTests
         }
 
         repeating.Should().BeEmpty();
-        claimed.Should().Contain(["Underworld Dreams", "Psychosis Crawler", "Thopter Fabricator"])
+        claimed.Should().Contain(["Underworld Dreams", "Psychosis Crawler", "Thopter Fabricator", "Mind's Eye"])
             .And.NotContain(["Consecrated Sphinx", "Orcish Bowmasters"]);
     }
 

@@ -202,4 +202,35 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         (ten.Bytes - none.Bytes).Should().BeLessThanOrEqualTo(10 * (one.Bytes - none.Bytes) + none.Bytes / 10,
             "1 to 10 sources is no faster than linear");
     }
+
+    // CR 613.4c: a counted bonus takes its count once for each player in a layer pass, not once for each creature
+    // it changes, and no more for ten sources than for one.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(10)]
+    public void ACountedBonus_CountsOnceForAllItsCreaturesAndSources(int sources)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
+        var creatures = Enumerable.Range(0, 2 * Creatures)
+            .Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToList();
+        game.Place(game.Alice, "Sol Ring");
+        for (var i = 0; i < sources; i++)
+        {
+            using var scope = game.Game.EnterScope();
+            var definition = CardDefinition.Enchantment("Fixture Anthem", "{2}");
+            foreach (var ability in new StaticCountBonusFamily().Define(new Majik.Core.CardText.LineReading(
+                StaticCountBonusFamily.FamilyName, "of:creatures_you_control +1/+1; artifact you control"))!)
+                definition.WithAbility(ability);
+            game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+        }
+        var effects = game.Services.Effects;
+        game.Place(game.Alice, "Forest");
+
+        var before = effects.SharedCountsTaken;
+        creatures.Should().OnlyContain(creature => creature.GetEffectivePower() == 2 + sources);
+        var taken = effects.SharedCountsTaken - before;
+
+        output.WriteLine($"200 creatures, {sources} sources: the count was taken {taken} time(s)");
+        taken.Should().Be(1);
+    }
 }

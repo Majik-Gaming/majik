@@ -1,0 +1,6 @@
+card	line	proved by	text
+Moonsilver Spear	hash	e66ab72c9be04580	
+Moonsilver Spear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Moonsilver Spear	1	family:static-bonus(equipped first strike)	Equipped creature has first strike.
+Moonsilver Spear	2	family:triggered(watched-event;Whenever equipped creature attacks^ create a 4/4 white Angel creature token with flying.)	Whenever equipped creature attacks, create a 4/4 white Angel creature token with flying.
+Moonsilver Spear	3	family:equip({4})	Equip {4}

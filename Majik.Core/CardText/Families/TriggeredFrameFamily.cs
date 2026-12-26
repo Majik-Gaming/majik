@@ -150,7 +150,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
-        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws)
+        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws or TriggerDef.ObjectAttacks { Host: not null })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;

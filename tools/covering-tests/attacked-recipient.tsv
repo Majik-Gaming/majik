@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Affected/AttackedByIt.cs	Majik.Core.Api.Tests	class	Families.AttackedRecipientInAGameTests	-	Project 349015819: current and last-known attack recipients in live games
+Majik.Core/CardText/Families/TriggeredRows/DamageRow.cs	Majik.Core.Api.Tests	class	Families.AttackedRecipientInAGameTests	-	Project 349015819: played wording and refused near misses
+Majik.Core/Definitions/Affected/AttackedByIt.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Project 349015819: structural example of the attacked recipient

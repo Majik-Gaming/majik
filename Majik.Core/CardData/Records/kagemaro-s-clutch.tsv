@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kagemaro's Clutch	hash	5ef03287d5d2105d	
+Kagemaro's Clutch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Kagemaro's Clutch	1	family:enchant-creature(creature)	Enchant creature
+Kagemaro's Clutch	2	family:static-count-bonus(enchanted -X/-X; cards in your hand)	Enchanted creature gets -X/-X, where X is the number of cards in your hand.

@@ -7,12 +7,14 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("that every printed entry keyword of the pool makes its token once and attaches, and costs what it prints")]
 public sealed class EquipmentEntryPoolGuardTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -73,13 +75,10 @@ public sealed class EquipmentEntryPoolGuardTests
     public Task ImplementedLivingWeapon_CastsWithItsPrintedCost(string name)
     {
         if (name == TangleweaveArmorInAGameTests.Armor) return TangleweaveArmorInAGameTests.CastAndReequip();
-        var cost = Repo.GetByName(name)!.ManaCost switch
-        {
-            "{3}" => 3,
-            "{5}" => 5,
-            "{7}" => 7,
-            var printed => throw new InvalidOperationException($"Add a cast fixture for {name}'s printed cost {printed}."),
-        };
+        // A counted Germ lives only if something is counted; its own class seats that board.
+        if (LivingWeaponInAGameTests.CountedGerms.ContainsKey(name))
+            return LivingWeaponInAGameTests.ACountedLivingWeaponIsOnItsGerm(name, 2);
+        var cost = ManaCost.Parse(Repo.GetByName(name)!.ManaCost!);
         int? size = name switch
         {
             "Batterskull" => 4,

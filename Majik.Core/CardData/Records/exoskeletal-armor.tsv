@@ -1,0 +1,5 @@
+card	line	proved by	text
+Exoskeletal Armor	hash	90e9f532fa6106a6	
+Exoskeletal Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Exoskeletal Armor	1	family:enchant-creature(creature)	Enchant creature
+Exoskeletal Armor	2	family:static-count-bonus(enchanted +X/+X; creature cards in all graveyards)	Enchanted creature gets +X/+X, where X is the number of creature cards in all graveyards.

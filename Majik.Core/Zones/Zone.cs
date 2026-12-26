@@ -63,6 +63,14 @@ public class Zone : IZone
 
     internal IReadOnlyList<ICard> ActualCardsView => _cards;
 
+    // CR 401.4, 701.20d. The order was judged against the current prefix. Update that prefix in place
+    // and end any reveals before changing which card is on top.
+    internal void ReorderLibraryTop(IReadOnlyList<ICard> order)
+    {
+        for (var i = 0; i < order.Count; i++) ReorderLibraryCard(_cards[i]);
+        for (var i = 0; i < order.Count; i++) _cards[i] = order[i];
+    }
+
     // CR 401.4. Finish one simultaneous placement before notifying observers.
     // Only the arriving cards exchange slots. No card changes zones again.
     internal void OrderArrivals(IReadOnlyList<ICard> order)

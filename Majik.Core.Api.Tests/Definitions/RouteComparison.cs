@@ -282,7 +282,13 @@ internal static partial class RouteComparison
             if (!await game.CastAsync(game.Alice, subject)) return false;
             if (game.Services.Stack.Top is Majik.Core.Spells.Spell onStack)
                 foreach (var target in (onStack.AnnouncedTargets?.SelectMany(slot => slot) ?? onStack.ChosenTargets).OfType<ICard>().ToList())
-                    game.Leave(target, ZoneType.Exile);
+                {
+                    if (target.Zone == ZoneType.Battlefield) game.Leave(target, ZoneType.Exile);
+                    // A card targeted in a graveyard leaves from there.
+                    else
+                        using (game.Game.EnterScope())
+                            game.Services.Zones.MoveCard(target, target.Zone, ZoneType.Exile, (Player)target.Owner!);
+                }
             return true;
         }),
     ];

@@ -12,7 +12,7 @@ internal sealed class AttackingSubtypeDoubleStrikePartition : TriggeredLineParti
     internal override string Id => Name;
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.ObjectAttacks && frame.Effect is EffectDef.GrantKeywords;
+        frame.When is TriggerDef.ObjectAttacks { Host: null } && frame.Effect is EffectDef.GrantKeywords;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
@@ -20,7 +20,7 @@ internal sealed class AttackingSubtypeDoubleStrikePartition : TriggeredLineParti
     {
         When: TriggerDef.ObjectAttacks
         {
-            What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon }, Whose: TriggerPlayer.You, Goaded: false,
+            What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon }, Whose: TriggerPlayer.You, Goaded: false, Host: null,
         },
         Effect: EffectDef.GrantKeywords { Who: Affected.TriggeringPermanent, Keywords: [{ Name: "Double strike", Value: null }] } grant,
         Targets.Count: 0, Word: null, Optional: false, If: null,

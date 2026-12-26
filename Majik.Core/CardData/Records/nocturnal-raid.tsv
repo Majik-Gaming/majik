@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nocturnal Raid	hash	b720ef75148a51ae	
+Nocturnal Raid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Nocturnal Raid	1	family:spell-instruction(turn-change;black creatures get +2/+0 until end of turn)	Black creatures get +2/+0 until end of turn.
