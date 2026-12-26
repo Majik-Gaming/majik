@@ -17,12 +17,25 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
 
     internal override string Id => "turn-change";
 
-    // "Another target creature" says which object is excluded, and a spell has none.
-    internal override bool Candidate(string paragraph) =>
-        !paragraph.Contains("nother ", StringComparison.Ordinal)
-        && (paragraph.Contains(" " + Lasts, StringComparison.Ordinal)
-            || paragraph.StartsWith("Until end of turn, ", StringComparison.Ordinal))
-        && (paragraph.Contains(" get", StringComparison.Ordinal) || paragraph.Contains(" gain", StringComparison.Ordinal));
+    // What the row can't accept: "another target" says which object is excluded and a spell has none, opponents' groups,
+    // quoted abilities, counted or X sizes, and the other things that are gained.
+    private static readonly string[] Refused =
+        ["nother ", "opponent", "\"", " for each ", "+X", "-X", "gain control", " life", " base power"];
+
+    // Every family is asked about every line, so a paragraph the row can't accept is turned down before it is read: it is
+    // one sentence that ends or starts with the duration.
+    internal override bool Candidate(string paragraph)
+    {
+        var sentence = paragraph.AsSpan().TrimEnd('.');
+        if (sentence.Contains(". ", StringComparison.Ordinal)
+            || !sentence.EndsWith(" " + Lasts, StringComparison.Ordinal)
+            && !sentence.StartsWith("Until end of turn, ", StringComparison.Ordinal)
+            || !paragraph.Contains(" get", StringComparison.Ordinal) && !paragraph.Contains(" gain", StringComparison.Ordinal))
+            return false;
+        foreach (var words in Refused)
+            if (sentence.Contains(words, StringComparison.Ordinal)) return false;
+        return true;
+    }
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar)
     {

@@ -34,6 +34,20 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
 
+    // Whether the turn-change row is the one row that could read the paragraph.
+    internal static bool OnlyTurnChange(string paragraph)
+    {
+        var turnChange = false;
+        foreach (var row in SpellInstructionRow.All)
+        {
+            if (!row.Candidate(paragraph)) continue;
+            if (row.Id != "turn-change") return false;
+            turnChange = true;
+        }
+
+        return turnChange;
+    }
+
     private protected override bool Candidate(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)

@@ -118,6 +118,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         string? by = null;
         foreach (var family in Families.Value)
         {
+            // Not even read where no other row could take it: a reading thrown away is paid for on every refused card.
+            if (family is InstructionSpellFamily && InstructionSpellFamily.OnlyTurnChange(paragraph)) continue;
             if (family.Read(alone, paragraph) is not { } reading || family.DefineSpell(reading) is not { } spell) continue;
             // The turn-change row's groups and targets have no joined games: refused as a step until they do.
             if (family is InstructionSpellFamily && InstructionSpellFamily.PartitionOf(reading) == "turn-change") continue;
