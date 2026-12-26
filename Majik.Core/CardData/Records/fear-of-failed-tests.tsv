@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fear of Failed Tests	hash	cfbd3b8befaf0c0a	
+Fear of Failed Tests	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment Creature — Nightmare 2/7
+Fear of Failed Tests	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw that many cards.)	Whenever this creature deals combat damage to a player, draw that many cards.

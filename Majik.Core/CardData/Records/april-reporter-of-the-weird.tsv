@@ -1,0 +1,4 @@
+card	line	proved by	text
+April, Reporter of the Weird	hash	a11c0d43ef652e2e	
+April, Reporter of the Weird	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Detective 2/2
+April, Reporter of the Weird	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw that many cards^ then discard a card.)	Whenever April deals combat damage to a player, draw that many cards, then discard a card.

@@ -37,11 +37,12 @@ internal static partial class DrawRule
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
-        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false)
+        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false, int? TriggeringAmount = null)
     {
         public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
-            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly) { Entering = Entering };
+            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly)
+                { Entering = Entering, TriggeringAmount = TriggeringAmount };
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -182,7 +183,8 @@ internal static partial class DrawRule
                     OfCard(spell.Controller, spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { DefinedEffect: { } effect, Source: ICard source } trigger => (
-                    new Action(trigger.Controller, source, [effect], []),
+                    new Action(trigger.Controller, source, [effect], [],
+                        TriggeringAmount: trigger.OptionalPrompt is null ? trigger.TriggeringAmount : null),
                     trigger.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
                 ActivatedAbility activated => (
                     OfAbility(activated.Controller, activated.AsPrinted()),

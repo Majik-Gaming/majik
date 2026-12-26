@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cold-Eyed Selkie	hash	ea958f092215feb8	
+Cold-Eyed Selkie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G/U}{G/U} Creature — Merfolk Rogue 1/1
+Cold-Eyed Selkie	1	family:landwalk(islandwalk)	Islandwalk
+Cold-Eyed Selkie	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may draw that many cards.)	Whenever this creature deals combat damage to a player, you may draw that many cards.

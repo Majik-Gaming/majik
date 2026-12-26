@@ -760,6 +760,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
+            else if (effect is EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage })
+                prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw that many cards");
             else if (OptionalFight is { } fight)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt(fight.Question, Cards.BotIntent.Removal);
             else if (OptionalEntryCopy is { } copy)

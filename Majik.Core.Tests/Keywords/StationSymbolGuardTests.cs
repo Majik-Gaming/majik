@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Majik.Core.Tests.Keywords;
@@ -33,19 +35,52 @@ public sealed class StationSymbolGuardTests
             .Select(Path.GetFileName).Should().BeEmpty("CR 722.2: write the symbol with WithStationSymbol");
     }
 
-    [Fact]
-    public void TheStationCardCheckSeesAHandWrittenThreshold()
+    [Theory]
+    [InlineData("Galvanizing Sawship", true)]
+    [InlineData("Mind Stone", false)]
+    public void TheStationCardCheckSeesAHandWrittenThreshold(string name, bool reads)
     {
-        ReadsChargeForAStationCard("[CardName(\"Galvanizing Sawship\")] x => x.Counters.Count(CounterType.Charge) >= 3")
-            .Should().BeTrue();
-        ReadsChargeForAStationCard("[CardName(\"Mind Stone\")] x => x.Counters.Count(CounterType.Charge) >= 3")
-            .Should().BeFalse();
+        var source = $$"""
+            [CardName("{{name}}")]
+            class Ship { bool Active() => source.Counters.Count(CounterType.Charge) >= 3; }
+            """;
+        ReadsChargeForAStationCard(source).Should().Be(reads);
+    }
+
+    [Theory]
+    [InlineData("", false)]
+    [InlineData("bool Active() => source.Counters.Count(CounterType.Charge) >= 3;", true)]
+    [InlineData("bool Active() => source.Counters.Count(CounterType . Charge) >= 3;", true)]
+    public void TheStationCardCheckDistinguishesAddingChargeCountersFromReadingThem(string extra, bool reads)
+    {
+        var source = $$"""
+            [CardName("Galvanizing Sawship")]
+            class Ship
+            {
+                object Landfall() => new EffectDef.PutCounters(source, CounterType.Charge, 4);
+                {{extra}}
+            }
+            """;
+        ReadsChargeForAStationCard(source).Should().Be(reads);
     }
 
     private static bool ReadsChargeForAStationCard(string source) =>
-        source.Contains("CounterType.Charge", StringComparison.Ordinal)
+        source.Contains("CounterType", StringComparison.Ordinal)
+        && source.Contains("Charge", StringComparison.Ordinal)
         && CardName.Matches(source).Any(match =>
-            PrintedLines.IsStation(EmbeddedCardRepository.Shared.GetByName(match.Groups[1].Value)?.OracleText));
+            PrintedLines.IsStation(EmbeddedCardRepository.Shared.GetByName(match.Groups[1].Value)?.OracleText))
+        && CSharpSyntaxTree.ParseText(source).GetRoot().DescendantNodes()
+            .OfType<MemberAccessExpressionSyntax>()
+            .Any(access => access.Name.Identifier.ValueText == "Charge"
+                && access.Expression.GetLastToken().ValueText == "CounterType"
+                && !IsCounterPlacement(access));
+
+    private static bool IsCounterPlacement(MemberAccessExpressionSyntax access) =>
+        access.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax creation } args } arg
+        && (arg.NameColon is { Name.Identifier.ValueText: "Counter" }
+            || arg.NameColon is null && args.Arguments.IndexOf(arg) == 1)
+        && creation.Type is QualifiedNameSyntax { Right.Identifier.ValueText: "PutCounters" } type
+        && type.Left.GetLastToken().ValueText == "EffectDef";
 
     private static readonly Regex CardName = new(@"CardName(?:\(| = )""([^""]+)""", RegexOptions.Compiled);
 

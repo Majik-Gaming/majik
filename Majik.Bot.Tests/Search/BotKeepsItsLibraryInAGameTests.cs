@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -73,6 +74,26 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, spell)).Should().BeTrue();
 
         Library(game.Alice).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    public async Task AWaitingCombatDrawReservesItsPublicDamageAmount(int library, bool casts)
+    {
+        var (game, bot) = NewGame(library);
+        using var open = game;
+        game.SetTurn(game.Alice);
+        var source = (Permanent)game.Place(game.Alice, "Fear of Failed Tests");
+        using (game.Game.EnterScope())
+            DamageFunnel.Deal(game.Bob, 3, source, combat: true);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var spell = game.Place(game.Alice, "Opt", ZoneType.Hand);
+
+        (await BotCasts(game, bot, spell)).Should().Be(casts);
+        await game.ResolveAsync();
+        Library(game.Alice).Should().Be(1);
+        game.Alice.HasLost.Should().BeFalse();
     }
 
     // Its simulated seat aims and sizes the draw as the real seat does.
