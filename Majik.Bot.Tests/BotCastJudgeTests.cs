@@ -354,6 +354,7 @@ public sealed class BotCastJudgeTests
             game.AddMana(game.Bob, "U");
             Assert.True(await game.CastAsync(game.Bob, opt));
             var ways = Majik.Core.Api.PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+            Assert.NotNull(ways.CastOptions);
             Assert.Equal(2, ways.CastOptions.Count(way => way.CardInstanceId == pair.InstanceId));
         }
         var names = new List<string>();
