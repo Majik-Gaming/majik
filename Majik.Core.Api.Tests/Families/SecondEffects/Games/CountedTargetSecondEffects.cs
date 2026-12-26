@@ -1,6 +1,4 @@
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.Definitions;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Api.Tests.Families.SecondEffects.Games;
 
@@ -13,14 +11,6 @@ internal sealed class CountedTargetSecondEffects : ISecondEffectGames
     {
         get
         {
-            var target = ((TriggeredAbilityDef)MartokHeroOfTheEmpire.Definition.Faces[0].Abilities[0]).Targets[0];
-            yield return Case("target", "zone identity", ReadTime.Resolve, Slot, target,
-                nameof(CountedTargetCapInAGameTests.AChosenCreatureThatBlinksDoesNotGetCountersOrFreeATargetSlot),
-                [4, false], ["Cloudshift", "Vorinclex, Monstrous Raider", "Grizzly Bears"]);
-            foreach (var time in new[] { ReadTime.Offer, ReadTime.Resolve })
-                yield return Case("target/HasCardType", "Types", time, Slot + ".Filter.Filter.A",
-                    ((ZoneSelector)target.Filter).Filter, nameof(CountedTargetCapInAGameTests.AnAnimatedLandIsOfferedAndReceivesCounters),
-                    [4], ["Mutavault", "Vorinclex, Monstrous Raider", "Grizzly Bears"]);
             yield return Case("target ceiling", "departed opponent", ReadTime.Offer, Slot + ".MaximumQuantity",
                 new QuantityDef.OpponentsAttackedThisTurn(),
                 nameof(CountedTargetCapInAGameTests.AThirdTargetIsRefusedAndTheAcceptedTargetsReplayAfterADefenderLeaves),

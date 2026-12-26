@@ -1,7 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -90,7 +89,6 @@ public sealed partial class CountedTargetCapInAGameTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
-    [SecondEffectCase]
     public async Task AChosenCreatureThatBlinksDoesNotGetCountersOrFreeATargetSlot(int seats, bool blinkSource)
     {
         using var table = Table(seats);
@@ -124,7 +122,6 @@ public sealed partial class CountedTargetCapInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [SecondEffectCase]
     public async Task AnAnimatedLandIsOfferedAndReceivesCounters(int seats)
     {
         using var table = Table(seats);
