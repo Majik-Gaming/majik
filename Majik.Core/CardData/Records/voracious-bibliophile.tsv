@@ -1,0 +1,5 @@
+card	line	proved by	text
+Voracious Bibliophile	hash	0cd072b698d8e9db	
+Voracious Bibliophile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Dragon 3/3
+Voracious Bibliophile	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Voracious Bibliophile	2	family:triggered(watched-event;Whenever you cast a spell with one or more targets^ draw that many cards.)	Whenever you cast a spell with one or more targets, draw that many cards.

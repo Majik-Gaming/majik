@@ -1,8 +1,11 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,6 +21,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
+            CastWithTargetsInAGameTests.Head,
             .. OrdinalCastGame.Heads];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
@@ -38,6 +42,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
             .Where(cast => cast.Item2 is not null)
             .Select(cast => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!))).ToArray();
         foreach (var (player, card) in casts) await CastSpells.Cast(game, player, card);
+        // CR 115.9a: one target each. The spell's mana value is two, so it cannot stand in for the count.
+        if (matching is { TargetsPlayer: true })
+            Assert.Equal([1, 1], game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+                .OfType<TriggeredAbility>().Where(firing => firing.Source == source).Select(firing => firing.TriggeringAmount));
         var happened = watch();
         await game.ResolveAsync();
         happened(2);
@@ -48,7 +56,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
 /// Every spell has flash, so that several wait on the stack together.</summary>
 internal static class CastSpells
 {
-    internal sealed record Spell(string Cost, CardType Type, CardSubtype[] Subtypes, bool Legendary = false, CardType? Also = null, string? Pool = null);
+    internal sealed record Spell(string Cost, CardType Type, CardSubtype[] Subtypes, bool Legendary = false,
+        CardType? Also = null, string? Pool = null, bool TargetsPlayer = false);
+
+    private const string TargetedInstant = "Fixture Targeted Instant";
 
     private static Spell Of(string cost, CardType type, params CardSubtype[] subtypes) => new(cost, type, subtypes);
 
@@ -125,6 +136,8 @@ internal static class CastSpells
     /// <summary>The spells of a cast head.</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
+        if (head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
+            return (Trick with { Cost = "{1}{R}", TargetsPlayer = true }, Trick);
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..^" spell".Length];
         if (Kinds.TryGetValue(kind, out var spells)) return spells;
@@ -135,7 +148,7 @@ internal static class CastSpells
     internal static Card Hold(TestGame game, Player owner, Spell spell)
     {
         if (spell.Pool is { } pool) return (Card)game.Place(owner, pool, ZoneType.Hand);
-        var name = "Fixture " + spell.Type;
+        var name = spell.TargetsPlayer ? TargetedInstant : "Fixture " + spell.Type;
         var definition = spell.Type switch
         {
             CardType.Creature => CardDefinition.Creature(name, spell.Cost, 1, 4),
@@ -147,7 +160,8 @@ internal static class CastSpells
         definition.WithKeyword("Flash");
         // An instant or sorcery does nothing: the game asks about its cast alone.
         if (spell.Type is CardType.Instant or CardType.Sorcery)
-            definition.WithSpell(new SpellDef(default, new EffectDef.GainLife(new QuantityDef.Fixed(0))));
+            definition.WithSpell(new SpellDef(spell.TargetsPlayer ? Seq.Of(TargetSpec.Player()) : default,
+                new EffectDef.GainLife(QuantityDef.Of(0))));
         if (spell.Subtypes.Length > 0) definition.WithSubtypes(spell.Subtypes);
         if (spell.Legendary) definition.WithSupertype(CardSupertype.Legendary);
         if (spell.Also is { } also) definition.WithType(also);
@@ -157,6 +171,33 @@ internal static class CastSpells
     internal static async Task Cast(TestGame game, Player player, Card card)
     {
         game.AddMana(player, card.ManaCost);
+        if (card.Name == TargetedInstant)
+        {
+            // An action puts earlier pending triggers on the stack before starting the new cast (CR 117.5).
+            if (game.Services.Triggers.PendingCount > 0)
+            {
+                var context = game.Context(player);
+                var agents = game.Players.ToDictionary(seat => seat, seat => AgentRegistry.Get(seat) ?? game.Script(seat));
+                await game.Services.Triggers.PutPendingTriggersOnStackAsync(context.ActivePlayer, agents, context);
+            }
+
+            // CR 601.2c, 603.3d. The cast answers its own question before the trigger can use the instruction's script.
+            // Its effect does nothing to the board that the instruction game checks.
+            var instructionAgent = AgentRegistry.Registered(player) ?? throw new InvalidOperationException("No agent for the cast fixture.");
+            var castAgent = new ScriptedAgent { PlainAnswers = true };
+            castAgent.QueueTargets([game.Players.First(seat => seat != player)]);
+            game.SetAgent(player, castAgent);
+            try
+            {
+                Assert.True(await game.CastAsync(player, card), card.Name + " is cast (CR 601.2)");
+            }
+            finally
+            {
+                game.SetAgent(player, instructionAgent);
+            }
+            return;
+        }
+
         // CR 303.4a: an Aura spell is cast with a target.
         object[] targets = card.HasSubtype(CardSubtype.Aura) ? [TriggerEventGame.Creature(game, player)] : [];
         Assert.True(await game.CastAsync(player, card, targets), card.Name + " is cast (CR 601.2)");

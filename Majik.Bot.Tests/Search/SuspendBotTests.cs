@@ -3,7 +3,9 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Random;
+using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Bot.Tests.Search;
@@ -24,42 +26,56 @@ public sealed class SuspendBotTests
             .ToList();
 
     // Bob plays lands only, so the game lasts until the suspended card is cast.
-    private static async Task<List<(string Name, bool FromSuspend)>> PlayAsync(List<ICard> alice, string archetype, int turns)
+    private static async Task<(List<(string Name, bool FromSuspend)> Casts, List<string> Drained)> PlayAsync(
+        List<ICard> alice, string archetype, int turns, string? inGraveyard = null)
     {
-        var facade = GameFacade.Create("Alice", "Bob", alice, Deck(("Forest", 40)), cardRepo: Repo);
+        using var facade = GameFacade.Create("Alice", "Bob", alice, Deck(("Forest", 40)), cardRepo: Repo);
+        if (inGraveyard is not null)
+        {
+            var card = facade.Alice.Zones.Library.GetCards().Single(c => c.Name == inGraveyard);
+            facade.Alice.Game!.Services.Zones.MoveCard(card, ZoneType.Library, ZoneType.Graveyard);
+        }
         facade.ReplaceAliceAgent(new BotPlayerAgent(
             facade.Alice, new BotConfig(archetype, Strategy: "heuristic", RandomSeed: 1)));
         facade.ReplaceBobAgent(new BotPlayerAgent(
             facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 2)));
         var casts = new List<(string Name, bool FromSuspend)>();
+        var drained = new List<string>();
         facade.EventBus.Subscribe<SpellCastEvent>(e =>
         {
             if (ReferenceEquals(e.Spell.Controller, facade.Alice))
                 lock (casts) casts.Add((e.Spell.Card.Name, (e.Spell as Majik.Core.Spells.Spell)?.WasCastFromSuspend == true));
         });
+        facade.EventBus.Subscribe<SuspendCounterDrainedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Owner, facade.Alice))
+                lock (drained) drained.Add(e.Card.Name);
+        });
 
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
         await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: turns, ct: cts.Token, rng: new GameRandom(7));
         await facade.FullGameTask!;
-        return casts;
+        return (casts, drained);
     }
 
-    [Fact]
-    public async Task Bot_SuspendsLivingEnd_AndItIsCastFromSuspend()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Bot_SuspendsLivingEnd_AndCastsItIfItCanReturnACreature(bool returnCreature)
     {
-        // Living End has no mana cost (CR 118.6): suspend is the only way to
-        // play it from hand. Suspend 3—{2}{B}{B}.
-        var casts = await PlayAsync(Deck(("Swamp", 24), ("Living End", 16)), "LivingEnd", 16);
+        var (casts, drained) = await PlayAsync(Deck(("Swamp", 24), ("Living End", 16), ("Grizzly Bears", returnCreature ? 1 : 0)),
+            "LivingEnd", 16, returnCreature ? "Grizzly Bears" : null);
 
-        casts.Should().Contain(c => c.Name == "Living End" && c.FromSuspend,
-            "the bot suspends Living End and it is cast as its last time counter is removed (CR 702.62a) ");
+        drained.Should().Contain("Living End");
+        if (returnCreature) casts.Should().Contain(c => c.Name == "Living End" && c.FromSuspend);
+        else casts.Should().NotContain(c => c.Name == "Living End");
     }
 
     [Fact]
     public async Task Bot_SuspendsLotusBloom_ForNoMana()
     {
         // Lotus Bloom: Suspend 3—{0}.
-        var casts = await PlayAsync(Deck(("Plains", 24), ("Lotus Bloom", 16)), "Default", 10);
+        var (casts, _) = await PlayAsync(Deck(("Plains", 24), ("Lotus Bloom", 16)), "Default", 10);
 
         casts.Should().Contain(c => c.Name == "Lotus Bloom" && c.FromSuspend);
     }

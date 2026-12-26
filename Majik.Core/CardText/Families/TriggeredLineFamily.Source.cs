@@ -155,6 +155,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         var filter = cast.Spell is { } spell ? SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) : "null";
         if (filter is null) return null;
+        if (cast.TargetsAtCast != TriggerDef.SpellCast.AnnouncedTargetTest.None)
+            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, TriggerDef.SpellCast.AnnouncedTargetTest.{cast.TargetsAtCast})";
         var nth = cast.Nth is { } n ? $", {n}" : "";
         return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
     }

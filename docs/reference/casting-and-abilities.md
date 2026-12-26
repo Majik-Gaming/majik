@@ -78,6 +78,8 @@ A permission may add a cost (`ZonePlayPermission.AdditionalCost`, CR 118.8): ret
 
 Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
+A cast trigger for a spell with one or more targets captures the number of announced occurrences. Separate clauses or chosen modes can each count the same object, and an empty optional clause adds zero (CR 115.3, 115.9a, 601.2c, 700.2). The count belongs to the firing and survives changes to the spell or the legality of its targets. Each cast trigger frame supplies one event amount, determined by its trigger definition (CR 603.2, 707.10, 707.12).
+
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
 ### Adventures and Omens (CR 716, 721)
@@ -462,6 +464,8 @@ can decline to tap anything at the payment prompt. A tap required by the price i
 including a nonmana flashback cost (CR 702.34a).
 
 Every cast and activation stage has a `DryRun`: whether the step has a legal answer now, asking nobody and leaving the game as it was. `OfferDryRun` runs them in order, and what it refuses is not offered (`PriorityLegalActions`, which a person's client and the bots both read). A rule that can refuse a live step goes in that stage and is asked by both, never in the offer code (`OfferJudgesNothingGuardTests`). A cast an effect offers while it resolves (cascade, suspend, a copy of a card) asks `GameContext.WhyNotCastWhileResolving` before asking the player. An offered action that is then refused is a bug (`OfferedIsExecutableInvariant`).
+
+Suspend (CR 116.2f, 702.62) exiles the card as a special action. Its upkeep and last-counter abilities are ordinary exile-zone triggers. `Card.RemoveExileTimeCountersAsync` applies replacements, commits the removal to the current exile object and publishes the last-counter event on a drain. Both triggers keep the exile object's identity through copies. The second ability offers the cast through the shared resolving cast path, and a creature spell cast this way gains haste until its caster loses control of it or its battlefield successor.
 
 `ExileUntilNonlandCastOrHand` exiles cards in library order through the first nonland. The optional cast happens during resolution, uses the mana value of the proposed spell, and still requires any mandatory additional costs (CR 118.9, 406.2, 608.2c, 608.2g). After a declined, cancelled or unavailable cast, the found card goes to hand if it is still the same object in exile. Earlier lands stay in exile.
 

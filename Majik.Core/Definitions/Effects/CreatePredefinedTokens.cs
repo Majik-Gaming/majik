@@ -32,8 +32,8 @@ public abstract partial record EffectDef
         public override RecipientChange? DescribeRecipientChange() => Creator is { } target
             ? new(target, Helps: true, Temporary: false) : null;
 
-        internal override TriggerOffer EventAmountNeeds => Count is QuantityDef.TriggeringCombatDamage
-            ? TriggerOffer.NewToken | TriggerOffer.CombatDamageAmount : TriggerOffer.None;
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
+            ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         public PredefinedToken Token { get; } = Check(Token, Tapped, Investigate);
         public bool Tapped { get; } = Tapped;
