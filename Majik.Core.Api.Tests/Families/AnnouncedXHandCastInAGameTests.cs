@@ -405,11 +405,8 @@ public sealed class AnnouncedXHandCastInAGameTests
         game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(player));
 
 
-    private static TestGame NewGame(int seats)
-    {
-        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", 10)]);
-        return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
-    }
+    private static TestGame NewGame(int seats) =>
+        NodePilot.Table.New(deck: [.. Enumerable.Repeat("Mountain", 10)], atLeast: seats);
 
     private static async Task Cast(TestGame game, object target, int x, string name = Name)
     {
