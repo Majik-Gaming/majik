@@ -174,7 +174,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
         // A group's hit has one instruction, its own row's.
-        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer) return null;
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+            return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
         if (effect == OwnedCommanderEntryPartition.Instruction)
         {
             if (word is not null || condition is not null || phrase.Card is { } card && !LineText.IsA(card, "Creature")) return null;

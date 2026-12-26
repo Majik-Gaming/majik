@@ -102,6 +102,7 @@ Cindervines	1	an opponent	ThreeSeatAnOpponentTests.Cindervines_DamagesWhicheverO
 Clamor Shaman	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItAttacks_ItTargetsACreatureOfEitherOpponent	Whenever this creature attacks, target creature an opponent controls can't block this turn.
 Claws of Wirewood	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Claws of Wirewood deals 3 damage to each creature with flying and each player.
 Cliffhaven Vampire	2	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
+Coastal Piracy	1	an opponent	ThreeSeatAnOpponentTests.CoastalPiracy_ACreatureHittingEitherOpponent_DrawsForEach	Whenever a creature you control deals combat damage to an opponent, you may draw a card.
 Coercion	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a card from it. That player discards that card.
 Cogwork Wrestler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.
 Collective Brutality	2	target opponent	-	Choose one or more — • Target opponent reveals their hand. You choose an instant or sorcery card from it. That player discards that card. • Target creature gets -2/-2 until end of turn. • Target opponent loses 2 life and you gain 2 life.

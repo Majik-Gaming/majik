@@ -165,6 +165,13 @@ public sealed class FrameTriggersInAForkTests
                 var dealer = (Permanent)game.Place(game.Alice, "Universal Automaton");
                 return Evaluate(game, new CombatDamageDealtEvent(dealer, game.Bob, 1));
             }),
+        // CR 510.2, 603.2c: each creature that hits is kept with its firing, with the player it hit.
+        ["ObjectHitsAPlayer"] = new(new TriggerDef.ObjectHitsAPlayer(ObjectFilter.Any), new EffectDef.Draw(QuantityDef.Of(1)),
+            (game, _) =>
+            {
+                var dealer = (Permanent)game.Place(game.Alice, "Universal Automaton");
+                return Evaluate(game, new CombatDamageDealtEvent(dealer, game.Bob, 1));
+            }),
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
@@ -754,6 +761,8 @@ public sealed class FrameTriggersInAForkTests
                 carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
                 carried.TriggeringAmount.Should().Be(1);
             }
+            if (shape.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer)
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1], "the player hit is this firing's (CR 510.2)");
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.SpellCastFromHand)

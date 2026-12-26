@@ -351,6 +351,37 @@ public sealed class ReadAheadEntryInAGameTests
             .Should().BeEquivalentTo([2, 1], "II was chosen for the first token and I for its copy");
     }
 
+    /// <summary>CR 614.12, 702.155a, 707.2. Jurati copies an artifact token as its combat hit resolves, x makes a token Saga an artifact: its controller chooses the copy's chapter.</summary>
+    [Fact]
+    public async Task ASagaTokenCopiedByACombatHit_AsksForItsChapter()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Will of the Temur"],
+                Battlefield: ["Jurati, Cordial Queen", "Liquimetal Coating", .. Enumerable.Repeat("Island", 6)]),
+            new Seat(Battlefield: [War]));
+        table.PreferTargets.Add(table.In(table.Bob, ZoneType.Battlefield, War).InstanceId);
+        table.Attack.Add(table.In(table.Alice, ZoneType.Battlefield, "Jurati, Cordial Queen").InstanceId);
+        var asked = new List<Guid>();
+        table.Observe = p =>
+        {
+            var chapter = p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true;
+            if (chapter) asked.Add(p.PlayerId);
+            table.ModeAnswer = chapter ? 1 : 0;
+        };
+
+        var coating = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Liquimetal Coating");
+
+        await table.RunAsync(table.InMain(() => Cast(table, "Will of the Temur"), () =>
+        {
+            table.PreferTargets.Clear();
+            table.PreferTargets.Add(table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.IsToken).InstanceId);
+            return new ActivateAbilityCommand(coating.InstanceId, coating.Abilities.OfType<ActivatedAbility>().Single().Id);
+        }));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal(table.Alice.Id, table.Alice.Id);
+    }
+
     /// <summary>CR 614.12, 702.155a, 707.2. Extravagant Replication copies a Saga at upkeep and its controller chooses
     /// the chapter; the precombat main phase then adds one lore counter (CR 715.3c).</summary>
     [Fact]

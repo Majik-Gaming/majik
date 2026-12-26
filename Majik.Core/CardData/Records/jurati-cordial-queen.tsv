@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jurati, Cordial Queen	hash	4f8e25a070b1fe16	
+Jurati, Cordial Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Legendary Artifact Creature — Borg Scientist 3/3
+Jurati, Cordial Queen	1	family:triggered(watched-event;Whenever one or more artifact creatures you control deal combat damage to a player^ create a token that's a copy of target artifact token you control.)	Whenever one or more artifact creatures you control deal combat damage to a player, create a token that's a copy of target artifact token you control.

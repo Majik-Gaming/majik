@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keeper of Fables	hash	28e39354814ad49c	
+Keeper of Fables	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Cat 4/5
+Keeper of Fables	1	family:triggered(watched-event;Whenever one or more non-Human creatures you control deal combat damage to a player^ draw a card.)	Whenever one or more non-Human creatures you control deal combat damage to a player, draw a card.

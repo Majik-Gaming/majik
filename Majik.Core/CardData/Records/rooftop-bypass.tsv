@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rooftop Bypass	hash	98d2cfd59ec588eb	
+Rooftop Bypass	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Enchantment
+Rooftop Bypass	1	family:triggered(watched-event;Whenever one or more nontoken creatures you control deal combat damage to a player^ create a 1/1 black Assassin creature token with menace.)	Whenever one or more nontoken creatures you control deal combat damage to a player, create a 1/1 black Assassin creature token with menace.
