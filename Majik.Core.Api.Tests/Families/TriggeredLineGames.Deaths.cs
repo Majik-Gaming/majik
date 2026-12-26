@@ -228,7 +228,9 @@ internal static partial class TriggeredLineGames
         {
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
             if (leaving.Count == 0) continue;
-            var expected = many ? named
+            // A paid instruction may have taken the source off the battlefield: what dies after that it does not see.
+            var expected = words.Pays is not null && source.Zone != ZoneType.Battlefield ? false
+                : many ? named
                 : leaving[0].To != ZoneType.Exile || !graveyard
                     ? DiesNamed(words.Trigger, (Permanent)leaving[0].Card, source, you) : false;
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
