@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   agent's right to return <see langword="null"/> at any slot.
 /// - <b>Reveal event</b>: the peek does not publish a per-card reveal
 ///   event. Same gap as the rest of the look-at-top-N family
-///   (<see cref="AncientStirringsFactory"/>, <see cref="SleightOfHandFactory"/>).
+///   (<see cref="AncientStirringsFactory"/>, Sleight of Hand).
 /// </summary>
 [CardName("Collected Company")]
 public static class CollectedCompanyFactory
