@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Simulation;
+using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -33,7 +34,7 @@ internal static class StationTriggerInstallations
             installed.Add(grant);
             if (!ReferenceEquals(trigger.Source, card) || !ReferenceEquals(trigger.Controller, card.Owner)
                 || trigger is DelayedTriggeredAbility or TriggeredManaAbility
-                || !card.OnPrintedFace(grant, 0, out _) || card.PrintedSectionGate(grant) is not null
+                || !PrintedAbilities.IsStationGrant(card, grant)
                 || trigger.Program is not TriggerProgram.FrameProgram program
                 || !LiveBinding.Same(AbilityCondition.ChargeCounters(counters, sections.BoxOf(counters) is not null)
                     .Grant(trigger, grant.Text), grant)

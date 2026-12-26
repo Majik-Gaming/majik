@@ -5,8 +5,10 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -101,10 +103,24 @@ public sealed class TriggeredMayInventoryTests
     }
 
     /// <summary>The trigger lines of the card that say "you may" (reminder text aside).</summary>
-    private static List<string> MayLines(string name, string? oracle) =>
-        (oracle ?? "").Split('\n').Select(l => WithoutReminder(SelfAsThis(name, l.Trim())))
-            .Where(l => TriggerStart.IsMatch(l) && YouMay.IsMatch(l))
-            .ToList();
+    private static List<string> MayLines(CardEntity card)
+    {
+        IEnumerable<string> paragraphs = (card.OracleText ?? "").Split('\n');
+        if (StationSections.Of(card, out _) is { } sections)
+        {
+            var bodies = sections.Lines.ToDictionary(line => line.Line.Number, line => line.Body);
+            paragraphs = PrintedLines.Of(card).Skip(1).Select(line => bodies.GetValueOrDefault(line.Number, line.Text));
+        }
+        return paragraphs.Select(line => WithoutReminder(SelfAsThis(card.Name, line.Trim())))
+            .Where(line => TriggerStart.IsMatch(line) && YouMay.IsMatch(line)).ToList();
+    }
+
+    private static int? StationAttackAt(CardEntity card, string line)
+    {
+        if (!Regex.IsMatch(line, @"^Whenever this [\p{L}]+ attacks\b", RegexOptions.IgnoreCase)
+            || StationSections.Of(card, out _) is not { } sections) return null;
+        return sections.Lines.FirstOrDefault(under => WithoutReminder(SelfAsThis(card.Name, under.Body)) == line)?.Counters;
+    }
 
     private static bool IsPermissionOnly(string line)
     {
@@ -126,7 +142,7 @@ public sealed class TriggeredMayInventoryTests
         var repo = new EmbeddedCardRepository();
         return repo.SearchWithRules(limit: 100_000)
             .Where(e => !e.Name.Contains("//", StringComparison.Ordinal))
-            .Select(e => (e.Name, Lines: MayLines(e.Name, e.OracleText), e.TypeLine))
+            .Select(e => (e.Name, Lines: MayLines(e), e.TypeLine))
             .Where(c => c.Lines.Count > 0)
             .GroupBy(c => c.Name, StringComparer.Ordinal).Select(g => g.First())
             .OrderBy(c => c.Name, StringComparer.Ordinal)
@@ -137,7 +153,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry,
-        DragonEntersWithBattlefieldSource, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -193,7 +209,8 @@ public sealed class TriggeredMayInventoryTests
         // A payment the seat can back out of is a question ("you may pay").
         || (p.ExpectedKinds.Contains(nameof(ChooseManaCommand)) && p.ExpectedKinds.Contains(nameof(CancelCastCommand)));
 
-    private static async Task<Measure> Play(string name, Drive drive, string typeLine, string? ownCast = null)
+    private static async Task<Measure> Play(string name, Drive drive, string typeLine, string? ownCast = null,
+        int? stationAt = null)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
         var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary
@@ -264,6 +281,16 @@ public sealed class TriggeredMayInventoryTests
         var steps = new List<Func<GameCommand?>>();
         switch (drive)
         {
+            case Drive.StationAttack:
+                using (t.Facade.Game.EnterScope())
+                {
+                    var source = (Permanent)card;
+                    source.Counters.Add(CounterType.Charge, stationAt!.Value);
+                    source.ClearSummoningSickness();
+                    source.IsEffectivelyCreature().Should().BeTrue();
+                }
+                t.Attack.Add(card.InstanceId);
+                break;
             case Drive.Cast:
             case Drive.BeholdDragonOnEntry:
             case Drive.OwnedCommanderOnEntry:
@@ -350,6 +377,12 @@ public sealed class TriggeredMayInventoryTests
             resolved.Should().BeTrue("casting the source must resolve its entry trigger");
             asks.Should().ContainSingle("an owned commander in the command zone must be offered once");
         }
+        if (drive == Drive.StationAttack)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("the station trigger must resolve after its source attacks");
+            asks.Should().ContainSingle("the optional instruction asks while the station trigger is resolving");
+        }
         return new Measure(resolved, asks.Count > 0, string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), string.Join(",", asks.Distinct()));
     }
 
@@ -363,10 +396,11 @@ public sealed class TriggeredMayInventoryTests
         {
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
-            var typeLine = repo.GetByName(name)?.TypeLine ?? "";
-            var drive = DriveFor(line);
+            var card = repo.GetByName(name)!;
+            var stationAt = StationAttackAt(card, line);
+            var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");
-            var m = await Play(name, drive, typeLine, OwnCastFor(line));
+            var m = await Play(name, drive, card.TypeLine, OwnCastFor(line), stationAt);
             return (name, line, verdict: !m.Resolved ? "unmeasured" : m.Asked ? "asks" : "not-asked", drive, problems: m.Problems);
         });
         foreach (var (name, line, verdict, drive, problems) in measured)

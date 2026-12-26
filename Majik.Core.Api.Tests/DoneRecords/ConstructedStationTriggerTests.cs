@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -51,6 +52,34 @@ public sealed class ConstructedStationTriggerTests
             if (damage == Damage.None) Assert.Empty(problems);
             else Assert.Contains(problems, problem => problem.Contains("station trigger", StringComparison.Ordinal));
         });
+
+    [Fact]
+    public void TheJoinedSymbolStillComparesItsCreatureBoxAndBothInstalledSiblings()
+    {
+        const string name = "Shuttlecraft Galileo";
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        NamedDeckBuild.Visit([row], (_, canonical, built, seat) =>
+        {
+            var card = Assert.IsAssignableFrom<Card>(built);
+            var comparisons = ConstructedLineComparison.Discover();
+            var intact = Compare();
+            Assert.True(intact.Problems.Count == 0, string.Join(Environment.NewLine, intact.Problems));
+
+            var trigger = Assert.Single(card.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>(),
+                grant => grant.Ability is TriggeredAbility);
+            card.RemoveAbility(trigger);
+            Assert.Contains(Compare().Problems, problem => problem.Contains("not installed: ConditionalSelfGrant", StringComparison.Ordinal));
+
+            ConstructedLineReport Compare()
+            {
+                var report = new ConstructedLineReport();
+                var build = new ConstructedLineBuild(canonical, canonical, card, seat, "generated definition",
+                    CardRecords.All[name], null, report.Problems);
+                foreach (var comparison in comparisons) build.Run(comparison, report);
+                return report;
+            }
+        });
+    }
 
     private static void Visit(Damage damage, Action<CardEntity, Card, CardRecord> check)
     {
