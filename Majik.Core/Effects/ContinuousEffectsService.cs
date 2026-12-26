@@ -2359,6 +2359,15 @@ public sealed partial class ContinuousEffectsService
         return false;
     }
 
+    internal bool ForbidsLandPlays(Player player)
+    {
+        foreach (var effect in _effects)
+            if (effect is DefinedStaticEffect { Anchor.Controller: { } controller } && controller == player
+                && DefinedEffects.RuleOf(effect) is RuleChange.CantPlayLands && IsInForce(effect))
+                return true;
+        return false;
+    }
+
     /// <summary>CR 305.2a. Add all live land-play permissions belonging to this player.</summary>
     internal int AdditionalLandPlays(Player player)
     {

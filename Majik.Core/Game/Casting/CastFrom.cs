@@ -25,10 +25,10 @@ internal static class CastFrom
 {
     /// <summary>Why the caster may not cast the proposed card from where it
     /// is for the proposed cost, or null.</summary>
-    public static string? WhyNot(CastProposal proposal, GameContext game, out bool libraryHaste)
+    public static string? WhyNot(CastProposal proposal, GameContext game, out PermittedCast? permission)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
-        libraryHaste = false;
+        permission = null;
         if (proposal.LibraryHaste.HasValue && (card.Zone != ZoneType.Library || proposal.WhileResolving))
             return $"Cannot cast {card.Name}: this permission is for a cast from the top of your library.";
 
@@ -69,6 +69,7 @@ internal static class CastFrom
             .Where(p => ReferenceEquals(p.Card, card));
         foreach (var way in permitted)
         {
+            if (proposal.ZonePermissionId is { } id && way.Id != id) continue;
             if (way.Zone == ZoneType.Library && proposal.LibraryHaste is { } requested && way.GrantsCastHaste != requested)
                 continue;
             // A permission that names no price casts the card as from the
@@ -79,16 +80,39 @@ internal static class CastFrom
             // being cast (CR 716.3a, 709.3).
             if (alternative is FaceDownCastCost faceDown
                     ? faceDown.Matches(way, caster)
-                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative?.PermissionCost))
+                    : MatchesPrice(way, alternative))
             {
-                libraryHaste = way.GrantsCastHaste;
+                permission = way;
                 return null;
             }
         }
 
-        return CastCosts.IsOwnGraveyardWay(card, caster, alternative?.PermissionCost)
+        return proposal.ZonePermissionId is null && CastCosts.IsOwnGraveyardWay(card, caster, alternative?.PermissionCost)
             ? null
             : $"Cannot cast {card.Name}: it is not in your hand and no effect or ability lets you cast it from where it is (CR 601.3).";
+    }
+
+    private static bool MatchesPrice(PermittedCast way, IAlternativeCost? alternative) =>
+        way.Cost is { } price
+            ? CastCosts.SamePrice(price, alternative?.PermissionCost)
+            : IsAPriceAlone(alternative) || MatchesLegacyPrice(way, alternative?.PermissionCost);
+
+    // Older commands can still name the mana cost using the former permission price object.
+    internal static bool MatchesLegacyPrice(PermittedCast way, IAlternativeCost? price)
+    {
+        if (way.Cost is not null || way.Card is not Card card) return false;
+        return (way.Zone, price) switch
+        {
+            (ZoneType.Exile, ExileCastAlternativeCost exile) => exile.AlternativeManaCost.Equals(card.ManaCostValue),
+            (ZoneType.Graveyard, GraveyardNonOwnerCastAlternativeCost other) =>
+                way.Id == PlayPermissions.GraveyardGrantedWayId
+                && other.AlternativeManaCost.Equals(card.NonOwnerGraveyardCastPrice()),
+            (ZoneType.Graveyard, GraveyardCastAlternativeCost grave) => way.Id != PlayPermissions.GraveyardGrantedWayId
+                && grave.AlternativeManaCost.Equals(card.ManaCostValue)
+                && (way.GraveyardTerms?.SameRidersAs(grave)
+                    ?? (grave.LifeCost == 0 && !grave.PaysPrintedCost && grave.AdditionalCost is null)),
+            _ => false,
+        };
     }
 
     // The costs that stand for a permission or a zone of their own: none of
@@ -96,7 +120,7 @@ internal static class CastFrom
     private static bool IsAPriceAlone(IAlternativeCost? alternative) =>
         ReferenceEquals(alternative?.PermissionCost, alternative) && alternative is not (
         FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost or MadnessAlternativeCost
-        or PayLifeEqualToManaValueAlternativeCost
+        or PayLifeEqualToManaValueAlternativeCost or MiracleAlternativeCost or SuspendAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost
         or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost);
 

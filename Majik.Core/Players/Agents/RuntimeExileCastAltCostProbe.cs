@@ -54,8 +54,9 @@ public sealed class RuntimeExileCastAltCostProbe : IAlternativeCostProbe
         IAlternativeCost way;
         using (face is null ? null : concrete.ReadAsFace(face))
         {
-            if (PlayPermissions.ExileWay(concrete, caster)?.Cost is not { } price) yield break;
-            way = price;
+            if (PlayPermissions.ExileWay(concrete, caster) is not { } permitted) yield break;
+            // The legacy bidder expects a cost object even for the ordinary mana cost.
+            way = permitted.Cost ?? new ExileCastAlternativeCost($"Cast {concrete.Name} from exile", concrete.ManaCostValue);
         }
 
         // CR 118.6 — the engine refuses it, so it is not a bid.

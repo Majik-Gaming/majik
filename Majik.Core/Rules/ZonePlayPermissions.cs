@@ -291,15 +291,19 @@ public static class ZonePlayPermissions
     /// for its mana cost. The card that leaves the graveyard is a new object
     /// without it (CR 400.7).
     /// </summary>
-    public static void CardFromGraveyardUntilEndOfTurn(Card card, Player player, Events.IEventBus? eventBus = null)
+    public static void CardFromGraveyardUntilEndOfTurn(
+        Card card, Player player, Events.IEventBus? eventBus = null, bool play = true)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(player);
-        if (CurrentTypes.HasType(card, Cards.Types.CardType.Land)) card.GrantPlayLandFromGraveyard();
+        if (play && (PlayPermissions.IsLand(card, backFace: false) || PlayPermissions.IsLand(card, backFace: true)))
+            card.GrantPlayLandFromGraveyard();
         card.GrantRuntimeGraveyardCast();
+        var granted = card.Ref;
         ExilePlayPermission.ScheduleRevocation(player, ExilePlayExpiry.EndOfTurn, eventBus, () =>
         {
-            card.ClearPlayLandFromGraveyard();
+            if (card.Ref != granted) return;
+            if (play) card.ClearPlayLandFromGraveyard();
             card.ClearRuntimeGraveyardCast();
         });
     }

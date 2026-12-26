@@ -1,6 +1,5 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Abilities;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -39,10 +38,11 @@ internal static class LandPlay
 
         // CR 305.1 — only a land is played, a double-faced card by the face
         // chosen.
-        var isLand = backFace
-            ? card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: true } }
-            : CurrentTypes.HasType(card, CardType.Land);
-        if (!isLand) return $"Cannot play {card.Name}: it is not a land (CR 305.1).";
+        if (!PlayPermissions.IsLand(card, backFace)) return $"Cannot play {card.Name}: it is not a land (CR 305.1).";
+
+        // CR 101.2 — a prohibition applies to every land play, including one a resolving effect offers.
+        if (player.Game?.Services.Effects.ForbidsLandPlays(player) == true)
+            return $"Cannot play {card.Name}: an effect forbids you from playing lands (CR 101.2).";
 
         // CR 305.3 — never when it isn't their turn, and CR 305.2b never past their land plays: all an effect's land play asks.
         if (byEffect)
@@ -59,10 +59,9 @@ internal static class LandPlay
         }
 
         // CR 305.1 / 116.2a — from their hand, unless an effect lets them play
-        // it from where it is. A back land face is played from the hand only:
-        // no permission offers it from anywhere else yet.
+        // the chosen face from where it is (CR 712.9).
         if (!Holds(player.Zones.Hand.GetCards(), card)
-            && (backFace || !Holds(PlayPermissions.Lands(player, game.AllPlayers, game.ActivePlayer), card)))
+            && !Holds(PlayPermissions.Lands(player, game.AllPlayers, game.ActivePlayer, backFace), card))
         {
             return $"Cannot play {card.Name}: it is not in your hand and no effect lets you play it from where it is (CR 305.1).";
         }

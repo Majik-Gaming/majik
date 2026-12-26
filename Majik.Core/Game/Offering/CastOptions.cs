@@ -30,6 +30,9 @@ internal sealed record CastOption(
     bool? BackFace = null)
 {
     internal bool? LibraryHaste { get; init; }
+    internal string? ZonePermissionId { get; init; }
+    internal int PermissionLife { get; init; }
+    internal bool PricedPermission { get; init; }
 
     internal bool SpendsOtherPermanents { get; init; }
 
@@ -186,6 +189,10 @@ internal static class CastOptions
                     if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
+        if (ctx.LandPlayAvailable)
+            foreach (var card in PlayPermissions.Lands(self, ctx.AllPlayers, ctx.ActivePlayer, backFace: true))
+                yield return BackLand(card, ((Card)card).MdfcState!.CastableBackFace!.Name);
+
         foreach (var option in Permitted(self, ctx))
         {
             if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
@@ -309,7 +316,8 @@ internal static class CastOptions
         var card = permitted.Card;
         if (FaceDownCastCost.CanUse(permitted) && FaceDownCastCost.Of(card) is { } faceDown)
         {
-            yield return FaceDown(card, faceDown with { Grant = permitted });
+            yield return FaceDown(card, faceDown with { Grant = permitted }) with
+            { ZonePermissionId = permitted.Id };
         }
         if (permitted.Cost is null)
         {
@@ -321,17 +329,43 @@ internal static class CastOptions
             // lets the spell be cast as that face is CastFrom's question
             // (CR 601.3e), asked by the dry run. Suspend is not a cast, and
             // fuse is the hand's alone (CR 702.102a).
-            var from = permitted.Zone == ZoneType.Command ? "from the command zone" : "from the top of your library";
+            var from = permitted.Zone switch
+            {
+                ZoneType.Exile => "from exile",
+                ZoneType.Graveyard => "from the graveyard",
+                ZoneType.Command => "from the command zone",
+                _ => "from the top of your library",
+            };
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (option.Kind is SuspendKind or FuseKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
+                if (permitted.NotItsInset && option.Alternative is AdventureAlternativeCost) continue;
+
+                // Keep the existing command ids for casts of the card's faces and its kicker.
+                var zoneId = permitted.Zone is ZoneType.Exile or ZoneType.Graveyard;
+                var id = !zoneId ? option.Id
+                    : option.Id == NormalId ? permitted.Id : $"{permitted.Id}-{option.Id}";
+                var kind = zoneId && option.Kind == NormalKind
+                    ? permitted.Zone == ZoneType.Exile ? FromExileKind : FromGraveyardKind
+                    : option.Kind;
+                var life = permitted.GraveyardTerms?.LifeCost ?? 0;
+                var rider = permitted.GraveyardTerms switch
+                {
+                    { PaysPrintedCost: true } when card is Card { PrintedGraveyardCastCost: { } printed } => $" and {printed}",
+                    { AdditionalCost: { } added } => $" and {added().Description}",
+                    _ => "",
+                };
                 yield return option with
                 {
-                    Id = permitted.GrantsCastHaste ? option.Id + PlayPermissions.TopHasteWaySuffix : option.Id,
+                    Id = permitted.GrantsCastHaste ? id + PlayPermissions.TopHasteWaySuffix : id,
+                    Kind = kind,
                     Zone = permitted.Zone,
-                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : ""),
+                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : "")
+                        + (life > 0 ? $" and pay {life} life" : "") + rider,
                     LibraryHaste = permitted.Zone == ZoneType.Library ? permitted.GrantsCastHaste : null,
+                    ZonePermissionId = permitted.Id,
+                    PermissionLife = life,
                 };
             }
             yield break;
@@ -379,7 +413,7 @@ internal static class CastOptions
         };
         var id = own ? permitted.Id : $"{permitted.Id}-{way.Id}";
         var option = new CastOption(id, card, permitted.Zone, own ? kind : way.Kind, mana, label, cost,
-            Additional: null, way.BackFace);
+            Additional: null, way.BackFace) { ZonePermissionId = permitted.Id, PricedPermission = true };
         yield return option;
 
         // CR 601.2b / 118.9d — kicker is announced with this cast too.
@@ -452,6 +486,10 @@ internal static class CastOptions
         // CR 716.3 — a land with an inset is also cast, as that inset.
         && card is not Card { AdventureSpec: not null };
 
+    private static CastOption BackLand(ICard card, string name) =>
+        new(BackFaceId, card, card.Zone, BackFaceKind, ManaCost.Zero,
+            $"Play {name} (land)", Alternative: null, Additional: null, BackFace: true);
+
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
     {
         var printed = card is Card concrete ? concrete.ManaCostValue : ManaCost.Zero;
@@ -465,8 +503,7 @@ internal static class CastOptions
                 yield return new CastOption(NormalId, card, ZoneType.Hand, NormalKind, printed,
                     $"Cast {card.Name}", Alternative: null, Additional: null, BackFace: false);
             yield return back.IsLand
-                ? new CastOption(BackFaceId, card, ZoneType.Hand, BackFaceKind, ManaCost.Zero,
-                    $"Play {back.Name} (land)", Alternative: null, Additional: null, BackFace: true)
+                ? BackLand(card, back.Name)
                 : new CastOption(BackFaceId, card, ZoneType.Hand, BackFaceKind, ManaCost.Parse(back.ManaCost),
                     $"Cast {back.Name}", Alternative: null, Additional: null, BackFace: true);
             yield break;
