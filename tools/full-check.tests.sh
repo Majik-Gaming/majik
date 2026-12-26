@@ -128,22 +128,94 @@ for command in grep diff ls-files; do
     check "and it does not say passed" no "$(grep -qE 'passed|nothing to check' "$work/out" && echo yes || echo no)"
 done
 
-# A change under the engine also builds the Api tests and runs their [OwnCardRows]
-# guard. The stand-in project has no tests: what is checked is when the step runs.
-tables_step() { grep -qF 'full-check: per-card tables' "$work/out" && echo yes || echo no; }
+# Exercise the guard selection without starting a testhost in a light slot. The
+# stand-in records each run, and can report a failure of a test in its filter.
+guard_tools=$work/guard-tools
+mkdir -p "$guard_tools"
+cp "$root/tools/full-check.sh" "$guard_tools/"
+cat >"$guard_tools/test-slot.sh" <<'STUB'
+#!/usr/bin/env bash
+[[ $1 == -- ]] || exit 2
+shift
+exec "$@"
+STUB
+cat >"$work/bin/dotnet" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+case $1 in
+    build)
+        [[ $2 == --nologo && $3 == -v && $4 == quiet && $5 == */*.csproj ]] || exit 2
+        shift 5
+        [[ $# == 0 || "$*" == '--no-dependencies --no-incremental -p:MajikFullBuild=true' ]] || exit 2
+        ;;
+    test)
+        [[ $# == 8 && $2 == Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj &&
+           $3 == --no-build && $4 == --nologo && $5 == --filter &&
+           $7 == -- && $8 == RunConfiguration.TreatNoTestsAsError=true &&
+           $MAJIK_UPDATE_CATALOG == 0 && -z $MAJIK_CATALOG_EVIDENCE ]] || exit 2
+        printf '%s\n' "$6" >>"$GUARD_CALLS"
+        if [[ $GUARD_FAILURE == no-match ]]; then
+            echo 'No test matches the given testcase filter'
+            exit 1
+        fi
+        if [[ -n $GUARD_FAILURE && "|$6|" == *"|$GUARD_FAILURE|"* ]]; then
+            echo "Failed $GUARD_FAILURE"
+            exit 1
+        fi
+        ;;
+    *) exit 2 ;;
+esac
+STUB
+chmod +x "$guard_tools/test-slot.sh" "$work/bin/dotnet"
+
+guard_run() { # <filter clause that fails, or no-match> (optional)
+    : >"$work/guard-calls"
+    run env PATH="$work/bin:$PATH" GUARD_CALLS="$work/guard-calls" GUARD_FAILURE="${1-}" \
+        MAJIK_UPDATE_CATALOG=1 MAJIK_CATALOG_EVIDENCE="$work/evidence" "$guard_tools/full-check.sh"
+}
+
+tables='FullyQualifiedName=Majik.Core.Api.Tests.WholeCards.WholeCardGuardTests.NoNewPerCardTableOfLinesAFamilyReads'
+traits='FullyQualifiedName=Majik.Core.Api.Tests.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait'
+sagas='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.SagaEntryRouteGuardTests.EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved'
+stars='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CharacteristicDefiningPowerToughnessInAGameTests.TheTable_IsEveryImplementedCardWithAStarInItsPrintedSize'
+counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim'
+catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
+mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
 mkdir -p Majik.Core Majik.Core.Api.Tests
+echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
 git add -A
-git -c user.name=test -c user.email=test@example.invalid commit -q -m tables
+git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
 echo '// changed' >>Lib/Value.cs
-check "a change outside the engine passes" 0 "$(run "$root/tools/full-check.sh")"
-check "and skips the per-card tables" no "$(tables_step)"
+check "a change outside the engine passes" 0 "$(guard_run)"
+check "and runs no quick guards" "" "$(cat "$work/guard-calls")"
 git checkout -q -- Lib/Value.cs
-# A card record alone: no project code differs, and the tables still can.
-echo 'card' >Majik.Core/records.tsv
-check "a card record change passes" 0 "$(run "$root/tools/full-check.sh")"
-check "and checks the per-card tables" yes "$(tables_step)"
+
+mkdir -p Majik.Core/CardData/Records
+echo 'card' >Majik.Core/CardData/Records/card.tsv
+check "a card record can fail the Saga routes guard" 1 "$(guard_run "$sagas")"
+check "the record checks the card and family lists in one run" "$tables|$sagas|$stars|$counted|$catalog|$mutants" "$(cat "$work/guard-calls")"
+check "a card record can fail the characteristic size list" 1 "$(guard_run "$stars")"
+check "a card record can fail the counted-size list" 1 "$(guard_run "$counted")"
+check "an empty test selection fails" 1 "$(guard_run no-match)"
+rm Majik.Core/CardData/Records/card.tsv
+
+echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
+check "a new Api test can fail the guard trait check" 1 "$(guard_run "$traits")"
+check "the Api test checks per-card tables and guard traits in one run" "$tables|$traits" "$(cat "$work/guard-calls")"
+rm Majik.Core.Api.Tests/NewGuardTests.cs
+
+mkdir -p Majik.Core/CardData/Catalog/Facts Majik.Core.Api.Tests/Families
+echo 'fact' >Majik.Core/CardData/Catalog/Facts/family-card.tsv
+check "a catalog fact can fail the current catalog check" 1 "$(guard_run "$catalog")"
+check "a catalog fact adds only its own quick guard" "$tables|$catalog" "$(cat "$work/guard-calls")"
+rm Majik.Core/CardData/Catalog/Facts/family-card.tsv
+
+echo 'mutants' >Majik.Core.Api.Tests/Families/mutant-counts.tsv
+check "a mutant floor row can fail the family count guard" 1 "$(guard_run "$mutants")"
+check "a mutant floor row adds only its own quick guard" "$tables|$mutants" "$(cat "$work/guard-calls")"
+rm Majik.Core.Api.Tests/Families/mutant-counts.tsv
 
 if ((failures)); then
     echo "full-check tests: $failures failed"
