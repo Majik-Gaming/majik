@@ -189,6 +189,7 @@ internal sealed class SimRebinder
         // frame holds the same one.
         typeof(Majik.Core.Targeting.ZoneSelector),
         typeof(Majik.Core.Targeting.SpellSelector),
+        typeof(Majik.Core.Targeting.StackObjectSelector),
     ];
 
     /// <summary>The treatment of <paramref name="t"/> (cached).</summary>

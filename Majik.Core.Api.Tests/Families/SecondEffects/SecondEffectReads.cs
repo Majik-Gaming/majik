@@ -163,6 +163,8 @@ internal static class SecondEffectReads
                         : "target";
                     if (target.Filter is ZoneSelector { Zone: ZoneType.Battlefield })
                         Add(targetRole, "zone identity", ReadTime.Resolve);
+                    if (target.Filter is StackObjectSelector)
+                        Add("target/stack entry", "entry identity", ReadTime.Resolve);
                     if (target.Rules.ControlledByRequest is not null)
                     {
                         Add("target/earlier target's controller", "Controller", ReadTime.Offer);
@@ -185,6 +187,9 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    return;
+                case StackObjectSelector:
+                    Add("target/stack entry", "copy", time);
                     return;
                 case SourceSelector:
                     role = "source/selector";

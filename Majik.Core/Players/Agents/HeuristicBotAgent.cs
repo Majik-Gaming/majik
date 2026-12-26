@@ -5,6 +5,8 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Spells;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -927,17 +929,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 var ownership = ReferenceEquals(c.Controller, self) ? 1 : -1;
                 return preferSelf ? bigThreat * ownership : bigThreat * -ownership;
 
-            // Stack-resident spell. Counter intent ranks by mana value: the
-            // expensive bomb is the one worth answering. (ISpell.SourceCard
-            // gives us the mana cost; ManaCost.Parse handles nulls.)
-            case Majik.Core.Spells.ISpell spell when intent.HasAny(BotIntent.Counter):
-                var src = spell.Card;
-                var spellCmc = src != null
-                    ? ValueObjects.ManaCost.Parse(src.ManaCost ?? "").TotalValue
-                    : 0;
-                // #4299 / CR 701.5b: countering one that can't be countered does nothing.
-                if (!TargetPoolDefaults.IsCounterable(spell)) return -100;
-                // Always positive — we WANT to counter the biggest spell.
+            // Counter an opposing entry that the effect can remove. Rank spells by their printed cost.
+            case IStackObject entry when intent.HasAny(BotIntent.Counter):
+                if (!TargetPoolDefaults.IsCounterable(entry)) return 0;
+                if (ReferenceEquals(entry.Controller, self)) return -100;
+                var spellCmc = entry is ISpell { Card: { } source } ? ManaCost.Parse(source.ManaCost ?? "").TotalValue : 0;
                 return 100 + spellCmc * 10;
 
             case Cards.ICard card:

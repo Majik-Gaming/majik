@@ -1,0 +1,4 @@
+card	line	proved by	text
+Disallow	hash	b98572e32befff39	
+Disallow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Disallow	1	family:spell-instruction(counter;counter target spell%2C activated ability%2C or triggered ability)	Counter target spell, activated ability, or triggered ability.
