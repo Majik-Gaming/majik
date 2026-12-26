@@ -3,6 +3,7 @@ using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -468,6 +469,10 @@ public class Stack
             {
                 Spell spell when supplied && binder.Seat(spell.Controller) is { } controller
                     && binder.CopyCard(spell.Card) is { } card => entries!.ExistingSpell(spell) ?? RestoreSpell(spell, card, controller, players, rebinder),
+                // CR 113.7a, 602.2b: paid hand activations carry their bound effect and source into the fork.
+                StackActivation activation when CanCarryHandDiscard(activation)
+                    && binder.Seat(activation.Controller) is not null
+                    && binder.CopyCard((ICard)activation.Source) is not null => (StackActivation?)rebinder.Rebind(activation),
                 TriggeredAbility trigger => TriggerProgram.Select(trigger, site, ids[i]) switch
                 {
                     TriggerCarry.Build => binder.Bind(trigger, ids[i]),
@@ -542,10 +547,20 @@ public class Stack
                     ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
             TriggeredAbility trigger when shell is not null || TriggerProgram.Select(trigger, site, entryId) != TriggerCarry.Unsupported =>
                 (StackCopyKind.Trigger, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
+            StackActivation activation when CanCarryHandDiscard(activation) =>
+                (StackCopyKind.Activation, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
             ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
             ISpell => (StackCopyKind.Spell, StackCopyReason.UnsupportedType),
             _ => (StackCopyKind.Other, StackCopyReason.UnsupportedType),
+        };
+
+    private static bool CanCarryHandDiscard(StackActivation activation) =>
+        activation is
+        {
+            IsResolving: false, Source: ICard, Targets.Count: 0, DamageDivision: null,
+            Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
+            Effects: [ActivatedAbilityDef.BoundEffect],
         };
 
     internal static Spell RestoreSpell(Spell original, ICard card, Player controller,

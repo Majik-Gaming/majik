@@ -422,6 +422,11 @@ public static class ActivatedAbilityPolicy
                     }
                     break;
 
+                case DiscardSelfCost when ability is ActivatedAbility
+                    { Definition: ActivatedAbilityDef { Costs: [CostDef.Mana, CostDef.DiscardSelf] } }:
+                    delta -= weights.HandSize;
+                    break;
+
                 case ManaCostCost _:
                     // Mana cost — see <see cref="CostDelta"/> doc: not deducted.
                     break;
@@ -450,6 +455,17 @@ public static class ActivatedAbilityPolicy
         if (ability is not ActivatedAbility concrete)
         {
             return weights.Tempo * 0.5;
+        }
+
+        if (concrete.Definition is ActivatedAbilityDef
+            {
+                Costs: [CostDef.Mana, CostDef.DiscardSelf],
+                Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 } } tokens,
+            } && tokens.Token == Majik.Core.Tokens.PredefinedToken.Treasure)
+        {
+            // A one-shot mana source matters most while mana is scarce.
+            var lands = self.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType(card, CardType.Land));
+            return weights.ManaSources * (lands < 4 ? 1 : 0.25);
         }
 
         var description = string.Join(" | ",

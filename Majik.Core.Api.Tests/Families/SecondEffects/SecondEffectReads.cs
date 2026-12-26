@@ -198,6 +198,12 @@ internal static class SecondEffectReads
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
                     return;
+                case CostDef.DiscardSelf:
+                    Add("source/discard", "zone identity", ReadTime.Pay);
+                    return;
+                case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
+                    Add("token recipient", "Controller", ReadTime.Resolve);
+                    return;
                 case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
                     Add("resource/Discard", "other faces", ReadTime.Pay);
                     return;

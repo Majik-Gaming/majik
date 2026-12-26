@@ -551,7 +551,6 @@ public static partial class PartialTemplateBinds
         @"Electroduplicate",
         @"Electrostatic Bolt",
         @"Elemental Appeal",
-        @"Elemental Masterpiece",
         @"Eliminate the Impossible",
         @"Elven Ambush",
         @"Elven Farsight",
