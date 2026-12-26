@@ -17,18 +17,36 @@ public abstract partial record CostDef
             ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
         public TapPermanents(int count, string noun, bool excludeSource = false)
+            : this(FixedCount(count), noun, excludeSource, chosenX: false)
         {
-            ArgumentException.ThrowIfNullOrWhiteSpace(noun);
+        }
+
+        /// <summary>"Tap X untapped Myr you control", where the payer chooses X by choosing what to tap as the instruction
+        /// that offers it resolves (CR 107.3f). Only <see cref="EffectDef.MayPay"/> pays it: that instruction also hands X on.
+        /// An X announced for an activation or a spell (CR 107.3a) is another cost.</summary>
+        public static TapPermanents ChosenX(string noun, bool excludeSource = false) => new(0, noun, excludeSource, chosenX: true);
+
+        private static int FixedCount(int count)
+        {
             ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(count, CountWords.Length);
+            return count;
+        }
+
+        private TapPermanents(int count, string noun, bool excludeSource, bool chosenX)
+        {
+            ArgumentException.ThrowIfNullOrWhiteSpace(noun);
             if (PermanentNoun.Parse(noun) is not { } read || !read.AgreesWith(count))
                 throw new ArgumentException($"'{noun}' does not name {count} permanent(s).", nameof(noun));
             Count = count;
+            ChoosesX = chosenX;
             Noun = noun;
             ExcludeSource = excludeSource;
         }
 
         public int Count { get; }
+
+        internal bool ChoosesX { get; }
 
         public string Noun { get; }
 
@@ -44,7 +62,7 @@ public abstract partial record CostDef
             {
                 var amount = Count == 1
                     ? ExcludeSource ? "another" : "an"
-                    : CountWords[Count - 1] + (ExcludeSource ? " other" : "");
+                    : (ChoosesX ? "X" : CountWords[Count - 1]) + (ExcludeSource ? " other" : "");
                 return $"{amount} untapped {Noun} you control";
             }
         }
@@ -56,15 +74,19 @@ public abstract partial record CostDef
 
         internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (!PowerCounts, null);
 
-        internal override ICost Bind(CostContext context) =>
-            new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
+        internal override ICost Bind(CostContext context) => ChoosesX
+            ? throw new NotSupportedException("Only an instruction that hands on the chosen X can offer this cost.")
+            : BindTap(context, TapRequirement.Exactly(Count));
+
+        internal TapUntappedPermanentsCost BindTap(CostContext context, TapRequirement requirement) =>
+            new(requirement, PermanentNoun.Parse(Noun)!,
                 (ExcludeSource || context.TapsSource) && !context.SourceHasLeft ? context.Card as Permanent : null, "tap " + Object)
             {
                 Resolving = context.Resolving,
                 PowerCountsFor = PowerCounts ? context.Card as Permanent : null,
             };
 
-        internal override IAdditionalCost AsAdditionalCost() => ExcludeSource
+        internal override IAdditionalCost AsAdditionalCost() => ExcludeSource || ChoosesX
             ? base.AsAdditionalCost()
             : new TapUntappedPermanentsAdditionalCost(Count, Object[..^" you control".Length], PermanentNoun.Parse(Noun)!.Matches);
     }

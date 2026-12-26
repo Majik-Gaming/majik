@@ -65,6 +65,8 @@ public static class ResolutionPayment
         ArgumentNullException.ThrowIfNull(ctx);
         if (offer.Payer is not { } payer || payer.HasLost) return null;
 
+        // CR 107.3f: the cancellable tap picker chooses both whether to pay and how many.
+        accepted |= offer.OtherCosts is [ITapChoiceCost { Requirement.IsAnyNumber: true }];
         var game = payer.Game;
         var multiplayer = game is { Players.Count: > 2 };
         while (!payer.HasLost)

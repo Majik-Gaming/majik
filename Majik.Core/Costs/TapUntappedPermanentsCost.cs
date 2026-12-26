@@ -18,8 +18,13 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     /// cost taps it with {T} (CR 601.2h: one permanent pays one tap).</param>
     /// <param name="printed">The words of the cost as the card prints them.</param>
     public TapUntappedPermanentsCost(int count, PermanentNoun noun, Permanent? alreadyTapping = null, string? printed = null)
+        : this(TapRequirement.Exactly(count), noun, alreadyTapping, printed)
     {
-        _requirement = TapRequirement.Exactly(count);
+    }
+
+    internal TapUntappedPermanentsCost(TapRequirement requirement, PermanentNoun noun, Permanent? alreadyTapping, string? printed)
+    {
+        _requirement = requirement;
         _noun = noun ?? throw new ArgumentNullException(nameof(noun));
         _alreadyTapping = alreadyTapping;
         _printed = printed;
@@ -57,10 +62,7 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
 
     public ICost RebindTo(object oldSource, object newSource) =>
         _alreadyTapping is not null && ReferenceEquals(oldSource, _alreadyTapping) && newSource is Permanent p
-            ? new TapUntappedPermanentsCost(Requirement.Count, _noun, p, _printed)
-            {
-                Resolving = Requirement.Resolving,
-                PowerCountsFor = Requirement.PowerCountsFor is null ? null : p,
-            }
+            ? new TapUntappedPermanentsCost(Requirement.PowerCountsFor is null ? Requirement : Requirement with { PowerCountsFor = p },
+                _noun, p, _printed)
             : this;
 }
