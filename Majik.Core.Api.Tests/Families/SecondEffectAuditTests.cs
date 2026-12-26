@@ -69,10 +69,6 @@ public sealed class SecondEffectAuditTests
     [SecondEffectCase(SecondEffect.CounterCancellationDuringDeath)]
     public Task UndyingReadsTheCountersBeforeTheyCancel() => Run(SecondEffect.CounterCancellationDuringDeath);
 
-    [Fact]
-    [SecondEffectCase(SecondEffect.AlternatePriceUnderPlayPermission)]
-    public Task UnpricedPermissionOffersTheSacrificeCost() => Run(SecondEffect.AlternatePriceUnderPlayPermission);
-
     // Also used by the temporary historical theory, where the fixed test classes are absent.
     internal static Task Run(SecondEffect effect) => effect switch
     {

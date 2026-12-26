@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
@@ -12,14 +13,14 @@ namespace Majik.Core.Api.Tests;
 
 public sealed partial class UnpricedPlayPermissionInAGameTests
 {
-    private const string Dragon = "Atsushi, the Blazing Sky";
+    private const string Dragon = SecondEffectAuditTests.Dragon;
     private const string Impulse = "Reckless Impulse";
 
     // CR 118.9, 601.2b, 702.137a — choose the printed cost from the client's offer
     // in the same position, with the same card either in hand or under the permission.
     [Theory]
-    [InlineData(Dragon, "Fireblast", "Alternative", "{0}", ZoneType.Hand, 4, 2)]
-    [InlineData(Dragon, "Fireblast", "FromExile", "{0}", ZoneType.Exile, 4, 2)]
+    [SecondEffectCase(SecondEffect.AlternatePriceUnderPlayPermission)]
+    [InlineData(Dragon, SecondEffectAuditTests.Fireblast, "FromExile", "{0}", ZoneType.Exile, 4, 2)]
     [InlineData(Impulse, "Fireblast", "FromExile", "{0}", ZoneType.Exile, 4, 2)]
     [InlineData(Dragon, "Skewer the Critics", "Spectacle", "{R}", ZoneType.Hand, 3, 0)]
     [InlineData(Dragon, "Skewer the Critics", "FromExile", "{R}", ZoneType.Exile, 3, 0)]
@@ -27,6 +28,13 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
     public async Task ThePrintedPriceIsOfferedAndPaid(
         string source, string name, string kind, string mana, ZoneType from, int damage, int mountains)
     {
+        if (source == Dragon && name == SecondEffectAuditTests.Fireblast)
+        {
+            // The audit game includes the hand control and the one-Mountain near miss.
+            await SecondEffectAuditTests.Run(SecondEffect.AlternatePriceUnderPlayPermission);
+            return;
+        }
+
         var table = Position(source, name);
         using var facade = table.Facade;
         await table.RunAsync(table.InMain(
