@@ -77,24 +77,39 @@ internal sealed record GroupAttackRequirementCase(string Subject)
         }
     }
 
-    public void Observe(TestGame game, Permanent source, Scene scene)
+    public async Task Observe(TestGame game, Permanent source, Scene scene)
     {
         Setup(game, source, scene.Game.Bob);
-        var expected = new List<int>();
-        var observed = new List<int>();
+        var expected = new List<Permanent>();
+        var offered = new List<Permanent>();
+        var attacks = game.Record<CreatureAttacksEvent>();
+        var turn = 2;
         foreach (var player in game.Players)
         {
-            var request = Request(game, player);
-            var defender = game.Players.First(p => p != player);
-            expected.AddRange(request.Eligible.Select(c => Matches(source, c) ? 1 : 0));
-            observed.AddRange(request.Eligible.Select(c => request.RequirementsObeyed(c, defender)));
+            expected.AddRange(player.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(c => c.IsEffectivelyCreature() && Matches(source, c)));
+            var asked = false;
+            game.Script(player).QueueAttackers(_ =>
+            {
+                asked = true;
+                var request = Request(game, player);
+                offered.AddRange(request.MustAttack);
+                return request.Repair(CombatPlan.None);
+            });
+            await game.RunTurnAsync(player, turn++);
+            Assert.True(asked, $"{player.Name} reached declare attackers");
         }
         scene.Facts["GroupAttackExpected"] = expected;
-        scene.Facts["GroupAttackObserved"] = observed;
+        scene.Facts["GroupAttackOffered"] = offered;
+        scene.Facts["GroupAttackDeclared"] = attacks.Select(e => e.Attacker).ToList();
     }
 
-    public static void CheckScene(Scene scene) =>
-        Assert.Equal((List<int>)scene.Facts["GroupAttackExpected"]!, (List<int>)scene.Facts["GroupAttackObserved"]!);
+    public static void CheckScene(Scene scene)
+    {
+        var expected = (List<Permanent>)scene.Facts["GroupAttackExpected"]!;
+        Assert.Equal(expected, (List<Permanent>)scene.Facts["GroupAttackOffered"]!);
+        Assert.Equal(expected, (List<Permanent>)scene.Facts["GroupAttackDeclared"]!);
+    }
 
     public static async Task Play(string name, Variant variant, bool omitLine = false, bool textRoute = false)
     {

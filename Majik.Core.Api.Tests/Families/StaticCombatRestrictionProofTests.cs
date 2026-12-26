@@ -60,7 +60,11 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (GroupAttackRequirementCase.Of(node) is not null) return;
+        if (GroupAttackRequirementCase.Of(node) is { } requirement)
+        {
+            scene.Facts["GroupAttackCase"] = requirement;
+            return;
+        }
         var parts = node.Parameters.Split(';');
         scene.Facts["EquipmentExpected"] = parts[0] == "Equipped creature";
         var expected = new List<(bool Attack, bool Block, bool BeBlocked)>();
@@ -83,17 +87,14 @@ public sealed class StaticCombatRestrictionProof : WholeLineProof<StaticCombatRe
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         var game = scene.Game;
-        var subject = node.Parameters.Split(';')[0];
+        var requirement = scene.Facts.GetValueOrDefault("GroupAttackCase") as GroupAttackRequirementCase;
+        var subject = requirement?.Subject ?? node.Parameters.Split(';')[0];
         var definition = subject == "Equipped creature" ? CardDefinition.Artifact("Fixture", "{1}").WithSubtypes(CardSubtype.Equipment)
             : CardDefinition.Enchantment("Fixture", "{1}");
         if (subject == "Enchanted creature") definition.WithSubtypes(CardSubtype.Aura);
         if (!omitLine) definition = definition.WithAbility(Assert.Single(Family.Define(node)!.Value));
         var source = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition, scene.You));
-        if (GroupAttackRequirementCase.Of(node) is { } requirement)
-        {
-            requirement.Observe(game, source, scene);
-            return Task.CompletedTask;
-        }
+        if (requirement is not null) return requirement.Observe(game, source, scene);
         scene.Facts["EquipmentObserved"] = CurrentTypes.HasSubtype(source, CardSubtype.Equipment);
         var effects = game.Services.Effects;
         var observed = new List<(bool Attack, bool Block, bool BeBlocked)>();
