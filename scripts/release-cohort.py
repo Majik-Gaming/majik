@@ -32,13 +32,13 @@ OUTSIDE_RELEASE = {
 
 DECLARATION = re.compile(
     r'^\s*\[Trait\("ReleaseCohort(Filtered)?", "([^"]+)"\)\][^\n]*\n'
-    r'(?=(?:    (?:\[[^\n]+\]|//[^\n]*)\n)*    public (?:async )?(?:void|Task) (\w+)\()',
+    r'(?=(?:    (?:\[[^\n]+\](?:[ \t]+//[^\n]*)?|//[^\n]*)\n)*    public (?:async )?(?:void|Task) (\w+)\()',
     re.MULTILINE,
 )
 # Recognize card-row theories independently of the cohort declaration. The same
 # patterns are used by the migration in scripts/codemod/release-card-theories.py.
 CARD_THEORY = re.compile(
-    r'(?P<attributes>(?:^    \[[^\n]+\]\n|^    //[^\n]*\n)+)'
+    r'(?P<attributes>(?:^    \[[^\n]+\](?:[ \t]+//[^\n]*)?\n|^    //[^\n]*\n)+)'
     r'^    public (?:async )?(?:void|Task) (?P<method>\w+)\((?P<parameter>[^,\n)]*)',
     re.MULTILINE,
 )
