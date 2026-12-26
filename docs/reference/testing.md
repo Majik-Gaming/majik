@@ -249,7 +249,7 @@ A card slice does not delete its cards' rows from `whole-card-not-played.tsv`
 
 A second-effect reader returns `ReadFlow.Children` to walk the record's children or `ReadFlow.Stop` after handling the node.
 Missing classifications follow the walker's existing gap rules. Two readers for the same type fail discovery.
-Removing an engine record referenced by a reader fails the build.
+A stale engine record reference fails the build or discovery.
 
 The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else. An entry is a verbatim string (`@"Name"`) on its own line.
 

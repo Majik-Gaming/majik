@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Analogue lineage
 /// - The look-at-top-X / put-some-in-hand / bottom-the-rest body is the
-///   <see cref="SleightOfHandFactory"/> shape (peek via
+///   Sleight of Hand shape (peek via
 ///   <see cref="ScryAction.Peek"/>, agent picks via
 ///   <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>, raw zone moves),
 ///   generalised from "look at 2, keep 1" to "look at X, keep 2".

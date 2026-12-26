@@ -35,10 +35,8 @@ public abstract partial record EffectDef
         {
             var player = context.Controller;
             if (player.HasLost) return;
-            var cards = player.Zones.Library.CardsView.Take(Count).ToArray();
-            if (cards.Length == 0) return;
-
-            using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
+            using var looking = LookAtLibraryTop(context, Count, out var cards);
+            if (looking is null) return;
             var eligible = cards.Where(Matches).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Reveal {LookAndTakePhrase.Kind(What)} card").ConfigureAwait(false);
@@ -66,5 +64,12 @@ public abstract partial record EffectDef
                 return What.Matches(card, ref colors);
             }
         }
+    }
+
+    private static HiddenZoneReveals.Scope? LookAtLibraryTop(EffectContext context, int count, out ICard[] cards)
+    {
+        var player = context.Controller;
+        cards = player.Zones.Library.CardsView.Take(count).ToArray();
+        return cards.Length == 0 ? null : RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
     }
 }

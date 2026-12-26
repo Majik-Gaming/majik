@@ -54,7 +54,6 @@ public class CardDrawScanTests
         ["CardData/Factories/RuneScarredDemonFactory.cs"] = 1,
         ["CardData/Factories/ScryingSheetsFactory.cs"] = 1,
         ["CardData/Factories/SeaGateOracleFactory.cs"] = 2,
-        ["CardData/Factories/SleightOfHandFactory.cs"] = 1,
         ["CardData/Factories/SpellseekerFactory.cs"] = 1,
         ["CardData/Factories/WaterloggedTeachingsFactory.cs"] = 1,
         ["CardData/Factories/WishclawTalismanFactory.cs"] = 1,

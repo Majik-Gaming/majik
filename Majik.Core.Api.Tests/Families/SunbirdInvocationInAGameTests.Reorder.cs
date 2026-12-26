@@ -32,7 +32,7 @@ public sealed partial class SunbirdInvocationInAGameTests
             var chosen = Assert.Single(legal);
             Assert.Same(cards[1], chosen);
             Assert.All(shown, card => Assert.True(SeatCardView.Of(game.Bob, card).MayKnowFace));
-            var offer = EffectCast.WithoutPayingFromRevealedLibrary(before[1], 3);
+            var offer = EffectCast.WithoutPaying(3).ForRevealedLibraryObject(before[1]);
             var whyNot = game.Context(you).WhyNotCastWhileResolving!;
             Assert.Null(whyNot(you, chosen, offer));
             LibraryShuffle.ShuffleLibrary(you, "during selection");
@@ -126,7 +126,7 @@ public sealed partial class SunbirdInvocationInAGameTests
         Assert.Equal(shuffled, Library());
         Assert.Null(game.Game.TryGet(revealed));
         Assert.False(SeatCardView.Of(game.Bob, opt).MayKnowFace);
-        var offer = EffectCast.WithoutPayingFromRevealedLibrary(revealed, 3);
+        var offer = EffectCast.WithoutPaying(3).ForRevealedLibraryObject(revealed);
         Assert.NotNull(game.Context(you).WhyNotCastWhileResolving!(you, opt, offer));
         Assert.Same(original, Assert.Single(casts).Spell.Card);
     }
@@ -144,7 +144,7 @@ public sealed partial class SunbirdInvocationInAGameTests
         var cards = SeedLibrary(game, you, "Forest", "Birgi, God of Storytelling", "Island", "Mountain", "Plains", "Swamp");
         var revealed = cards.Cast<Card>().Select(card => card.Ref).ToArray();
         var front = cards[1];
-        var offer = EffectCast.WithoutPayingFromRevealedLibrary(revealed[1], 6);
+        var offer = EffectCast.WithoutPaying(6).ForRevealedLibraryObject(revealed[1]);
         var casts = game.Record<SpellCastEvent>();
         var reversals = game.Record<CastReversedEvent>();
         GameRandomRegistry.Set(you, new GameRandom(Seed));

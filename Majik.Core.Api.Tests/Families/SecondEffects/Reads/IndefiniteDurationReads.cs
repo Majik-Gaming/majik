@@ -4,7 +4,7 @@ namespace Majik.Core.Api.Tests.Families.SecondEffects.Reads;
 
 internal sealed class IndefiniteDurationReads : SecondEffectRead<DurationDef>
 {
-    public IndefiniteDurationReads() : base(DurationDef.Indefinite) { }
+    public IndefiniteDurationReads() : base(DurationDef.Indefinite, "IndefiniteDuration") { }
 
     internal override ReadFlow Read(DurationDef node, ref ReadContext read)
     {

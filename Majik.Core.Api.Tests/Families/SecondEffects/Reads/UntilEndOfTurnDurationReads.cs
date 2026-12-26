@@ -4,7 +4,7 @@ namespace Majik.Core.Api.Tests.Families.SecondEffects.Reads;
 
 internal sealed class UntilEndOfTurnDurationReads : SecondEffectRead<DurationDef>
 {
-    public UntilEndOfTurnDurationReads() : base(DurationDef.UntilEndOfTurn) { }
+    public UntilEndOfTurnDurationReads() : base(DurationDef.UntilEndOfTurn, "UntilEndOfTurnDuration") { }
 
     internal override ReadFlow Read(DurationDef node, ref ReadContext read)
     {

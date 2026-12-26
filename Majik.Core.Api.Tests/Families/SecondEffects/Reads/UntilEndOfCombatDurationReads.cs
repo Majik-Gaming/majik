@@ -4,7 +4,7 @@ namespace Majik.Core.Api.Tests.Families.SecondEffects.Reads;
 
 internal sealed class UntilEndOfCombatDurationReads : SecondEffectRead<DurationDef>
 {
-    public UntilEndOfCombatDurationReads() : base(DurationDef.UntilEndOfCombat) { }
+    public UntilEndOfCombatDurationReads() : base(DurationDef.UntilEndOfCombat, "UntilEndOfCombatDuration") { }
 
     internal override ReadFlow Read(DurationDef node, ref ReadContext read)
     {
