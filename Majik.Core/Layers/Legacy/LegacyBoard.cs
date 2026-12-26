@@ -48,7 +48,8 @@ internal sealed record LiveTypeLayer(CharacteristicsView View, Dictionary<Object
         if (!Applications.TryGetValue(permanent.Ref, out var steps)) return;
         foreach (var step in steps)
         {
-            if (step.Part is LayerPart.Type type) LiveDefinition.Apply(type.Change, chars);
+            if (step.Part is LayerPart.Type type)
+                LiveDefinition.Apply(type.Change, chars, step.Effect.StaticAbilityOf as Permanent);
             else step.Effect.ApplyIn(Layer.Type, chars);
         }
     }
@@ -331,6 +332,16 @@ internal static class LegacyBoard
             objects.Add(captured);
             byRef.Add(entering.Ref, captured);
         }
+
+        // CR 607.2a: a projection that captures no exile zone still has the cards a permanent's abilities read.
+        for (var i = 0; i < objects.Count; i++)
+            foreach (var linked in objects[i].ExiledWithIt)
+            {
+                if (linked is not Card card || byRef.ContainsKey(card.Ref)) continue;
+                var captured = Captured.Of(card, ZoneType.Exile, card.Owner!, layers, null);
+                objects.Add(captured);
+                byRef.Add(card.Ref, captured);
+            }
 
         var permanents = objects.Where(o => o.Permanent is not null).ToList();
         var created = new List<ActiveEffect>();
@@ -740,6 +751,10 @@ internal static class LegacyBoard
         public PlayerRef Owner { get; }
         public ObjectCharacteristics Printed { get; }
 
+        /// <summary>CR 607.2a — the cards a permanent on the battlefield has exiled that are still there.</summary>
+        public IReadOnlyList<ICard> ExiledWithIt => Zone == ZoneType.Battlefield && Entry is null && Permanent is { } it
+            && it.HasAnyExileLink(it.Ref) ? it.ExiledWithActiveAbilities() : [];
+
         /// <summary>The legacy pipeline seeds this object with a power and toughness slot.</summary>
         public bool HasCreatureRow { get; private init; }
 
@@ -915,6 +930,7 @@ internal static class LegacyBoard
                 AttachedTo = onBattlefield && Entry is null && permanent!.AttachedTo is { } host
                     && payment?.Unavailable.Contains(host) != true ? host.Ref : null,
                 ChosenCreatureType = CreatureTypes.ChosenSubtypeFor(Card),
+                ExiledWithIt = [.. ExiledWithIt.Select(c => ((Card)c).Ref)],
                 Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,
                 IsToken = permanent is { IsToken: true },

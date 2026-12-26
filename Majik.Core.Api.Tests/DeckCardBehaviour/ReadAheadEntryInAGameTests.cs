@@ -95,6 +95,8 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Sun Titan")]
     [InlineData("Thran Temporal Gateway")]
     [InlineData("Rescue Skiff")]
+    [InlineData("Oblivion Ring")]
+    [InlineData("Leonin Relic-Warder")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
         var sagas = Enumerable.Repeat(route is "Matter Reshaper" ? Founding : War, 12).ToArray();
@@ -118,6 +120,10 @@ public sealed class ReadAheadEntryInAGameTests
             "Thran Temporal Gateway" => Table(new Seat(Hand: [War], Battlefield: [route, .. Mountains])),
             // The War's chapter I would kill the 2/2 before anything is cast.
             "Displacer Kitten" => Table(new Seat(Hand: ["Mind Stone"], Battlefield: [route, Founding, "Island", "Island"])),
+            "Oblivion Ring" or "Leonin Relic-Warder" => LiveTable.Create(
+                new Seat(Hand: [route, Remover(route)],
+                    Battlefield: ["Plains", "Plains", "Plains", "Plains", "Swamp", "Swamp", "Swamp", "Swamp"]),
+                new Seat(Battlefield: [War])),
             _ => LiveTable.Create(
                 new Seat(Hand: [route, "Lightning Bolt"], Battlefield: ["Grizzly Bears", "Plains", "Plains", "Mountain"]),
                 new Seat(Battlefield: [War])),
@@ -183,6 +189,17 @@ public sealed class ReadAheadEntryInAGameTests
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, route == "Displacer Kitten" ? Founding : War).InstanceId);
                 await table.RunAsync(table.InMain(() => Cast(table, route == "Displacer Kitten" ? "Mind Stone" : route)));
                 break;
+            case "Oblivion Ring" or "Leonin Relic-Warder":
+                var printed = table.In(table.Bob, ZoneType.Battlefield, War);
+                table.PreferTargets.Add(printed.InstanceId);
+                await table.RunAsync(table.InMain(() => Cast(table, route), () =>
+                {
+                    printed.Zone.Should().Be(ZoneType.Exile);
+                    table.PreferTargets.Clear();
+                    table.PreferTargets.Add(table.In(table.Alice, ZoneType.Battlefield, route).InstanceId);
+                    return Cast(table, Remover(route));
+                }));
+                break;
             default:
                 var war = table.In(table.Bob, ZoneType.Battlefield, War);
                 var bears = table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
@@ -198,7 +215,7 @@ public sealed class ReadAheadEntryInAGameTests
         }
 
         table.Problems.Should().BeEmpty();
-        var seat = route == "Sheltered by Ghosts" ? table.Bob : table.Alice;
+        var seat = route is "Sheltered by Ghosts" or "Oblivion Ring" or "Leonin Relic-Warder" ? table.Bob : table.Alice;
         var saga = seat.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.HasType(CardType.Enchantment) && p.SagaState is not null)
             .Should().ContainSingle(route).Subject;
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
@@ -512,6 +529,9 @@ public sealed class ReadAheadEntryInAGameTests
             return await Next(from);
         }
     }
+
+    // What makes the card that exiled leave: an enchantment or a creature.
+    private static string Remover(string route) => route == "Oblivion Ring" ? "Disenchant" : "Murder";
 
     private static LiveTable Table(Seat alice) => LiveTable.Create(alice, new Seat());
 

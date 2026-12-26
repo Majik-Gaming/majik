@@ -94,6 +94,7 @@ mana-lines	Majik.Core/CardData/unresolved-mana-lines.tsv	4	-	MAJIK_UPDATE_MANA_L
 # Exception lists kept as data files (#5828, Majik.TestSupport/ExceptionList.cs): one entry per line, sorted by
 # its key; merged row by row, three-way, so a removed entry stays removed. "exceptions" rows are never written by
 # pr-refresh, which runs their check tests after a merge.
+exceptions	Majik.Core.Api.Tests/Definitions/releasable-held.tsv	1	-	-	Majik.Core.Api.Tests	-	-	-	2	permanent
 exceptions	Majik.Core.Api.Tests/DeckCardBehaviour/broken-behaviour.tsv	1	ratchet	MAJIK_UPDATE_BROKEN_BEHAVIOUR	Majik.Core.Api.Tests	DeckCardServiceBehaviourTests.PrintedBehaviour_WorksInARealGame	DeckCardServiceBehaviourTests	-	2	permanent
 exceptions	Majik.Core.Api.Tests/DeckValidation/characteristics-not-yet.tsv	1	-	-	Majik.Core.Api.Tests	-	LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	2	permanent
 exceptions	Majik.Core.Api.Tests/deck-cards-not-implemented.tsv	1	ratchet	MAJIK_UPDATE_DECK_CARD_GAPS	Majik.Core.Api.Tests	UnimplementedCardsTests.EveryBuiltInDeckCard_IsPlayable_OrListedWithItsItem	UnimplementedCardsTests	-	2	permanent

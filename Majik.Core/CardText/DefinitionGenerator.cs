@@ -127,6 +127,9 @@ public static class DefinitionGenerator
         StationSections.Of(row, out var misfit);
         if (misfit is not null) reasons.Add(misfit);
         JoinStationSymbols(lines);
+        // CR 607.2a: what one line reads, another must have recorded.
+        if (reasons.Count == 0 && ExileLinkage.IsRead(row) && !ExileLinkage.Records(lines.SelectMany(l => l.Line.Abilities)))
+            reasons.Add("a line reads the exiled card, and no line of it records one");
 
         var className = ClassName(row.Name);
         // A factory shared by several cards still needs its type after one registration is removed.
@@ -256,6 +259,7 @@ public static class DefinitionGenerator
     {
         var abilities = family.DefineOn(row, reading) ?? Seq<AbilityDef>.Empty;
         var spell = family.DefineSpell(reading);
+        if (abilities.Count > 0 && ExileLinkage.IsRead(row)) abilities = ExileLinkage.Link(abilities);
         if (abilities.Count > 0 && spell is not null)
             throw new InvalidOperationException(
                 $"{row.Name}: line {line.Number}: the family {family.Name} defines both abilities and a spell ability for one reading.");

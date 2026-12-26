@@ -914,9 +914,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 && NamedCardFactory.DeclaredDefinitionOf(claim.Card) is null) continue;
             var frame = TriggeredLineFamily.Frame(claim.Reading)!;
             // Written by hand before the frame read its line, and spelled another way: the same event, and the games above
-            // play what it does.
+            // play what it does. A linked exile (CR 607.2a) is the line's frame, marked by the face.
             var mine = installed.Count(a => a.CarriesOnlyItsProgram && a.Program is TriggerProgram.FrameProgram program
-                && (claim.Card == HandSpelled ? program.Frame.When == frame.When && program.Frame.Targets == frame.Targets : program.Frame == frame));
+                && (claim.Card == HandSpelled ? program.Frame.When == frame.When && program.Frame.Targets == frame.Targets : ExileLinkage.Unlinked(program.Frame) == frame));
             if (mine != 1) wrong.Add($"{claim.Card}: the frame of '{claim.Text}' is installed {mine} times");
         }
 
