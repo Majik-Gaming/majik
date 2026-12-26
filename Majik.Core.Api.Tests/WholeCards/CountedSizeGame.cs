@@ -363,6 +363,8 @@ internal static class CountedSizeGame
             Quantity.Sum(var a, var b) => Count(a, puts, you) + Count(b, puts, you),
             Quantity.Product(var factor, var times) => Count(factor, puts, you) * times,
             Quantity.CountOf(var selector) => Among(selector).Count(),
+            Quantity.DistinctOf(var selector, Quantity.DistinctMeasure.Name) =>
+                Among(selector).Select(p => p.Row.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count(),
             Quantity.BasicLandTypesOf(var selector) => Among(selector).SelectMany(p => Types(p.Row).Subtypes)
                 .Where(s => s is CardSubtype.Plains or CardSubtype.Island or CardSubtype.Swamp or CardSubtype.Mountain
                     or CardSubtype.Forest).Distinct().Count(),

@@ -32,6 +32,9 @@ public sealed class PtEffectsAsDataTests
     private static readonly Quantity GreatestControlledArtifactManaValue =
         Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.YouControl));
 
+    private static readonly Quantity DistinctControlledLandNames =
+        Quantity.DistinctNamesAmong(Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
+
     private static ObjectFilter[] Filters(PlayerRef otherPlayer) =>
     [
         ObjectFilter.Any,
@@ -123,6 +126,7 @@ public sealed class PtEffectsAsDataTests
         Quantity.ByCountersOnSource(CounterType.Charge, [(0, 2, 5), (3, int.MaxValue, 7)]),
         Quantity.Of(10) - Quantity.CountersOnSource(CounterType.Charge),
         Quantity.BasicLandTypesAmong(Selector.Permanents(ObjectFilter.YouControl)),
+        DistinctControlledLandNames,
         Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)) * 2,
     ];
 
@@ -154,6 +158,13 @@ public sealed class PtEffectsAsDataTests
 
         using var scope = game.Game.EnterScope();
         game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(other, 3, 0));
+        var island = (Permanent)game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Island");
+        game.Place(game.Alice, "Plains");
+        var copied = (Permanent)game.Place(game.Alice, "Mountain");
+        CopyEffects.RegisterCopy(game.Services.Effects, copied, island);
+        game.Place(game.Bob, "Swamp");
+
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
@@ -162,6 +173,8 @@ public sealed class PtEffectsAsDataTests
             .Should().Be(4, "Alice's Chalice is greater than her Blade, and Bob's Blade is outside her group");
         Quantity.YourGreatestCommanderManaValue.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(2, "the designated Elf has mana cost {1}{G}");
+        DistinctControlledLandNames.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
+            .Should().Be(2, "Alice's land names are Island and Plains after the copy");
         Permanent[] permanents = [elf, other, theirs, token, source, aura];
 
         var filters = Filters(game.Bob.Ref);

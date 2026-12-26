@@ -1,0 +1,4 @@
+card	line	proved by	text
+Awakened Amalgam	hash	ca5525fa7d63ee3e	
+Awakened Amalgam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem */*
+Awakened Amalgam	1	family:counted-size(each the number of differently named lands you control)	Awakened Amalgam's power and toughness are each equal to the number of differently named lands you control.
