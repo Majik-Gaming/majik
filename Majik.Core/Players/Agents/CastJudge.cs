@@ -161,7 +161,8 @@ public static class CastJudge
     public static bool CastsAFace(PriorityAction.CastSpell cast)
     {
         ArgumentNullException.ThrowIfNull(cast);
-        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost;
+        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost
+            || cast.Card is Card { Definition.HasSplitSpellFaces: true };
     }
 
     private static bool As(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,

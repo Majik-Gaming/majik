@@ -370,6 +370,10 @@ internal static class SecondEffectReads
                 case DurationDef when node is not DurationDef.Conditional:
                     Add("operand/duration", "expiry", ReadTime.Expiry);
                     return;
+                // CR 202.3, 709.3: a stack spell's mana value is the chosen face with its announced X.
+                case ObjectFilter.SpellManaValue:
+                    Add("target/stack spell", "ManaValue", time);
+                    return;
                 case ObjectFilter filter when filter is not (ObjectFilter.And or ObjectFilter.Or or ObjectFilter.Not
                     or ObjectFilter.YouControlOne or ObjectFilter.YouControlSeveral or ObjectFilter.AnyOnTheBattlefield
                     or ObjectFilter.WithAttached or ObjectFilter.ReadAs or ObjectFilter.ExiledWithIt or ObjectFilter.LiveOnly):

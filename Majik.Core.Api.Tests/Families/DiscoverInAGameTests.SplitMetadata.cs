@@ -7,7 +7,6 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class DiscoverInAGameTests
 {
     [Theory]
-    [InlineData("Expansion // Explosion")]
     [InlineData("Breaking // Entering")]
     [InlineData("Commit // Memory")]
     public async Task SplitMetadataDoesNotGiveDiscoverAnUnsupportedCast(string name)

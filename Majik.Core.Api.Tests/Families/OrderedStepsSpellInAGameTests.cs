@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -50,13 +51,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
-            "Excavation Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
+            "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
             "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glimmerburst", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
-            "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Introduction to Prophecy",
+            "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet",
@@ -136,6 +137,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        if (Family.LinesOf(name)[0].Reading.Rest is { } half)
+        {
+            foreach (var seats in new[] { 2, 4 })
+                if (name == OrdinarySplitSpellsInAGameTests.Integrity)
+                    await new OrdinarySplitSpellsInAGameTests().IntegrityAndInterventionUseTheRedSpellReductionAndResolveTheirOwnClause(seats, right: true);
+                else await OrdinarySplitSpellsInAGameTests.PlayDamageAndDraw(name, half, seats);
+            return;
+        }
         if (AnnouncedXHandCast(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);

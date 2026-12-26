@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -303,6 +304,27 @@ public sealed class BotCastJudgeTests
 
         theirs.Zone.Should().Be(ZoneType.Graveyard);
         own.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task BothBotsUseExplosionWhenOnlyItCanBeCast(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var pair = game.Place(game.Alice, "Expansion // Explosion", ZoneType.Hand);
+        game.Bob.LoseLife(18);
+        Lands(game, "Island", 3);
+        Lands(game, "Mountain", 3);
+        var names = new List<string>();
+        game.Services.EventBus.Subscribe<SpellCastEvent>(e =>
+        {
+            if (ReferenceEquals(e.Spell.Card, pair)) names.Add(pair.Name);
+        });
+
+        await game.ResolveAsync();
+
+        names.Should().Equal("Explosion");
+        pair.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]

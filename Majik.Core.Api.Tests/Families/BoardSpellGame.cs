@@ -6,6 +6,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -112,8 +114,27 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
     {
         var family = InstructionSpellInAGameTests.Family;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = family.LinesOf(name);
+        if (SplitCards.IsOrdinarySpellPair(row))
+        {
+            foreach (var half in printed.GroupBy(line => line.Reading.Rest).Where(half =>
+                half.Any(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row)))
+            {
+                var face = FaceCast.Printing(row, PrintedLines.Of(row)[half.First().Line]);
+                await Play(row, face, [.. half], variant, seats, countered, restInPeace);
+            }
+            return;
+        }
+        await Play(row, FaceCast.Front(row), printed, variant, seats, countered, restInPeace);
+    }
+
+    private static async Task Play(CardEntity row, FaceCast face, IReadOnlyList<FoundLine> printed,
+        Variant variant, int seats, bool countered, bool restInPeace)
+    {
+        var name = row.Name;
         // A card of several instruction paragraphs is one spell: each line's own row arranges its part of the board.
-        var lines = family.LinesOf(name).Select(line => (
+        var lines = printed.Select(line => (
             Game: (BoardSpellGame)SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)),
             Words: line.Reading.Parameters[(line.Reading.Parameters.IndexOf(';') + 1)..])).ToList();
         var words = string.Join(". ", lines.Select(line => line.Words));
@@ -137,9 +158,9 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
-            + (row.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
+        var mana = SpellLines.Mana(face.Half is not null ? FaceCast.PoolMana(face.ManaCost) : row.ManaCost)
+            .Replace("X", "", StringComparison.Ordinal)
+            + (face.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
         game.Script(caster).QueueX(X);
 
         if (variant == Variant.Copy)
@@ -147,7 +168,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (board.Chosen.Count > 0) game.Script(owner).QueueTargets(board.Chosen);
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
-            (await game.CastAsync(owner, spell)).Should().BeTrue($"{name} is cast");
+            (await face.CastAsync(game, owner, spell)).Should().BeTrue($"{name} is cast");
             var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
@@ -163,7 +184,9 @@ internal abstract class BoardSpellGame : SpellRowGame
             ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-            var way = PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            var way = face.Half is null
+                ? PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost
+                : CastOptions.Candidates(caster, game.Context(caster)).Single(w => w.Card == spell && face.Matches(w)).Alternative;
             (await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
         }
         else
@@ -171,7 +194,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             var spell = game.Place(caster, name, ZoneType.Hand);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-            (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+            (await face.CastAsync(game, caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             if (board.Named is { } named)
             {
                 var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
@@ -190,7 +213,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                     game.AddMana(caster, mana);
                     game.Script(caster).QueueX(X);
                     if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-                    (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+                    (await face.CastAsync(game, caster, spell)).Should().BeTrue($"{name} is cast again");
                 }
             }
         }

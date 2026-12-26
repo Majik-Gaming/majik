@@ -26,12 +26,12 @@ public static class CastFaces
             _ => SplitCards.For(card)?.Left.Face,
         };
 
-    // Rule 709.3 and 702.102a. The legacy route binds both halves by name and
-    // can compose them for fuse. Rule 702.127a needs its own zone and cleanup route.
+    // CR 709.3. Both generated halves must exist. The legacy programs can also
+    // compose for fuse (702.102a); aftermath needs its own route (702.127a).
     internal static bool HasSplitCastRoute(SplitCardSpec split) =>
         !split.Aftermath
-        && NamedSpellDefinitions.TryGet(split.Left.Name, out _)
-        && NamedSpellDefinitions.TryGet(split.Right.Name, out _);
+        && (!split.Fuse && NamedCardFactory.DeclaredDefinitionOf(split.Name) is { HasSplitSpellFaces: true }
+            || NamedSpellDefinitions.TryGet(split.Left.Name, out _) && NamedSpellDefinitions.TryGet(split.Right.Name, out _));
 
     /// <summary>CR 712.6 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>

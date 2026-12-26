@@ -34,7 +34,7 @@ public static class DefinitionBuild
     {
         Layout.Normal or Layout.Meld or Layout.Saga or Layout.Class or Layout.Case
             or Layout.Leveler or Layout.Prototype => 1,
-        Layout.Transform or Layout.Flip or Layout.ModalDfc or Layout.Adventure => 2,
+        Layout.Transform or Layout.Flip or Layout.ModalDfc or Layout.Adventure or Layout.Split => 2,
         _ => null,
     };
 
@@ -80,6 +80,9 @@ public static class DefinitionBuild
             ?? throw new NotSupportedException($"{definition.Name}: the {definition.Layout} layout has no handler yet.");
         if (definition.Faces.Count != expectedFaces)
             throw new NotSupportedException($"{definition.Name}: {definition.Layout} needs {expectedFaces} printed faces.");
+        if (definition.Layout == Layout.Split && (!definition.HasSplitSpellFaces
+            || SplitCards.Named(definition.Name) is { Fuse: true } or { Aftermath: true }))
+            throw new NotSupportedException($"{definition.Name}: a split definition needs two ordinary spell halves.");
         if (definition.Layout == Layout.Meld ? definition.Meld?.Includes(definition.Name) != true : definition.Meld is not null)
             throw new NotSupportedException(
                 $"{definition.Name}: a meld card, and no other, names the meld pair it belongs to.");
@@ -108,6 +111,8 @@ public static class DefinitionBuild
             Changeling.Define(card);
 
         if (expectedFaces == 2 || definition.Layout == Layout.Meld) card.PrintedDefinition = definition;
+        if (definition.Layout == Layout.Split && SplitCards.Named(definition.Name) is { } split)
+            card.SetSplitCard(split);
         // Which face is up. A modal card carries no way to cast or play its back from here (#5485).
         if (definition.Layout == Layout.ModalDfc)
             card.MdfcState = new MdfcState(front.Name, definition.Faces[1].Printed.Name);

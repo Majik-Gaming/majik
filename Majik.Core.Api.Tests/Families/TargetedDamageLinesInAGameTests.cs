@@ -40,7 +40,8 @@ public sealed class TargetedDamageLinesInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedDamageSpellGame.Plays(name, Variant.Plain));
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        card.Layout == "normal" && card.Faces.Count == 0
+        NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true }
+        || card.Layout == "normal" && card.Faces.Count == 0
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
             || SiblingCycling(card, line) is not null
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null

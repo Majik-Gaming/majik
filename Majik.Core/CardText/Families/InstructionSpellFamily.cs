@@ -30,6 +30,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
             new PumpUntilEndOfTurnFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);

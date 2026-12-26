@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -23,6 +24,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal static class RecipientDamageSpellGame
 {
+    private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
+
     /// <summary>The X announced for a spell that deals X damage (CR 601.2b).</summary>
     internal const int ChosenX = 3;
 
@@ -74,13 +77,13 @@ internal static class RecipientDamageSpellGame
     internal static bool IsX(LineReading reading) => reading.Parameters.Split(';')[1] == "X";
 
     internal static LineReading ReadingOf(string name) =>
-        ((TargetedDamageFamily)FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName)).LinesOf(name)
+        Family.LinesOf(name)
             .Should().ContainSingle($"{name} prints the line once").Which.Reading;
 
     private static int AmountOf(LineReading reading) => IsX(reading) ? ChosenX : TargetedDamageProof.AmountOf(reading);
 
-    private static string ManaFor(CardEntity row) =>
-        SpellLines.Mana(row.ManaCost!.Replace("{X}", $"{{{ChosenX}}}", StringComparison.Ordinal));
+    private static string ManaFor(FaceCast face) =>
+        FaceCast.PoolMana(face.ManaCost!.Replace("{X}", $"{{{ChosenX}}}", StringComparison.Ordinal));
 
     /// <summary>The board of every seat, and the candidates <paramref name="shape"/> names on it for a spell
     /// <paramref name="caster"/> casts.</summary>
@@ -149,7 +152,8 @@ internal static class RecipientDamageSpellGame
         var reading = ReadingOf(name);
         var shape = ShapeOf(KindOf(reading));
         var amount = AmountOf(reading);
-        var sorcery = LineText.IsA(row, "Sorcery");
+        var face = FaceCast.Printing(row, PrintedLines.Of(row).First(line => Family.Read(row, line) == reading));
+        var sorcery = face.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
@@ -166,7 +170,9 @@ internal static class RecipientDamageSpellGame
         var copyFizzles = variant == Variant.Copy && ReferenceEquals(target, copier) && !shape.You;
         if (copyFizzles)
         {
-            await ScenarioKit.Cast(game, caster, name, ManaFor(row), target);
+            spell = game.Place(caster, name, ZoneType.Hand);
+            game.AddMana(caster, ManaFor(face));
+            (await face.CastAsync(game, caster, spell, target)).Should().BeTrue();
             var original = game.Services.Stack.GetAll().Single();
             var reverberate = game.Place(copier!, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(copier!, "RR");
@@ -179,7 +185,10 @@ internal static class RecipientDamageSpellGame
         else if (variant == Variant.Copy)
         {
             // CR 707.10, 707.2: the copy has the same target and the same announced X.
-            await ScenarioKit.CastAndCopy(game, caster, copier!, name, ManaFor(row), target);
+            spell = game.Place(caster, name, ZoneType.Hand);
+            game.AddMana(caster, ManaFor(face));
+            (await face.CastAsync(game, caster, spell, target)).Should().BeTrue();
+            await ScenarioKit.CopyAndResolve(game, copier!, [target]);
             spell = caster.Zones.Graveyard.GetCards().OfType<Card>().Should().ContainSingle(c => c.Name == name).Which;
         }
         else
@@ -189,17 +198,19 @@ internal static class RecipientDamageSpellGame
                 // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
                 spell = game.Place(table.Owner, name, ZoneType.Exile);
                 ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
-                game.AddMana(caster, ManaFor(row));
+                game.AddMana(caster, ManaFor(face));
                 game.Script(caster).QueueTargets([target]);
-                var way = PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+                var way = face.Half is null
+                    ? PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost
+                    : CastOptions.Candidates(caster, game.Context(caster)).Single(w => w.Card == spell && face.Matches(w)).Alternative;
                 (await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue(
                     $"{name} is cast from exile ({CardImplementation.RefusalOf(spell)?.Reason})");
             }
             else
             {
                 spell = game.Place(caster, name, ZoneType.Hand);
-                game.AddMana(caster, ManaFor(row));
-                (await game.CastAsync(caster, spell, target)).Should().BeTrue(
+                game.AddMana(caster, ManaFor(face));
+                (await face.CastAsync(game, caster, spell, target)).Should().BeTrue(
                     $"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             }
             caster.ManaPool.IsEmpty.Should().BeTrue("the whole cost, with X, was paid");
@@ -221,6 +232,7 @@ internal static class RecipientDamageSpellGame
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var reading = ReadingOf(name);
+        var face = FaceCast.Printing(row, PrintedLines.Of(row).First(line => Family.Read(row, line) == reading));
         var shape = ShapeOf(KindOf(reading));
         var victim = shape.Victims.Last();
         using var game = Table.New(Variant.Plain, ScenarioKit.Library);
@@ -232,8 +244,8 @@ internal static class RecipientDamageSpellGame
 
         var spell = game.Place(you, name, ZoneType.Hand);
         if (IsX(reading)) game.Script(you).QueueX(ChosenX);
-        game.AddMana(you, ManaFor(row));
-        (await game.CastAsync(you, spell, permanent)).Should().BeTrue($"{name} is cast");
+        game.AddMana(you, ManaFor(face));
+        (await face.CastAsync(game, you, spell, permanent)).Should().BeTrue($"{name} is cast");
         var first = permanent.Ref;
         game.Leave(permanent, ZoneType.Hand);
         game.Enter(foe, permanent);
@@ -245,8 +257,8 @@ internal static class RecipientDamageSpellGame
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         if (IsX(reading)) game.Script(you).QueueX(ChosenX);
-        game.AddMana(you, ManaFor(row));
-        (await game.CastAsync(you, spell, permanent)).Should().BeTrue("the card in its new zone is a new object");
+        game.AddMana(you, ManaFor(face));
+        (await face.CastAsync(game, you, spell, permanent)).Should().BeTrue("the card in its new zone is a new object");
         await game.ResolveAsync();
 
         Dealt(game, hits, spell, permanent, victim, AmountOf(reading), 1, placed);

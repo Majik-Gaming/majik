@@ -27,7 +27,7 @@ public static class DefinitionSource
         ArgumentNullException.ThrowIfNull(card);
         var imports = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Definitions" };
         string expression;
-        if (card.Definition.Layout == Layout.Adventure)
+        if (card.Definition.Layout is Layout.Adventure or Layout.Split)
         {
             // Each face is a definition of its own (CR 716.2b, 721.2b); a face's self-reference is its own name.
             var faces = card.Definition.Faces.Select(face =>
@@ -35,7 +35,8 @@ public static class DefinitionSource
                 var (entry, calls) = Face(face, face.Printed.Name, DefinitionLiterals.Literal(face.Printed.Name), writers, imports);
                 return $"\n        CardDefinition.{entry}{string.Concat(calls.Select(call => "\n            ." + call))}";
             });
-            expression = $"CardDefinition.Adventurer(CardName,{string.Join(",", faces)})";
+            var entry = card.Definition.Layout == Layout.Split ? "Split" : "Adventurer";
+            expression = $"CardDefinition.{entry}(CardName,{string.Join(",", faces)})";
         }
         else
         {

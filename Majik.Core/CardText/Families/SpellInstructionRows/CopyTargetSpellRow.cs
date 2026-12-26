@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
@@ -15,7 +16,17 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
     internal override bool Candidate(string paragraph) => paragraph.StartsWith("Copy target instant or sorcery spell",
         StringComparison.Ordinal);
 
-    internal override EffectDef? Read(Phrase words, IGrammar grammar) => Read(words.Text, "", grammar);
+    internal override EffectDef? Read(Phrase words, IGrammar grammar)
+    {
+        var text = words.Text;
+        if (!text.StartsWith(Copy, StringComparison.Ordinal)) return null;
+        var retarget = text.EndsWith(Retarget, StringComparison.Ordinal);
+        var subject = retarget ? text[5..^Retarget.Length] : text[5..];
+        return StackTargetPhrase.Read(subject) is { } target && (Takes(target) || TakesAtMost(target))
+            ? new EffectDef.CopySpell(new SpellCopySubject.Target(grammar.DeclareTarget(target)),
+                retarget ? SpellCopyTargetPolicy.MayChooseNew : SpellCopyTargetPolicy.Keep)
+            : null;
+    }
 
     internal static EffectDef.CopySpell? Read(string words, string continuation, IGrammar grammar)
     {
@@ -30,12 +41,18 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
 
     internal override bool Accepts(SpellDef spell) =>
         spell is { Targets: [var target], Effect: EffectDef.CopySpell { Subject: SpellCopySubject.Target { Slot: 0 } } }
-        && Takes(target);
+        && (Takes(target) || TakesAtMost(target));
 
     internal static bool Takes(Targeting.TargetSpec target) =>
         StackTargetPhrase.Print(target) == Subject && StackTargetPhrase.Read(Subject) == target;
 
-    internal override string Render(SpellDef spell) => Print((EffectDef.CopySpell)spell.Effect);
+    private static bool TakesAtMost(TargetSpec target) =>
+        target.Filter is SpellSelector { Filter: ObjectFilter.And(_, ObjectFilter.SpellManaValue { Value: >= 0, AtLeast: false }) }
+        && StackTargetPhrase.Print(target) is { } printed && printed.StartsWith(Subject + " with mana value ", StringComparison.Ordinal)
+        && StackTargetPhrase.Read(printed) == target;
+
+    internal override string Render(SpellDef spell) => "copy " + StackTargetPhrase.Print(spell.Targets[0])
+        + (((EffectDef.CopySpell)spell.Effect).Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "");
 
     internal static string Print(EffectDef.CopySpell effect, string continuation = "") => Copy + continuation
         + (effect.Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "");

@@ -79,6 +79,7 @@ public sealed class TargetedDamageFamily : SpellLineFamily
         paragraph.Contains(" damage to ", StringComparison.Ordinal);
 
     private protected override bool ReadsPrintedFaces => true;
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     // "<source> deals <amount> damage to <recipient>": the three parts of the words, or null.
     private static (string Source, string Amount, Recipient Recipient)? PartsOf(string words)

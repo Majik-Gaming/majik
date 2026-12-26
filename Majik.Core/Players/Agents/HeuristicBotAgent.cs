@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
@@ -237,7 +238,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
             .Where(IsCastableSpell)
             .Where(c => sorceryWindow || IsInstantSpeed(c))
-            .Where(c => !ownCombat || TurnChangePolicy.IsForCombat(c, ctx))
+            .Where(c => !ownCombat || c is Card { Definition.HasSplitSpellFaces: true } || TurnChangePolicy.IsForCombat(c, ctx))
             .Where(c => !_failedThisTurn.Contains(c.InstanceId))
             .Where(c => TargetsExist(c, ctx))
             .ToList();
@@ -263,7 +264,20 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var bids = new List<(ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority)>();
         foreach (var card in pool)
         {
-            CollectCastBidsForCard(ctx, sorceryWindow, card, bids);
+            if (card is not Card { Definition.HasSplitSpellFaces: true })
+                CollectCastBidsForCard(ctx, sorceryWindow, card, bids);
+        }
+        if (pool.Any(card => card is Card { Definition.HasSplitSpellFaces: true }))
+        {
+            var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+            foreach (var way in CastOptions.Candidates(ctx.Self, ctx))
+            {
+                if (way.Kind != CastOptions.SplitHalfKind || way.Card is not Card { Definition.HasSplitSpellFaces: true }
+                    || !pool.Contains(way.Card) || dry.Offer(way) is null) continue;
+                var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
+                if (ownCombat && !CastJudge.AsAnnounced(ctx, cast, view => TurnChangePolicy.IsForCombat(way.Card, view))) continue;
+                bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.TotalValue));
+            }
         }
 
         // CR 701.21a — nor a cast that sacrifices more than it buys.
@@ -592,6 +606,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // #4156 — the game refuses a card the engine does not implement.
         if (ctx.RefusesUnimplementedCards
             && !Majik.Core.CardData.CardImplementation.IsFacePlayable(card, backFace: false, out _)) return false;
+        // The dry run checks each half; the availability of the left target says nothing about the right.
+        if (card is Card { Definition.HasSplitSpellFaces: true }) return true;
         return ctx.SpellDefinitions?.Invoke(card, ctx.Self) is not { } definition
             || (Targeting.TargetFeasibility.HasLegalTargets(definition, ctx, card)
                 && TargetPoolDefaults.HasOpposingStackTarget(definition, ctx));

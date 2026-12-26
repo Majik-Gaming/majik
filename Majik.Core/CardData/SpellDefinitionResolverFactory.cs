@@ -79,18 +79,28 @@ public static class SpellDefinitionResolverFactory
 
         return (card, caster, stack) =>
         {
+            // CR 709.3. The stand-in identifies the face. Its program binds to the physical card.
+            if (SplitCards.TryGetHalf(card, out var whole, out var half)
+                && whole is Card { Definition.Layout: Layout.Split } pair)
+                return FromDefinition(pair, half == SplitCardCast.Half.Left ? FaceSelection.Front : FaceSelection.Back);
+
             // A definition card supplies its immutable printed spell and face (CR 113.3a).
-            if (card is Card { Definition: { } defined })
-            {
-                var face = defined.Faces[0];
-                return FromFace(card, face) is { } spell
-                    ? spell with { ProgramOrigin = new(Face: face) }
-                    : null;
-            }
+            if (card is Card { Definition: not null } defined)
+                return FromDefinition(defined, FaceSelection.Front);
 
             return spellFactory.LookupSpellDefinitionWithSource(SplitCards.PrintedName(card),
                 caster, static raw => raw, stack, card, captureOrigin: true).Definition;
         };
+    }
+
+    private static SpellDefinition? FromDefinition(Card card, FaceSelection selected)
+    {
+        var definition = card.Definition!;
+        if (definition.Layout == Layout.Split && !definition.HasSplitSpellFaces) return null;
+        var face = definition.Faces[selected == FaceSelection.Back ? 1 : 0];
+        return FromFace(card, face) is { } spell
+            ? spell with { ProgramOrigin = new(Face: face) }
+            : null;
     }
 
     /// <summary>Bind the same printed program to the destination card, caster, stack and services.</summary>
