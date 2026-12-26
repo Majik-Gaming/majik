@@ -1021,6 +1021,10 @@ public sealed partial class ContinuousEffectsService
             ? TypeLine(permanent).supertypes
             : LayeredForRead(permanent).Supertypes;
 
+    // CR 613.1e: as SupertypesForRead. A selector of a later layer stops at layer 5; any other read uses the kept result.
+    internal IReadOnlySet<Majik.Core.ValueObjects.ManaColor> ColorsForRead(Permanent permanent) =>
+        t_passes is { Count: > 0 } || _syncingAbilityGrants ? EffectiveColors(permanent) : LayeredForRead(permanent).Colors;
+
     private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
 
     // Read only: a fresh result is the cached one itself, not a copy.

@@ -460,7 +460,7 @@ public static class StateSnapshotter
             ColorOrder.Where(colorSet.Contains).Select(c => c.ToString()).ToList(),
             supertypes.Select(s => s.ToString()).ToList(),
             subtypes.Select(SubtypeNames.Printed).ToList(),
-            Rules.SpellManaValue.Of(card),
+            card is Permanent { Zone: ZoneType.Battlefield } permanent ? permanent.GetEffectiveManaValue() : Rules.SpellManaValue.Of(card),
             loyalty);
     }
 

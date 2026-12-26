@@ -460,8 +460,6 @@ Mutable Explorer	ZoneService	Factory:owner/name/args	EldraziRamp	-
 Muxus, Goblin Grandee	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Muxus, Goblin Grandee	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Muxus, Goblin Grandee	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Myr Battlesphere	TriggerManager	Factory:owner/name/args	-	-
-Myr Battlesphere	ZoneService	Factory:owner/name/args	-	-
 Mystic Sanctuary	TriggerManager	Factory:owner/name/args	-	-
 Nadu, Winged Wisdom	TriggerManager	Factory:owner/name/args	-	-
 Nahiri, the Harbinger	GameRandom	Factory:owner/name/args	BorosLandDestruction	-

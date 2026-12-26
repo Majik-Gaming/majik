@@ -97,6 +97,15 @@ public static class TapCostPolicy
         if (request.Tap is not { } requirement) return false;
 
         IEnumerable<Permanent> candidates = (request.Candidates ?? Array.Empty<object>()).OfType<Permanent>();
+        if (requirement.IsAnyNumber && request.Chooser is { } chooser)
+        {
+            var eligible = candidates.ToList();
+            answer = requirement.NoBenefit ? []
+                : requirement.WinningCount is { } win && eligible.Count >= win ? eligible
+                : SpareForResolution(chooser, eligible);
+            return true;
+        }
+
         if (requirement.Resolving && request.Chooser is { } payer
             && SpareForResolution(payer, candidates) is { } spare && spare.Count >= requirement.Count)
             candidates = spare;

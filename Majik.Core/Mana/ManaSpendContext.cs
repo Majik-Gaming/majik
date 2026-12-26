@@ -303,7 +303,10 @@ public readonly struct ManaSpendContext
         : AbilitySource is not null && CurrentTypes.HasSupertype(AbilitySource, supertype);
 
     /// <summary>The number of colours of the ability source (CR 105.2), read as <see cref="SourceHasType"/>.</summary>
-    internal int SourceColorCount => DepartedSource is { } was
-        ? was.Colors.Count
-        : AbilitySource is null ? 0 : CardColors.GetColors(AbilitySource).Count;
+    internal int SourceColorCount => AbilitySource switch
+    {
+        Card card when AbilitySourceIsPermanent => CurrentCharacteristics.Colors(card, _abilitySourceRef).Count,
+        { } source => CurrentCharacteristics.Colors(source).Count,
+        _ => 0,
+    };
 }

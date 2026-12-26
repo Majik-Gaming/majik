@@ -9,6 +9,7 @@ internal sealed class CostDefTapPermanentsCase : RecordCase<CostDef.TapPermanent
 
     internal override IEnumerable<object> Different() =>
     [
+        CostDef.TapPermanents.ChosenX("artifacts and/or creatures"),
         new CostDef.TapPermanents(3, "artifacts and/or creatures"),
         new CostDef.TapPermanents(2, "creatures"),
         new CostDef.TapPermanents(2, "artifacts and/or creatures", excludeSource: true),

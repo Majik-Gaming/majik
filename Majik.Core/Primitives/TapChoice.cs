@@ -52,10 +52,10 @@ public static class TapChoice
         if (IsForced(requirement, eligible))
             return fewest;
 
-        var count = Math.Max(requirement.TotalPower is null ? 1 : 0, fewest.Count);
-        var max = requirement.TotalPower is null ? fewest.Count : eligible.Count;
+        var count = fewest.Count;
+        var max = requirement.HasVariableCount ? eligible.Count : count;
         var chosen = await decisions.Ask(DeclarativeChoice.Of(actor, ctx, new ChoiceRequest(
-            Kind: max == 1 ? ChoiceKind.PickOne : ChoiceKind.PickN,
+            Kind: max == 1 && !requirement.IsAnyNumber ? ChoiceKind.PickOne : ChoiceKind.PickN,
             Description: requirement.TotalPower is { } power
                 ? $"Choose creatures with total power {power} or more to tap"
                 : $"Choose what to tap ({cost.Description})",

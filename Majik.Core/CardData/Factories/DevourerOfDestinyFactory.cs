@@ -180,7 +180,7 @@ public static class DevourerOfDestinyFactory
         {
             foreach (var c in p.Zones.Battlefield.GetCards())
             {
-                if (CardColors.GetColors(c).Count > 0) pool.Add(c);
+                if (CurrentCharacteristics.Colors(c).Count > 0) pool.Add(c);
             }
         }
         return pool;
@@ -195,7 +195,7 @@ public static class DevourerOfDestinyFactory
         if (chosen[0][0] is not Card permCard) return;
         // CR 608.2b — illegal-on-resolution check.
         if (permCard.Zone != ZoneType.Battlefield) return;
-        if (CardColors.GetColors(permCard).Count == 0) return;
+        if (CurrentCharacteristics.Colors(permCard).Count == 0) return;
 
         await ExilePermanentAsync(permCard, owner, zones, rc).ConfigureAwait(false);
     }

@@ -19,6 +19,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     private static string Folder => Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated");
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void GeneratedDefinitionsContainOnlyBuilderData()
     {
         var files = Directory.GetFiles(Folder, "*.cs");
@@ -61,6 +62,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.ObjectEnters(player, \"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
+    [InlineData("CostDef.TapPermanents.ChosenX(\"Myr you control gets +1/+1\");", "string")]
     [InlineData("new CostDef.RemoveCounters(kind, 1, \"this artifact: Draw a card.\");", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying until end of turn.\"));", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Seq.Of(\"Flying\"), keywords);", "string")]
@@ -171,6 +173,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>
         Assert.Empty(UnexpectedText("new CostDef.TapPermanents(2, \"artifacts and/or creatures\");"));
+
+    [Fact]
+    public void TheNounOfATapCostWithAChosenNumberIsBuilderData() =>
+        Assert.Empty(UnexpectedText("CostDef.TapPermanents.ChosenX(\"Myr\");"));
 
     [Theory]
     [InlineData("Creature — Bird", "new TriggerDef.AttacksSelf(\"this creature\");")]
@@ -502,9 +508,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryGeneratorRefusalForCardsAwaitingDefinitionsHasAReason()
     {
         var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
+        if (CardFilter.Current.IsActive)
+        {
+            var missingReasons = CardFilter.Current.Of(pool, row => row.Name).Where(row =>
+            {
+                var result = DefinitionGenerator.Generate(row);
+                return result.Card is null && (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace));
+            }).Select(row => row.Name).ToArray();
+            Assert.True(missingReasons.Length == 0,
+                "Definition generator refusals need reasons for: " + string.Join(", ", missingReasons));
+            return;
+        }
         // The generator requires a reason for any refusal, including a named old card. Exercise
         // the bulk selection used for new work without running the generator over old cards every PR.
         var rows = pool.Where(card => NewCards.AwaitsDefinition(card.Name)).ToArray();

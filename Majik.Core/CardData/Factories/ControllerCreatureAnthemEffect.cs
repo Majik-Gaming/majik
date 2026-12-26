@@ -31,7 +31,7 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
     private readonly Majik.Core.ValueObjects.ManaColor? _requiredColor;
     private readonly System.Func<Majik.Core.ValueObjects.ManaColor?>? _colorProvider;
     private readonly ContinuousEffectDef _paymentFootprint;
-    private static readonly PaymentCharacteristicRead PrintedColor = new(CharacteristicSet.Colors | CharacteristicSet.ManaCost);
+    private static readonly PaymentCharacteristicRead ColorRead = new(CharacteristicSet.Colors | CharacteristicSet.ManaCost);
 
     /// <summary>
     /// Construct an anthem.
@@ -45,24 +45,11 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
     /// apply the bonus to itself. Defaults to false (Glorious Anthem
     /// shape — though it's an enchantment so the question is moot).</param>
     /// <param name="requiredColor">Optional FIXED colour gate (CR 105 / CR 613.7c).
-    /// When non-null, only creatures whose printed colour set
-    /// (<see cref="Majik.Core.Cards.CardColors.GetColors"/>) contains this
-    /// colour are affected — the "White creatures you control get +1/+1"
-    /// (Honor of the Pure / Crusade) shape. Printed colour is used rather
-    /// than effective colour because GetEffectiveColors re-enters the layer
-    /// service and would recurse during layer evaluation. Null keeps the
-    /// all-creatures behaviour (Glorious Anthem / Heartless Summoning).</param>
-    /// <param name="colorProvider">Optional DYNAMIC colour gate (CR 614.12) —
-    /// the "creatures you control OF THE CHOSEN COLOR get +N/+M" shape
-    /// (Heraldic Banner). When supplied it is consulted at every layer
-    /// evaluation so the live chosen colour (stamped onto the source's
-    /// <see cref="Majik.Core.CardData.ColorChoice"/> holder as it entered)
-    /// drives membership; a null return from the provider means "no colour
-    /// chosen yet → restrict to nothing". When supplied it takes precedence
-    /// over <paramref name="requiredColor"/> (it reflects the resolved
-    /// decision). Like the fixed gate it reads PRINTED colour
-    /// (<see cref="Majik.Core.Cards.CardColors.GetColors"/>) to avoid
-    /// re-entering the layer service.</param>
+    /// When non-null, the creature must have this colour after layer 5
+    /// (CR 613.1e). Null applies the modifier to all qualifying creatures.</param>
+    /// <param name="colorProvider">Optional linked colour choice (CR 614.12).
+    /// When provided it takes precedence over <paramref name="requiredColor"/>.
+    /// A null result means the choice is pending and the modifier applies to no creatures.</param>
     public ControllerCreatureAnthemEffect(
         Permanent source,
         int power,
@@ -88,7 +75,7 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
 
     // CR 607.2d, 613.7c. The linked or printed color gate is fixed for the object.
     internal override PaymentCharacteristicRead? PaymentRead =>
-        UsesChosenColor || _colorProvider is null ? PrintedColor : null;
+        UsesChosenColor || _colorProvider is null ? ColorRead : null;
 
     /// <summary>CR 613.1g — the permanent generating this effect.</summary>
     public override Permanent? Source => _source;
@@ -105,26 +92,14 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
         if (!IsCreatureForLaterLayer(creature)) return false;
         if (!ReferenceEquals(creature.Controller, _source.Controller)) return false;
         if (!_includeSelf && ReferenceEquals(creature, _source)) return false;
-        // CR 105 / CR 613.7c — optional colour gate ("White creatures you
-        // control"). Use the printed/static colour derivation
-        // (CardColors.GetColors) rather than GetEffectiveColors() here: the
-        // latter re-enters the layer service (Compute → AppliesTo →
-        // GetEffectiveColors) and would recurse infinitely while the layers
-        // are mid-evaluation. Reading printed colour avoids the cycle.
-        // Deferred (v1 gap): a Layer-5 colour changer (e.g. a creature turned
-        // white) is not reflected by this gate. Null means no restriction.
-        //
-        // CR 614.12 — the DYNAMIC colour gate (Heraldic Banner's "of the chosen
-        // color") wins when supplied: it reads the live chosen colour each
-        // evaluation. A null provider result means no colour has been chosen
-        // yet, so the anthem restricts to nothing (no creature qualifies).
+        // CR 613.1e, 613.7c: the colour pass settles membership before the P/T modifier.
         var gateColor = UsesChosenColor ? ColorChoice.LinkedColorAt(_source, GainedAt) : _colorProvider != null ? _colorProvider() : _requiredColor;
         if ((UsesChosenColor || _colorProvider != null) && gateColor == null)
         {
             return false;
         }
         if (gateColor != null
-            && !Majik.Core.Cards.CardColors.GetColors(creature).Contains(gateColor.Value))
+            && !CurrentCharacteristics.Colors(creature).Contains(gateColor.Value))
         {
             return false;
         }

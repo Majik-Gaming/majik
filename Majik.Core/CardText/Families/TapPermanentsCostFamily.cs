@@ -6,10 +6,10 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>"Tap an untapped creature you control", "Tap two untapped artifacts and/or creatures you control": a cost that taps
 /// permanents the payer chooses (CR 602.2b, 701.26a). The noun is the one <see cref="PermanentNoun"/> reads, in the number the
-/// count takes. A count of X, a total power and a rider on the permanents are other costs and are not read.</summary>
+/// count takes. X is read only for a choice during resolution (CR 107.3f).</summary>
 public sealed partial class TapPermanentsCostFamily : INodeFamily<CostDef.TapPermanents>
 {
-    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/-]+(?: [A-Za-z/-]+)*) you control$")]
+    [GeneratedRegex(@"^Tap (?<amount>an|another|(?:X|two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped (?<noun>[A-Za-z/-]+(?: [A-Za-z/-]+)*) you control$")]
     private static partial Regex Printed();
 
     public string Id => "cost.tap-permanents";
@@ -27,18 +27,22 @@ public sealed partial class TapPermanentsCostFamily : INodeFamily<CostDef.TapPer
     };
 
     public CostDef.TapPermanents? Read(Phrase phrase, IGrammar grammar)
+        => Read(phrase, resolving: false);
+
+    internal static CostDef.TapPermanents? Read(Phrase phrase, bool resolving)
     {
         if (!phrase.Text.StartsWith("Tap ", StringComparison.Ordinal) || Printed().Match(phrase.Text) is not { Success: true } m)
             return null;
         var amount = m.Groups["amount"].Value;
         var other = amount == "another" || amount.EndsWith(" other", StringComparison.Ordinal);
+        var number = other && amount != "another" ? amount[..^" other".Length] : amount;
         var count = amount is "an" or "another"
             ? 1
-            : Array.IndexOf(CostDef.TapPermanents.CountWords, amount.Split(' ')[0]) + 1;
+            : Array.IndexOf(CostDef.TapPermanents.CountWords, number) + 1;
         var noun = m.Groups["noun"].Value;
-        return PermanentNoun.Parse(noun) is { } read && read.AgreesWith(count)
-            ? new CostDef.TapPermanents(count, noun, other)
-            : null;
+        if (PermanentNoun.Parse(noun) is not { } read || !read.AgreesWith(count)) return null;
+        return count != 0 ? new CostDef.TapPermanents(count, noun, other)
+            : resolving ? CostDef.TapPermanents.ChosenX(noun, other) : null;
     }
 
     public string Render(CostDef.TapPermanents node, IRenderer renderer) => "Tap " + node.Object;

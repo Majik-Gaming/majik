@@ -24,6 +24,7 @@ namespace Majik.Core.Tests.CardData.SpellTemplates;
 public class TemplateRefusalGuardTests
 {
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_SWEEP_REFUSALS")]
     public void EveryCardWhoseBindingARefusalChanges_IsListed()
     {
         var repo = new EmbeddedCardRepository();

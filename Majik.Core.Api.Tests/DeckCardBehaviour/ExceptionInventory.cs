@@ -23,17 +23,28 @@ internal static class ExceptionInventory
     /// whole class, is not applied.</param>
     public static void ShouldList(
         string path, string header, string usual, IReadOnlyList<string> measured,
-        int atLeast, bool update, string because, CardFilter? filter = null)
+        int atLeast, bool update, string because, CardFilter? filter = null, bool preserveOtherCards = false)
     {
         filter ??= CardFilter.Current;
-        if (update && filter.IsActive)
+        if (update && filter.IsActive && !preserveOtherCards)
             throw new InvalidOperationException($"{CardFilter.Variable} is set: {path} is only written from a run over every card");
         if (!filter.IsActive)
             measured.Count.Should().BeGreaterThanOrEqualTo(atLeast, "the guard still finds the cards of its class");
         var exceptions = filter.Of(measured, Card).Where(row => row.Split('\t')[1] != usual).ToList();
         if (update)
-            File.WriteAllLines(path, new[] { header }.Concat(exceptions));
-        filter.Of(File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')), Card).Should().Equal(exceptions, because);
+            WriteRows(path, header, exceptions, filter);
+        filter.Of(DataRows(path), Card).Should().Equal(exceptions, because);
+    }
+
+    internal static IEnumerable<string> DataRows(string path) =>
+        File.ReadLines(path).Where(line => line.Length > 0 && !line.StartsWith('#'));
+
+    internal static void WriteRows(string path, string header, IEnumerable<string> rows, CardFilter filter)
+    {
+        if (filter.IsActive)
+            rows = DataRows(path).Where(row => !filter.Lists(Card(row))).Concat(rows)
+                .OrderBy(Card, StringComparer.Ordinal).ToArray();
+        File.WriteAllLines(path, new[] { header }.Concat(rows));
     }
 
     private static string Card(string row) => row.Split('\t')[0];

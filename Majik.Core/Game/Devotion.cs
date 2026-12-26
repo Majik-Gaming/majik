@@ -19,11 +19,8 @@ public static class Devotion
         var total = 0;
         foreach (var perm in player.Zones.Battlefield.GetCards())
         {
-            if (perm is Card concrete)
-            {
-                var cost = concrete.ManaCostValue;
-                total += Symbols(cost, colors);
-            }
+            // CR 707.2: a copy has the copied mana cost. Read before the later layers, which can depend on devotion.
+            if (perm is Permanent permanent) total += Symbols(permanent.CopiableManaCost, colors);
         }
         return total;
     }

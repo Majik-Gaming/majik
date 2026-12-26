@@ -32,7 +32,7 @@ public sealed class TapWhiteCreaturesAdditionalCost : IAdditionalCost, ITapChoic
             ? Array.Empty<Permanent>()
             : SacrificeChoice.Controlled(player)
                 .Where(p => p.Zone == ZoneType.Battlefield && !p.IsTapped && p.IsEffectivelyCreature()
-                            && CardColors.GetColors(p).Contains(ManaColor.White))
+                            && CurrentCharacteristics.Colors(p).Contains(ManaColor.White))
                 .ToList();
 
     public void ChooseTapped(IReadOnlyList<Permanent>? chosen) => _chosen = chosen?.ToList();

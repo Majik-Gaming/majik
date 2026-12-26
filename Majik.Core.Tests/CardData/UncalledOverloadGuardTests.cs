@@ -94,6 +94,7 @@ public sealed class UncalledOverloadGuardTests
         "the context build wires the restriction from the card's zone; the old overload listens for the move";
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_UNCALLED_OVERLOADS")]
     public void NoCardGetsLessFromADeckThanFromItsFactory()
     {
         var found = UncalledOverloadScan.Run()
@@ -194,6 +195,7 @@ public sealed class UncalledOverloadGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_OVERLOAD_FACTORIES")]
     public void NoFactoryGainsAParameterNoGamePasses()
     {
         var found = UncalledOverloadScan.Factories()
@@ -205,6 +207,7 @@ public sealed class UncalledOverloadGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_UNCALLED_OVERLOAD_SERVICES")]
     public void UnavailableServiceInventory_IsCurrentAndOnlyShrinks()
     {
         const string servicesFile = "Majik.Core.Tests/CardData/uncalled-overload-services.tsv";
@@ -231,6 +234,7 @@ public sealed class UncalledOverloadGuardTests
 
     /// <summary>#5774 — no row of the bus table is owned by nobody.</summary>
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryRowOfTheBusTable_NamesAnOwner()
     {
         var rows = Ratchet.Rows(Ratchet.Working.Read("Majik.Core.Tests/CardData/uncalled-overload-bus.tsv"))
@@ -340,6 +344,7 @@ public sealed class UncalledOverloadGuardTests
     };
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_FACTORY_VALUE_INPUTS")]
     public void FactoryValueInputsOnlyShrink()
     {
         var actual = UncalledOverloadScan.Factories()
