@@ -1,4 +1,5 @@
 using Majik.Core.Costs;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -34,9 +35,7 @@ public sealed class GroupFlashbackBotTests
             game.Place(you, "Mountain");
         if (position == "printed") game.Place(you, "Island");
         if (position == "live") game.Enter(you, "Lier, Disciple of the Drowned");
-        IPlayerAgent bot = clientBot
-            ? new BotPlayerAgent(you, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 89))
-            : new HeuristicBotAgent(new RuntimeFlashbackAltCostProbe());
+        var bot = BotFor(you, clientBot);
 
         var action = await bot.ChoosePriorityActionAsync(game.Context(you));
         if (position != "useful")
@@ -61,4 +60,38 @@ public sealed class GroupFlashbackBotTests
         Assert.Equal(ZoneType.Graveyard, target!.Zone);
         Assert.Equal(ZoneType.Exile, removal.Zone);
     }
+
+    [Theory, InlineData(false, false), InlineData(true, false), InlineData(false, true), InlineData(true, true)]
+    public async Task TheBotNeedsALibraryCardForAnExilePlayFollowUp(bool clientBot, bool hasCard)
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: hasCard ? ["Mountain"] : []));
+        var you = game.Alice;
+        var past = game.Place(you, "Past in Flames", ZoneType.Hand);
+        var wrenn = game.Place(you, "Wrenn's Resolve", ZoneType.Graveyard);
+        for (var i = 0; i < 6; i++) game.Place(you, "Mountain");
+        var bot = BotFor(you, clientBot);
+
+        var grant = await bot.ChoosePriorityActionAsync(game.Context(you));
+        Assert.Equal(hasCard, grant is PriorityAction.CastSpell { Card: var spell } && ReferenceEquals(past, spell));
+        // A player can cast the grant even with no library card. Ask the bot again after it resolves.
+        Assert.True(await game.CastAsync(you, past));
+        await game.ResolveAsync();
+        var followUp = await bot.ChoosePriorityActionAsync(game.Context(you));
+        if (!hasCard)
+        {
+            Assert.False(followUp is PriorityAction.CastSpell { Card: var empty } && ReferenceEquals(wrenn, empty));
+            return;
+        }
+
+        var cast = Assert.IsType<PriorityAction.CastSpell>(followUp);
+        Assert.Same(wrenn, cast.Card);
+        Assert.True(await game.ActAsync(you, cast));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, wrenn.Zone);
+        Assert.Contains(you.Zones.Exile.CardsView, card => card.Name == "Mountain");
+    }
+
+    private static IPlayerAgent BotFor(Player player, bool clientBot) => clientBot
+        ? new BotPlayerAgent(player, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 89))
+        : new HeuristicBotAgent(new RuntimeFlashbackAltCostProbe());
 }

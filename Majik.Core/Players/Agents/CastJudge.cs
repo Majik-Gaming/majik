@@ -73,6 +73,7 @@ public static class CastJudge
             ? CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
                 activePlayer: game.ActivePlayer)
             : ManaCost.Zero;
+        var payment = Payments.PaymentContext.For(self).Search;
         for (var i = 0; i < graveyard.Count; i++)
         {
             if (graveyard[i] is not Card card || ReferenceEquals(source, card)
@@ -94,17 +95,18 @@ public static class CastJudge
         }
         return false;
 
-        // A shared mana source can pay only once. With a combined bill use unrestricted mana, since the two
-        // spells need not accept the same restricted units.
+        // A shared mana source can pay only once. Forecast an automatic payment for the combined
+        // bill with unrestricted mana, since the two spells need not accept the same restricted units.
         bool CanFund(Payments.TotalCost cost) => reserved.IsZero
-            || dry.Mana.CanPayWithAnySource(reserved.Combine(cost.Match), Mana.ManaSpendContext.None);
+            || payment.CanAutoPay(self, reserved.Combine(cost.Match), spend: Mana.ManaSpendContext.None);
     }
 
-    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, and a copy
-    /// instruction a spell worth copying (CR 707.10c).</summary>
+    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
+    /// instruction a spell worth copying (CR 707.10c), and an exile-for-play spell cards to exile (CR 406).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
-        SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
+        (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
     /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>
