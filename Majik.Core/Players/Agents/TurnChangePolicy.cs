@@ -70,7 +70,7 @@ public static class TurnChangePolicy
     }
 
     /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>: its whole effect shrinks and
-    /// kills nothing worth it, or only protects and nothing is under threat. False for any other spell: a boost is judged
+    /// kills nothing worth it, or only protects and nothing is under threat, or it lacks a target it must have. False for any other spell: a boost is judged
     /// as every other spell is.</summary>
     public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game)
     {
@@ -78,10 +78,16 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0
             || TurnChangeRows.Of(effect) is not { } change) return false;
-        if (Shrinks(change)) return KillGain(change, Reached(change.Who, definition, card, self, game), self) <= 0;
+        var reached = Reached(change.Who, definition, card, self, game).ToList();
+        var needed = change.Who is Affected.Target aimed && aimed.Slot < definition.TargetRequests.Count
+            ? definition.TargetRequests[aimed.Slot].MinTargets : 0;
+        // CR 601.2c: without the targets it must have it can't be cast.
+        if (reached.Count < needed) return true;
+        // Several targets it must have are weighed together by RequiredTargetsPolicy.
+        if (Shrinks(change)) return needed <= 1 && KillGain(change, reached, self) <= 0;
         if (change is not { Power: 0, Toughness: 0 } || !change.Keywords.All(IsProtective)) return false;
         var indestructible = change.Keywords.Contains("Indestructible");
-        return !Reached(change.Who, definition, card, self, game).Any(p => p.Controller == self
+        return !reached.Any(p => p.Controller == self
             && (ThreatenedOnTheStack(p, self, game, indestructible) || Saves(p, change, self, game)));
     }
 

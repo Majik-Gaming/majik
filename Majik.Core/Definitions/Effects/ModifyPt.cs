@@ -51,7 +51,9 @@ public abstract partial record EffectDef
         public DurationDef Duration { get; }
 
         /// <summary>A printed fact: "Until end of turn, ..." stands before the instruction. Nothing that resolves reads it.</summary>
-        public bool DurationFirst { get; init; }
+        internal bool DurationFirst { get; init; }
+
+        bool IPrintsDurationFirst.DurationFirst => DurationFirst;
 
         EffectDef IPrintsDurationFirst.Printing(bool durationFirst) => this with { DurationFirst = durationFirst };
 

@@ -593,9 +593,11 @@ public sealed partial class CharacteristicsInAGameTests
         NeedsBlocker(printed)
         || Repo.GetByName(printed.Name)?.OracleText is { } text
             && (!printed.IsPermanent && text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
-                || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true);
+                || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true
+                || text.StartsWith("Target attacking creature gets ", StringComparison.Ordinal));
 
-    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature";
+    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature"
+        || Repo.GetByName(printed.Name)?.OracleText?.StartsWith("Target blocking creature gets ", StringComparison.Ordinal) == true;
 
     /// <summary>The target words of a card with a destroy or exile paragraph; null for any other card.</summary>
     private static string? RemovalTargetWords(string name) =>
@@ -662,7 +664,8 @@ public sealed partial class CharacteristicsInAGameTests
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
             || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
-            ? new[] { "Memnite" } : [];
+            ? new[] { "Memnite" }
+            : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
         // A God shows its printed types only with its devotion (CR 700.5).
         var devotion = text.Contains("your devotion to white is less than five", StringComparison.Ordinal)
             ? Enumerable.Repeat("Savannah Lions", 4)

@@ -73,8 +73,6 @@ public sealed class TargetCreatureGetsWriterTests
     [Theory]
     [InlineData("Target creature gets +X/+X until end of turn.")]
     [InlineData("Target creature gets -X/-0 until end of turn.")]
-    [InlineData("Up to one target creature gets +1/+1 until end of turn.")]
-    [InlineData("Two target creatures each get +1/+1 until end of turn.")]
     [InlineData("Target creature gets +1/+1 until end of turn.\nTarget creature gets -1/-1 until end of turn.")]
     [InlineData("Target creature gets +01/+1 until end of turn.")]
     [InlineData("Target creature gets +2147483648/+1 until end of turn.")]

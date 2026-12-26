@@ -30,7 +30,9 @@ public abstract partial record EffectDef
         public DurationDef Duration { get; }
 
         /// <inheritdoc cref="ModifyPt.DurationFirst"/>
-        public bool DurationFirst { get; init; }
+        internal bool DurationFirst { get; init; }
+
+        bool IPrintsDurationFirst.DurationFirst => DurationFirst;
 
         EffectDef IPrintsDurationFirst.Printing(bool durationFirst) => this with { DurationFirst = durationFirst };
 
