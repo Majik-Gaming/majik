@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.StateMachine;
@@ -15,7 +16,7 @@ public sealed class GreatestPowerEndStepDrawFamily : WholeLineFamily, IAbilitySo
 
     private static readonly TriggeredAbilityDef Frame = new(
         new TriggerDef.YourStep(StepStateType.End),
-        new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatestPowerCreature(),
+        new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
             new EffectDef.Draw(QuantityDef.Of(2))));
 
     private static readonly Lazy<string> Wording = new(() =>

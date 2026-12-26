@@ -9,6 +9,14 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>What <see cref="ConditionDef.YouControlGreatest"/> compares (CR 202.3, 208.1).</summary>
+public enum GreatestMeasure
+{
+    Power,
+    Toughness,
+    ManaValue,
+}
+
 /// <summary>A condition printed on a card, as data: what an "if", a Case's "To solve" or a restriction's "unless" asks
 /// (CR 603.4, 720.3a, 604.1). It reads the game as it is when asked.
 /// <para>A condition takes no side: it is judged for one object, the creature or permanent the line speaks about, with
@@ -203,12 +211,21 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTotalPower(AtLeast);
     }
 
-    /// <summary>You control at least one creature whose effective power is the greatest on the battlefield.</summary>
-    public sealed record YouControlGreatestPowerCreature : ConditionDef
+    /// <summary>"You control the artifact with the greatest mana value or tied for the greatest mana value": among all permanents of type
+    /// <paramref name="Of"/> on the battlefield, one of yours has the greatest <paramref name="By"/>. False when there is none.</summary>
+    public sealed record YouControlGreatest(CardType Of, GreatestMeasure By) : ConditionDef
     {
         internal override bool AsksOnlyPlayers => true;
 
-        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAGreatestPowerCreature;
+        public CardType Of { get; } = Of;
+
+        // Only a creature has power and toughness (CR 208.3).
+        public GreatestMeasure By { get; } = By == GreatestMeasure.ManaValue || Of == CardType.Creature
+            ? By : throw new ArgumentException($"A permanent is compared by {By} only among creatures.", nameof(By));
+
+        private readonly ObjectFilter _filter = ObjectFilter.YouControlTheGreatest(Of, By);
+
+        internal override ObjectFilter AsFilter() => _filter;
     }
 
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>
