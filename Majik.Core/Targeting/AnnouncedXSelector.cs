@@ -15,7 +15,7 @@ internal sealed record AnnouncedXSelector(Selector Basis, AnnouncedXComparison C
     internal override bool ReadsAnnouncedX => true;
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
-        Comparison.Restrict(Basis.Select(view with { X = null }), view.X);
+        Comparison.Restrict(TargetEvaluator.SelectFrom(Basis, view with { X = null }), view.X);
 }
 
 internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? AtLeast, bool Strict)
@@ -23,6 +23,20 @@ internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? 
     private static readonly Regex Phrase = new(
         @"\b(?:with|have|has) (?:a different )?(?<measure>mana value|power|toughness) (?:(?<strict>less|greater) than )?X\b(?! (?:plus|minus)\b)(?: or (?<inclusive>less|greater|more))?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+    internal string Wording => $" with {Measure switch
+    {
+        XMeasuredBy.Power => "power",
+        XMeasuredBy.Toughness => "toughness",
+        _ => "mana value",
+    }} {((Strict, AtLeast) switch
+    {
+        (true, true) => "greater than X",
+        (true, false) => "less than X",
+        (_, true) => "X or greater",
+        (_, false) => "X or less",
+        _ => "X",
+    })}";
 
     // Legacy target descriptions bind the comparison in the selector, next to the rest of the phrase reader.
     internal static AnnouncedXComparison? Read(string description)

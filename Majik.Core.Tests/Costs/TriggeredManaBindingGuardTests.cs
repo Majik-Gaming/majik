@@ -144,6 +144,16 @@ public sealed class TriggeredManaBindingGuardTests
     }
 
     [Fact]
+    public void AnnouncedXTargetIncludesPoolReadersInItsBasis()
+    {
+        const int threshold = 1700;
+        var filter = ObjectFilter.UnspentBelow(ManaColor.Green, threshold, ManaColor.White);
+        var selector = Selector.Permanents(filter).WithAnnouncedManaValue(atLeast: false);
+
+        ManaPoolRead.Of(selector).Should().Be(new ManaPoolRead(ReadsPool: true, Constants: threshold));
+    }
+
+    [Fact]
     public void EveryExpressionThatCanContainAPoolReaderIsTraversed()
     {
         Type[] expressions = [typeof(Majik.Core.Layers.Quantity), typeof(Majik.Core.Targeting.ObjectFilter), typeof(Majik.Core.Targeting.Selector),

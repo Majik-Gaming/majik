@@ -107,8 +107,6 @@ public static class TargetEvaluator
     public static IReadOnlyList<object> Pool(TargetSpec spec, GameContext game, TargetChooser chooser)
     {
         ArgumentNullException.ThrowIfNull(spec);
-        if (spec.Filter is AnnouncedXSelector bounded)
-            return bounded.Comparison.Restrict(Pool(spec with { Filter = bounded.Basis }, game, chooser with { X = null }), chooser.X);
         var view = new SelectorView(game, chooser.Controller, chooser.X)
         {
             Source = chooser.Source,
@@ -117,17 +115,22 @@ public static class TargetEvaluator
             DefendingPlayer = chooser.DefendingPlayer,
             TriggeringSpellManaValue = chooser.TriggeringSpellManaValue,
         };
-        if (spec.Filter is ZoneSelector { Zone: ZoneType.Graveyard } graveyard)
+        return SelectFrom(spec.Filter, view);
+    }
+
+    internal static IReadOnlyList<object> SelectFrom(Selector filter, SelectorView view)
+    {
+        if (filter is ZoneSelector { Zone: ZoneType.Graveyard } graveyard)
         {
             var cards = graveyard.IsOwnedGraveyard
-                ? chooser.Controller.Zones.Graveyard.CardsView
-                : game.AllPlayers.SelectMany(player => player.Zones.Graveyard.CardsView);
-            return [.. cards.Where(card => MatchesGraveyard(graveyard, card, chooser))];
+                ? view.Viewer.Zones.Graveyard.CardsView
+                : view.Game.AllPlayers.SelectMany(player => player.Zones.Graveyard.CardsView);
+            return [.. cards.Where(card => MatchesGraveyard(graveyard, card, view.Viewer))];
         }
-        if (spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield } battlefield) return spec.Filter.Select(view);
-        var scope = new Effects.LiveScope(view.SourceCard as Cards.Permanent, chooser.Controller, chooser.Controller.Game?.Services.Effects)
-            { TargetSource = chooser.SourceObject };
-        return [.. game.AllPlayers.SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Cards.Permanent>())
+        if (filter is not ZoneSelector { Zone: ZoneType.Battlefield } battlefield) return filter.Select(view);
+        var scope = new Effects.LiveScope(view.SourceCard as Permanent, view.Viewer, view.Viewer.Game?.Services.Effects)
+            { TargetSource = view.SourceObject };
+        return [.. view.Game.AllPlayers.SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Permanent>())
             .Where(permanent => Effects.LiveDefinition.Matches(battlefield.Filter, scope, permanent))];
     }
 
@@ -141,9 +144,9 @@ public static class TargetEvaluator
         return false;
     }
 
-    private static bool MatchesGraveyard(ZoneSelector selector, object candidate, TargetChooser chooser) =>
+    private static bool MatchesGraveyard(ZoneSelector selector, object candidate, Player viewer) =>
         candidate is Card { Zone: ZoneType.Graveyard, HasLeftTheGame: false } card && card is not Permanent { IsToken: true }
-        && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, chooser.Controller, null), card);
+        && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, viewer, null), card);
 
     /// <summary>The per-object half of the evaluation: the chooser can target
     /// <paramref name="o"/> (CR 115.4, 702.11, 702.16, 702.18), it is of the kind
@@ -242,7 +245,7 @@ public static class TargetEvaluator
         if (game is not null) return IsCandidate(spec, target, game, chooser);
         var filter = spec.Filter is AnnouncedXSelector bounded ? bounded.Basis : spec.Filter;
         return Admits(spec, target, chooser)
-            && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser));
+            && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser.Controller));
     }
 
     /// <summary>
