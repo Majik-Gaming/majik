@@ -6,3 +6,5 @@ Majik.Core.Api.Tests/UnsupportedSpellsTests.cs	Majik.Core.Api.Tests	touched	-	-	
 Majik.Core/Game/SplitCards.cs	Majik.Core.Api.Tests	class	Families.SplitCardNamesGuardTests	-	All embedded split spell pairs and Room exclusions
 Majik.Core/Game/SplitCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplitFacesInAGameTests	-	Face choices, permissions and copies use the same physical card
 Majik.Core/Game/SplitCards.cs	Majik.Bot.Tests	class	BotCastJudgeTests	-	The shared bot judge uses the casting face
+Majik.Core.Api.Tests/Families/SplitCastOffersGuardTests.cs	Majik.Core.Api.Tests	touched	-	-	Split offers with permissions in hand, graveyard and exile
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	Families.SplitCastOffersGuardTests	-	Split candidates require the definition route
