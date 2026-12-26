@@ -1,7 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -15,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
-[OwnCardRows("Counts keyword instances across the pool and checks the entry trigger waits before it creates and attaches a Germ.")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("that every printed entry keyword of the pool makes its token once and attaches, and costs what it prints")]
 public sealed class EquipmentEntryPoolGuardTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -76,6 +75,9 @@ public sealed class EquipmentEntryPoolGuardTests
     public Task ImplementedLivingWeapon_CastsWithItsPrintedCost(string name)
     {
         if (name == TangleweaveArmorInAGameTests.Armor) return TangleweaveArmorInAGameTests.CastAndReequip();
+        // A counted Germ lives only if something is counted; its own class seats that board.
+        if (LivingWeaponInAGameTests.CountedGerms.ContainsKey(name))
+            return LivingWeaponInAGameTests.ACountedLivingWeaponIsOnItsGerm(name, 2);
         var cost = ManaCost.Parse(Repo.GetByName(name)!.ManaCost!);
         int? size = name switch
         {

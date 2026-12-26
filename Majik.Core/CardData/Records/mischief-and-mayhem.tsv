@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mischief and Mayhem	hash	0f2a308f62c2df0e	
+Mischief and Mayhem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Mischief and Mayhem	1	family:spell-instruction(turn-change;up to two target creatures each get +4/+4 until end of turn)	Up to two target creatures each get +4/+4 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Golgari Charm	hash	b08b90dd06391a45	
+Golgari Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Instant
+Golgari Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~All creatures get -1/-1 until end of turn|destroy-target~Destroy target enchantment|spell-instruction~Regenerate each creature you control)	Choose one — • All creatures get -1/-1 until end of turn. • Destroy target enchantment. • Regenerate each creature you control.

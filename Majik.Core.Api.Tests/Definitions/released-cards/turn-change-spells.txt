@@ -1,0 +1,112 @@
+# Cards the until-end-of-turn spell row released (instant and sorcery changes that end in cleanup).
+Aerial Maneuver
+Alesha's Legacy
+Aliban's Tower
+Ambush
+Appeal to Eirdu
+Armor of Shadows
+Army of Allah
+Auron's Inspiration
+Battle-Rage Blessing
+Beaming Defiance
+Bloodline Culling
+Bold Defense
+Burning Sun's Fury
+Burst of Speed
+Chaos Charm
+Chase Inspiration
+Cleaver Riot
+Coordinated Assault
+Crossbow Ambush
+Cutthroat Maneuver
+Dance of Shadows
+Daring Leap
+Dauntless Onslaught
+Defy Gravity
+Dive Down
+Double Cleave
+Emergency Regeneration
+Engineered Might
+Ephemeral Shields
+Evolution Charm
+Family Reunion
+Fervent Strike
+Final Revels
+Flowstone Strike
+For the Emperor!
+Furious Resistance
+Glint
+Golgari Charm
+Guardians' Pledge
+Headlong Rush
+Hearth Charm
+Hearts on Fire
+Hell Swarm
+Heroic Intervention
+Hideous Visage
+Hold the Line
+Horrid Vigor
+Infest
+Invigorated Rampage
+Jump
+Mage's Guile
+Magnetic Flux
+Magnify
+Make a Stand
+Marsh Gas
+Marshaling Cry
+Masterful Flourish
+Midnight Charm
+Mischief and Mayhem
+Morale
+Nahiri's Stoneblades
+Nausea
+Nocturnal Raid
+Offer Immortality
+Opera Love Song
+Overcome
+Overrun
+Piety
+Preposterous Proportions
+Press the Advantage
+Professor's Warning
+Pursue Glory
+Raking Claws
+Rally
+Rally the Forces
+Ranger's Guile
+Raze the Effigy
+Rig for War
+Righteousness
+Rollick of Abandon
+Run Amok
+Rush of Vitality
+Scales of Shale
+Seize Opportunity
+Serpent's Gift
+Shriek of Dread
+Shrivel
+Sick and Tired
+Smashing Spree
+Smaug's Fury
+Stampede
+Strength of the Coalition
+Swift Justice
+Symbiosis
+Ticked Off
+Titanic Ultimatum
+Tortoise Formation
+Tower Defense
+Trumpet Blast
+Unnatural Speed
+Valorous Charge
+Valorous Stance
+Volcanic Rush
+Whirling Strike
+Wind Sail
+Windborne Charge
+Without Weakness
+Withstand Death
+Woodcutter's Grit
+Yahenni's Expertise
+Buccaneer's Bravado

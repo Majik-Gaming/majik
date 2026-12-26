@@ -50,11 +50,11 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
         : base(FamilyName, "CR 106.12", "CR 106.12a", "CR 109.5", "CR 605.1b", "CR 605.4a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352986107" };
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["Whenever ", " for "];
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        // The words of every head, asked first: the heads below are made anew for each line that gets that far.
-        if (card is null || !text.Contains("Whenever ", StringComparison.Ordinal) || !text.Contains(" for ", StringComparison.Ordinal)
-            || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+        if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
             return null;
         var line = LineText.Bare(text);
         foreach (var wording in Enum.GetValues<TapWording>())

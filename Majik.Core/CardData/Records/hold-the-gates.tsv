@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hold the Gates	hash	299d9b5de569d9be	
+Hold the Gates	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Hold the Gates	1	family:static-count-bonus(of:creatures_you_control +0/+1 vigilance; Gate you control)	Creatures you control get +0/+1 for each Gate you control and have vigilance.

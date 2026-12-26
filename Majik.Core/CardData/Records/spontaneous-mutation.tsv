@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spontaneous Mutation	hash	1116adfe0b6e6731	
+Spontaneous Mutation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Spontaneous Mutation	1	family:flash(this)	Flash
+Spontaneous Mutation	2	family:enchant-creature(creature)	Enchant creature
+Spontaneous Mutation	3	family:static-count-bonus(enchanted -X/-0; cards in your graveyard)	Enchanted creature gets -X/-0, where X is the number of cards in your graveyard.

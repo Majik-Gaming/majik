@@ -69,6 +69,9 @@ internal static class EmptySpellRule
         // CR 704.5a — nor a cast that takes the bot's last life.
         if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
+        // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
+        // unless what is judged below holds it.
+        if (TurnChangePolicy.HoldsSpell(definition, card, self, ctx) && !HasProwess(self) && !HasCastTrigger(self)) return true;
         // An Aura (CR 303.4a) on the wrong side, or a harm no effect data describes with only the bot's own to take: by the
         // rule both bots share. The rest is judged below, which knows what a pump on the other side's creature or a card
         // drawn beside it is for.

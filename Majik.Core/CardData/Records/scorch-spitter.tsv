@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scorch Spitter	hash	ac7b2943018100b1	
+Scorch Spitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Elemental Lizard 1/1
+Scorch Spitter	1	family:triggered(watched-event;Whenever ~ attacks^ it deals 1 damage to the player or planeswalker it's attacking.)	Whenever this creature attacks, it deals 1 damage to the player or planeswalker it's attacking.

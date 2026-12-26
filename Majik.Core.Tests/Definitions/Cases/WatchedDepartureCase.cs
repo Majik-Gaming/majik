@@ -13,6 +13,9 @@ internal sealed class WatchedDepartureCase : DepartureCase.LineRule
         if (line.StartsWith("Whenever a creature dies, ", StringComparison.Ordinal)
             && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Creature") == true)
             return DepartureFirings.Dies;
+        if (line.StartsWith("Whenever an artifact you control is put into a graveyard from the battlefield, ", StringComparison.Ordinal)
+            && EmbeddedCardRepository.Shared.GetByName(face)?.TypeLine.Split(' ').Contains("Artifact") == true)
+            return DepartureFirings.Dies;
         return null;
     }
 }

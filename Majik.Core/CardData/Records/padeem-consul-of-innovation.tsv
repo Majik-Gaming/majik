@@ -1,0 +1,5 @@
+card	line	proved by	text
+Padeem, Consul of Innovation	hash	c93c5597a9dcb6a7	
+Padeem, Consul of Innovation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Vedalken Artificer 1/4
+Padeem, Consul of Innovation	1	family:static-bonus(of artifacts_you_control hexproof)	Artifacts you control have hexproof.
+Padeem, Consul of Innovation	2	family:triggered(watched-event;At the beginning of your upkeep^ if you control the artifact with the greatest mana value or tied for the greatest mana value^ draw a card.)	At the beginning of your upkeep, if you control the artifact with the greatest mana value or tied for the greatest mana value, draw a card.

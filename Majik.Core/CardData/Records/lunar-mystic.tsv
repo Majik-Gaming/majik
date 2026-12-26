@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lunar Mystic	hash	c4846ea78ed0df79	
+Lunar Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Wizard 2/2
+Lunar Mystic	1	family:triggered(watched-event;Whenever you cast an instant spell^ you may pay {1}. If you do^ draw a card.)	Whenever you cast an instant spell, you may pay {1}. If you do, draw a card.

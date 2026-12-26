@@ -1,0 +1,4 @@
+card	line	proved by	text
+Withstand Death	hash	0b34690837da8a65	
+Withstand Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Withstand Death	1	family:spell-instruction(turn-change;target creature gains indestructible until end of turn)	Target creature gains indestructible until end of turn.

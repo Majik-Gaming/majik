@@ -3,7 +3,7 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life" and "target opponent loses 3 life"
+/// <summary>"You lose 2 life", "each opponent loses 1 life", "that player loses 1 life", "target player loses 3 life" and "target opponent loses 3 life"
 /// as one instruction of a line of several (CR 119.3, 608.2c; <see cref="OrderedSteps"/>). The frames of a single
 /// instruction have no games for it yet, so it is read only as a step.</summary>
 public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
@@ -12,6 +12,8 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
     private const string EachOpponent = "each opponent loses ";
     private const string Suffix = " life";
     private const string Loses = " loses ";
+    private const string ThatPlayer = "that player loses ";
+    private const string They = "they lose ";
 
     public string Id => "effect.lose-life";
 
@@ -32,6 +34,8 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         if (phrase.AsStep && CountedSentence.Life(phrase, grammar) is var (head, counted)) return Counted(phrase, grammar, head, counted);
         if (!phrase.AsStep || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var body = text[..^Suffix.Length];
+        if (body.StartsWith(ThatPlayer, StringComparison.Ordinal)) return EventsPlayer(phrase, grammar, body[ThatPlayer.Length..], false);
+        if (body.StartsWith(They, StringComparison.Ordinal)) return EventsPlayer(phrase, grammar, body[They.Length..], true);
         if (body.StartsWith(You, StringComparison.Ordinal))
             return Amount(phrase, grammar, body[You.Length..]) is { } yours ? new(LifeLosers.You, yours) : null;
         if (body.StartsWith(EachOpponent, StringComparison.Ordinal))
@@ -42,6 +46,11 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
             || !IsPlayer(target) || Amount(phrase, grammar, body[(at + Loses.Length)..]) is not { } lost) return null;
         return new(LifeLosers.Target, lost, grammar.DeclareTarget(target));
     }
+
+    // After a target of the same sentence the words mean the target, which this does not read (CR 608.2c).
+    private static EffectDef.LoseLife? EventsPlayer(Phrase phrase, IGrammar grammar, string words, bool they) =>
+        grammar.Targets.Count == 0 && Amount(phrase, grammar, words) is QuantityDef.Fixed lost
+            ? new(LifeLosers.ThatPlayer, lost, They: they) : null;
 
     private static EffectDef.LoseLife? Counted(Phrase phrase, IGrammar grammar, string head, QuantityDef amount)
     {
@@ -77,6 +86,7 @@ public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
         var amount = renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
         return node.Who switch
         {
+            LifeLosers.ThatPlayer => (node.They ? They : ThatPlayer) + amount,
             LifeLosers.You => You + amount,
             LifeLosers.EachOpponent => EachOpponent + amount,
             _ => IsPlayer(renderer.Target(node.Slot))

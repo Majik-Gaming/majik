@@ -21,6 +21,8 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
     internal static ActivatedAbilityDef? Frame(CardEntity card, string line) =>
         IsPermanentCard(card) ? Read(line, card) : null;
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = [": Look at the top "];
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && IsPermanentCard(card) && Read(text, card) is { } frame ? new(Name, Parameters(frame)) : null;
 

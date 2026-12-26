@@ -2,4 +2,4 @@ card	line	proved by	text
 Nihil Spellbomb	hash	fffed8d616abead1	
 Nihil Spellbomb	0	-	{1} Artifact
 Nihil Spellbomb	1	-	{T}, Sacrifice this artifact: Exile target player's graveyard.
-Nihil Spellbomb	2	-	When this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.
+Nihil Spellbomb	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {B}. If you do^ draw a card.)	When this artifact is put into a graveyard from the battlefield, you may pay {B}. If you do, draw a card.

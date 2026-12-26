@@ -1,0 +1,4 @@
+card	line	proved by	text
+Piety	hash	a6672b2ba00c09f9	
+Piety	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Piety	1	family:spell-instruction(turn-change;blocking creatures get +0/+3 until end of turn)	Blocking creatures get +0/+3 until end of turn.

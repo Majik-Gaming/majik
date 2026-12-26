@@ -94,7 +94,7 @@ internal static class OtherLines
             }
 
         // A spell of the test's sets off a line that changes a target until end of turn: a creature outside the test.
-        if (text.Contains("noncreature spell, target creature gains", StringComparison.Ordinal))
+        if (System.Text.RegularExpressions.Regex.IsMatch(text, @"noncreature spell, (you may pay [^.]*\. If you do, )?target creature gains"))
             game.Script(you).QueueTargets([game.Place(opponent, "Grizzly Bears")]);
         if (text.Contains("noncreature spell, target creature you control can't", StringComparison.Ordinal))
             game.Script(you).QueueTargets([game.Place(you, "Grizzly Bears")]);

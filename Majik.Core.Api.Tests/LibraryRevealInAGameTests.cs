@@ -7,6 +7,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -17,6 +18,7 @@ namespace Majik.Core.Api.Tests;
 /// four seats, in a real game.
 /// </summary>
 [Trait("NotAGuard", "plays named cards; the pool is only asked whether the refused ones are playable")]
+[OwnCardRows("a card taken from the library is revealed while it is still there")]
 public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";

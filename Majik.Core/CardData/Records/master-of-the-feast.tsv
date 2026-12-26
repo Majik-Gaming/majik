@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master of the Feast	hash	beb678ec1c3698d3	
+Master of the Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Enchantment Creature — Demon 5/5
+Master of the Feast	1	EachPlayerDrawsTriggersInAGameTests.MasterOfTheFeast_Flies_AndEachOpponentDrawsInYourUpkeep, family:combat-keyword(flying)	Flying
+Master of the Feast	2	EachPlayerDrawsTriggersInAGameTests.MasterOfTheFeast_Flies_AndEachOpponentDrawsInYourUpkeep, family:triggered(watched-event;At the beginning of your upkeep^ each opponent draws a card.)	At the beginning of your upkeep, each opponent draws a card.

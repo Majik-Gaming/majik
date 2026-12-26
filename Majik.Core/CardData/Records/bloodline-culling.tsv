@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodline Culling	hash	60ef284d494cc2fa	
+Bloodline Culling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Instant
+Bloodline Culling	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;target-creature-gets~Target creature gets -5/-5 until end of turn|spell-instruction~Creature tokens get -2/-2 until end of turn)	Choose one — • Target creature gets -5/-5 until end of turn. • Creature tokens get -2/-2 until end of turn.

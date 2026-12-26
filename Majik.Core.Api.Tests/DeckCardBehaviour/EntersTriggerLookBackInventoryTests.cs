@@ -57,6 +57,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         ["Northern Air Temple"] = "correct: the Shrines you control are counted as it resolves, without the Temple (CR 608.2h)",
         ["Opportunistic Dragon"] = "correct: \"for as long as this creature remains on the battlefield\" has ended before it could begin, so nothing changes, control included (CR 611.2b)",
         ["Shaman of the Pack"] = "correct: the Elves you control are counted as it resolves (CR 608.2h)",
+        ["Swordsman's Steel"] = "correct: the Equipment you control are counted as it resolves, without the Steel (CR 608.2h)",
         ["The Spirit Oasis"] = "correct: the Shrines you control are counted as it resolves, without the Oasis (CR 608.2h); the table has no other",
         ["Wicked Wolf"] = "correct: a fight with a creature that has left deals no damage (CR 701.12b)",
     };

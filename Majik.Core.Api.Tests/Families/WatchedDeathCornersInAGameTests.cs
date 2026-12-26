@@ -298,7 +298,7 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
     [InlineData("Whenever another creature you control dies, return it to its owner's hand.", false)]
     [InlineData("Whenever another creature you control dies, put a +1/+1 counter on ~. This ability triggers only once each turn.", false)]
     [InlineData("Whenever another creature you control dies, you may put a +1/+1 counter on ~.", false)]
-    [InlineData("Whenever another creature you control dies, you may pay {1}. If you do, draw a card.", false)]
+    [InlineData("Whenever another creature you control dies, you may pay {X}. If you do, draw a card.", false)]
     [InlineData("Whenever another creature you control dies, if you control an artifact, draw a card.", false)]
     [InlineData("Whenever another creature you control dies during your turn, draw a card.", false)]
     [InlineData("Whenever another nonartifact creature you control dies, draw a card.", false)]

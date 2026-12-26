@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aerial Maneuver	hash	6ba6bad8c07a64b7	
+Aerial Maneuver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Aerial Maneuver	1	family:spell-instruction(turn-change;target creature gets +1/+1 and gains flying and first strike until end of turn)	Target creature gets +1/+1 and gains flying and first strike until end of turn.

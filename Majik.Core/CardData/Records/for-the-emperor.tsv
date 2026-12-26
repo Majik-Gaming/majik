@@ -1,0 +1,4 @@
+card	line	proved by	text
+For the Emperor!	hash	4d62f04b2000fd60	
+For the Emperor!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+For the Emperor!	1	family:spell-instruction(turn-change;creatures you control get +2/+2 and gain vigilance and lifelink until end of turn)	Creatures you control get +2/+2 and gain vigilance and lifelink until end of turn.

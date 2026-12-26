@@ -251,6 +251,8 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
                 return [game.Place(foe, "Darksteel Relic")];
             if (text.Contains("Counter target spell", StringComparison.Ordinal))
                 return [game.PushSpell(foe, game.Place(foe, "Shock", ZoneType.Hand))];
+            if (text.Contains("Target creature gets", StringComparison.Ordinal))
+                return [game.Place(foe, "Grizzly Bears")];
             return [];
         }
     }

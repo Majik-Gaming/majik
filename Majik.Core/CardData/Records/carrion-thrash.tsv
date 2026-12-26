@@ -1,0 +1,4 @@
+card	line	proved by	text
+Carrion Thrash	hash	86e03db6eb4b2e8d	
+Carrion Thrash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R}{G} Creature — Lizard Warrior 4/4
+Carrion Thrash	1	family:triggered(watched-event;When ~ dies^ you may pay {2}. If you do^ return another target creature card from your graveyard to your hand.)	When this creature dies, you may pay {2}. If you do, return another target creature card from your graveyard to your hand.

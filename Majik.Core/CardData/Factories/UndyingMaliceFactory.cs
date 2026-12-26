@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   embedded JSON (<c>undying-malice.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory"/> (same load path as
-///   <see cref="BlossomingDefenseFactory"/>).
+///   the BlossomingDefense spell).
 /// - <see cref="BuildDefinition"/> wires a single 1..1 "target creature"
 ///   <see cref="TargetRequest"/>. On resolve (CR 608.2b illegal-target guard
 ///   first), <see cref="Resolve(object)"/> registers a self-sourced

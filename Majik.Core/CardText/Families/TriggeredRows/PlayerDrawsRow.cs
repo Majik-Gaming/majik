@@ -14,13 +14,17 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
 
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerDraws;
 
-    // "Whenever you (or a player) draws a card, draw a card": each draw is the next event (CR 121.2), until the library is
-    // empty. An opponent's draws and the nth card are not made again by your own draw.
+    // CR 121.2, 603.2, 704.5b: a group draw after an unnumbered draw can keep firing until a library runs out.
+    // Even "you draw, each opponent draws" feeds a second copy controlled by an opponent, which feeds the first.
+    // A numbered draw happens at most once for each player each turn.
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
-        trigger is TriggerDef.PlayerDraws { Nth: null, Who: not TriggerPlayer.AnOpponent } && Draws(effect);
+        trigger is TriggerDef.PlayerDraws { Nth: null } draws && Draws(effect, draws.Who);
 
-    private static bool Draws(EffectDef effect) => effect is EffectDef.Draw
-        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Draws)
-        || effect is EffectDef.WhereX bound && Draws(bound.Then)
-        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually) || Draws(choice.Instead));
+    private static bool Draws(EffectDef effect, TriggerPlayer watched) =>
+        effect is EffectDef.Draw && watched != TriggerPlayer.AnOpponent
+        || effect is EffectDef.PlayersDraw { Who: Drawers.Each }
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(step => Draws(step, watched))
+        || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)
+        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually, watched) || Draws(choice.Instead, watched))
+        || effect is EffectDef.MayPay paid && Draws(paid.Then, watched);
 }

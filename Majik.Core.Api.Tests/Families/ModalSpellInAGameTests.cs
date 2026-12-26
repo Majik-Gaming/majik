@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -11,6 +12,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -42,7 +44,7 @@ public sealed class ModalSpellInAGameTests
     private static readonly string[] Battlefield =
         ["Grizzly Bears", "Wind Drake", "Craw Wurm", "Shivan Dragon", "Walking Corpse", "Ornithopter",
          "Glorious Anthem", "Jace Beleren",
-         "Child of Night", "Sky Skiff"];
+         "Child of Night", "Sky Skiff", "Wall of Wood", "Swab Goblin"];
     private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest"];
     private static readonly string[] Hand = ["Forest", "Lightning Bolt", "Grizzly Bears"];
 
@@ -51,6 +53,7 @@ public sealed class ModalSpellInAGameTests
         var deck = new TestSeat(Deck: Enumerable.Repeat("Forest", 20).ToArray());
         var game = new TestGame(deck, deck, seats > 2 ? deck : null, dave: seats > 3 ? deck : null,
             definitions: definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition });
+        Table.Count();
         foreach (var player in game.Players)
         {
             foreach (var name in Battlefield)
@@ -60,6 +63,14 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
         game.SetTurn(game.Alice);
+        // "Creature tokens" needs a token on each side.
+        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("Creature tokens", StringComparison.Ordinal))
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var player in game.Players)
+                TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(2, 2, [CardSubtype.Soldier], Colors: []), player,
+                    game.Services.Zones);
+        }
         return game;
     }
 
@@ -100,6 +111,7 @@ public sealed class ModalSpellInAGameTests
         var context = game.Context(game.Alice);
         var picks = new List<object>();
         foreach (var spec in mode.Targets)
+        for (var needed = 0; needed < Math.Max(1, spec.Min); needed++)
         {
             var pool = TargetEvaluator.Candidates(spec, context, chooser).ToList();
             // Harm goes to another player's, help to the caster's.
@@ -133,6 +145,11 @@ public sealed class ModalSpellInAGameTests
                             + $" damage={(permanent is Creature creature ? creature.Damage : 0)} loyalty={permanent.Counters.Count(CounterType.Loyalty)}"
                             + $" trample={permanent.HasEffectiveKeyword("Trample")} flying={permanent.HasEffectiveKeyword("Flying")}"
                             + $" indestructible={permanent.HasEffectiveKeyword("Indestructible")} hexproof={permanent.HasEffectiveKeyword("Hexproof")}"
+                            + $" haste={permanent.HasEffectiveKeyword("Haste")} first={permanent.HasEffectiveKeyword("First strike")}"
+                            + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
+                            + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
+                            + $" unblockable={CurrentTypes.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
+                            + $" shield={permanent.HasRegenerationShield}"
                         : card.Name)
                     .Order(StringComparer.Ordinal)));
         }
@@ -146,7 +163,7 @@ public sealed class ModalSpellInAGameTests
         var spell = game.Place(game.Alice, card, ZoneType.Hand);
         game.AddMana(game.Alice, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}{C}{C}{C}");
         // "target attacking creature" needs an attack on.
-        if (chosen.Text.Contains("attacking", StringComparison.Ordinal))
+        if (chosen.Text.Contains("attacking", StringComparison.OrdinalIgnoreCase))
         {
             using var scope = game.Game.EnterScope();
             LiveAttack.Announce(LiveAttack.Declare(game.Bob, game.Alice,
@@ -163,8 +180,16 @@ public sealed class ModalSpellInAGameTests
         var chooser = new TargetChooser(game.Alice, spell, SourceIsSpell: true);
         var context = game.Context(game.Alice);
         var printed = PrintedModeOutcome.Of(game, card, words, spell, picks,
-            [.. chosen.Targets.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList())]);
-        (await game.CastAsync(game.Alice, spell, picks)).Should().BeTrue(
+            [.. chosen.Targets.SelectMany(spec => Enumerable.Repeat(
+                (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, context, chooser).ToList(), Math.Max(1, spec.Min)))]);
+        // Each target slot is one answer, however many it takes.
+        var taken = 0;
+        foreach (var spec in chosen.Targets)
+        {
+            game.Script(game.Alice).QueueTargets(picks[taken..(taken + Math.Max(1, spec.Min))]);
+            taken += Math.Max(1, spec.Min);
+        }
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue(
             $"{card}: {chosen.Text} {string.Join("; ", game.Script(game.Alice).ActionsReversed)}");
         printed.Paid();
         await game.ResolveAsync();

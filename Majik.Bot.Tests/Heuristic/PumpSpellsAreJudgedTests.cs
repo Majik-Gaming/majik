@@ -1,8 +1,11 @@
 using System.Reflection;
 using Majik.Bot.Heuristic;
 using Majik.Bot.Search;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -57,10 +60,19 @@ public sealed class PumpSpellsAreJudgedTests
         foreach (var opposing in new[] { true, false })
         {
             using var game = new TestGame();
-            game.Place(opposing ? game.Bob : game.Alice, "Hill Giant");
+            var (side, other) = opposing ? (game.Bob, game.Alice) : (game.Alice, game.Bob);
+            var giant = (Permanent)game.Place(side, "Hill Giant");
             var spell = game.Place(game.Alice, name, ZoneType.Hand);
             game.AddMana(game.Alice, "{3}{W}{B}{G}");
-            game.SetTurn(game.Alice);
+            if (CurrentTypes.HasType(spell, CardType.Sorcery)) game.SetTurn(game.Alice);
+            else
+            {
+                // An instant of this kind waits for blocks (CR 509.1h). The blocker has shroud, so only the giant can be the target.
+                var blocker = (Permanent)game.Place(other, "Deadly Insect");
+                game.SetTurn(side, StepStateType.DeclareBlockers);
+                LiveAttack.Declare(side, other, giant);
+                LiveAttack.Block(blocker, giant);
+            }
             var context = game.Context(game.Alice);
 
             var request = TargetRequest.For(TargetSpec.CreaturePermanent);

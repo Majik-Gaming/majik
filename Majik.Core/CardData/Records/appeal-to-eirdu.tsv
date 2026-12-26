@@ -1,0 +1,5 @@
+card	line	proved by	text
+Appeal to Eirdu	hash	7b3621281aa690a7	
+Appeal to Eirdu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Appeal to Eirdu	1	family:convoke(convoke)	Convoke
+Appeal to Eirdu	2	family:spell-instruction(turn-change;one or two target creatures each get +2/+1 until end of turn)	One or two target creatures each get +2/+1 until end of turn.

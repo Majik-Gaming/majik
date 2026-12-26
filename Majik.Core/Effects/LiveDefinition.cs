@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -95,7 +96,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.CardManaValue
             or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared or ObjectFilter.ColorsCounted
-            or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatestPowerCreature
+            or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatest
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
         _ => false,
@@ -121,7 +122,7 @@ internal static class LiveDefinition
         ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
         ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
             && Supports(f.Condition, inAttackRule, liveOnlyConditions),
-        ObjectFilter.ControlsGreatestPowerCreature => liveOnlyConditions,
+        ObjectFilter.ControlsGreatest => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
@@ -185,7 +186,7 @@ internal static class LiveDefinition
         ObjectFilter.YouControlSeveral f => YouControl(f.Matching, f.Count, scope, counts),
         // CR 109.5, 107.1b: the powers of the creatures you control, through the layers, as they are (a negative one takes from the sum).
         ObjectFilter.YouControlTotalPowerAtLeast f => scope.You is not null && TotalPowerYouControl(scope.You) >= f.AtLeast,
-        ObjectFilter.ControlsGreatestPowerCreature => YouControlGreatestPowerCreature(scope),
+        ObjectFilter.ControlsGreatest f => YouControlGreatest(f.Of, f.By, scope),
         ObjectFilter.YouAreAtMaxSpeed => scope.You is { HasMaxSpeed: true },
         ObjectFilter.YouHavePoison => scope.You is { PoisonCounters: > 0 },
         ObjectFilter.YouHoldTheBlessing => scope.You is { HasCitysBlessing: true },
@@ -574,12 +575,42 @@ internal static class LiveDefinition
         return System.Numerics.BitOperations.PopCount((uint)seen);
     }
 
-    private static readonly ZoneSelector AllPermanents = new(ZoneType.Battlefield, ObjectFilter.Any);
-    private static readonly ZoneSelector YourPermanents = new(ZoneType.Battlefield, ObjectFilter.YouControl);
+    // CR 107.1b: signed values, so that no permanent of the type differs from one whose value is zero or less. Mana value is the
+    // permanent's (CR 202.3), power and toughness are those through the layers (CR 613.4).
+    private static bool YouControlGreatest(CardType of, GreatestMeasure by, in LiveScope scope)
+    {
+        if (scope.You is not { } you) return false;
+        int? yours = null, greatest = null;
+        // The live players provider copies the seats. Read the game's stable list directly, as in AnyOnTheBattlefield.
+        if (you.Game?.Players is { } seated)
+        {
+            for (var i = 0; i < seated.Count; i++) Include(seated[i]);
+        }
+        else
+        {
+            foreach (var player in scope.Players) Include(player);
+        }
+        return yours is not null && yours == greatest;
 
-    private static bool YouControlGreatestPowerCreature(in LiveScope scope) =>
-        scope.You is not null && GreatestPower(YourPermanents, scope) is { } yours
-            && GreatestPower(AllPermanents, scope) == yours;
+        void Include(Player player)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent card
+                    || !(of == CardType.Creature ? card.IsEffectivelyCreature() : LiveRead.HasType(card, of)))
+                    continue;
+                var value = by switch
+                {
+                    GreatestMeasure.Power => card.GetEffectivePower(),
+                    GreatestMeasure.Toughness => card.GetEffectiveToughness(),
+                    _ => card.GetEffectiveManaValue(),
+                };
+                if (greatest is null || value > greatest) greatest = value;
+                if (ReferenceEquals(player, you) && (yours is null || value > yours)) yours = value;
+            }
+        }
+    }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
     private static int? GreatestPower(ZoneSelector selector, in LiveScope scope)

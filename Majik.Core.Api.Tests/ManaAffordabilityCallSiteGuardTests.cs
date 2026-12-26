@@ -27,6 +27,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TryAutoSelectSources")] = (2, AutoPay),      // #3885: whether auto-pay pays a Phyrexian cost with no life (a person names life pips); #4075: what auto-pay will pay beyond tapping, said before paying
         [("Majik.Core/Payments/PaymentRequest.cs", "TryAutoSelectSources")] = (1, AutoPay),        // an empty answer that names Phyrexian pips to pay with life (#3885)
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
+        [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, AnySource), // Can the bot pay for a card in hand, alone and together with the offer?
         [("Majik.Core/Players/Agents/CopyActivationPolicy.cs", "CanAutoPay")] = (1, AutoPay),     // whether the bot pays for a copy without its source's own mana; no offer or refusal
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TrySelectSourcesAllowing")] = (4, AnySource), // #3916: why auto-pay is unavailable (a sacrifice source, the last life #4023, restricted mana, the source the cost spends)
         [("Majik.Core/Costs/ManaPaymentCostedSources.cs", "TryAutoSelectSources")] = (1, AutoPay),          // #4023: does auto-pay decline only for the last life?

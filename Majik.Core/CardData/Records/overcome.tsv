@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overcome	hash	84c8390372f4a0d6	
+Overcome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Overcome	1	family:spell-instruction(turn-change;creatures you control get +2/+2 and gain trample until end of turn)	Creatures you control get +2/+2 and gain trample until end of turn.

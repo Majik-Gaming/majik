@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rally	hash	505097da2e2c0d2a	
+Rally	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Instant
+Rally	1	family:spell-instruction(turn-change;blocking creatures get +1/+1 until end of turn)	Blocking creatures get +1/+1 until end of turn.
