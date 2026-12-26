@@ -11,9 +11,15 @@ public abstract partial record EffectDef
     /// applies (CR 614.1). The targets are rechecked before this reads them (CR 608.2b).</summary>
     public sealed record Exile(Affected Who) : EffectDef
     {
+        /// <summary>CR 607.2a — another ability of the same face reads "the exiled card": each card this exiles is linked
+        /// to the object the ability is from. False links nothing and costs nothing.</summary>
+        public bool ForLinked { get; init; }
+
+        internal override EffectDef WithExileRecorded(bool recorded) => this with { ForLinked = recorded };
+        internal override bool RecordsExile => ForLinked;
         internal override string? SelfWords => Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who ? $"new EffectDef.Exile({who})" : null;
+            Who.SourceIn(writer) is { } who ? $"new EffectDef.Exile({who}){(ForLinked ? " { ForLinked = true }" : "")}" : null;
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target] ? "exile " + target.Description : null;
 
@@ -25,7 +31,17 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             var permanents = OnTheBattlefield(Who, context);
-            return permanents.Count == 0 ? ValueTask.CompletedTask : Fx.MoveToExileAsync(permanents, context.Resolution);
+            if (permanents.Count == 0) return ValueTask.CompletedTask;
+            return ForLinked && context.Source is Card source
+                ? ExileAndLink(permanents, source, context)
+                : Fx.MoveToExileAsync(permanents, context.Resolution);
+        }
+
+        // CR 607.2a: linked to the object the ability is from, even one that has left since (CR 608.2h).
+        private static async ValueTask ExileAndLink(IReadOnlyList<ICard> permanents, Card source, EffectContext context)
+        {
+            foreach (var card in await ExileAndReturn.ExileAsync(permanents, context.Resolution).ConfigureAwait(false))
+                context.Resolution.RecordExiledWith(source, card);
         }
     }
 }

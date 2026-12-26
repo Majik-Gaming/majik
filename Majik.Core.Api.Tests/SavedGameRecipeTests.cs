@@ -81,6 +81,39 @@ public sealed class SavedGameRecipeTests
         await SameFromHereOn(original, restored, commands: 3 * seats);
     }
 
+    /// <summary>CR 725.1 — a game saved at the first prompt after "End the turn" resolved is made again from its answers.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AGameSavedRightAfterTheTurnWasEndedGoesOnFromThere(int seats)
+    {
+        static GameSetup Decks(int seats)
+        {
+            var repo = new EmbeddedCardRepository();
+            var names = Enumerable.Range(0, 40).Select(i => i % 4 == 0 ? "Time Stop" : "Island").ToArray();
+            List<ICard> Deck() => names.Select(name => (ICard)DeckCardShellBuilder.Build(repo.GetByName(name)!)).ToList();
+            return new GameSetup(Names.Take(seats).Select(name => new SeatSetup(name, Deck())).ToArray(), repo, new GameOptions());
+        }
+        bool Ended(GameFacade facade) =>
+            facade.Seats.Any(seat => seat.Zones.Exile.GetCards().Any(card => card.Name == "Time Stop"));
+        using var original = new Seated();
+        GameSnapshot saved;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(94)))
+        {
+            original.Take(GameFacade.Create(Decks(seats)));
+            await original.Facade.StartFullGameAsync(0, maxTurns: 40, rng: new GameRandom(5));
+            for (var i = 0; i < 1000 && !Ended(original.Facade); i++) await original.Play(1);
+            saved = await original.SaveAtThePrompt();
+        }
+        Ended(original.Facade).Should().BeTrue("a Time Stop was cast and resolved");
+
+        using var restored = new Seated();
+        await GameFacade.FromSnapshot(saved, () => GameFacade.Create(Decks(seats)), restored.Watch).WaitAsync(HangGuard.Bound);
+
+        Zones(restored.Facade).Should().Equal(Zones(original.Facade));
+        await SameFromHereOn(original, restored, commands: 3 * seats);
+    }
+
     [Fact]
     public async Task ASeededBuildResumesAfterIdsAlreadyIssuedByItsScope()
     {

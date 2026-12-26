@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	end-turn	Baseline	passed	InstructionRowProofTests.EndTurn_Baseline	-
+spell-instruction	end-turn	ControlChange	passed	InstructionRowProofTests.EndTurn_ControlChange	-
+spell-instruction	end-turn	LastKnownInformation	passed	InstructionRowProofTests.EndTurn_Countered	-
+spell-instruction	end-turn	ThreeSeats	passed	InstructionRowProofTests.EndTurn_ThreeSeats	-
+spell-instruction	end-turn	Replacement	passed	InstructionRowProofTests.EndTurn_RestInPeace	-
+spell-instruction	end-turn	Copy	passed	InstructionRowProofTests.EndTurn_Copy	-

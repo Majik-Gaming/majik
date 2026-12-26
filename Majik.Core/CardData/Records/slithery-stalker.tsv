@@ -1,0 +1,6 @@
+card	line	proved by	text
+Slithery Stalker	hash	fa48f052e1aace7a	
+Slithery Stalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Nightmare Horror 1/1
+Slithery Stalker	1	family:landwalk(swampwalk)	Swampwalk
+Slithery Stalker	2	family:triggered(watched-event;When ~ enters^ exile target green or white creature an opponent controls.)	When this creature enters, exile target green or white creature an opponent controls.
+Slithery Stalker	3	family:leaves-return-exiled(card-to-battlefield)	When this creature leaves the battlefield, return the exiled card to the battlefield under its owner's control.

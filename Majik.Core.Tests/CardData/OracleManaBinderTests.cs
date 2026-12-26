@@ -245,8 +245,7 @@ public class OracleManaBinderTests
     // -------------------------------------------------------------------
     // Gemstone Mine — "{T}, Remove a mining counter from this land: Add one
     // mana of any color. If there are no mining counters on this land,
-    // sacrifice it." Counter-cost any-colour mana + ETB three mining
-    // counters + sac-when-empty.
+    // sacrifice it." Counter-cost any-colour mana + sac-when-empty.
     // -------------------------------------------------------------------
 
     [Fact]
@@ -317,26 +316,14 @@ public class OracleManaBinderTests
     }
 
     [Fact]
-    public void GemstoneMine_EntersWithThreeMiningCounters_ViaEtbTrigger()
+    public void GemstoneMine_BindsNoEntryTrigger()
     {
-        var bus = new Majik.Core.Events.EventBus();
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new Majik.Core.Abilities.TriggerManager(stack, bus);
-        var zones = new Majik.Core.Services.ZoneService(bus);
-
         var land = new Land("Gemstone Mine") { Owner = _alice, Controller = _alice };
-        land.SetZone(Majik.Core.Zones.ZoneType.Hand);
-        _alice.Zones.Hand.AddCard(land);
 
         OracleManaBinder.Bind(land, GemstoneEntity(), _alice);
-        triggers.BindCard(land);
 
-        zones.MoveCardTo(land, Majik.Core.Zones.ZoneType.Battlefield, controller: _alice);
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
-
-        land.Counters.Count(Majik.Core.Counters.CounterType.Mining)
-            .Should().Be(3, because: "Gemstone Mine enters with three mining counters");
+        land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
+            "the counters it enters with are a replacement (CR 122.6, 614.1c)");
     }
 
     // -----------------------------------------------------------------------
