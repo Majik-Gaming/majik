@@ -86,6 +86,8 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         LineReading With(params string[] changed) => node with { Parameters = string.Join(';', changed) };
         var words = parts[1];
 
+        if (TargetedRemovalSpellGame.AnnouncesExactCount(words))
+            yield return With([parts[0], "three" + words[1..], .. parts.Skip(2)]);
         yield return With([parts[0] == TargetedRemovalSpellFamily.Destroys ? TargetedRemovalSpellFamily.Exiles
             : TargetedRemovalSpellFamily.Destroys, words]);
         if (parts[0] == TargetedRemovalSpellFamily.Destroys)

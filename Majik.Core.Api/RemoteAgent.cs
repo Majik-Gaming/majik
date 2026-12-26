@@ -352,10 +352,17 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 else
                 {
                     var picked = new List<object>(t.TargetInstanceIds.Count);
+                    Dictionary<Guid, object>? indexed = null;
+                    if (_pendingPayload?.ExactTargetCount == true && t.TargetInstanceIds.Count > 1)
+                    {
+                        indexed = new(targetCandidates.Count);
+                        foreach (var candidate in targetCandidates)
+                            if (CandidateId(candidate) is { } id) indexed.TryAdd(id, candidate);
+                    }
                     foreach (var id in t.TargetInstanceIds)
                     {
-                        var match = targetCandidates
-                            .FirstOrDefault(c => CandidateMatchesId(c, id));
+                        var match = indexed is null ? targetCandidates.FirstOrDefault(c => CandidateMatchesId(c, id))
+                            : indexed.GetValueOrDefault(id);
                         if (match == null)
                         {
                             throw new InvalidOperationException(
@@ -833,12 +840,14 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     internal IEnumerable<(Guid Id, ITriggeredAbility Ability)> ReplayTriggerOptions() =>
         _pendingTriggerOrder is { } triggers ? TriggerEntryIds(triggers).Zip(triggers) : [];
 
-    private bool CandidateMatchesId(object candidate, Guid id) => candidate switch
+    private bool CandidateMatchesId(object candidate, Guid id) => CandidateId(candidate) == id;
+
+    private Guid? CandidateId(object candidate) => candidate switch
     {
-        ICard card => StateSnapshotter.IdFor(card, _player) == id,
-        Player player => player.Id == id,
-        Majik.Core.Stack.IStackObject stackObject => stackObject.Id == id,
-        _ => false,
+        ICard card => StateSnapshotter.IdFor(card, _player),
+        Player player => player.Id,
+        Majik.Core.Stack.IStackObject stackObject => stackObject.Id,
+        _ => null,
     };
 
     // CR 601.2d — a card recipient uses the id this player knows it by.
@@ -1195,12 +1204,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 Label: request.Description,
                 PlayerCandidates: playerSnapshots.Count > 0 ? playerSnapshots : null,
                 StackCandidates: stackSnapshots.Count > 0 ? stackSnapshots : null,
-                TargetsView: targetsView);
+                TargetsView: targetsView) { ExactTargetCount = request.CountIsX };
         }
 
         try
         {
-            return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)));
+            return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)),
+                keepWireJudge: request.CountIsX);
         }
         catch
         {
@@ -2436,7 +2446,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 Editor<int, int>(answer => answer, n => n.ToString()), ct)),
             ChooseTargets targets => As(PresentTargets(view, targets.Request,
                 Editor<IReadOnlyList<object>, IReadOnlyList<object>>(answer => answer, selected =>
-                    targets.MayBackOut && selected.Count < targets.Request.MinTargets
+                    targets.MayBackOut && !targets.Request.CountIsX && selected.Count < targets.Request.MinTargets
                         ? "cancel the announcement" : DescribeSelection(selected)), ct, canBackOut: targets.MayBackOut)),
             ChooseOrder<ITriggeredAbility> order => As(PresentTriggerOrder(order.Items,
                 Editor<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>(answer => answer,
@@ -3207,4 +3217,7 @@ public sealed record PromptPayload(
     Guid? SearchedLibraryOf = null,
     IReadOnlyList<BlockerDeclarationDto>? DefaultBlocks = null,
     IReadOnlyList<AttackerDeclarationDto>? ProposedAttackers = null,
-    IReadOnlyList<BlockerDeclarationDto>? ProposedBlockers = null);
+    IReadOnlyList<BlockerDeclarationDto>? ProposedBlockers = null)
+{
+    internal bool ExactTargetCount { get; init; }
+}
