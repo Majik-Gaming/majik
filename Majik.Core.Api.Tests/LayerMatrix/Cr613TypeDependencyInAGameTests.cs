@@ -126,6 +126,23 @@ public sealed class Cr613TypeDependencyInAGameTests
         game.Services.Effects.Compute(cat).Subtypes.Should().BeEquivalentTo(expected);
     }
 
+    /// <summary>A payment names a mana ability by its place, so the abilities of the added types
+    /// come in one order whether the ordered type pass or the full read answers (CR 305.6, 601.2h).</summary>
+    [Fact]
+    public void Rule305_6_TheAbilitiesOfAddedLandTypesKeepOneOrder()
+    {
+        using var game = new TestGame();
+        var plains = (Permanent)game.Place(game.Alice, "Plains");
+        var forest = (Permanent)game.Place(game.Bob, "Forest");
+        TypeEffects.RegisterLandAnimation(game.Services.Effects, forest, null, 1, 1, false);
+        game.Enter(game.Alice, "Leyline of the Guildpact");
+        string[] order = ["W", "U", "B", "R", "G"];
+
+        Mana(game, plains).Should().Equal(order);
+        _ = game.Services.Effects.Compute(plains);
+        Mana(game, plains).Should().Equal(order);
+    }
+
     /// <summary>The ordered pass is run once for a state of the game, not once for each object
     /// read, and not at all where no type effect can change what another reads.</summary>
     [Fact]
