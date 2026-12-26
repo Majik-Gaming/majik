@@ -1050,7 +1050,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
-        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost),
+            alternative: alternative)
         || DiesAtZero(ctx, card, alternative);
 
     // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
