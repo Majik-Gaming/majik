@@ -762,7 +762,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var preferSelf = request.Intent.HasAny(
                              BotIntent.Buff | BotIntent.Heal
                              | BotIntent.Protection | BotIntent.Draw
-                             | BotIntent.Cantrip)
+                             | BotIntent.Cantrip | BotIntent.BenefitsTarget)
                          || (request.Intent == BotIntent.None && LabelIsBuff(label));
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
@@ -1050,7 +1050,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
-        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
+        || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost),
+            alternative: alternative)
         || DiesAtZero(ctx, card, alternative);
 
     // Only an instant's or sorcery's own effect is read from its definition; a permanent's is on its abilities.
@@ -1957,7 +1958,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
+        ctx?.HandRedrawCount is { } count ? Task.FromResult(DiscardForDrawPolicy.ShouldRedraw(ctx.Self, count))
+            : ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
             : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>

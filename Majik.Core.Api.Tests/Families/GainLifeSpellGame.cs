@@ -13,7 +13,7 @@ internal sealed class GainLifeSpellGame : BoardSpellGame
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var life = int.Parse(words.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
-        var expected = game.Players.ToDictionary(p => p, p => p.LifeTotal + (casters.Contains(p) ? life : 0));
+        var expected = game.Players.ToDictionary(p => p, p => p.LifeTotal + casters.Count(caster => caster == p) * life);
         return new(() => string.Join(",", game.Players.Select(p => p.LifeTotal)), string.Join(",", game.Players.Select(p => expected[p])));
     }
 }

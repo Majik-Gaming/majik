@@ -78,8 +78,8 @@ public static class AimedByXPolicy
             && SpellCopyPolicy.Of(request.Effect, request.RequirementIndex) is null
             || game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self)) is not { } cast) return request;
         var effect = TargetEffect.OfRequest(game, game.Self, request);
-        var instruction = request.Effect ?? (cast.Definition?.Effect is EffectDef.Modal modal && request.ModeIndex is { } mode
-            ? modal.Modes[mode].Effect : cast.Definition?.Effect);
+        var (instruction, _) = TargetEffect.InstructionOf(
+            request.Effect ?? cast.Definition?.Effect, request, request.RequirementIndex);
         var worthy = request.LegalCandidates.Where(target => Worthwhile(target, request, effect, instruction, game)).ToList();
         return (worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
             with { CandidatesSynthesized = false };

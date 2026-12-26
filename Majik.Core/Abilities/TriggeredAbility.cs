@@ -117,8 +117,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// game state the condition reads. A card in a graveyard has only an owner.</summary>
     internal Player? ControllerNow() => _readingSource?.Controller
         ?? SourceController()
+        ?? SpellController()
         ?? (this is not DelayedTriggeredAbility && Condition.ZoneTiming == ZoneTriggerTiming.Arrival
             && Source is ICard { Zone: ZoneType.Graveyard } arrived ? arrived.Owner : null);
+
+    // CR 112.2, 603.3a: the player who cast a spell controls its own cast triggers, whoever owns the card.
+    private Player? SpellController() =>
+        this is not DelayedTriggeredAbility && Source is ICard { Zone: ZoneType.Stack } card
+            ? _builtFor.Game?.Services.Stack.ControllerOfCast(card) : null;
 
     private TriggerSourceAtMove? _readingSource;
 
@@ -452,9 +458,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if ((!HasTypedMode && AnnouncedTargetCeilings is null && TargetRequests.Count != 0) || !CarriesOnlyItsProgram
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount && TargetRequests.Count != 0)
+            || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
-            throw new InvalidOperationException("Only a typed trigger with no targets, a mode, or a counted target can be copied here.");
+            throw new InvalidOperationException("This typed trigger's announced choices are not supported for copying.");
 
         lock (_firingStamps)
         {
@@ -625,7 +632,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
 
     private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.When: Definitions.TriggerDef.SpellCast or Definitions.TriggerDef.SpellCastFromHand };
+        {
+            Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
+                or Definitions.TriggerDef.SpellCastFromHand,
+        };
+
+    private bool CapturesCastTargetCount => Program is Simulation.TriggerProgram.FrameProgram
+        { Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
@@ -1257,8 +1270,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
-            Amount = e is Domain.DomainEvents.SpellCastEvent mana && CapturesSpellManaValue
-                    ? mana.AnnouncedManaValue : Firing.Amount,
+            // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
+            Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
+                    ? castAmount.AnnouncedManaValue : Firing.Amount,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,

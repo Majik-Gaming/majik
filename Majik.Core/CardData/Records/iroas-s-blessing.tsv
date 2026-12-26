@@ -1,0 +1,6 @@
+card	line	proved by	text
+Iroas's Blessing	hash	072b87cd702a1fca	
+Iroas's Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment — Aura
+Iroas's Blessing	1	family:enchant-creature(creature you control)	Enchant creature you control
+Iroas's Blessing	2	family:triggered(watched-event;When ~ enters^ it deals 4 damage to target creature or planeswalker an opponent controls.)	When this Aura enters, it deals 4 damage to target creature or planeswalker an opponent controls.
+Iroas's Blessing	3	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.

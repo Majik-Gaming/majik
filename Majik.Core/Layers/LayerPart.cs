@@ -662,6 +662,12 @@ internal enum AttackedKinds
     Any = Player | Planeswalker | Battle,
 }
 
+internal enum TriggerCountCause { InstantOrSorceryCastOrCopy }
+
+internal enum TriggerCountSource { PermanentYouControl }
+
+internal enum TriggerCountChange { AddOne, Deny }
+
 /// <summary>What an effect of CR 613.11 changes about the rules. Which objects it
 /// reaches, and the functions it asks, are the live effect's
 /// (<see cref="LayerPart.Rule"/>).</summary>
@@ -739,6 +745,9 @@ public abstract record RuleChange
     /// <summary>CR 101.2 — each opponent of the source's controller can't venture more than once each
     /// turn.</summary>
     internal sealed record VentureOnceEachTurn : RuleChange;
+
+    /// <summary>CR 101.2, 603.2d — changes the number of firings of a matching triggered ability.</summary>
+    internal sealed record TriggerCount(TriggerCountCause Cause, TriggerCountSource Source, TriggerCountChange Change) : RuleChange;
 
     /// <summary>The duration of something another registry holds (a player's
     /// hexproof, a casting restriction), which is removed as it ends.</summary>

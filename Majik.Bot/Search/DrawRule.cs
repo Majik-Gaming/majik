@@ -192,7 +192,7 @@ internal static partial class DrawRule
             var (action, targets, x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell => (
-                    OfCard(spell.Controller, spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
+                    OfWaitingSpell(ctx, spell),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { DefinedEffect: { } effect, Source: ICard source } trigger => (
                     new Action(trigger.Controller, source, [effect], [],
@@ -207,6 +207,12 @@ internal static partial class DrawRule
             if (action is not null) taken += action.Takes(ctx, self, [.. targets], x);
         }
         return taken;
+    }
+
+    private static Action? OfWaitingSpell(GameContext ctx, Majik.Core.Spells.Spell spell)
+    {
+        var definition = ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller);
+        return OfCard(spell.Controller, spell.Card, CastManaDrawForecast.OnStack(definition, spell));
     }
 
     // ---- X, targets and offers ------------------------------------------
@@ -239,7 +245,9 @@ internal static partial class DrawRule
     public static IReadOnlyList<object>? PickPlayers(GameContext ctx, Player self, TargetRequest request)
     {
         var casting = ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self));
-        var effect = request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, self)?.Effect);
+        var (effect, slot) = TargetEffect.InstructionOf(
+            request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, self)?.Effect),
+            request, request.RequirementIndex);
         var source = casting?.Card ?? self.Zones.Battlefield.GetCards().FirstOrDefault();
         if (effect is null || source is null) return null;
         var action = new Action(self, source, [effect], []);
@@ -262,7 +270,7 @@ internal static partial class DrawRule
         List<object> finished = [.. ranked.Where(o => o is Player p && !Saved(p) && drawn[p] > Library(p))];
         if (finished.Count > 0 && request.MaxTargets > 0) return [finished[0]];
         // What else it does to the player named decides otherwise (a card and the life it costs).
-        if (TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
+        if (TargetEffect.OfSlot(effect, slot) is not null) return null;
 
         if (CostsCards(action.Effects) && MostCostly(self, action, ranked) is { } loser) return [loser];
         if (players.Contains(self) && drawn[self] <= Spare(ctx, self, casting?.Card)) return [self];

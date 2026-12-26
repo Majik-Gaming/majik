@@ -24,7 +24,6 @@ Cackling Witch: line 1
 Caged Sun: line 1
 Caged Sun: line 2
 Caged Sun: line 3
-Cartouche of Solidarity: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
 Cenn's Tactician: line 1
@@ -240,7 +239,6 @@ Steel Hellkite: line 3
 Stormbreath Dragon: line 1
 Stormbreath Dragon: line 2
 Stormbreath Dragon: line 3
-Stormscale Scion: line 2
 Stormwing Entity: line 1
 Sublime Archangel: line 3
 Swords to Plowshares: line 1

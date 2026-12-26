@@ -67,7 +67,8 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
                 .Where(t => t.KeywordName != null)
                 .GroupBy(t => t.KeywordName!, StringComparer.OrdinalIgnoreCase)
                 .Where(g => !string.Equals(g.Key, "Prowess", StringComparison.OrdinalIgnoreCase)
-                    && !KeywordTriggers.RequiresValue(g.Key) && g.Count() > 1)
+                    && !KeywordTriggers.RequiresValue(g.Key)
+                    && (g.Key == SuspendAbility.Keyword ? g.Count() != 2 : g.Count() > 1))
                 .Select(g => $"{g.Key} trigger x{g.Count()}"));
             if (card is Creature)
             {

@@ -219,7 +219,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
-        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn)?"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"

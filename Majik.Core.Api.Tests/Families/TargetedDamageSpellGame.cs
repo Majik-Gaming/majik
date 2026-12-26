@@ -198,6 +198,7 @@ internal static class TargetedDamageSpellGame
         if (attacker is not null) LiveAttack.Block(wall, attacker);
         game.AddMana(you, Mana(row));
         (await game.CastAsync(you, spell, wall)).Should().BeTrue("the card in its new zone is a new object, cast as a new spell");
+        await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);
         await game.ResolveAsync();
 
         var hit = hits.Should().ContainSingle("it deals its damage once, not once for each time the card was cast").Subject;

@@ -240,6 +240,7 @@ internal static class GraveyardReturnSpellGame
         game.AddMana(you, ManaOf(row));
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
         (await game.CastAsync(you, spell)).Should().BeTrue();
+        await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);
         var moved = picked[0];
         using (game.Game.EnterScope())
         {

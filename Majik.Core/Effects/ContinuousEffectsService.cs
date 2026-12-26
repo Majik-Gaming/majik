@@ -652,6 +652,15 @@ public sealed partial class ContinuousEffectsService
     }
 
     private int _conditionalEffects;
+    // Only effects with this duration need to observe control between characteristic reads.
+    private List<DefinedEffect>? _controlDurations;
+
+    internal void NoteControlChange(Permanent card)
+    {
+        if (_controlDurations is null) return;
+        foreach (var effect in _controlDurations)
+            effect.NoteControlChange(card);
+    }
     private int _powerDurations;
     private int _counterDurations;
     private int _simultaneousDepth;
@@ -836,6 +845,8 @@ public sealed partial class ContinuousEffectsService
     private void Add(ContinuousEffect effect)
     {
         if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, 1);
+        if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
+            (_controlDurations ??= []).Add(controlDuration);
         if (effect is IDefinedEffect defined && defined.Def.ManaRead.ReadsPool) _hadPoolReader = true;
         _effects.Add(effect);
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
@@ -911,6 +922,8 @@ public sealed partial class ContinuousEffectsService
             _untapRules?.Remove(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
+            if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
+                _controlDurations?.Remove(controlDuration);
             _grantEffects.Remove(effect);
             UntrackSelfAbilityGrant(effect);
             effect.OnExpired();
@@ -1772,6 +1785,8 @@ public sealed partial class ContinuousEffectsService
     {
         if (_effects.Contains(effect)) return;
         _effects.Add(effect);
+        if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
+            (_controlDurations ??= []).Add(controlDuration);
         if (effect is DefinedStaticEffect { NeedsOrderedTypes: true }) _orderedTypeEffects++;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
@@ -1819,6 +1834,8 @@ public sealed partial class ContinuousEffectsService
             _untapRules?.Remove(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
+            if (e is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
+                _controlDurations?.Remove(controlDuration);
             _grantEffects.Remove(e);
             UntrackSelfAbilityGrant(e);
             return true;
