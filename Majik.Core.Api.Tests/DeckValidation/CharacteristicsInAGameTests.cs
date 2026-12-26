@@ -141,6 +141,7 @@ public sealed partial class CharacteristicsInAGameTests
     }
 
     [SlicedTheory(CardRows = true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryCard_HasItsPrintedCharacteristics_AndCost(string name)

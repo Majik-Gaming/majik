@@ -49,6 +49,7 @@ public sealed partial class CastManaValueBounceInAGameTests(ITestOutputHelper ou
             Assert.True(await runner.Kills(reading, mutant), mutant.Parameters);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ATokenCopyReturnsForItsOwnControllersCast() =>

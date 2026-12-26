@@ -19,7 +19,8 @@ public sealed class AttachedAttackReleasedCardsInAGameTests
     public static TheoryData<string> Cards() => [.. Ratchet.Rows(Ratchet.Working.Read(
         "Majik.Core.Api.Tests/Definitions/released-cards/attached-attacks.txt")).Select(row => row[0])];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsContainedFault]
     public async Task EveryPrintedLinePlaysAtTwoAndFourSeats(string card)
@@ -30,7 +31,8 @@ public sealed class AttachedAttackReleasedCardsInAGameTests
 
     // The human seat controls and declares the attacker. The bot seat controls the attachment,
     // answers any choices on its trigger and passes priority so the turn can finish.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ARealBotResolvesTheAttachmentTriggerAtTwoAndFourSeats(string card)
     {

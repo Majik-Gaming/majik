@@ -90,7 +90,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     public void TheOrdinaryAuraGamesDoNotClaimDifferentPrintedShapes(string name) =>
         Assert.False(Selects(Repository.GetByName(name)!));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(string name, int seats)
     {

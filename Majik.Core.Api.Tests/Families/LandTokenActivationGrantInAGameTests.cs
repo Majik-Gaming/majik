@@ -24,7 +24,8 @@ public sealed partial class LandTokenActivationGrantInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ControlledLandsCreateTreasureThroughTheStackAndCanSpendIt(string name)
     {

@@ -85,7 +85,8 @@ public sealed class DragonsHoardInAGameTests
 
     public static TheoryData<string> Cards => new SourceCounterDrawFamily().Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task NamedCardDrawsOnlyAfterPayingItsOwnGold(string card)
     {

@@ -8,13 +8,19 @@ namespace Majik.Core.Api.Tests.NodePilot;
 /// its partitions, under one <see cref="Variant"/>. Every failing card is reported, not only the first.</summary>
 internal static class ScenarioSweep
 {
-    internal static async Task Run(
+    internal static async Task<bool> Run(
         string label, IReadOnlyList<string> cards, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output,
         Func<string, Variant, Task>? playWithoutLine = null)
     {
         cards.Should().NotBeEmpty($"{label} has a card to play: a sweep of none proves nothing");
         var every = cards;
-        cards = CardFilter.Current.OfOrFirst(every, card => card);
+        cards = CardFilter.IsReleaseCheck ? CardFilter.ForReleaseChecks().Of(every, card => card)
+            : CardFilter.Current.OfOrFirst(every, card => card);
+        if (cards.Count == 0)
+        {
+            output.WriteLine($"{CardFilter.NoMatchingCard} for {label} {variant}");
+            return false;
+        }
         if (CardFilter.Current.IsActive) output.WriteLine($"{label} {variant}: filtered to {cards.Count} of {every.Count} cards");
         var games = Table.CountGames();
         var failed = new List<string>();
@@ -33,10 +39,11 @@ internal static class ScenarioSweep
         failed.Should().BeEmpty();
         if (playWithoutLine is not null)
         {
-            var exemplar = every[0];
+            var exemplar = CardFilter.IsReleaseCheck ? cards[0] : every[0];
             var failedWithoutLine = await Families.FamilyAudit.AssertionFails(() => playWithoutLine(exemplar, variant));
             Xunit.Assert.True(failedWithoutLine,
                 $"{label} {variant}: the game assertion for {exemplar} still passes without the printed line.");
         }
+        return true;
     }
 }

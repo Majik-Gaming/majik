@@ -40,7 +40,8 @@ public sealed class AdditionalLandPlaySpellInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AResolvedPermissionAddsOneLaterLandPlayAndDrawsExactlyOnce(string name)
     {

@@ -38,7 +38,8 @@ public sealed partial class FabricateLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCardResolvesBothChoices(string name)
     {

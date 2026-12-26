@@ -65,7 +65,8 @@ public sealed class CardBuildContextGuardTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(ContextNames))]
     public void DeckBuild_RegistersExactlyWhatTheFactoryRegisters(string name)
     {
@@ -211,7 +212,8 @@ public sealed class CardBuildContextGuardTests
     /// registries included, must be back at its registrations from before the
     /// card entered; entering again registers again (CR 400.7).
     /// </summary>
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(ContextNamesByDestination))]
     public void EnterThenLeave_LeavesEveryServiceAsBeforeEntering(string name, ZoneType destination)
     {
@@ -272,7 +274,8 @@ public sealed class CardBuildContextGuardTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(EnteringContextNames))]
     public void ControlChange_RedoesTheRegistrations(string name)
     {

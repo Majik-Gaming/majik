@@ -82,6 +82,7 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
 
     // ── The generated seatings ──────────────────────────────────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]
@@ -90,6 +91,7 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, ProwessLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]
@@ -98,6 +100,7 @@ public sealed class ProwessProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_ForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, ProwessLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Single)]
     [InlineData(Multiple)]

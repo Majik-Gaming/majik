@@ -55,12 +55,14 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
         return readings;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
     /// <summary>The same at four seats, where each opponent counts for undaunted (CR 702.125a).</summary>
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLineAtFourSeats(string name) => PlayCard(name, Variant.Plain, seats: 4);
 
@@ -85,6 +87,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingTakesOffExactlyWhatItCounts(LineReading reading) =>
         ProofRunner.For(new SelfCostReductionProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(AffinityP)]
     [InlineData(UndauntedP)]
@@ -97,6 +100,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     public Task ControlChange_WhatYouControlCountsWhoeverOwnsIt(string partition) =>
         new SelfCostReductionProof().Sweep(partition, Variant.ControlChange, (name, v) => PlayCard(name, v), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(AffinityP)]
     [InlineData(UndauntedP)]
@@ -109,6 +113,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     public Task ThreeSeats_TheCasterCountsAlone(string partition) =>
         new SelfCostReductionProof().Sweep(partition, Variant.ThreeSeats, (name, v) => PlayCard(name, v), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(AffinityP)]
     [InlineData(UndauntedP)]
@@ -121,6 +126,7 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     public Task Copy_TokenCopiesCount(string partition) =>
         new SelfCostReductionProof().Sweep(partition, Variant.Copy, (name, v) => PlayCard(name, v), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(AffinityP)]
     [InlineData(UndauntedP)]
