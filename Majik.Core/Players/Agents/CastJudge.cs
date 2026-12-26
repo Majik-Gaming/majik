@@ -56,10 +56,12 @@ public static class CastJudge
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
 
-    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay.</summary>
+    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, and a copy
+    /// instruction a spell worth copying (CR 707.10c).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
-        !AimedByXPolicy.Applies(definition)
+        definition.Effect is EffectDef.CopySpell ? SpellCopyPolicy.HasAim(game, card, definition)
+        : !AimedByXPolicy.Applies(definition)
         || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null;
 
     /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>

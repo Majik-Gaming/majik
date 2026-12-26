@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -222,7 +223,7 @@ public class FlareOfDuplicationFactoryTests
     [Fact]
     public void BotProbe_WrongCard_YieldsNothing()
     {
-        var reverberate = ReverberateFactory.Create(_alice);
+        var reverberate = NamedCardFactory.Create("Reverberate", _alice);
         reverberate.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(reverberate);
 

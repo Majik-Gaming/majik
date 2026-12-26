@@ -242,7 +242,7 @@ public sealed class FrameTriggersInAForkTests
             }, Placed: false),
         // CR 607.2d, 608.2h, 707.10: the cast read by the linked choice can leave before the firing is carried.
         [nameof(TriggerDef.SpellCastOfChosenCreatureType)] = new(new TriggerDef.SpellCastOfChosenCreatureType(),
-            new EffectDef.CopyTriggeringSpell(), async (game, bearer) =>
+            new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep), async (game, bearer) =>
             {
                 ChosenSubtypeSpellCopyTests.ChooseType(game.Script(game.Alice), "Bear");
                 await game.EnterAsync(game.Alice, bearer);

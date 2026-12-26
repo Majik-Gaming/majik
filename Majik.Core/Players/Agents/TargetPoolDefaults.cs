@@ -53,12 +53,13 @@ public static class TargetPoolDefaults
     /// <summary>False when a required target of a non-modal spell can only be
     /// one of <paramref name="ctx"/>'s own player's spells or abilities: legal,
     /// but a bot does not counter its own (nor a spell that can't be countered) (and would otherwise cast it only to
-    /// have the cast reversed for want of a target it will choose).</summary>
+    /// have the cast reversed for want of a target it will choose). What to copy is
+    /// <see cref="CastJudge.HasPayableAim"/>'s question.</summary>
     public static bool HasOpposingStackTarget(Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (definition.Modes.Count > 0) return true;
+        if (definition.Modes.Count > 0 || definition.Effect is Definitions.EffectDef.CopySpell) return true;
         foreach (var pool in RequiredPools(definition, ctx))
         {
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
@@ -81,7 +82,8 @@ public static class TargetPoolDefaults
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0) return false;
+        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0
+            || definition.Effect is Definitions.EffectDef.CopySpell) return false;
         foreach (var pool in RequiredPools(definition, ctx))
         {
             if (pool.Any(o => o is IStackObject s && ctx.Stack.IsResolving(s))
