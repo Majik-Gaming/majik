@@ -72,6 +72,15 @@ public sealed class SuspendBotTests
     }
 
     [Fact]
+    public async Task Bot_SuspendsTheDefinedAncestralVisionAndCastsIt()
+    {
+        var (casts, drained) = await PlayAsync(Deck(("Island", 24), ("Ancestral Vision", 16)), "Default", 14);
+
+        drained.Should().Contain("Ancestral Vision");
+        casts.Should().Contain(c => c.Name == "Ancestral Vision" && c.FromSuspend);
+    }
+
+    [Fact]
     public async Task Bot_SuspendsLotusBloom_ForNoMana()
     {
         // Lotus Bloom: Suspend 3—{0}.

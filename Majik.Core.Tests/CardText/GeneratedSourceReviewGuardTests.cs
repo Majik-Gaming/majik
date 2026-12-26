@@ -312,6 +312,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("var rules = \"{G}\";")]
     [InlineData("CardDefinition.Creature(name: \"{G}\", manaCost: \"{U}\", power: 2, toughness: 2);")]
+    [InlineData("new SuspendDef(4, \"{X}{U}\");")]
+    [InlineData("new SuspendDef(4, other: \"{U}\");")]
     [InlineData("new CostDef.Mana(other: \"{G}\");")]
     [InlineData("new CostDef.Mana(cost: \"{G}\\n\");")]
     [InlineData("new EquipDef(other: \"{G}\");")]
@@ -328,6 +330,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("new SuspendDef(4, Mana: \"{U}\");")]
+    [InlineData("new SuspendDef(3, \"{0}\");")]
     [InlineData("new CostDef.Mana(cost: \"{X}{R}\");")]
     [InlineData("new EquipDef(Cost: \"{2}\");")]
     [InlineData("new TapManaDef(Outputs: Seq.Of<string>(\"{W}\", \"{C}{U}\"), Price: new CostDef.Mana(\"{1}\"));")]

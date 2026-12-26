@@ -36,6 +36,7 @@ public sealed class DestroyTargetLinesInAGameTests
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("destroy-target");
     private static readonly CyclingFamily Cycling = new();
     private static readonly FlashbackKeywordFamily Flashback = new();
+    private static readonly Majik.Core.CardText.Families.SuspendKeywordFamily Suspend = new();
 
     private const string Siege = "Invasion of Gobakhan // Lightshield Array";
 
@@ -59,7 +60,7 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    // Only a lone destruction spell or one alongside an independent cycling or flashback ability is claimed here.
+    // An independent casting or cycling ability can accompany the destruction spell.
     // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
     public static bool Plays(CardEntity card, PrintedLine line)
     {
@@ -73,6 +74,7 @@ public sealed class DestroyTargetLinesInAGameTests
         return siblings.Length == 0 || siblings is [var sibling]
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+                || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 

@@ -27,6 +27,7 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Families.SecondEffects.SecondEffectCase]
     public async Task TalesEndCanCounterEitherAbility(bool counterCast)
     {
         var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]),
@@ -54,6 +55,7 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Families.ProvesFamily(Families.SuspendDefinitionsInAGameTests.FamilyId, CardText.Scenario.LastKnownInformation)]
     public async Task ACounterAddedAfterTheDrainDoesNotUndoItButANewObjectIsIneligible(bool leaveAndReturn)
     {
         var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]), new Seat());
@@ -91,6 +93,7 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Families.ProvesFamily(Families.SuspendDefinitionsInAGameTests.FamilyId, CardText.Scenario.Replacement)]
     public async Task AReplacementCanPreventTheDrainOrMoveTheCard(bool moves)
     {
         using var game = new TestGame();
@@ -323,6 +326,7 @@ public sealed class SuspendTriggerStackInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    [Families.SecondEffects.SecondEffectCase]
     public async Task TheCastPaysTheTaxAndCanBeCancelledAtTargets(bool cancel)
     {
         var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]),
@@ -515,6 +519,7 @@ public sealed class SuspendTriggerStackInAGameTests
     [InlineData("permanent", false)]
     [InlineData("entry", false)]
     [InlineData("none", true)]
+    [Families.ProvesFamily(Families.SuspendDefinitionsInAGameTests.FamilyId, CardText.Scenario.ControlChange)]
     public async Task SuspendHasteEndsOnTheFirstLossOfControl(string when, bool expectedHaste)
     {
         const string halberdier = "Keldon Halberdier";

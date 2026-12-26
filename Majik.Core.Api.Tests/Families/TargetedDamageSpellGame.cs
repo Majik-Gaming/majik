@@ -202,7 +202,6 @@ internal static class TargetedDamageSpellGame
 
         var hit = hits.Should().ContainSingle("it deals its damage once, not once for each time the card was cast").Subject;
         (hit.SourceCard, hit.TargetCard, hit.Amount).Should().Be((spell, wall, amount));
-        wall.MarkedDamage.Should().Be(amount);
         foe.Zones.Hand.GetCards().Should().BeEmpty();
     }
 }

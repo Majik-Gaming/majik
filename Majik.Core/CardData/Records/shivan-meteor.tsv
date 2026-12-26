@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Meteor	hash	030c3e5333947f54	
+Shivan Meteor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+Shivan Meteor	1	family:targeted-damage(spell;13;creature)	Shivan Meteor deals 13 damage to target creature.
+Shivan Meteor	2	family:suspend-keyword(2—{1}{R}{R})	Suspend 2—{1}{R}{R}

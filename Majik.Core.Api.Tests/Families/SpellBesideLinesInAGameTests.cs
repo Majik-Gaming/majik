@@ -72,6 +72,8 @@ public sealed partial class SpellBesideLinesInAGameTests
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
             // Every clause of a flashback card is played from hand and graveyard by FlashbackCardsInAGameTests.
             .Where(name => !Lines(name).Any(line => line.Text.StartsWith("Flashback", StringComparison.Ordinal)))
+            // The suspend games play both lines with a tax on the spell cast from exile (CR 702.62a).
+            .Where(name => !SuspendDefinitionsInAGameTests.Selects(EmbeddedCardRepository.Shared.GetByName(name)!))
             .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
                 && !SpellParagraphsInAGameTests.PlaysWhole(name)).Order(StringComparer.Ordinal);
 
