@@ -244,7 +244,8 @@ public static partial class RulesMap
     /// </summary>
     public static bool PlaysAGame(string path, string text) =>
         (text.Contains("[Fact", StringComparison.Ordinal) || text.Contains("[Theory", StringComparison.Ordinal)
-            || text.Contains("[SlicedTheory", StringComparison.Ordinal))
+            || text.Contains("[SlicedTheory", StringComparison.Ordinal)
+            || text.Contains("[ReleaseCardTheory", StringComparison.Ordinal))
         && (path.StartsWith("Majik.Core.Api.Tests/", StringComparison.Ordinal)
             || text.Contains("TestGame", StringComparison.Ordinal)
             || text.Contains("GameBuilder", StringComparison.Ordinal)

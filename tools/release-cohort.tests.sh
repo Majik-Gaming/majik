@@ -25,7 +25,8 @@ result() {
     RESULT_FILE="$2/cohort.trx"
     mv cohort.trx.tmp "$RESULT_FILE"
 }
-if [[ $* == *'ReleaseCohortFiltered=check'* ]]; then
+play=$([[ ${UNDECLARED-} == 1 ]] && echo 'FullyQualifiedName=Majik.Core.Tests.CardGames.Play' || echo 'ReleaseCohortFiltered=check')
+if [[ $* == *"$play"* ]]; then
     grep -qx 'Test Card' "$MAJIK_GUARD_CARDS"
     [[ $MAJIK_RELEASE_COHORT_CHECKS = 1 ]]
     [[ -z ${MAJIK_UPDATE_ENTERS_INVENTORY-}${MAJIK_RELEASE_COHORT_CARDS-} ]]
@@ -183,9 +184,13 @@ public class CardGames
     public void Play(string name) {}
 }
 EOF
-if tools/release-cohort.sh --check >out 2>&1; then exit 1; fi
-grep -q 'CardGames.Play.*ReleaseCohortFiltered' out
-echo 'ok: a per-card theory without a cohort declaration is named'
+tools/release-cohort.sh --check >out 2>&1
+grep -q 'warning:.*CardGames.Play needs.*ReleaseCohortFiltered' out
+echo 'ok: a per-card theory without a cohort declaration is warned about, not failed'
+
+ROW= UNDECLARED=1 tools/release-cohort.sh >out 2>&1
+grep -q '1 decision guards over changed cards' out
+echo 'ok: an undeclared per-card theory still runs, selected by name'
 
 sed -i '/\[ReleaseCardTheory\]/a\    [Trait("ReleaseCohortFiltered", "check")]' Majik.Core.Tests/CardGames.cs
 unset NO_RESULT CRASH EXPECT_WHOLE CASE_MESSAGE

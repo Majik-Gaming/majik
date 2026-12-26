@@ -107,14 +107,23 @@ def read_plan(root):
             return next((match[1] for match in reversed(classes) if match.start() < position), None)
 
         declarations = list(DECLARATION.finditer(source))
+        # A card theory is recognised with or without its declaration. A missing one is a
+        # warning, so a branch written before the declaration existed stays green; the test
+        # still runs, selected by name, and a plain [Theory] runs every row.
+        undeclared = []
         for match in CARD_THEORY.finditer(source):
             attrs = match["attributes"]
             card_rows = any(marker in attrs for marker in CARD_ROWS) or family and is_family_card_row(match)
             sweep = family and is_family_sweep(match)
+            missing = []
             if (card_rows or sweep) and COHORT_CHECK not in attrs:
-                raise Problem(f"{path}: {class_of(match.start())}.{match['method']} needs {COHORT_CHECK}")
+                missing.append(COHORT_CHECK)
+                undeclared.append(match)
             if card_rows and not any(marker in attrs for marker in CARD_ROWS):
-                raise Problem(f"{path}: {class_of(match.start())}.{match['method']} needs [ReleaseCardTheory]")
+                missing.append("[ReleaseCardTheory]")
+            if missing:
+                print(f"release-cohort: warning: {path}: {class_of(match.start())}.{match['method']} "
+                      f"needs {' and '.join(missing)}", file=sys.stderr)
         if (declarations and (issue or not namespace or not has_tests)) or (
             source.count('[Trait("ReleaseCohort') != len(declarations)
         ):
@@ -137,6 +146,11 @@ def read_plan(root):
             if kind != old_kind:
                 raise Problem(f"{test}: declarations disagree about the card filter")
             switches.add(switch)
+        for match in undeclared:
+            klass = class_of(match.start())
+            if namespace and klass:
+                # No switches: run() selects it by name, not by the cohort trait.
+                plan.setdefault(f"{namespace}.{klass}.{match['method']}", ((True, path.split("/")[0], path), set()))
 
     for test, ((filtered, _, _), switches) in plan.items():
         if filtered and "check" in switches and len(switches) > 1:
