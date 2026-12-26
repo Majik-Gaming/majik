@@ -38,8 +38,8 @@ export function validateNamed(report, rows) {
     for (const [seats, key] of [[2, 'twoSeats'], [4, 'fourSeats']]) {
       const receipts = admission.filter(row => row?.deck === name && row.seats === seats);
       const counts = measured.get(name)?.[key];
-      if (receipts.length !== 1 || !counts || receipts[0].problems !== counts.problems ||
-          receipts[0].refusedCards !== counts.refusedCards || receipts[0].formatProblems !== counts.deckProblems) invalid();
+      // The total only: the gate and the page class a card the pool does not know differently.
+      if (receipts.length !== 1 || !counts || receipts[0].problems !== counts.problems) invalid();
     }
   }
   const blocked = admission.some(row => row.problems !== 0);

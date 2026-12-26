@@ -78,7 +78,10 @@ try {
                     }
                     $filter = 'FullyQualifiedName~CommanderFullGameGateTests.AStockDeckFinishesAgainstBots|FullyQualifiedName~CommanderFullGameGateTests.AllFourStockDecksFinishAtOneTable'
                     if ($decks) { $filter = 'FullyQualifiedName~CommanderFullGameGateTests.NamedDecksFinishAgainstFinishedDecks' }
-                    & ./tools/test-slot.ps1 -- dotnet test $project -c Release --no-build --filter $filter --results-directory $private --logger 'trx;LogFileName=stock.trx' *>> $log
+                    # A named run plays all its games in one test case: with many decks, the wrapper's default limit
+                    # and the hang limit taken from it would stop a healthy run.
+                    $limit = $decks ? '3h' : '30m'
+                    & ./tools/test-slot.ps1 -Timeout $limit -- dotnet test $project -c Release --no-build --filter $filter --results-directory $private --logger 'trx;LogFileName=stock.trx' *>> $log
                     $testExit = $LASTEXITCODE
                 }
                 finally {
