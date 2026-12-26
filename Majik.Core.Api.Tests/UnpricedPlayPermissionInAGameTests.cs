@@ -18,14 +18,14 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
     // CR 118.9, 601.2b, 702.137a — choose the printed cost from the client's offer
     // in the same position, with the same card either in hand or under the permission.
     [Theory]
-    [InlineData(Dragon, "Fireblast", "Alternative", ZoneType.Hand, 4, 2)]
-    [InlineData(Dragon, "Fireblast", "Alternative", ZoneType.Exile, 4, 2)]
-    [InlineData(Impulse, "Fireblast", "Alternative", ZoneType.Exile, 4, 2)]
-    [InlineData(Dragon, "Skewer the Critics", "Spectacle", ZoneType.Hand, 3, 0)]
-    [InlineData(Dragon, "Skewer the Critics", "Spectacle", ZoneType.Exile, 3, 0)]
-    [InlineData(Impulse, "Skewer the Critics", "Spectacle", ZoneType.Exile, 3, 0)]
+    [InlineData(Dragon, "Fireblast", "Alternative", "{0}", ZoneType.Hand, 4, 2)]
+    [InlineData(Dragon, "Fireblast", "FromExile", "{0}", ZoneType.Exile, 4, 2)]
+    [InlineData(Impulse, "Fireblast", "FromExile", "{0}", ZoneType.Exile, 4, 2)]
+    [InlineData(Dragon, "Skewer the Critics", "Spectacle", "{R}", ZoneType.Hand, 3, 0)]
+    [InlineData(Dragon, "Skewer the Critics", "FromExile", "{R}", ZoneType.Exile, 3, 0)]
+    [InlineData(Impulse, "Skewer the Critics", "FromExile", "{R}", ZoneType.Exile, 3, 0)]
     public async Task ThePrintedPriceIsOfferedAndPaid(
-        string source, string name, string kind, ZoneType from, int damage, int mountains)
+        string source, string name, string kind, string mana, ZoneType from, int damage, int mountains)
     {
         var table = Position(source, name);
         using var facade = table.Facade;
@@ -42,7 +42,9 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
                 table.PreferTargets.Add(table.Bob.Id);
                 var card = table.In(table.Alice, from, name);
                 var option = table.Prompts.Last().LegalActions!.CastOptions!
-                    .Single(o => o.CardInstanceId == card.InstanceId && o.Kind == kind);
+                    .Single(o => o.CardInstanceId == card.InstanceId && o.Kind == kind && o.ManaCost == mana);
+                option.Zone.Should().Be(from.ToString());
+                if (from == ZoneType.Exile) option.Label.Should().Contain("from exile");
                 return new CastSpellCommand(card.InstanceId, [], null, null, option.Id);
             }));
 

@@ -34,7 +34,7 @@ public sealed partial class LostRegistrationsInAGameTests
         var context = game.Context(player);
         var cast = PlayPermissions.Casts(player, game.Players, context.ActivePlayer, context.TurnNumber)
             .First(way => ReferenceEquals(way.Card, card));
-        return new PriorityAction.CastSpell(card, [], AlternativeCost: cast.Cost);
+        return new PriorityAction.CastSpell(card, [], AlternativeCost: cast.Cost) { ZonePermissionId = cast.Id };
     }
 
     // The cards a game's own build gives no rule to (uncalled-overload-losses.tsv) are built with the bus they need.
@@ -260,7 +260,7 @@ public sealed partial class LostRegistrationsInAGameTests
         Assert.True(Read(game, () => Applies(game.Alice, equipment)));
     }
 
-    // The cost of an offer made earlier asks its own permission again (CR 601.2e).
+    // Taking an earlier offer checks the permission again (CR 601.2e).
     [Fact]
     public async Task AnOfferMadeBeforeTheLoss_IsNoLongerPermitted()
     {
@@ -268,14 +268,15 @@ public sealed partial class LostRegistrationsInAGameTests
         game.SetTurn(game.Alice);
         var lurrus = (Permanent)await game.EnterAsync(game.Alice, "Lurrus of the Dream-Den");
         var bears = (Card)game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
-        var cost = ((PriorityAction.CastSpell)Action(game, game.Alice, bears)).AlternativeCost!;
-        Assert.True(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+        game.AddMana(game.Alice, "{1}{G}");
+        var offer = Action(game, game.Alice, bears);
 
         var lose = Lose(game, lurrus);
-        Assert.False(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+        Assert.False(await game.ActAsync(game.Alice, offer));
+        Assert.Equal(ZoneType.Graveyard, bears.Zone);
 
         End(game, lose);
-        Assert.True(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+        Assert.True(await game.ActAsync(game.Alice, offer));
     }
 
     // No card of the pool writes these two from its own static ability yet: the entry is made as one would be.

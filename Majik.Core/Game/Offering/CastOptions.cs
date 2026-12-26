@@ -36,6 +36,19 @@ internal sealed record CastOption(
 
     internal bool SpendsOtherPermanents { get; init; }
 
+    // Keep the face and additional-cost kinds already used by replay. A
+    // permission-backed cast at the mana cost or a newly offered alternative
+    // identifies its source zone; the label describes the choice of cost.
+    internal string OfferedKind => (ZonePermissionId, Zone, Kind) switch
+    {
+        (null, _, _) => Kind,
+        (_, _, CastOptions.BackFaceKind or CastOptions.AdventureKind or CastOptions.SplitHalfKind
+            or CastOptions.KickedKind or CastOptions.OffspringKind or CastOptions.MorphKind) => Kind,
+        (not null, ZoneType.Exile, _) => CastOptions.FromExileKind,
+        (not null, ZoneType.Graveyard, _) => CastOptions.FromGraveyardKind,
+        _ => Kind,
+    };
+
     // CR 601.2b, 601.2h. Convoke and improvise are ways to pay mana that the player chooses
     // later, not costs the cast option commits them to. Harmonize likewise asks before tapping.
     internal CastOption WithCosts(CastProposal proposal)
@@ -346,9 +359,9 @@ internal static class CastOptions
                 var zoneId = permitted.Zone is ZoneType.Exile or ZoneType.Graveyard;
                 var id = !zoneId ? option.Id
                     : option.Id == NormalId ? permitted.Id : $"{permitted.Id}-{option.Id}";
-                var kind = zoneId && option.Kind == NormalKind
-                    ? permitted.Zone == ZoneType.Exile ? FromExileKind : FromGraveyardKind
-                    : option.Kind;
+                var label = $"{option.Label} {from}";
+                if (zoneId && option.Kind == NormalKind)
+                    label += $" for {Braces(option.ManaCost)}";
                 var life = permitted.GraveyardTerms?.LifeCost ?? 0;
                 var rider = permitted.GraveyardTerms switch
                 {
@@ -359,9 +372,8 @@ internal static class CastOptions
                 yield return option with
                 {
                     Id = permitted.GrantsCastHaste ? id + PlayPermissions.TopHasteWaySuffix : id,
-                    Kind = kind,
                     Zone = permitted.Zone,
-                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : "")
+                    Label = label + (permitted.GrantsCastHaste ? " with haste" : "")
                         + (life > 0 ? $" and pay {life} life" : "") + rider,
                     LibraryHaste = permitted.Zone == ZoneType.Library ? permitted.GrantsCastHaste : null,
                     ZonePermissionId = permitted.Id,

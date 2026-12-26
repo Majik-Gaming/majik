@@ -64,7 +64,9 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         var spell = await Permit(game, "Snapback", zone, stampGraveyard: false);
 
         var option = PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!
-            .Single(o => o.CardInstanceId == spell.InstanceId && o.Kind == "Alternative");
+            .Single(o => o.CardInstanceId == spell.InstanceId && o.Label.Contains("exile a blue card"));
+        option.Kind.Should().Be(PermissionKind(zone, "Alternative"));
+        option.Zone.Should().Be(zone.ToString());
         option.Label.Should().Contain("exile a blue card");
         option.ManaCost.Should().Be("{0}");
         game.Script(game.Alice).QueueTargets([bear]);
@@ -91,20 +93,26 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
             game.Place(game.Alice, "Hill Giant");
         }
         var spell = await Permit(game, "Mulldrifter", zone, registerLibrary: false);
+        var inHand = game.Place(game.Alice, "Mulldrifter", ZoneType.Hand);
         game.Place(game.Alice, "Forest", ZoneType.Library);
         game.Place(game.Alice, "Island", ZoneType.Library);
         game.AddMana(game.Alice, "2U");
 
-        var option = PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!
-            .Single(o => o.CardInstanceId == spell.InstanceId && o.Kind == "Evoke");
+        var offers = PriorityLegalActions.Build(game.Context(game.Alice)).CastOptions!;
+        var option = offers.Single(o => o.CardInstanceId == spell.InstanceId && o.Label.StartsWith("Evoke"));
+        option.Kind.Should().Be(PermissionKind(zone, "Evoke"));
+        option.Zone.Should().Be(zone.ToString());
         option.ManaCost.Should().Be("{2}{U}");
+        option.Label.Should().StartWith("Evoke Mulldrifter for {2}{U} from ");
+        offers.Should().ContainSingle(o => o.CardInstanceId == inHand.InstanceId && o.Kind == "Evoke" && o.Zone == "Hand");
         await TakeOffer(game, spell, c => c.AlternativeCost is EvokeAlternativeCost);
         await game.ResolveAsync();
         await game.ResolveAsync();
         await game.ResolveAsync();
 
         spell.Zone.Should().Be(ZoneType.Graveyard);
-        game.Alice.Zones.Hand.GetCards().Count().Should().Be(2);
+        inHand.Zone.Should().Be(ZoneType.Hand);
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(3, "the uncast copy and the two drawn cards");
     }
 
     [Theory]
@@ -247,12 +255,15 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         game.Bob.Zones.Graveyard.GetCards().Should().Contain(spell);
     }
 
-    [Fact]
-    public async Task TheBotChoosesAnOfferedAlternativeInTheForkAndCompletesTheCast()
+    [Theory]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Graveyard)]
+    public async Task TheBotChoosesAnOfferedAlternativeInTheForkAndCompletesTheCast(ZoneType zone)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
-        var spell = await Permit(game, "Snuff Out", ZoneType.Exile);
+        if (zone == ZoneType.Graveyard) game.Place(game.Alice, "Festival of Embers");
+        var spell = await Permit(game, "Snuff Out", zone, stampGraveyard: false);
         game.Place(game.Alice, "Swamp");
         game.Place(game.Bob, "Grizzly Bears");
         var script = new ScriptedAgent { PlainAnswers = true };
@@ -274,8 +285,8 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         await fork.Driver.PriorityRoundAsync();
 
         foe.Zones.Graveyard.GetCards().Should().ContainSingle(c => c.Name == "Grizzly Bears");
-        you.LifeTotal.Should().Be(16);
-        spell.Zone.Should().Be(ZoneType.Exile);
+        you.LifeTotal.Should().Be(zone == ZoneType.Graveyard ? 15 : 16);
+        spell.Zone.Should().Be(zone);
     }
 
     [Fact]
@@ -296,10 +307,10 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         using var original = Position();
         var opening = await FaceRecoveryGameTests.Drive(original, FaceRecoveryGameTests.Default,
             p => p.PlayerId == original.Alice.Id && p.LegalActions?.CastOptions?.Any(o =>
-                o.Kind == "Alternative" && o.Zone == "Exile") == true);
+                o.Kind == "FromExile" && o.Label.Contains("pay 4 life")) == true);
         using var restored = await GameFacade.FromSnapshot(opening, Position);
         var option = restored.RemoteAgentOf(restored.Alice.Id).PendingPayload!.LegalActions!.CastOptions!
-            .Single(o => o.Kind == "Alternative");
+            .Single(o => o.Kind == "FromExile" && o.Label.Contains("pay 4 life"));
         option.Label.Should().Contain("pay 4 life");
         option.Zone.Should().Be("Exile");
         await restored.SubmitAsync(new CastSpellCommand(option.CardInstanceId, [], null, null, option.Id)
@@ -355,6 +366,13 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
         fireblast.Zone.Should().Be(ZoneType.Exile);
         game.Bob.LifeTotal.Should().Be(16);
     }
+
+    private static string PermissionKind(ZoneType zone, string ownKind) => zone switch
+    {
+        ZoneType.Exile => "FromExile",
+        ZoneType.Graveyard => "FromGraveyard",
+        _ => ownKind,
+    };
 
     private static async Task<Card> Permit(TestGame game, string name, ZoneType zone,
         bool stampGraveyard = true, bool registerLibrary = true)
