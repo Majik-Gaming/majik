@@ -131,11 +131,13 @@ public sealed class SweeperInventoryInAGameTests
         : a.Changes == b.Changes ? "both" : "both-differently";
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_SWEEPER_INVENTORY")]
     public async Task EveryUnqualifiedSweeper_HitsBothSidesOfTheBattlefield()
     {
+        var filter = CardFilter.ForReleaseInventory();
         var rows = new List<string>();
         var casterOnly = new List<string>();
-        foreach (var name in Sweepers())
+        foreach (var name in filter.Of(Sweepers(), name => name))
         {
             var (cast, a, b, problems) = await Play(name);
             var verdict = Verdict(cast, a, b);
@@ -147,14 +149,14 @@ public sealed class SweeperInventoryInAGameTests
         var path = Path.Combine(TestsRoot(), "DeckCardBehaviour", "sweeper-inventory.tsv");
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_SWEEPER_INVENTORY") == "1")
         {
-            File.WriteAllLines(path, new[] { "# card\tverdict\tcaster's side changed\topponent's side changed (#4005; MAJIK_UPDATE_SWEEPER_INVENTORY=1)" }.Concat(rows));
+            ExceptionInventory.WriteRows(path, "# card\tverdict\tcaster's side changed\topponent's side changed (#4005; MAJIK_UPDATE_SWEEPER_INVENTORY=1)", rows, filter);
         }
 
-        rows.Should().NotBeEmpty();
+        if (!filter.IsActive) rows.Should().NotBeEmpty();
         casterOnly.Except(CasterOnlyAllowed.Keys).Should().BeEmpty(
             "an unqualified all/each effect selects from every player's battlefield (#4005)");
-        CasterOnlyAllowed.Keys.Except(casterOnly).Should().BeEmpty("a listed sweeper is fixed: remove its entry");
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(rows,
+        CasterOnlyAllowed.Keys.Where(filter.Lists).Except(casterOnly).Should().BeEmpty("a listed sweeper is fixed: remove its entry");
+        filter.Of(ExceptionInventory.DataRows(path), row => row.Split('\t')[0]).Should().Equal(rows,
             $"the checked-in inventory is what the cards do; {GeneratedTables.HowToRegenerate("sweepers")}");
     }
 

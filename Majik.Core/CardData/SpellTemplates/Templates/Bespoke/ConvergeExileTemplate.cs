@@ -120,17 +120,17 @@ public static class ConvergeColorsSpent
     /// the battlefield whose mana value is ≤ the colors-of-mana-spent count
     /// (CR 608.2b — resolution-time legality recheck; CR 701.21 — exile).
     /// </summary>
-    public static async ValueTask ExileIfWithinCapAsync(object? target, ResolutionContext rc)
+    public static async ValueTask ExileIfWithinCapAsync(object? target, ResolutionContext rc, Func<int>? colorsSpent = null)
     {
         ArgumentNullException.ThrowIfNull(rc);
         if (target is not Permanent permanent) return;
 
         // CR 608.2b — resolution-time legality.
         if (permanent.Zone != ZoneType.Battlefield) return;
-        if (permanent.HasType(CardType.Land)) return;
+        if (CurrentTypes.HasType(permanent, CardType.Land)) return;
 
-        var cap = From(rc);
-        if (permanent.ManaCostValue.TotalValue > cap) return;
+        var cap = colorsSpent?.Invoke() ?? From(rc);
+        if (CurrentCharacteristics.ManaValue(permanent) > cap) return;
 
         await OracleSpellBinder.MoveToExileAsync(permanent, rc).ConfigureAwait(false);
     }

@@ -122,6 +122,7 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
     /// site fails.</para>
     /// </summary>
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ABILITY_YOU_SITES")]
     public void NoNewAbility_ReadsYouFromThePlayerItWasBuiltFor()
     {
         var found = AbilityScan();

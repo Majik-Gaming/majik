@@ -255,7 +255,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, _self)) is not { } cast) return offered;
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, _self, cast.Card);
         var reached = ctx.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .Any(p => p.IsEffectivelyCreature() && Majik.Core.Rules.SpellManaValue.Of(p) <= x);
+            .Any(p => p.IsEffectivelyCreature() && p.GetEffectiveManaValue() <= x);
         if (reached) return offered;
         var others = offered.Where(mode => !BoundByX(mode)).ToList();
         return others.Count >= Math.Max(1, minModes) ? others : offered;

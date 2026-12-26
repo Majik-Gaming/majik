@@ -65,6 +65,8 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_NOT_CASTABLE")]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_PARTIAL_BINDS")]
     public void EverySpellBoundWithTextLeftOver_IsListed_AndEveryListedSpellStillIs()
     {
         // The services of a game: a template or builder that needs the stack,

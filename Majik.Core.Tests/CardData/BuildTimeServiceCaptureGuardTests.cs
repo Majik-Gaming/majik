@@ -146,6 +146,7 @@ public sealed class BuildTimeServiceCaptureGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_BUILD_TIME_CAPTURES")]
     public void NoEffectBody_RegistersThroughAServiceCapturedAtBuild_BeyondTheKnownList()
     {
         var sites = ScanRepo();

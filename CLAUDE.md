@@ -32,6 +32,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
   [builds](docs/reference/testing.md#builds)
 - Local builds skip analyzers. Before a push run `tools/full-check.sh` (analyzers on the projects changed against
   `origin/main`), or CI fails on what they would have caught. [testing](docs/reference/testing.md)
+- After releasing a batch of cards, run `tools/release-cohort.sh` before the pre-push check. Read its inventory diff and resolve the decisions it reports.
+  [card releases](docs/reference/card-data.md#releasable-cards)
 - Run every local test through the slot wrapper, in the background:
   `tools/test-slot.sh -- dotnet test <one project> --no-build --filter "..."` (PowerShell: `tools/test-slot.ps1`).
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for

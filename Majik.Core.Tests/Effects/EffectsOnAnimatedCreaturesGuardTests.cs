@@ -166,6 +166,7 @@ public sealed class EffectsOnAnimatedCreaturesGuardTests(ITestOutputHelper outpu
     internal sealed record Site(string File, int Line, string What);
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ANIMATED_EFFECTS")]
     public void NoEffect_ActsOnlyOnTheCreatureClass_BeyondTheKnownList()
     {
         var sites = ScanRepo();
