@@ -17,7 +17,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #3998 â€” an enters ability triggers at the event and resolves even if its
+/// #3998 — an enters ability triggers at the event and resolves even if its
 /// source has left the battlefield by then (CR 603.6a, 603.10; the ability
 /// exists independently of its source, CR 113.7a). Every implemented
 /// permanent with a "When this ... enters" ability is cast in a real game
@@ -220,7 +220,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 !stays.Cast || !leaves.Cast ? "unmeasured"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"
-                // CR 610.3c â€” an "until this leaves" exile whose source has
+                // CR 610.3c — an "until this leaves" exile whose source has
                 // left exiles nothing: the board is as it was (#4120).
                 : IsDuration(name) ? (leaves.After == leaves.Before ? "duration" : "duration-exiled")
                 : leaves.After == leaves.Before ? "lost"

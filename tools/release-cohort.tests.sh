@@ -15,7 +15,11 @@ cat >bin/dotnet <<'EOF'
 set -eu
 [[ $1 = test ]] || exit 0
 [[ $* == *'FullyQualifiedName=Majik.Core.Tests.Inventory.Write'* ]]
-grep -qx 'Test Card' "$MAJIK_RELEASE_COHORT_CARDS"
+if [[ ${EXPECT_WHOLE-} == 1 ]]; then
+    [[ ${MAJIK_RELEASE_COHORT_CARDS-unset} == unset ]]
+else
+    grep -qx 'Test Card' "$MAJIK_RELEASE_COHORT_CARDS"
+fi
 [[ $MAJIK_UPDATE_ENTERS_INVENTORY = 1 ]]
 [[ ${MAJIK_UPDATE_CATALOG-unset} = unset ]]
 printf '# card\tverdict\n%s\n' "$ROW" >inventory.tsv
@@ -74,10 +78,10 @@ grep -Fqx $'Card // Face\ttransform\tid\t["remaining"]' missing-faces.tsv
 echo 'ok: proving one paragraph keeps the remaining missing-face row'
 
 # A newly measured exception is printed, rejected and removed from the working file.
-export ROW=$'Other Card\tunmeasured\nUnicode âˆ’ Test\tunmeasured'
+export ROW=$'Other Card\tunmeasured\nUnicode − Test\tunmeasured'
 if tools/release-cohort.sh >out; then exit 1; fi
 grep -q '^+Other Card' out
-grep -q '^+Unicode âˆ’ Test' out
+grep -q '^+Unicode − Test' out
 grep -q 'needs a decision.*Other Card' out
 ! grep -q 'Other Card' inventory.tsv
 echo 'ok: new exceptions are reported and the prior inventory is preserved'
@@ -91,6 +95,14 @@ printf '[CardName("Test Card")]\nnew EffectDef.Example();\n' >Majik.Core/CardDat
 CASE_MESSAGE='EffectDef.Example has no example:' ROW= tools/release-cohort.sh >out
 grep -q 'Test Card: EffectDef.Example needs a definition example' out
 echo 'ok: a missing example names the changed definition that uses it'
+
+git restore -- Majik.Core/CardData/Records/card.tsv
+rm Majik.Core/CardData/Defined/Card.cs
+printf '// changed measurement\n' >>Majik.Core.Tests/Inventory.cs
+EXPECT_WHOLE=1 ROW= tools/release-cohort.sh >out
+grep -q 'Inventory.Write measures every card because Majik.Core.Tests/Inventory.cs changed' out
+grep -q '0 changed cards' out
+echo 'ok: changing a writer triggers an unfiltered measurement without changed cards'
 
 sed -i '/Trait/d' Majik.Core.Tests/Inventory.cs
 if tools/release-cohort.sh --check >out 2>&1; then exit 1; fi

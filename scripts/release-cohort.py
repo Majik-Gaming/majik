@@ -64,7 +64,7 @@ def read_plan(root):
         project = path.split("/")[0]
         for filtered, switch, method in declarations:
             test = f"{namespace}.{klass}.{method}"
-            kind = bool(filtered), project
+            kind = bool(filtered), project, path
             if switch != "check":
                 registered = writers.get(switch, ())
                 if switch in OUTSIDE_RELEASE or not any(
@@ -82,7 +82,7 @@ def read_plan(root):
         for project, method in methods:
             if not any(p == project and switch in switches and
                        ".".join(test.split(".")[-2:]).startswith(method)
-                       for test, ((_, p), switches) in plan.items()):
+                       for test, ((_, p, _), switches) in plan.items()):
                 raise Problem(f"{project}: missing declaration for {method} ({switch})")
     return registry, plan
 
@@ -241,19 +241,27 @@ def release(root, base, registry, plan):
     cards = cover.changed_cards(root, merge_base, paths, notes)
     for note in notes:
         print(f"release-cohort: {note}", file=sys.stderr)
-    if not cards:
-        print("release-cohort: no changed cards")
+    projects = collections.defaultdict(dict)
+    changed = set(paths)
+    for test, ((filtered, project, source), switches) in plan.items():
+        # A change to the measurement can affect any card in its inventory.
+        refresh_whole = source in changed and switches != {"check"}
+        if cards or refresh_whole:
+            projects[project][test] = filtered and not refresh_whole, switches
+        if refresh_whole and filtered:
+            print(f"release-cohort: {test} measures every card because {source} changed", flush=True)
+    if not projects:
+        print("release-cohort: no changed cards or inventory writers")
         return 0
-    print(f"release-cohort: {len(cards)} changed cards\n" + "\n".join(f"  {card}" for card in cards), flush=True)
+    print(f"release-cohort: {len(cards)} changed cards", flush=True)
+    if cards:
+        print("\n".join(f"  {card}" for card in cards), flush=True)
     definitions = []
     for path in paths:
         if cover.DEFINED_PATH.fullmatch(path) and (root / path).is_file():
             source = cover.read_text(root / path)
             definitions.append((source, cover.code_names(source) & set(cards)))
     env = clean_environment()
-    projects = collections.defaultdict(dict)
-    for test, ((filtered, project), switches) in plan.items():
-        projects[project][test] = filtered, switches
 
     started = time.monotonic()
     failed = False

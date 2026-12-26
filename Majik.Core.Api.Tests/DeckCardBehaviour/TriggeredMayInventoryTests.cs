@@ -19,7 +19,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #4370 â€” CR 603.5, 608.2d: a "you may" in a triggered ability is its
+/// #4370 — CR 603.5, 608.2d: a "you may" in a triggered ability is its
 /// controller's choice, made as the ability resolves. Every implemented card
 /// with a trigger line that says "you may" (reminder text aside) is run
 /// through a real game: deck-built, cast or put on the battlefield, and made
@@ -70,7 +70,7 @@ public sealed class TriggeredMayInventoryTests
     private static readonly string[] Graveyard = ["Grizzly Bears", "Lightning Bolt", "Mind Stone", "Island", "Ghostly Prison"];
 
     /// <summary>Alice's library from the top: a permanent of mana value 0, an
-    /// instant, a land, an artifact, a creature, â€¦ so a look-at or reveal has
+    /// instant, a land, an artifact, a creature, … so a look-at or reveal has
     /// something to choose.</summary>
     private static readonly string[] Library =
         ["Memnite", "Lightning Bolt", "Mountain", "Mind Stone", "Grizzly Bears", "Counterspell", "Ghostly Prison", "Island", "Forest", "Swamp"];
@@ -83,7 +83,7 @@ public sealed class TriggeredMayInventoryTests
     };
 
     private static readonly Regex TriggerStart = new(
-        @"^(?:[A-Z][A-Za-z' ]* â€” )?(When|Whenever|At the beginning)\b", RegexOptions.Compiled);
+        @"^(?:[A-Z][A-Za-z' ]* — )?(When|Whenever|At the beginning)\b", RegexOptions.Compiled);
 
     private static readonly Regex YouMay = new(@"\byou may (?<rest>[^.]*)", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -187,15 +187,15 @@ public sealed class TriggeredMayInventoryTests
             return Drive.BeholdDragonOnEntry;
         if (line == "When this creature enters, " + OwnedCommanderEntryPartition.Instruction + ".")
             return Drive.OwnedCommanderOnEntry;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* â€” )?When you cast this spell")) return Drive.Cast;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* â€” )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* â€” )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
             return Drive.LinkedExileHit;
         if (line == LinkedCreatureTypeLibraryFamily.Look) return Drive.ChosenTypeLibrary;
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* â€” )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;

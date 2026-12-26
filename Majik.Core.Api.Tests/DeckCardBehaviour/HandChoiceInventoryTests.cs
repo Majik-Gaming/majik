@@ -12,7 +12,7 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// #3795 â€” CR 701.20, 608.2d: "target player reveals their hand [or: look at
+/// #3795 — CR 701.20, 608.2d: "target player reveals their hand [or: look at
 /// target player's hand]. You [may] choose a ... card from it." Every
 /// implemented card with such a line is deck-built and cast in a real game
 /// against an opponent holding a land, an instant, a sorcery, a creature, an
