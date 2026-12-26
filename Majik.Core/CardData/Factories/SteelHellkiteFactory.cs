@@ -132,7 +132,7 @@ public static class SteelHellkiteFactory
             .OfType<Permanent>()
             .Where(c => !CurrentTypes.HasType(c, CardType.Land)
                 && c.Controller != null && damaged.Contains(c.Controller)
-                && c.ManaCostValue.TotalValue == x)
+                && c.GetEffectiveManaValue() == x)
             .ToList();
         // CR 701.7, 702.12b — the destroy funnel: indestructible and regeneration apply.
         await Majik.Core.Primitives.Fx.MoveToGraveyardAsync(victims, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);

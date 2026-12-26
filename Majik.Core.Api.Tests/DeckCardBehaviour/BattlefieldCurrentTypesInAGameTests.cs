@@ -516,6 +516,155 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         victim.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    [Theory]
+    [InlineData("Ratchet Bomb", 0, 2)]
+    [InlineData("Ratchet Bomb", 4, 2)]
+    [InlineData("Engineered Explosives", 0, 4)]
+    [InlineData("Engineered Explosives", 4, 4)]
+    public async Task ManaValueSweepsReadTheCopiedManaValue(string name, int counters, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var clone = await MakeArtifact(game, game.Bob, copy: true);
+        game.SetTurn(game.Alice);
+        var sweeper = (Permanent)game.Place(game.Alice, name);
+        if (counters > 0) CountersService.Add(sweeper, CounterType.Charge, counters);
+        if (name == "Engineered Explosives") game.AddMana(game.Alice, "2");
+        (await game.ActivateAsync(game.Alice, sweeper.Abilities.OfType<IActivatedAbility>().Last())).Should().BeTrue();
+        await game.ResolveAsync();
+        clone.Zone.Should().Be(counters == 0 ? ZoneType.Graveyard : ZoneType.Battlefield, "a Clone of Memnite has mana value 0 (CR 202.3, 707.2)");
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(4)]
+    public async Task SteelHellkiteReadsTheCopiedManaValue(int x)
+    {
+        using var game = new TestGame();
+        var clone = await MakeArtifact(game, game.Bob, copy: true);
+        foreach (var blocker in game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().ToList()) blocker.Tap();
+        game.Place(game.Alice, "Wastes", ZoneType.Library);
+        var hellkite = (Permanent)game.Place(game.Alice, "Steel Hellkite");
+        var sweep = hellkite.Abilities.OfType<ActivatedAbility>().Single(a => a.OnceEachTurn);
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new AttackerDeclaration(hellkite, game.Bob)]));
+        script.QueueX(x);
+        script.QueuePriorityAt(StepStateType.PostCombatMain, _ =>
+        {
+            if (x > 0) game.AddMana(game.Alice, "4");
+            return new PriorityAction.ActivateAbility(sweep, []);
+        });
+        await game.RunTurnAsync(game.Alice);
+
+        game.Bob.LifeTotal.Should().Be(15);
+        clone.Zone.Should().Be(x == 0 ? ZoneType.Graveyard : ZoneType.Battlefield, "a Clone of Memnite has mana value 0 (CR 202.3, 707.2)");
+    }
+
+    [Fact]
+    public async Task KarnReadsTheCopiedManaValue()
+    {
+        using var game = new TestGame();
+        var target = (Permanent)await MakeArtifact(game, game.Bob, copy: true, noncreature: true);
+        game.SetTurn(game.Alice);
+        var karn = game.Place(game.Alice, "Karn, the Great Creator");
+        game.Script(game.Alice).QueueTargets([target]);
+        var plusOne = karn.Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == 1);
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateLoyaltyAbility(plusOne, []))).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Effects.Compute(target).Should().BeAssignableTo<CreatureCharacteristics>()
+            .Which.Power.Should().Be(1, "a copy of Sol Ring has mana value 1 (CR 202.3, 707.2)");
+    }
+
+    [Theory]
+    [InlineData("Wear", true)]
+    [InlineData("Wear", false)]
+    [InlineData("Tear", true)]
+    public async Task WearAndTearDestroyWhatIsAnArtifactOrEnchantmentNow(string half, bool copy)
+    {
+        using var game = new TestGame();
+        ICard target;
+        if (half == "Wear") target = await MakeArtifact(game, game.Bob, copy);
+        else
+        {
+            game.SetTurn(game.Bob);
+            target = game.Place(game.Bob, "Mirage Mirror");
+            game.AddMana(game.Bob, "2");
+            var model = game.Place(game.Bob, "Phyrexian Arena");
+            (await game.ActivateAsync(game.Bob, target.Abilities.OfType<IActivatedAbility>().Single(), model)).Should().BeTrue();
+            await game.ResolveAsync();
+        }
+
+        game.SetTurn(game.Alice);
+        var spell = game.Place(game.Alice, "Wear // Tear", ZoneType.Hand);
+        game.AddMana(game.Alice, half == "Wear" ? "1R" : "W");
+        game.Script(game.Alice).QueueTargets([target]);
+        var cast = OfferedPriorityActions.For(game.Context(), game.Services.Effects)
+            .OfType<PriorityAction.CastSpell>().Single(o => ReferenceEquals(o.Card, spell));
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        await game.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData("All That Glitters", "1W", 2)]
+    [InlineData("Cartouche of Solidarity", "W", 4)]
+    [InlineData("Crippling Blight", "B", 2)]
+    [InlineData("Curiosity", "U", 4)]
+    [InlineData("Ethereal Armor", "W", 2)]
+    [InlineData("Pacifism", "1W", 4)]
+    [InlineData("Rancor", "G", 2)]
+    [InlineData("Sheltered by Ghosts", "1W", 4)]
+    [InlineData("Spirit Mantle", "1W", 2)]
+    public async Task CreatureAurasFallOffALandThatStopsBeingACreature(string name, string mana, int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        foreach (var player in game.Game.Players)
+            for (var i = 0; i < 2; i++) game.Place(player, "Wastes", ZoneType.Library);
+        var land = await MakeCreature(game, game.Alice, copy: false);
+        var aura = await CastAndResolve(game, game.Alice, name, mana, land);
+        ((Permanent)aura).AttachedTo.Should().BeSameAs(land);
+
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
+
+        CurrentTypes.IsCreature(land).Should().BeFalse();
+        aura.Zone.Should().Be(name == "Rancor" ? ZoneType.Hand : ZoneType.Graveyard, "the land is no longer a legal host (CR 303.4c, 704.5m)");
+    }
+
+    [Fact]
+    public async Task SkirkProspectorIsNotOfferedAGoblinThatLostItsTypes()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var prospector = game.Place(game.Alice, "Skirk Prospector");
+        var goblin = (Permanent)game.Place(game.Alice, "Raging Goblin");
+        CountersService.Add(goblin, CounterType.PlusOnePlusOne, 4);
+        await CastAndResolve(game, game.Alice, "Nameless Inversion", "1B", goblin);
+        CurrentTypes.HasSubtype(goblin, CardSubtype.Goblin).Should().BeFalse();
+
+        await ActivateMana(game, prospector);
+
+        prospector.Zone.Should().Be(ZoneType.Graveyard, "it is the only Goblin left");
+        goblin.Zone.Should().Be(ZoneType.Battlefield);
+        game.Alice.ManaPool.Red.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task WastelandDoesNotDestroyALandThatBecameBasic()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var wasteland = game.Place(game.Alice, "Wasteland");
+        var stage = game.Place(game.Bob, "Thespian's Stage");
+        var plains = game.Place(game.Bob, "Plains");
+        (await game.ActivateAsync(game.Alice, wasteland.Abilities.OfType<ActivatedAbility>().Single(), stage)).Should().BeTrue();
+        game.AddMana(game.Bob, "2");
+        var copy = stage.Abilities.OfType<IActivatedAbility>().Last(a => a is not IManaAbility);
+        (await game.ActivateAsync(game.Bob, copy, plains)).Should().BeTrue();
+        await game.ResolveAsync();
+        stage.Zone.Should().Be(ZoneType.Battlefield, "the target became basic in response (CR 608.2b, 707.2)");
+    }
+
     private static async Task<ICard> MakeLand(TestGame game, bool copy, Player? player = null)
     {
         player ??= game.Alice;

@@ -162,9 +162,9 @@ public static class RatchetBombFactory
                     // Snapshot — we mutate the battlefield list inside the
                     // loop. Mirror Blast Zone / Pernicious Deed's pattern.
                     var victims = p.Zones.Battlefield.GetCards()
-                        .OfType<Card>()
+                        .OfType<Permanent>()
                         .Where(c => !CurrentTypes.HasType(c, CardType.Land))
-                        .Where(c => c.ManaCostValue.TotalValue == target)
+                        .Where(c => c.GetEffectiveManaValue() == target)
                         .ToList();
 
                     foreach (var v in victims)

@@ -159,7 +159,7 @@ public static class KarnTheGreatCreatorFactory
             var layers = effects ?? target.ActiveEffects;
             if (layers == null) return; // no service wired — shape-only path
 
-            var mv = target.ManaCostValue.TotalValue;
+            var mv = target.GetEffectiveManaValue(); // CR 202.3, 707.2
 
             // Layer 4 type-add — chars.Types gains Creature for the duration.
             // CR 611.2b: "until your next turn", not end of turn.
