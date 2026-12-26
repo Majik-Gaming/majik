@@ -181,7 +181,7 @@ public static class SwordOfLightAndShadowFactory
                 // controller's graveyard and be a creature card.
                 if (picked.Zone != ZoneType.Graveyard) return;
                 if (!controller.Zones.Graveyard.GetCards().Contains(picked)) return;
-                if (!picked.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(picked, CardType.Creature)) return;
 
                 controller.Zones.Graveyard.RemoveCard(picked);
                 controller.Zones.Hand.AddCard(picked);

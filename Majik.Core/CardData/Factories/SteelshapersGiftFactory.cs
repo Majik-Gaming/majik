@@ -110,7 +110,7 @@ public static class SteelshapersGiftFactory
                 new Effect("tutor Equipment -> hand", async ctx =>
                 {
                     await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.YouOf(caster),
-                        card => card.HasSubtype(CardSubtype.Equipment),
+                        card => CurrentTypes.HasSubtype(card, CardSubtype.Equipment),
                         "Equipment card", CardName, "steelshapers-gift").ConfigureAwait(false);
                 }),
             });

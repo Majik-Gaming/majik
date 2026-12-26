@@ -112,7 +112,7 @@ public static class SlickshotLockpickerFactory
                 // controller's graveyard and still an instant or sorcery card.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (!ReferenceEquals(target.Owner, owner)) return;
-                if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) return;
+                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
 
                 // Stamp the grant — cost = the target's printed mana cost.
                 target.GrantRuntimeFlashback(Majik.Core.Costs.PermittedCastPrice.ItsManaCost);

@@ -142,7 +142,7 @@ internal static class CounterSpellFactory
                 // (or no longer of the required type) is illegal: do nothing.
                 if (target is not ISpell spell) return ValueTask.CompletedTask;
                 if (rider != null && !rider(spell)) return ValueTask.CompletedTask;
-                var isCreature = spell.Card.HasType(Majik.Core.Cards.Types.CardType.Creature);
+                var isCreature = CurrentTypes.HasType(spell.Card, Majik.Core.Cards.Types.CardType.Creature);
                 if (requireCreature && !isCreature) return ValueTask.CompletedTask;
                 if (requireNonCreature && isCreature) return ValueTask.CompletedTask;
                 if (OracleSpellBinder.LiveStack(stack, ctx, "counter target typed spell") is { } live)
@@ -225,11 +225,11 @@ internal static class CounterSpellFactory
                     () =>
                     {
                         if (resolver(raw) is not ISpell spell) return null;
-                        var isCreature = spell.Card.HasType(Majik.Core.Cards.Types.CardType.Creature);
+                        var isCreature = CurrentTypes.HasType(spell.Card, Majik.Core.Cards.Types.CardType.Creature);
                         if (requireCreature && !isCreature) return null;
                         if (requireNonCreature && isCreature) return null;
                         if (anyOfTypes is not null && !anyOfTypes.Any(spell.Card.HasType)) return null;
-                        if (notType is { } excluded && spell.Card.HasType(excluded)) return null;
+                        if (notType is { } excluded && CurrentTypes.HasType(spell.Card, excluded)) return null;
                         return spell;
                     },
                     unlessPayN: unlessPayN,

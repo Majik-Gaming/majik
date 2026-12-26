@@ -127,7 +127,7 @@ public static class RattlechainsFactory
             {
                 if (c == null) return false;
                 if (!ReferenceEquals(c.Owner, owner)) return false;
-                return c.HasSubtype(CardSubtype.Spirit);
+                return CurrentTypes.HasSubtype(c, CardSubtype.Spirit);
             });
         flashGrant.Attach();
 
@@ -156,7 +156,7 @@ public static class RattlechainsFactory
                 // target must still be a Spirit on the battlefield
                 // controlled by Rattlechains' controller.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasSubtype(CardSubtype.Spirit)) return;
+                if (!CurrentTypes.HasSubtype(target, CardSubtype.Spirit)) return;
                 if (!ReferenceEquals(target.Controller, owner)) return;
 
                 if (continuousEffectsInPlay == null) return;

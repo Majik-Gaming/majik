@@ -201,7 +201,7 @@ public static class SterlingGroveFactory
     /// </summary>
     private static async ValueTask TutorEnchantmentToTopOfLibraryAsync(Player player, ResolutionContext ctx)
     {
-        await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, player, card => card.HasType(CardType.Enchantment),
+        await LibrarySearch.RevealShuffleAndPutOnTopAsync(ctx, player, card => CurrentTypes.HasType(card, CardType.Enchantment),
             "enchantment card", "sterling-grove").ConfigureAwait(false);
     }
 }
@@ -275,7 +275,7 @@ public sealed class OtherEnchantmentsShroudEffect : StaticAbilityEffect
         // "enchantments" — type-set check (CR 205.3); handles dual-typed
         // permanents like Enchantment Creatures (Bestow auras attached as
         // creatures still satisfy the Enchantment type predicate).
-        return permanent.HasType(CardType.Enchantment);
+        return CurrentTypes.HasType(permanent, CardType.Enchantment);
     }
 
     public override void Apply(CreatureCharacteristics chars) =>

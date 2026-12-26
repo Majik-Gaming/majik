@@ -105,7 +105,7 @@ public static class BannerOfKinshipFactory
         {
             if (CreatureTypes.ToSubtype(chosen) is not { } st) return intent;
             var n = chooser.Zones.Battlefield.GetCards().Creatures()
-                .Count(c => ReferenceEquals(c.Controller ?? c.Owner, chooser) && c.HasSubtype(st));
+                .Count(c => ReferenceEquals(c.Controller ?? c.Owner, chooser) && CurrentTypes.HasSubtype(c, st));
             return n > 0 ? intent.WithExtraCounter(CounterType.Fellowship, n) : intent;
         });
         ctx.WhileOnBattlefield(card, () =>
@@ -204,7 +204,7 @@ public static class BannerOfKinshipFactory
         if (ctrl == null) return 0;
         return ctrl.Zones.Battlefield.GetCards()
             .Creatures()
-            .Count(c => ReferenceEquals(c.Controller, ctrl) && c.HasSubtype(type));
+            .Count(c => ReferenceEquals(c.Controller, ctrl) && CurrentTypes.HasSubtype(c, type));
     }
 
     /// <summary>

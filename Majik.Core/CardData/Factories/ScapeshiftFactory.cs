@@ -132,7 +132,7 @@ public static class ScapeshiftFactory
                     foreach (var land in picks)
                     {
                         if (land == null) continue;
-                        if (!land.HasType(CardType.Land)) continue;
+                        if (!CurrentTypes.HasType(land, CardType.Land)) continue;
                         if (!ReferenceEquals(land.Controller, caster)) continue;
                         if (!battlefield.Contains(land)) continue;
                         if (!seen.Add(land)) continue;
@@ -155,7 +155,7 @@ public static class ScapeshiftFactory
                     {
                         if (placed == sacrificed) break;
                         if (pick == null) continue;
-                        if (!pick.HasType(CardType.Land)) continue;
+                        if (!CurrentTypes.HasType(pick, CardType.Land)) continue;
                         if (!library.Contains(pick)) continue;
                         if (!seen.Add(pick)) continue;
                         await MoveLibraryToBattlefieldAsync(caster, pick, ctx).ConfigureAwait(false);
@@ -176,7 +176,7 @@ public static class ScapeshiftFactory
                 for (int slot = 0; slot < sacrificed; slot++)
                 {
                     var candidates = caster.Zones.Library.GetCards()
-                        .Where(c => c.HasType(CardType.Land))
+                        .Where(c => CurrentTypes.HasType(c, CardType.Land))
                         .ToList();
                     if (candidates.Count == 0 && slot > 0) break;
 
@@ -233,7 +233,7 @@ public static class ScapeshiftFactory
             {
                 // ---- 1. Sacrifice phase (CR 701.16 + CR 119.x) ------------
                 var candidates = caster.Zones.Battlefield.GetCards()
-                    .Where(c => c.HasType(CardType.Land) && ReferenceEquals(c.Controller, caster))
+                    .Where(c => CurrentTypes.HasType(c, CardType.Land) && ReferenceEquals(c.Controller, caster))
                     .ToList();
 
                 IReadOnlyList<ICard> chosen = Array.Empty<ICard>();
@@ -269,7 +269,7 @@ public static class ScapeshiftFactory
                 for (int slot = 0; slot < sacrificed; slot++)
                 {
                     var libCandidates = caster.Zones.Library.GetCards()
-                        .Where(c => c.HasType(CardType.Land))
+                        .Where(c => CurrentTypes.HasType(c, CardType.Land))
                         .ToList();
                     if (libCandidates.Count == 0 && slot > 0) break;
 

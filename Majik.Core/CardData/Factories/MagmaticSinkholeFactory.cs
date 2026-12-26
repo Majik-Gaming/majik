@@ -86,8 +86,8 @@ public static class MagmaticSinkholeFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                     || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
+                                     || CurrentTypes.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

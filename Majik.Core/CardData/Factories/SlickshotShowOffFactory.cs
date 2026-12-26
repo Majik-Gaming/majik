@@ -157,7 +157,7 @@ public static class SlickshotShowOffFactory
         // predicate.
         var pumpCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, owner)
-            && !e.Spell.Card.HasType(CardType.Creature));
+            && !CurrentTypes.HasType(e.Spell.Card, CardType.Creature));
 
         var pumpEffect = new Effect(
             $"{CardName}: +{PumpPower}/+{PumpToughness} until end of turn (whenever you cast a noncreature spell)",

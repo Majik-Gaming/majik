@@ -110,7 +110,7 @@ public static class PromptoArgentumFactory
         {
             if (!ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner))
                 return false;
-            if (e.Spell.Card.HasType(CardType.Creature)) return false;
+            if (CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;
             // CR 601.2h — read the total mana spent off the watched spell.
             return e.Spell is Majik.Core.Spells.Spell s
                 && s.TotalManaSpentThisCast >= ManaSpentThreshold;

@@ -220,7 +220,7 @@ public static class SvyelunOfSeaAndSkyFactory
         return controller.Zones.Battlefield.GetCards()
             .Count(c => !ReferenceEquals(c, source)
                         && c is Creature cr
-                        && cr.HasSubtype(CardSubtype.Merfolk)
+                        && CurrentTypes.HasSubtype(cr, CardSubtype.Merfolk)
                         && ReferenceEquals(cr.Controller, controller));
     }
 

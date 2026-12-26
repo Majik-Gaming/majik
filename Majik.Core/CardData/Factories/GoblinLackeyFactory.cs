@@ -132,7 +132,7 @@ public static class GoblinLackeyFactory
 
         var pick = controller.Zones.Hand.GetCards()
             .OfType<Creature>()
-            .FirstOrDefault(c => c.HasSubtype(CardSubtype.Goblin));
+            .FirstOrDefault(c => CurrentTypes.HasSubtype(c, CardSubtype.Goblin));
 
         if (pick == null) return;
 

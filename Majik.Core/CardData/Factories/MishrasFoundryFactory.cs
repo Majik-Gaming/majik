@@ -139,7 +139,7 @@ public static class MishrasFoundryFactory
                 // is a creature subtype). Mishra's Foundry itself has the
                 // subtype only while animated; the resolution-time gate
                 // honours the current subtype set.
-                if (!target.Subtypes.Contains(CardSubtype.AssemblyWorker)) return;
+                if (!CurrentTypes.Subtypes(target).Contains(CardSubtype.AssemblyWorker)) return;
 
                 if (target.ActiveEffects == null) return; // shape-only no-op
 

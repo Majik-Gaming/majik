@@ -77,8 +77,8 @@ public static class ThingInTheIceFactory
                 return false;
 
             var spellCard = e.Spell.Card;
-            return spellCard.HasType(CardType.Instant)
-                || spellCard.HasType(CardType.Sorcery);
+            return CurrentTypes.HasType(spellCard, CardType.Instant)
+                || CurrentTypes.HasType(spellCard, CardType.Sorcery);
         });
 
         var castEffect = Effect.WithContext(

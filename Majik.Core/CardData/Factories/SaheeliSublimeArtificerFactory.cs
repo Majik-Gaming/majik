@@ -140,7 +140,7 @@ public static class SaheeliSublimeArtificerFactory
         // ----------------------------------------------------------------
         var servoCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner)
-            && !e.Spell.Card.HasType(CardType.Creature));
+            && !CurrentTypes.HasType(e.Spell.Card, CardType.Creature));
 
         var servoEffect = Effect.WithContext(
             $"{CardName}: create 1/1 colourless Servo artifact creature token (whenever you cast a noncreature spell)",

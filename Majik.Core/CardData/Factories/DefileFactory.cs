@@ -80,7 +80,7 @@ public static class DefileFactory
     internal static int CountSwampsOnBattlefield(IEnumerable<ICard> cards)
     {
         return cards.OfType<Card>()
-            .Count(c => c.HasType(CardType.Land) && c.HasSubtype(CardSubtype.Swamp));
+            .Count(c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSubtype(c, CardSubtype.Swamp));
     }
 
     /// <summary>

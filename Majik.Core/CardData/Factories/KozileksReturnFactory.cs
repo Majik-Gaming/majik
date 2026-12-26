@@ -192,8 +192,8 @@ public static class KozileksReturnFactory
 
         // "an Eldrazi creature spell" — creature card with the Eldrazi
         // subtype (CR 205.3m).
-        if (!castCard.HasType(CardType.Creature)) return false;
-        if (!castCard.HasSubtype(CardSubtype.Eldrazi)) return false;
+        if (!CurrentTypes.HasType(castCard, CardType.Creature)) return false;
+        if (!CurrentTypes.HasSubtype(castCard, CardSubtype.Eldrazi)) return false;
 
         // "with mana value 7 or greater" — CR 202.3.
         if (castCard is not Card c) return false;

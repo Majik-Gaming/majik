@@ -2418,7 +2418,7 @@ public static class OracleActivatedAbilityBinder
             // land that ALSO carries the Basic supertype (a nonbasic land such
             // as a shock/fetch is excluded). An unambiguous, source-independent
             // predicate, so the candidate filter reconstructs soundly.
-            "basic land" => c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic),
+            "basic land" => c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic),
             "land" => c => CurrentTypes.HasType(c, CardType.Land),
             _ => null!,
         };
@@ -2886,7 +2886,7 @@ public static class OracleActivatedAbilityBinder
                 // "another nonlegendary creature the BEARER's controller controls").
                 if (original.Zone != ZoneType.Battlefield) return;
                 if (requireAnother && ReferenceEquals(original, self)) return;  // "another"
-                if (original.HasSupertype(CardSupertype.Legendary)) return;     // "nonlegendary"
+                if (CurrentTypes.HasSupertype(original, CardSupertype.Legendary)) return;     // "nonlegendary"
                 if (!ReferenceEquals(original.Controller, liveController)) return; // "you control"
 
                 // CR 701.21 — prefer the ambient ZoneService (token-ETB triggers
@@ -3305,7 +3305,7 @@ public static class OracleActivatedAbilityBinder
                 return GraveyardCardFormPredicate(f);
             case "basic land":
                 // CR 305 land + CR 205.4 Basic supertype — only basic lands match.
-                return c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+                return c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic);
         }
 
         // A single subtype word — "Equipment" (CR 301.5d) or a kindred / land

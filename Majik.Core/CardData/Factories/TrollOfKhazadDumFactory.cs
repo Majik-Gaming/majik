@@ -111,7 +111,7 @@ public static class TrollOfKhazadDumFactory
         TypedCyclingFactory.Build(
             source: card,
             cycleCost: new ManaCostCost(CyclingCost),
-            predicate: c => c.HasSubtype(CardSubtype.Swamp),
+            predicate: c => CurrentTypes.HasSubtype(c, CardSubtype.Swamp),
             typedKeyword: "Swampcycling",
             kindLabel: "Swamp card");
 

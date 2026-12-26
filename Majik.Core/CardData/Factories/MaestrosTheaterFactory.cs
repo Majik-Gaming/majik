@@ -155,9 +155,9 @@ public static class MaestrosTheaterFactory
     private static async ValueTask TutorTriBasicTappedThenGainLifeAsync(Player player, ResolutionContext ctx)
     {
         bool IsFetchable(ICard c) =>
-            c.HasType(CardType.Land)
-            && c.HasSupertype(CardSupertype.Basic)
-            && FetchableSubtypes.Any(c.HasSubtype);
+            CurrentTypes.HasType(c, CardType.Land)
+            && CurrentTypes.HasSupertype(c, CardSupertype.Basic)
+            && FetchableSubtypes.Any(candidateType => CurrentTypes.HasSubtype(c, candidateType));
 
         var candidates = player.Zones.Library.GetCards().Where(IsFetchable).ToList();
 

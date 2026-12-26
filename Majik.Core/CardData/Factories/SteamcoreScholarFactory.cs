@@ -181,14 +181,14 @@ public static class SteamcoreScholarFactory
     {
         ArgumentNullException.ThrowIfNull(card);
 
-        if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
+        if (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery))
         {
             return true;
         }
 
         // "a creature card with flying" — CR 702.9. A card in hand is not a
         // permanent, so read flying from its printed keyword markers.
-        return card.HasType(CardType.Creature) && HasFlyingMarker(card);
+        return CurrentTypes.HasType(card, CardType.Creature) && HasFlyingMarker(card);
     }
 
     private static bool HasFlyingMarker(ICard card) =>

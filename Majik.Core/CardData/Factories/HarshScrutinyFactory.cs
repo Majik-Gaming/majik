@@ -136,7 +136,7 @@ public static class HarshScrutinyFactory
                         // when the agent is missing / returns an illegal pick
                         // = first creature card (matches Despise).
                         var creatures = victim.Zones.Hand.GetCards()
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
                             .ToList();
 
                         ICard? pick = null;

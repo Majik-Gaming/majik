@@ -119,7 +119,7 @@ public static class NaduWingedWisdomFactory
                 }
                 if (t is not Target concrete) continue;
                 if (concrete.TargetObject is not ICard targetCard) continue;
-                if (!targetCard.HasType(CardType.Creature)) continue;
+                if (!CurrentTypes.HasType(targetCard, CardType.Creature)) continue;
                 if (!ReferenceEquals(targetCard.Controller, abilitySource.Controller)) continue;
 
                 (ability as TriggeredAbility)?.SetTriggeringPlayer(targetCard.Controller);
@@ -142,7 +142,7 @@ public static class NaduWingedWisdomFactory
 
                 library.RemoveCard(top);
 
-                if (top.HasType(CardType.Land))
+                if (CurrentTypes.HasType(top, CardType.Land))
                 {
                     // CR 305.1 — putting a land onto the battlefield this
                     // way does NOT count as a land drop for the turn (the

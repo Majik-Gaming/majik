@@ -168,7 +168,7 @@ public static class PrimeSpeakerVannifarFactory
         var targetMv = 1 + sacrificed.ManaValue;
 
         var candidates = controller.Zones.Library.GetCards()
-            .Where(c => c.HasType(CardType.Creature)
+            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
                         && ManaCost.Parse(c.ManaCost).TotalValue == targetMv)
             .ToList();
 

@@ -139,7 +139,7 @@ public static class GlenElendraArchmageFactory
 
                 // CR 608.2b — illegal-on-resolution: if the chosen target
                 // became a creature spell, the counter does nothing.
-                if (spell.Card.HasType(CardType.Creature)) return;
+                if (CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
 
                 Fx.Counter(stackInPlay, spell);
             });

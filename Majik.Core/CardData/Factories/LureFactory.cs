@@ -120,7 +120,7 @@ public static class LureFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: static p => p.HasType(CardType.Creature),
+            predicate: static p => CurrentTypes.HasType(p, CardType.Creature),
             intent: BotIntent.Buff);
     }
 }

@@ -88,7 +88,7 @@ public static class GriefFactory
                 if (rc.ChosenTargets is not [[Player target, ..], ..]) return;
 
                 using var revealed = RevealHelper.RevealHand(ResolvingGame.EventBus(rc, null), target, CardName);
-                var pick = await HandChoice.ChooseAsync(rc, target, c => !c.HasType(CardType.Land)).ConfigureAwait(false);
+                var pick = await HandChoice.ChooseAsync(rc, target, c => !CurrentTypes.HasType(c, CardType.Land)).ConfigureAwait(false);
                 if (pick is not null) DiscardChoice.Together([pick], eventBus: ResolvingGame.EventBus(rc, null));
             });
 

@@ -94,7 +94,7 @@ public static class AgnaQelaFactory
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
                         .Any(c => !ReferenceEquals(c, self)
-                                  && c.HasSupertype(CardSupertype.Basic))));
+                                  && CurrentTypes.HasSupertype(c, CardSupertype.Basic))));
         }
 
         // ----------------------------------------------------------------

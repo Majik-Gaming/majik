@@ -181,7 +181,7 @@ public static class PatchworkAutomatonFactory
             // hasn't been re-zoned yet).
             var liveController = abilitySource.Controller ?? owner;
             if (!ReferenceEquals(e.Spell.Controller, liveController)) return false;
-            return e.Spell.Card.HasType(CardType.Artifact);
+            return CurrentTypes.HasType(e.Spell.Card, CardType.Artifact);
         });
 
         var counterEffect = Effect.WithContext(

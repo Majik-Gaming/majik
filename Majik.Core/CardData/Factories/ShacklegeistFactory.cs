@@ -175,7 +175,7 @@ public sealed class ShacklegeistTapAbility : ActivatedAbility
                 if (ctx.ChosenTargets[0][0] is not Permanent target) return ValueTask.CompletedTask;
 
                 // CR 608.2b — recheck legality at resolution.
-                if (!target.HasType(CardType.Creature)) return ValueTask.CompletedTask;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return ValueTask.CompletedTask;
                 if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
                 // CR 109.5 — must still be controlled by an opponent.
                 // CR 109.5 — "you" is the ability's controller, as in the target spec.

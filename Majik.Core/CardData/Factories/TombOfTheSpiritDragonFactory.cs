@@ -115,7 +115,7 @@ public static class TombOfTheSpiritDragonFactory
 
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Count(p => p.HasType(CardType.Creature)
+            .Count(p => CurrentTypes.HasType(p, CardType.Creature)
                         && p.GetEffectiveColors().Count == 0);
     }
 }

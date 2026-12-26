@@ -122,7 +122,7 @@ public static class GetOutFactory
                 TargetSpec.Matching(
                     "one or two target creatures and/or enchantments you own",
                     static view => view.Game.AllPlayers.SelectMany(pl => pl.Zones.Battlefield.GetCards())
-                        .Where(c => c.HasType(CardType.Creature) || c.HasType(CardType.Enchantment))
+                        .Where(c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Enchantment))
                         .Where(c => ReferenceEquals(c.Owner, view.Viewer))
                         .Cast<object>()
                         .ToList(),
@@ -185,8 +185,8 @@ public static class GetOutFactory
 
             // CR 608.2b — oracle constraint: target must be a creature or
             // enchantment spell.
-            if (!spell.Card.HasType(CardType.Creature)
-                && !spell.Card.HasType(CardType.Enchantment)) return;
+            if (!CurrentTypes.HasType(spell.Card, CardType.Creature)
+                && !CurrentTypes.HasType(spell.Card, CardType.Enchantment)) return;
 
             // CR 701.5 — remove from the stack; the helper vetoes per CR 701.5b
             // (uncounterable) and returns false, in which case the spell stays
@@ -214,8 +214,8 @@ public static class GetOutFactory
                 // CR 608.2b — resolution-time legality re-check.
                 if (resolved is not Permanent target) continue;
                 if (target.Zone != ZoneType.Battlefield) continue;
-                if (!target.HasType(CardType.Creature)
-                    && !target.HasType(CardType.Enchantment)) continue;
+                if (!CurrentTypes.HasType(target, CardType.Creature)
+                    && !CurrentTypes.HasType(target, CardType.Enchantment)) continue;
 
                 // CR 109.5 — "you own": only permanents owned by the Get Out
                 // caster are eligible. (Mirrors the target filter filter;

@@ -171,7 +171,7 @@ public static class SliverLegionFactory
             // CR 711 etc. — a card on the battlefield with the Sliver
             // subtype counts (every printed Sliver is a creature; the
             // anthem's "Sliver" tally is by subtype, not by card type).
-            if (c is Permanent p && p.HasSubtype(CardSubtype.Sliver)) count++;
+            if (c is Permanent p && CurrentTypes.HasSubtype(p, CardSubtype.Sliver)) count++;
         }
         return count;
     }
@@ -227,7 +227,7 @@ public sealed class SliverLegionAnthemEffect : StaticAbilityEffect
         if (!IsCreatureForLaterLayer(creature)) return false;
         // CR 109.5 — "All Sliver creatures": no controller filter; every
         // player's Slivers (including Sliver Legion itself) are buffed.
-        return creature.HasSubtype(CardSubtype.Sliver);
+        return CurrentTypes.HasSubtype(creature, CardSubtype.Sliver);
     }
 
     public override void Apply(CreatureCharacteristics chars)

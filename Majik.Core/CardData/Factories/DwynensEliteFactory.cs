@@ -148,7 +148,7 @@ public static class DwynensEliteFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         return controller.Zones.Battlefield.GetCards()
-            .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Elf));
+            .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Elf));
     }
 
     /// <summary>

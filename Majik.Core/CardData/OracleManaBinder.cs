@@ -330,7 +330,7 @@ public static class OracleManaBinder
     private static bool TryBindBasicLand(ICard card, Player controller, CardEntity? entity = null)
     {
         if (card is not Permanent land || !CurrentTypes.HasType(card, CardType.Land)
-            || !card.HasSupertype(CardSupertype.Basic))
+            || !CurrentTypes.HasSupertype(card, CardSupertype.Basic))
             return false;
 
         if (Effects.EffectiveManaAbilities.AttachPrintedTypes(land, controller)) return true;

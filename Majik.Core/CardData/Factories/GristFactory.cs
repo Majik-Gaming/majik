@@ -196,7 +196,7 @@ public static class GristFactory
                 // single milled card has the Insect subtype. Empty mill (library
                 // empty) ends the loop.
                 var insectMilled = milled.Count > 0
-                    && milled[0].HasSubtype(CardSubtype.Insect);
+                    && CurrentTypes.HasSubtype(milled[0], CardSubtype.Insect);
                 if (!insectMilled) return;
 
                 // Put a loyalty counter on Grist, then repeat (CR 122 / CR 606).
@@ -292,7 +292,7 @@ public static class GristFactory
             {
                 var controller = rc.You(source);
                 var creatureCards = controller.Zones.Graveyard.GetCards()
-                    .Count(c => c.HasType(CardType.Creature));
+                    .Count(c => CurrentTypes.HasType(c, CardType.Creature));
                 if (creatureCards <= 0) return default; // CR 119.3 — losing 0 life is a no-op.
 
                 var players = rc.Game?.AllPlayers;

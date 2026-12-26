@@ -222,7 +222,7 @@ public static class InsidiousRootsFactory
         foreach (var plant in controller.Zones.Battlefield.GetCards()
                      .OfType<Permanent>()
                      .Where(p => p.Zone == ZoneType.Battlefield
-                                 && p.HasSubtype(CardSubtype.Plant)))
+                                 && CurrentTypes.HasSubtype(p, CardSubtype.Plant)))
         {
             CountersService.Add(plant, CounterType.PlusOnePlusOne, 1);
         }

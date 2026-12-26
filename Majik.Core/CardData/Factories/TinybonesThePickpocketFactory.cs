@@ -124,7 +124,7 @@ public static class TinybonesThePickpocketFactory
                 foreach (var gyCard in victim.Zones.Graveyard.GetCards().ToList())
                 {
                     if (gyCard is not Card concrete) continue;
-                    if (concrete.HasType(CardType.Land)) continue;
+                    if (CurrentTypes.HasType(concrete, CardType.Land)) continue;
                     if (!IsPermanentCard(concrete)) continue;
 
                     concrete.GrantRuntimeGraveyardNonOwnerCast(owner, anyTypeMana: true);

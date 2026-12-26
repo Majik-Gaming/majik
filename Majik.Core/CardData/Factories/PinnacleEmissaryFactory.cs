@@ -151,7 +151,7 @@ public static class PinnacleEmissaryFactory
         // ----------------------------------------------------------------
         var droneCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, owner)
-            && e.Spell.Card.HasType(CardType.Artifact));
+            && CurrentTypes.HasType(e.Spell.Card, CardType.Artifact));
 
         var droneEffect = Effect.WithContext(
             $"{CardName}: create 1/1 colourless Drone artifact creature token with flying (whenever you cast an artifact spell)",

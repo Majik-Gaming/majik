@@ -93,7 +93,7 @@ public static class SpellseekerFactory
 
                 var candidates = controller.Zones.Library.GetCards()
                     .OfType<Card>()
-                    .Where(c => (c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery))
+                    .Where(c => (CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
                         && c.ManaCostValue.TotalValue <= 2)
                     .Cast<ICard>()
                     .ToList();

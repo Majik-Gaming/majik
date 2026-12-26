@@ -170,7 +170,7 @@ public static class CuriousCadaverFactory
                 // the sacrificed card (already in the graveyard by the time the
                 // event publishes, CR 701.16a — subtype membership is a printed
                 // characteristic, not zone-dependent).
-                && e.SacrificedCard.HasSubtype(CardSubtype.Clue));
+                && CurrentTypes.HasSubtype(e.SacrificedCard, CardSubtype.Clue));
 
         var recursionTrigger = new TriggeredAbility(
             source: card,

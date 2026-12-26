@@ -145,7 +145,7 @@ public static class OnduInversionFactory
                     // battlefield in place.
                     var nonland = pl.Zones.Battlefield.GetCards()
                         .OfType<Card>()
-                        .Where(c => !c.HasType(CardType.Land))
+                        .Where(c => !CurrentTypes.HasType(c, CardType.Land))
                         .ToList();
 
                     foreach (var c in nonland)

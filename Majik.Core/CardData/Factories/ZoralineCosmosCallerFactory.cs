@@ -165,7 +165,7 @@ public static class ZoralineCosmosCallerFactory
             source: card,
             controller: owner,
             condition: new EventTriggerCondition<CreatureAttacksEvent>((e, _) =>
-                e.Attacker.HasSubtype(CardSubtype.Bat)
+                CurrentTypes.HasSubtype(e.Attacker, CardSubtype.Bat)
                 && ReferenceEquals(e.Attacker.Controller, owner)),
             effects: new IEffect[] { batLifegainEffect },
             activeZones: new[] { ZoneType.Battlefield });
@@ -320,7 +320,7 @@ public static class ZoralineCosmosCallerFactory
     /// excludes lands; the mana value cap is 3.
     /// </summary>
     private static bool IsEligible(ICard card) =>
-        !card.HasType(CardType.Land)
+        !CurrentTypes.HasType(card, CardType.Land)
         && IsPermanentCard(card)
         && card is Card concrete
         && concrete.ManaCostValue.TotalValue <= MaxReanimateManaValue;

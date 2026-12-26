@@ -68,7 +68,7 @@ public static class WinterOrbFactory
                 maxCount: 1,
                 // Lands only — Winter Orb leaves non-land permanents to
                 // untap freely.
-                filter: p => p.HasType(CardType.Land),
+                filter: p => CurrentTypes.HasType(p, CardType.Land),
                 // "As long as Winter Orb is untapped" — re-checked at cap
                 // consultation time so mid-game tap/untap of the orb itself
                 // toggles the restriction.

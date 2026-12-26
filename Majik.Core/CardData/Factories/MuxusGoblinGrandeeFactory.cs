@@ -227,10 +227,10 @@ public static class MuxusGoblinGrandeeFactory
         // Partition. "Goblin creature cards" = HasType(Creature) AND
         // HasSubtype(Goblin) (printed clause is conjunctive).
         var toBattlefield = peeked
-            .Where(c => c.HasType(CardType.Creature) && c.HasSubtype(CardSubtype.Goblin))
+            .Where(c => CurrentTypes.HasType(c, CardType.Creature) && CurrentTypes.HasSubtype(c, CardSubtype.Goblin))
             .ToList();
         var toBottom = peeked
-            .Where(c => !(c.HasType(CardType.Creature) && c.HasSubtype(CardSubtype.Goblin)))
+            .Where(c => !(CurrentTypes.HasType(c, CardType.Creature) && CurrentTypes.HasSubtype(c, CardSubtype.Goblin)))
             .ToList();
 
         // 1) Goblin creatures → battlefield (Library → Battlefield).

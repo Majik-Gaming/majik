@@ -241,7 +241,7 @@ public static class OracleLandActivatedAbilityBinder
         // binder path matches the (test-only) factory path exactly.
         var candidates = controller.Zones.Library
             .GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic))
+            .Where(c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         var pick = await Majik.Core.Zones.LibrarySearch.PromptOnlyAsync(
@@ -348,7 +348,7 @@ public static class OracleLandActivatedAbilityBinder
         // CR 205.4a — basic lands are those with the Basic supertype.
         var candidates = controller.Zones.Library
             .GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic))
+            .Where(c => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         // CR 701.19a — prompt the agent even on zero candidates so a human

@@ -146,7 +146,7 @@ public static class ReshapeFactory
                         // printed cost). Identical to Whir of Invention.
                         var candidates = caster.Zones.Library.GetCards()
                             .Where(c =>
-                                c.HasType(CardType.Artifact) &&
+                                CurrentTypes.HasType(c, CardType.Artifact) &&
                                 ManaCost.Parse(c.ManaCost).TotalValue <= x)
                             .ToList();
 

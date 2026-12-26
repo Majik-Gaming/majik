@@ -153,7 +153,7 @@ public static class WitchsCottageFactory
                 // CR 608.2b — illegal-on-resolution rechecks.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (target.Owner is null || !ReferenceEquals(target.Owner, owner)) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
 
                 owner.Zones.Graveyard.RemoveCard(target);
                 owner.Zones.Library.InsertCardAt(0, target);
@@ -191,5 +191,5 @@ public static class WitchsCottageFactory
     /// </summary>
     private static int CountOtherSwamps(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Swamp));
+            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Swamp));
 }

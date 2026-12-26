@@ -134,7 +134,7 @@ public static class GreenSunsZenithFactory
                         // existing GreenSunsZenithPatternTemplate).
                         var candidates = caster.Zones.Library.GetCards()
                             .Where(c =>
-                                c.HasType(CardType.Creature) &&
+                                CurrentTypes.HasType(c, CardType.Creature) &&
                                 CardColors.GetColors(c).Contains(ManaColor.Green) &&
                                 ManaCost.Parse(c.ManaCost).TotalValue <= x)
                             .ToList();

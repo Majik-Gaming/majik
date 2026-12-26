@@ -174,7 +174,7 @@ public static class CaveOfTheFrostDragonFactory
     /// </summary>
     private static int CountOtherLands(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasType(CardType.Land));
+            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasType(c, CardType.Land));
 }
 
 /// <summary>

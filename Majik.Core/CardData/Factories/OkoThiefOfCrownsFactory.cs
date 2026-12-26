@@ -220,7 +220,7 @@ public static class OkoThiefOfCrownsFactory
         foreach (var perm in board)
         {
             // CR 109.1 — "artifact or creature".
-            if (perm.HasType(CardType.Artifact) || perm.HasType(CardType.Creature))
+            if (CurrentTypes.HasType(perm, CardType.Artifact) || CurrentTypes.HasType(perm, CardType.Creature))
             {
                 return perm;
             }

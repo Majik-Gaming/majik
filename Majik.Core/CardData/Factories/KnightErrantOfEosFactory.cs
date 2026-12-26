@@ -186,7 +186,7 @@ public static class KnightErrantOfEosFactory
         // peeked cards to creatures with mv ≤ 2 (the "up to two creature
         // cards with mana value 2 or less" predicate).
         var eligible = peeked
-            .Where(c => c.HasType(CardType.Creature)
+            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
                 && ManaCost.Parse(c.ManaCost).TotalValue <= ManaValueCeiling)
             .ToList();
 

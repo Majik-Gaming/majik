@@ -110,7 +110,7 @@ public static class HelgaSkittishSeerFactory
         new("creature spell with mana value 4+ or {X} in its cost",
             spell =>
             {
-                if (!spell.Card.HasType(CardType.Creature)) return false;
+                if (!CurrentTypes.HasType(spell.Card, CardType.Creature)) return false;
                 // CR 202.3 — mana value is the printed cost's total. ICard
                 // exposes only the cost STRING, so parse it. CR 107.3 — {X}
                 // counts as 0 toward mana value, surfaced via ManaCost.HasX.
@@ -163,7 +163,7 @@ public static class HelgaSkittishSeerFactory
         {
             var controller = card.Controller ?? owner;
             if (!ReferenceEquals(e.Spell.Controller, controller)) return false;
-            if (!e.Spell.Card.HasType(CardType.Creature)) return false;
+            if (!CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;
             // CR 202.3 — mana value from the printed cost string (ICard exposes
             // only the cost string).
             return ManaCost.Parse(e.Spell.Card.ManaCost).TotalValue >= ManaValueThreshold;

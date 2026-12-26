@@ -64,8 +64,8 @@ public static class VoraciousGreatsharkFactory
     private static bool IsArtifactOrCreatureSpell(ISpell spell)
     {
         var card = spell.Card;
-        return card.HasType(CardType.Artifact)
-            || card.HasType(CardType.Creature);
+        return CurrentTypes.HasType(card, CardType.Artifact)
+            || CurrentTypes.HasType(card, CardType.Creature);
     }
 
     /// <summary>

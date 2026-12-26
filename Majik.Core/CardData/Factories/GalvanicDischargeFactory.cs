@@ -90,7 +90,7 @@ public static class GalvanicDischargeFactory
                         // CR 608.2b — an illegal sole target: the spell doesn't resolve.
                         if (targetRaw is not Permanent target) return;
                         if (target.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
-                        if (!target.HasType(CardType.Creature) && !target.HasType(CardType.Planeswalker)) return;
+                        if (!CurrentTypes.HasType(target, CardType.Creature) && !CurrentTypes.HasType(target, CardType.Planeswalker)) return;
                         controller.GainEnergy(3);
                         var paid = ctx.Decisions.IsSeated(controller)
                             ? await ctx.Decisions.XAsync(controller, ctx.Game, source: source).ConfigureAwait(false)
@@ -158,7 +158,7 @@ public static class GalvanicDischargeFactory
         foreach (var card in controller.Zones.Battlefield.GetCards())
         {
             if (card is not Permanent perm) continue;
-            if (!perm.HasType(CardType.Artifact) && !perm.HasType(CardType.Land)) continue;
+            if (!CurrentTypes.HasType(perm, CardType.Artifact) && !CurrentTypes.HasType(perm, CardType.Land)) continue;
             total += perm.Counters.Count(CounterType.Charge);
         }
         return total;

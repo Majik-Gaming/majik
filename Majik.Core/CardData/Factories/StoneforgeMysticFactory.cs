@@ -74,7 +74,7 @@ public static class StoneforgeMysticFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => card.HasSubtype(CardSubtype.Equipment),
+                    card => CurrentTypes.HasSubtype(card, CardSubtype.Equipment),
                     "Equipment card", "Stoneforge Mystic", "stoneforge-mystic").ConfigureAwait(false);
             });
 

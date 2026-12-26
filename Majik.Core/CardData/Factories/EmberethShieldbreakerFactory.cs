@@ -124,7 +124,7 @@ public static class EmberethShieldbreakerFactory
                         // / regeneration (CR 701.15) handled by
                         // MoveToGraveyard's Destroy-reason gate.
                         if (resolved is Permanent permanent
-                            && permanent.HasType(CardType.Artifact))
+                            && CurrentTypes.HasType(permanent, CardType.Artifact))
                         {
                             await OracleSpellBinder.MoveToGraveyardAsync(permanent, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                         }

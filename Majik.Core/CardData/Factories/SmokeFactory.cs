@@ -63,7 +63,7 @@ public static class SmokeFactory
                 maxCount: 1,
                 // Creatures only — Smoke leaves non-creature permanents
                 // to untap freely.
-                filter: p => p.HasType(CardType.Creature),
+                filter: p => CurrentTypes.HasType(p, CardType.Creature),
                 isActive: () => true,
                 eventBus: eventBus).Attach();
         }

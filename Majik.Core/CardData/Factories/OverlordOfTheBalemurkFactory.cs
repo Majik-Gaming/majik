@@ -223,8 +223,8 @@ public static class OverlordOfTheBalemurkFactory
     public static bool IsEligibleReturn(ICard card)
     {
         if (card == null) return false;
-        if (card.HasType(CardType.Planeswalker)) return true;
-        if (card.HasType(CardType.Creature) && !card.HasSubtype(CardSubtype.Avatar)) return true;
+        if (CurrentTypes.HasType(card, CardType.Planeswalker)) return true;
+        if (CurrentTypes.HasType(card, CardType.Creature) && !CurrentTypes.HasSubtype(card, CardSubtype.Avatar)) return true;
         return false;
     }
 }

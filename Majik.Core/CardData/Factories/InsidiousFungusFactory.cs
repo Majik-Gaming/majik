@@ -136,7 +136,7 @@ public static class InsidiousFungusFactory
                     && ability.ChosenTargets[0].Count > 0
                     && ability.ChosenTargets[0][0] is Permanent target
                     && target.Zone == ZoneType.Battlefield
-                    && target.HasType(requiredType))
+                    && CurrentTypes.HasType(target, requiredType))
                 {
                     // CR 701.7 — Destroy. Indestructible (CR 702.12) /
                     // regeneration (CR 701.15) honoured via the Destroy reason;
@@ -215,7 +215,7 @@ public static class InsidiousFungusFactory
     private static async ValueTask PutLandFromHandTappedAsync(Player player, ResolutionContext ctx)
     {
         var candidates = player.Zones.Hand.GetCards()
-            .Where(c => c.HasType(CardType.Land))
+            .Where(c => CurrentTypes.HasType(c, CardType.Land))
             .ToList();
         if (candidates.Count == 0) return; // No lands → "may" no-op.
 

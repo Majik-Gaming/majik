@@ -229,9 +229,9 @@ public static class BringToLightFactory
         if (card == null) return false;
         if (card is not Card concrete) return false;
         if (concrete.ManaCostValue.TotalValue > cap) return false;
-        return card.HasType(CardType.Creature)
-            || card.HasType(CardType.Instant)
-            || card.HasType(CardType.Sorcery);
+        return CurrentTypes.HasType(card, CardType.Creature)
+            || CurrentTypes.HasType(card, CardType.Instant)
+            || CurrentTypes.HasType(card, CardType.Sorcery);
     }
 
     /// <summary>

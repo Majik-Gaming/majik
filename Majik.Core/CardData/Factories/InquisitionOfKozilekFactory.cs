@@ -75,7 +75,7 @@ public static class InquisitionOfKozilekFactory
 
                         // CR 700.2 — "a nonland card ... with mana value 3 or less."
                         var legal = victim.Zones.Hand.GetCards()
-                            .Where(c => !c.HasType(CardType.Land)
+                            .Where(c => !CurrentTypes.HasType(c, CardType.Land)
                                         && ManaCost.Parse(c.ManaCost).TotalValue <= ManaValueCap)
                             .ToList();
 

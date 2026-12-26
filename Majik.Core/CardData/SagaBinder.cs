@@ -396,7 +396,7 @@ public static partial class SagaBinder
         var pick = controller.Zones.Library.GetCards()
             .FirstOrDefault(c =>
                 CurrentTypes.HasType(c, CardType.Land) &&
-                c.HasSupertype(CardSupertype.Basic) &&
+                CurrentTypes.HasSupertype(c, CardSupertype.Basic) &&
                 CurrentTypes.HasSubtype(c, CardSubtype.Plains));
 
         if (pick != null)
@@ -561,7 +561,7 @@ public static partial class SagaBinder
         // library for a creature OR basic land card, put it into hand, shuffle.
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, controller,
             card => CurrentTypes.HasType(card, CardType.Creature) ||
-                (CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic)),
+                (CurrentTypes.HasType(card, CardType.Land) && CurrentTypes.HasSupertype(card, CardSupertype.Basic)),
             "creature or basic land card", "The Huntsman's Redemption", "huntsmans-redemption").ConfigureAwait(false);
     }
 

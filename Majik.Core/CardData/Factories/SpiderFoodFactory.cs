@@ -189,9 +189,9 @@ public static class SpiderFoodFactory
     /// (CR 700.4 — a permanent may have multiple card types) even without flying.
     /// </summary>
     private static bool IsLegalDestroyTarget(ICard card) =>
-        card.HasType(CardType.Artifact)
-        || card.HasType(CardType.Enchantment)
-        || (card.HasType(CardType.Creature)
+        CurrentTypes.HasType(card, CardType.Artifact)
+        || CurrentTypes.HasType(card, CardType.Enchantment)
+        || (CurrentTypes.HasType(card, CardType.Creature)
             && card is Permanent perm
             && CombatAbilities.HasFlying(perm));
 }

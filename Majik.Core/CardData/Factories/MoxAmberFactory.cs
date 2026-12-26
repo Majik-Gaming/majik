@@ -107,8 +107,8 @@ public static class MoxAmberFactory
     {
         foreach (var card in cards)
         {
-            if (!card.HasSupertype(CardSupertype.Legendary)) continue;
-            if (!(card.HasType(CardType.Creature) || card.HasType(CardType.Planeswalker))) continue;
+            if (!CurrentTypes.HasSupertype(card, CardSupertype.Legendary)) continue;
+            if (!(CurrentTypes.HasType(card, CardType.Creature) || CurrentTypes.HasType(card, CardType.Planeswalker))) continue;
 
             var colors = CardColors.GetColors(card);
             if (colors.Contains(color)) return true;

@@ -114,8 +114,8 @@ public static class PersistCardFactory
         ArgumentNullException.ThrowIfNull(caster);
         static bool Eligible(ICard c, Player caster) =>
             c.Zone == ZoneType.Graveyard
-            && c.HasType(CardType.Creature)
-            && !c.HasSupertype(CardSupertype.Legendary)
+            && CurrentTypes.HasType(c, CardType.Creature)
+            && !CurrentTypes.HasSupertype(c, CardSupertype.Legendary)
             && caster.Zones.Graveyard.GetCards().Contains(c);
         return new SpellDefinition(
             Modes: Array.Empty<string>(),
@@ -209,7 +209,7 @@ public static class PersistCardFactory
         // trigger).
         if (picked.Zone != ZoneType.Graveyard) return;
         if (picked.Owner != caster && !caster.Zones.Graveyard.GetCards().Contains(picked)) return;
-        if (!picked.HasType(CardType.Creature)) return;
+        if (!CurrentTypes.HasType(picked, CardType.Creature)) return;
         if (picked.ManaCostValue.TotalValue > ManaValueCeiling) return;
 
         // Graveyard → Battlefield under caster's control. Fx helper routes

@@ -138,7 +138,7 @@ public static class GoblinDarkDwellersFactory
                 // instant or sorcery card, MV ≤ 3.
                 if (target.Zone != ZoneType.Graveyard) return;
                 if (!ReferenceEquals(target.Owner, owner)) return;
-                if (!target.HasType(CardType.Instant) && !target.HasType(CardType.Sorcery)) return;
+                if (!CurrentTypes.HasType(target, CardType.Instant) && !CurrentTypes.HasType(target, CardType.Sorcery)) return;
                 if (target.ManaCostValue.TotalValue > MaxTargetManaValue) return;
 
                 // CR 118.5 — "without paying its mana cost": stamp a ZERO-cost

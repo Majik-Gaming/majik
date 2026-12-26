@@ -110,7 +110,7 @@ public static class DrownInTheLochFactory
                     "target creature with mana value less than or equal to the number of cards in its controller's graveyard",
                     static view => view.Game.AllPlayers
                         .SelectMany(p => p.Zones.Battlefield.GetCards())
-                        .Where(c => c.HasType(CardType.Creature) && WithinItsControllersGraveyard(c))
+                        .Where(c => CurrentTypes.HasType(c, CardType.Creature) && WithinItsControllersGraveyard(c))
                         .Cast<object>()
                         .ToList()),
                 BotIntent.Removal,
@@ -181,7 +181,7 @@ public static class DrownInTheLochFactory
         Fx.Inline("Drown in the Loch — destroy target creature", async rc =>
         {
             if (Target(p, ModeDestroy, resolver) is not ICard creature) return;
-            if (creature.Zone != ZoneType.Battlefield || !creature.HasType(CardType.Creature)) return;
+            if (creature.Zone != ZoneType.Battlefield || !CurrentTypes.HasType(creature, CardType.Creature)) return;
             // CR 608.2b — the limit is checked again on resolution.
             if (!WithinItsControllersGraveyard(creature)) return;
             await OracleSpellBinder.MoveToGraveyardAsync(creature, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);

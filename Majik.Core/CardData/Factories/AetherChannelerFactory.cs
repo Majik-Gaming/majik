@@ -177,7 +177,7 @@ public static class AetherChannelerFactory
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
-                            .Where(c => !c.HasType(CardType.Land))
+                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
                             .Where(c => !ReferenceEquals(c, view.SourceCard))
                             .Cast<object>()
                             .ToList(),
@@ -252,7 +252,7 @@ public static class AetherChannelerFactory
         // CR 608.2b — resolution-time legality re-checks.
         if (target.Zone != ZoneType.Battlefield) return;
         if (ReferenceEquals(target, source)) return;       // "another"
-        if (target.HasType(CardType.Land)) return;          // "nonland"
+        if (CurrentTypes.HasType(target, CardType.Land)) return;          // "nonland"
 
         await Fx.BounceToHandAsync(target, rc).ConfigureAwait(false);
     }

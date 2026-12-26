@@ -130,7 +130,7 @@ public static class LumraBellowOfTheWoodsFactory
     public static int CountLands(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        return cards.Count(c => c.HasType(CardType.Land));
+        return cards.Count(c => CurrentTypes.HasType(c, CardType.Land));
     }
 
     /// <summary>
@@ -149,7 +149,7 @@ public static class LumraBellowOfTheWoodsFactory
         // part of this set (CR 608.2 — resolved as printed, in order).
         var zones = ZoneServiceRegistry.Get(controller);
         var lands = controller.Zones.Graveyard.GetCards()
-            .Where(c => c.HasType(CardType.Land))
+            .Where(c => CurrentTypes.HasType(c, CardType.Land))
             .ToList();
 
         foreach (var land in lands)

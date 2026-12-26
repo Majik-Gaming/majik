@@ -163,7 +163,7 @@ public static class ValleyFloodcallerFactory
             {
                 if (c == null) return false;
                 if (!ReferenceEquals(c.Owner, owner)) return false;
-                return !c.HasType(CardType.Creature);
+                return !CurrentTypes.HasType(c, CardType.Creature);
             });
         flashGrant.Attach();
 
@@ -181,7 +181,7 @@ public static class ValleyFloodcallerFactory
         {
             var liveController = abilitySource.Controller ?? owner;
             if (!ReferenceEquals(e.Spell.Controller, liveController)) return false;
-            return !e.Spell.Card.HasType(CardType.Creature);
+            return !CurrentTypes.HasType(e.Spell.Card, CardType.Creature);
         });
 
         var pumpEffect = Effect.WithContext(
@@ -234,7 +234,7 @@ public static class ValleyFloodcallerFactory
     {
         foreach (var subtype in PumpedSubtypes)
         {
-            if (creature.HasSubtype(subtype)) return true;
+            if (CurrentTypes.HasSubtype(creature, subtype)) return true;
         }
         return false;
     }

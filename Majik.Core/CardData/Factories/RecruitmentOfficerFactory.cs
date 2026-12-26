@@ -72,7 +72,7 @@ public static class RecruitmentOfficerFactory
     public static bool IsEligible(ICard card)
     {
         if (card == null) return false;
-        if (!card.HasType(CardType.Creature)) return false;
+        if (!CurrentTypes.HasType(card, CardType.Creature)) return false;
         // CR 202.3 — mana value is computed from the printed mana cost.
         // ICard only exposes the printed string; parse it once per
         // candidate (cheap — peeks are bounded to <see cref="PeekCount"/>).

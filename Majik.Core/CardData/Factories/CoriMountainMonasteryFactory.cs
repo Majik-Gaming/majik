@@ -200,6 +200,6 @@ public static class CoriMountainMonasteryFactory
     private static bool ControlsPlainsOrIsland(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
             .Any(c => !ReferenceEquals(c, self)
-                   && (c.HasSubtype(CardSubtype.Plains)
-                    || c.HasSubtype(CardSubtype.Island)));
+                   && (CurrentTypes.HasSubtype(c, CardSubtype.Plains)
+                    || CurrentTypes.HasSubtype(c, CardSubtype.Island)));
 }

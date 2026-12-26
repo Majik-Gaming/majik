@@ -92,7 +92,7 @@ public static class UnclaimedTerritoryFactory
 
     private static bool IsOfChosenType(ICard card, Permanent land) =>
         Majik.Core.Effects.CreatureTypes.WrittenOn(land) is { } written
-            ? card.HasSubtype(written)
+            ? CurrentTypes.HasSubtype(card, written)
             : Majik.Core.Effects.CreatureTypes.IsOfChosenType(card, land);
 
     /// <summary>
@@ -148,7 +148,7 @@ public static class UnclaimedTerritoryFactory
         // the one given at construction.
         var restriction = new SpendRestriction(
             "creature spell of the chosen type",
-            spell => spell.Card.HasType(CardType.Creature) && IsOfChosenType(spell.Card, source));
+            spell => CurrentTypes.HasType(spell.Card, CardType.Creature) && IsOfChosenType(spell.Card, source));
 
         foreach (var color in new[] { "W", "U", "B", "R", "G" })
         {

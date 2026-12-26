@@ -226,8 +226,8 @@ public static class NahiriTheHarbingerFactory
             // (CR 701.19a — "may search" auto-taken; agent opt-out deferred).
             var pick = controller.Zones.Library.GetCards()
                 .OfType<Permanent>()
-                .FirstOrDefault(c => c.HasType(CardType.Artifact)
-                                     || c.HasType(CardType.Creature));
+                .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Artifact)
+                                     || CurrentTypes.HasType(c, CardType.Creature));
 
             // CR 400.7 — "then shuffle" happens regardless of whether a card
             // was found. Shuffle only when a random source is supplied; a
@@ -282,9 +282,9 @@ public static class NahiriTheHarbingerFactory
     /// </summary>
     private static bool IsExileTarget(Permanent p)
     {
-        if (p.HasType(CardType.Enchantment)) return true;
-        if (p.HasType(CardType.Artifact) && p.IsTapped) return true;
-        if (p.HasType(CardType.Creature) && p.IsTapped) return true;
+        if (CurrentTypes.HasType(p, CardType.Enchantment)) return true;
+        if (CurrentTypes.HasType(p, CardType.Artifact) && p.IsTapped) return true;
+        if (CurrentTypes.HasType(p, CardType.Creature) && p.IsTapped) return true;
         return false;
     }
 

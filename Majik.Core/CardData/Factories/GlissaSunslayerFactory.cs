@@ -269,7 +269,7 @@ public static class GlissaSunslayerFactory
         if (chosen[0][0] is not ICard card) return;
 
         // CR 608.2b — target must still be an enchantment on the battlefield.
-        if (!card.HasType(CardType.Enchantment)) return;
+        if (!CurrentTypes.HasType(card, CardType.Enchantment)) return;
         if (card.Zone != ZoneType.Battlefield) return;
 
         // CR 701.7 — destroy. Indestructible (CR 702.12b) and regeneration

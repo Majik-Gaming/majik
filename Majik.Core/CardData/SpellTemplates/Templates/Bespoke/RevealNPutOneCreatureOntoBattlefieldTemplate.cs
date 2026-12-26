@@ -77,7 +77,7 @@ public sealed class RevealNPutOneCreatureOntoBattlefieldTemplate : ISpellTemplat
                 ctx: ctx,
                 caster: you,
                 count: n,
-                eligiblePredicate: c => c.HasType(CardType.Creature),
+                eligiblePredicate: c => CurrentTypes.HasType(c, CardType.Creature),
                 optional: true,
                 label: "Creature to put onto the battlefield",
                 pickedDestination: ZoneType.Battlefield,

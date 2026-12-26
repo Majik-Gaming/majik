@@ -71,7 +71,7 @@ public static class DuressFactory
 
                         // CR 700.2 — "You choose a noncreature, nonland card."
                         var legal = victim.Zones.Hand.GetCards()
-                            .Where(c => !c.HasType(CardType.Land) && !c.HasType(CardType.Creature))
+                            .Where(c => !CurrentTypes.HasType(c, CardType.Land) && !CurrentTypes.HasType(c, CardType.Creature))
                             .ToList();
 
                         // Agent pick (intent HandHate) with deterministic

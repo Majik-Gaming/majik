@@ -179,7 +179,7 @@ public static class FestivalOfEmbersFactory
     internal static bool IsInstantOrSorcery(ICard card)
     {
         if (card == null) return false;
-        return card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery);
+        return CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery);
     }
 
     /// <summary>

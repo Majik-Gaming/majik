@@ -149,7 +149,7 @@ public static class SpellStutterFactory
             ? 0
             : caster.Zones.Battlefield.GetCards()
                 .Creatures()
-                .Count(c => c.HasSubtype(CardSubtype.Faerie));
+                .Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Faerie));
 
     /// <summary>
     /// The live cast path's definition (<see cref="Majik.Core.CardData.NamedSpellDefinitions"/>):

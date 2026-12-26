@@ -110,7 +110,7 @@ public static class VileAggregateFactory
         var count = 0;
         foreach (var c in controlled)
         {
-            if (!c.HasType(CardType.Creature)) continue;
+            if (!CurrentTypes.HasType(c, CardType.Creature)) continue;
             if (CardColors.GetColors(c).Count == 0) count++;
         }
         return count;

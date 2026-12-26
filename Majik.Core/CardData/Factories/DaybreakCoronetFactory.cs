@@ -161,10 +161,10 @@ public static class DaybreakCoronetFactory
     public static bool HasAnotherAuraAttached(Permanent candidate)
     {
         if (candidate == null) return false;
-        if (!candidate.HasType(CardType.Creature)) return false;
+        if (!CurrentTypes.HasType(candidate, CardType.Creature)) return false;
         foreach (var attached in candidate.Attachments)
         {
-            if (attached != null && attached.HasSubtype(CardSubtype.Aura))
+            if (attached != null && CurrentTypes.HasSubtype(attached, CardSubtype.Aura))
                 return true;
         }
         return false;

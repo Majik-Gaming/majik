@@ -117,7 +117,7 @@ public static class ConspicuousSnoopFactory
     /// <summary>True if <paramref name="card"/> is a Goblin card — the cast
     /// gate for Snoop's "cast Goblin spells from the top" grant.</summary>
     public static bool IsGoblinCard(ICard card) =>
-        card != null && card.HasSubtype(CardSubtype.Goblin);
+        card != null && CurrentTypes.HasSubtype(card, CardSubtype.Goblin);
 
     /// <summary>
     /// Helper exposing Snoop's "play with the top card of your library
@@ -142,6 +142,6 @@ public static class ConspicuousSnoopFactory
     public static bool IsTopOfLibraryGoblin(Player controller)
     {
         var top = LookAtTopOfLibrary(controller);
-        return top != null && top.HasSubtype(CardSubtype.Goblin);
+        return top != null && CurrentTypes.HasSubtype(top, CardSubtype.Goblin);
     }
 }

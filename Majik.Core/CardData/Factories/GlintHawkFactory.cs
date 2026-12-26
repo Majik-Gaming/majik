@@ -147,7 +147,7 @@ public static class GlintHawkFactory
                 // satisfying the "unless" clause, so Glint Hawk is NOT
                 // sacrificed.
                 if (raw is Permanent target
-                    && target.HasType(CardType.Artifact)
+                    && CurrentTypes.HasType(target, CardType.Artifact)
                     // CR 608.2b — if the chosen artifact is no longer on the
                     // battlefield at resolution it is an illegal target; the
                     // "unless" cost is not paid → fall through to sacrifice.
@@ -194,7 +194,7 @@ public static class GlintHawkFactory
                                 .FirstOrDefault(p => ReferenceEquals(p, view.Viewer))
                                 ?.Zones.Battlefield.GetCards() ?? Enumerable.Empty<Card>())
                             .OfType<Permanent>()
-                            .Where(c => c.HasType(CardType.Artifact))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: 1),

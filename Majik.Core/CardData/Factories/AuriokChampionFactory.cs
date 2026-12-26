@@ -108,7 +108,7 @@ public static class AuriokChampionFactory
             controller: owner,
             condition: Triggers.AfterZoneChange((e, _) =>
                 e.ToZone == ZoneType.Battlefield
-                && e.Card.HasType(CardType.Creature)
+                && CurrentTypes.HasType(e.Card, CardType.Creature)
                 && !ReferenceEquals(e.Card, abilitySource)),
             effects: new IEffect[] { lifegainEffect },
             activeZones: new[] { ZoneType.Battlefield });

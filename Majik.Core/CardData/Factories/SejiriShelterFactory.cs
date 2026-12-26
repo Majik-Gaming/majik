@@ -57,7 +57,7 @@ public static class SejiriShelterFactory
                     TargetSpec.Matching(
                         "target creature you control",
                         static view => view.Viewer.Zones.Battlefield.GetCards()
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Protection),

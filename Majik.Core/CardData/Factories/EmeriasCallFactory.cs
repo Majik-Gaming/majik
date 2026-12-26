@@ -215,7 +215,7 @@ public static class EmeriasCallFactory
             .Creatures()
             // CR 205.3 — "non-Angel": exclude any creature with the Angel
             // subtype on its printed type line.
-            .Where(c => !c.HasSubtype(CardSubtype.Angel))
+            .Where(c => !CurrentTypes.HasSubtype(c, CardSubtype.Angel))
             .ToList())
         {
             continuousEffects.Register(

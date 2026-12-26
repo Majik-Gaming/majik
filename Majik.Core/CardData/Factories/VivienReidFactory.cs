@@ -143,9 +143,9 @@ public static class VivienReidFactory
     /// </summary>
     private static bool IsDestroyTarget(Permanent p)
     {
-        if (p.HasType(CardType.Artifact)) return true;
-        if (p.HasType(CardType.Enchantment)) return true;
-        if (p.HasType(CardType.Creature) && Majik.Core.Combat.CombatAbilities.HasFlying(p)) return true;
+        if (CurrentTypes.HasType(p, CardType.Artifact)) return true;
+        if (CurrentTypes.HasType(p, CardType.Enchantment)) return true;
+        if (CurrentTypes.HasType(p, CardType.Creature) && Majik.Core.Combat.CombatAbilities.HasFlying(p)) return true;
         return false;
     }
 

@@ -109,7 +109,7 @@ public static class ThaliaLieutenantFactory
             {
                 var humans = (rc.You(abilitySource)).Zones.Battlefield.GetCards()
                     .Creatures()
-                    .Where(c => c.HasSubtype(CardSubtype.Human) && !ReferenceEquals(c, abilitySource))
+                    .Where(c => CurrentTypes.HasSubtype(c, CardSubtype.Human) && !ReferenceEquals(c, abilitySource))
                     .ToList();
 
                 using var change = Majik.Core.Primitives.Fx.ChangeTogether(rc);
@@ -149,8 +149,8 @@ public static class ThaliaLieutenantFactory
             controller: owner,
             condition: Triggers.AfterZoneChange((e, _) =>
                 e.ToZone == ZoneType.Battlefield
-                && e.Card.HasType(CardType.Creature)
-                && e.Card.HasSubtype(CardSubtype.Human)
+                && CurrentTypes.HasType(e.Card, CardType.Creature)
+                && CurrentTypes.HasSubtype(e.Card, CardSubtype.Human)
                 && ReferenceEquals(e.Card.Controller, owner)
                 && !ReferenceEquals(e.Card, abilitySource)),
             effects: new IEffect[] { humanEtbCounterEffect },

@@ -176,7 +176,7 @@ public static class PiecesOfThePuzzleFactory
         // revealed five.
         using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
         var eligible = revealed
-            .Where(c => c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery))
+            .Where(c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
             .ToList();
 
         // CR 122.1c — "Put up to two …" The caster chooses zero, one, or two

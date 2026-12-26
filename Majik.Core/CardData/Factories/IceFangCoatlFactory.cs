@@ -257,7 +257,7 @@ public static class IceFangCoatlFactory
             // The Coatl itself must not appear in the source — the oracle
             // text says "at least three OTHER snow permanents."
             var snowCount = _snowSource()
-                .Count(c => c.HasSupertype(CardSupertype.Snow)
+                .Count(c => CurrentTypes.HasSupertype(c, CardSupertype.Snow)
                             && c.Zone == ZoneType.Battlefield);
 
             if (snowCount >= _threshold)

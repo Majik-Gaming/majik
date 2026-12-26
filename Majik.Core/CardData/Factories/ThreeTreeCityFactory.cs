@@ -179,8 +179,8 @@ public static class ThreeTreeCityFactory
         foreach (var perm in player.Zones.Battlefield.GetCards())
         {
             if (perm is Card card
-                && card.HasType(CardType.Creature)
-                && card.HasSubtype(type))
+                && CurrentTypes.HasType(card, CardType.Creature)
+                && CurrentTypes.HasSubtype(card, type))
             {
                 count++;
             }

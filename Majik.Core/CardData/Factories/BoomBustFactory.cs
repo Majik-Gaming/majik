@@ -176,7 +176,7 @@ public static class BoomBustFactory
                 // CR 608.2c: all lands, whoever controls them, as one event.
                 var lands = ApnapOrdering.PlayersThisTurn(allPlayers).Where(pl => pl != null)
                     .SelectMany(pl => pl.Zones.Battlefield.GetCards())
-                    .OfType<Permanent>().Where(p => p.HasType(CardType.Land))
+                    .OfType<Permanent>().Where(p => CurrentTypes.HasType(p, CardType.Land))
                     .ToList<ICard>();
                 await OracleSpellBinder.MoveToGraveyardAsync(lands, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
             }),
@@ -199,7 +199,7 @@ public static class BoomBustFactory
         {
             foreach (var perm in p.Zones.Battlefield.GetCards().OfType<Permanent>())
             {
-                if (!perm.HasType(CardType.Land)) continue;
+                if (!CurrentTypes.HasType(perm, CardType.Land)) continue;
                 var controller = perm.Controller ?? perm.Owner;
                 var casterControls = ReferenceEquals(controller, caster);
                 if (casterControls == youControl) pool.Add(perm);
@@ -224,7 +224,7 @@ public static class BoomBustFactory
     {
         if (raw is not Permanent land) return false;
         if (land.Zone != Majik.Core.Zones.ZoneType.Battlefield) return false;
-        if (!land.HasType(CardType.Land)) return false;
+        if (!CurrentTypes.HasType(land, CardType.Land)) return false;
 
         var controller = land.Controller ?? land.Owner;
         return ReferenceEquals(controller, caster) == mustControl;

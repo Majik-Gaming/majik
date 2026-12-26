@@ -152,7 +152,7 @@ public static class IsochronScepterFactory
                 // Eligible: instant cards (CR 205.2a) with mana value ≤ 2
                 // (CR 202.3 — printed-cost total value).
                 var candidates = controller.Zones.Hand.GetCards()
-                    .Where(c => c.HasType(CardType.Instant)
+                    .Where(c => CurrentTypes.HasType(c, CardType.Instant)
                                 && ManaValueOf(c) <= MaxImprintManaValue)
                     .ToList();
 

@@ -114,7 +114,7 @@ public static class MightOfTheMeekFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Buff | BotIntent.CombatTrick),

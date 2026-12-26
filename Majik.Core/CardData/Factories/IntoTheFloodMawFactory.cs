@@ -172,7 +172,7 @@ public static class IntoTheFloodMawFactory
                 if (gifted)
                 {
                     // Nonland permanent — any permanent type other than Land.
-                    if (asCard.HasType(CardType.Land)) continue;
+                    if (CurrentTypes.HasType(asCard, CardType.Land)) continue;
                     pool.Add(asCard);
                 }
                 else
@@ -198,7 +198,7 @@ public static class IntoTheFloodMawFactory
         if (gifted)
         {
             // Gift mode: any nonland permanent.
-            if (target.HasType(CardType.Land)) return;
+            if (CurrentTypes.HasType(target, CardType.Land)) return;
         }
         else
         {

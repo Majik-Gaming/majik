@@ -129,7 +129,7 @@ public static class CrimeNovelistFactory
             // nontoken restriction).
             condition: Triggers.OnSacrifice(
                 (e, a) => ReferenceEquals(e.SacrificingPlayer, a.Controller)
-                          && e.SacrificedCard.HasType(CardType.Artifact)),
+                          && CurrentTypes.HasType(e.SacrificedCard, CardType.Artifact)),
             effects: new IEffect[] { payoff },
             interveningIf: null,
             activeZones: new[] { ZoneType.Battlefield });

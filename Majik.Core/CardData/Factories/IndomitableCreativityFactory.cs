@@ -72,7 +72,7 @@ public static class IndomitableCreativityFactory
                         "X target artifacts and/or creatures",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: int.MaxValue),
@@ -107,7 +107,7 @@ public static class IndomitableCreativityFactory
         // its controller for the reveal pass.
         var chosen = chosenTargets.OfType<Permanent>()
             .Where(perm => perm.Zone == ZoneType.Battlefield
-                && (perm.HasType(CardType.Artifact) || perm.HasType(CardType.Creature)) && perm.Controller != null)
+                && (CurrentTypes.HasType(perm, CardType.Artifact) || CurrentTypes.HasType(perm, CardType.Creature)) && perm.Controller != null)
             .Select(perm => (Permanent: perm, Controller: perm.Controller!)).ToList();
 
         // CR 701.8 — they are destroyed together; indestructible (CR 702.12) and

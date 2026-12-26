@@ -658,7 +658,7 @@ public static class LandActivatedAbilityBinder
         {
             if (card is Permanent c
                 && c.IsEffectivelyCreature()
-                && c.HasSupertype(CardSupertype.Legendary))
+                && CurrentTypes.HasSupertype(c, CardSupertype.Legendary))
             {
                 count++;
             }
@@ -1925,7 +1925,7 @@ public static class LandActivatedAbilityBinder
 
                 var candidates = ctrl.Zones.Library.GetCards()
                     .Where(c => CurrentTypes.HasType(c, CardType.Land)
-                             && c.HasSupertype(CardSupertype.Basic)
+                             && CurrentTypes.HasSupertype(c, CardSupertype.Basic)
                              && subtypes.Any(x => CurrentTypes.HasSubtype(c, x)))
                     .ToList();
 

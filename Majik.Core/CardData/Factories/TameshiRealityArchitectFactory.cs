@@ -118,7 +118,7 @@ public static class TameshiRealityArchitectFactory
                     : null;
                 if (pick == null || pick.Zone != ZoneType.Graveyard
                     || !controller.Zones.Graveyard.ContainsCard(pick)
-                    || !(pick.HasType(CardType.Artifact) || pick.HasType(CardType.Enchantment))
+                    || !(CurrentTypes.HasType(pick, CardType.Artifact) || CurrentTypes.HasType(pick, CardType.Enchantment))
                     || ManaValueOf(pick) > x)
                 {
                     return;
@@ -147,7 +147,7 @@ public static class TameshiRealityArchitectFactory
 
     private static IReadOnlyList<object> GraveyardArtifactsAndEnchantments(Player controller, int? x) =>
         controller.Zones.Graveyard.GetCards()
-            .Where(c => (c.HasType(CardType.Artifact) || c.HasType(CardType.Enchantment))
+            .Where(c => (CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Enchantment))
                 && (x is not { } announced || ManaValueOf(c) <= announced))
             .Cast<object>()
             .ToList();

@@ -75,7 +75,7 @@ public static class ApostlesBlessingFactory
                     TargetSpec.Matching(
                         "target artifact or creature you control",
                         static view => view.Viewer.Zones.Battlefield.GetCards()
-                            .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Protection),

@@ -157,7 +157,7 @@ public static class SanctumWeaverFactory
         if (controller == null) return 0;
         return controller.Zones.Battlefield.GetCards()
             .OfType<Card>()
-            .Count(c => c.HasType(CardType.Enchantment));
+            .Count(c => CurrentTypes.HasType(c, CardType.Enchantment));
     }
 
     /// <summary>

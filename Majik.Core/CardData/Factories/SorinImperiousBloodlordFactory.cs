@@ -151,7 +151,7 @@ public static class SorinImperiousBloodlordFactory
                     AbilityEffects.GrantUntilEndOfTurn(creature, Lifelink));
 
                 // "If it's a Vampire, put a +1/+1 counter on it." (CR 205.3m).
-                if (creature.HasSubtype(CardSubtype.Vampire))
+                if (CurrentTypes.HasSubtype(creature, CardSubtype.Vampire))
                     CountersService.Add(creature, CounterType.PlusOnePlusOne, VampireCounterAmount);
             },
             () => ownCreatureResolver?.Invoke()));
@@ -166,7 +166,7 @@ public static class SorinImperiousBloodlordFactory
             Fx.Inline("You may sacrifice a Vampire. When you do, Sorin deals 3 damage to any target and you gain 3 life.", async rc =>
             {
                 var controller = rc.You(source);
-                static bool IsVampire(Permanent p) => p.IsEffectivelyCreature() && p.HasSubtype(CardSubtype.Vampire);
+                static bool IsVampire(Permanent p) => p.IsEffectivelyCreature() && CurrentTypes.HasSubtype(p, CardSubtype.Vampire);
                 if (SacrificeChoice.Eligible(controller, IsVampire).Count == 0) return;
                 await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: true,
                     question: "Sacrifice a Vampire? When you do, Sorin deals 3 damage to any target and you gain 3 life",
@@ -211,7 +211,7 @@ public static class SorinImperiousBloodlordFactory
             var card = handVampireResolver?.Invoke();
             if (card == null) return;                    // declined
             if (card.Zone != ZoneType.Hand) return;
-            if (!card.HasSubtype(CardSubtype.Vampire)) return; // must be a Vampire creature
+            if (!CurrentTypes.HasSubtype(card, CardSubtype.Vampire)) return; // must be a Vampire creature
 
             controller.Zones.Hand.RemoveCard(card);
             controller.Zones.Battlefield.AddCard(card);

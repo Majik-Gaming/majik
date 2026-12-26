@@ -174,7 +174,7 @@ public static class HurkylsRecallFactory
         var toBounce = ApnapOrdering.PlayersThisTurn(allPlayers)
             .SelectMany(pl => pl.Zones.Battlefield.GetCards())
             .OfType<Permanent>()
-            .Where(perm => perm.HasType(CardType.Artifact)
+            .Where(perm => CurrentTypes.HasType(perm, CardType.Artifact)
                            && ReferenceEquals(perm.Owner, target))
             .ToList();
 

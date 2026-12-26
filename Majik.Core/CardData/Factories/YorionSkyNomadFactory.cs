@@ -197,7 +197,7 @@ public static class YorionSkyNomadFactory
         {
             if (p == null) continue;
             if (ReferenceEquals(p, yorion)) continue;          // "other"
-            if (p.HasType(CardType.Land)) continue;            // "nonland"
+            if (CurrentTypes.HasType(p, CardType.Land)) continue;            // "nonland"
             if (!ReferenceEquals(p.Owner, owner)) continue;    // "you own"
             if (!ReferenceEquals(p.Controller, owner)) continue; // "you control"
             if (p.Zone != ZoneType.Battlefield) continue;
@@ -252,7 +252,7 @@ public static class YorionSkyNomadFactory
             .OfType<Permanent>()
             .Where(p =>
                 !ReferenceEquals(p, yorion)
-                && !p.HasType(CardType.Land)
+                && !CurrentTypes.HasType(p, CardType.Land)
                 && ReferenceEquals(p.Owner, you)
                 && ReferenceEquals(p.Controller, you))
             .ToList();

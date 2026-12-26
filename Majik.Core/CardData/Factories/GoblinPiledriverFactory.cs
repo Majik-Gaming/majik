@@ -132,7 +132,7 @@ public static class GoblinPiledriverFactory
                 {
                     if (atk == null) continue;
                     if (ReferenceEquals(atk, abilitySource)) continue;
-                    if (!atk.HasSubtype(CardSubtype.Goblin)) continue;
+                    if (!CurrentTypes.HasSubtype(atk, CardSubtype.Goblin)) continue;
                     otherAttackingGoblins++;
                 }
 

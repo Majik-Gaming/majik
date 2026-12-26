@@ -153,7 +153,7 @@ public static class LilianaTheLastHopeFactory
         {
             var controller = ctx.You(abilitySource);
             var picks = controller.Zones.Graveyard.GetCards()
-                .Where(c => c.HasType(CardType.Creature))
+                .Where(c => CurrentTypes.HasType(c, CardType.Creature))
                 .Take(Minus2ReturnLimit)
                 .ToList();
             Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(picks, Majik.Core.Zones.ZoneType.Hand);

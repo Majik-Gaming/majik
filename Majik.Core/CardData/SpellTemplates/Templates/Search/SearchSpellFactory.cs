@@ -40,14 +40,14 @@ internal static class SearchSpellFactory
             // Returning null = decline to find (legal under 701.19a).
             bool Pred(ICard c) => kindRaw.ToLowerInvariant() switch
             {
-                "basic land" => c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic),
-                "land" => c.HasType(CardType.Land),
-                "creature" => c.HasType(CardType.Creature),
-                "artifact" => c.HasType(CardType.Artifact),
-                "enchantment" => c.HasType(CardType.Enchantment),
-                "instant" => c.HasType(CardType.Instant),
-                "sorcery" => c.HasType(CardType.Sorcery),
-                "planeswalker" => c.HasType(CardType.Planeswalker),
+                "basic land" => CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic),
+                "land" => CurrentTypes.HasType(c, CardType.Land),
+                "creature" => CurrentTypes.HasType(c, CardType.Creature),
+                "artifact" => CurrentTypes.HasType(c, CardType.Artifact),
+                "enchantment" => CurrentTypes.HasType(c, CardType.Enchantment),
+                "instant" => CurrentTypes.HasType(c, CardType.Instant),
+                "sorcery" => CurrentTypes.HasType(c, CardType.Sorcery),
+                "planeswalker" => CurrentTypes.HasType(c, CardType.Planeswalker),
                 // Empty / "card" = generic tutor — any library card qualifies.
                 "" or "card" => true,
                 _ => false,
@@ -109,7 +109,7 @@ internal static class SearchSpellFactory
             var you = ctx.YouOf(caster);
             bool Pred(ICard c)
             {
-                if (!c.HasType(CardType.Land)) return false;
+                if (!CurrentTypes.HasType(c, CardType.Land)) return false;
                 if (kindRaw.Contains("basic", StringComparison.OrdinalIgnoreCase))
                     return Majik.Core.Cards.BasicLand.Is(c);
                 return true;
@@ -278,7 +278,7 @@ internal static class SearchSpellFactory
                 var you = ctx.YouOf(caster);
                 var candidates = you.Zones.Library.GetCards()
                     .Where(c =>
-                        c.HasType(CardType.Creature) &&
+                        CurrentTypes.HasType(c, CardType.Creature) &&
                         CardColors.GetColors(c).Contains(targetColor) &&
                         ManaCost.Parse(c.ManaCost).TotalValue <= x)
                     .ToList();

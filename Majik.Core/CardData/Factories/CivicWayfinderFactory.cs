@@ -120,8 +120,8 @@ public static class CivicWayfinderFactory
                     ctx: ctx,
                     owner: controller,
                     predicate: c =>
-                        c.HasType(CardType.Land)
-                        && c.HasSupertype(CardSupertype.Basic),
+                        CurrentTypes.HasType(c, CardType.Land)
+                        && CurrentTypes.HasSupertype(c, CardSupertype.Basic),
                     kindLabel: "basic land card",
                     shuffleReason: "civic-wayfinder",
                     // CR 701.18 — "reveal it": surface the found basic land.

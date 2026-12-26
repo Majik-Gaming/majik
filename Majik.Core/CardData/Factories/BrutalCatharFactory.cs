@@ -200,7 +200,7 @@ public static class BrutalCatharFactory
                 // the battlefield, still a creature, controlled by an opponent
                 // of the Cathar's controller.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
                 if (ReferenceEquals(target.Controller, rc.You(card))) return;
 
                 // CR 701.21 — exile until the Cathar leaves.

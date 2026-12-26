@@ -179,7 +179,7 @@ public static class WistfulnessFactory
         // CR 608.2b — illegal-on-resolution check: still on the battlefield,
         // still an artifact/enchantment, still controlled by an opponent.
         if (picked.Zone != ZoneType.Battlefield) return;
-        if (!(picked.HasType(CardType.Artifact) || picked.HasType(CardType.Enchantment))) return;
+        if (!(CurrentTypes.HasType(picked, CardType.Artifact) || CurrentTypes.HasType(picked, CardType.Enchantment))) return;
         if (ReferenceEquals(picked.Controller, controller)) return;
 
         // CR 701.20 — exile to the card's owner's exile zone.

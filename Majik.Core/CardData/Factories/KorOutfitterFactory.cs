@@ -104,7 +104,7 @@ public static class KorOutfitterFactory
                     .OfType<Permanent>()
                     .FirstOrDefault(p =>
                         ReferenceEquals(p.Controller, controller)
-                        && p.HasSubtype(CardSubtype.Equipment));
+                        && CurrentTypes.HasSubtype(p, CardSubtype.Equipment));
                 if (equipment == null) return; // No legal Equipment target → no-op.
 
                 // "target creature you control" — prefer a creature the chosen

@@ -165,7 +165,7 @@ public static class TezzeretAgentOfBolasFactory
                 static view => view.Game.AllPlayers
                     .SelectMany(p => p.Zones.Battlefield.GetCards())
                     .OfType<Permanent>()
-                    .Where(c => c.HasType(CardType.Artifact))
+                    .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
                     .Cast<object>()
                     .ToList()),
             BotIntent.None);
@@ -185,11 +185,11 @@ public static class TezzeretAgentOfBolasFactory
                         ?? targetArtifactResolver?.Invoke()?.FirstOrDefault(p =>
                             p != null
                             && p.Zone == ZoneType.Battlefield
-                            && p.HasType(CardType.Artifact));
+                            && CurrentTypes.HasType(p, CardType.Artifact));
                     // CR 608.2b — re-check the target's legality on resolution.
                     if (target == null) return default;
                     if (target.Zone != ZoneType.Battlefield) return default;
-                    if (!target.HasType(CardType.Artifact)) return default;
+                    if (!CurrentTypes.HasType(target, CardType.Artifact)) return default;
 
                     // Wire the target to consult the layer system so the Layer-4
                     // Creature grant + Layer-7b 5/5 surface at GetPower /
@@ -250,7 +250,7 @@ public static class TezzeretAgentOfBolasFactory
     /// effects apply in the library), so a printed-type check is correct
     /// here.</summary>
     private static bool IsArtifactCard(ICard card) =>
-        card is Card c && c.HasType(CardType.Artifact);
+        card is Card c && CurrentTypes.HasType(c, CardType.Artifact);
 
     /// <summary>Count the artifacts <paramref name="controller"/> controls
     /// (CR 109.1 / 301.1). Includes artifact creatures and artifact
@@ -260,7 +260,7 @@ public static class TezzeretAgentOfBolasFactory
         var count = 0;
         foreach (var card in controller.Zones.Battlefield.GetCards())
         {
-            if (card is Permanent perm && perm.HasType(CardType.Artifact))
+            if (card is Permanent perm && CurrentTypes.HasType(perm, CardType.Artifact))
             {
                 count++;
             }

@@ -120,7 +120,7 @@ public static class DeceiverExarchFactory
 
                 var isOwnNoncreaturePermanent =
                     ReferenceEquals(target.Controller, owner)
-                    && !target.HasType(CardType.Creature);
+                    && !CurrentTypes.HasType(target, CardType.Creature);
 
                 if (!isOpponentsPermanent && !isOwnNoncreaturePermanent) return;
 

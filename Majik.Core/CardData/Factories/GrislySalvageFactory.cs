@@ -104,6 +104,6 @@ public static class GrislySalvageFactory
     // other revealed card (instant, sorcery, non-land artifact, enchantment,
     // planeswalker) goes to the graveyard.
     private static bool IsCreatureOrLand(ICard c) =>
-        c.HasType(CardType.Creature) ||
-        c.HasType(CardType.Land);
+        CurrentTypes.HasType(c, CardType.Creature) ||
+        CurrentTypes.HasType(c, CardType.Land);
 }

@@ -120,7 +120,7 @@ public static class SolitarySanctuaryFactory
 
                 // CR 608.2b — illegal target at resolution = no effect.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
 
                 // CR 701.21 — tap, attributed to this card's controller so the
                 // tap-payoff trigger below sees a "you tap". CR 122.1c — one
@@ -164,7 +164,7 @@ public static class SolitarySanctuaryFactory
             {
                 var youController = card.Controller ?? owner;
                 return ReferenceEquals(e.CausedBy, youController)
-                    && e.Permanent.HasType(CardType.Creature)
+                    && CurrentTypes.HasType(e.Permanent, CardType.Creature)
                     && e.Permanent.Controller != null
                     && !ReferenceEquals(e.Permanent.Controller, youController);
             });
@@ -180,7 +180,7 @@ public static class SolitarySanctuaryFactory
 
                 // CR 608.2b — re-check legality at resolution.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
 
                 // CR 122.1 — one +1/+1 counter.
                 CountersService.Add(target, CounterType.PlusOnePlusOne, PlusOnePlusOneCountersPlaced);

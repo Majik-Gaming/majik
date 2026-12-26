@@ -133,8 +133,8 @@ public static class FeedTheSwarmFactory
                         "target creature or enchantment an opponent controls",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => (c.HasType(CardType.Creature)
-                                    || c.HasType(CardType.Enchantment))
+                            .Where(c => (CurrentTypes.HasType(c, CardType.Creature)
+                                    || CurrentTypes.HasType(c, CardType.Enchantment))
                                 && !ReferenceEquals(c.Controller, view.Viewer))
                             .Cast<object>()
                             .ToList()),
@@ -155,8 +155,8 @@ public static class FeedTheSwarmFactory
                             // nothing — including the life-loss rider.
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!target.HasType(CardType.Creature)
-                                && !target.HasType(CardType.Enchantment)) return;
+                            if (!CurrentTypes.HasType(target, CardType.Creature)
+                                && !CurrentTypes.HasType(target, CardType.Enchantment)) return;
                             // CR 109.5 — "an opponent controls": the target must
                             // be controlled by a player other than the caster.
                             if (ReferenceEquals(target.Controller, caster)) return;

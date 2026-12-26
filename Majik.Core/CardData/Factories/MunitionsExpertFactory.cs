@@ -126,7 +126,7 @@ public static class MunitionsExpertFactory
                 // qualifier).
                 var controller = rc.You(abilitySource);
                 int x = controller.Zones.Battlefield.GetCards()
-                    .Count(c => c.HasSubtype(CardSubtype.Goblin));
+                    .Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Goblin));
 
                 if (x <= 0) return;
                 Fx.DealDamageAny(target, x);

@@ -224,5 +224,5 @@ public static class DwarvenMineFactory
 
     private static int CountControllerOtherMountains(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
-            .Count(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Mountain));
+            .Count(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Mountain));
 }

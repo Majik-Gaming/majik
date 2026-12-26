@@ -282,7 +282,7 @@ public static class EmperorOfBonesFactory
         // Pick the first creature card exiled with it. Non-creature cards
         // are skipped (the printed text restricts to "a creature card").
         var pick = rc.ExiledWith(emperor)
-            .FirstOrDefault(c => c.HasType(CardType.Creature));
+            .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Creature));
         if (pick == null) return;
 
         var pickOwner = pick.Owner ?? controller;

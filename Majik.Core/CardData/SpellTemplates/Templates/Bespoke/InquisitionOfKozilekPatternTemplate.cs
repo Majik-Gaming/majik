@@ -75,7 +75,7 @@ public sealed class InquisitionOfKozilekPatternTemplate : ISpellTemplate
                 // or less. That player discards that card."
                 var pick = await HandChoice.ChooseAsync(ctx, tp, c =>
                     c is Card card
-                    && !card.HasType(Majik.Core.Cards.Types.CardType.Land)
+                    && !CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Land)
                     && card.ManaCostValue.TotalValue <= cap).ConfigureAwait(false);
                 if (pick != null) Majik.Core.Primitives.Fx.DiscardCard(tp, pick, wasCost: false, eventBus);
             }) };

@@ -206,8 +206,8 @@ public static class HivespineWolverineFactory
                         "target artifact or enchantment",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Artifact)
-                                     || c.HasType(CardType.Enchantment))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact)
+                                     || CurrentTypes.HasType(c, CardType.Enchantment))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: 1),
@@ -331,15 +331,15 @@ public static class HivespineWolverineFactory
         picked ??= (ctx.Game?.AllPlayers ?? new[] { controller })
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .OfType<Permanent>()
-            .FirstOrDefault(c => c.HasType(CardType.Artifact)
-                              || c.HasType(CardType.Enchantment));
+            .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Artifact)
+                              || CurrentTypes.HasType(c, CardType.Enchantment));
 
         if (picked == null) return;
 
         // CR 608.2b — illegal-on-resolution check.
         if (picked.Zone != ZoneType.Battlefield) return;
-        if (!(picked.HasType(CardType.Artifact)
-              || picked.HasType(CardType.Enchantment))) return;
+        if (!(CurrentTypes.HasType(picked, CardType.Artifact)
+              || CurrentTypes.HasType(picked, CardType.Enchantment))) return;
 
         // CR 701.7 — destroy (indestructible CR 702.12 cancels; a regeneration
         // shield CR 701.15 is consumed).

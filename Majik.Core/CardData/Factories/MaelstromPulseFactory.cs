@@ -133,7 +133,7 @@ public static class MaelstromPulseFactory
                         "target nonland permanent",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => !c.HasType(CardType.Land))
+                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -166,7 +166,7 @@ public static class MaelstromPulseFactory
         // target).
         if (resolved is not Permanent target) return;
         if (target.Zone != ZoneType.Battlefield) return;
-        if (target.HasType(CardType.Land)) return;
+        if (CurrentTypes.HasType(target, CardType.Land)) return;
 
         // CR 201.2 / 707.2 — same-name matching reads the EFFECTIVE name so a
         // clone of the target is destroyed too. Mirrors Izzet Staticaster (#2475).

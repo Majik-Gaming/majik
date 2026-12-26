@@ -69,7 +69,7 @@ public static class MagmaticChannelerFactory
         var count = 0;
         foreach (var c in controller.Zones.Graveyard.GetCards())
         {
-            if (c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery))
+            if (CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
             {
                 count++;
                 if (count >= GraveyardThreshold) return true;

@@ -168,7 +168,7 @@ public static class LongRiversPullFactory
     /// <summary>CR 302.1 — a creature spell is a spell whose card has the
     /// Creature card type.</summary>
     private static bool IsCreatureSpell(ISpell spell) =>
-        spell.Card is Card c && c.HasType(CardType.Creature);
+        spell.Card is Card c && CurrentTypes.HasType(c, CardType.Creature);
 
     private static void Resolve(object raw, Majik.Core.Stack.Stack? stack, Card? card)
     {

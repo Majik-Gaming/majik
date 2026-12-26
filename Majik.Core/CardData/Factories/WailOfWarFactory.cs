@@ -212,7 +212,7 @@ public static class WailOfWarFactory
                 if (p.Targets.Count <= ModeReturn) return;
                 var slot = p.Targets[ModeReturn];
 
-                var legal = slot.Select(resolver).OfType<ICard>().Where(card => card.HasType(CardType.Creature)
+                var legal = slot.Select(resolver).OfType<ICard>().Where(card => CurrentTypes.HasType(card, CardType.Creature)
                     && caster.Zones.Graveyard.ContainsCard(card));
                 Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(legal, ZoneType.Hand);
             });

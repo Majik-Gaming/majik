@@ -118,8 +118,8 @@ public static class FoundationBreakerFactory
 
                 // CR 608.2b — resolution-time legality check.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Artifact)
-                    && !target.HasType(CardType.Enchantment))
+                if (!CurrentTypes.HasType(target, CardType.Artifact)
+                    && !CurrentTypes.HasType(target, CardType.Enchantment))
                 {
                     return;
                 }

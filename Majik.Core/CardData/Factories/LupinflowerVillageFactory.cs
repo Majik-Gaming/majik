@@ -94,7 +94,7 @@ public static class LupinflowerVillageFactory
     // Ziggurat.
     private static readonly SpendRestriction CreatureSpellOnly =
         new("creature spell",
-            spell => spell.Card.HasType(CardType.Creature));
+            spell => CurrentTypes.HasType(spell.Card, CardType.Creature));
 
     /// <summary>
     /// Construct Lupinflower Village owned and controlled by
@@ -137,10 +137,10 @@ public static class LupinflowerVillageFactory
     public static bool IsQualifyingType(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card.HasSubtype(CardSubtype.Bat)
-            || card.HasSubtype(CardSubtype.Bird)
-            || card.HasSubtype(CardSubtype.Mouse)
-            || card.HasSubtype(CardSubtype.Rabbit);
+        return CurrentTypes.HasSubtype(card, CardSubtype.Bat)
+            || CurrentTypes.HasSubtype(card, CardSubtype.Bird)
+            || CurrentTypes.HasSubtype(card, CardSubtype.Mouse)
+            || CurrentTypes.HasSubtype(card, CardSubtype.Rabbit);
     }
 
     public static IReadOnlyList<IEffect> BuildDigEffect(Player caster) =>

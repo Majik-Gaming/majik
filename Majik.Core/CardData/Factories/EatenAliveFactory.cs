@@ -101,8 +101,8 @@ public static class EatenAliveFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
+                                || CurrentTypes.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -124,8 +124,8 @@ public static class EatenAliveFactory
                             // guard makes the exile a no-op.
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!target.HasType(CardType.Creature)
-                                && !target.HasType(CardType.Planeswalker)) return;
+                            if (!CurrentTypes.HasType(target, CardType.Creature)
+                                && !CurrentTypes.HasType(target, CardType.Planeswalker)) return;
 
                             // CR 701.21 — Exile. Unlike Spark Harvest's
                             // destroy, indestructible (CR 702.12) and

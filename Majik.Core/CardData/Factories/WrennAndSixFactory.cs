@@ -67,7 +67,7 @@ public static class WrennAndSixFactory
         // first land card in the owner's graveyard.
         wrenn.AddAbility(TargetedLoyalty.Create(wrenn, +1,
             LoyaltyTarget.CardInYourGraveyard("Return up to one target land card from your graveyard to your hand",
-                BotIntent.CardAdvantage, c => c.HasType(CardType.Land)),
+                BotIntent.CardAdvantage, c => CurrentTypes.HasType(c, CardType.Land)),
             (_, targets) =>
             {
                 if (targets.Count == 0 || targets[0] is not ICard pick) return; // "up to one" — empty is legal
@@ -76,7 +76,7 @@ public static class WrennAndSixFactory
                 you.Zones.Hand.AddCard(pick);
                 pick.SetZone(ZoneType.Hand);
             },
-            () => owner.Zones.Graveyard.GetCards().Where(c => c.HasType(CardType.Land)).Take(1)));
+            () => owner.Zones.Graveyard.GetCards().Where(c => CurrentTypes.HasType(c, CardType.Land)).Take(1)));
 
         // -- -1: Wrenn and Six deals 1 damage to any target (CR 120).
         wrenn.AddAbility(TargetedLoyalty.Create(wrenn, -1,

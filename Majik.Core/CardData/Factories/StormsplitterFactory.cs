@@ -128,8 +128,8 @@ public static class StormsplitterFactory
         // Sorcery card type (CR 300.1 / 307.1).
         var tokenCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, owner)
-            && (e.Spell.Card.HasType(CardType.Instant)
-                || e.Spell.Card.HasType(CardType.Sorcery)));
+            && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
+                || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery)));
 
         var tokenEffect = new Effect(
             $"{CardName}: create a token copy of this creature, exile it at the next end step (whenever you cast an instant or sorcery spell)",

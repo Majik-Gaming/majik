@@ -118,7 +118,7 @@ public static class ThaliasLancersFactory
             async ctx =>
             {
                 await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
-                    card => card.HasSupertype(CardSupertype.Legendary),
+                    card => CurrentTypes.HasSupertype(card, CardSupertype.Legendary),
                     "legendary card", CardName, "thalias-lancers").ConfigureAwait(false);
             });
 

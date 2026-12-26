@@ -85,8 +85,8 @@ public static class ExorciseFactory
     public static bool IsLegalTarget(Permanent permanent)
     {
         if (permanent is null) return false;
-        if (permanent.HasType(CardType.Artifact)) return true;
-        if (permanent.HasType(CardType.Enchantment)) return true;
+        if (CurrentTypes.HasType(permanent, CardType.Artifact)) return true;
+        if (CurrentTypes.HasType(permanent, CardType.Enchantment)) return true;
         return permanent is Creature creature
             && creature.Power >= CreaturePowerThreshold;
     }

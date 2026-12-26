@@ -163,7 +163,7 @@ public static class CryptOfAgadeemFactory
         var count = 0;
         foreach (var card in cards)
         {
-            if (card.HasType(CardType.Creature)
+            if (CurrentTypes.HasType(card, CardType.Creature)
                 && CardColors.GetColors(card).Contains(ManaColor.Black))
             {
                 count++;

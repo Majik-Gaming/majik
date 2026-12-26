@@ -139,7 +139,7 @@ public static class EldraziMimicFactory
         var etbCondition = Triggers.AfterZoneChange((e, _) =>
         {
             if (e.ToZone != ZoneType.Battlefield) return false;
-            if (!e.Card.HasType(CardType.Creature)) return false;
+            if (!CurrentTypes.HasType(e.Card, CardType.Creature)) return false;
             if (ReferenceEquals(e.Card, abilitySource)) return false; // "another"
             if (!ReferenceEquals(e.Card.Controller, abilitySource.Controller)) return false;
 

@@ -148,7 +148,7 @@ public static class IfnirDeadlandsFactory
                 if (sacAbility.ChosenTargets[0].Count == 0) return;
 
                 if (sacAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
                 if (target.Zone != ZoneType.Battlefield) return;
 
                 // "an opponent controls" — the controller of the target must

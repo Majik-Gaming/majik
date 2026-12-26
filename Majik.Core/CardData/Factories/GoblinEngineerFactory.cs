@@ -108,7 +108,7 @@ public static class GoblinEngineerFactory
             () =>
             {
                 var pick = owner.Zones.Library.GetCards()
-                    .FirstOrDefault(c => c.HasType(CardType.Artifact));
+                    .FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Artifact));
                 if (pick == null) return; // CR 701.19a — decline / no candidate.
 
                 owner.Zones.Library.RemoveCard(pick);
@@ -144,7 +144,7 @@ public static class GoblinEngineerFactory
                 // here; CR 110.4 — every artifact card is a permanent
                 // card.
                 var graveyardArtifact = owner.Zones.Graveyard.GetCards()
-                    .FirstOrDefault(c => c is Artifact || c.HasType(CardType.Artifact));
+                    .FirstOrDefault(c => c is Artifact || CurrentTypes.HasType(c, CardType.Artifact));
                 if (graveyardArtifact == null) return; // CR 117.x — no-op.
 
                 // CR 614.12 — the awaited move: a choice made as it enters is asked.
@@ -162,7 +162,7 @@ public static class GoblinEngineerFactory
                 AdditionalCost.Tap(card),
                 // CR 602.2b / 701.21a — the artifact is chosen and sacrificed
                 // as the ability is activated (the shared sacrifice choice).
-                new SacrificeFilteredCost(p => p.HasType(CardType.Artifact), "sacrifice an artifact"),
+                new SacrificeFilteredCost(p => CurrentTypes.HasType(p, CardType.Artifact), "sacrifice an artifact"),
             },
             effects: new IEffect[] { activatedEffect });
 

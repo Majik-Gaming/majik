@@ -93,7 +93,7 @@ public static class WirewoodSymbioteFactory
                 // CR 608.2b — illegal-on-resolution. Target must still be on
                 // the battlefield AND still be a Creature.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
 
                 // CR 701.27 — untap. Permanent.Untap() throws when not tapped,
                 // so guard with IsTapped (idempotent no-op when untapped).

@@ -240,7 +240,7 @@ public static class TheGooseMotherFactory
                 // CR 701.21a — "you may sacrifice a Food": the controller
                 // chooses which Food they control (whoever owns it), or none.
                 // No Food → nothing sacrificed → no draw (CR 608.2c).
-                if (SacrificeChoice.Eligible(controller, p => p.HasSubtype(CardSubtype.Food)).Count == 0) return;
+                if (SacrificeChoice.Eligible(controller, p => CurrentTypes.HasSubtype(p, CardSubtype.Food)).Count == 0) return;
                 var decisions = ctx.DecisionsOf(controller);
                 bool sac = decisions == null
                     || await ctx.Decisions.MayAsync(
@@ -249,7 +249,7 @@ public static class TheGooseMotherFactory
                         BotIntent.Draw | BotIntent.CardAdvantage, CardName).ConfigureAwait(false);
                 if (!sac) return;
 
-                var food = await SacrificeChoice.ChooseAsync(ctx, controller, p => p.HasSubtype(CardSubtype.Food),
+                var food = await SacrificeChoice.ChooseAsync(ctx, controller, p => CurrentTypes.HasSubtype(p, CardSubtype.Food),
                         $"Choose a Food to sacrifice ({CardName})", BotIntent.Draw, decisions: decisions)
                     .ConfigureAwait(false);
                 if (food is null) return;

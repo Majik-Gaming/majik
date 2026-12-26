@@ -224,7 +224,7 @@ public static class ReflectionOfKikiJikiFactory
         // BEARER, that the BEARER's controller controls".
         if (original.Zone != ZoneType.Battlefield) return null;
         if (ReferenceEquals(original, self)) return null;                   // "another"
-        if (original.HasSupertype(CardSupertype.Legendary)) return null;    // "nonlegendary"
+        if (CurrentTypes.HasSupertype(original, CardSupertype.Legendary)) return null;    // "nonlegendary"
         if (!ReferenceEquals(original.Controller, controller)) return null; // "you control"
         return original;
     }

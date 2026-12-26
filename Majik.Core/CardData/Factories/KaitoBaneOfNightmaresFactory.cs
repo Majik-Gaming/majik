@@ -275,7 +275,7 @@ public static class KaitoBaneOfNightmaresFactory
                 static view => view.Game.AllPlayers
                     .SelectMany(p => p.Zones.Battlefield.GetCards())
                     .OfType<Permanent>()
-                    .Where(c => c.HasType(CardType.Creature))
+                    .Where(c => CurrentTypes.HasType(c, CardType.Creature))
                     .Cast<object>()
                     .ToList()),
             BotIntent.Removal);
@@ -301,7 +301,7 @@ public static class KaitoBaneOfNightmaresFactory
                     // loyalty cost was already paid, CR 606.3).
                     if (target == null) return default;
                     if (target.Zone != ZoneType.Battlefield) return default;
-                    if (!target.HasType(CardType.Creature)) return default;
+                    if (!CurrentTypes.HasType(target, CardType.Creature)) return default;
 
                     // CR 701.20a (tap) + CR 122.1c (stun counters).
                     Fx.Tap(target, rc.You(source));

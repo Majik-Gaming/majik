@@ -131,7 +131,7 @@ public static class PheliaExuberantShepherdFactory
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
                             .Where(p => !ReferenceEquals(p, view.SourceCard))
-                            .Where(p => !p.HasType(CardType.Land))
+                            .Where(p => !CurrentTypes.HasType(p, CardType.Land))
                             .Cast<object>()
                             .ToList(),
                         min: 0),

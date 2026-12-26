@@ -121,7 +121,7 @@ public static class CacheGrabFactory
                     // caster controls a Squirrel at resolution OR the permanent
                     // card returned to hand by THIS spell was a Squirrel card.
                     var returnedSquirrel =
-                        putInHand != null && putInHand.HasSubtype(CardSubtype.Squirrel);
+                        putInHand != null && CurrentTypes.HasSubtype(putInHand, CardSubtype.Squirrel);
                     var controlsSquirrel = ControlsSquirrel(caster);
 
                     if (returnedSquirrel || controlsSquirrel)
@@ -142,5 +142,5 @@ public static class CacheGrabFactory
     // creature granted the Squirrel type also qualifies).
     private static bool ControlsSquirrel(Player caster) =>
         caster.Zones.Battlefield.GetCards()
-            .Any(c => c.HasSubtype(CardSubtype.Squirrel));
+            .Any(c => CurrentTypes.HasSubtype(c, CardSubtype.Squirrel));
 }

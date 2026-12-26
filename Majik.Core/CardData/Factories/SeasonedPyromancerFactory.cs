@@ -205,7 +205,7 @@ public static class SeasonedPyromancerFactory
         // CR 305.1 / CR 205.2a — only nonland discards create a token.
         foreach (var discardedCard in discarded)
         {
-            if (!discardedCard.HasType(CardType.Land))
+            if (!CurrentTypes.HasType(discardedCard, CardType.Land))
             {
                 CreateElementalToken(controller, zoneService);
             }

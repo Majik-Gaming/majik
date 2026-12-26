@@ -161,7 +161,7 @@ public static class WaterloggedTeachingsFactory
     /// flash".
     /// </summary>
     private static bool IsInstantOrHasFlash(ICard c) =>
-        c.HasType(CardType.Instant)
+        CurrentTypes.HasType(c, CardType.Instant)
         || c.Abilities.OfType<KeywordAbility>().Any(k =>
             string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase));
 

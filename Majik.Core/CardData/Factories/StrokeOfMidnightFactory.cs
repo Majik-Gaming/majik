@@ -131,7 +131,7 @@ public static class StrokeOfMidnightFactory
                         "target nonland permanent",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => !c.HasType(CardType.Land))
+                            .Where(c => !CurrentTypes.HasType(c, CardType.Land))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -157,7 +157,7 @@ public static class StrokeOfMidnightFactory
                             // Destroy only fires when the target is still a
                             // nonland permanent on the battlefield.
                             if (target.Zone == ZoneType.Battlefield
-                                && !target.HasType(CardType.Land))
+                                && !CurrentTypes.HasType(target, CardType.Land))
                             {
                                 // CR 701.7 — Destroy. Indestructible
                                 // (CR 702.12) / regeneration (CR 701.15) handled

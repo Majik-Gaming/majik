@@ -65,7 +65,7 @@ public static class PayXLifeSpellsFactory
                 new Effect($"{ViciousRivalry}: destroy all artifacts and creatures with mana value {x} or less", async rc =>
                 {
                     var doomed = ApnapOrdering.PlayersThisTurn(players).SelectMany(pl => pl.Zones.Battlefield.GetCards()).OfType<Permanent>()
-                        .Where(p => (p.HasType(CardType.Artifact) || p.IsEffectivelyCreature())
+                        .Where(p => (CurrentTypes.HasType(p, CardType.Artifact) || p.IsEffectivelyCreature())
                                     && p.ManaCostValue.TotalValue <= x)
                         .ToList();
                     await OracleSpellBinder.MoveToGraveyardAsync(doomed.ToList<ICard>(), ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
@@ -88,7 +88,7 @@ public static class PayXLifeSpellsFactory
                 new Effect($"{FixWhatsBroken}: return each artifact and creature card with mana value {x}", () =>
                 {
                     var cards = ctx.Caster.Zones.Graveyard.GetCards().OfType<Card>()
-                        .Where(c => (c.HasType(CardType.Artifact) || c.HasType(CardType.Creature))
+                        .Where(c => (CurrentTypes.HasType(c, CardType.Artifact) || CurrentTypes.HasType(c, CardType.Creature))
                                     && c.ManaCostValue.TotalValue == x)
                         .ToList();
                     foreach (var c in cards) Fx.ReturnFromGraveyardToBattlefield(c, ctx.Caster, ctx.Zones);

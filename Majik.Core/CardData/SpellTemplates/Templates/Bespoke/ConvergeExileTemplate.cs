@@ -127,7 +127,7 @@ public static class ConvergeColorsSpent
 
         // CR 608.2b — resolution-time legality.
         if (permanent.Zone != ZoneType.Battlefield) return;
-        if (permanent.HasType(CardType.Land)) return;
+        if (CurrentTypes.HasType(permanent, CardType.Land)) return;
 
         var cap = From(rc);
         if (permanent.ManaCostValue.TotalValue > cap) return;

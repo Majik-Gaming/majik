@@ -134,7 +134,7 @@ public static class PrismaticEndingFactory
                             // CR 608.2b — resolution-time legality check.
                             if (target.Zone != ZoneType.Battlefield)
                                 return;
-                            if (target.HasType(CardType.Land))
+                            if (CurrentTypes.HasType(target, CardType.Land))
                                 return;
 
                             // CR 202.2 — colours of mana spent. Explicit

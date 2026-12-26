@@ -114,7 +114,7 @@ public static class ThundertrapTrainerFactory
             {
                 var controller = ctx.You(otter);
                 await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, 4,
-                    card => !card.HasType(CardType.Creature) && !card.HasType(CardType.Land),
+                    card => !CurrentTypes.HasType(card, CardType.Creature) && !CurrentTypes.HasType(card, CardType.Land),
                     "noncreature, nonland card", CardName).ConfigureAwait(false);
             });
 

@@ -102,8 +102,8 @@ public static class GreatHallOfTheBiblioplexFactory
                 {
                     var caster = rc.You(abilitySource);
                     return ReferenceEquals(e.Spell.Controller, caster)
-                        && (e.Spell.Card.HasType(CardType.Instant)
-                            || e.Spell.Card.HasType(CardType.Sorcery));
+                        && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
+                            || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery));
                 });
                 abilitySource.AddAbility(new TriggeredAbility(
                     source: abilitySource,

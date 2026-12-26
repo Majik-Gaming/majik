@@ -1758,11 +1758,11 @@ public static class CardDefRuntime
     {
         // CR 205.4a — a "basic land card" is a Land card with the Basic supertype.
         static bool IsBasicLand(ICard c) =>
-            CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+            CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSupertype(c, CardSupertype.Basic);
 
         bool MatchesPrimaryFilter(ICard c)
         {
-            if (requireBasic && !c.HasSupertype(CardSupertype.Basic)) return false;
+            if (requireBasic && !CurrentTypes.HasSupertype(c, CardSupertype.Basic)) return false;
             if (cardType is { } ct && !CurrentTypes.HasType(c, ct)) return false;
             if (subtypes.Length > 0 && !subtypes.Any(x => CurrentTypes.HasSubtype(c, x))) return false;
             return true;

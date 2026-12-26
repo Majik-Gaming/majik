@@ -115,8 +115,8 @@ public static class BoneShardsFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
+                                || CurrentTypes.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -139,8 +139,8 @@ public static class BoneShardsFactory
                             // guard makes the destroy a no-op.
                             if (raw is not Permanent permanent) return;
                             if (permanent.Zone != ZoneType.Battlefield) return;
-                            if (!(permanent.HasType(CardType.Creature)
-                                  || permanent.HasType(CardType.Planeswalker))) return;
+                            if (!(CurrentTypes.HasType(permanent, CardType.Creature)
+                                  || CurrentTypes.HasType(permanent, CardType.Planeswalker))) return;
 
                             // CR 701.7 — destroy. Indestructible
                             // (CR 702.12) cancels; active regeneration

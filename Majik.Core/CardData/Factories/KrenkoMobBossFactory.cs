@@ -159,7 +159,7 @@ public static class KrenkoMobBossFactory
                 // CR 608.2 — snapshot the count at resolution. Includes the
                 // source (no "other" qualifier on the oracle text).
                 int gobCount = controller.Zones.Battlefield.GetCards()
-                    .Count(c => c.HasSubtype(CardSubtype.Goblin));
+                    .Count(c => CurrentTypes.HasSubtype(c, CardSubtype.Goblin));
 
                 if (gobCount <= 0) return ValueTask.CompletedTask;
 

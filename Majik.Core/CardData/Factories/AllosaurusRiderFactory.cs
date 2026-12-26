@@ -76,7 +76,7 @@ public static class AllosaurusRiderFactory
     {
         ArgumentNullException.ThrowIfNull(rider);
         return rider.Controller?.Zones.Battlefield.GetCards()
-            .Count(c => c.HasType(CardType.Land)) ?? 0;
+            .Count(c => CurrentTypes.HasType(c, CardType.Land)) ?? 0;
     }
 
 }

@@ -121,7 +121,7 @@ public static class CastleGarenbrigFactory
                 land,
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
-                        .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Forest))));
+                        .Any(c => !ReferenceEquals(c, self) && CurrentTypes.HasSubtype(c, CardSubtype.Forest))));
         }
 
         // ----------------------------------------------------------------

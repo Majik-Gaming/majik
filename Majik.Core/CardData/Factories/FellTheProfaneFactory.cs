@@ -106,8 +106,8 @@ public static class FellTheProfaneFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Creature)
+                                || CurrentTypes.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -125,8 +125,8 @@ public static class FellTheProfaneFactory
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
                             if (target.Zone != ZoneType.Battlefield) return;
-                            if (!target.HasType(CardType.Creature)
-                                && !target.HasType(CardType.Planeswalker)) return;
+                            if (!CurrentTypes.HasType(target, CardType.Creature)
+                                && !CurrentTypes.HasType(target, CardType.Planeswalker)) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
                             // cancels; regeneration shields (CR 701.15) consumed.

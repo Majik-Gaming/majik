@@ -125,7 +125,7 @@ public static class NeoformFactory
                         // does not say "or less" like Eldritch Evolution).
                         var candidates = you.Zones.Library.GetCards()
                             .Where(c =>
-                                c.HasType(CardType.Creature)
+                                CurrentTypes.HasType(c, CardType.Creature)
                                 && ManaCost.Parse(c.ManaCost ?? string.Empty)
                                            .TotalValue == targetMv)
                             .ToList();

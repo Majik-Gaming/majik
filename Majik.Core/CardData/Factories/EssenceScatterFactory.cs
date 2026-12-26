@@ -68,7 +68,7 @@ public static class EssenceScatterFactory
                         if (stack == null || resolved is not ISpell spell) return;
 
                         // CR 608.2b — only creature spells are legal targets.
-                        if (!spell.Card.HasType(CardType.Creature)) return;
+                        if (!CurrentTypes.HasType(spell.Card, CardType.Creature)) return;
 
                         OracleSpellBinder.CounterSpell(stack, spell);
                     }),

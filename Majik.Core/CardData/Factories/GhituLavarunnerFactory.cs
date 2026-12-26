@@ -51,7 +51,7 @@ public static class GhituLavarunnerFactory
         foreach (var card in cards)
         {
             if (!ReferenceEquals(card.Owner, owner)) continue;
-            if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery)) count++;
+            if (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery)) count++;
         }
         return count;
     }

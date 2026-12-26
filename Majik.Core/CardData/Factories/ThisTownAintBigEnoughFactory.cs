@@ -152,7 +152,7 @@ public static class ThisTownAintBigEnoughFactory
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
                             .OfType<Permanent>()
-                            .Where(p => !p.HasType(CardType.Land))
+                            .Where(p => !CurrentTypes.HasType(p, CardType.Land))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: MaxTargets),
@@ -189,7 +189,7 @@ public static class ThisTownAintBigEnoughFactory
         if (target.Zone != ZoneType.Battlefield) return;
 
         // "Nonland permanent" — a land is not a legal target (CR 608.2b no-op).
-        if (target.HasType(CardType.Land)) return;
+        if (CurrentTypes.HasType(target, CardType.Land)) return;
 
         var targetOwner = target.Owner;
         if (targetOwner == null) return;

@@ -93,7 +93,7 @@ public static class ManabarbsFactory
             if (!e.TappedForMana) return false;
             // Gate on Land — the ability's Source is the tapped permanent.
             if (e.Source is not Card srcCard) return false;
-            if (!srcCard.HasType(CardType.Land)) return false;
+            if (!CurrentTypes.HasType(srcCard, CardType.Land)) return false;
             pendingActivator = e.Player;
             return true;
         });

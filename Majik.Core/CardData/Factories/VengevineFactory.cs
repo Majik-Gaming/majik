@@ -137,7 +137,7 @@ public static class VengevineFactory
             // when they share secondary types (DFCs, adventures resolving
             // as creatures), matching the printed predicate.
             if (!ReferenceEquals(e.Spell.Controller, owner)) return false;
-            if (!e.Spell.Card.HasType(CardType.Creature)) return false;
+            if (!CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;
             creatureSpellsCastThisTurn[0]++;
             return creatureSpellsCastThisTurn[0] == 2;
         });

@@ -112,7 +112,7 @@ public static class ConsultTheStarChartsFactory
                 // CR 109.5 / 700.3 — X = number of lands the caster controls,
                 // counted at resolution. Battlefield permanents typed Land.
                 var x = caster.Zones.Battlefield.GetCards()
-                    .Count(c => c.HasType(CardType.Land));
+                    .Count(c => CurrentTypes.HasType(c, CardType.Land));
                 if (x <= 0)
                 {
                     // No lands → look at zero cards → no-op. No draw clause, so

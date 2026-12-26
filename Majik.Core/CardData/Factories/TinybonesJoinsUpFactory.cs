@@ -174,8 +174,8 @@ public static class TinybonesJoinsUpFactory
             controller: owner,
             condition: Triggers.AfterZoneChange((e, _) =>
                 e.ToZone == ZoneType.Battlefield
-                && e.Card.HasType(CardType.Creature)
-                && e.Card.HasSupertype(CardSupertype.Legendary)
+                && CurrentTypes.HasType(e.Card, CardType.Creature)
+                && CurrentTypes.HasSupertype(e.Card, CardSupertype.Legendary)
                 && ReferenceEquals(e.Card.Controller, abilitySource.Controller ?? owner)),
             effects: new IEffect[] { legendEffect },
             activeZones: new[] { ZoneType.Battlefield },

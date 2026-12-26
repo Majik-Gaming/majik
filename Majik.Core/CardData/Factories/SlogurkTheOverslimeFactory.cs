@@ -144,7 +144,7 @@ public static class SlogurkTheOverslimeFactory
             source: card,
             controller: owner,
             condition: Triggers.OnPutIntoGraveyardFromAnywhere((e, ability) =>
-                e.ArrivedCard is not Permanent { IsToken: true } && e.ArrivedCard.HasType(CardType.Land)
+                e.ArrivedCard is not Permanent { IsToken: true } && CurrentTypes.HasType(e.ArrivedCard, CardType.Land)
                 // "your graveyard" is Slogurk's controller's now (CR 109.5), not its owner's.
                 && ReferenceEquals(e.ArrivedCard.Owner, Triggers.You(ability, owner))),
             effects: new IEffect[] { counterEffect },

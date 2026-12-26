@@ -142,7 +142,7 @@ public static class CindervinesFactory
 
             // CR 202.3 — noncreature spell (printed-type check on the
             // spell's source card; same posture as Kambal / Eidolon).
-            if (e.Spell.Card.HasType(CardType.Creature)) return false;
+            if (CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;
 
             (ability as TriggeredAbility)?.SetTriggeringPlayer(caster);
             return true;
@@ -194,8 +194,8 @@ public static class CindervinesFactory
 
                 // CR 608.2b — illegal-target check at resolution.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Artifact)
-                    && !target.HasType(CardType.Enchantment))
+                if (!CurrentTypes.HasType(target, CardType.Artifact)
+                    && !CurrentTypes.HasType(target, CardType.Enchantment))
                 {
                     return;
                 }

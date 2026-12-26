@@ -116,7 +116,7 @@ public static class KambalConsulOfAllocationFactory
             // CR 202.3 — noncreature spell. Reads the printed type set
             // on the spell's source card (same posture as Eidolon /
             // Monastery Mentor noncreature triggers).
-            if (e.Spell.Card.HasType(CardType.Creature)) return false;
+            if (CurrentTypes.HasType(e.Spell.Card, CardType.Creature)) return false;
 
             (ability as TriggeredAbility)?.SetTriggeringPlayer(caster);
             return true;

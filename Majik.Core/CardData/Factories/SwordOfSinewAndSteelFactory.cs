@@ -150,14 +150,14 @@ public static class SwordOfSinewAndSteelFactory
 
                 if (slots.Count > 0 && slots[0].Count > 0
                     && slots[0][0] is Permanent walker
-                    && walker.HasType(CardType.Planeswalker))
+                    && CurrentTypes.HasType(walker, CardType.Planeswalker))
                 {
                     await Fx.MoveToGraveyardAsync(walker, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                 }
 
                 if (slots.Count > 1 && slots[1].Count > 0
                     && slots[1][0] is Permanent artifact
-                    && artifact.HasType(CardType.Artifact))
+                    && CurrentTypes.HasType(artifact, CardType.Artifact))
                 {
                     await Fx.MoveToGraveyardAsync(artifact, ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                 }

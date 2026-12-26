@@ -120,8 +120,8 @@ public static class BoseijuWhoSheltersAllFactory
         mana.Rider = new Majik.Core.Mana.ManaRider(
             "if that mana is spent on an instant or sorcery spell, that spell can't be countered",
             MarkUncounterableIfInstantOrSorcery,
-            static spell => spell.HasType(Majik.Core.Cards.Types.CardType.Instant)
-                || spell.HasType(Majik.Core.Cards.Types.CardType.Sorcery));
+            static spell => CurrentTypes.HasType(spell, Majik.Core.Cards.Types.CardType.Instant)
+                || CurrentTypes.HasType(spell, Majik.Core.Cards.Types.CardType.Sorcery));
 
         land.AddAbility(mana);
 
@@ -139,7 +139,7 @@ public static class BoseijuWhoSheltersAllFactory
     private static void MarkUncounterableIfInstantOrSorcery(ICard? spentOn)
     {
         if (spentOn is not Card card) return;
-        if (!card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery)) return;
+        if (!CurrentTypes.HasType(card, CardType.Instant) && !CurrentTypes.HasType(card, CardType.Sorcery)) return;
         card.MarkPendingCastUncounterable();
     }
 }

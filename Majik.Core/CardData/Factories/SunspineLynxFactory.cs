@@ -170,8 +170,8 @@ public static class SunspineLynxFactory
                         if (p == null || p.HasLost) continue;
 
                         var nonbasicLands = p.Zones.Battlefield.GetCards()
-                            .Count(c => c.HasType(CardType.Land)
-                                        && !c.HasSupertype(CardSupertype.Basic));
+                            .Count(c => CurrentTypes.HasType(c, CardType.Land)
+                                        && !CurrentTypes.HasSupertype(c, CardSupertype.Basic));
 
                         if (nonbasicLands <= 0) continue;
 

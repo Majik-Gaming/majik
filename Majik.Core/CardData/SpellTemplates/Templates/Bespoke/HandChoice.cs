@@ -90,9 +90,9 @@ internal static class HandCardFilter
     {
         // CR 310 — battles: the engine has no battle cards, so none qualify.
         if (word == "battle") return _ => false;
-        if (CardTypeWords.TryParse(word, out var type)) return c => c.HasType(type);
-        if (Enum.TryParse<CardSupertype>(word, ignoreCase: true, out var super)) return c => c.HasSupertype(super);
-        if (Enum.TryParse<CardSubtype>(word, ignoreCase: true, out var sub)) return c => c.HasSubtype(sub);
+        if (CardTypeWords.TryParse(word, out var type)) return c => CurrentTypes.HasType(c, type);
+        if (Enum.TryParse<CardSupertype>(word, ignoreCase: true, out var super)) return c => CurrentTypes.HasSupertype(c, super);
+        if (Enum.TryParse<CardSubtype>(word, ignoreCase: true, out var sub)) return c => CurrentTypes.HasSubtype(c, sub);
         return null;
     }
 }

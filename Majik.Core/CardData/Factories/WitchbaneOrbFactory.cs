@@ -154,7 +154,7 @@ public static class WitchbaneOrbFactory
         // can resolve as attached to this player. CR 701.7.
         var cursesAttachedToPlayer = controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.HasSubtype(CardSubtype.Curse) && p.AttachedTo == null)
+            .Where(p => CurrentTypes.HasSubtype(p, CardSubtype.Curse) && p.AttachedTo == null)
             // p.AttachedTo == null is the player-enchant shape (Curses never
             // attach to a permanent). With no player-attachment registry the
             // set the engine can confidently say is "attached to YOU" is

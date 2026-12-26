@@ -135,7 +135,7 @@ public static class WeldingJarFactory
                 // permanent must still be on the battlefield and still
                 // carry the Artifact card type.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Artifact)) return;
+                if (!CurrentTypes.HasType(target, CardType.Artifact)) return;
 
                 // CR 701.18 / 701.15a — "Regenerate [permanent]" creates
                 // one regeneration shield on the target. Shields stack

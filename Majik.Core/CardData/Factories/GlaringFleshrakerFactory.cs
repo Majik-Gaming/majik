@@ -163,7 +163,7 @@ public static class GlaringFleshrakerFactory
         // ----------------------------------------------------------------
         var colorlessEntersCondition = Triggers.AfterZoneChange((e, _) =>
             e.ToZone == ZoneType.Battlefield
-            && e.Card.HasType(CardType.Creature)
+            && CurrentTypes.HasType(e.Card, CardType.Creature)
             && !ReferenceEquals(e.Card, abilitySource)
             && ReferenceEquals(e.Card.Controller, owner)
             && CardColors.GetColors(e.Card).Count == 0);

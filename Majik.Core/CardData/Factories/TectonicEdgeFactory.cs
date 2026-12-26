@@ -159,8 +159,8 @@ public static class TectonicEdgeFactory
 
                 var chosen = destroyAbility.ChosenTargets[0][0];
                 if (chosen is not ICard target) return;
-                if (!target.HasType(CardType.Land)) return;
-                if (target.HasSupertype(CardSupertype.Basic)) return;
+                if (!CurrentTypes.HasType(target, CardType.Land)) return;
+                if (CurrentTypes.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Owner == null) return;
                 if (target.Zone != ZoneType.Battlefield) return;
 
@@ -219,7 +219,7 @@ public static class TectonicEdgeFactory
             if (p?.Zones?.Battlefield == null) continue;
 
             var landCount = p.Zones.Battlefield.GetCards()
-                .Count(c => c.HasType(CardType.Land));
+                .Count(c => CurrentTypes.HasType(c, CardType.Land));
             if (landCount >= OpponentLandThreshold) return true;
         }
 

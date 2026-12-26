@@ -63,7 +63,7 @@ public sealed class ThoughtseizePatternTemplate : ISpellTemplate
                 // "You choose a nonland card from it. That player discards
                 // that card."
                 var pick = await HandChoice.ChooseAsync(ctx, tp,
-                    c => !c.HasType(Majik.Core.Cards.Types.CardType.Land)).ConfigureAwait(false);
+                    c => !CurrentTypes.HasType(c, Majik.Core.Cards.Types.CardType.Land)).ConfigureAwait(false);
                 if (pick != null) Majik.Core.Primitives.Fx.DiscardCard(tp, pick, wasCost: false, eventBus);
                 Fx.LoseLife(you, lifeLoss);
             }) };

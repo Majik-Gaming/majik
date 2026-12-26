@@ -214,6 +214,6 @@ public static class WrennAndSevenFactory
     public static int CountLands(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        return cards.Count(c => c.HasType(CardType.Land));
+        return cards.Count(c => CurrentTypes.HasType(c, CardType.Land));
     }
 }

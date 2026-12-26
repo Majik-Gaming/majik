@@ -141,7 +141,7 @@ public static class VojaJawsOfTheConclaveFactory
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
             .Creatures()
-            .Count(c => c.HasSubtype(subtype));
+            .Count(c => CurrentTypes.HasSubtype(c, subtype));
     }
 
     // -----------------------------------------------------------------------

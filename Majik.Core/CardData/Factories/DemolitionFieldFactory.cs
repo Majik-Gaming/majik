@@ -114,8 +114,8 @@ public static class DemolitionFieldFactory
                     : Array.Empty<object>();
                 if (chosen.Count > 0
                     && chosen[0] is ICard target
-                    && target.HasType(CardType.Land)
-                    && !target.HasSupertype(CardSupertype.Basic)
+                    && CurrentTypes.HasType(target, CardType.Land)
+                    && !CurrentTypes.HasSupertype(target, CardSupertype.Basic)
                     && target.Zone == ZoneType.Battlefield
                     && target.Controller != null
                     && !ReferenceEquals(target.Controller, ctx.You(abilitySource)))

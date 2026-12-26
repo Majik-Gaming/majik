@@ -213,7 +213,7 @@ public static class PteramanderFactory
             var n = 0;
             foreach (var c in graveyard.GetCards())
             {
-                if (c.HasType(CardType.Instant) || c.HasType(CardType.Sorcery))
+                if (CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery))
                 {
                     n++;
                 }

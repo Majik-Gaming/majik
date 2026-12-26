@@ -148,7 +148,7 @@ public static class BloodtitheHarvesterFactory
                 // primitive lands.
                 var blood = resolving.You(abilitySource).Zones.Battlefield.GetCards()
                     .OfType<Permanent>()
-                    .FirstOrDefault(p => p.HasSubtype(CardSubtype.Blood));
+                    .FirstOrDefault(p => CurrentTypes.HasSubtype(p, CardSubtype.Blood));
 
                 if (blood != null)
                 {

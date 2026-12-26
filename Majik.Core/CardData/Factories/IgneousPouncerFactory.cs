@@ -112,7 +112,7 @@ public static class IgneousPouncerFactory
         // 702.29d) in a game.
         // ----------------------------------------------------------------
         Func<ICard, bool> swampOrMountain = c =>
-            c.HasSubtype(CardSubtype.Swamp) || c.HasSubtype(CardSubtype.Mountain);
+            CurrentTypes.HasSubtype(c, CardSubtype.Swamp) || CurrentTypes.HasSubtype(c, CardSubtype.Mountain);
 
         TypedCyclingFactory.Build(
             source: card,

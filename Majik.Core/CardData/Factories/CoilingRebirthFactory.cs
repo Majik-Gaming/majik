@@ -216,7 +216,7 @@ public static class CoilingRebirthFactory
         // create a token that's a copy of that creature, except it's 1/1."
         // CR 205.4a — a legendary permanent carries the Legendary supertype.
         if (!card.HasGiftPromised) return;
-        if (creature.HasSupertype(CardSupertype.Legendary)) return;
+        if (CurrentTypes.HasSupertype(creature, CardSupertype.Legendary)) return;
 
         await TokenFactory.CreateCopiesAsync(creature, caster, rc, zones: zoneService,
             except: new CopyExceptions(PowerToughness: (TokenPower, TokenToughness))).ConfigureAwait(false);

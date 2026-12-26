@@ -137,7 +137,7 @@ public static class CollectedCompanyFactory
 
         // 2. Eligible pool: creatures with mv ≤ MaxManaValue (CR 202.3).
         bool IsEligible(ICard c) =>
-            c.HasType(CardType.Creature) &&
+            CurrentTypes.HasType(c, CardType.Creature) &&
             ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue <= MaxManaValue;
 
         // 3. Up to two, onto the battlefield together (CR 603.6a); the rest on the bottom in the order the

@@ -68,7 +68,7 @@ public static class KraulHarpoonerFactory
             () =>
             {
                 var x = owner.Zones.Graveyard.GetCards()
-                    .Count(c => c.HasType(CardType.Creature));
+                    .Count(c => CurrentTypes.HasType(c, CardType.Creature));
                 if (x > 0 && abilitySource.ActiveEffects != null)
                 {
                     abilitySource.ActiveEffects.Register(new PumpUntilEndOfTurnEffect(abilitySource, x, 0));

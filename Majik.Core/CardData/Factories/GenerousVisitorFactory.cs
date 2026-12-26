@@ -124,14 +124,14 @@ public static class GenerousVisitorFactory
                 // CR 608.2b — resolve-time legality recheck. The chosen
                 // target must still be a Creature on the battlefield.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!target.HasType(CardType.Creature)) return;
+                if (!CurrentTypes.HasType(target, CardType.Creature)) return;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
             });
 
         var castCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
             ReferenceEquals(e.Spell.Controller, owner)
-            && e.Spell.Card.HasType(CardType.Enchantment));
+            && CurrentTypes.HasType(e.Spell.Card, CardType.Enchantment));
 
         buffTrigger = new TriggeredAbility(
             source: card,
