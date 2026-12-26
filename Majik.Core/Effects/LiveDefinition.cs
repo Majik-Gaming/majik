@@ -579,8 +579,20 @@ internal static class LiveDefinition
     // permanent's (CR 202.3), power and toughness are those through the layers (CR 613.4).
     private static bool YouControlGreatest(CardType of, GreatestMeasure by, in LiveScope scope)
     {
+        if (scope.You is not { } you) return false;
         int? yours = null, greatest = null;
-        foreach (var player in scope.Players)
+        // The live players provider copies the seats. Read the game's stable list directly, as in AnyOnTheBattlefield.
+        if (you.Game?.Players is { } seated)
+        {
+            for (var i = 0; i < seated.Count; i++) Include(seated[i]);
+        }
+        else
+        {
+            foreach (var player in scope.Players) Include(player);
+        }
+        return yours is not null && yours == greatest;
+
+        void Include(Player player)
         {
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
@@ -595,10 +607,9 @@ internal static class LiveDefinition
                     _ => card.GetEffectiveManaValue(),
                 };
                 if (greatest is null || value > greatest) greatest = value;
-                if (ReferenceEquals(player, scope.You) && (yours is null || value > yours)) yours = value;
+                if (ReferenceEquals(player, you) && (yours is null || value > yours)) yours = value;
             }
         }
-        return yours is not null && yours == greatest;
     }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.

@@ -217,11 +217,15 @@ public abstract partial record ConditionDef : IDefinitionData
     {
         internal override bool AsksOnlyPlayers => true;
 
+        public CardType Of { get; } = Of;
+
         // Only a creature has power and toughness (CR 208.3).
         public GreatestMeasure By { get; } = By == GreatestMeasure.ManaValue || Of == CardType.Creature
             ? By : throw new ArgumentException($"A permanent is compared by {By} only among creatures.", nameof(By));
 
-        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTheGreatest(Of, By);
+        private readonly ObjectFilter _filter = ObjectFilter.YouControlTheGreatest(Of, By);
+
+        internal override ObjectFilter AsFilter() => _filter;
     }
 
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>

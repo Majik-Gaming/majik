@@ -7,6 +7,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -314,6 +315,88 @@ public sealed class GreatestManaValueInAGameTests
         while (repeated.Reader.TryRead(out var later)) restored = later;
         Assert.Equal(expected, await Resolve(replay, repeated, restored));
     }
+
+    [Fact]
+    public void TheBoundConditionAllocatesNothingOnAWarmBoard()
+    {
+        using var game = Seats(4);
+        var padeem = Place(game, game.Alice, Padeem);
+        var trigger = Assert.Single(padeem.Abilities.OfType<TriggeredAbility>());
+        foreach (var seat in game.Players) Relic(game, seat, "{3}");
+        var met = true;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) met &= trigger.CanBePutOnStack();
+        });
+
+        Assert.True(met);
+        Assert.Equal(0, bytes);
+    }
+
+    [Theory]
+    [InlineData(GreatestMeasure.Power)]
+    [InlineData(GreatestMeasure.Toughness)]
+    public void AResolutionConditionReusesItsFilter(GreatestMeasure measure)
+    {
+        using var game = Seats(4);
+        var source = Place(game, game.Alice, TargetPowerAndGreatestTieInAGameTests.Thicket);
+        Place(game, game.Alice, "Grizzly Bears");
+        var condition = new ConditionDef.YouControlGreatest(CardType.Creature, measure);
+        var met = true;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) met &= condition.Holds(source, game.Alice);
+        });
+
+        Assert.True(met);
+        Assert.Equal(0, bytes);
+    }
+
+    // The temporary type applies before the grant and expires in cleanup (CR 613.1d, 613.1f, 702.11b, 514.2).
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OnlyAnArtifactPadeemProtectsItselfAndCountsForTheDraw(int seats)
+    {
+        using var game = Seats(seats);
+        var padeem = Place(game, game.Alice, Padeem);
+        var theirs = Relic(game, game.Players[^1], "{3}");
+        Assert.False(padeem.HasEffectiveKeyword("Hexproof"));
+        Assert.False(theirs.HasEffectiveKeyword("Hexproof"));
+        game.Services.Effects.Register(TypeEffects.AddType(padeem, CardType.Artifact, untilEndOfTurn: true));
+        Assert.True(padeem.HasEffectiveKeyword("Hexproof"));
+        Assert.Equal((true, 1), await Upkeep(game, game.Alice, padeem));
+        Assert.False(padeem.HasEffectiveKeyword("Hexproof"));
+        Assert.Equal((false, 0), await Upkeep(game, game.Alice, padeem));
+    }
+
+    // The face-down creature still has no mana cost after gaining a type (CR 708.2a, 202.3a).
+    [Theory]
+    [InlineData("{0}", true)]
+    [InlineData("{1}", false)]
+    public async Task AFaceDownCreatureMadeAnArtifactHasManaValueZero(string cost, bool draws)
+    {
+        using var game = Seats(4);
+        var padeem = Place(game, game.Alice, Padeem);
+        var hidden = Place(game, game.Alice, "Hill Giant");
+        hidden.MarkFaceDown();
+        game.Services.Effects.Register(TypeEffects.AddType(hidden, CardType.Artifact, untilEndOfTurn: true));
+        Relic(game, game.Players[^1], cost);
+        Assert.Equal((draws, draws ? 1 : 0), await Upkeep(game, game.Alice, padeem));
+    }
+
+    [Theory]
+    [InlineData("if you control the artifact with the greatest mana value, draw a card")]
+    [InlineData("if you control the artifact with the greatest mana value or tied for the greatest power, draw a card")]
+    [InlineData("if you control the creature with the greatest power or tied for the greatest power, draw a card")]
+    [InlineData("if you control the creature with the greatest toughness or tied for the greatest toughness, draw a card")]
+    [InlineData("if you control the creature with the greatest mana value or tied for the greatest mana value, draw a card")]
+    [InlineData("draw a card if you control the artifact with the greatest mana value or tied for the greatest mana value")]
+    [InlineData("draw a card if you control the creature with the greatest power or tied for the greatest power")]
+    [InlineData("if you control the artifact with the greatest mana value or tied for the greatest mana value, draw a card instead")]
+    public void OtherGreatestWordingsAreNotClaimed(string words) => Assert.True(
+        TriggerProductGame.TryFrame("At the beginning of your upkeep", words) is not { } frame
+        || TriggeredLineFamily.ProofOf(frame) is null);
 
     private static async Task<string> Resolve(GameFacade game, Channel<PromptDto> prompts, PromptDto priority)
     {
