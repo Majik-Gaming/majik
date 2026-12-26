@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glade Gnarr	hash	dbfce15e021beccf	
+Glade Gnarr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Beast 4/4
+Glade Gnarr	1	family:triggered(watched-event;Whenever a player casts a blue spell^ ~ gets +2/+2 until end of turn.)	Whenever a player casts a blue spell, this creature gets +2/+2 until end of turn.

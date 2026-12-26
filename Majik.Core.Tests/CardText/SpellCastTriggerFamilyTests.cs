@@ -35,6 +35,17 @@ public sealed class SpellCastTriggerFamilyTests
         family.Render(parsed!, null!).Should().Be(text);
     }
 
+    [Theory]
+    [InlineData("Whenever an opponent casts a creature spell", TriggerPlayer.AnOpponent, CardType.Creature)]
+    [InlineData("Whenever a player casts an artifact spell", TriggerPlayer.APlayer, CardType.Artifact)]
+    public void OtherCastersUseTheSameTypeFilter(string text, TriggerPlayer who, CardType type)
+    {
+        var family = new SpellCastTriggerFamily();
+        var parsed = family.Read(new Phrase(text), null!);
+        parsed.Should().Be(new TriggerDef.SpellCast(who, new CostSpellFilter.Type(type)));
+        family.Render(parsed!, null!).Should().Be(text);
+    }
+
     [Fact]
     public void AnOpponentsInstantOrSorceryRoundTripsAsAnAlternativeBetweenTwoSpellTypes()
     {
@@ -49,10 +60,12 @@ public sealed class SpellCastTriggerFamilyTests
 
     [Theory]
     [InlineData("Whenever you cast spell")]
-    [InlineData("Whenever a player casts a creature spell")]
     [InlineData("Whenever an opponent casts an instant and sorcery spell")]
-    [InlineData("Whenever an opponent casts an instant spell")]
-    [InlineData("Whenever a player casts an instant or sorcery spell")]
+    [InlineData("Whenever an opponent casts an creature spell")]
+    [InlineData("Whenever a player casts a instant or sorcery spell")]
+    [InlineData("Whenever a player casts a creature spell from exile")]
+    [InlineData("Whenever a player casts their second spell each turn")]
+    [InlineData("Whenever spell")]
     [InlineData("Whenever you cast or copy a creature spell")]
     [InlineData("Whenever you cast an creature spell")]
     public void OtherPhrasesRemainUnrecognized(string text) =>

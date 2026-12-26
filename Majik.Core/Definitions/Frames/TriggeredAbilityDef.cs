@@ -484,10 +484,7 @@ public abstract partial record TriggerDef : IDefinitionData
         {
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
-            // Your own casts take any filter that reads the spell alone. Another player's are a later slice (#350947752).
-            if (who == TriggerPlayer.You
-                ? spell is not null && !ReadsTheSpellAlone(spell)
-                : spell is not null && (who != TriggerPlayer.AnOpponent || !IsInstantOrSorceryFilter(spell)))
+            if (spell is not null && !ReadsTheSpellAlone(spell))
                 throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
@@ -532,13 +529,16 @@ public abstract partial record TriggerDef : IDefinitionData
             UsesAnd: false,
         };
 
+        // CR 603.2: "that player" is the caster named by the other-caster heads.
+        internal override Referent Referent => Who == TriggerPlayer.You ? Referent.None : Referent.TriggeringPlayer;
+
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
         {
             TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell),
             TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell),
-            _ => Triggers.OnSpellCast(),
+            _ => Triggers.OnSpellCast(Spell),
         };
     }
 

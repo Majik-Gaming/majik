@@ -397,7 +397,7 @@ public static class Triggers
             var you = You(ability, builtFor);
             var caster = e.Spell.Controller;
             return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false
-                && (filter is null || CastMatches(e.Spell.Card, filter));
+                && MatchOtherCast(e, ability, filter);
         });
 
     private static bool CastMatches(ICard card, CostSpellFilter filter)
@@ -414,9 +414,16 @@ public static class Triggers
     /// <summary>
     /// "Whenever a player casts a spell" — fires on any spell cast.
     /// </summary>
-    public static ITriggerCondition OnSpellCast()
+    public static ITriggerCondition OnSpellCast() => OnSpellCast(null);
+
+    internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter));
+
+    private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter)
     {
-        return new EventTriggerCondition<SpellCastEvent>((_, _) => true);
+        if (filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
+        if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(cast.Spell.Controller);
+        return true;
     }
 
     /// <summary>

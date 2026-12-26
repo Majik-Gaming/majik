@@ -217,9 +217,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
-        + @"|Whenever you cast [^.]+? spell"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
-        + @"|Whenever (?:an opponent|a player) casts a spell"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
@@ -798,13 +797,19 @@ internal static partial class TriggeredLineGames
     {
         // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
         if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
-        if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
+        if (words is { Counter: var counter, Counters: 1, Subject: "~", ChangesAPlayer: false }
+            && counter == CounterType.PlusOnePlusOne)
         {
-            if (words.Optional)
+            if (words.Optional && words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
+            {
                 await OptionalCastCountersInAGameTests.Verify(game, you, foe, source!, words, sourceLeaves);
-            else
+                return;
+            }
+            if (!words.Optional && words.Trigger == "Whenever a player casts a spell")
+            {
                 await MandatoryCastCountersInAGameTests.Verify(game, you, source!, words, sourceLeaves);
-            return;
+                return;
+            }
         }
         if (words.UpkeepIf is { } upkeep)
         {
@@ -887,8 +892,11 @@ internal static partial class TriggeredLineGames
                 await Draw(game, head.Groups["who"].Value == "you draw" ? you : foe, you, words, bearer, board, sourceLeaves,
                     head.Groups["nth"].Value switch { "second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5, _ => 1 });
                 return;
-            case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
-                await OwnCast(game, you, words, bearer, board, sourceLeaves);
+            case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal)
+                || cast.StartsWith("Whenever an opponent casts ", StringComparison.Ordinal)
+                || cast.StartsWith("Whenever a player casts ", StringComparison.Ordinal):
+                await Cast(game, you, cast.StartsWith("Whenever you cast ", StringComparison.Ordinal) ? you : foe,
+                    words, bearer, board, sourceLeaves);
                 return;
             case var hit when Hits().IsMatch(hit):
                 await Hit(game, you, foe, words, bearer, board, sourceLeaves);
@@ -929,25 +937,25 @@ internal static partial class TriggeredLineGames
         }, sourceLeaves);
     }
 
-    private static async Task OwnCast(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
+    private static async Task Cast(TestGame game, Player you, Player caster, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
     {
         // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
         // CR 707.10: a card's line is played by its cast; the product's games play the copy of "cast or copy".
         var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
         const StepStateType step = StepStateType.PreCombatMain;
-        game.SetTurn(you, step);
-        var card = CastSpells.Hold(game, you, spell!);
+        game.SetTurn(caster, step);
+        var card = CastSpells.Hold(game, caster, spell!);
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
-        await CastSpells.Cast(game, you, card);
+        await CastSpells.Cast(game, caster, card);
         if (sourceLeaves) Leave(game, source);
 
         Moment? before = null;
         Snap? after = null;
-        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(caster).QueuePriorityAt(step, _ =>
         {
             // CR 603.3b, 702.108. Prowess on the source or its neighbours can resolve first.
             if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { KeywordName: Majik.Core.Keywords.ProwessFactory.Keyword })
@@ -958,7 +966,7 @@ internal static partial class TriggeredLineGames
             card.Zone.Should().Be(ZoneType.Stack);
             draws.Should().BeEmpty("the draw waits for the triggered ability to resolve");
             before = Look(game, words, source, you, targets, [], board);
-            game.Script(you).QueuePriorityAt(step, _ =>
+            game.Script(caster).QueuePriorityAt(step, _ =>
             {
                 card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
                 after = Capture(game, words);

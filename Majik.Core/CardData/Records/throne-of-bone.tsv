@@ -1,0 +1,4 @@
+card	line	proved by	text
+Throne of Bone	hash	18348a1e49b90569	
+Throne of Bone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Throne of Bone	1	family:triggered(watched-event;Whenever a player casts a black spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a black spell, you may pay {1}. If you do, you gain 1 life.

@@ -1,0 +1,5 @@
+Majik.Core.Api.Tests/Families/OtherCasterTriggerRulesTests.cs	Majik.Core.Api.Tests	class	Families.OtherCasterTriggerRulesTests	-	Project 350947752: other casters, investigate, turn order, and saved and forked games
+Majik.Core/CardText/Families/TriggeredRows/YourCastRow.cs	Majik.Core.Api.Tests	class	Families.OtherCasterTriggerRulesTests	-	Project 350947752: these heads use the existing cast event
+Majik.Core.Tests/CardText/SpellCastTriggerFamilyTests.cs	Majik.Core.Tests	class	CardText.SpellCastTriggerFamilyTests	-	All three casters read and print the same kinds
+Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The cast frame permits filters that read the spell alone
+Majik.Core.Tests/CardText/MandatoryCastCounterReaderTests.cs	Majik.Core.Tests	class	CardText.MandatoryCastCounterReaderTests	-	Older counters keep their proof and the shared row claims new pairs

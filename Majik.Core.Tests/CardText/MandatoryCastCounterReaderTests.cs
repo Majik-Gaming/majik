@@ -65,8 +65,18 @@ public sealed class MandatoryCastCounterReaderTests
     [InlineData("an opponent casts a spell", "put a +1/+1 counter on this creature")]
     [InlineData("a player casts a creature spell", "put a +1/+1 counter on this creature")]
     [InlineData("a player casts a spell", "put two +1/+1 counters on this creature")]
-    [InlineData("a player casts a spell", "put a +1/+1 counter on target creature")]
     [InlineData("a player casts a spell", "if you control a creature with power 4 or greater, put a +1/+1 counter on this creature")]
+    public void TheProductClaimsOtherMandatoryCastCounters(string trigger, string effect)
+    {
+        var text = $"Whenever {trigger}, {effect}.";
+        var reading = new TriggeredLineFamily().Read(Host(text), text);
+        Assert.NotNull(reading);
+        Assert.StartsWith(WatchedEventPartition.Name + ";", reading.Parameters);
+    }
+
+    [Theory]
+    [InlineData("a player casts a spell", "put a +1/+1 counter on target creature")]
+    [InlineData("a player casts a spell", "if that spell is red, put a +1/+1 counter on this creature")]
     public void DoesNotClaimOtherMandatoryCastInstructions(string trigger, string effect)
     {
         var text = $"Whenever {trigger}, {effect}.";

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bog Gnarr	hash	b06c48dd16d3955b	
+Bog Gnarr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 2/2
+Bog Gnarr	1	family:triggered(watched-event;Whenever a player casts a black spell^ ~ gets +2/+2 until end of turn.)	Whenever a player casts a black spell, this creature gets +2/+2 until end of turn.
