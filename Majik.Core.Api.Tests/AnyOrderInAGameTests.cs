@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -15,6 +16,7 @@ namespace Majik.Core.Api.Tests;
 /// The guard <c>AnyOrderGuardTests</c> requires a row for every playable card that prints "in any order".
 /// </summary>
 [Trait("NotAGuard", "plays named cards")]
+[OwnCardRows("each card asks for an order and the resulting library follows the answer")]
 public sealed class AnyOrderInAGameTests
 {
     public enum How { Enters, Cast, Activates, Charge }
@@ -23,7 +25,10 @@ public sealed class AnyOrderInAGameTests
     /// <param name="Pick">The cards taken from the looked-at ones.</param>
     /// <param name="Ordered">How many cards the player is asked to order.</param>
     /// <param name="OnTop">The cards go back on top rather than on the bottom.</param>
-    public sealed record Row(How How, string[] Top, string[] Pick, int Ordered, bool OnTop = false);
+    /// <param name="Drawn">How many of the ordered cards are subsequently drawn.</param>
+    /// <param name="AcceptOptional">Whether the scripted seat accepts optional instructions.</param>
+    public sealed record Row(How How, string[] Top, string[] Pick, int Ordered, bool OnTop = false,
+        int Drawn = 0, bool AcceptOptional = true);
 
     private static readonly string[] Five = ["Shock", "Forest", "Island", "Swamp", "Plains"];
 
@@ -39,7 +44,10 @@ public sealed class AnyOrderInAGameTests
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),
         ["Halimar Depths"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
+        ["Index"] = new(How.Cast, Five, [], 5, OnTop: true),
+        ["Omen"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
         ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),
+        ["Ponder"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
         ["Recross the Paths"] = new(How.Cast, ["Shock", "Elvish Mystic", "Forest"], [], 2),
         ["Stock Up"] = new(How.Cast, Five, ["Shock", "Forest"], 3),
         ["Tezzeret, Agent of Bolas"] = new(How.Activates, ["Sol Ring", "Shock", "Forest", "Island", "Swamp"], ["Sol Ring"], 4),
@@ -66,6 +74,7 @@ public sealed class AnyOrderInAGameTests
         var script = game.Script(game.Alice);
         foreach (var name in row.Pick)
             script.QueueLibraryPick(found => found.FirstOrDefault(c => c.Name == name));
+        var below = game.Alice.Zones.Library.CardsView.Skip(row.Ordered).ToArray();
         List<ICard>? offered = null;
         // The order is the choice whose candidates are cards, more than one; a clash asks other things.
         Func<IReadOnlyList<object>, IReadOnlyList<object>> order = null!;
@@ -81,13 +90,22 @@ public sealed class AnyOrderInAGameTests
         };
         script.QueueChoice(order);
 
-        await UseAsync(game, card, row.How);
+        await UseAsync(game, card, row.How, row.AcceptOptional);
 
         offered.Should().NotBeNull($"{card} asks its player to order the cards");
         offered.Should().HaveCount(row.Ordered);
-        var library = game.Alice.Zones.Library.GetCards().ToList();
-        var placed = row.OnTop ? library.Take(row.Ordered) : library.TakeLast(row.Ordered);
-        placed.Should().Equal(offered!.AsEnumerable().Reverse(), "the chosen order is the library's order");
+        var chosen = offered!.AsEnumerable().Reverse().ToArray();
+        var library = game.Alice.Zones.Library.CardsView;
+        if (row.OnTop)
+        {
+            library.Should().Equal(chosen.Skip(row.Drawn).Concat(below), "the rest of the library follows the chosen order");
+            if (row.Drawn > 0)
+                game.Alice.Zones.Hand.CardsView.Should().Equal(chosen.Take(row.Drawn), "the draw follows the order");
+        }
+        else
+        {
+            library.TakeLast(row.Ordered).Should().Equal(chosen, "the bottom cards follow the chosen order");
+        }
     }
 
     /// <summary>One card left to place: there is no order to choose.</summary>
@@ -175,11 +193,11 @@ public sealed class AnyOrderInAGameTests
         return game;
     }
 
-    private static async Task UseAsync(TestGame game, string name, How how)
+    private static async Task UseAsync(TestGame game, string name, How how, bool acceptOptional = true)
     {
         var alice = game.Alice;
         var script = game.Script(alice);
-        for (var i = 0; i < 10; i++) script.QueueYesNo(true);
+        for (var i = 0; i < 10; i++) script.QueueYesNo(acceptOptional);
         script.OtherTargets = request =>
             [.. request.CandidatesIn(game.Context(alice)).Take(Math.Max(request.MinTargets, 1))];
         switch (how)
