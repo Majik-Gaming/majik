@@ -249,7 +249,9 @@ A card slice does not delete its cards' rows from `whole-card-not-played.tsv`
 
 A second-effect reader returns `ReadFlow.Children` to walk the record's children or `ReadFlow.Stop` after handling the node.
 Missing classifications follow the walker's existing gap rules. Two readers for the same type fail discovery.
-A stale engine record reference fails the build or discovery.
+A stale engine record reference fails the build or discovery. A file replaces what the walker does with no file, so an `ObjectFilter` leaf returns
+`read.AddCharacteristics(node)`, a `CostSpellFilter` calls `read.AddChosenFace()` first (and adds nothing more when it
+returns true), a `CostDef` calls `read.EnterCost()` first and a `ConditionDef` appends `/condition` to `read.Role`.
 
 The lists of `PartialTemplateBinds` have no checked-in counts: remove a spell's line and nothing else. An entry is a verbatim string (`@"Name"`) on its own line.
 
