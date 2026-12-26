@@ -1,0 +1,5 @@
+card	line	proved by	text
+To Arms!	hash	058f136aef2d21da	
+To Arms!	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+To Arms!	1	family:spell-instruction(untap-group;untap all creatures you control)	Untap all creatures you control.
+To Arms!	2	family:draw-cards(1)	Draw a card.
