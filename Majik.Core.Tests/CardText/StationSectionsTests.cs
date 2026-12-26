@@ -95,25 +95,41 @@ public sealed class StationSectionsTests
             .Card.Should().BeNull();
     }
 
-    // CR 113.3b, 113.3c: an ability gated on the counters that triggers or is activated is not compared with the printed
-    // line yet, a triggered keyword (CR 702.108a) included; the same words are read on a creature.
+    // CR 605, 702, 722.2: only materialized keywords and typed, proved nonmana triggers are admitted.
     [Theory]
     [InlineData("Prowess")]
     [InlineData("Flying, exalted")]
     [InlineData("Undying")]
+    [InlineData("Changeling")]
     [InlineData("{T}: Draw a card.")]
-    [InlineData("Whenever this Spacecraft attacks, draw a card.")]
-    [InlineData("When this Spacecraft dies, draw a card.")]
-    public void ATriggeredOrActivatedAbilityUnderASymbolIsRefused(string body)
+    [InlineData("{T}: Add {C}.")]
+    [InlineData("Whenever you tap a land for mana, add {G}.")]
+    [InlineData("Whenever this creature attacks, draw a card. When it dies, draw a card.")]
+    public void AnUnsupportedAbilityUnderASymbolIsRefused(string body)
     {
-        DefinitionGenerator.Generate(Row("Station\n5+ | " + body)).Refusals
-            .Should().ContainSingle().Which.Should().StartWith("line 2");
-        DefinitionGenerator.Generate(Row("Station\n5+ | Flying\n" + body)).Refusals
-            .Should().ContainSingle().Which.Should().StartWith("line 3");
+        DefinitionGenerator.Generate(Row("Station\n5+ | " + body)).Card.Should().BeNull();
+        DefinitionGenerator.Generate(Row("Station\n5+ | Flying\n" + body)).Card.Should().BeNull();
     }
 
-    [Fact]
-    public void APrintedTriggerUnderASymbolKeepsItsCardRefused() =>
-        DefinitionGenerator.Generate(Pool("Type-03 Borg Vessel")).Refusals.Should().ContainSingle()
-            .Which.Should().StartWith("line 4");
+    [Theory]
+    [InlineData("Shuttlecraft Galileo")]
+    [InlineData("Dawnsire, Sunstar Dreadnought")]
+    [InlineData("Sledge-Class Seedship")]
+    [InlineData("Type-03 Borg Vessel")]
+    public void AProvedStationTriggerWritesAndMatchesTheCompiledDefinition(string name)
+    {
+        var result = DefinitionGenerator.Generate(Pool(name));
+        result.Refusals.Should().BeEmpty();
+        var generated = result.Card!;
+        DefinitionSource.WriteBytes(generated).Should().NotBeEmpty();
+        generated.Definition.Should().Be(NamedCardFactory.DeclaredDefinitionOf(name));
+    }
+
+    [Theory]
+    [InlineData("Starship Enterprise")]
+    [InlineData("S.S. Botany Bay")]
+    public void CardsWaitingOnOtherMechanismsAreStillRefused(string name)
+    {
+        CardImplementation.RefusalOf(name).Should().NotBeNull();
+    }
 }

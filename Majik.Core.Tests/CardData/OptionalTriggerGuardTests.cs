@@ -45,7 +45,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var owner = game.Alice;
         var card = game.Game.CreateCard(owner, name);
-        return card.Abilities.OfType<TriggeredAbility>().Count(AsksOnResolution);
+        return PrintedAbilities.IncludingStationSymbols(card).OfType<TriggeredAbility>().Count(AsksOnResolution);
     }
 
     private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
@@ -76,8 +76,8 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     {
         using var game = new TestGame();
         var owner = game.Alice;
-        return game.Game.CreateCard(owner, name)
-            .Abilities.OfType<TriggeredAbility>().ToList();
+        return PrintedAbilities.IncludingStationSymbols(game.Game.CreateCard(owner, name))
+            .OfType<TriggeredAbility>().ToList();
     }
 
     /// <summary>

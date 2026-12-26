@@ -113,7 +113,7 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
     private static IEnumerable<(TargetRequest Request, bool Modal)> RequestsOf(ICard card, Player caster,
         Func<ICard, Player, Majik.Core.Stack.Stack?, Majik.Core.Game.SpellDefinition?>? spells)
     {
-        foreach (var a in card.Abilities)
+        foreach (var a in PrintedAbilities.IncludingStationSymbols(card))
         {
             IReadOnlyList<TargetRequest> reqs = a switch
             {

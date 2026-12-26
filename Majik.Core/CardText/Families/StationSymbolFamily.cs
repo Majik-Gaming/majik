@@ -1,6 +1,7 @@
 using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -11,9 +12,9 @@ namespace Majik.Core.CardText;
 /// The words are read by the ordinary whole-line families, on the card as it is when it has them: with that line alone,
 /// and a creature from the creature symbol's number on (CR 722.2b). So a line any family learns to read makes its
 /// station card available with no change here. A card whose sections do not fit (<see cref="StationSections"/>), and a
-/// line no family reads and defines, is not read. A triggered or activated ability under a symbol, a triggered keyword
-/// included, is not read either: the constructed-line and unbuilt-line comparisons do not yet see one that is gated on
-/// the counters. The parameters are the number, the creature box the symbol's own line holds ("-" for none), 1 on that
+/// line no family reads and defines, is not read. Triggered frames need a proved inner reading and a source writer.
+/// Activations and keywords that need extra materialization have their own proof requirements.
+/// The parameters are the number, the creature box the symbol's own line holds ("-" for none), 1 on that
 /// line and 0 on the others, and the citation of the words. The definition is one symbol for each number (the generator
 /// joins the lines' records).
 /// </summary>
@@ -33,8 +34,18 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (StationSections.Of(card, out _) is not { } sections
-            || sections.Lines.FirstOrDefault(l => l.Line.Number == printed.Number) is not { } under
-            || under.Line.IsGrouped) return null;
+            || sections.Lines.FirstOrDefault(l => l.Line.Number == printed.Number) is not { } under) return null;
+        if (ReadInner(card, sections, under) is not { } inner || !Admitted(inner.Abilities)) return null;
+        var reading = UnderSymbol(sections, under, inner.Family, inner.Reading);
+        if (inner.Abilities.Any(ability => ability is TriggeredAbilityDef)
+            && !WritesAndReadsBack(card, reading, inner.Abilities)) return null;
+        return reading;
+    }
+
+    internal static (WholeLineFamily Family, LineReading Reading, Seq<AbilityDef> Abilities)? ReadInner(
+        CardEntity card, StationSections sections, StationLine under)
+    {
+        if (under.Line.IsGrouped) return null;
         var own = sections.ReadingCardOf(card, under);
         var lines = PrintedLines.Of(own);
         if (lines.Count != 2) return null;
@@ -42,25 +53,42 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
         (WholeLineFamily Family, LineReading Reading)? found = null;
         foreach (var family in DefinitionGenerator.Readers)
         {
-            if (ReferenceEquals(family, this) || family.Read(own, lines[1]) is not { } reading) continue;
+            if (family is StationSymbolFamily || family.Read(own, lines[1]) is not { } reading) continue;
             if (found is { } first && first.Reading != reading) return null;
             found ??= (family, reading);
         }
-        if (found is not var (inner, words) || inner.DefineOn(card, words) is not { Count: > 0 } defined
-            || defined.Any(ability => !IsKeywordOrStatic(ability))) return null;
+        return found is { } inner && inner.Family.DefineOn(card, inner.Reading) is { Count: > 0 } abilities
+            ? (inner.Family, inner.Reading, abilities)
+            : null;
+    }
 
+    internal LineReading UnderSymbol(StationSections sections, StationLine under, WholeLineFamily inner, LineReading words)
+    {
         var box = under.IsSymbol ? sections.BoxOf(under.Counters) : null;
         return new(Name, string.Join('|', under.Counters.ToString(CultureInfo.InvariantCulture),
             box is null ? "-" : $"{box.Power}/{box.Toughness}", under.IsSymbol ? "1" : "0", inner.Cite(words)), words.Self);
     }
 
-    // A keyword that is a triggered ability (prowess, CR 702.108a) is gated like any other trigger.
-    private static bool IsKeywordOrStatic(AbilityDef ability) => ability switch
+    // CR 605, 722.2a: accept ordinary typed triggers. A marker for prowess or changeling does not build its ability.
+    private static bool Admitted(Seq<AbilityDef> abilities) =>
+        abilities.All(ability => ability is AbilityDef.Static
+            || ability is AbilityDef.Keyword keyword && keyword.Name != Changeling.Keyword && !KeywordTriggers.Has(keyword.Name))
+        || abilities.All(ability => ability is TriggeredAbilityDef);
+
+    private bool WritesAndReadsBack(CardEntity card, LineReading reading, Seq<AbilityDef> inner)
     {
-        AbilityDef.Keyword keyword => !KeywordTriggers.Has(keyword.Name),
-        AbilityDef.Static => true,
-        _ => false,
-    };
+        if (DefineOn(card, reading) is not [StationSymbolDef symbol] || symbol.Abilities != inner) return false;
+        try
+        {
+            // The source writer recursively writes the exact witnessed inner frames.
+            _ = AbilitySource.Write(card.Name, 0, symbol, AbilitySource.Writers);
+            return true;
+        }
+        catch (Exception error) when (error is NotSupportedException or InvalidOperationException)
+        {
+            return false;
+        }
+    }
 
     private static Parsed? Parse(string parameters)
     {
@@ -104,7 +132,7 @@ public sealed class StationSymbolFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (Parse(reading.Parameters) is not { } parsed || Words(parsed.Inner, reading.Self) is not var (family, words)) return null;
         var abilities = card is null ? family.Define(words) : family.DefineOn(card, words);
-        return abilities is { Count: > 0 } defined
+        return abilities is { Count: > 0 } defined && Admitted(defined)
             ? Seq.Of<AbilityDef>(new StationSymbolDef(parsed.Counters, defined, parsed.Box))
             : null;
     }
