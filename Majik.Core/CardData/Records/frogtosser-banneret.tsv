@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frogtosser Banneret	hash	ad863d543cd35bf8	
+Frogtosser Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Rogue 1/1
+Frogtosser Banneret	1	family:combat-keyword(haste)	Haste
+Frogtosser Banneret	2	family:spell-cost-reduction(1;Goblin spells and Rogue)	Goblin spells and Rogue spells you cast cost {1} less to cast.

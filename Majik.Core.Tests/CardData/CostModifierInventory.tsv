@@ -43,7 +43,7 @@ Avatar of Woe	reduction	yes	yes
 Aven Interrupter	increase	no	-
 Avenge	reduction	no	-
 Ballad of the Black Flag	reduction	no	-
-Ballyrush Banneret	reduction	no	-
+Ballyrush Banneret	reduction	yes	yes
 Banish from Edoras	reduction	no	-
 Banish to Another Universe	reduction	no	-
 Banquet Guests	reduction	no	-
@@ -68,7 +68,7 @@ Bone Picker	reduction	no	-
 Bontu's Monument	reduction	yes	yes
 Boreal Elemental	increase	no	-
 Borg Cube	reduction	no	-
-Bosk Banneret	reduction	no	-
+Bosk Banneret	reduction	yes	yes
 Bouncer's Beatdown	reduction	no	-
 Brighthearth Banneret	reduction	no	-
 Brine Giant	reduction	yes	yes
@@ -195,13 +195,13 @@ Fortune Teller's Talent	reduction	no	-
 Foundry Inspector	reduction	yes	yes
 Frogmite	reduction	yes	yes
 Frogmyr Enforcer	reduction	no	-
-Frogtosser Banneret	reduction	no	-
+Frogtosser Banneret	reduction	yes	yes
 Frostpyre Arcanist	reduction	no	-
 Fungal Colossus	reduction	no	-
 Furnace Dragon	reduction	no	-
 Furnace Hellkite	reduction	yes	yes
 Furygale Flocking	reduction	no	-
-Gagh Slinger	reduction	no	-
+Gagh Slinger	reduction	yes	yes
 Game Over	reduction	no	-
 Gargantuan Leech	reduction	no	-
 Gargos, Vicious Watcher	reduction	no	-
@@ -372,7 +372,7 @@ Naiad of Hidden Coves	reduction	no	-
 Nature's Panoply	increase	no	-
 Nemesis of Mortals	reduction	no	-
 Neonate's Rush	reduction	no	-
-Nightscape Familiar	reduction	no	-
+Nightscape Familiar	reduction	yes	yes
 No One Left Behind	reduction	no	-
 Nogi, Draco-Zealot	reduction	yes	yes
 Not of This World	reduction	no	-
@@ -510,16 +510,16 @@ Stinkdrinker Daredevil	reduction	yes	yes
 Stoic Rebuttal	reduction	no	-
 Stone Calendar	reduction	no	-
 Stone Idol Trap	reduction	no	-
-Stonybrook Banneret	reduction	no	-
+Stonybrook Banneret	reduction	yes	yes
 Storm Skreelix	reduction	yes	yes
 Stormcatch Mentor	reduction	yes	yes
-Stormscape Familiar	reduction	no	-
+Stormscape Familiar	reduction	yes	yes
 Stormwing Entity	reduction	yes	yes
 Stratadon	reduction	no	-
 Strong Back	reduction	no	-
 Sublime Exhalation	reduction	yes	yes
 Sunderflock	reduction	no	-
-Sunscape Familiar	reduction	no	-
+Sunscape Familiar	reduction	yes	yes
 Suspicious Detonation	reduction	no	-
 Swampsnare Trap	reduction	no	-
 Swat Away	reduction	no	-
@@ -567,14 +567,14 @@ The Wind Crystal	reduction	no	-
 Thing Swing	reduction	no	-
 This Town Ain't Big Enough	reduction	yes	yes
 Thorn of Amethyst	increase	yes	yes
-Thornscape Familiar	reduction	no	-
+Thornscape Familiar	reduction	yes	yes
 Thought Monitor	reduction	yes	yes
 Thoughtcast	reduction	yes	yes
 Thrasta, Tempest's Roar	reduction	no	-
 Thrumming Hivepool	reduction	yes	yes
 Thryx, the Sudden Storm	reduction	no	-
 Thunderclap Drake	reduction	no	-
-Thunderscape Familiar	reduction	no	-
+Thunderscape Familiar	reduction	yes	yes
 Thwart the Grave	reduction	no	-
 Titanic Brawl	reduction	no	-
 Tithe Taker	increase	no	-

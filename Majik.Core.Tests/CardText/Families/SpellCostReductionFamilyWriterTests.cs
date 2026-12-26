@@ -27,6 +27,10 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("Geist of Saint Thalia", "1;noncreature", "new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))")]
     [InlineData("Mana Matrix", "2;instant and enchantment",
         "new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Instant), new CostSpellFilter.Type(CardType.Enchantment), true)")]
+    [InlineData("Gagh Slinger", "1;Klingon spells and Warrior",
+        "new CostSpellFilter.Either(new CostSpellFilter.Subtype(CardSubtype.Klingon), new CostSpellFilter.Subtype(CardSubtype.Warrior), true)")]
+    [InlineData("Thornscape Familiar", "1;red spells and white",
+        "new CostSpellFilter.Either(new CostSpellFilter.Color(ManaColor.Red), new CostSpellFilter.Color(ManaColor.White), true)")]
     public void TheGeneratorWritesTheReadFilter(string name, string parameters, string filter)
     {
         var row = Pool(name);
@@ -90,7 +94,14 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("Creature spells you cast cost {1} less to cast. Draw a card.")]
     [InlineData("Spells you cast of the chosen type cost {1} less to cast.")]
     [InlineData("Legendary spells you cast cost {1} less to cast.")]
-    [InlineData("Kithkin spells and Soldier spells you cast cost {1} less to cast.")]
+    [InlineData("Kithkin spells or Soldier spells you cast cost {1} less to cast.")]
+    [InlineData("Red spells and Soldier spells you cast cost {1} less to cast.")]
+    [InlineData("Colorless spells and red spells you cast cost {1} less to cast.")]
+    [InlineData("Kithkin spells and creature spells you cast cost {1} less to cast.")]
+    [InlineData("Elf Warrior spells and Soldier spells you cast cost {1} less to cast.")]
+    [InlineData("Elf spells and Goblin spells and Soldier spells you cast cost {1} less to cast.")]
+    [InlineData("Angel spells and Human spells you cast cost {1} less to cast for each +1/+1 counter on this creature.")]
+    [InlineData("Creature spells and artifact spells you cast with power 4 or greater cost {2} less to cast.")]
     [InlineData("Face-down creature spells you cast cost {1} less to cast.")]
     [InlineData("Each spell that's red or green costs {1} less to cast.")]
     [InlineData("Each spell you cast that's a creature costs {1} less to cast.")]
@@ -108,6 +119,9 @@ public sealed class SpellCostReductionFamilyWriterTests
     [InlineData("1;dragon")]
     [InlineData("1;Dragon;x")]
     [InlineData("1;each Dragon")]
+    [InlineData("1;each red spells and white")]
+    [InlineData("1;Red spells and white")]
+    [InlineData("1;Klingon spells and red")]
     [InlineData("1;each")]
     [InlineData("1;Creature")]
     [InlineData("1;red creature spells")]

@@ -12,6 +12,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Whole printed abilities that reduce the generic cost of a spell (CR 601.2f).</summary>
 public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
 {
+    private const string RepeatedNoun = " spells and ";
+
     [GeneratedRegex(@"\A(?:(?<filter>[A-Z][A-Za-z ]*) spells you cast(?: (?<power>with power [0-9]+ or greater))? cost|Each spell you cast that's (?<colors>[a-z ]+) costs) \{(?<amount>[1-9][0-9]*)\} less to cast\.\z")]
     private static partial Regex Printed();
 
@@ -60,8 +62,11 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
     /// cast." (CR 601.2f, 118.7): the whole line, read as the one reduction it prints; the reader the spell-cost-reduction
     /// family reads its lines with, so the words have one parser.
     /// </summary>
-    internal static CostModifierDef? ReadSpellsYouCast(string line)
+    private static CostModifierDef? ReadSpellsYouCast(string line) => ReadSpellsYouCast(line, out _);
+
+    internal static CostModifierDef? ReadSpellsYouCast(string line, out bool repeatsNoun)
     {
+        repeatsNoun = false;
         var match = Printed().Match(line);
         if (!match.Success || !int.TryParse(match.Groups["amount"].Value, NumberStyles.None, CultureInfo.InvariantCulture, out var amount))
             return null;
@@ -70,7 +75,7 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         var power = match.Groups["power"];
         var filter = power.Success
             ? words == "Creature" ? ReadCreaturePower(power.Value) : null
-            : ParseFilter(colors.Success ? colors.Value : words, colorsOnly: colors.Success);
+            : ReadSpellNounWords(colors.Success ? colors.Value : words, colors.Success, out repeatsNoun);
         return filter is null ? null : new(ModifierLifetime.Battlefield, AffectedCaster.Controller,
             CostCondition.Always, CostOperation.Reduce, amount, filter) { EachSpell = colors.Success };
     }
@@ -157,13 +162,13 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         return RenderSpellsYouCast(node);
     }
 
-    /// <summary>The line of a reduction <see cref="ReadSpellsYouCast"/> reads, written from the frame alone.</summary>
-    internal static string RenderSpellsYouCast(CostModifierDef node)
+    /// <summary>The line of a reduction, with the spelling supplied by the whole-line reading.</summary>
+    internal static string RenderSpellsYouCast(CostModifierDef node, bool repeatsNoun = false)
     {
         if (node is not { Lifetime: ModifierLifetime.Battlefield, Caster: AffectedCaster.Controller,
                 Condition: CostCondition.Always, Operation: CostOperation.Reduce, Filter: { } filter, Generic: > 0 })
             throw new InvalidOperationException($"Unsupported cost modifier: {node}");
-        var words = Print(filter);
+        var words = PrintSpellNounWords(filter, repeatsNoun);
         var prefix = node.EachSpell ? $"Each spell you cast that's {words} costs"
             : filter is CostSpellFilter.CreaturePower power
                 ? $"Creature spells you cast {PermanentPhrase.PowerWords(power.Bound)} cost"
@@ -171,11 +176,35 @@ public sealed partial class CostModifierFamily : INodeFamily<CostModifierDef>
         return $"{prefix} {{{node.Generic.ToString(CultureInfo.InvariantCulture)}}} less to cast.";
     }
 
-    /// <summary>The filter a family's parameters name, read with the words of <see cref="ReadSpellsYouCast"/>.</summary>
+    /// <summary>The filter a family's parameters name, without repeated spell nouns.</summary>
     internal static CostSpellFilter? ReadFilterWords(string words, bool eachSpell) =>
         !eachSpell && words.StartsWith("creature with power ", StringComparison.Ordinal)
             ? ReadCreaturePower(words["creature ".Length..])
             : ParseFilter(words, colorsOnly: eachSpell);
+
+    // CR 105.2, 205.3, 601.2f: the two kinds name one union and one reduction.
+    internal static CostSpellFilter? ReadSpellNounWords(string words, bool eachSpell, out bool repeatsNoun)
+    {
+        var join = words.IndexOf(RepeatedNoun, StringComparison.Ordinal);
+        repeatsNoun = join >= 0;
+        if (!repeatsNoun) return ReadFilterWords(words, eachSpell);
+        if (eachSpell) return null;
+
+        var left = ReadAtom(words[..join], colorsOnly: false);
+        var right = ReadAtom(words[(join + RepeatedNoun.Length)..], colorsOnly: false);
+        return (left, right) switch
+        {
+            (CostSpellFilter.Subtype, CostSpellFilter.Subtype)
+                or (CostSpellFilter.Color { Value: not ManaColor.Colorless }, CostSpellFilter.Color { Value: not ManaColor.Colorless }) =>
+                new CostSpellFilter.Either(left, right, UsesAnd: true),
+            _ => null,
+        };
+    }
+
+    internal static string PrintSpellNounWords(CostSpellFilter filter, bool repeatsNoun) =>
+        repeatsNoun && filter is CostSpellFilter.Either pair
+            ? $"{Print(pair.Left)}{RepeatedNoun}{Print(pair.Right)}"
+            : Print(filter);
 
     /// <summary>The kind of card before the word "card" in "a basic land card", "a historic permanent card", "a blue or red
     /// creature card": the words of <see cref="ReadFilterWords"/> and those only a card noun has, a supertype (CR 205.4),

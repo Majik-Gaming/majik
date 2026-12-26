@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormscape Familiar	hash	d963e2bec031648d	
+Stormscape Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/1
+Stormscape Familiar	1	family:combat-keyword(flying)	Flying
+Stormscape Familiar	2	family:spell-cost-reduction(1;white spells and black)	White spells and black spells you cast cost {1} less to cast.

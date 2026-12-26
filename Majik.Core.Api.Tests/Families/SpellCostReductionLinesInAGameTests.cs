@@ -41,8 +41,11 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>A line of a Class level, a level band, a Case or a chapter acts only while its section does (CR 717, 711, 720,
-    /// 715): the games here put the card on the battlefield with none of those states, so they play the lines that stand alone.</summary>
-    public static bool Plays(CardEntity card, PrintedLine line) => line.Section.Kind == SectionKind.None;
+    /// 715): the games here put the card on the battlefield with none of those states, so they play the lines that stand alone.
+    /// Repeated spell nouns are installed by the definition generator and can be claimed once the whole card has a definition.</summary>
+    public static bool Plays(CardEntity card, PrintedLine line) => line.Section.Kind == SectionKind.None
+        && (NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+            || (CostModifierFamily.ReadSpellsYouCast(line.Text, out var repeatsNoun) is not null && !repeatsNoun));
 
     private static SpellCostReductionFamily Family => FamilyRegistry.Reader<SpellCostReductionFamily>();
 
@@ -83,6 +86,17 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = PowerP)]
     public Task Baseline_EveryReadingReducesExactlyTheSpellsItNames(LineReading reading) =>
         ProofRunner.For(new SpellCostReductionProof()).Baseline(reading);
+
+    [Theory]
+    [InlineData("1;Klingon spells and Warrior")]
+    [InlineData("1;black spells and green")]
+    public async Task ChangingTheAmountOrEitherArmOfRepeatedSpellNounsBreaksTheGameProof(string parameters)
+    {
+        var audited = FamilyRegistry.Audited.Single(family => family.Id == FamilyId);
+        var reading = new LineReading(SpellCostReductionFamily.FamilyName, parameters);
+        audited.Proof!.Mutations(reading).Should().NotBeEmpty();
+        (await FamilyAudit.Survivors(audited, [reading])).Should().BeEmpty();
+    }
 
     [Theory]
     [InlineData(TypeP)]
