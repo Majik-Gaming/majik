@@ -54,22 +54,23 @@ internal static class EmptySpellRule
         return announced is { Effect: EffectDef.Modal } modal
             ? !ModeJudge.Worthwhile(ctx, self, card, modal, mode => DoesNothing(ctx, self, card, mode, free, freeX, pools),
                 forTheCast: HasProwess(self))
-            : DoesNothing(ctx, self, card, announced, free, freeX, pools);
+            : DoesNothing(ctx, self, card, announced, free, freeX, pools, alternative, additional);
     }
 
     /// <summary>The same of a mode of the spell being cast, read as a spell of its own: what the choice of the mode asks, so
     /// that it agrees with the check before the cast.</summary>
     public static bool HoldsMode(GameContext ctx, Player self, CastInProgress cast, SpellDefinition mode) =>
-        DoesNothing(ctx, self, cast.Card, mode, free: cast.Alternative is not null, freeX: null, pools: null);
+        DoesNothing(ctx, self, cast.Card, mode, free: cast.Alternative is not null, freeX: null, pools: null, cast.Alternative);
 
     // A spell with no modes, or one mode of a modal spell.
     internal static bool DoesNothing(GameContext ctx, Player self, ICard card, SpellDefinition? announced, bool free, int? freeX,
-        TargetPools? pools)
+        TargetPools? pools, IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
+        var forecast = CastManaDrawForecast.BeforePayment(announced, ctx, self, card, free, alternative, additional);
         // CR 704.5b — before anything that would make an empty cast worth it: a cast trigger does not.
-        if (DrawRule.RefusesCast(ctx, self, card, free, freeX, announced)) return true;
+        if (DrawRule.RefusesCast(ctx, self, card, free, freeX, forecast)) return true;
         // CR 704.5a — nor a cast that takes the bot's last life.
-        if (LifeLossRule.RefusesCast(ctx, self, card, announced, free, freeX: freeX, chooseX: ChooseX)) return true;
+        if (LifeLossRule.RefusesCast(ctx, self, card, forecast, free, freeX: freeX, chooseX: ChooseX)) return true;
         if (announced is not { } definition) return false;
         // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
         // unless what is judged below holds it.

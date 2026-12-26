@@ -191,7 +191,7 @@ internal static partial class DrawRule
             var (action, targets, x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell => (
-                    OfCard(spell.Controller, spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
+                    OfWaitingSpell(ctx, spell),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { DefinedEffect: { } effect, Source: ICard source } trigger => (
                     new Action(trigger.Controller, source, [effect], [],
@@ -206,6 +206,12 @@ internal static partial class DrawRule
             if (action is not null) taken += action.Takes(ctx, self, [.. targets], x);
         }
         return taken;
+    }
+
+    private static Action? OfWaitingSpell(GameContext ctx, Majik.Core.Spells.Spell spell)
+    {
+        var definition = ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller);
+        return OfCard(spell.Controller, spell.Card, CastManaDrawForecast.OnStack(definition, spell));
     }
 
     // ---- X, targets and offers ------------------------------------------

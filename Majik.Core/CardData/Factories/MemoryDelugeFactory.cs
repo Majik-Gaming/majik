@@ -29,9 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>, raw zone moves),
 ///   generalised from "look at 2, keep 1" to "look at X, keep 2".
 /// - X = "amount of mana spent to cast this spell" is supplied by a
-///   caller-provided <c>Func&lt;int&gt; manaSpentProvider</c>, the same
-///   mana-provenance posture <see cref="PainfulTruthsFactory"/> uses for
-///   Converge (X = colors spent). When null, X defaults to
+///   caller-provided <c>Func&lt;int&gt; manaSpentProvider</c>. When null, X defaults to
 ///   <see cref="DefaultManaSpent"/> (4 — the printed mana value of
 ///   {2}{U}{U}, the floor any legal cast reaches). Real cast-time
 ///   provenance plugs in once the mana resolver exposes a per-spell

@@ -12,6 +12,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
@@ -135,7 +136,7 @@ public sealed class GeneratedDefinitionGuardTests
         var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
         var problems = new List<string>();
         var folder = Folder();
-        var classes = Classes();
+        var classes = CardFilter.Current.OfOrFirst(Classes(), static card => card.Card);
         foreach (var (name, type) in classes)
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name);

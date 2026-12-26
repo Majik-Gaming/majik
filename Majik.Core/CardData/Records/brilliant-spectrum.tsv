@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brilliant Spectrum	hash	506206e1a260c1a6	
+Brilliant Spectrum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Brilliant Spectrum	1	family:spell-instruction(cast-mana-draw;converge — Draw X cards%2C where X is the number of colors of mana spent to cast this spell. Then discard two cards)	Converge — Draw X cards, where X is the number of colors of mana spent to cast this spell. Then discard two cards.

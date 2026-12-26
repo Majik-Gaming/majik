@@ -306,8 +306,6 @@ public sealed class BotKeepsItsLibraryInAGameTests
     [Theory]
     [InlineData("Brainstorm", 2, false)]
     [InlineData("Brainstorm", 20, true)]
-    [InlineData("Painful Truths", 3, false)]
-    [InlineData("Painful Truths", 20, true)]
     [InlineData("Inspiring Call", 2, false)]
     [InlineData("Inspiring Call", 20, true)]
     public async Task AHandWrittenDrawSpell_IsHeldByItsText(string name, int library, bool casts)
