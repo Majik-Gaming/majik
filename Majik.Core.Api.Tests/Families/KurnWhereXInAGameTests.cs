@@ -1,19 +1,20 @@
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
-using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Kurn, Son of Mogh: draw X cards and lose X life, X the opponents attacked this turn (CR 508.6), one value fixed
-/// as the instructions are applied (CR 608.2h).</summary>
+/// as the instructions are applied (CR 608.2h). The bot games cover each card the slice made playable.</summary>
+[OwnCardRows("a bot casts and plays each card the slice made playable")]
 public sealed class KurnWhereXInAGameTests
 {
     private const string Kurn = "Kurn, Son of Mogh";
@@ -121,23 +122,28 @@ public sealed class KurnWhereXInAGameTests
         result.Should().Be((1, 1));
     }
 
+    public static TheoryData<string, int> BotCards()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var card in new[] { Kurn, "Champion of Dusk", "Graveborn Muse", "Northern Air Temple" })
+        foreach (var seats in new[] { 2, 4 })
+            data.Add(card, seats);
+        return data;
+    }
+
+    // Each newly playable card, cast and used by bots at every seat.
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task BotsPlayKurnWithoutStalling(int seats)
+    [MemberData(nameof(BotCards))]
+    public async Task BotsCastAndPlayTheCard(string name, int seats)
     {
         using var table = Table(seats);
         var you = table.Alice;
-        var kurn = Put(table, you, Kurn);
-        var attacked = 0;
-        table.Services.EventBus.Subscribe<CreatureAttacksEvent>(e =>
-        {
-            if (ReferenceEquals(e.Attacker, kurn)) attacked++;
-        });
+        var card = (Card)table.Place(you, name, ZoneType.Hand);
+        for (var i = 0; i < 6; i++) table.Place(you, "Swamp");
         foreach (var seat in table.Players) table.SetAgent(seat, new HeuristicBotAgent());
 
-        await table.PlayOnAsync(you, turn: 2, lastTurn: 5);
+        await table.PlayOnAsync(you, turn: 2, lastTurn: 2 + seats + 1);
 
-        attacked.Should().BePositive();
+        card.Zone.Should().NotBe(ZoneType.Hand, "the bot casts it");
     }
 }
