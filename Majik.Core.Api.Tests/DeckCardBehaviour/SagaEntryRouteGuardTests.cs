@@ -70,6 +70,8 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Thran Temporal Gateway"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
+        ["Oblivion Ring"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Leonin Relic-Warder"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
     };
 
     /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>
@@ -83,6 +85,12 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Copy Artifact"] = "copies only an artifact, and no read-ahead Saga is one",
         ["Copy Land"] = "copies only a land, and no read-ahead Saga is one",
         ["Mirror-Sigil Sergeant"] = "copies only itself, a creature, and no read-ahead Saga is one",
+        ["Faceless Butcher"] = "exiles and returns only a creature, and no read-ahead Saga is one",
+        ["Fiend Hunter"] = "exiles and returns only a creature, and no read-ahead Saga is one",
+        ["Journey to Nowhere"] = "exiles and returns only a creature, and no read-ahead Saga is one",
+        ["Slithery Stalker"] = "exiles and returns only a creature, and no read-ahead Saga is one",
+        ["Petradon"] = "exiles and returns only lands, and no read-ahead Saga is one",
+        ["Petravark"] = "exiles and returns only a land, and no read-ahead Saga is one",
         ["Skybind"] = "exiles only a nonenchantment permanent, and no Saga is one",
     };
 

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Time Stop	hash	c98a06af009712f2	
+Time Stop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Time Stop	1	family:spell-instruction(end-turn;end the turn)	End the turn.

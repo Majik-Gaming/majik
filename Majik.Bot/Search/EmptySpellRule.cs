@@ -223,7 +223,8 @@ internal static class EmptySpellRule
             if (effect is EffectDef.Sequence sequence)
             {
                 foreach (var step in sequence.Steps)
-                    if (Waits(step, alone: false)) return true;
+                    // Ending a turn or combat phase is what its spell is for, whatever comes before it.
+                    if (Waits(step, alone: step is EffectDef.EndThePeriod)) return true;
                 return false;
             }
             if (effect.DescribeCastMoment() is not { } moment) return false;
@@ -268,9 +269,10 @@ internal static class EmptySpellRule
                     }
                     return any;
                 }
+                // An attack on another player is not one to spend the card on (CR 802.1).
                 case EffectDef.CastNeed.OpposingAttack:
-                    return alone && !(Ctx.Combat is { CombatDamageDealt: false } combat
-                        && !ReferenceEquals(combat.AttackingPlayer, Self) && combat.Attacks.Count > 0);
+                    return alone && (Ctx.Combat is not { CombatDamageDealt: false } combat
+                        || combat.AttackingCreatures(Self).Count == 0 || AnswerWaits());
                 case EffectDef.CastNeed.OpposingUntapped when slot is { } asked:
                     if (!alone) return false;
                     foreach (var candidate in Admitted(asked))
@@ -292,6 +294,19 @@ internal static class EmptySpellRule
                 if (TargetEvaluator.Admits(spec, candidate, chooser)) admitted.Add(candidate);
             return admitted;
         }
+
+        // A spell of the bot's own on the stack stops the attack already: a second one would be exiled or do nothing.
+        private bool AnswerWaits()
+        {
+            foreach (var waiting in Ctx.Stack.GetAll())
+                if (waiting is Majik.Core.Spells.Spell spell && ReferenceEquals(spell.Controller, Self)
+                    && Ctx.SpellDefinitions?.Invoke(spell.Card, Self)?.Effect is { } effect && StopsAnAttack(effect)) return true;
+            return false;
+        }
+
+        private static bool StopsAnAttack(EffectDef effect) => effect is EffectDef.Sequence sequence
+            ? sequence.Steps.Any(static step => step is EffectDef.EndThePeriod)
+            : effect.DescribeCastMoment() is { Need: EffectDef.CastNeed.OpposingAttack };
 
         private bool IsMine(object candidate) => IsOwnedOrControlledBy(candidate, Self);
 

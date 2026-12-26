@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vitalize	hash	2f4dbd181f0f89f2	
+Vitalize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Vitalize	1	family:spell-instruction(untap-group;untap all creatures you control)	Untap all creatures you control.

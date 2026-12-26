@@ -16,7 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 // CR 725 — ending the turn or the combat phase: the shared operation, run by an activated ability.
-// No card reads it yet.
+// Time Stop's games are TimeStopInAGameTests.
 public sealed class EndPeriodInAGameTests
 {
     private static readonly string[] Library = ["Forest", "Forest", "Forest", "Forest", "Forest"];

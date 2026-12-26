@@ -575,7 +575,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     // the source's choice or abilities (CR 113.7a).
     internal EntryAnchor? RequiredAnchor { get; init; }
 
-    public EffectDef Effect { get; }
+    // The generator alone replaces it, to mark an exile as linked (ExileLinkage); the checks above do not ask that.
+    public EffectDef Effect { get; internal init; }
 
     /// <summary>Whether the effect names the object that granted the ability (CR 201.5a). Only a static ability's grant
     /// can give that object, so no card can print such a frame.</summary>

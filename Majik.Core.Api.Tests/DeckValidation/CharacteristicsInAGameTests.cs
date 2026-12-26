@@ -262,6 +262,9 @@ public sealed partial class CharacteristicsInAGameTests
         // CR 601.2c: with nothing else to destroy or exile, "up to" takes no target rather than the card itself.
         if (DestroysUpToOneOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.DeclineTargets = true;
 
+        // CR 603.5: with nothing else to exile, "you may" is declined rather than the card exiling itself.
+        if (MayExileACreatureOnEntry().IsMatch(Repo.GetByName(printed.Name)?.OracleText ?? "")) t.YesNoAnswer = false;
+
         CardSnapshotDto? asEntered = null;
         t.Facade.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -327,6 +330,10 @@ public sealed partial class CharacteristicsInAGameTests
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex ReturnsItselfOnEntry();
 
+    [System.Text.RegularExpressions.GeneratedRegex(
+        @"\bWhen [^\n]+? enters, you may exile target (?![^.\n]*\b(another|other)\b)[^.\n]*\bcreature\b")]
+    private static partial System.Text.RegularExpressions.Regex MayExileACreatureOnEntry();
+
     [System.Text.RegularExpressions.GeneratedRegex(@"^When [^\n]+? enters, (destroy up to (one|three)|exile up to two) target ",
         System.Text.RegularExpressions.RegexOptions.Multiline)]
     private static partial System.Text.RegularExpressions.Regex DestroysUpToOneOnEntry();
@@ -341,6 +348,8 @@ public sealed partial class CharacteristicsInAGameTests
             return (ZoneType.Library, $"{printed.Name}'s own text shuffles it into its owner's library");
         if (text.Contains($"Exile {printed.Name}", StringComparison.Ordinal))
             return (ZoneType.Exile, $"{printed.Name}'s own text exiles it");
+        if (text.StartsWith("End the turn.", StringComparison.Ordinal))
+            return (ZoneType.Exile, $"ending the turn exiles {printed.Name} with the rest of the stack (CR 725.1b)");
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 

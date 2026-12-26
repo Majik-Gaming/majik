@@ -272,7 +272,7 @@ public class JsonExileUntilLeavesTests
         // "an opponent controls" clause, but excludes the source itself.
         const string oRing = """
         {
-          "name": "Oblivion Ring",
+          "name": "Zz Exile Ring",
           "types": ["Enchantment"],
           "manaCost": "{2}{W}",
           "abilities": [
