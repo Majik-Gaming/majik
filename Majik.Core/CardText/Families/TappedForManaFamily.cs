@@ -52,7 +52,9 @@ public sealed partial class TappedForManaFamily : WholeLineFamily, IAbilitySourc
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+        // The words of every head, asked first: the heads below are made anew for each line that gets that far.
+        if (card is null || !text.Contains("Whenever ", StringComparison.Ordinal) || !text.Contains(" for ", StringComparison.Ordinal)
+            || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
             return null;
         var line = LineText.Bare(text);
         foreach (var wording in Enum.GetValues<TapWording>())
