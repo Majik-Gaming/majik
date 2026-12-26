@@ -227,7 +227,7 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         (name, cell) => Play(name, cell, omitLine: false), output,
         (name, cell) => Play(name, cell, omitLine: true));
 
-    private static Task Play(string name, Variant cell, bool omitLine) => AttachedCombatRestrictionInAGameTests.IsProvedHere(name)
+    internal static Task Play(string name, Variant cell, bool omitLine) => AttachedCombatRestrictionInAGameTests.IsProvedHere(name)
         ? AttachedCombatRestrictionInAGameTests.PlayReading(name, cell, omitLine)
         : StaticCombatRestrictionInAGameTests.HasPair(name)
             ? StaticCombatPairCase.Play(name, cell, omitLine)

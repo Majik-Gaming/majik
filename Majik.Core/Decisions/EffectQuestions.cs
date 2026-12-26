@@ -1,8 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Decisions;
 
@@ -188,50 +189,45 @@ internal static class EffectQuestions
             }),
             ct);
 
-    /// <summary>
-    /// CR 401.4 — "look at the top <paramref name="n"/> cards of a library, then
-    /// put them back in any order". The one question of every reorder-only
-    /// effect (Ponder, Halimar Depths, Architects of Will, Sensei's Divining
-    /// Top): <paramref name="chooser"/> orders the cards, first on top, and
-    /// every one goes back on top. It is not a scry (CR 701.22): no card goes
-    /// to the bottom and the game is told of no scry. A chooser with no seat
-    /// leaves the order as it is; with one card or no seat no question is
-    /// asked, and the look is published to the chooser through <c>LookAt</c>. Returns the cards looked at, in the order
-    /// they were put back.
-    /// </summary>
+    /// <summary>CR 401.4, 701.20e: order the looked-at cards on top, first on top. The chooser alone sees the
+    /// question or singleton look. CR 400.7: an answer to a displaced top does not rearrange its replacements.</summary>
     public static async Task<IReadOnlyList<ICard>> ReorderTopAsync(
         this IDecisions decisions, Player chooser, Player libraryOwner, GameContext? view, int n, string label,
-        CancellationToken ct = default)
+        CancellationToken ct = default, ResolutionContext? resolution = null)
     {
-        ArgumentNullException.ThrowIfNull(decisions);
-        ArgumentNullException.ThrowIfNull(chooser);
-        ArgumentNullException.ThrowIfNull(libraryOwner);
-        var peeked = ScryAction.Peek(libraryOwner, n);
-        if (peeked.Count == 0) return peeked;
-        IReadOnlyList<ICard> order = peeked;
-        if (peeked.Count < 2 || !decisions.IsSeated(chooser))
+        ct.ThrowIfCancellationRequested();
+        if (chooser.HasLost || libraryOwner.HasLost) return [];
+        var library = (Zone)libraryOwner.Zones.Library;
+        var peeked = library.CardsView.Take(n).ToArray();
+        if (peeked.Length == 0) return peeked;
+
+        var held = HeldChoiceCards.Capture(peeked);
+        bool StillCurrent() => !chooser.HasLost && !libraryOwner.HasLost && held.MatchesPrefix(library.ActualCardsView);
+
+        if (peeked.Length == 1 || !decisions.IsSeated(chooser))
         {
-            // No order to choose, so no question shows the cards: the look is
-            // still told to the chooser alone (CR 401.7, #4391).
             Majik.Core.Events.LookAt.Publish(
                 Majik.Core.Events.EventBusRegistry.Get(chooser) ?? Majik.Core.Events.EventBusRegistry.Get(libraryOwner),
-                chooser, libraryOwner, Majik.Core.Zones.ZoneType.Library, peeked, label);
+                chooser, libraryOwner, ZoneType.Library, peeked, label);
+            return StillCurrent() ? peeked : [];
         }
-        else
+
+        // CR 701.20d–e. A shuffle clears these private looks and changes their object identities,
+        // even when the cards happen to return to the same positions.
+        using var looking = RevealAndChoose.ShowLibraryCards(chooser, peeked, label, reveals: false);
+        var question = new DecisionContext(DecisionReason.ReorderLibrary, label)
         {
-            order = await decisions.Ask(
-                new ChooseOrder<ICard>(
-                    chooser,
-                    new DecisionContext(DecisionReason.ReorderLibrary, label)
-                    {
-                        View = view,
-                        Intent = BotIntent.LibraryReorder,
-                    },
-                    peeked),
-                ct).ConfigureAwait(false);
-        }
-        ScryAction.PutBack(libraryOwner, peeked.Count, new ScryAction.ScryDecision(
-            ToBottom: Array.Empty<ICard>(), TopOrder: order));
+            View = view,
+            Intent = BotIntent.LibraryReorder,
+        };
+        var order = await decisions.Ask(new ChooseOrder<ICard>(chooser, resolution?.ForObject(question) ?? question, peeked)
+        {
+            RebuildAfterDeparture = original => StillCurrent() ? original : null,
+        }, ct).ConfigureAwait(false);
+        ct.ThrowIfCancellationRequested();
+        if (order is null || !StillCurrent() || !decisions.IsSeated(chooser)) return [];
+
+        library.ReorderLibraryTop(order);
         return order;
     }
 

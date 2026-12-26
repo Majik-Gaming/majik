@@ -210,7 +210,7 @@ public sealed class EquipmentEntryInAGameTests
     [Validates("Batterskull", 1)]
     [Validates("Batterskull", 2)]
     public async Task Batterskull_LivingWeaponAndTheEquippedBoost() =>
-        await CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching("Batterskull", 5, 4);
+        await CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching("Batterskull", ManaCost.Zero.WithGeneric(5), 4);
 
     [Fact]
     [Validates("Nettlecyst", 1)]
@@ -245,13 +245,21 @@ public sealed class EquipmentEntryInAGameTests
     [Theory]
     [InlineData("Flayer Husk", 1, 1)]
     public Task CastFlayerHusk_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int size) =>
-        CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(name, cost, size);
+        CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(name, ManaCost.Zero.WithGeneric(cost), size);
 
-    internal static async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, int cost, int? size)
+    internal static async Task CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching(string name, ManaCost cost, int? size)
     {
         using var faults = EngineDiagnostics.Collect();
         var table = LiveTable.Create(new Seat(Hand: [name],
-            Battlefield: Enumerable.Repeat("Wastes", cost).ToArray()), new Seat());
+            Battlefield:
+            [
+                .. Enumerable.Repeat("Wastes", cost.Generic),
+                .. Enumerable.Repeat("Plains", cost.White),
+                .. Enumerable.Repeat("Island", cost.Blue),
+                .. Enumerable.Repeat("Swamp", cost.Black),
+                .. Enumerable.Repeat("Mountain", cost.Red),
+                .. Enumerable.Repeat("Forest", cost.Green),
+            ]), new Seat());
         var equipment = (Permanent)table.In(table.Alice, ZoneType.Hand, name);
         if (name == "Flayer Husk")
         {

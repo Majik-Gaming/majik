@@ -36,9 +36,13 @@ internal static class YesNoPolicy
     /// reads what is given up and what the trigger could target.</summary>
     public static IReadOnlyList<object> Answer(Player self, GameContext? view, ChoiceRequest request)
     {
-        var yes = request.Trade is { } trade
-            ? SacrificeTradePolicy.AcceptsTrade(view, trade)
-            : Accepts(self, view, request.Description, request.Intent, sourceName: null);
+        var yes = request switch
+        {
+            { Trade: { } trade } => SacrificeTradePolicy.AcceptsTrade(view, trade),
+            { Intent: BotIntent.LibraryReorder } =>
+                ScrySurveilPolicy.ShouldShuffle(self, request.Candidates.FirstOrDefault() as ICard),
+            _ => Accepts(self, view, request.Description, request.Intent, sourceName: null),
+        };
         if (!yes) return Array.Empty<object>();
         return request.Candidates is { Count: > 0 } candidates ? new[] { candidates[0] } : new object[] { true };
     }

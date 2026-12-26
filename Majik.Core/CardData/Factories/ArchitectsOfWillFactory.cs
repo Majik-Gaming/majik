@@ -36,9 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   On resolve the controller's <see cref="IPlayerAgent"/> puts the
 ///   peeked top three back in any order through the shared reorder question
 ///   <see cref="Majik.Core.Decisions.EffectQuestions.ReorderTopAsync"/> (CR 401.4; not a scry, nothing goes to the
-///   bottom). With no agent registered, the peeked cards
-///   are returned in their original order (pre-agent legacy fallback —
-///   same shape as <see cref="PonderFactory"/>'s default-keep posture).
+///   bottom). With no registered agent, the peeked cards are returned in their original order.
 ///
 /// - <b>Cycling {U/B}</b> (CR 702.32) — routed through the shared
 ///   <see cref="CyclingFactory.Build"/> primitive with cycle cost

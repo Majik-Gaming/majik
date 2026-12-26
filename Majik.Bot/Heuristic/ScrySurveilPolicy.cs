@@ -39,10 +39,17 @@ public static class ScrySurveilPolicy
     /// </summary>
     public static IReadOnlyList<ICard> ReorderOwnTop(Player self, IReadOnlyList<ICard> peeked)
     {
-        var lands = self.Zones.Battlefield.GetCards().OfType<Land>().Count();
-        bool Wanted(ICard card) => card is Land ? lands < FloodedThreshold : lands >= ScrewedThreshold;
-        return peeked.Where(Wanted).Concat(peeked.Where(c => !Wanted(c))).ToList();
+        var lands = LandCount(self);
+        return peeked.Where(card => WantsOnTop(card, lands)).Concat(peeked.Where(card => !WantsOnTop(card, lands))).ToList();
     }
+
+    internal static bool ShouldShuffle(Player self, ICard? knownTop) =>
+        knownTop is not null && self.Zones.Library.Count > 1 && !WantsOnTop(knownTop, LandCount(self));
+
+    private static int LandCount(Player self) => self.Zones.Battlefield.CardsView.OfType<Land>().Count();
+
+    private static bool WantsOnTop(ICard card, int lands) =>
+        card is Land ? lands < FloodedThreshold : lands >= ScrewedThreshold;
 
     public static SurveilAction.SurveilDecision Surveil(
         GameContext ctx, Player self, IReadOnlyList<ICard> peeked)

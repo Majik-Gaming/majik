@@ -406,7 +406,7 @@ public static class Fx
     {
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (count <= 0) return Array.Empty<ICard>();
+        if (count <= 0 || player.HasLost) return Array.Empty<ICard>();
         if (player.Replacements is { } quantityBus)
         {
             var settled = await quantityBus.ApplyAsync(new DrawCountIntent(player, count), ctx).ConfigureAwait(false);

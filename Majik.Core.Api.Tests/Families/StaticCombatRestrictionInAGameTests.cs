@@ -27,12 +27,10 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(StaticCombatRestrictionFamily.FamilyName)]
 public sealed class StaticCombatRestrictionInAGameTests
 {
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
-        AttachedCombatRestrictionInAGameTests.IsProvedHere(name) ? AttachedCombatRestrictionInAGameTests.PlayReading(name, Variant.Plain)
-        : HasPair(name) ? StaticCombatPairCase.Play(name, Variant.Plain)
-        : Play(name, Variant.Plain));
+        StaticCombatRestrictionProofTests.Play(name, Variant.Plain, omitLine: false));
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool HasPair(string name)
     {

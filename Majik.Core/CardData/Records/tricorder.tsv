@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tricorder	hash	d8c3917da3ea370b	
+Tricorder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Tricorder	1	family:equipped-creature-gets(+1/+1)	Equipped creature gets +1/+1.
+Tricorder	2	family:triggered(watched-event;Whenever equipped creature attacks^ surveil 1.)	Whenever equipped creature attacks, surveil 1.
+Tricorder	3	family:equip({1})	Equip {1}
