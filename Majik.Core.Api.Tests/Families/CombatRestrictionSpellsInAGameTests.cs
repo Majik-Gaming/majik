@@ -43,7 +43,8 @@ public sealed class CombatRestrictionSpellsInAGameTests
 
     // Every newly admitted card is built by name, plays its printed line and checks the
     // other printed rules line, where there is one (Assassin Den's defender).
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NewCardPlaysEveryPrintedLine(string name) => Play(name, Variant.Plain);
 

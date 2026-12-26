@@ -63,7 +63,8 @@ public sealed class StationLinesInAGameTests
         Cards.Value.Values.Count(c => c.Card.TypeLine.Contains("Planet", StringComparison.Ordinal)).Should().BeGreaterThanOrEqualTo(5);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(EveryStationCardAtTwoAndFourSeats))]
     public async Task TheStationLineTapsAnotherCreatureForItsPower(string name, int seats) => await Play(name, seats);
 

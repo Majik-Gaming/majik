@@ -123,7 +123,8 @@ public sealed class GroupDamageLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryGroupDamageLine_DealsExactlyThePrintedRecipients_InOneEvent(string name)
     {

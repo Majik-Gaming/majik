@@ -234,14 +234,17 @@ public sealed class StaticCombatRestrictionProofTests(ITestOutputHelper output)
         }
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Wording = "an opponent")]
     public Task ThreeSeats() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy() => Sweep(Variant.Copy);

@@ -104,6 +104,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
 
     // ── The generated seatings, one cell for each partition ──────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Choice)]
@@ -118,6 +119,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     public Task ControlChange_TheControllerAndNotTheOwnerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ControlChange, TapForManaLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Choice)]
@@ -132,6 +134,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     public Task ThreeSeats_OnlyTheThirdSeatGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ThreeSeats, TapForManaLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Choice)]

@@ -154,15 +154,42 @@ public static class TokenFactory
         if (onCommittedEntry is not null
             && (ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(controller))?.IsMovingSimultaneously == true)
             throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
-        var intent = new TokenCreationIntent(controller, spec, count);
-        if (controller.Replacements is { } replacements)
-        {
-            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced) return;
-            intent = replaced;
-        }
-
+        if (await PrepareCreationAsync(spec, controller, count, ctx).ConfigureAwait(false) is not { } intent) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(intent.Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        await zones.PutNewObjectsOntoBattlefieldAsync(NewEntries(intent, spec, predefined), ctx, entersTapped, auraEntry: null,
+            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
+    }
+
+    // CR 101.4, 614.16. Each player has a creation intent; all surviving entrants share one awaited move.
+    internal static async ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count,
+        ResolutionContext ctx)
+    {
+        if (count <= 0) return;
+        List<ZoneService.NewEntry> entries = [];
+        foreach (var player in EachPlayer.Of(ctx, [controller]))
+        {
+            if (player.IsInGame && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
+                && intent.Controller.IsInGame)
+                entries.AddRange(NewEntries(intent));
+        }
+        if (entries.Count == 0) return;
+        var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(entries[0].Controller)
+            ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null).ConfigureAwait(false);
+    }
+
+    private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenSpec spec, Player controller, int count,
+        ResolutionContext ctx)
+    {
+        var intent = new TokenCreationIntent(controller, spec, count);
+        return controller.Replacements is not { } replacements ? intent
+            : await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is { Count: > 0 } replaced ? replaced : null;
+    }
+
+    private static ZoneService.NewEntry[] NewEntries(TokenCreationIntent intent, TokenSpec? spec = null,
+        PredefinedToken? predefined = null)
+    {
         var entries = new ZoneService.NewEntry[intent.Count];
         for (var i = 0; i < entries.Length; i++)
         {
@@ -171,18 +198,13 @@ public static class TokenFactory
                 : BuildToken(intent.Spec, intent.Controller);
             entries[i] = new ZoneService.NewEntry(token, intent.Controller);
         }
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, auraEntry: null,
-            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
+        return entries;
     }
 
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
     internal static ZoneService.NewEntry[] PrepareNewEntries(TokenSpec spec, Player controller)
     {
-        if (PrepareCreation(spec, controller, 1, null) is not { } intent) return [];
-        var entries = new ZoneService.NewEntry[intent.Count];
-        for (int i = 0; i < entries.Length; i++)
-            entries[i] = new ZoneService.NewEntry(BuildToken(intent.Spec, intent.Controller), intent.Controller);
-        return entries;
+        return PrepareCreation(spec, controller, 1, null) is { } intent ? NewEntries(intent) : [];
     }
 
     private static Creature BuildToken(TokenSpec spec, Player controller)

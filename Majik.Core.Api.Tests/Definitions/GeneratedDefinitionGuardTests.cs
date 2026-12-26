@@ -13,6 +13,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
+using Xunit.Abstractions;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
@@ -30,7 +31,7 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 /// with a definition by <c>CharacteristicsInAGameTests</c>.
 /// </summary>
 [Trait("Category", "Guard")]
-public sealed class GeneratedDefinitionGuardTests
+public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
 {
     private const string Command = "run `dotnet run --project Majik.Console -- generate-definitions --existing`";
 
@@ -130,14 +131,17 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing()
     {
         // Asked only for a card with a rules line: the claims walk the whole pool.
         var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
         var problems = new List<string>();
         var folder = Folder();
-        var classes = CardFilter.Current.OfOrFirst(Classes(), static card => card.Card);
-        foreach (var (name, type) in classes)
+        var selected = CardFilter.ForReleaseChecks().Of(Classes(), card => card.Card);
+        if (selected.Count == 0 && CardFilter.IsReleaseCheck)
+            output.WriteLine($"{CardFilter.NoMatchingCard} for {nameof(EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing)}");
+        foreach (var (name, type) in selected)
         {
             var row = EmbeddedCardRepository.Shared.GetByName(name);
             var path = Path.Combine(folder, type.Name + ".cs");

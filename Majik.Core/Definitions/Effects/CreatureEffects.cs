@@ -4,8 +4,10 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
+using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -42,6 +44,12 @@ public abstract partial record EffectDef
         /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
         public Seq<CardType> ExtraTypes { get; init; }
 
+        /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
+        public bool EachPlayer { get; init; }
+
+        /// <summary>The tokens are created with the static restriction "This token can't block" (CR 111.3, 509.1b).</summary>
+        public bool CannotBlock { get; init; }
+
         /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
         /// immutable: each token binds its own objects from them.</summary>
         public Seq<FrameDef> Abilities
@@ -67,8 +75,11 @@ public abstract partial record EffectDef
             };
             var keywords = Keywords.Count == 0 ? "default"
                 : $"Seq.Of({string.Join(", ", Keywords.Select(DefinitionLiterals.Literal))})";
-            var abilities = ExtraTypes.Count == 0 ? ""
-                : $"\n            {{ ExtraTypes = Seq.Of({string.Join(", ", ExtraTypes.Select(type => $"CardType.{type}"))}) }}";
+            var properties = new List<string>();
+            if (ExtraTypes.Count > 0)
+                properties.Add($"ExtraTypes = Seq.Of({string.Join(", ", ExtraTypes.Select(type => $"CardType.{type}"))})");
+            if (EachPlayer) properties.Add("EachPlayer = true");
+            if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
@@ -77,8 +88,9 @@ public abstract partial record EffectDef
                     ? PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer)
                     : TriggeredLineFamily.SourceOf((TriggeredAbilityDef)Abilities[0], writer);
                 if (ability is null) return null;
-                abilities = $"\n            {{ Abilities = Seq.Of<FrameDef>({ability}) }}";
+                properties.Add($"Abilities = Seq.Of<FrameDef>({ability})");
             }
+            var abilities = properties.Count == 0 ? "" : $"\n            {{ {string.Join(", ", properties)} }}";
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
                 + $"{colors}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
@@ -88,9 +100,16 @@ public abstract partial record EffectDef
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var spec = CreatureTokenSpec(Power, Toughness, Colors, Subtypes, Keywords, TokenAbilities(), ExtraTypes);
-            await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
-                .ConfigureAwait(false);
+            var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
+            var spec = CreatureTokenSpec(Power, Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
+            if (!EachPlayer)
+            {
+                await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
+                    .ConfigureAwait(false);
+                return;
+            }
+
+            await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.

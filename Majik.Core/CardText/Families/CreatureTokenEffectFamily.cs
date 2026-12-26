@@ -14,6 +14,9 @@ namespace Majik.Core.CardText.Families;
 /// an artifact or enchantment creature, one to three creature types and any of the keywords a token is bound with.</summary>
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
+    internal const string EachPlayerCreates = "each player creates ";
+    internal const string CannotBlock = " with \"This token can't block.\"";
+
     private const string Color = "(?:white|blue|black|red|green)";
 
     [GeneratedRegex(@"\A[Cc]reate (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
@@ -147,7 +150,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     /// <summary>A fixed token of one colour and one subtype with no ability in quotes: what the games of the older token
     /// readers prove.</summary>
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
-        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
+        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, EachPlayer: false, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
         && IsOneColorToken(node);
 
     /// <summary>The one ability in quotes a token can be written with: "{cost}: This token gets +P/+T until end of turn."
@@ -175,7 +178,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     /// <summary>The token the older token readers and their games know: one colour, one or two one-word subtypes, no other card type,
     /// flying or defender at most (or the reach of a Spider and of a token for each attacker), and at most four.</summary>
     internal static bool IsOneColorToken(EffectDef.CreateCreatureTokens node) =>
-        node is { Colors.Count: 1, ExtraTypes.Count: 0, Subtypes.Count: 1 or 2 } && HasWritableCharacteristics(node)
+        node is { EachPlayer: false, CannotBlock: false, Colors.Count: 1, ExtraTypes.Count: 0, Subtypes.Count: 1 or 2 } && HasWritableCharacteristics(node)
         // A type printed with a space, a hyphen or an apostrophe is not part of it.
         && node.Subtypes.All(subtype => SubtypeNames.Printed(subtype) == subtype.ToString())
         && (IsFixedReachSpider(node) || node is
@@ -197,9 +200,15 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         && node.Keywords.All(TokenKeywords.Contains) && node.Keywords.Distinct().Count() == node.Keywords.Count;
 
     // An ability in quotes is written only on the older shape, whose games play it.
-    internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => IsOneColorToken(node)
-        || node is { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 }
-        && HasWritableCharacteristics(node);
+    internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node.EachPlayer
+        ? IsEachPlayersBatch(node)
+        : !node.CannotBlock && (IsOneColorToken(node)
+            || node is { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 }
+                && HasWritableCharacteristics(node));
+
+    internal static bool IsEachPlayersBatch(EffectDef.CreateCreatureTokens node) =>
+        node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,
+            Keywords: [], Abilities.Count: 0, ExtraTypes.Count: 0 } && HasWritableCharacteristics(node);
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
@@ -213,7 +222,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var ability = node.Abilities.Count == 0 ? ""
             : $" {(keywords.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
         var type = node.ExtraTypes.Count == 0 ? "" : SliceInfo.Lower(node.ExtraTypes[0].ToString()) + " ";
-        return $"create {number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
+        if (node.CannotBlock) ability = CannotBlock;
+        var create = node.EachPlayer ? EachPlayerCreates : "create ";
+        return $"{create}{number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
             + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}";
     }

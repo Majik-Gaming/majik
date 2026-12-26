@@ -153,6 +153,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
         }
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]
@@ -161,6 +162,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryClaimedCard(string partition) =>
         new BushidoProof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]
@@ -169,6 +171,7 @@ public sealed class BushidoProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryClaimedCard(string partition) =>
         new BushidoProof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]

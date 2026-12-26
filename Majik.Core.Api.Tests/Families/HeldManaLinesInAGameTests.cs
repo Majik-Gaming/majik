@@ -35,7 +35,8 @@ public sealed class HeldManaLinesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(Plays);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryHeldManaLine_HoldsItsLandThroughItsControllersNextUntapStepOnly(string name) => Plays(name);
 

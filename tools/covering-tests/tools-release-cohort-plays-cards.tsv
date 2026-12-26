@@ -1,0 +1,5 @@
+Majik.TestSupport/SlicedRowsTestCase.cs	Majik.Core.Api.Tests	class	SlicedTheoryTests	-	Project item 357774702: the shared runner preserves theory rows, names and failures
+Majik.TestSupport/Majik.TestSupport.csproj	Majik.Core.Api.Tests	class	SlicedTheoryTests	-	Project item 357774702: the shared test runner builds and discovers cases
+Majik.TestSupport/ReleaseCardTheory.cs	Majik.Core.Api.Tests	class	Families.ConvokeProofTests	-	Project item 357774702: the cohort theory runs the named Convoke rows
+Majik.Core.Api.Tests/Families/WholeLineProof.cs	Majik.Core.Api.Tests	class	Families.ConvokeProofTests	-	Project item 357774702: the per-card scenarios share the cohort sweep
+Majik.Core.Api.Tests/NodePilot/ScenarioSweep.cs	Majik.Core.Api.Tests	class	Families.ConvokeProofTests	-	Project item 357774702: the per-card scenarios share the cohort sweep

@@ -170,6 +170,52 @@ public sealed class AttachedAttackInAGameTests
             .Select(resolution => resolution.StackObject).OfType<TriggeredAbility>().Select(firing => firing.Controller));
     }
 
+    [Theory] // CR 500.8, 508.3a, 603.3a, 113.7a.
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task ShinyImpetusMakesTreasureInBothCombatsAfterTheSecondTriggerLosesItsAttachment(int seats, bool removeAura)
+    {
+        using var game = new TestGame(alice: new(Deck: ["Forest"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var host = Ready(game, game.Alice);
+        var aura = (Permanent)game.Place(game.Bob, "Shiny Impetus");
+        aura.AttachTo(host);
+        var defender = seats == 4 ? game.Carol : game.Bob;
+        game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.EndOfCombat) host.Untap();
+        });
+        var attacks = game.Record<CreatureAttacksEvent>();
+        game.Services.EventBus.Subscribe<AttackersDeclaredEvent>(_ =>
+        {
+            if (attacks.Count != 2) return;
+            game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+            {
+                var pending = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+                Assert.Same(game.Bob, pending.Controller);
+                Assert.Same(aura, pending.Source);
+                Assert.Single(Treasures(game.Bob));
+                game.Leave(removeAura ? aura : host, ZoneType.Exile);
+                return PriorityAction.Pass;
+            });
+        });
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(host, defender)]));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(host, defender)]));
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal([host, host], attacks.Select(attack => attack.Attacker));
+        Assert.Equal(ZoneType.Exile, (removeAura ? aura : host).Zone);
+        Assert.Equal(2, Treasures(game.Bob).Count());
+        foreach (var seat in game.Players.Where(seat => seat != game.Bob)) Assert.Empty(Treasures(seat));
+
+        static IEnumerable<ICard> Treasures(Player seat) =>
+            seat.Zones.Battlefield.CardsView.Where(card => card.Name == "Treasure Token");
+    }
+
     [Fact] // CR 301.5f, 508.5a: either kind of attachment sees only its host's defending player.
     public async Task TheAttackingHostsCanHaveDifferentDefenders()
     {
@@ -305,7 +351,8 @@ public sealed class AttachedAttackInAGameTests
     [InlineData("Whenever equipped creature attacks", "it gains flying until end of turn")]
     [InlineData("Whenever equipped creature attacks", "it deals 1 damage to defending player")]
     [InlineData("Whenever enchanted creature attacks", "you scry 2")]
-    [InlineData("Whenever enchanted creature attacks", "you create a Treasure token")]
+    [InlineData("Whenever enchanted creature attacks", "you create a Treasure token for each creature you control")]
+    [InlineData("Whenever enchanted creature attacks", "each opponent creates a Treasure token")]
     public void MissingOrAdditionalWordsDoNotClaimAnAttachedAttack(string head, string words) =>
         Assert.Null(TriggerProductGame.TryFrame(head, words));
 

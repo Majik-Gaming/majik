@@ -111,7 +111,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
         PlayedCards.Should().HaveCountGreaterThan(40);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedZoneAbility_WorksForItsPrintedCost_AndDoesWhatItSays(string name)
     {

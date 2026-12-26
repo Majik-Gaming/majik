@@ -58,14 +58,17 @@ public sealed partial class OpportunisticDragonInAGameTests(ITestOutputHelper ou
     private Task Sweep(Variant variant) =>
         new TriggeredLineProof().Sweep(Partition, variant, TriggeredLineProofTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ATokenCopyTakesForItsOwnController() => Sweep(Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public Task AThirdSeatTakesFromEitherOpponent() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task ADragonOfAnotherOwnerTakesForTheOneWhoControlsIt() => Sweep(Variant.ControlChange);

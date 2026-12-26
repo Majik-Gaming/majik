@@ -133,16 +133,19 @@ public sealed class EntersTappedUnlessPlayerLifeProofTests(ITestOutputHelper out
     [Fact]
     public void ThePool_PrintsOneNumber() => Proof().PoolReadings.Select(row => row.Parameters).Should().Equal("13");
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllerNeedNotOwnTheLand() =>
         Proof().Sweep("", Variant.ControlChange, EntersTappedUnlessPlayerLifeLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_AnyOneSeatLiftsTheTap() =>
         Proof().Sweep("", Variant.ThreeSeats, EntersTappedUnlessPlayerLifeLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_ATokenCopyIsJudgedAsItEnters() =>

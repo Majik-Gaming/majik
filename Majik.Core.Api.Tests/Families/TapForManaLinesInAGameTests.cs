@@ -75,7 +75,8 @@ public sealed class TapForManaLinesInAGameTests
             .Where(a => a.ExtraCost is null && !a.HasAdditionalCost && a.SpendRestriction is null && !a.IsDynamic)
             .ToList();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryTapForManaLine_AddsExactlyThePrintedMana_AndTapsItsPermanent(string name) => Plays(name, Variant.Plain);
 

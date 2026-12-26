@@ -183,6 +183,8 @@ internal static class SecondEffectReads
                                 slots[i] = filterRead with { Key = filterRead.Key with { Role = targetRole + "/HasCardType" } };
                         }
                     }
+                    if (target.MaximumQuantity is { } ceiling)
+                        Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
                 case SourceSelector:
                     role = "source/selector";
@@ -215,6 +217,9 @@ internal static class SecondEffectReads
                 case QuantityDef.CastManaSpent:
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
+                    return;
+                case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
+                    Add(role, "departed opponent", time);
                     return;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");

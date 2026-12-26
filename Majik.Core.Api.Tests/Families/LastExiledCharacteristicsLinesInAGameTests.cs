@@ -89,7 +89,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         bearer.GetEffectiveSubtypes().Should().BeEquivalentTo(types);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(CardsAtSeats))]
     public async Task ItTakesTheExiledCreatureCardsSizeAndTypesWhileTheCardStaysExiled(string name, int seats)
     {
@@ -108,7 +109,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
 
     // CR 607.2a: the last creature card counts, then the one before it; a card that is no creature card never does. No
     // playable card makes one object's ability exile twice, so the later links are recorded here.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheLastCreatureCardExiledWithItCounts(string name)
     {
@@ -128,7 +130,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         ShouldBe(bearer, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task DecliningToExileLeavesItAsPrinted(string name)
     {
@@ -145,7 +148,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 400.7: the new object exiled nothing with the old one's ability.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ABlinkedOneForgetsTheCard(string name)
     {
@@ -164,7 +168,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 707.2, 707.7: a copy of it exiles with its own linked ability; neither reads the other's card.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACopyReadsOnlyTheCardItExiledItself(string name)
     {
@@ -185,7 +190,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 205.1: a land that was a creature only by an effect is no creature card in exile.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AnAnimatedLandIsNotACreatureCardInExile(string name)
     {
@@ -204,7 +210,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 604.3: a */* card's ability defines its size in exile too.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheExiledCardsOwnDefiningAbilityIsReadInExile(string name)
     {
@@ -220,7 +227,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()).Should().Be((3, 4));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AChangelingCardGivesEveryCreatureType(string name)
     {
@@ -233,7 +241,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 613.4c, 613.6: later layers apply over the size it took, and losing its abilities takes neither size nor types.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AnAnthemAndALostAbilityLeaveTheTakenSizeAndTypes(string name)
     {
@@ -250,7 +259,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 800.4a: the card leaves the game with its owner.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ItIsAsPrintedOnceTheCardsOwnerLeavesTheGame(string name)
     {
@@ -265,7 +275,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // The bot takes the best creature of an opponent, and keeps its own.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ABotExilesAnOpponentsBestCreatureAndNotItsOwn(string name)
     {
@@ -284,7 +295,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         ShouldBe(bearer, 3, 3, CardSubtype.Giant, CardSubtype.Shapeshifter);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ABotWithOnlyItsOwnCreaturesDeclines(string name)
     {
@@ -301,7 +313,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 707.2: what it took is no copiable value, so a copy that exiled nothing is the printed 2/4 Shapeshifter.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACopyThatExilesNothingIsAsPrinted(string name)
     {
@@ -320,7 +333,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
 
     // CR 607.2a, 707.7: as a copy of another one it has that card's ability, which exiled nothing; as itself again, its own
     // ability reads its own card.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ItReadsItsCardOnlyWithItsOwnAbility(string name)
     {
@@ -337,7 +351,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 607.2a: the link is the object's, whoever controls it.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(CardsAtSeats))]
     public async Task AnotherControllerChangesNothing(string name, int seats)
     {
@@ -353,7 +368,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 607.2a, 603.10: the ability resolved for an object that had left; a later object of the card reads nothing.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACardExiledAfterItLeftCountsForNoLaterObject(string name)
     {
@@ -376,7 +392,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 115.1, 111.1: a token is no legal target, so the bot, which takes the best creature it may, takes the smaller card.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ATokenIsNoTarget(string name)
     {
@@ -411,7 +428,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 715.4: an adventurer card in exile is its creature.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AnAdventurerCardGivesItsCreature(string name)
     {
@@ -423,7 +441,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 613.4c, 613.7: a counter is over the taken size, and a later effect that sets size and types replaces both.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACounterAppliesOverItAndALaterSetterReplacesIt(string name)
     {
@@ -441,7 +460,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // CR 704.5g: the damage it has is measured against the toughness it now has.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ADamagedOneDiesAsItTakesASmallerToughness(string name)
     {
@@ -459,7 +479,8 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
     }
 
     // The bot looks ahead in a fork: the copy reads its own exiled card.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AForkedGameReadsItsOwnCard(string name)
     {

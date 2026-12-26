@@ -136,7 +136,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     // CR 111.4, 111.10: of the predefined tokens these lines make, only the Walker states a name.
     private static string Named(string token) => token == "Walker" ? token : token + " Token";
 
-    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
+    [GeneratedRegex(@"^(?:you )?create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Map|Clue|Shard|Walker|Junk|Blood|Lander) tokens?$")]
     private static partial Regex Makes();
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
@@ -230,10 +230,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
-    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?<subject>.+)$")]
+    [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X )(?<subject>.+)$")]
     private static partial Regex Puts();
 
     [GeneratedRegex(@"^draw (?<n>a|two|three|four|five) cards?$")]

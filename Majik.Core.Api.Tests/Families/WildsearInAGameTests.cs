@@ -89,7 +89,8 @@ public sealed partial class WildsearInAGameTests
         await game.ResolveAsync();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AnEnchantmentSpellCastFromHandCascadesOnceAndTheHitIsCastFree(string name)
     {

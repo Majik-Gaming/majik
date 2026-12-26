@@ -280,9 +280,9 @@ public sealed class CombatState
         return opponents;
     }
 
-    // CR 508.6 — the player a declared attack was on, other than the attacker; null for a planeswalker or a battle.
-    private static Guid? OpponentAttacked(AttackTarget target, Guid attackingPlayer) =>
-        target.IsPlayer && target.DefendingPlayer != attackingPlayer ? target.DefendingPlayer : null;
+    // CR 102.2-3, 508.6 — the opponent a declared attack was on; null for a teammate, a planeswalker or a battle.
+    private Guid? OpponentAttacked(AttackTarget target, Guid attackingPlayer) =>
+        target.IsPlayer && Game.AreOpponents(attackingPlayer, target.DefendingPlayer) ? target.DefendingPlayer : null;
 
     /// <summary>Every creature that has been blocking in this combat, also once
     /// it has left combat.</summary>

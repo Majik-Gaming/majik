@@ -87,7 +87,8 @@ public sealed class LandSearchSpellCardsInAGameTests
             CardRecords.All[name].Lines.Should().OnlyContain(line => line.IsProved);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task SearchesMovesAndShufflesAsItResolves(string name, Ends ends)
     {
@@ -128,7 +129,8 @@ public sealed class LandSearchSpellCardsInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task APlainBasicLand_EntersAsPrinted(string name, Ends ends)
     {
@@ -146,7 +148,8 @@ public sealed class LandSearchSpellCardsInAGameTests
         else ((Permanent)card).IsTapped.Should().Be(ends == Ends.Tapped);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task FindingNothing_ShowsTheSearchAndShufflesOnce(string name, Ends ends)
     {
@@ -171,7 +174,8 @@ public sealed class LandSearchSpellCardsInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACounteredSpell_SearchesNothingAndShufflesNothing(string name, Ends ends)
     {
@@ -192,7 +196,8 @@ public sealed class LandSearchSpellCardsInAGameTests
     }
 
     // CR 707.10 — the copy searches for the player who controls the copy, the original for its caster.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACopyOfTheSpell_SearchesItsControllersLibrary(string name, Ends ends)
     {
@@ -213,7 +218,8 @@ public sealed class LandSearchSpellCardsInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AtFourSeats_OnlyTheCasterSearches(string name, Ends ends)
     {

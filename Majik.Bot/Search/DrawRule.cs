@@ -108,16 +108,17 @@ internal static partial class DrawRule
         var spare = Spare(ctx, self, action.Source);
         var gains = false;
         var allowed = false;
+        var costsCards = CostsCards(action.Effects);
         foreach (var targeted in Choices(ctx, self, action))
         {
             var mine = action.Takes(ctx, self, targeted, x);
             var finishes = Finishes(ctx, self, action, targeted, x);
-            gains |= mine > 0 || finishes;
+            gains |= finishes || (costsCards ? WorthNaming(ctx, self, action, targeted, x, mine) : mine > 0);
             allowed |= finishes || (added is null ? mine == 0 || mine <= spare
                 : mine == 0 && added.Count == 0
                     || !CostsTheNextDraw(ctx, self, action.Source, added, spare + NextDrawStep, mine));
         }
-        return !allowed || (nothingElse && !gains);
+        return !allowed || ((nothingElse || costsCards) && !gains);
     }
 
     // Every opponent still in the game loses to it: they draw more than they hold, or it takes their last life, while the
@@ -269,6 +270,7 @@ internal static partial class DrawRule
         // What else it does to the player named decides otherwise (a card and the life it costs).
         if (TargetEffect.OfSlot(effect, request.RequirementIndex) is not null) return null;
 
+        if (CostsCards(action.Effects) && MostCostly(self, action, ranked) is { } loser) return [loser];
         if (players.Contains(self) && drawn[self] <= Spare(ctx, self, casting?.Card)) return [self];
         if (request.MinTargets == 0) return [];
         // The card is a gift: the opponent who can use it least.

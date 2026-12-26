@@ -131,7 +131,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
 
     private static bool Targets(string name) => Family.LinesOf(name)[0].Text.StartsWith("Target", StringComparison.Ordinal);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {

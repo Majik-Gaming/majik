@@ -55,7 +55,8 @@ public sealed class EquippedCreatureGetsLinesInAGameTests
     /// <summary>The creature the Equipment goes on: a 3/5.</summary>
     internal const string Host = "Siege Mastodon";
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_GivesTheEquippedCreatureExactlyItsChange(string name) => Play(name, Variant.Plain);
 

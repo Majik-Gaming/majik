@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gagh Slinger	hash	584c4ba42b7a29be	
+Gagh Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Klingon Warrior 3/2
+Gagh Slinger	1	family:spell-cost-reduction(1;Klingon spells and Warrior)	Klingon spells and Warrior spells you cast cost {1} less to cast.
+Gagh Slinger	2	family:triggered(watched-event;Whenever another Klingon or Warrior you control enters^ ~ deals 1 damage to each opponent.)	Whenever another Klingon or Warrior you control enters, this creature deals 1 damage to each opponent.

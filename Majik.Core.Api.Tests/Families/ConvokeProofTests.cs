@@ -136,7 +136,8 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         await ConvokeProof.MissingWhite();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [Trait("ReleaseCohortFiltered", "check")]
     public Task EveryClaimedCard_PaysWithTheChosenCreature(string name) => CastByName(name, Variant.Plain);

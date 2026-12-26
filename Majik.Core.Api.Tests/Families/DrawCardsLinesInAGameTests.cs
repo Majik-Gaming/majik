@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -48,7 +49,8 @@ public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DrawCardsLinesInAGameTests(new NoOutput())
         .EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsControllersLibrary(name));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsControllersLibrary(string name)
     {

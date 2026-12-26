@@ -30,16 +30,19 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
             await runner.Baseline(reading);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Group)]
     public Task ControlChange_EveryCard() =>
         Proof().Sweep(Group, Variant.ControlChange, StaticGrantLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Group)]
     public Task ThreeSeats_EveryCard() =>
         Proof().Sweep(Group, Variant.ThreeSeats, StaticGrantLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Group)]
     public Task Copy_EveryCard() =>
@@ -61,16 +64,19 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
             await runner.Baseline(reading);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Attached)]
     public Task ControlChange_EveryAttachedCard() =>
         Proof().Sweep(Attached, Variant.ControlChange, StaticGrantLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attached)]
     public Task ThreeSeats_EveryAttachedCard() =>
         Proof().Sweep(Attached, Variant.ThreeSeats, StaticGrantLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Attached)]
     public Task Copy_EveryAttachedCard() =>
