@@ -136,6 +136,23 @@ public sealed class TriggerProductInAGameTests
         Assert.Equal(TriggerProduct.Instructions.Select(row => row.Id), TriggerInstructionGame.All.Select(game => game.Id));
     }
 
+    // These pairs exercise the attachment's controller and the event amount with each predefined token reading.
+    [Theory]
+    [InlineData(AttachedCombatDamageEventGame.Equipped, "create that many Treasure tokens")]
+    [InlineData(AttachedCombatDamageEventGame.Equipped, "create that many tapped Treasure tokens")]
+    [InlineData(AttachedCombatDamageEventGame.Equipped, "create that many Blood tokens")]
+    [InlineData(AttachedCombatDamageEventGame.Enchanted, "create that many Treasure tokens")]
+    [InlineData(AttachedCombatDamageEventGame.Enchanted, "create that many tapped Treasure tokens")]
+    [InlineData(AttachedCombatDamageEventGame.Enchanted, "create that many Blood tokens")]
+    public async Task AttachedDamageAndPredefinedTokensHaveAWatchedProof(string head, string words)
+    {
+        const string on = "attached-combat-damage";
+        const string then = "predefined-tokens";
+        ThePairIsInTheProductAndClaimed(on, head, then, words);
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     // Each head is its row's shape, and each words its row's: a game of another shape proves nothing of the row.
     [SlicedTheory]
     [MemberData(nameof(Pairs))]

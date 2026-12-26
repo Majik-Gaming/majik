@@ -291,7 +291,7 @@ internal static class TriggerProduct
         var needs = frame.Effect.EventAmountNeeds;
         if (needs == TriggerOffer.None) return true;
         var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
-        return (offers & needs) == needs;
+        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If);
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
@@ -305,9 +305,14 @@ internal static class TriggerProduct
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
-        return (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+        return (condition is null || AllowsAmountCondition(effect.EventAmountNeeds, condition))
+            && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
             && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
+
+    // The event-sized token batch is proved on unconditional hits (CR 603.4).
+    private static bool AllowsAmountCondition(TriggerOffer needs, ConditionDef? condition) =>
+        condition is null || (needs & TriggerOffer.NewToken) == 0;
 
     // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)

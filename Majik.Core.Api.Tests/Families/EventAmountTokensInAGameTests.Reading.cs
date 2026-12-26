@@ -22,6 +22,7 @@ public sealed partial class EventAmountTokensInAGameTests
     [InlineData(SelfHit, "create that many Monster Role tokens")]
     [InlineData(SelfHit, "create that many 1/1 white Monk creature tokens with prowess and \"When this token dies, create a 1/1 black Rat creature token.\"")]
     [InlineData(SelfHit, "you may " + Monks)]
+    [InlineData(SelfHit, "if you control a Forest, " + Monks)]
     [InlineData(SelfHit, "create that many 0/1 colorless Eldrazi Spawn creature tokens. They have \"Sacrifice this token: Add {C}.\"")]
     [InlineData(SelfHit, Blood + " for each creature you control")]
     public void WrongProducersAndUnprovedTokenInstructionsAreRefused(string head, string words) =>

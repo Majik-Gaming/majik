@@ -49,7 +49,9 @@ public sealed class FrameTriggersInAForkTests
 
     private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default)
     {
-        var definition = CardDefinition.Creature(Fixture, "", 2, 2);
+        var definition = when is TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Equipped }
+            ? CardDefinition.Artifact(Fixture, "").WithSubtype(CardSubtype.Equipment)
+            : CardDefinition.Creature(Fixture, "", 2, 2);
         if (when is TriggerDef.SpellCastOfChosenCreatureType)
             definition.WithAbility(new AsEntersChoiceDef());
         return (Permanent)DefinitionBuild.Build(definition.WithAbility(new TriggeredAbilityDef(when, effect, targets)), owner);
@@ -125,6 +127,18 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
+        // CR 301.5f, 510.2, 603.3: a hit by the equipped creature leaves a firing with that damage.
+        [nameof(TriggerDef.AttachedCreatureHitsAPlayer)] = new(new TriggerDef.AttachedCreatureHitsAPlayer(Attachment.Equipped),
+            new EffectDef.CreateCreatureTokens(new QuantityDef.TriggeringCombatDamage(), 1, 1, ManaColor.Green,
+                Seq.Of(CardSubtype.Saproling), default),
+            (game, bearer) =>
+            {
+                var host = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+                bearer.AttachTo(host);
+                using var scope = game.Game.EnterScope();
+                DamageFunnel.Deal(game.Bob, 3, host, combat: true);
+                return Task.CompletedTask;
+            }),
         // CR 120.4, 603.2: damage from two sources is one occurrence, even after the recipient leaves.
         ["DamageReceivedSelf"] = new(new TriggerDef.DamageReceivedSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) =>
@@ -763,6 +777,12 @@ public sealed class FrameTriggersInAForkTests
             }
             if (shape.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer)
                 carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1], "the player hit is this firing's (CR 510.2)");
+            if (shape.When is TriggerDef.AttachedCreatureHitsAPlayer)
+            {
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
+                carried.TriggeringAmount.Should().Be(3);
+                ((Permanent)carried.Source).AttachedTo.Should().BeSameAs(Of(copy.Game, bearer.AttachedTo!));
+            }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.SpellCastFromHand)
@@ -779,6 +799,9 @@ public sealed class FrameTriggersInAForkTests
         await DriveAsync(fork);
         var resolvedInTheCopy = Outcome(fork.Game);
         resolvedInTheCopy.Should().NotBe(outcomeBefore, "the copy resolved it");
+        if (shape.When is TriggerDef.AttachedCreatureHitsAPlayer)
+            fork.Game.Players[0].Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true, Name: "Saproling Token" })
+                .Should().Be(3);
         fork.Game.Services.Stack.Count.Should().Be(0);
         fork.Game.Services.Triggers.PendingCount.Should().Be(0);
         Fingerprint(live.Game).Should().Be(before, "what a copy does is its own");

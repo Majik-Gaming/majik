@@ -116,7 +116,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true) is not { } condition
-                || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
+                || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read
+                || !TriggerProduct.HasCompatibleAmount(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
             found = read;
