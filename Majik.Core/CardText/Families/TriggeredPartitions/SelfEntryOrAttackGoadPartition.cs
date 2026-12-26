@@ -12,14 +12,14 @@ internal sealed class SelfEntryOrAttackGoadPartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
     internal override IReadOnlyList<string> Wordings => [TargetedGoadEffectFamily.Wording];
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.Goad;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.Goad { Who: Affected.Target };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.EntersOrAttacksSelf { PrintedReference: { Length: > 0 } },
         Effect: EffectDef.Goad
         {
-            Who: { Slot: 0, Distributive: false, JoinedSource: null },
+            Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null, NoEach: false },
             Duration: var duration,
         },
         Targets: [var target],
