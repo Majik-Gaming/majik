@@ -322,50 +322,113 @@ public sealed class DepartedRecipientTests
         (await table.FullGameTask!).TurnsPlayed.Should().Be(2);
     }
 
-    // CR 704.3: one pass checks for a loss and the legend rule together, so a
-    // seat can lose and still be put a question. A two-seat table closes no seat
-    // for that loss: a prompt the engine waits on has to reach somebody.
+    // CR 104.1, 104.3a, 704.3, 704.5j, 800.4a: ask only about choices that
+    // can affect the continuing game. A concession is a separate event.
     [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    public async Task ALossInTheSamePassAsALegendChoiceDoesNotStallTheGame(int seats)
+    [InlineData(2, "terminal")]
+    [InlineData(3, "terminal")]
+    [InlineData(3, "owned")]
+    [InlineData(3, "answered")]
+    [InlineData(3, "conceded")]
+    [InlineData(3, "disconnected")]
+    [InlineData(4, "retry")]
+    public async Task ALossInTheSamePassAsALegendChoiceDoesNotStallTheGame(int seats, string mode)
     {
         using var table = GameFacade.Create(FacadeSeats.Table(seats));
         var (loser, owner) = (table.Seats[0], table.Seats[1]);
+        var legendOwner = mode == "retry" ? table.Seats[2] : mode == "owned" ? loser : owner;
         await table.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(6052));
-        var arranged = false;
+
+        Creature PutLegend(Player controller, Player cardOwner, string name)
+        {
+            var legend = new Creature(name, "{1}", 1, 1);
+            legend.SetPrintedSupertypes([CardSupertype.Legendary]);
+            legend.SetOwner(cardOwner);
+            table.Place(cardOwner, legend, ZoneType.Battlefield);
+            if (controller != cardOwner) table.Services.Effects.Register(ControlEffects.Gain(legend, controller));
+            return legend;
+        }
+
+        Creature[] legends = [];
         table.EventBus.Subscribe<PriorityReceivedEvent>(_ =>
         {
-            if (arranged) return;
-            arranged = true;
-            for (var i = 0; i < 2; i++)
+            if (legends.Length != 0) return;
+            legends = [PutLegend(loser, legendOwner, "Twice-named"), PutLegend(loser, legendOwner, "Twice-named")];
+            if (mode == "retry")
             {
-                var legend = new Creature("Twice-named", "{1}", 1, 1);
-                legend.SetPrintedSupertypes([CardSupertype.Legendary]);
-                legend.SetOwner(loser);
-                table.Place(loser, legend, ZoneType.Battlefield);
+                PutLegend(owner, owner, "Second conflict");
+                PutLegend(owner, owner, "Second conflict");
             }
-            loser.LoseLife(loser.LifeTotal);
+            Fx.LoseLife(loser, loser.LifeTotal);
+            if (mode == "terminal" && seats == 3)
+                Fx.LoseLife(table.Seats[2], table.Seats[2].LifeTotal);
         });
-        List<Guid> askedAfterLoss = [];
+
+        var offered = new List<(Guid Seat, bool AlreadyLost)>();
+        var deaths = new List<(CardMovedEvent Move, bool LoserFlagged)>();
+        var atLoss = new TaskCompletionSource<GameStateDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var next = new TaskCompletionSource<Guid>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task? concession = null;
+        Creature? kept = null;
+        table.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.ToZone == ZoneType.Graveyard && legends.Any(legend => ReferenceEquals(legend, e.Card)))
+                deaths.Add((e, loser.HasLost));
+        });
+        using var lost = table.Subscribe(e =>
+        {
+            if (e.Type == nameof(PlayerLostEvent) && loser.HasLost)
+                atLoss.TrySetResult(ReadFromWorker(table, loser));
+        });
         using var prompts = table.SubscribePrompts(p =>
         {
-            if (!loser.HasLost) return;
-            askedAfterLoss.Add(p.PlayerId);
-            AssertHiddenHand(table.GetStateFor(loser.Id)!, owner);
-            if (p.PlayerId == loser.Id)
-                _ = table.SubmitAsync(new ChoiceCommand(p.ChoiceView!.Kind, [p.Candidates![0].InstanceId]) { PlayerId = loser.Id });
+            if (p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.Candidates?.Count > 1)
+            {
+                offered.Add((p.PlayerId, loser.HasLost));
+                if (mode == "conceded" && p.PlayerId == loser.Id)
+                    concession = table.ConcedeAsync(loser.Id);
+                else if (mode == "retry" && p.PlayerId == owner.Id)
+                    concession = table.ConcedeAsync(owner.Id);
+                else if (mode == "disconnected" && p.PlayerId == loser.Id)
+                    table.RemoteAgentOf(loser.Id).Close();
+                else
+                {
+                    var selection = p.Candidates![1].InstanceId;
+                    if (p.PlayerId == loser.Id) kept = legends.Single(card => card.InstanceId == selection);
+                    _ = table.SubmitAsync(new ChoiceCommand(p.ChoiceView!.Kind, [selection]) { PlayerId = p.PlayerId });
+                }
+                return;
+            }
+            if (loser.HasLost) next.TrySetResult(p.PlayerId);
         });
         foreach (var seat in table.Seats)
             await table.SubmitAsync(new MulliganCommand(true) { PlayerId = seat.Id }).WaitAsync(HangGuard.Bound);
 
+        AssertHiddenHand(await atLoss.Task.WaitAsync(HangGuard.Bound), mode == "retry" ? legendOwner : owner);
+        if (mode == "terminal")
+            (await table.FullGameTask!.WaitAsync(HangGuard.Bound)).Winner.Should().BeSameAs(owner);
+        else
+            (await next.Task.WaitAsync(HangGuard.Bound)).Should().NotBe(loser.Id);
+
+        if (concession is not null) await concession.WaitAsync(HangGuard.Bound);
         loser.HasLost.Should().BeTrue();
-        if (seats > 2)
+        if (mode is "terminal" or "owned") offered.Should().BeEmpty();
+        else if (mode == "retry") offered.Should().Equal((loser.Id, false), (owner.Id, false));
+        else if (mode == "conceded") offered.Should().Equal((loser.Id, false), (owner.Id, true));
+        else offered.Should().Equal((loser.Id, false));
+
+        if (mode is "answered" or "disconnected" or "retry")
         {
-            askedAfterLoss.Should().NotBeEmpty().And.NotContain(loser.Id);
-            return;
+            deaths.Should().ContainSingle().Which.LoserFlagged.Should().BeTrue();
+            legends.Should().ContainSingle(card => card.Zone == ZoneType.Battlefield && card.Controller == legendOwner);
+            if (mode != "disconnected") kept!.Zone.Should().Be(ZoneType.Battlefield);
         }
-        (await table.FullGameTask!.WaitAsync(HangGuard.Bound)).Winner.Should().BeSameAs(owner);
+        if (mode == "conceded")
+        {
+            table.Game.Departures.Single().Reason.Should().Be(LeaveReason.Conceded);
+            // The returned legends conflict in their owner's next check, after the separate concession.
+            offered.Count(p => p.Seat == loser.Id).Should().Be(1);
+        }
     }
 
     [Fact]

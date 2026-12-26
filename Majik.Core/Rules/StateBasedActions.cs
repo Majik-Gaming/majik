@@ -101,6 +101,7 @@ public class StateBasedActions
 
         var performed = false;
         SbaContext? ctx = null;
+        List<SbaPass.Answer>? earlierAnswers = null;
         while (true)
         {
             // CR 506.4: reconcile combat before discovering actions in the new position.
@@ -116,9 +117,13 @@ public class StateBasedActions
             else ctx.Reset(playerList, ordered);
 
             foreach (var check in _checks) check.Find(ctx);
-            var result = ctx.Actions is { Count: > 0 }
-                ? await new SbaPass(ctx).ResolveAsync(ct).ConfigureAwait(false)
-                : SbaPass.Result.Quiet;
+            var result = SbaPass.Result.Quiet;
+            if (ctx.Actions is { Count: > 0 })
+            {
+                var pass = new SbaPass(ctx, earlierAnswers);
+                result = await pass.ResolveAsync(ct).ConfigureAwait(false);
+                earlierAnswers = result == SbaPass.Result.Rediscover ? pass.Answers : null;
+            }
             performed |= result == SbaPass.Result.Performed;
             if (IsOver(played)) return performed;
             if (_triggerManager is not null)

@@ -43,10 +43,13 @@ internal sealed record CompleteDungeon(Player Owner, Dungeon Dungeon) : SbaActio
 internal sealed record StartSpeed(Player Player) : SbaAction;
 
 /// <summary>CR 704.3: gather the choices, then commit everything found in discovery as one event.</summary>
-internal sealed class SbaPass(SbaContext context)
+internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierAnswers = null)
 {
     internal enum Result { Quiet, Performed, Rediscover }
+    internal sealed record Answer(SbaAction Offer, Player Decider, object? Value);
+    internal List<Answer>? Answers { get; private set; } = earlierAnswers;
 
+    private readonly int _earlierAnswerCount = earlierAnswers?.Count ?? 0;
     private readonly Dictionary<ICard, List<SendToGraveyard>> _graveyard = new(ReferenceEqualityComparer.Instance);
     private readonly List<ReturnCommander> _returns = [];
     private readonly List<ReturnCommander> _declined = [];
@@ -60,6 +63,10 @@ internal sealed class SbaPass(SbaContext context)
 
     public async ValueTask<Result> ResolveAsync(CancellationToken ct)
     {
+        foreach (var action in context.Actions!)
+            if (action is LoseSeat loss)
+                _losses[loss.Player] = _losses.GetValueOrDefault(loss.Player) | loss.Causes;
+
         // Keep today's rule ordering for choices. No move scope is open during these awaits:
         // CR 104.3a makes a concession a separate event.
         foreach (var action in context.Actions!)
@@ -73,11 +80,7 @@ internal sealed class SbaPass(SbaContext context)
                 return Result.Rediscover;
 
         foreach (var action in context.Actions!)
-        {
             if (action is SendToGraveyard graveyard) AddMove(graveyard);
-            else if (action is LoseSeat loss)
-                _losses[loss.Player] = _losses.GetValueOrDefault(loss.Player) | loss.Causes;
-        }
         ct.ThrowIfCancellationRequested();
         if (context.Zones is { } zones)
         {
@@ -105,12 +108,11 @@ internal sealed class SbaPass(SbaContext context)
     private async ValueTask<bool> AnswerCommander(ReturnCommander arrival, CancellationToken ct)
     {
         if (!arrival.Object.IsCurrent || arrival.Owner.HasLost) return false;
+        if (WillLeave(arrival.Owner) || EndsGame(arrival.Owner)) return true;
         var card = arrival.Object.Card;
-        var answer = false;
-        var answered = await Ask(arrival.Owner, async () =>
-            answer = await CommandZoneReturn.AskOwnerAsync(arrival.Owner, card,
-                CommandZoneReturn.QuestionFrom(card.Name, arrival.Object.Zone), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
-        if (!answered || !arrival.Object.IsCurrent || arrival.Owner.HasLost) return false;
+        var (current, answer) = await Ask(arrival, arrival.Owner, () => CommandZoneReturn.AskOwnerAsync(arrival.Owner, card,
+            CommandZoneReturn.QuestionFrom(card.Name, arrival.Object.Zone), ct), ct).ConfigureAwait(false);
+        if (!current || !arrival.Object.IsCurrent || arrival.Owner.HasLost) return false;
         (answer ? _returns : _declined).Add(arrival);
         return true;
     }
@@ -119,10 +121,15 @@ internal sealed class SbaPass(SbaContext context)
     {
         if (!offer.Battle.IsCurrent || offer.Controller.HasLost) return false;
         Player? answer = null;
-        var answered = await Ask(offer.Controller, async () =>
-            answer = await PlayerDecisions.Of(offer.Controller).ChooseOpponent(offer.Controller, offer.Candidates,
-                BattleProtection.Question(offer.Battle.Card), source: offer.Battle.Card, ct: ct).ConfigureAwait(false), ct).ConfigureAwait(false);
-        if (!answered || !offer.Battle.IsCurrent || offer.Controller.HasLost || answer?.HasLost == true) return false;
+        if (!EndsGame(offer.Controller) && !WillLeave(offer.Battle.Owner))
+        {
+            var (current, chosen) = await Ask<Player?>(offer, offer.Controller, async () =>
+                await PlayerDecisions.Of(offer.Controller).ChooseOpponent(offer.Controller, offer.Candidates,
+                    BattleProtection.Question(offer.Battle.Card), source: offer.Battle.Card, ct: ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+            if (!current || !offer.Battle.IsCurrent || offer.Controller.HasLost || chosen?.HasLost == true) return false;
+            answer = chosen;
+        }
+        else if (offer.Candidates.Count != 0) return true;
         if (answer is null)
             AddMove(new(offer.Battle, $"Battle {offer.Battle.Card.Name} put into graveyard (no legal protector)"));
         else _protectors.Add((offer, answer));
@@ -132,13 +139,17 @@ internal sealed class SbaPass(SbaContext context)
     private async ValueTask<bool> AnswerLegends(ChooseLegend legends, CancellationToken ct)
     {
         if (legends.Controller?.HasLost == true || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
-        IReadOnlyList<object> answer = legends.Offer.RankedAnswer();
-        if (legends.Controller is { } controller && PlayerDecisions.Of(controller) is { } decisions && decisions.IsSeated(controller))
+        IReadOnlyList<object> answer;
+        if (legends.Controller is { } controller && !EndsGame(controller)
+            && legends.Candidates.Any(candidate => !WillLeave(candidate.Owner))
+            && PlayerDecisions.Of(controller) is { } decisions && decisions.IsSeated(controller))
         {
-            var answered = await Ask(controller, async () => answer = await decisions.Ask(
+            var (current, chosen) = await Ask<IReadOnlyList<object>>(legends, controller, async () => await decisions.Ask(
                 DeclarativeChoice.Of(controller, null, legends.Offer.Choice()), ct).ConfigureAwait(false), ct).ConfigureAwait(false);
-            if (!answered || controller.HasLost || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
+            if (!current || controller.HasLost || legends.Candidates.Any(candidate => !candidate.IsCurrent)) return false;
+            answer = chosen;
         }
+        else answer = legends.Offer.RankedAnswer();
         foreach (var candidate in legends.Candidates)
             if (!answer.Contains(candidate.Card))
                 AddMove(new(candidate,
@@ -146,14 +157,31 @@ internal sealed class SbaPass(SbaContext context)
         return true;
     }
 
-    private static async ValueTask<bool> Ask(Player chooser, Func<ValueTask> ask, CancellationToken ct)
+    // CR 104.1, 104.2a, 104.4a and 800.4a: an optional return or choice among
+    // objects that cannot stay does not need a response. The pass still commits as one event.
+    private bool WillLeave(Player? player) => player is not null && _losses.ContainsKey(player);
+    private bool EndsGame(Player player) => _losses.Count != 0 && player.Game is { } game
+        && game.Players.Count(p => !p.HasLost && !WillLeave(p)) < 2;
+
+    private async ValueTask<(bool Current, T Value)> Ask<T>(SbaAction offer, Player chooser, Func<ValueTask<T>> ask, CancellationToken ct)
     {
+        var decider = chooser.Game?.Services.Decisions.EffectiveFor(chooser) ?? chooser;
+        for (var i = 0; i < _earlierAnswerCount; i++)
+        {
+            var answer = Answers![i];
+            if (answer.Decider == decider && SameOffer(answer.Offer, offer)) return (true, (T)answer.Value!);
+        }
+
         var departures = chooser.Game?.DepartureCount;
+        T value = default!;
         var answered = false;
         try
         {
             using var scope = new ProposalPipeline.ChoiceScope(chooser, DepartureBoundary.StateCheck);
-            await ask().ConfigureAwait(false);
+            value = await ask().ConfigureAwait(false);
+            // A separate concession can interrupt a later question. Retain this answer
+            // across rediscovery as long as the objects, options and decider are still the same.
+            (Answers ??= []).Add(new(offer, decider, value));
             answered = true;
         }
         catch (DecisionInterrupted) { }
@@ -162,10 +190,24 @@ internal sealed class SbaPass(SbaContext context)
             && game.PendingCheckpoint(DepartureBoundary.StateCheck, answered) is { } checkpoint)
         {
             await game.DrainDeparturesAsync(checkpoint, ct).ConfigureAwait(false);
-            return false;
+            return (false, value);
         }
-        return answered && departures == chooser.Game?.DepartureCount;
+        return (answered && departures == chooser.Game?.DepartureCount, value);
     }
+
+    private static bool SameOffer(SbaAction previous, SbaAction current) => (previous, current) switch
+    {
+        (ReturnCommander a, ReturnCommander b) => a == b,
+        (ChooseProtector a, ChooseProtector b) => a.Battle == b.Battle && a.Controller == b.Controller
+            && SameCandidates(a.Candidates, b.Candidates),
+        (ChooseLegend a, ChooseLegend b) => a.Controller == b.Controller && SameCandidates(a.Candidates, b.Candidates)
+            && a.Offer.Pairs.Count == b.Offer.Pairs.Count && a.Offer.Pairs.All(left => b.Offer.Pairs.Any(right =>
+                left == right || left.First == right.Second && left.Second == right.First)),
+        _ => false,
+    };
+
+    private static bool SameCandidates<T>(IReadOnlyList<T> previous, IReadOnlyList<T> current) =>
+        previous.Count == current.Count && previous.All(current.Contains);
 
     private void SubmitMoves()
     {

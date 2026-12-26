@@ -190,6 +190,66 @@ public sealed class SbaPassInAGameTests
         game.Game.LastKnown(auraRef)!.Status.AttachedTo.Should().Be(bear);
     }
 
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    public async Task CommanderReturnIsAskedOnlyForAnOwnerRemainingInTheGame(bool ownerLoses, bool terminal)
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, terminal ? null : seat, format: GameFormat.Commander);
+        var commander = game.CommandersOf(game.Alice).Single();
+        game.Services.Zones.MoveCard(commander, ZoneType.Command, ZoneType.Exile);
+        var loser = ownerLoses ? game.Alice : game.Bob;
+        Fx.LoseLife(loser, loser.LifeTotal);
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await game.ResolveAsync();
+
+        loser.HasLost.Should().BeTrue();
+        game.Script(game.Alice).YesNoAsked.Should().HaveCount(ownerLoses || terminal ? 0 : 1);
+        if (ownerLoses) commander.HasLeftTheGame.Should().BeTrue();
+        else commander.Zone.Should().Be(terminal ? ZoneType.Exile : ZoneType.Command);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BattleProtectorIsAskedOnlyForABattleThatMayStay(bool borrowed, bool terminal)
+    {
+        using var game = new TestGame(carol: new TestSeat());
+        var owner = borrowed ? game.Bob : game.Alice;
+        game.Script(owner).QueueChoice(_ => [borrowed ? game.Alice : game.Bob]);
+        var battle = (Permanent)await game.EnterAsync(owner, "Invasion of Gobakhan");
+        if (borrowed) game.Services.Effects.Register(ControlEffects.Gain(battle, game.Alice));
+        battle.BattleProtectorId = game.Alice.Id;
+        Fx.LoseLife(game.Alice, game.Alice.LifeTotal);
+        if (terminal) Fx.LoseLife(game.Carol, game.Carol.LifeTotal);
+        var asked = 0;
+        var alreadyLost = false;
+        game.Script(game.Alice).QueueChoice(_ =>
+        {
+            asked++;
+            alreadyLost = game.Alice.HasLost;
+            return [game.Carol];
+        });
+
+        await game.ResolveAsync();
+
+        game.Alice.HasLost.Should().BeTrue();
+        asked.Should().Be(borrowed && !terminal ? 1 : 0);
+        if (!borrowed) battle.HasLeftTheGame.Should().BeTrue();
+        else if (terminal) battle.BattleProtectorId.Should().Be(game.Alice.Id);
+        else
+        {
+            alreadyLost.Should().BeFalse();
+            battle.Controller.Should().BeSameAs(owner);
+            battle.Zone.Should().Be(ZoneType.Battlefield);
+            battle.BattleProtectorId.Should().Be(game.Carol.Id);
+        }
+    }
+
     // CR 104.4a, 704.3, 704.5a–c, 704.6c: all causes belong to the same loss event.
     [Theory]
     [InlineData(2, true)]
