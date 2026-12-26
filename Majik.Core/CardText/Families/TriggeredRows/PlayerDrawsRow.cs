@@ -21,5 +21,6 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
 
     private static bool Draws(EffectDef effect) => effect is EffectDef.Draw
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Draws)
-        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually) || Draws(choice.Instead));
+        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually) || Draws(choice.Instead))
+        || effect is EffectDef.MayPay paid && Draws(paid.Then);
 }

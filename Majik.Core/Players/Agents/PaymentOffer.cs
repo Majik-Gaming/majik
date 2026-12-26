@@ -102,6 +102,14 @@ public sealed record PaymentOffer(
         IReadOnlyList<ICost>? otherCosts = null) =>
         Make(payer, mana, otherCosts, source, $"to {benefit}", UnpaidConsequence.ForgoBenefit, null, intent);
 
+    /// <summary>"You may pay ... If you do, <paramref name="words"/>.", asked in the printed words.</summary>
+    public static PaymentOffer MayPayIfYouDo(Player payer, ManaCost mana, ICard? source, string words, BotIntent intent)
+    {
+        var prefix = source is null ? "" : $"{source.Name}: ";
+        return new PaymentOffer(payer, mana, Array.Empty<ICost>(), source,
+            $"{prefix}pay {mana.ToBraceString()}? If you do, {words}.", UnpaidConsequence.ForgoBenefit, null, intent);
+    }
+
     private static PaymentOffer Make(Player payer, ManaCost mana, IReadOnlyList<ICost>? otherCosts, ICard? source,
         string tail, UnpaidConsequence ifUnpaid, object? atStake, BotIntent intent)
     {

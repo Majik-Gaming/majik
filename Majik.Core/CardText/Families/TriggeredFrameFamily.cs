@@ -95,6 +95,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     private const string IfWord = "if ";
     private const string MayWords = "you may ";
+    private const string PayWords = MayWords + "pay ";
     private const string OptionalDiscard = "you may discard a card. If you do, ";
     private const string HaveItFight = "have it fight " + QuotedAbility.GranterMark;
     private const string FightGranterWords = MayWords + HaveItFight;
@@ -203,7 +204,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (condition is not null && WatchedEventPartition.Watches(trigger) && WatchedEventPartition.Read(
                     phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } asked)
                 return asked;
-            if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
+            // A paid instruction has no older reader of a noncreature cast: its row claims it below.
+            if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
+                && !effect.StartsWith(PayWords, StringComparison.Ordinal)) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)

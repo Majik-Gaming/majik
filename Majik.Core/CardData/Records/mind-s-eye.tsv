@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mind's Eye	hash	6ceea1e51c98bd20	
+Mind's Eye	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Mind's Eye	1	family:triggered(watched-event;Whenever an opponent draws a card^ you may pay {1}. If you do^ draw a card.)	Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.

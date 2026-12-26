@@ -932,6 +932,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         "AttacksEachCombat" => "attacks each combat",
         "CantBlock" => "can't block",
         "CanBlockOnlyFlying" => "can block only creatures with flying",
+        "OpeningHandLeyline" => "If this card is in your opening hand",
         _ => keyword,
     };
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flight Spellbomb	hash	7892d3d8972abe4c	
+Flight Spellbomb	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Flight Spellbomb	1	family:pump-activation(target;{T}%2C Sacrifice this artifact: Target creature gains flying until end of turn.)	{T}, Sacrifice this artifact: Target creature gains flying until end of turn.
+Flight Spellbomb	2	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {U}. If you do^ draw a card.)	When this artifact is put into a graveyard from the battlefield, you may pay {U}. If you do, draw a card.

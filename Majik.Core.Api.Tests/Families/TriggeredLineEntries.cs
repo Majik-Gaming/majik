@@ -85,14 +85,14 @@ internal static partial class TriggeredLineGames
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
         bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
-        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false);
+        bool Permanent = false, bool NonBasic = false, bool Planeswalker = false, bool Snow = false, CardSubtype? Not = null);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
             token = false, nonBasic = false, planeswalker = false, snow = false;
-        CardSubtype? subtype = null;
+        CardSubtype? subtype = null, not = null;
         ManaColor? color = null;
         string? keyword = null;
         int? least = null, most = null;
@@ -119,7 +119,9 @@ internal static partial class TriggeredLineGames
                     break;
                 case "with": keyword = char.ToUpperInvariant(words[i + 1][0]) + words[i + 1][1..]; i++; break;
                 default:
-                    if (ColorWords.Contains(word)) color = Enum.Parse<ManaColor>(word, ignoreCase: true);
+                    // "non-Human": every permanent of the noun but one of that subtype (CR 205.3).
+                    if (word.StartsWith("non-", StringComparison.Ordinal) && Enum.TryParse(word[4..], out CardSubtype excluded)) not = excluded;
+                    else if (ColorWords.Contains(word)) color = Enum.Parse<ManaColor>(word, ignoreCase: true);
                     else if (Enum.TryParse<CardSubtype>(word, ignoreCase: false, out var named)) subtype = named;
                     else throw new NotSupportedException($"The games do not know the word '{word}' of '{noun}'.");
                     break;
@@ -134,7 +136,7 @@ internal static partial class TriggeredLineGames
             else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land && !planeswalker) creature = true;
         return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
-            permanent, nonBasic, planeswalker, snow);
+            permanent, nonBasic, planeswalker, snow, not);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -205,6 +207,7 @@ internal static partial class TriggeredLineGames
                 misses.Add(("another type", () => Card(spec.Creature && !spec.Land
                     ? new Spec(false, false, false, true, null, null, false, false, null, null, null)
                     : new Spec(true, false, false, false, null, spec.Color, false, false, null, null, null))));
+            if (spec.Not is { } excluded) misses.Add(("the excluded subtype", () => Card(spec with { Subtype = excluded, Not = null })));
             if (spec.Creature && spec.Artifact) misses.Add(("not an artifact", () => Card(spec with { Artifact = false })));
             if (spec.Subtype is not null) misses.Add(("no subtype", () => Card(spec with { Subtype = null })));
             if (spec.Color is { } color)

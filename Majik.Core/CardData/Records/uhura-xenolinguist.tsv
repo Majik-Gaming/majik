@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uhura, Xenolinguist	hash	3bff1721da09f940	
+Uhura, Xenolinguist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Creature — Human Officer 3/4
+Uhura, Xenolinguist	1	family:triggered(watched-event;Whenever a non-Human creature enters^ you may pay {1}. If you do^ draw a card.)	Whenever a non-Human creature enters, you may pay {1}. If you do, draw a card.

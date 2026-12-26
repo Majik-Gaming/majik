@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eyes of the Watcher	hash	f1a728f528c961e6	
+Eyes of the Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Eyes of the Watcher	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ you may pay {1}. If you do^ scry 2.)	Whenever you cast an instant or sorcery spell, you may pay {1}. If you do, scry 2.

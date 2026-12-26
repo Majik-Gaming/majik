@@ -248,6 +248,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (!m.Success) throw new NotSupportedException($"The games cannot play '{line}'.");
         var trigger = m.Groups["trigger"].Value;
         var effect = m.Groups["effect"].Value;
+        // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
+        if (Paid().Match(effect) is { Success: true } paid)
+            return Of($"{trigger}, {paid.Groups["then"].Value}.") with { Pays = paid.Groups["cost"].Value };
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
@@ -265,7 +268,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (Copy().Match(effect) is { Success: true } copy)
         {
             var of = copy.Groups["of"].Value;
-            var entrant = of is "that creature" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
+            var entrant = of is "that creature" or "that artifact" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
                 && !trigger.Contains("~ enters", StringComparison.Ordinal);
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
                 { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
@@ -369,6 +372,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
+    [GeneratedRegex(@"^you may pay (?<cost>(?:\{[^}]+\})+)\. If you do, (?<then>.+)$")]
+    private static partial Regex Paid();
+
+    /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
+    public string? Pays { get; init; }
+
     private static int Signed(Group group) =>
         group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
 }
@@ -407,6 +416,22 @@ internal static partial class TriggeredLineGames
             foreach (var card in cards) card.ClearSummoningSickness();
             return cards;
         }
+    }
+
+    // Lands for several firings, and a yes for each payment: more than any line's event makes.
+    private static void Fund(TestGame game, Player you, string price)
+    {
+        foreach (Match symbol in Regex.Matches(price, @"\{([^}/]+)(?:/[^}]+)?\}"))
+        {
+            var (land, count) = symbol.Groups[1].Value switch
+            {
+                "W" => ("Plains", 1), "U" => ("Island", 1), "B" => ("Swamp", 1), "R" => ("Mountain", 1), "G" => ("Forest", 1),
+                "C" => ("Wastes", 1),
+                var generic => ("Wastes", int.Parse(generic, System.Globalization.CultureInfo.InvariantCulture)),
+            };
+            for (var i = 0; i < count * 100; i++) game.Place(you, land);
+        }
+        for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
     }
 
     private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
@@ -729,7 +754,8 @@ internal static partial class TriggeredLineGames
         // CR 702.15b, 113.7a: the source's lifelink, as it is or last was.
         var lifelink = CombatAbilities.HasKeyword(source, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
-        if (words.Token is not null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
+        // A counter printed beside a token is on the source all the same.
+        if (words.Token is not null && words.Counter is null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
             return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : source));
@@ -792,6 +818,7 @@ internal static partial class TriggeredLineGames
             return;
         }
         var board = Board.Of(game, you, foe);
+        if (words.Pays is { } price) Fund(game, you, price);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
