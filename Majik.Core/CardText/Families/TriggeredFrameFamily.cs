@@ -137,8 +137,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
-        // Your own cast is a row of the product: what the rows hold is theirs before any other reader of the family.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You }
+        // Casts are a row of the product. Older owners retain their proof partitions.
+        if (trigger is TriggerDef.SpellCast
             && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
             return cast;
         // An unfiltered controller cast needs a whole-line partition with its own proof.

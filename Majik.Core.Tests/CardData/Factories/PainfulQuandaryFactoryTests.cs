@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    they discard a card."
 ///
 /// The opponent-cast trigger mirrors
-/// <see cref="KambalConsulOfAllocationFactory"/> (opponent casts a spell →
+/// Kambal, Consul of Allocation (opponent casts a spell →
 /// triggered ability), but Painful Quandary fires on ANY spell (no noncreature
 /// gate) and resolves a per-player "loses 5 life unless they discard a card"
 /// choice — the discard-or-penalty shape of

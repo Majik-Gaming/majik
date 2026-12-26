@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aether Sting	hash	54a4e1f2321f20cc	
+Aether Sting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Aether Sting	1	family:triggered(watched-event;Whenever an opponent casts a creature spell^ ~ deals 1 damage to that player.)	Whenever an opponent casts a creature spell, this enchantment deals 1 damage to that player.

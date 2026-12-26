@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hematite Talisman	hash	b5dce597ebcd456d	
+Hematite Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Hematite Talisman	1	family:triggered(watched-event;Whenever a player casts a red spell^ you may pay {3}. If you do^ untap target permanent.)	Whenever a player casts a red spell, you may pay {3}. If you do, untap target permanent.

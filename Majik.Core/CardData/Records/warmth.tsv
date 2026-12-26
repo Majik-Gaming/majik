@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warmth	hash	dfa65c9df26e69a9	
+Warmth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Warmth	1	family:triggered(watched-event;Whenever an opponent casts a red spell^ you gain 2 life.)	Whenever an opponent casts a red spell, you gain 2 life.

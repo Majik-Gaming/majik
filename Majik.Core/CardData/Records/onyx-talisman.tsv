@@ -1,0 +1,4 @@
+card	line	proved by	text
+Onyx Talisman	hash	d097b137e97234d9	
+Onyx Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Onyx Talisman	1	family:triggered(watched-event;Whenever a player casts a black spell^ you may pay {3}. If you do^ untap target permanent.)	Whenever a player casts a black spell, you may pay {3}. If you do, untap target permanent.

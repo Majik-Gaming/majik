@@ -6,9 +6,11 @@ namespace Majik.Core.CardText.Families;
 /// <summary>Casts by a player or an opponent, including supported type filters (CR 601.2i, 603.2).</summary>
 public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 {
-    private const string Prefix = "Whenever you cast ";
+    private const string Whenever = "Whenever ";
+    private const string Yours = "you cast ";
+    private const string Opponents = "an opponent casts ";
+    private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
-    private const string OpponentInstantOrSorcery = "an opponent casts an instant or sorcery spell";
 
     public string Id => "trigger.spell-cast";
     public NodeKind Kind => NodeKind.Trigger;
@@ -18,22 +20,24 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (text == "Whenever you cast a spell") return new(TriggerPlayer.You, null);
-        if (text == "Whenever an opponent casts a spell") return new(TriggerPlayer.AnOpponent, null);
-        if (text == "Whenever " + OpponentInstantOrSorcery
-            && CostModifierFamily.ReadFilterWords("instant or sorcery", eachSpell: false) is { } instantOrSorcery)
-            return new(TriggerPlayer.AnOpponent, instantOrSorcery);
-        if (text == "Whenever a player casts a spell") return new(TriggerPlayer.APlayer, null);
-        if (text.Length <= Prefix.Length + Suffix.Length || !text.StartsWith(Prefix, StringComparison.Ordinal)
-            || !text.EndsWith(Suffix, StringComparison.Ordinal))
+        if (text.Length < Whenever.Length + Suffix.Length || !text.StartsWith(Whenever, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal))
             return null;
-        var subject = text[Prefix.Length..^Suffix.Length];
+        var head = text.AsSpan(Whenever.Length, text.Length - Whenever.Length - Suffix.Length);
+        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..]);
+        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..]);
+        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..]);
+        return null;
+    }
+
+    private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject)
+    {
+        if (subject.SequenceEqual("a")) return new(who, null);
         var space = subject.IndexOf(' ');
         if (space < 0) return null;
-        var words = subject[(space + 1)..];
+        var words = subject[(space + 1)..].ToString();
         // One spelling for one filter: the article and the words are the ones it prints.
-        return ReadKind(words) is { } filter && subject[..space] == LineText.Article(words) && PrintKind(filter) == words
-            ? new(TriggerPlayer.You, filter)
+        return ReadKind(words) is { } filter && subject[..space].SequenceEqual(LineText.Article(words)) && PrintKind(filter) == words
+            ? new(who, filter)
             : null;
     }
 
@@ -103,11 +107,14 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     internal static string WordsOf(TriggerDef.SpellCast node)
     {
-        if (node.Who == TriggerPlayer.AnOpponent)
-            return node.IsInstantOrSorcery ? OpponentInstantOrSorcery : "an opponent casts a spell";
-        if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
-        if (node.Spell is null) return "you cast a spell";
+        var caster = node.Who switch
+        {
+            TriggerPlayer.AnOpponent => Opponents,
+            TriggerPlayer.APlayer => AnyPlayer,
+            _ => Yours,
+        };
+        if (node.Spell is null) return $"{caster}a{Suffix}";
         var words = PrintKind(node.Spell);
-        return $"you cast {LineText.Article(words)} {words}{Suffix}";
+        return $"{caster}{LineText.Article(words)} {words}{Suffix}";
     }
 }

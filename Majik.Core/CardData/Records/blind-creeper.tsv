@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blind Creeper	hash	a41d941abd158d55	
+Blind Creeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Beast 3/3
+Blind Creeper	1	family:triggered(watched-event;Whenever a player casts a spell^ ~ gets -1/-1 until end of turn.)	Whenever a player casts a spell, this creature gets -1/-1 until end of turn.

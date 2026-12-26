@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rewards of Diversity	hash	15f9d331ce1efcdf	
+Rewards of Diversity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Rewards of Diversity	1	family:triggered(watched-event;Whenever an opponent casts a multicolored spell^ you gain 4 life.)	Whenever an opponent casts a multicolored spell, you gain 4 life.
