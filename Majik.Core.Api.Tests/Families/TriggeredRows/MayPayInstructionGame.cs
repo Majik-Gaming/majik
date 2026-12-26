@@ -1,18 +1,21 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>"You may pay {mana}. If you do, ..." (CR 118.12, 608.2c): the payment is made once for each time the ability
+/// <summary>"You may [cost]. If you do, ..." (CR 118.12, 608.2c): the payment is made once for each time the ability
 /// resolves, by "you", and the instruction of another row happens as that row's game says; declined, neither happens.</summary>
 internal sealed class MayPayInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers, times the dearest cost.
-    private const int Lands = 24;
+    private const int Payers = 24;
+    private const string TapPrice = "you may tap an untapped artifact you control";
     private const string IfYouDo = ". If you do, ";
 
     internal override string Id => "may-pay";
@@ -22,28 +25,37 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {1}. If you do, draw a card",
         "you may pay {1}{G}. If you do, you gain 3 life",
         "you may pay {2}. If you do, destroy target artifact",
+        TapPrice + ". If you do, you gain 3 life",
     ];
 
-    private readonly Dictionary<TestGame, (Permanent[] Lands, TriggerInstructionGame Instruction)> _scenes = [];
+    private readonly Dictionary<TestGame, (Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = [];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         // Keep the inner fixture with this game. The product rows live for the whole test run.
         var instruction = Inner(Paid(words));
-        _scenes[game] = ([.. Enumerable.Range(0, Lands).Select(_ => (Permanent)game.Place(you, "Forest"))], instruction);
+        var payers = words.StartsWith(TapPrice, StringComparison.Ordinal)
+            ? Enumerable.Range(0, Payers).Select(i => TapNouns.Fodder(game, you, "artifact", i))
+            : Enumerable.Range(0, Payers).Select(_ => (Permanent)game.Place(you, "Forest"));
+        _scenes[game] = ([.. payers], instruction);
         instruction.Arrange(game, you, source, head, Paid(words));
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         Assert.True(_scenes.Remove(game, out var scene));
-        var lands = scene.Lands;
-        var tapped = lands.Count(land => land.IsTapped);
-        var price = ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).TotalValue;
+        var taps = words.StartsWith(TapPrice, StringComparison.Ordinal);
+        // The event fixture can supply an eligible source, including an attached Equipment (CR 118.3).
+        Permanent[] payers = taps && source.Zone == ZoneType.Battlefield && source.Controller == you && source.HasType(CardType.Artifact)
+            ? [.. scene.Payers, source]
+            : scene.Payers;
+        var tapped = payers.Count(p => p.IsTapped);
+        var price = taps ? 1
+            : ManaCost.Parse(words["you may pay ".Length..words.IndexOf(IfYouDo, StringComparison.Ordinal)]).CheapestTotal;
         var inner = scene.Instruction.Watch(game, you, source, Paid(words));
         return times =>
         {
-            Assert.Equal(tapped + times * price, lands.Count(land => land.IsTapped));
+            Assert.Equal(tapped + times * price, payers.Count(p => p.IsTapped));
             inner(times);
         };
     }

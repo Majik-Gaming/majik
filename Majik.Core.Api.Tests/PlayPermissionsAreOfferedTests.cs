@@ -118,8 +118,7 @@ public class PlayPermissionsAreOfferedTests
     /// Each is one the priority prompt offers.</summary>
     private static readonly Type[] OfferedFromOutsideTheHand =
     [
-        typeof(FlashbackAlternativeCost), typeof(EscapeAlternativeCost), typeof(GraveyardCastAlternativeCost),
-        typeof(GraveyardNonOwnerCastAlternativeCost), typeof(ExileCastAlternativeCost),
+        typeof(FlashbackAlternativeCost), typeof(EscapeAlternativeCost), typeof(ExileCastAlternativeCost),
         typeof(PayLifeEqualToManaValueAlternativeCost), typeof(HarmonizeAlternativeCost),
     ];
 
@@ -146,6 +145,8 @@ public class PlayPermissionsAreOfferedTests
             [typeof(CastFromExileAlternativeCost)] = "a cast made while an effect resolves",
             [typeof(CastTransformedCost)] = "a cast made while an effect resolves (a defeated Siege)",
             [typeof(MadnessAlternativeCost)] = "madness is offered as an exile cast permission",
+            [typeof(GraveyardCastAlternativeCost)] = "carries legacy graveyard payments and the terms of an unpriced permission",
+            [typeof(GraveyardNonOwnerCastAlternativeCost)] = "represents the former price object for a non-owner graveyard grant",
             [typeof(ConvokeAlternativeCost)] = "a way to pay, not a place to cast from",
             [typeof(DelveAlternativeCost)] = "a way to pay, not a place to cast from",
             [typeof(Majik.Core.Players.Agents.ImproviseAlternativeCost)] = "a way to pay, not a place to cast from",
@@ -172,6 +173,8 @@ public class PlayPermissionsAreOfferedTests
         }).ToList();
 
         using var game = new TestGame();
+        var free = game.Place(game.Alice, "Mind Stone", ZoneType.Exile);
+        free.GrantRuntimeExileCast(game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
         game.Place(game.Alice, "Bolas's Citadel");
         game.Place(game.Alice, "Mind Stone", ZoneType.Library);
         offered.AddRange(PriorityLegalActions.BuildWithOptions(game.Context(game.Alice)).CastOptions

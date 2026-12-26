@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Keywords;
@@ -137,16 +138,10 @@ public static class ExilePlayPermission
         ArgumentNullException.ThrowIfNull(exiledCard);
         ArgumentNullException.ThrowIfNull(caster);
 
-        // CR 305.2 / 601.1 — "you may play those cards this turn" is a PLAY
-        // permission, and a land is PLAYED, not cast. A spell-CAST grant
-        // (ExileCastAlternativeCost) never makes a LAND playable from exile,
-        // so when the exiled card is a land we additionally stamp the land-play
-        // half of the permission. The cast grant is still stamped (harmless on
-        // a land — it is never a legal cast source), keeping the call shape
-        // uniform; the land-play grant is the one the land-play path consults.
+        // CR 116.2a, 712.9 — play permits either land face if the card becomes a land as played.
         exiledCard.GrantRuntimeExileCast(caster, price, spendAsAnyColor);
-        var isLand = CurrentTypes.HasType(exiledCard, Cards.Types.CardType.Land);
-        if (isLand) exiledCard.GrantRuntimeExileLandPlay(caster);
+        if (PlayPermissions.IsLand(exiledCard, backFace: false) || PlayPermissions.IsLand(exiledCard, backFace: true))
+            exiledCard.GrantRuntimeExileLandPlay(caster);
 
         // CR 400.7 — the permission is the exiled object's. Once the card has
         // left exile it is a new object, and a later grant on it (or on the
@@ -266,14 +261,15 @@ public static class ExilePlayPermission
     /// zone: <paramref name="exiles"/> are the players whose exile is read
     /// (the player's own when not given).
     /// </summary>
-    public static IEnumerable<Card> PlayableLandsFromExile(Player player, IEnumerable<Player>? exiles = null)
+    public static IEnumerable<Card> PlayableLandsFromExile(
+        Player player, IEnumerable<Player>? exiles = null, bool backFace = false)
     {
         if (player == null) yield break;
         foreach (var c in (exiles ?? new[] { player }).SelectMany(p => p.Zones.Exile.GetCards()))
         {
             if (c is Card concrete
                 && ReferenceEquals(concrete.RuntimeExileLandPlayAllowedPlayer, player)
-                && CurrentTypes.HasType(concrete, Cards.Types.CardType.Land))
+                && PlayPermissions.IsLand(concrete, backFace))
             {
                 yield return concrete;
             }

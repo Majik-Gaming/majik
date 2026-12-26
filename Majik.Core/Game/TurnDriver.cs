@@ -1373,7 +1373,8 @@ public sealed class TurnDriver
                         : Majik.Core.Game.CastPayment.Asked(PaysFrom(actor)),
                     preChosenX: free && spoken is { HasVariableX: true } ? 0 : null,
                     byEffect: byEffect,
-                    libraryHaste: cast.LibraryHaste);
+                    libraryHaste: cast.LibraryHaste,
+                    zonePermissionId: cast.ZonePermissionId);
             }
             catch (Majik.Core.Players.Agents.CastCancelledException)
             {

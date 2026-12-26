@@ -234,9 +234,10 @@ public partial class CastOptionsInAGameTests
         }
         game.SetTurn(alice);
         game.AddMana(alice, "3R");
+        var paysAnAlternative = route is not ("plain" or "exile paid" or "graveyard" or "other graveyard");
         var cast = OfferedPriorityActions.For(game.Context(alice)).OfType<PriorityAction.CastSpell>()
             .Should().ContainSingle(c => c.Card == mouse && c.OffspringOfferId != null
-                && (c.AlternativeCost != null) == (route != "plain"), route).Which;
+                && (c.AlternativeCost != null) == paysAnAlternative, route).Which;
 
         (await game.ActAsync(alice, cast)).Should().BeTrue();
         if (pitched is not null) pitched.Zone.Should().Be(ZoneType.Exile);

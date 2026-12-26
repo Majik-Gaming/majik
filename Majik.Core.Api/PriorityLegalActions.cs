@@ -214,7 +214,7 @@ public static class PriorityLegalActions
         System.Collections.ObjectModel.ReadOnlyDictionary<string, TurnFaceUp>.Empty;
 
     private static CastOptionDto ToDto(CastOption option) =>
-        new(option.Id, option.Card.InstanceId, option.Zone.ToString(), option.Kind,
+        new(option.Id, option.Card.InstanceId, option.Zone.ToString(), option.OfferedKind,
             CastOptions.Braces(option.ManaCost), option.Label, option.SelectedFace?.Ordinals(),
             option.SpendsOtherPermanents);
 

@@ -81,7 +81,10 @@ public static class PriorityKinds
         // permission lists such a card for as long as it lasts.
         hasCastable = hasCastable
             || CastOptions.Permitted(ctx.Self, ctx).Any(o => !OfferedCostUnpayable(o, ctx.Self)
-                && (sorceryWindow || OfferedSpellAtInstantSpeed(o, ctx.Self)));
+                && (sorceryWindow || OfferedSpellAtInstantSpeed(o, ctx.Self)))
+            // CR 712.9 — the remote command selects the back land face through a cast option.
+            || (sorceryWindow && ctx.LandPlayAvailable
+                && PlayPermissions.Lands(ctx.Self, ctx.AllPlayers, ctx.ActivePlayer, backFace: true).Any());
         if (hasCastable)
         {
             kinds.Add(typeof(CastSpellCommand));

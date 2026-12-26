@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Primitives;
@@ -27,7 +28,8 @@ namespace Majik.Core.Players.Agents;
 /// <item>An opponent's benefit (Esper Sentinel's draw): pay {1} or less.</item>
 /// <item>A benefit forgone ("you may pay ... If you do"): the effect's intent
 /// decides, as before (an upside intent pays, a cost-to-decline does not), but the mana is kept when a card in hand
-/// could use it first.</item>
+/// could use it first. For an optional fixed tap, the bot must be able to spare all the permanents
+/// from combat.</item>
 /// </list>
 /// A cost with parts other than mana is paid to avoid losing the game; a life
 /// part is otherwise paid only while the bot stays at 10 life or more; any
@@ -85,8 +87,13 @@ public static class PaymentOfferPolicy
             default:
                 // An optional behold keeps the object but may disclose a hand card.
                 // Ask for a benefit the bot understands.
-                if (hasOther && !(mana == 0 && offer.OtherCosts is [Majik.Core.Costs.BeholdAdditionalCost]))
-                    return false;
+                if (hasOther && (mana != 0 || offer.OtherCosts switch
+                {
+                    [BeholdAdditionalCost] => false,
+                    [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
+                        TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
+                    _ => true,
+                })) return false;
                 return offer.Intent.HasAny(BotIntent.Burn | BotIntent.Buff | BotIntent.Reanimate
                     | BotIntent.Token | BotIntent.Draw | BotIntent.CardAdvantage | BotIntent.Tutor
                     | BotIntent.Removal | BotIntent.Ramp | BotIntent.Heal)
