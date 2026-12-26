@@ -44,6 +44,7 @@ public class EmptySpellTests
         new object[] { "Final Judgment", false, "creature" },
         new object[] { "Gaze of Granite", false, "creature" },
         new object[] { "Ruinous Ultimatum", false, "creature" },
+        new object[] { "Disrupt Decorum", false, "creature" },
     };
 
     [Theory]
