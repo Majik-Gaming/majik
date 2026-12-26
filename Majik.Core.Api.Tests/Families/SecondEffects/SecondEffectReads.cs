@@ -359,6 +359,11 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
+                case EffectDef.LookAndCastBySourcePower:
+                    Add("operand/private resolving cast", "Power", ReadTime.Resolve);
+                    Add("operand/private resolving cast", "additional price", ReadTime.Pay);
+                    Add("operand/private resolving cast", "library order", ReadTime.Resolve);
+                    return;
                 case EffectDef.LookAndDistribute:
                     Add("operand/private library look", "library order", ReadTime.Resolve);
                     break;

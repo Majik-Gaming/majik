@@ -36,7 +36,8 @@ public sealed class CastPermissionGuardTests
     {
         Uses(@"\bEffectCast\.(WithoutPaying|WithoutPayingUpTo|PayingItsCosts|FromSuspend)\b").Should().Equal(
             "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
-            "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
+            "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs",
+            "Majik.Core/Definitions/Effects/LookAndCastBySourcePower.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
             "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
             "Majik.Core/Primitives/CardCopies.cs",
