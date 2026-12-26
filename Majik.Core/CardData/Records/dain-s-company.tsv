@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dáin's Company	hash	569670077d8f523c	
+Dáin's Company	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Dwarf Warrior 2/2
+Dáin's Company	1	family:conditional-self-static(last;;lifelink;you control another Dwarf;)	This creature has lifelink as long as you control another Dwarf.
+Dáin's Company	2	family:triggered(watched-event;When ~ enters^ look at the top four cards of your library. You may reveal a Dwarf or Equipment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	When this creature enters, look at the top four cards of your library. You may reveal a Dwarf or Equipment card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.

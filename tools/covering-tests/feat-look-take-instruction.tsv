@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/TriggeredRows/LookAndTakeRow.cs	Majik.Core.Api.Tests	class	Families.LookAndTakeTriggerInAGameTests	-	Project 350782473: private look, choice, and replay
+Majik.Core.Api.Tests/Families/LookAndTakeTriggerInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.LookAndTakeTriggerInAGameTests	-	Project 350782473: triggered look and take
+Majik.Core.Api.Tests/Families/TriggeredRows/LookAndTakeInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 350782473: the event and instruction product
+Majik.Core.Api.Tests/Families/TriggeredEffects/LookAndTakeEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Project 350782473: independent witnesses for printed look variants
+Majik.Core.Tests/Definitions/Cases/LookAndTakeDepartureCase.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Project 350782473: the death trigger looks back
