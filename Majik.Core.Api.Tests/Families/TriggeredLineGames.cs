@@ -223,7 +223,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
-        + @"|Whenever (?:enchanted|equipped) creature attacks"
+        + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever one or more [^,]+ you control attack"

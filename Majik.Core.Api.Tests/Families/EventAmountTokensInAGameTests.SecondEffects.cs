@@ -34,7 +34,7 @@ public sealed partial class EventAmountTokensInAGameTests
 
         await Attack(game, elsha, defender);
 
-        var batch = Assert.Single(batches.Where(batch => batch.Moves.Moves.Any(move => move.Card.Name == "Monk Token")));
+        var batch = Assert.Single(batches, batch => batch.Moves.Moves.Any(move => move.Card.Name == "Monk Token"));
         Assert.Equal(4, batch.Moves.Moves.Count);
         Assert.All(batch.Moves.Moves, move => Assert.Equal(("Monk Token", ZoneType.Battlefield), (move.Card.Name, move.ToZone)));
         Assert.Equal(4, Tokens(game.Alice).Length);
@@ -226,7 +226,7 @@ public sealed partial class EventAmountTokensInAGameTests
         else
         {
             Assert.Equal(6, Tokens(game.Alice).Length);
-            Assert.Equal(6, Assert.Single(batches.Where(batch => batch.Moves.Moves.Any(move => move.Card.Name == token))).Moves.Moves.Count);
+            Assert.Equal(6, Assert.Single(batches, batch => batch.Moves.Moves.Any(move => move.Card.Name == token)).Moves.Moves.Count);
         }
     }
 
