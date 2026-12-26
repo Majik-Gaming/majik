@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DoneRecords.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -174,6 +175,15 @@ internal static class SecondEffectReads
                     Add("operand/cast target count", "target choices", ReadTime.Event);
                     Add("operand/cast target count", "retargeting", ReadTime.Resolve);
                     return;
+                case EnchantCreatureFamily.EnchantCreatureDef
+                {
+                    Allowed: EnchantCreatureFamily.Host.CreatureYouControl
+                        or EnchantCreatureFamily.Host.CreatureAnOpponentControls
+                        or EnchantCreatureFamily.Host.CreatureYouDontControl,
+                }:
+                    Add("target/enchant host", "Controller", ReadTime.Resolve);
+                    Add("operand/attachment", "Controller", ReadTime.PreCheck);
+                    return;
                 case RevealOrEntersTappedDef reveal:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     // CR 709.4, 712.8a, 715.4: the revealed card is read in the hand.
@@ -245,6 +255,10 @@ internal static class SecondEffectReads
                 // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
+                    return;
+                case QuantityDef.CastManaSpent:
+                    Add("operand/cast payment", "copy", ReadTime.Resolve);
+                    Add("operand/cast payment", "locked price", ReadTime.Resolve);
                     return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
@@ -340,6 +354,9 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
+                case EffectDef.LookAndDistribute:
+                    Add("operand/private library look", "library order", ReadTime.Resolve);
+                    break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
                     Add("operand/unpriced play permission", "chosen face", ReadTime.Offer);

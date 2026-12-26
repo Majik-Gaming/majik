@@ -306,8 +306,6 @@ public sealed class BotKeepsItsLibraryInAGameTests
     [Theory]
     [InlineData("Brainstorm", 2, false)]
     [InlineData("Brainstorm", 20, true)]
-    [InlineData("Painful Truths", 3, false)]
-    [InlineData("Painful Truths", 20, true)]
     [InlineData("Inspiring Call", 2, false)]
     [InlineData("Inspiring Call", 20, true)]
     public async Task AHandWrittenDrawSpell_IsHeldByItsText(string name, int library, bool casts)
@@ -324,6 +322,28 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, spell)).Should().Be(casts);
 
         game.Alice.HasLost.Should().BeFalse();
+    }
+
+    // CR 601.2h, 707.10: a converge spell that waits on the stack takes a card and a life for each color paid for it, and
+    // its copy takes none. The bot adds that to a second spell's two cards and two life.
+    [Theory]
+    [InlineData("BGU", 5, 20, true)]
+    [InlineData("BBB", 5, 20, false)]
+    [InlineData("BGU", 20, 5, true)]
+    [InlineData("BBB", 20, 5, false)]
+    public async Task AWaitingConvergeSpell_CountsTheColorsPaidForIt(string mana, int life, int library, bool holds)
+    {
+        using var game = new TestGame(alice: new(Deck: Cards(library), Life: life), bob: new(Deck: Cards(20)));
+        var truths = game.Place(game.Alice, "Painful Truths", ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        (await game.CastAsync(game.Alice, truths)).Should().BeTrue();
+        using (game.Game.EnterScope())
+            Majik.Core.Services.SpellCopier.PushCopyOfTopSpell(game.Services.Stack,
+                (Majik.Core.Spells.Spell)game.Services.Stack.Top!, game.Alice);
+        var whisper = game.Place(game.Alice, "Night's Whisper", ZoneType.Hand);
+
+        Majik.Bot.Search.EmptySpellRule.DoesNothing(game.Context(game.Alice), game.Alice, whisper, free: false)
+            .Should().Be(holds);
     }
 
     // Milling an opponent's last cards wins nothing now (CR 701.17b, 704.5b): "each player mills two cards".

@@ -9,7 +9,7 @@ import { bars, daily, monthRange, renderProgress } from './progress.mjs';
 const start = Date.parse('2027-01-01T12:00:00Z');
 const reading = (day, playable, total = 10_000) => ({ time: start + day * DAY, playable, total });
 const steady = Array.from({ length: 15 }, (_, i) => reading(i, 1000 + i * 100));
-const decks = [{ time: start, decks: 40, ready: 1, missing: 1900 }, { time: start + DAY, decks: 40, ready: 4, missing: 1700 }];
+const decks = [{ time: start, decks: 40, finished: 1, missing: 1900 }, { time: start + DAY, decks: 40, finished: 4, missing: 1700 }];
 
 test('a range of months reads as one month, one year or two years', () => {
   const at = text => Date.parse(text);
@@ -47,6 +47,16 @@ test('one reading draws what it can and says there is no estimate', () => {
   assert.match(html, /A bar needs two readings/);
   assert.ok(!html.includes('NaN') && !html.includes('undefined') && !html.includes('Infinity'));
   assert.deepEqual(data.cards.bars, []);
+});
+
+test('the missing-card text gives both counts without changing the deck-by-deck graph', () => {
+  const legacy = renderProgress({ decks });
+  const measured = renderProgress({ decks, missingCards: 1500 });
+  assert.deepEqual(measured.data, legacy.data);
+  assert.match(measured.html, /1,500 different cards are still missing\. The graph adds them up deck by deck, 1,700, so a card in two decks counts twice\./);
+  assert.match(legacy.html, /a card in two decks counts twice/);
+  for (const { html } of [legacy, measured])
+    assert.match(html, /<table class="data-table"><caption>Cards still missing at each reading, added up deck by deck<\/caption>/);
 });
 
 test('each source is left out on its own, and with neither there is no section', () => {
@@ -106,7 +116,7 @@ test('the graphs draw with whole numbers at a narrow and a wide width, and answe
   }
 });
 
-test('decks ready is drawn as steps between whole decks, and the range stands clear above the pool line', () => {
+test('decks finished is drawn as steps between whole decks, and the range stands clear above the pool line', () => {
   const source = fs.readFileSync(new URL('progress-charts.js', import.meta.url), 'utf8');
   for (const width of [300, 1100]) {
     const document = fakeDocument(width);
@@ -115,9 +125,9 @@ test('decks ready is drawn as steps between whole decks, and the range stands cl
     const nodes = id => flatten(document.elements.get(id));
     const corners = id => nodes(id).find(n => n.attributes.class === 'series').attributes.d
       .split(/[ML]/).filter(Boolean).map(p => p.split(' ').map(Number));
-    const ready = corners('chart-ready');
-    assert.equal(ready.length, 3);
-    assert.deepEqual([ready[1][1], ready[1][0]], [ready[0][1], ready[2][0]], 'flat until the next reading, then up');
+    const finished = corners('chart-finished');
+    assert.equal(finished.length, 3);
+    assert.deepEqual([finished[1][1], finished[1][0]], [finished[0][1], finished[2][0]], 'flat until the next reading, then up');
     assert.equal(corners('chart-missing').length, 2);
     const chart = nodes('chart-playable');
     const range = chart.find(n => n.textContent === data.cards.range);
@@ -139,6 +149,6 @@ test('the keys start on the newest reading, and the values read as sentences', (
   };
   assert.match(read('chart-playable'), /: 2,400 of 10,000 playable$/);
   assert.match(read('chart-playable', 'End'), /estimate: all 10,000$/);
-  assert.match(read('chart-ready', 'Home'), /: 1 deck ready$/);
-  assert.match(read('chart-ready', 'End'), /: 4 decks ready$/);
+  assert.match(read('chart-finished', 'Home'), /: 1 deck finished$/);
+  assert.match(read('chart-finished', 'End'), /: 4 decks finished$/);
 });

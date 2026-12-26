@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	cast-mana-draw	Baseline	passed	CastManaDrawProofTests.Baseline_DrawsAndLosesLifeForThePaidColors	-
+spell-instruction	cast-mana-draw	ControlChange	passed	CastManaDrawProofTests.ControlChange_UsesTheCasterAndTheirPayment	-
+spell-instruction	cast-mana-draw	LastKnownInformation	passed	CastManaDrawProofTests.LastKnownInformation_ARecastHasItsOwnPayment	-
+spell-instruction	cast-mana-draw	ThreeSeats	passed	CastManaDrawProofTests.ThreeSeats_OnlyTheCasterDraws	-
+spell-instruction	cast-mana-draw	Replacement	passed	CastManaDrawProofTests.Replacement_DoesNotUndoTheDrawOrTheDiscard	-
+spell-instruction	cast-mana-draw	Copy	passed	CastManaDrawProofTests.Copy_HasNoPayment	-

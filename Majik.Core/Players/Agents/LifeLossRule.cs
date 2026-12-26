@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -33,7 +34,8 @@ public static partial class LifeLossRule
                 return RefusesCast(ctx, self, cast.Card,
                     ctx.SpellDefinitions?.Invoke(cast.Card, self)?.AsAnnounced(cast.AdditionalCosts),
                     free: cast.AlternativeCost is not null, chooseX: chooseX,
-                    paid: paid + BotLifePolicy.PhyrexianLifeNeeded(cast, self, ctx.AllPlayers, ctx.ActivePlayer));
+                    paid: paid + BotLifePolicy.PhyrexianLifeNeeded(cast, self, ctx.AllPlayers, ctx.ActivePlayer),
+                    alternative: cast.AlternativeCost, additional: cast.AdditionalCosts);
             case PriorityAction.ActivateAbility { Ability: var ability }:
                 return RefusesActivation(ctx, self, ability, action);
             case PriorityAction.ActivateLoyaltyAbility { Ability: var loyalty }:
@@ -44,10 +46,13 @@ public static partial class LifeLossRule
     }
 
     /// <summary>Whether the bot holds a cast of <paramref name="card"/> as <paramref name="definition"/> announces it.
-    /// <paramref name="free"/>: no mana cost is paid, so an announced X is <paramref name="freeX"/>.</summary>
+    /// <paramref name="free"/>: no mana cost is paid, so an announced X is <paramref name="freeX"/>. An
+    /// <paramref name="alternative"/> or <paramref name="additional"/> cost can still take mana, which a spell may count.</summary>
     public static bool RefusesCast(GameContext ctx, Player self, ICard card, SpellDefinition? definition, bool free,
-        int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null)
+        int paid = 0, int? freeX = null, Func<GameContext, Player, ICard, int>? chooseX = null,
+        IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null)
     {
+        definition = CastManaDrawForecast.BeforePayment(definition, ctx, self, card, free, alternative, additional);
         if (!TakesLife(card, definition)) return false;
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !ManaCost.Parse(card.ManaCost ?? "").HasX ? freeX ?? 0 : chooseX?.Invoke(ctx, self, card) ?? 1;
@@ -181,7 +186,7 @@ public static partial class LifeLossRule
             (Player controller, ICard? source, IReadOnlyList<EffectDef> effects, IEnumerable<Player> targeted, int x) = waiting switch
             {
                 Majik.Core.Spells.Spell spell when !ReferenceEquals(spell.Card, asking) => (spell.Controller, spell.Card,
-                    EffectsOf(spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
+                    WaitingEffects(ctx, spell),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { Source: ICard s, DefinedEffect: { } effect } trigger => (trigger.Controller, s, [effect],
                     trigger.ChosenTargets.SelectMany(t => t).OfType<Player>(), 0),
@@ -194,6 +199,12 @@ public static partial class LifeLossRule
                 lost += Math.Max(0, -Change(ctx, controller, source, effects, [.. targeted], x, self));
         }
         return lost;
+    }
+
+    private static IReadOnlyList<EffectDef> WaitingEffects(GameContext ctx, Majik.Core.Spells.Spell spell)
+    {
+        var definition = ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller);
+        return EffectsOf(spell.Card, CastManaDrawForecast.OnStack(definition, spell));
     }
 
     /// <summary>Whether the bot says no to an offer that takes its last life ("... and lose 2 life?").</summary>
