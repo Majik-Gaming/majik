@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rig for War	hash	e9bd3d8bc69a3f56	
+Rig for War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Rig for War	1	family:spell-instruction(turn-change;target creature gets +3/+0 and gains reach and first strike until end of turn)	Target creature gets +3/+0 and gains reach and first strike until end of turn.

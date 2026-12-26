@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cleaver Riot	hash	2bf576a6771b738d	
+Cleaver Riot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Cleaver Riot	1	family:spell-instruction(turn-change;creatures you control gain double strike until end of turn)	Creatures you control gain double strike until end of turn.

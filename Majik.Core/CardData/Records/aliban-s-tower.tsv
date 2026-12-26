@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aliban's Tower	hash	cb2e405c910c72ce	
+Aliban's Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Aliban's Tower	1	family:spell-instruction(turn-change;target blocking creature gets +3/+1 until end of turn)	Target blocking creature gets +3/+1 until end of turn.

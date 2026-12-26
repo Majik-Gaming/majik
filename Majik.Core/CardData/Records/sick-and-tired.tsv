@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sick and Tired	hash	2d90940e4e5d302a	
+Sick and Tired	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Sick and Tired	1	family:spell-instruction(turn-change;two target creatures each get -1/-1 until end of turn)	Two target creatures each get -1/-1 until end of turn.

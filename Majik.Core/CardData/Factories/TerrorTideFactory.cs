@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 /// — it carries no rules text of its own; the count of permanent cards in
 /// the caster's graveyard is the entire mechanic. So this is a variable-X
 /// symmetric -X/-X sweep cribbed directly from
-/// <see cref="LanguishFactory"/>, with the constant -4 replaced by a
+/// the Languish spell, with the constant -4 replaced by a
 /// per-resolve count.
 ///
 /// X is computed at resolution (CR 608.2 — a one-shot effect's variables

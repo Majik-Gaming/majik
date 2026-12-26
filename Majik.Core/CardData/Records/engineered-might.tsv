@@ -1,0 +1,4 @@
+card	line	proved by	text
+Engineered Might	hash	e4523e0dad3e21d5	
+Engineered Might	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{W} Sorcery
+Engineered Might	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;pump-until-end-of-turn~Target creature gets +5/+5 and gains trample until end of turn|spell-instruction~Creatures you control get +2/+2 and gain vigilance until end of turn)	Choose one — • Target creature gets +5/+5 and gains trample until end of turn. • Creatures you control get +2/+2 and gain vigilance until end of turn.

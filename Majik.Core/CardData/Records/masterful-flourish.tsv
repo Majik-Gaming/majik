@@ -1,0 +1,4 @@
+card	line	proved by	text
+Masterful Flourish	hash	ca3a8879461864ce	
+Masterful Flourish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Masterful Flourish	1	family:spell-instruction(turn-change;target creature you control gets +1/+0 and gains indestructible until end of turn)	Target creature you control gets +1/+0 and gains indestructible until end of turn.

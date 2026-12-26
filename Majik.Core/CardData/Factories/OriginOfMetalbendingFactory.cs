@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="TargetRequest"/> slot per mode (the chosen-mode index lines up
 /// with its target slot), each with MinTargets=0 so the unchosen mode does
 /// not gate the cast (mirrors <see cref="RipApartFactory"/> /
-/// <see cref="BorosCharmFactory"/>).
+/// the BorosCharm spell).
 ///
 /// "Lesson" is a subtype with no rules outside the Learn mechanic (CR 702.149)
 /// — it does not affect this card's resolution, so it is not modelled here.
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.Services.CountersService.Add"/> and registers a layer-6
 /// <see cref="AbilityEffects.GrantUntilEndOfTurn"/> granting "Indestructible"
 /// (CR 613.1f / 702.12, expiring at cleanup CR 514.2) — same indestructible
-/// grant shape as <see cref="BorosCharmFactory"/>'s mode 1.
+/// grant shape as the BorosCharm spell's mode 1.
 ///
 /// Card shape comes from the embedded JSON (<c>origin-of-metalbending.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +

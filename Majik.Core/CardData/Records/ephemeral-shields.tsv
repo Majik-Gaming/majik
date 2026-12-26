@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ephemeral Shields	hash	1bae0afcaaee05d4	
+Ephemeral Shields	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Ephemeral Shields	1	family:convoke(convoke)	Convoke
+Ephemeral Shields	2	family:spell-instruction(turn-change;target creature gains indestructible until end of turn)	Target creature gains indestructible until end of turn.

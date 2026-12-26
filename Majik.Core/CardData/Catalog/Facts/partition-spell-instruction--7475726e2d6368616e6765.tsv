@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	turn-change	Baseline	passed	InstructionRowProofTests.TurnChange_Baseline	-
+spell-instruction	turn-change	ControlChange	passed	InstructionRowProofTests.TurnChange_ControlChange	-
+spell-instruction	turn-change	LastKnownInformation	passed	InstructionRowProofTests.TurnChange_Countered	-
+spell-instruction	turn-change	ThreeSeats	passed	InstructionRowProofTests.TurnChange_ThreeSeats	-
+spell-instruction	turn-change	Replacement	passed	InstructionRowProofTests.TurnChange_RestInPeace	-
+spell-instruction	turn-change	Copy	passed	InstructionRowProofTests.TurnChange_Copy	-

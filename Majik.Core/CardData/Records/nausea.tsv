@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nausea	hash	502c19cbdd03f2fc	
+Nausea	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Nausea	1	family:spell-instruction(turn-change;all creatures get -1/-1 until end of turn)	All creatures get -1/-1 until end of turn.

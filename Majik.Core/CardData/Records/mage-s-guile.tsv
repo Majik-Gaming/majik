@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mage's Guile	hash	d87e1abcf88f469d	
+Mage's Guile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Mage's Guile	1	family:spell-instruction(turn-change;target creature gains shroud until end of turn)	Target creature gains shroud until end of turn.
+Mage's Guile	2	family:cycling({U})	Cycling {U}
