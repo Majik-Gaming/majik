@@ -300,6 +300,9 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
+                case EffectDef.LookAndDistribute:
+                    Add("operand/private library look", "library order", ReadTime.Resolve);
+                    break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
                     Add("operand/unpriced play permission", "chosen face", ReadTime.Offer);

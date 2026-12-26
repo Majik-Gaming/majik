@@ -1,0 +1,4 @@
+card	line	proved by	text
+Telling Time	hash	4b1cc07d6842a51e	
+Telling Time	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Telling Time	1	family:spell-instruction(look-and-distribute;look at the top three cards of your library. Put one of those cards into your hand%2C one on top of your library%2C and one on the bottom of your library)	Look at the top three cards of your library. Put one of those cards into your hand, one on top of your library, and one on the bottom of your library.

@@ -2,7 +2,9 @@ using Majik.Bot.Evaluation;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -16,7 +18,7 @@ namespace Majik.Bot.Heuristic;
 /// <see cref="ArchetypeWeights"/>, then returns the highest-EV pick.
 ///
 /// Scoring derives from <paramref name="self"/>'s zones (hand,
-/// battlefield, library), the candidate card's printed attributes, and —
+/// battlefield), the offered card's printed attributes, and —
 /// when a <see cref="GameContext"/> is threaded through (v2,
 /// <c>SearchSpellFactory</c> builds one from
 /// <see cref="Majik.Core.Game.ChosenSpellParams.AllPlayers"/>) — the
@@ -51,21 +53,35 @@ public static class LibraryPickPolicy
         // Snapshot caller-side state once; reused across scoring passes.
         var ctxs = BuildContext(self, ctx);
 
+        var takingIntoHand = kindLabel == EffectDef.LookAndDistribute.HandQuestion;
+        var bestPriority = -1;
         ICard? best = null;
         double bestScore = double.NegativeInfinity;
         for (int i = 0; i < candidates.Count; i++)
         {
             var c = candidates[i];
+            var priority = takingIntoHand ? HandPriority(self, c, ctxs.ManaScrewed) : 0;
             var s = Score(c, ctxs, weights);
             // Stable tie-break: first candidate wins on equal score (matches
             // the legacy "first candidate" default).
-            if (s > bestScore)
+            if (priority > bestPriority || priority == bestPriority && s > bestScore)
             {
+                bestPriority = priority;
                 bestScore = s;
                 best = c;
             }
         }
         return best ?? candidates[0];
+    }
+
+    /// <summary>
+    /// For a private pick to hand, prefer the land drop we need, then spells we can pay for.
+    /// </summary>
+    private static int HandPriority(Player self, ICard card, bool shortOfLand)
+    {
+        if (card is Land) return shortOfLand ? 2 : 0;
+        return card.ManaCost is { Length: > 0 } cost
+            && BotPlayerAgent.CanPay(self, ManaCost.Parse(cost), ManaSpendContext.ForProspectiveCast(card, self)) ? 1 : 0;
     }
 
     /// <summary>
