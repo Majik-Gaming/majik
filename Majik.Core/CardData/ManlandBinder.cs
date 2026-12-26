@@ -492,6 +492,8 @@ public static class ManlandBinder
         {
             if (!ctx.SourceIsStillThatPermanent(abilitySource))
                 return ValueTask.CompletedTask;
+            var effectsInPlay = ResolvingGame.Effects(ctx, effects);
+            abilitySource.ActiveEffects ??= effectsInPlay;
 
             // CR 613.1c — Great Hall's conditional: do nothing if the land is
             // already a creature (avoids re-stacking the animation on itself).
@@ -504,7 +506,7 @@ public static class ManlandBinder
             var p = capturedIsX ? ctx.ChosenX ?? 0 : fixedPower;
             var t = capturedIsX ? ctx.ChosenX ?? 0 : fixedToughness;
 
-            ResolvingGame.Effects(ctx, effects).Register(TypeEffects.Animation(
+            effectsInPlay.Register(TypeEffects.Animation(
                 abilitySource,
                 subtypes: capturedSubtypes,
                 keywords: keywords,

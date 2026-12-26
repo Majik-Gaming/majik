@@ -111,9 +111,9 @@ public static class CurrentCharacteristics
     /// right now (CR 205.1b, 613.1d). Use in place of
     /// <c>OfType&lt;Creature&gt;()</c> in a target candidate pool.</summary>
     public static IEnumerable<Permanent> Creatures(this IEnumerable<ICard> cards) =>
-        cards.OfType<Permanent>().Where(p => p.IsEffectivelyCreature());
+        cards.OfType<Permanent>().Where(static p => HasType(p, CardType.Creature));
 
     /// <summary><see cref="Creatures(IEnumerable{ICard})"/> over objects.</summary>
     public static IEnumerable<Permanent> Creatures(this IEnumerable<object> objects) =>
-        objects.OfType<Permanent>().Where(p => p.IsEffectivelyCreature());
+        objects.OfType<Permanent>().Where(static p => HasType(p, CardType.Creature));
 }
