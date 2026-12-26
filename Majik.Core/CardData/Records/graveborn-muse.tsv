@@ -1,0 +1,4 @@
+card	line	proved by	text
+Graveborn Muse	hash	ce53b3c122f00c0e	
+Graveborn Muse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Zombie Spirit 3/3
+Graveborn Muse	1	family:triggered(watched-event;At the beginning of your upkeep^ you draw X cards and lose X life^ where X is the number of Zombies you control.)	At the beginning of your upkeep, you draw X cards and lose X life, where X is the number of Zombies you control.
