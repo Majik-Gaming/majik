@@ -109,7 +109,6 @@ self-token-actions
 shuffle-permanent-and-reveal
 source-counter-draw
 static-combat-draw-animation
-static-combat-restriction
 tap-for-mana-and-damage
 target-creature-gets
 temporary-creature-entry-copy

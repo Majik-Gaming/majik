@@ -1,18 +1,21 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "Guard")]
+[OwnCardRows("Counts keyword instances across the pool and checks the entry trigger waits before it creates and attaches a Germ.")]
 public sealed class EquipmentEntryPoolGuardTests
 {
     private static readonly EmbeddedCardRepository Repo = new();
@@ -73,13 +76,7 @@ public sealed class EquipmentEntryPoolGuardTests
     public Task ImplementedLivingWeapon_CastsWithItsPrintedCost(string name)
     {
         if (name == TangleweaveArmorInAGameTests.Armor) return TangleweaveArmorInAGameTests.CastAndReequip();
-        var cost = Repo.GetByName(name)!.ManaCost switch
-        {
-            "{3}" => 3,
-            "{5}" => 5,
-            "{7}" => 7,
-            var printed => throw new InvalidOperationException($"Add a cast fixture for {name}'s printed cost {printed}."),
-        };
+        var cost = ManaCost.Parse(Repo.GetByName(name)!.ManaCost!);
         int? size = name switch
         {
             "Batterskull" => 4,

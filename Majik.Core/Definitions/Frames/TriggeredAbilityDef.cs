@@ -168,37 +168,43 @@ public abstract partial record TriggerDef : IDefinitionData
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
-    /// <summary>"Whenever a [permanent] you control attacks", "Whenever a goaded creature attacks" (CR 508.3a, 603.2). The
-    /// declared attacker must match at the event and is the object of this firing's "it" (CR 400.7).</summary>
+    /// <summary>One firing per matching creature declared as an attacker (CR 508.3a, 603.2).</summary>
     /// <param name="What">The declared attacker.</param>
     /// <param name="Whose">Whose attacker: the ability's controller's (<see cref="TriggerPlayer.You"/>) or any player's.</param>
     /// <param name="Goaded">"A goaded creature": some player has goaded it as it is declared (CR 701.15, 603.2).</param>
     public sealed record ObjectAttacks(ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.You, bool Goaded = false) : TriggerDef
     {
-        internal override string Words => (Goaded ? "a goaded creature" : Whose switch
+        /// <summary>"Equipped creature" or "enchanted creature": the permanent the source is attached to as that
+        /// creature is declared as an attacker, regardless of either permanent's controller (CR 301.5f, 303.4m, 508.3a).</summary>
+        public Affected.AttachedHost? Host { get; init; }
+
+        internal override string Words => (CardText.Families.ObjectAttacksTriggerFamily.AttachedSubject(this)
+            ?? (Goaded ? "a goaded creature" : Whose switch
         {
             TriggerPlayer.You => CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control",
             TriggerPlayer.AnOpponent => "a creature an opponent controls",
             _ => "a creature",
-        }) + " attacks";
+        })) + " attacks";
 
-        internal override Referent Referent => Referent.TriggeringPermanent;
+        internal override Referent Referent => Host is null ? Referent.TriggeringPermanent : Referent.None;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CreatureAttacksEvent>((attack, ability) =>
             {
-                var you = Triggers.You(ability, builtFor);
                 var attacker = attack.Attacker;
+                var bearer = ability.Source as Permanent;
+                if (Host is not null && !ReferenceEquals(bearer?.AttachedTo, attacker)) return false;
+                // CR 109.5, 603.3a: the attachment's controller is "you".
+                var you = Triggers.You(ability, builtFor);
                 if (Whose == TriggerPlayer.You && !ReferenceEquals(attacker.Controller, you)) return false;
                 if (Whose == TriggerPlayer.AnOpponent && ReferenceEquals(attacker.Controller, you)) return false;
                 // CR 603.2, 701.15: asked of this declaration only. A later designation or its end changes nothing.
                 if (Goaded && Game.Game.GoadersOf(attacker) == 0) return false;
 
-                var bearer = ability.Source as Permanent;
                 var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
                 if (!LiveDefinition.Matches(What, scope, attacker)) return false;
 
-                if (ability is TriggeredAbility firing) firing.SetTriggeringObject(attacker);
+                if (Host is null && ability is TriggeredAbility firing) firing.SetTriggeringObject(attacker);
                 return true;
             });
     }
