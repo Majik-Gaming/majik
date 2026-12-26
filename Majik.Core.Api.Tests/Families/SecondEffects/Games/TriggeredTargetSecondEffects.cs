@@ -167,11 +167,11 @@ public sealed class TriggeredTargetGames
         var land = Put(game, opponent, Mutavault);
         var god = Put(game, opponent, Heliod);
         var bear = Put(game, opponent, Bear);
-        Assert.False(CurrentTypes.HasType(land, CardType.Creature));
-        Assert.False(CurrentTypes.HasType(god, CardType.Creature)); // CR 700.5
+        Assert.False(CurrentCharacteristics.HasType(land, CardType.Creature));
+        Assert.False(CurrentCharacteristics.HasType(god, CardType.Creature)); // CR 700.5
         await Activate(game, opponent, land, "1");
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasType(land, CardType.Creature)); // CR 613.1d
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature)); // CR 613.1d
 
         await EnterAndChoose(game, Treefolk, "2GU", land);
         AssertOffer(game, 1, 1, land, bear); // CR 601.2c, 603.3d
@@ -188,7 +188,7 @@ public sealed class TriggeredTargetGames
         var god = Put(game, opponent, Heliod);
         Put(game, opponent, Marshal);
         var lion = Put(game, opponent, Lions);
-        Assert.True(CurrentTypes.HasType(god, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(god, CardType.Creature));
         var before = god.Ref;
 
         await EnterAndChoose(game, Treefolk, "2GU", god);
@@ -197,7 +197,7 @@ public sealed class TriggeredTargetGames
 
         Assert.Equal(ZoneType.Hand, lion.Zone);
         Assert.Equal(before, god.Ref);
-        Assert.False(CurrentTypes.HasType(god, CardType.Creature)); // CR 700.5
+        Assert.False(CurrentCharacteristics.HasType(god, CardType.Creature)); // CR 700.5
         Assert.False(god.IsTapped); // CR 608.2b
     }
 
@@ -209,10 +209,10 @@ public sealed class TriggeredTargetGames
         var mirror = Put(game, opponent, Mirror);
         var bear = Put(game, opponent, Bear);
         var before = mirror.Ref;
-        Assert.False(CurrentTypes.HasType(mirror, CardType.Creature));
+        Assert.False(CurrentCharacteristics.HasType(mirror, CardType.Creature));
         await Activate(game, opponent, mirror, "2", bear);
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasType(mirror, CardType.Creature)); // CR 707.2
+        Assert.True(CurrentCharacteristics.HasType(mirror, CardType.Creature)); // CR 707.2
 
         await EnterAndChoose(game, Treefolk, "2GU", mirror);
         AssertOffer(game, 1, 1, mirror, bear);
@@ -221,7 +221,7 @@ public sealed class TriggeredTargetGames
 
         await game.RunTurnAsync(game.Alice);
         Assert.Equal(before, mirror.Ref);
-        Assert.False(CurrentTypes.HasType(mirror, CardType.Creature)); // CR 514.2
+        Assert.False(CurrentCharacteristics.HasType(mirror, CardType.Creature)); // CR 514.2
         game.SetTurn(game.Alice);
         await EnterAndChoose(game, Treefolk, "2GU", bear);
         AssertOffer(game, 1, 1, bear);
@@ -243,8 +243,8 @@ public sealed class TriggeredTargetGames
         await game.ResolveAsync();
 
         Assert.Equal(before, man.Ref);
-        Assert.True(CurrentTypes.HasType(man, CardType.Artifact));
-        Assert.False(CurrentTypes.HasType(man, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(man, CardType.Artifact));
+        Assert.False(CurrentCharacteristics.HasType(man, CardType.Creature));
         Assert.False(man.IsTapped); // CR 608.2b, 707.2
     }
 
