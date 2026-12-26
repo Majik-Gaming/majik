@@ -47,13 +47,13 @@ public static class AbilityEffects
         UntilNextTurn(Remove(keyword), target, controller);
 
     /// <summary>"Gains [keyword] until you lose control of it" (suspend's haste,
-    /// CR 702.62a). Created while the object is still a spell, so it applies to
-    /// the permanent the spell becomes.</summary>
+    /// CR 702.62a). Given to a spell, it applies to that spell and the permanent it
+    /// becomes on resolution, never to a later object of a countered card (CR 400.7, 400.7a).</summary>
     public static DefinedEffect GrantUntilYouLoseControl(Permanent target, string keyword, Player you)
     {
         ArgumentNullException.ThrowIfNull(you);
         return new(OnOne(Add(keyword), DurationDef.UntilYouLoseControl), Layer.Abilities, Required(target), you,
-            tracking: ObjectTracking.NextBattlefieldObject);
+            tracking: target.Zone == Zones.ZoneType.Stack ? ObjectTracking.CommittedSpell : ObjectTracking.ThisObject);
     }
 
     /// <summary>"Loses all abilities until end of turn".</summary>

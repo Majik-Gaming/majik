@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volcanic Awakening	hash	95b3c5d098f124dc	
+Volcanic Awakening	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Volcanic Awakening	1	family:destroy-target(land)	Destroy target land.
+Volcanic Awakening	2	family:storm(1)	Storm

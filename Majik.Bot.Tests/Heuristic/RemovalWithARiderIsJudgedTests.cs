@@ -81,6 +81,30 @@ public sealed class RemovalWithARiderIsJudgedTests
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
     }
 
+    [Fact]
+    public async Task StormStillNeedsAWorthwhileTargetAfterOtherSpells()
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        game.SetTurn(alice);
+        game.Place(alice, "Hill Giant");
+        for (var i = 0; i < 2; i++)
+        {
+            var earlier = game.Place(alice, "Lotus Petal", ZoneType.Hand);
+            Assert.True(await game.CastAsync(alice, earlier));
+            await game.ResolveAsync();
+        }
+
+        var spell = game.Place(alice, "Scattershot", ZoneType.Hand);
+        game.AddMana(alice, "2R");
+        bool Offered() => LegalActionEnumerator.ForPriority(game.Context(alice), alice)
+            .OfType<PriorityAction.CastSpell>().Any(cast => ReferenceEquals(cast.Card, spell));
+
+        Assert.False(Offered());
+        game.Place(game.Bob, "Grizzly Bears");
+        Assert.True(Offered());
+    }
+
     private static bool HarmsTheFirstTarget(EffectDef effect) =>
         effect is EffectDef.Instructions steps
             ? steps.Steps.Any(HarmsTheFirstTarget)

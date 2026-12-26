@@ -11,6 +11,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string Opponents = "an opponent casts ";
     private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
+    private const string WithTargets = " with one or more targets";
     private const string EachTurn = " each turn";
     private static readonly string[] Ordinals = ["first", "second", "third", "fourth"];
 
@@ -24,17 +25,23 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         var text = phrase.Text.AsSpan();
         var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
         if (ordinal) text = text[..^EachTurn.Length];
+        var targets = text.EndsWith(WithTargets, StringComparison.Ordinal)
+            ? TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount : TriggerDef.SpellCast.AnnouncedTargetTest.None;
+        if (targets != TriggerDef.SpellCast.AnnouncedTargetTest.None) text = text[..^WithTargets.Length];
         if (text.Length < Whenever.Length + Suffix.Length || !text.StartsWith(Whenever, StringComparison.Ordinal)
             || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
         var head = text[Whenever.Length..^Suffix.Length];
-        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal);
-        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal);
-        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal);
+        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal, targets);
+        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal, targets);
+        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal, targets);
         return null;
     }
 
-    private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject, bool ordinal)
+    private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject, bool ordinal,
+        TriggerDef.SpellCast.AnnouncedTargetTest targets)
     {
+        if (targets != TriggerDef.SpellCast.AnnouncedTargetTest.None)
+            return !ordinal && subject.SequenceEqual("a") ? new(who, null, null, targets) : null;
         if (ordinal) return ReadOrdinal(who, subject);
         if (subject.SequenceEqual("a")) return new(who, null);
         var space = subject.IndexOf(' ');
@@ -148,8 +155,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             return $"{caster}{Possessive(node.Who)}{Ordinals[nth - 1]}{kind}{Suffix}{EachTurn}";
         }
 
-        if (node.Spell is null) return $"{caster}a{Suffix}";
+        var targetWords = node.TargetsAtCast == TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount ? WithTargets : "";
+        if (node.Spell is null) return $"{caster}a{Suffix}{targetWords}";
         var words = PrintKind(node.Spell);
-        return $"{caster}{LineText.Article(words)} {words}{Suffix}";
+        return $"{caster}{LineText.Article(words)} {words}{Suffix}{targetWords}";
     }
 }

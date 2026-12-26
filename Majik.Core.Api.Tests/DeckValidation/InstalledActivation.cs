@@ -77,6 +77,7 @@ internal static class InstalledActivation
         (CostDef.RemoveCounters removal, AdditionalCost { CostType: AdditionalCostType.RemoveCounters } payment) =>
             ReferenceEquals(payment.Permanent, source) && payment.CounterType == removal.Counter
             && payment.CounterAmount == removal.Count,
+        (CostDef.DiscardSelf, DiscardSelfCost { Cycling: false } discard) => ReferenceEquals(discard.Self, source),
         (CostDef.Discard { Count: 1, Filter: null, Group: null }, DiscardACardCost) => true,
         (CostDef.Discard { Filter: null, Group: null } discard, DiscardCardsCost cost) =>
             discard.Count == cost.CardCount,

@@ -87,7 +87,6 @@ Boros Reckoner	TriggerManager	Factory:owner/name/args	-	-
 Borrowed Time	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
-Brain Freeze	TriggerManager	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-
 Brightglass Gearhulk	TriggerManager	Factory:owner/name/args	-	-
 Brimaz, King of Oreskos	TriggerManager	Factory:owner/name/args	-	-
@@ -186,7 +185,6 @@ Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
 Emberheart Challenger	ContinuousEffectsService	Factory:owner/name/args	-	-
 Emberheart Challenger	TriggerManager	Factory:owner/name/args	-	-
-Empty the Warrens	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Emrakul's Hatcher	TriggerManager	Factory:owner/name/args	-	-
 Emrakul's Hatcher	ZoneService	Factory:owner/name/args	-	-
 Emrakul, the Aeons Torn	TriggerManager	Factory:owner/name/args	-	-
@@ -289,7 +287,6 @@ Goldvein Pick	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Golgari Grave-Troll	ReplacementBus	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaReplacement`1
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
-Grapeshot	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
 Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
@@ -738,7 +735,6 @@ Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	
 Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
 Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-
 Tender Wildguide	TriggerManager	Factory:owner/name/args	-	-
-Tendrils of Agony	TriggerManager	Factory:owner/name/args	-	-
 Terrarion	ReplacementBus	Factory:owner/name/args	-	-
 Terrarion	TriggerManager	Factory:owner/name/args	-	-
 Territorial Kavu	TriggerManager	Factory:owner/name/args	DomainZoo	-

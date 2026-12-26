@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temporal Fissure	hash	9e961f3da000add0	
+Temporal Fissure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Temporal Fissure	1	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.
+Temporal Fissure	2	family:storm(1)	Storm

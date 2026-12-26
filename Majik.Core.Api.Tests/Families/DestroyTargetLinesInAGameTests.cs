@@ -59,7 +59,7 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    // Only a lone destruction spell or one alongside an independent cycling or flashback ability is claimed here.
+    // Also play destruction spells with independently resolved abilities such as cycling, flashback or storm.
     // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
     public static bool Plays(CardEntity card, PrintedLine line)
     {
@@ -73,7 +73,8 @@ public sealed class DestroyTargetLinesInAGameTests
         return siblings.Length == 0 || siblings is [var sibling]
             && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-                || UncounterableSibling.Is(card, sibling) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
+                || (UncounterableSibling.Is(card, sibling) || StormKeywordProofTests.ReadsStorm(card, sibling))
+                    && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
     [ReleaseCardTheory]

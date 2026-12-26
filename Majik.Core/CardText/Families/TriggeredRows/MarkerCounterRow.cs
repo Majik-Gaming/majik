@@ -13,14 +13,17 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
 
     internal override string Id => Name;
 
-    internal override bool Reserves(TriggeredAbilityDef frame) =>
+    internal override bool Reserves(TriggeredAbilityDef frame) => IsMarkerPlacement(frame);
+
+    private static bool IsMarkerPlacement(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject } put
         && put.Counter != Counters.CounterType.Gold
         && (put.Counter == Counters.CounterType.MinusOneMinusOne
             || CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker });
 
     // Only the events the games of this row make happen.
-    internal override bool Accepts(TriggeredAbilityDef frame) => Reserves(frame) && frame is
+    internal override bool Accepts(TriggeredAbilityDef frame) => AcceptsInstantOrSorcery(frame)
+        || IsMarkerPlacement(frame) && frame is
     {
         Optional: false, If: null, Targets.Count: 0,
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } },
@@ -28,4 +31,16 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
         or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer } or TriggerDef.YourStep or TriggerDef.Expend
         or TriggerDef.ObjectEnters { OneOrMore: false }
         or TriggerDef.SpellCast { Who: TriggerPlayer.You, IsNoncreature: false, IsInstantOrSorcery: false, Nth: null };
+
+    // CR 603.4, 201.5: a named source in the condition supplies "it" for the placement, independently of the cast spell.
+    internal static bool AcceptsInstantOrSorcery(TriggeredAbilityDef frame) =>
+        IsMarkerPlacement(frame) && frame is
+        {
+            When: TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true, Nth: null },
+            Optional: false, Targets.Count: 0,
+            Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
+        } && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker }
+        && (frame.If is null
+            || frame.If is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold
+            && threshold.Kind == put.Counter);
 }

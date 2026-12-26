@@ -422,6 +422,11 @@ public static class ActivatedAbilityPolicy
                     }
                     break;
 
+                case DiscardSelfCost when ability is ActivatedAbility
+                    { Definition: ActivatedAbilityDef { Costs: [CostDef.Mana, CostDef.DiscardSelf] }, Source: ICard spell }:
+                    delta -= weights.HandSize * (IsFarFromCast(spell, self) ? 0.5 : 1);
+                    break;
+
                 case ManaCostCost _:
                     // Mana cost — see <see cref="CostDelta"/> doc: not deducted.
                     break;
@@ -435,6 +440,13 @@ public static class ActivatedAbilityPolicy
         }
         return delta;
     }
+
+    // The lands the bot has, in play and in its own hand, leave the card more than three short of its mana value. Until
+    // then it is worth less in hand than another card, whatever the archetype, and the mana is worth more.
+    private static bool IsFarFromCast(ICard card, Player self) =>
+        SpellManaValue.Of(card)
+            - self.Zones.Battlefield.CardsView.Count(c => CurrentCharacteristics.HasType(c, CardType.Land))
+            - self.Zones.Hand.CardsView.Count(c => CurrentCharacteristics.HasType(c, CardType.Land)) > 3;
 
     // ----- Effect side -----
 
@@ -450,6 +462,16 @@ public static class ActivatedAbilityPolicy
         if (ability is not ActivatedAbility concrete)
         {
             return weights.Tempo * 0.5;
+        }
+
+        if (concrete.Definition is ActivatedAbilityDef
+            {
+                Costs: [CostDef.Mana, CostDef.DiscardSelf],
+                Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 } } tokens,
+            } && tokens.Token == Majik.Core.Tokens.PredefinedToken.Treasure)
+        {
+            // A one-shot mana source matters most while mana is scarce.
+            return weights.ManaSources * (concrete.Source is ICard spell && IsFarFromCast(spell, self) ? 1 : 0.25);
         }
 
         var description = string.Join(" | ",

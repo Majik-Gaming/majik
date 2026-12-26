@@ -2,8 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
-using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -49,13 +49,8 @@ public abstract partial record EffectDef
             var exiled = found.Ref;
             bool StillInExile() => !you.HasLost && found.Zone == ZoneType.Exile && found.Ref == exiled;
 
-            // The limit belongs to the proposed spell, so a card with multiple castable faces is evaluated per way.
-            var free = EffectCast.WithoutPaying(MaximumManaValue + 1);
-            if (resolution.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game
-                && whyNot(you, found, free) is null
-                && await resolution.Decisions.MayCastAsync(you, game, found, free, $"Cast {found.Name} without paying its mana cost?",
-                    BotIntent.CardAdvantage, context.SourceName, resolution.Ct).ConfigureAwait(false)
-                && StillInExile() && await cast(you, found, free, resolution.Ct).ConfigureAwait(false)) return;
+            if (await new ResolvingCastOffer(you, EffectCast.WithoutPayingUpTo(MaximumManaValue))
+                    .FromExileAsync(resolution, found, exiled, context.SourceName).ConfigureAwait(false)) return;
 
             if (StillInExile())
                 await zones.MoveCardAsync(found, ZoneType.Exile, ZoneType.Hand, resolution).ConfigureAwait(false);

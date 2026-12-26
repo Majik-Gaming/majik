@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -26,6 +27,8 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record DealDamage : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         // The players it also hits are counted beside the permanents, or alone when it reaches none.
         internal override double ModeWorth(Majik.Core.Players.Agents.ModeJudge.View view) =>
             view.Recipients(this) is not { } reached ? view.Players(Players)

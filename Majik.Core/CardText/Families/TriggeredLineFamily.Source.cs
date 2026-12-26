@@ -38,9 +38,13 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || ProvedBefore(frame);
             if (!canWrite) return false;
-            var host = frame.If is ConditionDef.SourceWasKicked(var linked)
-                ? EmbeddedCardRepository.Shared.GetByName(linked)
-                : Host(SelfOfFrame(frame));
+            // CR 201.5: a named source in the condition can supply the instruction's "it".
+            var host = frame.If switch
+            {
+                ConditionDef.SourceWasKicked(var linked) => EmbeddedCardRepository.Shared.GetByName(linked),
+                ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" } threshold => Host(threshold.PrintedReference),
+                _ => Host(SelfOfFrame(frame)),
+            };
             return host is not null && FrameOf(Render(frame), host) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
@@ -155,6 +159,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         var filter = cast.Spell is { } spell ? SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) : "null";
         if (filter is null) return null;
+        if (cast.TargetsAtCast != TriggerDef.SpellCast.AnnouncedTargetTest.None)
+            return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}, null, TriggerDef.SpellCast.AnnouncedTargetTest.{cast.TargetsAtCast})";
         var nth = cast.Nth is { } n ? $", {n}" : "";
         return $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {filter}{nth})";
     }
