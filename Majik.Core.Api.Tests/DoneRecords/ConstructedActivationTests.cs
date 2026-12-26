@@ -282,6 +282,22 @@ public sealed class ConstructedActivationTests
         });
     }
 
+    [Fact]
+    public void AHandDiscardLineRequiresItsOwnCardAndHandZone()
+    {
+        Visit("Elemental Masterpiece", (row, card, record) =>
+        {
+            Assert.Empty(ConstructedLines.Check(row, card, record));
+            var live = Assert.Single(card.Abilities.OfType<ActivatedAbility>());
+            var line = record.Lines.Single(l => l.Line == 2);
+            var owner = card.Owner!;
+            var other = owner.Game!.CreateCard(owner, card.Name);
+            AssertFailure(row, card, record, line, [Copy(card, live, costs: [live.Costs[0], new DiscardSelfCost(other)])]);
+            AssertFailure(row, card, record, line, [Copy(card, live, costs: [live.Costs[0], new DiscardSelfCost(card, cycling: true)])]);
+            AssertFailure(row, card, record, line, [Copy(card, live, zone: ZoneType.Graveyard)]);
+        });
+    }
+
     [Theory]
     [InlineData("Sleek Schooner", 1, 1)]
     [InlineData("Cultivator's Caravan", 2, 3)]
