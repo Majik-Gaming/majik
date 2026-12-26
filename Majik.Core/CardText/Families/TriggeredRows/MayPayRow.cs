@@ -44,7 +44,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
         var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest)
             ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(words) });
-        return then is null ? null : new EffectDef.MayPay(new CostDef.Mana(price), then, words);
+        return then is null ? null : new EffectDef.MayPay(new CostDef.Mana(price), then);
     }
 
     internal override string? Render(EffectDef effect, IRenderer renderer)

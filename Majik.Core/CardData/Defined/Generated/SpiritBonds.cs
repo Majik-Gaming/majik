@@ -15,7 +15,7 @@ public static partial class SpiritBonds
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{W}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, (ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Token)),
-            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Spirit), Seq.Of("Flying")), "create a 1/1 white Spirit creature token with flying")))
+            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Spirit), Seq.Of("Flying")))))
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}{W}"), new CostDef.Sacrifice(ObjectFilter.Is(CardSubtype.Spirit), 1, "a Spirit")),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((!ObjectFilter.Is(CardSubtype.Spirit) & ObjectFilter.Is(CardType.Creature))), 1, 1, new TargetRules()))),
             new EffectDef.GrantKeywords(new Affected.Target(0), Seq.Of(new AbilityDef.Keyword("Indestructible")), DurationDef.UntilEndOfTurn), TimingDef.AnyTime));

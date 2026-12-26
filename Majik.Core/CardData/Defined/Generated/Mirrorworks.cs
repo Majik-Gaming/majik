@@ -12,5 +12,5 @@ public static partial class Mirrorworks
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{5}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, (ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Token), Another: true),
-            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.CreateTokenCopies(new CopiedObject.TriggeringPermanent("that artifact"), new QuantityDef.Fixed(1)), "create a token that's a copy of that artifact")));
+            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.CreateTokenCopies(new CopiedObject.TriggeringPermanent("that artifact"), new QuantityDef.Fixed(1)))));
 }

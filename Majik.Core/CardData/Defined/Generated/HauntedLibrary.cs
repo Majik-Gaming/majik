@@ -14,5 +14,5 @@ public static partial class HauntedLibrary
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{W}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectLeaves(TriggerPlayer.AnOpponent, ObjectFilter.Is(CardType.Creature), DepartureEvent.Dies),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Spirit), Seq.Of("Flying")), "create a 1/1 white Spirit creature token with flying")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.White, Seq.Of(CardSubtype.Spirit), Seq.Of("Flying")))));
 }

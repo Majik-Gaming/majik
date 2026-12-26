@@ -13,5 +13,5 @@ public static partial class Goblinslide
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{R}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Goblin), Seq.Of("Haste")), "create a 1/1 red Goblin creature token with haste")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Red, Seq.Of(CardSubtype.Goblin), Seq.Of("Haste")))));
 }

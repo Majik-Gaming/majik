@@ -419,7 +419,7 @@ internal static partial class TriggeredLineGames
     }
 
     // Lands for several firings, and a yes for each payment: more than any line's event makes.
-    private static void Fund(TestGame game, Player you, string price)
+    internal static void Fund(TestGame game, Player you, string price)
     {
         foreach (Match symbol in Regex.Matches(price, @"\{([^}/]+)(?:/[^}]+)?\}"))
         {

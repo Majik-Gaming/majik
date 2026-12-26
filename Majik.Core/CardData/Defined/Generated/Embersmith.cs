@@ -14,6 +14,6 @@ public static partial class Embersmith
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{R}", 2, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Artificer)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Artifact)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(1)) { PrintedSource = "this creature" }, "this creature deals 1 damage to any target"),
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(1)) { PrintedSource = "this creature" }),
             Seq.Of(TargetSpec.AnyTarget())));
 }

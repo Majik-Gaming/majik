@@ -16,5 +16,5 @@ public static partial class NadirKraken
         .WithSubtypes(CardSubtype.Kraken)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.PlayerDraws(TriggerPlayer.You),
             new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1),
-                new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Blue, Seq.Of(CardSubtype.Tentacle), default))) { Joins = Seq.Of(EffectDef.StepJoin.And) }, "put a +1/+1 counter on this creature and create a 1/1 blue Tentacle creature token")));
+                new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Blue, Seq.Of(CardSubtype.Tentacle), default))) { Joins = Seq.Of(EffectDef.StepJoin.And) })));
 }

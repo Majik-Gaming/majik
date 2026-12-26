@@ -15,5 +15,5 @@ public static partial class Myrsmith
         .WithSubtypes(CardSubtype.Human, CardSubtype.Artificer)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Artifact)),
             new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Myr), default)
-            { ExtraTypes = Seq.Of(CardType.Artifact) }, "create a 1/1 colorless Myr artifact creature token")));
+            { ExtraTypes = Seq.Of(CardType.Artifact) })));
 }

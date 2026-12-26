@@ -13,6 +13,6 @@ public static partial class Equilibrium
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{U}{U}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.ReturnToOwnersHand(new Affected.Target(0)), "return target creature to its owner's hand"),
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.ReturnToOwnersHand(new Affected.Target(0))),
             Seq.Of(TargetSpec.CreaturePermanent)));
 }

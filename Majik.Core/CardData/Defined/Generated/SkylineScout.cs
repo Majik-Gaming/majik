@@ -13,5 +13,5 @@ public static partial class SkylineScout
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{W}", 2, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Scout)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{1}{W}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn), "it gains flying until end of turn")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}{W}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn))));
 }

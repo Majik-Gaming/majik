@@ -17,5 +17,5 @@ public static partial class EyeOfVecna
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Usual) }))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
             new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
-                new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Usual) }, "you draw a card and you lose 2 life")));
+                new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Usual) })));
 }

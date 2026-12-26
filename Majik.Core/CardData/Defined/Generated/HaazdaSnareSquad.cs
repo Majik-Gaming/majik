@@ -14,6 +14,6 @@ public static partial class HaazdaSnareSquad
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{W}", 1, 4)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Soldier)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.Tap(new Affected.Target(0)), "tap target creature an opponent controls"),
+            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.Tap(new Affected.Target(0))),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)), 1, 1, new TargetRules())))));
 }

@@ -13,5 +13,5 @@ public static partial class MishrasSelfReplicator
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.AssemblyWorker)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Historic()),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateTokenCopies(new CopiedObject.ThisObject("this creature"), new QuantityDef.Fixed(1)), "create a token that's a copy of this creature")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.CreateTokenCopies(new CopiedObject.ThisObject("this creature"), new QuantityDef.Fixed(1)))));
 }

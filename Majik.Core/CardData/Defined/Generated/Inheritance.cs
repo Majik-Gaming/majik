@@ -12,5 +12,5 @@ public static partial class Inheritance
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{W}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature), DepartureEvent.Dies),
-            new EffectDef.MayPay(new CostDef.Mana("{3}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{3}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

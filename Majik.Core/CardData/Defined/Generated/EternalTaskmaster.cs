@@ -16,6 +16,6 @@ public static partial class EternalTaskmaster
         .WithSubtypes(CardSubtype.Zombie)
         .WithAbility(new EntersTappedDef())
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{2}{B}"), new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand()), "return target creature card from your graveyard to your hand"),
+            new EffectDef.MayPay(new CostDef.Mana("{2}{B}"), new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand())),
             Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Creature))), 1, 1, new TargetRules())))));
 }

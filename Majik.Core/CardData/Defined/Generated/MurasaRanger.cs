@@ -13,6 +13,6 @@ public static partial class MurasaRanger
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{G}", 3, 3)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Warrior, CardSubtype.Ranger)
         .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
-            new EffectDef.MayPay(new CostDef.Mana("{3}{G}"), new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 2), "put two +1/+1 counters on this creature"))
+            new EffectDef.MayPay(new CostDef.Mana("{3}{G}"), new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 2)))
         { Word = "Landfall" });
 }

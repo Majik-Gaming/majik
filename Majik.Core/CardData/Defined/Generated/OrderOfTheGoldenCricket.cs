@@ -13,5 +13,5 @@ public static partial class OrderOfTheGoldenCricket
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{W}", 2, 2)
         .WithSubtypes(CardSubtype.Kithkin, CardSubtype.Knight)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn), "it gains flying until end of turn")));
+            new EffectDef.MayPay(new CostDef.Mana("{W}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn))));
 }

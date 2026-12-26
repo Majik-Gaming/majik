@@ -13,5 +13,5 @@ public static partial class SkywiseTeachings
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{3}{U}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))),
-            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Blue, Seq.Of(CardSubtype.Djinn, CardSubtype.Monk), Seq.Of("Flying")), "create a 2/2 blue Djinn Monk creature token with flying")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 2, 2, ManaColor.Blue, Seq.Of(CardSubtype.Djinn, CardSubtype.Monk), Seq.Of("Flying")))));
 }

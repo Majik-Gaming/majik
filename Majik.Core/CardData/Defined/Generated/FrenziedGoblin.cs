@@ -15,6 +15,6 @@ public static partial class FrenziedGoblin
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{R}", 1, 1)
         .WithSubtypes(CardSubtype.Goblin, CardSubtype.Berserker)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{R}"), new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock)), "target creature can't block this turn"),
+            new EffectDef.MayPay(new CostDef.Mana("{R}"), new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock))),
             Seq.Of(TargetSpec.CreaturePermanent)));
 }

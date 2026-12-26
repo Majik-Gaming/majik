@@ -15,6 +15,6 @@ public static partial class CarrionThrash
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{B}{R}{G}", 4, 4)
         .WithSubtypes(CardSubtype.Lizard, CardSubtype.Warrior)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand()), "return another target creature card from your graveyard to your hand"),
+            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand())),
             Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Creature))), 1, 1, new TargetRules(NotItsSource: true))))));
 }

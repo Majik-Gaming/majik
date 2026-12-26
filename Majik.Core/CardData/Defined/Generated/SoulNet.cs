@@ -12,5 +12,5 @@ public static partial class SoulNet
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{1}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature), DepartureEvent.Dies),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GainLife(new QuantityDef.Fixed(1)), "you gain 1 life")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GainLife(new QuantityDef.Fixed(1)))));
 }

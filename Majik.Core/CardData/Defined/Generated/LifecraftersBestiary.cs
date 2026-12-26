@@ -15,5 +15,5 @@ public static partial class LifecraftersBestiary
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep),
             new EffectDef.LibraryLook(LibraryOperation.Scry, new QuantityDef.Fixed(1))))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
-            new EffectDef.MayPay(new CostDef.Mana("{G}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{G}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

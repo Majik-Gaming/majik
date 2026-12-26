@@ -165,7 +165,7 @@ public sealed partial class PlayerDrawTriggerRulesTests
 
         repeating.Should().BeEmpty();
         claimed.Should().Contain(["Underworld Dreams", "Psychosis Crawler", "Thopter Fabricator"])
-            .And.NotContain(["Consecrated Sphinx", "Orcish Bowmasters", "Mind's Eye"]);
+            .And.NotContain(["Consecrated Sphinx", "Orcish Bowmasters"]);
     }
 
     // CR 704.5b: a bot does not draw from an empty library for its own payoff, nor aim the damage at itself.

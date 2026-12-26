@@ -16,6 +16,6 @@ public static partial class NumotTheDevastator
         .WithSubtypes(CardSubtype.Dragon)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, CardName[..5]),
-            new EffectDef.MayPay(new CostDef.Mana("{2}{R}"), new EffectDef.Destroy(new Affected.Target(0, Distributive: true)), "destroy up to two target lands"),
+            new EffectDef.MayPay(new CostDef.Mana("{2}{R}"), new EffectDef.Destroy(new Affected.Target(0, Distributive: true))),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Land)), 0, 2, new TargetRules())))));
 }

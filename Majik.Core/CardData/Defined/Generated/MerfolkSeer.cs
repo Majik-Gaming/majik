@@ -12,5 +12,5 @@ public static partial class MerfolkSeer
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{U}", 2, 2)
         .WithSubtypes(CardSubtype.Merfolk, CardSubtype.Wizard)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

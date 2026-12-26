@@ -15,5 +15,5 @@ public static partial class HorizonSpellbomb
             Seq<TargetSpec>.Empty,
             new EffectDef.SearchForLands((ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardSupertype.Basic)), FoundLandsGo.IntoYourHand), TimingDef.AnyTime))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this artifact") { SaysPutIntoAGraveyard = true },
-            new EffectDef.MayPay(new CostDef.Mana("{G}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{G}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

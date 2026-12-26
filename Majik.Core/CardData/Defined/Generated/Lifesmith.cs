@@ -12,5 +12,5 @@ public static partial class Lifesmith
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{G}", 2, 1)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Artificer)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Artifact)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GainLife(new QuantityDef.Fixed(3)), "you gain 3 life")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GainLife(new QuantityDef.Fixed(3)))));
 }

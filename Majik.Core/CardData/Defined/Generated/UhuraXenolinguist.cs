@@ -14,5 +14,5 @@ public static partial class UhuraXenolinguist
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Officer)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.APlayer, (ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Is(CardSubtype.Human))),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

@@ -12,5 +12,5 @@ public static partial class CustomsDepot
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{1}{U}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
             new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(1)),
-                new EffectDef.Discard(1))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) }, "draw a card, then discard a card")));
+                new EffectDef.Discard(1))) { Joins = Seq.Of(EffectDef.StepJoin.CommaThen) })));
 }

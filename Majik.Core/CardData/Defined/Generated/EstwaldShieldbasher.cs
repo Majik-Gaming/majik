@@ -13,5 +13,5 @@ public static partial class EstwaldShieldbasher
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{3}{W}", 4, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Soldier)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Indestructible")), DurationDef.UntilEndOfTurn), "it gains indestructible until end of turn")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.GrantKeywords(new Affected.ThisObject("it"), Seq.Of(new AbilityDef.Keyword("Indestructible")), DurationDef.UntilEndOfTurn))));
 }

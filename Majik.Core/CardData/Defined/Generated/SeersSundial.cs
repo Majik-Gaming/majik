@@ -10,6 +10,6 @@ public static partial class SeersSundial
 
     public static CardDefinition Definition { get; } = CardDefinition.Artifact(CardName, "{4}")
         .WithAbility(new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
-            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card"))
+            new EffectDef.MayPay(new CostDef.Mana("{2}"), new EffectDef.Draw(new QuantityDef.Fixed(1))))
         { Word = "Landfall" });
 }

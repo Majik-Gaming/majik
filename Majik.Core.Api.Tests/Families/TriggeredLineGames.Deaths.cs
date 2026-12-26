@@ -228,9 +228,7 @@ internal static partial class TriggeredLineGames
         {
             var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
             if (leaving.Count == 0) continue;
-            // A paid instruction may have taken the source off the battlefield: what dies after that it does not see.
-            var expected = words.Pays is not null && source.Zone != ZoneType.Battlefield ? false
-                : many ? named
+            var expected = many ? named
                 : leaving[0].To != ZoneType.Exile || !graveyard
                     ? DiesNamed(words.Trigger, (Permanent)leaving[0].Card, source, you) : false;
             var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
@@ -256,6 +254,13 @@ internal static partial class TriggeredLineGames
                     Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null, Dealt = null,
                     Copies = words.Copies is var (_, ofEntrant) ? (0, ofEntrant) : null, Token = words.Token is { } token ? token with { Count = 0 } : null,
                 }, before with { Named = [] }, after);
+            // A payment may have returned the source to its owner's hand: it enters again, so that each later departure
+            // is still asked of the same words.
+            if (words.Pays is not null && source.Zone == ZoneType.Hand)
+            {
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield);
+                await game.ResolveAsync();
+            }
         }
 
         fired.Should().BeGreaterThan(0, $"some departure on this board is '{words.Trigger}'");

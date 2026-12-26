@@ -17,6 +17,6 @@ public static partial class ShuYunTheSilentTempest
         .WithSubtypes(CardSubtype.Human, CardSubtype.Monk)
         .WithKeyword("Prowess")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))),
-            new EffectDef.MayPay(new CostDef.Mana("{R/W}{R/W}"), new EffectDef.GrantKeywords(new Affected.Target(0), Seq.Of(new AbilityDef.Keyword("Double strike")), DurationDef.UntilEndOfTurn), "target creature gains double strike until end of turn"),
+            new EffectDef.MayPay(new CostDef.Mana("{R/W}{R/W}"), new EffectDef.GrantKeywords(new Affected.Target(0), Seq.Of(new AbilityDef.Keyword("Double strike")), DurationDef.UntilEndOfTurn)),
             Seq.Of(TargetSpec.CreaturePermanent)));
 }

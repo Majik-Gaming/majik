@@ -15,5 +15,5 @@ public static partial class OreplatePangolin
         .WithType(CardType.Artifact)
         .WithSubtypes(CardSubtype.Robot, CardSubtype.Pangolin)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Artifact), Another: true),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1), "put a +1/+1 counter on this creature")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.PutCounters(new Affected.ThisObject("this creature"), CounterType.PlusOnePlusOne, 1))));
 }

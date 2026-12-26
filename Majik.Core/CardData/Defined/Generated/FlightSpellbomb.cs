@@ -16,5 +16,5 @@ public static partial class FlightSpellbomb
             Seq.Of(TargetSpec.CreaturePermanent),
             new EffectDef.GrantKeywords(new Affected.Target(0), Seq.Of(new AbilityDef.Keyword("Flying")), DurationDef.UntilEndOfTurn), TimingDef.AnyTime))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this artifact") { SaysPutIntoAGraveyard = true },
-            new EffectDef.MayPay(new CostDef.Mana("{U}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{U}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

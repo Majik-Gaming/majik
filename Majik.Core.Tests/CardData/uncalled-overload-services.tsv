@@ -244,7 +244,6 @@ Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplace
 Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
-Frenzied Goblin	TriggerManager	Factory:owner/name/args	-	-
 Frilled Mystic	Stack	Factory:owner/name/args	-	-
 Frilled Mystic	TriggerManager	Factory:owner/name/args	-	-
 Frost Lynx	TriggerManager	Factory:owner/name/args	-	-
@@ -317,7 +316,6 @@ Hellspark Elemental	ZoneService	Factory:effects	-	-
 Hero of Bladehold	TriggerManager	Factory:owner/name/args	-	-
 Hivespine Wolverine	TriggerManager	Factory:owner/name/args	-	-
 Hollow Marauder	TriggerManager	Factory:owner/name/args	-	-
-Horizon Spellbomb	TriggerManager	Factory:effects	-	-
 Horror of the Broken Lands	ContinuousEffectsService	Factory:owner/name/args	-	-
 Horror of the Broken Lands	TriggerManager	Factory:owner/name/args	-	-
 Howling Mine	TriggerManager	Factory:owner/name/args	-	-
@@ -432,7 +430,6 @@ Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedSta
 Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
-Mentor of the Meek	TriggerManager	Factory:owner/name/args	-	-
 Merfolk Branchwalker	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
 Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
@@ -444,8 +441,6 @@ Mindcrank	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Bauble	TriggerManager	Factory:effects	Affinity | Prowess	-
 Mishra's Research Desk	TriggerManager	Factory:owner/name/args	-	-
 Mishra's Research Desk	ZoneService	Factory:owner/name/args	-	-
-Mishra's Self-Replicator	TriggerManager	Factory:owner/name/args	-	-
-Mishra's Self-Replicator	ZoneService	Factory:owner/name/args	-	-
 Mistbind Clique	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	TriggerManager	Factory:owner/name/args	-	-
 Mistbreath Elder	ZoneService	Factory:owner/name/args	-	-
@@ -624,7 +619,6 @@ Seasoned Pyromancer	ZoneService	Factory:owner/name/args	BorosEnergy | BorosLandD
 Sedgemoor Witch	TriggerManager	Factory:owner/name/args	-	-
 Sedgemoor Witch	ZoneService	Factory:owner/name/args	-	-
 Seekers' Squire	TriggerManager	Factory:owner/name/args	-	-
-Seer's Sundial	TriggerManager	Factory:owner/name/args	-	-
 Sengir Vampire	ReplacementBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Septic Rats	ContinuousEffectsService	Factory:owner/name/args	-	-
 Septic Rats	TriggerManager	Factory:owner/name/args	-	-

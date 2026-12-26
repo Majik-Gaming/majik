@@ -11,20 +11,17 @@ public abstract partial record EffectDef
 {
     /// <summary>"You may pay {cost}. If you do, [instruction]" (CR 118.12): the payment is offered as the ability
     /// resolves, and <see cref="Then"/> happens in the same resolution, with no priority between (CR 608.2c), when the
-    /// player paid. A player who cannot pay is not asked (CR 118.3). <see cref="Words"/> are the printed words of
-    /// <see cref="Then"/>, which the question shows.</summary>
+    /// player paid. A player who cannot pay is not asked (CR 118.3).</summary>
     public sealed record MayPay : EffectDef
     {
-        public MayPay(CostDef.Mana price, EffectDef then, string words)
+        public MayPay(CostDef.Mana price, EffectDef then)
         {
             ArgumentNullException.ThrowIfNull(price);
             ArgumentNullException.ThrowIfNull(then);
-            ArgumentException.ThrowIfNullOrEmpty(words);
             _cost = ManaCost.Parse(price.Cost);
             if (_cost.HasX) throw new ArgumentException("The resolution payment must be fixed.", nameof(price));
             Price = price;
             Then = then;
-            Words = words;
         }
 
         private readonly ManaCost _cost;
@@ -32,8 +29,6 @@ public abstract partial record EffectDef
         public CostDef.Mana Price { get; }
 
         public EffectDef Then { get; }
-
-        public string Words { get; }
 
         internal override IEnumerable<LinkDef> Links => Then.Links;
 
@@ -54,15 +49,19 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Then.DescribeRecipientChange();
 
+        public override bool TakesLife() => Then.TakesLife();
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => Then.LifeChange(probe, player);
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Then.SourceIn(writer) is { } then
-                ? $"new EffectDef.MayPay(new CostDef.Mana({DefinitionLiterals.Literal(Price.Cost)}), {then}, {DefinitionLiterals.Literal(Words)})"
+                ? $"new EffectDef.MayPay(new CostDef.Mana({DefinitionLiterals.Literal(Price.Cost)}), {then})"
                 : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var payer = context.Controller;
-            var offer = PaymentOffer.MayPayIfYouDo(payer, _cost, context.SourceCard, Words, IntentNow(context));
+            var offer = PaymentOffer.MayPayIfYouDo(payer, _cost, context.SourceCard, Then.OptionalQuestion([]), IntentNow(context));
             // CR 118.12: whether "if you do" happens is whether the cost was paid, whatever the events then did.
             if (await ResolutionPayment.TryPayAsync(offer, context.Resolution).ConfigureAwait(false))
                 await Then.Resolve(context).ConfigureAwait(false);

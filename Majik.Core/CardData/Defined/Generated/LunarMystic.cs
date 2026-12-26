@@ -12,5 +12,5 @@ public static partial class LunarMystic
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{U}{U}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Wizard)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Instant)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

@@ -17,5 +17,5 @@ public static partial class PanicSpellbomb
             Seq.Of(TargetSpec.CreaturePermanent),
             new EffectDef.RestrictCombat(new Affected.Target(0), Seq.Of(CombatRestriction.CannotBlock)), TimingDef.AnyTime))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this artifact") { SaysPutIntoAGraveyard = true },
-            new EffectDef.MayPay(new CostDef.Mana("{R}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{R}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

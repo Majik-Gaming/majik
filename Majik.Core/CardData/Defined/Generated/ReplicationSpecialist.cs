@@ -14,5 +14,5 @@ public static partial class ReplicationSpecialist
         .WithSubtypes(CardSubtype.Moonfolk, CardSubtype.Artificer)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, (ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Token)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.CreateTokenCopies(new CopiedObject.TriggeringPermanent("that artifact"), new QuantityDef.Fixed(1)), "create a token that's a copy of that artifact")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}{U}"), new EffectDef.CreateTokenCopies(new CopiedObject.TriggeringPermanent("that artifact"), new QuantityDef.Fixed(1)))));
 }

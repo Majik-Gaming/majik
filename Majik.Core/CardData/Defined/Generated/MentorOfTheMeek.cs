@@ -13,5 +13,5 @@ public static partial class MentorOfTheMeek
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{W}", 2, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Soldier)
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, (ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2)), Another: true),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)), "draw a card")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
 }

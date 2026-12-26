@@ -12,5 +12,5 @@ public static partial class EyesOfTheWatcher
 
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{U}")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Instant), new CostSpellFilter.Type(CardType.Sorcery), false)),
-            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.LibraryLook(LibraryOperation.Scry, new QuantityDef.Fixed(2)), "scry 2")));
+            new EffectDef.MayPay(new CostDef.Mana("{1}"), new EffectDef.LibraryLook(LibraryOperation.Scry, new QuantityDef.Fixed(2)))));
 }
