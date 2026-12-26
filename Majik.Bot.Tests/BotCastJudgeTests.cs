@@ -335,13 +335,27 @@ public sealed class BotCastJudgeTests
 
     [Theory]
     [MemberData(nameof(Bots))]
-    public async Task BothBotsUseExplosionWhenOnlyItCanBeCast(bool clientBot, int seats)
+    public async Task BothBotsUseExplosionWhenItIsTheBetterLegalHalf(bool clientBot, int seats)
+    {
+        await ExplosionWithOrWithoutACopyTarget(clientBot, seats, false);
+        await ExplosionWithOrWithoutACopyTarget(clientBot, seats, true);
+    }
+
+    private static async Task ExplosionWithOrWithoutACopyTarget(bool clientBot, int seats, bool copyTarget)
     {
         using var game = Seated(clientBot, seats);
         var pair = game.Place(game.Alice, "Expansion // Explosion", ZoneType.Hand);
         game.Bob.LoseLife(18);
         Lands(game, "Island", 3);
         Lands(game, "Mountain", 3);
+        if (copyTarget)
+        {
+            var opt = game.Place(game.Bob, "Opt", ZoneType.Hand);
+            game.AddMana(game.Bob, "U");
+            Assert.True(await game.CastAsync(game.Bob, opt));
+            var ways = Majik.Core.Api.PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+            Assert.Equal(2, ways.CastOptions.Count(way => way.CardInstanceId == pair.InstanceId));
+        }
         var names = new List<string>();
         game.Services.EventBus.Subscribe<SpellCastEvent>(e =>
         {

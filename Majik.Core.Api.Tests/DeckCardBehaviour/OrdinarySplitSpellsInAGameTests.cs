@@ -154,7 +154,7 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
         table.TargetOrder.Enqueue(drawer.Id);
         table.XAnswer = 2;
         var casts = new List<(string Name, int ManaValue, int Paid)>();
-        var drew = new List<Guid>();
+        var results = new List<(string Action, Guid Player)>();
         var startingLife = table.Bob.LifeTotal;
         game.EventBus.Subscribe<SpellCastEvent>(e =>
         {
@@ -162,17 +162,21 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
                 casts.Add((card.Name, SpellManaValue.Of(spell), spell.ManaSpent.Total));
         });
         var cast = false;
+        game.EventBus.Subscribe<DamageDealtEvent>(e =>
+        {
+            if (ReferenceEquals(e.SourceCard, card)) results.Add(("damage", e.TargetInstanceId));
+        });
         game.EventBus.Subscribe<CardDrawnEvent>(e =>
         {
             if (game.LiveStack.CurrentlyResolving is Spell spell && ReferenceEquals(spell.Card, card))
-                drew.Add(e.Player.Id);
+                results.Add(("draw", e.Player.Id));
         });
 
         await table.RunAsync(p => Offer(p, card, "split-right", ref cast));
 
         Assert.Empty(table.Problems);
         Assert.Equal((half, 6, 7), Assert.Single(casts));
-        Assert.Equal(new[] { drawer.Id, drawer.Id }, drew);
+        Assert.Equal(new[] { ("damage", table.Bob.Id), ("draw", drawer.Id), ("draw", drawer.Id) }, results);
         Assert.Equal(startingLife - 2, table.Bob.LifeTotal);
         Assert.Equal(name, card.Name);
         Assert.Equal(6, Assert.IsAssignableFrom<Majik.Core.Cards.Card>(card).ManaCostValue.TotalValue);

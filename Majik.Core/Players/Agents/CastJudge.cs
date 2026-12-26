@@ -146,8 +146,10 @@ public static class CastJudge
     }
 
     /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
-    /// adventure, a half, a back face: CR 709.3, 712.3, 716.3) and that face's definition, or as the card itself.</summary>
-    public static bool AsAnnounced(GameContext game, PriorityAction.CastSpell cast, Func<GameContext, bool> judge)
+    /// adventure, a half, a back face: CR 709.3, 712.3, 716.3) and that face's definition, or as the card itself.
+    /// A back-face land play returns the default result without calling the judge.</summary>
+    public static TResult AsAnnounced<TResult>(GameContext game, PriorityAction.CastSpell cast,
+        Func<GameContext, TResult> judge) where TResult : struct
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(cast);
@@ -165,11 +167,11 @@ public static class CastJudge
             || cast.Card is Card { Definition.HasSplitSpellFaces: true };
     }
 
-    private static bool As(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
-        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, bool> judge)
+    private static TResult As<TResult>(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
+        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, TResult> judge) where TResult : struct
     {
         var back = backFace ? (card as Card)?.MdfcState?.CastableBackFace : null;
-        if (back is { IsLand: true }) return false;
+        if (back is { IsLand: true }) return default;
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
         var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional);
