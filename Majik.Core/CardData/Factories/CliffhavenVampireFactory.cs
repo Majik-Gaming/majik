@@ -42,11 +42,11 @@ namespace Majik.Core.CardData.Factories;
 /// - Full overload accepts an <see cref="IEventBus"/> + <see cref="TriggerManager"/>
 ///   so bus-fired <see cref="LifeChangedEvent"/>s auto-queue the trigger,
 ///   plus an opponent-list closure resolved at trigger-resolution time
-///   (mirrors <see cref="SheoldredTheApocalypseFactory"/>).
+///   (mirrors Sheoldred, the Apocalypse).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live opponent enumeration without a resolver</b>: same gap as
-///   <see cref="SheoldredTheApocalypseFactory"/> — <c>Player</c> doesn't
+///   Sheoldred, the Apocalypse — <c>Player</c> doesn't
 ///   expose an opponent list, so the factory leans on a caller-supplied
 ///   resolver. Tests + the engine wire-up site feed it in.
 /// </summary>

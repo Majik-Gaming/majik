@@ -1,0 +1,11 @@
+Majik.Core/CardText/Families/TriggeredRows/PlayersDrawRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 348967017 group draws across trigger events
+Majik.Core/CardText/Families/TriggeredRows/PlayersDrawRow.cs	Majik.Core.Api.Tests	class	Families.EachPlayerDrawsTriggersInAGameTests	-	Project 348967017 group draws
+Majik.Core/CardText/Families/TriggeredRows/PlayerDrawsRow.cs	Majik.Core.Api.Tests	class	Families.EachPlayerDrawsTriggersInAGameTests	-	Project 348967017 draw chains
+Majik.Core/CardText/Families/TriggeredRows/LoseLifeRow.cs	Majik.Core.Api.Tests	class	Families.EachPlayerDrawsTriggersInAGameTests	-	Project 348967017 the triggering player
+Majik.Core/CardText/Families/LoseLifeEffectFamily.cs	Majik.Core.Api.Tests	class	Families.EachPlayerDrawsTriggersInAGameTests	-	Project 348967017 the triggering player
+Majik.Core/Definitions/Effects/LoseLife.cs	Majik.Core.Api.Tests	class	Families.EachPlayerDrawsTriggersInAGameTests	-	Project 348967017 the triggering player
+Majik.Core.Api.Tests/Families/TriggeredRows/PlayersDrawInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 348967017 group draws
+Majik.Core.Api.Tests/Families/TriggeredRows/LoseLifeInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 348967017 the triggering player
+Majik.Core.Api.Tests/Families/TriggeredEffects/PlayersDrawEffectGame.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 348967017 group draws
+Majik.Core.Api.Tests/Families/TriggeredEffects/ThatPlayerLosesEffectGame.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 348967017 the triggering player
+Majik.Core.Tests/Definitions/Cases/SelfDeathRowDepartureCases.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Project 348967017 death triggers
