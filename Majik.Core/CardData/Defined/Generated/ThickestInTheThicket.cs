@@ -18,5 +18,5 @@ public static partial class ThickestInTheThicket
             new EffectDef.PutCountedCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, new QuantityDef.TargetPower(0)),
             Seq.Of(TargetSpec.CreaturePermanent)))
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.End),
-            new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatestPowerCreature(), new EffectDef.Draw(new QuantityDef.Fixed(2)))));
+            new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(new QuantityDef.Fixed(2)))));
 }

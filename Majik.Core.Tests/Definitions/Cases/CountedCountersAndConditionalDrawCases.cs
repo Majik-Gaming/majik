@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 
@@ -15,13 +16,19 @@ internal sealed class EffectDefPutCountedCountersCase : RecordCase<EffectDef.Put
 internal sealed class EffectDefConditionalDrawCase : RecordCase<EffectDef.ConditionalDraw>
 {
     protected override EffectDef.ConditionalDraw Make() =>
-        new(new ConditionDef.YouControlGreatestPowerCreature(), new EffectDef.Draw(QuantityDef.Of(2)));
+        new(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(QuantityDef.Of(2)));
 
     internal override IEnumerable<object> Different() =>
-        [new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatestPowerCreature(), new EffectDef.Draw(QuantityDef.Of(1)))];
+        [new EffectDef.ConditionalDraw(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power), new EffectDef.Draw(QuantityDef.Of(1)))];
 }
 
-internal sealed class ConditionDefYouControlGreatestPowerCreatureCase : RecordCase<ConditionDef.YouControlGreatestPowerCreature>
+internal sealed class ConditionDefYouControlGreatestCase : RecordCase<ConditionDef.YouControlGreatest>
 {
-    protected override ConditionDef.YouControlGreatestPowerCreature Make() => new();
+    protected override ConditionDef.YouControlGreatest Make() => new(CardType.Artifact, GreatestMeasure.ManaValue);
+
+    internal override IEnumerable<object> Different() =>
+    [
+        new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.ManaValue),
+        new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
+    ];
 }
