@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "640f0455e7d6cea1298ca2abbac14c3ff5fb84bc",
-    "measured": "2026-12-26T19:07Z",
+    "revision": "cd15ccc117d852c4e16191bb5b72384745bf6225",
+    "measured": "2026-12-26T19:52Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":24,"deckProblems":0},"fourSeats":{"refusedCards":24,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":23,"deckProblems":0},"fourSeats":{"refusedCards":23,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
