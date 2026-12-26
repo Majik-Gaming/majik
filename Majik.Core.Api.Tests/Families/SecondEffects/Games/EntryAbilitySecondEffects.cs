@@ -70,6 +70,8 @@ internal sealed class EntryAbilitySecondEffects : ISecondEffectGames
             nameof(EntryAbilityGames.AnArrivingLandSeesItsPeerWhenTriggersAreChecked), Harbinger, Tribulation),
         TapGame(Replacement + "/land", Simultaneous, Garden,
             nameof(EntryAbilityGames.AnArrivingLandDoesNotSeeItsPeerWhenReplacementsAreChecked), Harbinger, Tribulation),
+        TapGame(Replacement + "/artifact land", Simultaneous, Bridge,
+            nameof(EntryAbilityGames.AnArrivingArtifactLandDoesNotSeeItsPeerWhenReplacementsAreChecked), Harbinger, Tribulation),
         TriggerGame(Entry + "/land", Copy, Garden, GardenCitation, "this land",
             nameof(EntryAbilityGames.VesuvaGetsTheCopiedLandsTrigger), Vesuva),
         TriggerGame(Entry + "/creature", Copy, Oak, OakCitation, "this creature",
@@ -161,7 +163,7 @@ public sealed class EntryAbilityGames
     public async Task AnArrivingLandSeesItsPeerWhenTriggersAreChecked(int seats)
     {
         using var game = Table(seats);
-        var land = await ReturnWithHarbinger(game);
+        var land = await ReturnWithHarbinger(game, Garden);
 
         Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Island));
         Assert.Empty(Tokens(game.Alice)); // CR 603.6a: Harbinger is already present in the event's board.
@@ -171,10 +173,21 @@ public sealed class EntryAbilityGames
     public async Task AnArrivingLandDoesNotSeeItsPeerWhenReplacementsAreChecked(int seats)
     {
         using var game = Table(seats);
-        var land = await ReturnWithHarbinger(game);
+        var land = await ReturnWithHarbinger(game, Garden);
 
         Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Island));
         Assert.True(land.IsTapped); // CR 614.12: Harbinger was absent when the tap replacement was checked.
+    }
+
+    [Theory, InlineData(2), InlineData(4), SecondEffectCase]
+    public async Task AnArrivingArtifactLandDoesNotSeeItsPeerWhenReplacementsAreChecked(int seats)
+    {
+        using var game = Table(seats);
+        var bridge = await ReturnWithHarbinger(game, Bridge);
+
+        Assert.True(CurrentCharacteristics.HasSubtype(bridge, CardSubtype.Island));
+        Assert.True(CurrentCharacteristics.HasType(bridge, CardType.Artifact));
+        Assert.True(bridge.IsTapped); // CR 614.12: Harbinger was absent when the tap replacement was checked.
     }
 
     [Theory, InlineData(2), InlineData(4), SecondEffectCase]
@@ -392,9 +405,9 @@ public sealed class EntryAbilityGames
         return card;
     }
 
-    private static async Task<Permanent> ReturnWithHarbinger(TestGame game)
+    private static async Task<Permanent> ReturnWithHarbinger(TestGame game, string name)
     {
-        var land = Put(game, game.Alice, Garden);
+        var land = Put(game, game.Alice, name);
         var harbinger = Put(game, game.Alice, Harbinger);
         Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Island));
         var oldLand = land.Ref;
@@ -445,6 +458,7 @@ public sealed class EntryAbilityGames
         await Cast(game, game.Players.Last(), Shift, "1U", bear);
         Assert.Equal(ZoneType.Exile, bear.Zone);
         var hidden = Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => !card.IsToken);
+        Assert.Same(top, hidden); // The card under test, not another card of the library.
         Assert.True(CurrentCharacteristics.HasType(hidden, CardType.Creature));
         return hidden;
     }

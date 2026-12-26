@@ -162,11 +162,23 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
-                case EntersTappedDef or RevealOrEntersTappedDef:
+                case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
+                case RevealOrEntersTappedDef reveal:
+                    Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    // CR 709.4, 712.8a, 715.4: the revealed card is read in the hand.
+                    Add("operand/revealed card in Hand", "other faces", ReadTime.Event);
+                    if (reveal.OrElse is not null)
+                        slots.Add(Unknown(location, reader, "operand/reveal exception", playable));
+                    return;
+                // "Unless you control a Plains or Island": a copy, a changed subtype or a changed controller each
+                // answer it differently (CR 305.7, 614.12, 707.2), and the land can lose the line itself.
                 case EntersTappedUnlessDef when reader == "enters-tapped-unless-you-control":
+                    Add("source/entry replacement", "Abilities", ReadTime.Event);
                     Add("operand/entry condition", "Subtypes", ReadTime.Event);
+                    Add("operand/entry condition", "copy", ReadTime.Event);
+                    Add("operand/entry condition", "Controller", ReadTime.Event);
                     return;
                 case TargetSpec target:
                     var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
