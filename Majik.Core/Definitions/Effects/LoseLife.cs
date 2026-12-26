@@ -13,24 +13,31 @@ public enum LifeLosers
     You,
     EachOpponent,
     Target,
+
+    /// <summary>"That player", "they": the player the event of the trigger names (CR 603.2).</summary>
+    ThatPlayer,
 }
 
 public abstract partial record EffectDef
 {
-    /// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life" (CR 119.3): each named player
+    /// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life", "that player loses 1 life"
+    /// (CR 119.3): each named player
     /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
     public sealed record LoseLife : EffectDef
     {
-        public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0)
+        public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
-            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target
+            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer
                 ? Who
                 : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
             this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
             this.Slot = Slot == 0 || Slot > 0 && Who == LifeLosers.Target
                 ? Slot
                 : throw new ArgumentOutOfRangeException(nameof(Slot), Slot, "Only a target has a slot.");
+            this.They = !They || Who == LifeLosers.ThatPlayer
+                ? They
+                : throw new ArgumentOutOfRangeException(nameof(They), They, "Only the event's player is \"they\".");
         }
 
         public LifeLosers Who { get; }
@@ -41,6 +48,9 @@ public abstract partial record EffectDef
         /// <summary>The target slot, for <see cref="LifeLosers.Target"/>.</summary>
         public int Slot { get; }
 
+        /// <summary>The card says "they lose" for "that player loses".</summary>
+        public bool They { get; }
+
         internal override BotIntent Intent => Who == LifeLosers.You ? BotIntent.None : BotIntent.Burn;
 
         public override RecipientChange? DescribeRecipientChange() => Who == LifeLosers.Target
@@ -49,13 +59,13 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
-        internal override QuantityDef? PlayerAmount => Who == LifeLosers.Target ? null : Amount;
+        internal override QuantityDef? PlayerAmount => Who is LifeLosers.You or LifeLosers.EachOpponent ? Amount : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Amount.SourceIn(writer) is not { } amount ? null
                 : Who == LifeLosers.Target && Slot != 0
                     ? $"new EffectDef.LoseLife(LifeLosers.Target, {amount}, {DefinitionLiterals.Number(Slot)})"
-                    : $"new EffectDef.LoseLife(LifeLosers.{Who}, {amount})";
+                    : $"new EffectDef.LoseLife(LifeLosers.{Who}, {amount}{(They ? ", They: true" : "")})";
 
         public override bool TakesLife() => true;
 
@@ -65,7 +75,9 @@ public abstract partial record EffectDef
             {
                 LifeLosers.You => ReferenceEquals(player, probe.Controller),
                 LifeLosers.EachOpponent => !ReferenceEquals(player, probe.Controller),
-                _ => probe.Targeted.Contains(player),
+                LifeLosers.Target => probe.Targeted.Contains(player),
+                // The probe has no firing to read the event's player from.
+                _ => false,
             };
             return named ? -LifeAmount(probe, Amount) : 0;
         }
@@ -77,6 +89,11 @@ public abstract partial record EffectDef
             // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
             using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
+            else if (Who == LifeLosers.ThatPlayer)
+            {
+                // CR 800.4a: one who has left loses nothing.
+                if (context.Resolution.TriggeringPlayer is { HasLost: false } named) Fx.LoseLife(named, amount);
+            }
             else if (Who == LifeLosers.Target)
                 foreach (var target in context.Targets(Slot))
                 {

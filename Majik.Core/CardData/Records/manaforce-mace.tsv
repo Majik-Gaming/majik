@@ -1,0 +1,5 @@
+card	line	proved by	text
+Manaforce Mace	hash	399af78299e4008f	
+Manaforce Mace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Manaforce Mace	1	family:static-count-bonus(Domain equipped +1/+1; basic land type among lands you control)	Domain — Equipped creature gets +1/+1 for each basic land type among lands you control.
+Manaforce Mace	2	family:equip({3})	Equip {3}

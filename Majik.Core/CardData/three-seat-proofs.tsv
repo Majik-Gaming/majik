@@ -201,6 +201,7 @@ Fleshless Gladiator	1	an opponent	ThreeSeatAnOpponentTests.FleshlessGladiator_Re
 Floodpits Drowner	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls and put a stun counter on it.
 Forbidden Orchard	2	target opponent	ThreeSeatOpponentTests.ForbiddenOrchard_TheTargetedOpponentGetsTheSpirit	Whenever you tap this land for mana, target opponent creates a 1/1 colorless Spirit creature token.
 Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters_ItDamagesTheChosenOpponent	When this land enters, it deals 1 damage to target opponent.
+Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Frost Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
@@ -341,6 +342,7 @@ Marionette Apprentice	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_R
 Marshdrinker Giant	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target Island or Swamp an opponent controls.
 Massacre Wurm	1	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	When this creature enters, creatures your opponents control get -2/-2 until end of turn.
 Massacre Wurm	2	an opponent	ThreeSeatAnOpponentControlsTests.MassacreWurm_KillsTheCreaturesOfBothOpponents_AndEachLosesLifeForTheirOwn	Whenever a creature an opponent controls dies, that player loses 2 life.
+Master of the Feast	2	each opponent	EachPlayerDrawsThreeSeatTests.MasterOfTheFeastDrawsForBothOpponents	At the beginning of your upkeep, each opponent draws a card.
 Memory Leak	1	target opponent	-	Target opponent reveals their hand. You choose a nonland card from that player's graveyard or hand and exile it.
 Merfolk Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It loses all abilities until end of turn.
 Meteor Golem	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, destroy target nonland permanent an opponent controls.
@@ -424,12 +426,15 @@ Ruhan of the Fomori	1	an opponent	RandomOpponentTests.RuhanAtThreeSeatsAttacksWh
 Ruin Crab	1	each opponent	ThreeSeatEachOpponentTests.RuinCrab_Landfall_EachOpponentMillsThree	Landfall — Whenever a land you control enters, each opponent mills three cards.
 Ruinous Ultimatum	1	an opponent	ThreeSeatAnOpponentControlsTests.RuinousUltimatum_DestroysTheNonlandPermanentsOfBothOpponents	Destroy all nonland permanents your opponents control.
 Runaway Boulder	2	an opponent	-	When this artifact enters, it deals 6 damage to target creature an opponent controls.
+Runed Servitor	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Sabotender	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Sanctuary Lockdown	2	an opponent	OpposingCreaturesThreeSeatTests.TapHumansToTapAnOpposingCreature	{2}, Tap two untapped Humans you control: Tap target creature an opponent controls.
 Sanguine Bond	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
 Sanguine Syphoner	1	each opponent	ThreeSeatEachOpponentTests.SanguineSyphoner_WhenItAttacks_EachOpponentLosesOne	Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.
 Scourge of the Skyclaves	2	each player	ThreeSeatEachPlayerTests.ScourgeOfTheSkyclaves_Kicked_EachPlayerLosesHalfTheirLifeRoundedUp	When you cast this spell, if it was kicked, each player loses half their life, rounded up.
 Scrapshooter	3	an opponent	PermanentGiftThreeSeatTests.TheThirdSeatsArtifactIsAValidTargetWhileTheSecondSeatGetsTheGift	When this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls.
+Scrawling Crawler	1	each player	EachPlayerDrawsThreeSeatTests.CrawlersUpkeepDrawsForAllThree	At the beginning of your upkeep, each player draws a card.
+Scrawling Crawler	2	an opponent	EachPlayerDrawsThreeSeatTests.ThirdSeatsDrawCostsOnlyThatPlayer	Whenever an opponent draws a card, that player loses 1 life.
 Scuttling Doom Engine	2	target opponent	SourceDamageThreeSeatTests.TheEnginesDeathDamagesOnlyTheOpponentItTargets	When this creature dies, it deals 6 damage to target opponent or planeswalker.
 Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
@@ -467,6 +472,7 @@ Slithery Stalker	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItT
 Smallpox	1	each player	ThreeSeatEachPlayerTests.Smallpox_EachPlayerLosesOneDiscardsAndSacrificesACreatureAndALand	Each player loses 1 life, discards a card, sacrifices a creature of their choice, then sacrifices a land of their choice.
 Smelt-Ward Minotaur	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerCanDenyEitherOpponentsBlocker	Whenever you cast an instant or sorcery spell, target creature an opponent controls can't block this turn.
 Sneering Shadewriter	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
+Soaring Show-Off	2	each player	EachPlayerDrawsThreeSeatTests.SoaringShowOffsEntryDrawsForAllThree	When this creature enters, each player draws a card.
 Soaring Thought-Thief	3	an opponent	-	As long as an opponent has eight or more cards in their graveyard, Rogues you control get +1/+0.
 Soaring Thought-Thief	4	each opponent	ThreeSeatEachOpponentTests.SoaringThoughtThief_WhenRoguesAttack_EachOpponentMillsTwo	Whenever one or more Rogues you control attack, each opponent mills two cards.
 Solitary Sanctuary	1	an opponent	ThreeSeatAnOpponentControlsTests.SolitarySanctuary_TapsACreatureOfEitherOpponent_AndSeesItTapped	When this enchantment enters, tap target creature an opponent controls and put a stun counter on it.

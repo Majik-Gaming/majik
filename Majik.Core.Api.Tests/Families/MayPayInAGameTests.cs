@@ -279,6 +279,37 @@ public sealed class MayPayInAGameTests
         PaymentOfferPolicy.ShouldPay(Offer(game, intent)).Should().Be(pays);
     }
 
+    // CR 603.5, 118.12: a paid draw offers the other controller a choice even if both could keep paying.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task OpposingEyesStopWhenAPlayerDeclinesWithManaLeft(int seats)
+    {
+        using var game = New(seats);
+        game.SetTurn(game.Alice, StepStateType.Upkeep);
+        game.Place(game.Alice, "Mind's Eye");
+        game.Place(game.Bob, "Mind's Eye");
+        var aliceLands = Lands(game, game.Alice, 2);
+        var bobLands = Lands(game, game.Bob, 2);
+        Answer(game, game.Alice, true, 1);
+        Answer(game, game.Bob, true, 1);
+        Answer(game, game.Alice, false, 1);
+        var log = new Decisions.DecisionLog();
+        log.Attach(game.Game);
+
+        Draw(game, game.Bob, 1);
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Equal([game.Alice, game.Bob, game.Alice],
+            log.Entries.Select(e => e.Decision).OfType<Decisions.YesNo>().Select(q => q.For));
+        Assert.Equal(1, Hand(game.Alice));
+        Assert.Equal(2, Hand(game.Bob));
+        Assert.Single(aliceLands, land => land.IsTapped);
+        Assert.Single(bobLands, land => land.IsTapped);
+        Assert.True(game.Services.Stack.IsEmpty);
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+    }
+
     // CR 118.3, 121.2: each draw can start a new chain, but the offers stop with the mana.
     [Theory]
     [InlineData(2)]

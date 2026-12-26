@@ -1,0 +1,6 @@
+card	line	proved by	text
+Swordsman's Steel	hash	dec3031e168a3be1	
+Swordsman's Steel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Equipment
+Swordsman's Steel	1	family:triggered(enters;When ~ enters^ draw a card for each Equipment you control.)	When this Equipment enters, draw a card for each Equipment you control.
+Swordsman's Steel	2	family:static-count-bonus(equipped +2/+2; Equipment you control)	Equipped creature gets +2/+2 for each Equipment you control.
+Swordsman's Steel	3	family:equip({3})	Equip {3}

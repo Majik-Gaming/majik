@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pennon Blade	hash	248b630696f59328	
+Pennon Blade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Equipment
+Pennon Blade	1	family:static-count-bonus(equipped +1/+1; creature you control)	Equipped creature gets +1/+1 for each creature you control.
+Pennon Blade	2	family:equip({4})	Equip {4}

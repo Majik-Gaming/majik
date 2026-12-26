@@ -57,6 +57,11 @@ public sealed class TriggerProductInAGameTests
             || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
             || pair.Then is "restrict-combat" or "hold-untap"
                 && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
+            // "That player" is one the event names (CR 603.2): your own draw names nobody.
+            || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
+                || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
+            // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
+            || pair.On == "player-draws" && pair.Then == "players-draw"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
@@ -64,6 +69,7 @@ public sealed class TriggerProductInAGameTests
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
+            || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
             // A copy of the source would be its own next entry (CR 104.4b).
             || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)

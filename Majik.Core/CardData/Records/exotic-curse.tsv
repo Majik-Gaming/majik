@@ -1,0 +1,5 @@
+card	line	proved by	text
+Exotic Curse	hash	970e816358954be4	
+Exotic Curse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura
+Exotic Curse	1	family:enchant-creature(creature)	Enchant creature
+Exotic Curse	2	family:static-count-bonus(Domain enchanted -1/-1; basic land type among lands you control)	Domain — Enchanted creature gets -1/-1 for each basic land type among lands you control.

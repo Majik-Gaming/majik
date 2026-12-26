@@ -1,0 +1,5 @@
+card	line	proved by	text
+Empyrial Armor	hash	09e53ae6c27d11d2	
+Empyrial Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment — Aura
+Empyrial Armor	1	family:enchant-creature(creature)	Enchant creature
+Empyrial Armor	2	family:static-count-bonus(enchanted +1/+1; card in your hand)	Enchanted creature gets +1/+1 for each card in your hand.

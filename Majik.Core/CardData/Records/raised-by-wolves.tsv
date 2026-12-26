@@ -1,0 +1,6 @@
+card	line	proved by	text
+Raised by Wolves	hash	38cf42496b3a815e	
+Raised by Wolves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment — Aura
+Raised by Wolves	1	family:enchant-creature(creature)	Enchant creature
+Raised by Wolves	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 2/2 green Wolf creature tokens.)	When this Aura enters, create two 2/2 green Wolf creature tokens.
+Raised by Wolves	3	family:static-count-bonus(enchanted +1/+1; Wolf you control)	Enchanted creature gets +1/+1 for each Wolf you control.
