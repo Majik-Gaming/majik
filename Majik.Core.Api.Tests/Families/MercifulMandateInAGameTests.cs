@@ -106,6 +106,7 @@ public sealed class MercifulMandateInAGameTests
     [InlineData(2, "heuristic")]
     [InlineData(4, "heuristic")]
     [InlineData(2, "mcts")]
+    [InlineData(4, "mcts")]
     public async Task ABotUnderAttackCastsItAndEndsTheCombat(int seats, string strategy)
     {
         using var game = NewGame(seats);
@@ -176,21 +177,29 @@ public sealed class MercifulMandateInAGameTests
         bob.LifeTotal.Should().Be(20);
     }
 
-    [Fact]
-    public async Task ABotNotAttackedInAnotherPlayersCombat_DeclinesToEndIt()
+    // Bob's bot answers for a Merciful Mandate cast while Carol, or Bob himself, is attacked.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ABotTakesTheOfferOnlyWhenItIsAttacked(bool attacked)
     {
         using var game = NewGame(4);
         var (alice, bob) = (game.Alice, game.Bob);
-        var carol = game.Players[2];
-        for (var i = 0; i < 2; i++) game.Place(bob, "Plains");
-        var mandate = game.Place(bob, "Merciful Mandate", ZoneType.Hand);
+        var defender = attacked ? bob : game.Players[2];
         var attacker = Ready(game, alice, "Hill Giant");
-        game.SetAgent(bob, Majik.Bot.BotSeat.Create(bob, "Burn", 1));
-        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, carol)]));
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, defender)]));
+        Card? mandate = null;
+        CastAfterBlocks(game, bob, card => mandate = card);
+        game.Script(alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ => PriorityAction.Pass);
+        game.Script(alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
+        {
+            game.SetAgent(bob, Majik.Bot.BotSeat.Create(bob, "Burn", 1));
+            return PriorityAction.Pass;
+        });
 
         await game.RunTurnAsync(alice);
 
-        mandate.Zone.Should().Be(ZoneType.Graveyard);
-        carol.LifeTotal.Should().Be(17);
+        mandate!.Zone.Should().Be(attacked ? ZoneType.Exile : ZoneType.Graveyard);
+        defender.LifeTotal.Should().Be(attacked ? 20 : 17);
     }
 }

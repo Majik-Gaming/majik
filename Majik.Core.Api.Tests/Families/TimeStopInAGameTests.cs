@@ -13,6 +13,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"End the turn." (CR 725.1) as a spell, played through whole turns.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("when a bot casts the spells it keeps for an attack on it")]
 public sealed class TimeStopInAGameTests
 {
     private static readonly string[] Library = ["Forest", "Forest", "Forest", "Forest", "Forest"];
@@ -98,6 +99,7 @@ public sealed class TimeStopInAGameTests
     [InlineData(2, "heuristic")]
     [InlineData(2, "mcts")]
     [InlineData(4, "heuristic")]
+    [InlineData(4, "mcts")]
     public async Task ABotHoldingItStopsAnAttack(int seats, string strategy)
     {
         using var game = NewGame(seats);
@@ -115,5 +117,52 @@ public sealed class TimeStopInAGameTests
         cast.Select(e => e.Spell.Card.Name).Should().Equal("Time Stop");
         bob.LifeTotal.Should().Be(20);
         stop.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // The spells a bot keeps for an attack: another player's is not one to spend them on.
+    [Theory]
+    [InlineData("Time Stop", "heuristic")]
+    [InlineData("Time Stop", "mcts")]
+    [InlineData("Merciful Mandate", "heuristic")]
+    [InlineData("Fog", "heuristic")]
+    public async Task ABotKeepsItWhenAnotherPlayerIsAttacked(string name, string strategy)
+    {
+        using var game = NewGame(4);
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Players[2]);
+        foreach (var land in (string[])["Island", "Island", "Island", "Island", "Plains", "Forest"]) game.Place(bob, land);
+        var held = game.Place(bob, name, ZoneType.Hand);
+        var attacker = (Permanent)game.Place(alice, "Hill Giant");
+        attacker.ResetTurnState();
+        game.SetAgent(bob, Majik.Bot.BotSeat.Create(bob, "Burn", 1, strategy));
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, carol)]));
+
+        await game.RunTurnAsync(alice);
+
+        held.Zone.Should().Be(ZoneType.Hand);
+        carol.LifeTotal.Should().Be(17);
+    }
+
+    [Theory]
+    [InlineData(2, "Time Stop", "Time Stop")]
+    [InlineData(4, "Time Stop", "Merciful Mandate")]
+    [InlineData(2, "Fog", "Fog")]
+    public async Task ABotStopsAnAttackWithOneSpell(int seats, string first, string second)
+    {
+        using var game = NewGame(seats);
+        var (alice, bob) = (game.Alice, game.Bob);
+        for (var i = 0; i < 12; i++) game.Place(bob, i < 8 ? "Island" : i < 10 ? "Plains" : "Forest");
+        game.Place(bob, first, ZoneType.Hand);
+        game.Place(bob, second, ZoneType.Hand);
+        var attacker = (Permanent)game.Place(alice, "Hill Giant");
+        attacker.ResetTurnState();
+        game.SetAgent(bob, Majik.Bot.BotSeat.Create(bob, "Burn", 1));
+        game.Script(alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, bob)]));
+        var mostWaiting = 0;
+        game.Services.EventBus.Subscribe<SpellCastEvent>(_ => mostWaiting = Math.Max(mostWaiting, game.Services.Stack.Count));
+
+        await game.RunTurnAsync(alice);
+
+        bob.LifeTotal.Should().Be(20);
+        mostWaiting.Should().Be(1, "nothing is cast on top of the spell that stops the attack");
     }
 }

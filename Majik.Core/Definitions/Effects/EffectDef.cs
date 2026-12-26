@@ -82,7 +82,7 @@ public abstract partial record EffectDef : IDefinitionData
         OpposingOrThreatened,
         /// <summary>A permanent of the caster's that something could destroy (CR 701.19a).</summary>
         ThreatenedOwn,
-        /// <summary>Another player's attack, before its combat damage (CR 510.2, 615.1).</summary>
+        /// <summary>An attack on the caster, before its combat damage (CR 510.2, 615.1).</summary>
         OpposingAttack,
         /// <summary>Another player's untapped permanent (CR 701.26a).</summary>
         OpposingUntapped,
