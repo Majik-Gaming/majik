@@ -1,0 +1,7 @@
+card	line	proved by	text
+Shuttlecraft Galileo	hash	78b43e1b9381621e	
+Shuttlecraft Galileo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Artifact — Spacecraft 3/3
+Shuttlecraft Galileo	1	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 1/1 red Officer creature token.)	Landfall — Whenever a land you control enters, create a 1/1 red Officer creature token.
+Shuttlecraft Galileo	2	family:station()	Station
+Shuttlecraft Galileo	3	family:station-symbol(6|3/3|1|family:combat-keyword(flying))	6+ | Flying
+Shuttlecraft Galileo	4	StationTriggerCardsInAGameTests.GalileoOffersUpToSevenAttackersAtSix, family:station-symbol(6|-|0|family:triggered(attacks;Whenever ~ attacks^ up to seven target attacking creatures gain flying until end of turn.))	Whenever Shuttlecraft Galileo attacks, up to seven target attacking creatures gain flying until end of turn.

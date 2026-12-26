@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Tests	class	CardText.StationSectionsTests	-	Station symbols admit proved triggered frames
+Majik.Core/CardText/Families/StationSymbolFamily.cs	Majik.Core.Api.Tests	class	Families.StationSymbolLinesInAGameTests	-	Station symbol games and inner reading coverage
+Majik.Core.Api.Tests/DoneRecords/StationTriggerInstallations.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationTriggerTests	-	Station trigger installation mutations

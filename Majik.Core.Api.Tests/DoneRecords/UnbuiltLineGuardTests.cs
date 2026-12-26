@@ -155,18 +155,20 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     private static bool IsSpell(CardEntity row) =>
         row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
-    private static IReadOnlyList<string> PrintedRules(CardEntity row) => PrintedLines.Of(row)
-        .Where(line => line.Number > 0)
+    private static IReadOnlyList<string> PrintedRules(CardEntity row, IReadOnlySet<int>? except = null) => PrintedLines.Of(row)
+        .Where(line => line.Number > 0 && except?.Contains(line.Number) != true)
         .Select(line => Reminder().Replace(line.RecordText, "").Trim())
         .Where(line => line.Length > 0).ToList();
 
     /// <summary>The activated, triggered, mana and keyword lines of a permanent that have no ability.</summary>
-    private static List<string> Uncounted(CardEntity row, ICard card)
+    internal static List<string> Uncounted(CardEntity row, ICard card)
     {
         var missing = new List<string>();
         if (IsSpell(row) || card is not Card built) return missing;
         var abilities = built.AbilitiesOfEveryFace.ToList();
-        var lines = PrintedRules(row);
+        HashSet<int> stationTriggers = [];
+        StationTriggerInstallations.Check(row, built, abilities, null, null, missing, stationTriggers);
+        var lines = PrintedRules(row, stationTriggers);
         int activated = 0, triggered = 0, mana = 0;
         foreach (var line in lines)
         {
