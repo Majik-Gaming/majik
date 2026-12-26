@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thornscape Familiar	hash	3cb0c28df67b998e	
+Thornscape Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect 2/1
+Thornscape Familiar	1	family:spell-cost-reduction(1;red spells and white)	Red spells and white spells you cast cost {1} less to cast.
