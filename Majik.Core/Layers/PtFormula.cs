@@ -86,7 +86,7 @@ public abstract record Quantity
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
-    /// <summary>The number of distinct current names among the selected permanents (CR 201.2a).</summary>
+    /// <summary>How many of the selected permanents have different current names (CR 201.2a, 201.2b): "differently named".</summary>
     public static Quantity DistinctNamesAmong(Selector selector) =>
         selector is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
             ? new DistinctOf(selector, DistinctMeasure.Name)

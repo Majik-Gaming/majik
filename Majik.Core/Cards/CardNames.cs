@@ -28,23 +28,42 @@ internal readonly struct ObjectNames
 
     internal string Display => _first is null ? _second ?? "" : _second is null ? _first : $"{_first} // {_second}";
 
-    // CR 201.2a: unnamed objects contribute nothing. Compare the individual rules names, including aliases.
+    /// <summary>How many of the included objects have different names: the largest group in which each object has a name
+    /// and no two have one in common (CR 201.2a, 201.2b). An object with two names is one object. Names are compared as
+    /// rules names, aliases included.</summary>
     internal struct DistinctCount
     {
-        private HashSet<string>? _seen;
-
-        internal readonly int Value => _seen?.Count ?? 0;
+        private HashSet<string>? _single;
+        private List<(string First, string Second)>? _double;
 
         internal void Include(ObjectNames names)
         {
-            Include(names._first);
-            Include(names._second);
+            if ((names._first ?? names._second) is not { } name) return;
+            name = CardData.CardNameAliases.Resolve(name);
+            if (names is { _first: not null, _second: { } second })
+                (_double ??= []).Add((name, CardData.CardNameAliases.Resolve(second)));
+            else
+                (_single ??= new(StringComparer.OrdinalIgnoreCase)).Add(name);
         }
 
-        private void Include(string? name)
+        internal readonly int Value
         {
-            if (name is not null)
-                (_seen ??= new(StringComparer.OrdinalIgnoreCase)).Add(CardData.CardNameAliases.Resolve(name));
+            get
+            {
+                var count = _single?.Count ?? 0;
+                if (_double is null) return count;
+                // An object with one name rules out no more than that name, so those come first. The two names of a split
+                // card are on no other card, so the order of the objects with two names does not matter.
+                var used = new HashSet<string>(_single ?? [], StringComparer.OrdinalIgnoreCase);
+                foreach (var (first, second) in _double)
+                {
+                    if (used.Contains(first) || used.Contains(second)) continue;
+                    used.Add(first);
+                    used.Add(second);
+                    count++;
+                }
+                return count;
+            }
         }
     }
 

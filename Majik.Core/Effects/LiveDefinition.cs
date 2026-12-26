@@ -543,7 +543,7 @@ internal static class LiveDefinition
         return count;
     }
 
-    // CR 201.2a: count each of the selected permanents' current names once.
+    // CR 201.2a, 201.2b: how many of the selected permanents have different current names.
     private static int DistinctNamesAmong(ZoneSelector selector, in LiveScope scope)
     {
         var names = new ObjectNames.DistinctCount();

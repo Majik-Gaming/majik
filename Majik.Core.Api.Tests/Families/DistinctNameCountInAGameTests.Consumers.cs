@@ -8,6 +8,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Xunit;
@@ -150,5 +151,32 @@ public sealed partial class DistinctNameCountInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Equal(2, Assert.Single(damage, hit => ReferenceEquals(hit.Source, watcher)).Amount);
+    }
+
+    // The bot blocks with the size the names give it now: 4/4 kills the 3/3, 1/1 stays home.
+    [Theory]
+    [InlineData("heuristic", 2, false)]
+    [InlineData("heuristic", 4, true)]
+    [InlineData("mcts", 2, true)]
+    [InlineData("mcts", 4, false)]
+    public async Task ABotBlocksByTheChangedCount(string strategy, int seats, bool oneName)
+    {
+        using var game = Seats(seats);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Burn", 1, strategy));
+        var island = (Permanent)game.Place(game.Alice, "Island");
+        var others = new[] { "Forest", "Mountain", "Swamp" }.Select(name => (Permanent)game.Place(game.Alice, name)).ToArray();
+        var watcher = (Creature)game.Place(game.Alice, "Awakened Amalgam");
+        var giant = (Creature)game.Place(game.Bob, "Hill Giant");
+        giant.ClearSummoningSickness();
+        if (oneName)
+            foreach (var land in others) CopyEffects.RegisterCopy(game.Services.Effects, land, island);
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(giant, game.Alice)]));
+        var life = game.Alice.LifeTotal;
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(oneName ? ZoneType.Battlefield : ZoneType.Graveyard, giant.Zone);
+        Assert.Equal(oneName ? life - 3 : life, game.Alice.LifeTotal);
+        Assert.Equal(ZoneType.Battlefield, watcher.Zone);
     }
 }

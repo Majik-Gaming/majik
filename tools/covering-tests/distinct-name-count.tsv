@@ -3,3 +3,4 @@ Majik.Core.Api.Tests/Families/SecondEffects/Games/DistinctNameCountSecondEffects
 Majik.Core.Api.Tests/WholeCards/CountedSizeGame.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedAmountsInAGameTests	-	Whole-card count fixture evaluation
 Majik.Core.Api.Tests/Families/TriggeredEffects/DistinctLandLifeGainEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Discovered game for life gain counted by current land names
 Majik.Core.Tests/Layers/PtEffectsAsDataTests.cs	Majik.Core.Tests	class	Layers.PtEffectsAsDataTests	-	Live and layer parity for the distinct-name measure
+Majik.Core.Api.Tests/Families/SplitCardNamesGuardTests.cs	Majik.Core.Api.Tests	class	Families.SplitCardNamesGuardTests	-	Split-card names stay unique for the distinct-name count

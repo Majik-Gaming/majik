@@ -1,3 +1,5 @@
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -156,16 +158,74 @@ public sealed partial class DistinctNameCountInAGameTests
     }
 
     [Fact]
-    public void IndividualNamesOverlapAndAliasesRepresentTheSameName()
+    public void OneObjectWithTwoNamesCountsOnceAndAliasesRepresentTheSameName()
     {
         var names = new ObjectNames.DistinctCount();
+        Assert.Equal(0, names.Value);
         names.Include(default);
+        Assert.Equal(0, names.Value);
         names.Include(new("Island", "Forest"));
-        names.Include(new("Forest", "Mountain"));
+        names.Include(new("Forest", "Island"));
+        Assert.Equal(1, names.Value);
         names.Include(new("island"));
+        Assert.Equal(1, names.Value);
+        names.Include(new("Swamp", "Mountain"));
+        Assert.Equal(2, names.Value);
         names.Include(new("Assaultron Invader"));
         names.Include(new("Walking Ballista"));
-        Assert.Equal(4, names.Value);
+        Assert.Equal(3, names.Value);
+    }
+
+    // CR 201.2b, 709.5: a Room with both doors unlocked has two names. Made a land, it is one land.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void ALandWithTwoNamesIsOneLand(int seats)
+    {
+        using var game = Seats(seats);
+        game.Place(game.Alice, "Island");
+        var watcher = (Creature)game.Place(game.Alice, "Awakened Amalgam");
+        var room = (Permanent)game.Place(game.Alice, "Bottomless Pool // Locker Room");
+        game.Services.Effects.Register(TypeEffects.AddType(room, CardType.Land));
+        Holds(names: 0, size: 1);
+        room.SetDoor(0, true);
+        Holds(names: 1, size: 2);
+        room.SetDoor(1, true);
+        Holds(names: 2, size: 2);
+        room.SetDoor(0, false);
+        Holds(names: 1, size: 2);
+
+        void Holds(int names, int size)
+        {
+            Assert.Equal(names, CardNames.Of(room).Count);
+            Assert.Equal(size, watcher.GetEffectivePower());
+            Assert.Equal(size, LegacyBoard.Capture(game.Game).Compute()[watcher.Ref].Power);
+        }
+    }
+
+    // CR 712.8: a double-faced land has the name of the face that is up.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 3)]
+    public async Task ADoubleFacedLandCountsByTheFaceThatIsUp(bool back, int size)
+    {
+        const string pathway = "Riverglide Pathway // Lavaglide Pathway";
+        var table = LiveTable.Create(new Seat(Hand: [pathway], Battlefield: ["Awakened Amalgam", pathway, "Island"]), new());
+        using var live = table.Facade;
+        var watcher = (Creature)table.In(table.Alice, ZoneType.Battlefield, "Awakened Amalgam");
+        var land = Assert.Single(table.Alice.Zones.Hand.GetCards()).InstanceId;
+        Assert.Equal(2, watcher.GetEffectivePower());
+        var played = false;
+        await table.RunAsync(prompt =>
+        {
+            if (played || !table.AliceTurn || !table.IsMain || prompt.LegalActions is not { } legal) return null;
+            played = true;
+            return back ? new CastSpellCommand(land, [], null, null, legal.CastOptions!.Single(o => o.CardInstanceId == land).Id)
+                : new PlayLandCommand(land);
+        });
+        Assert.Empty(table.Problems);
+        Assert.Equal(3, table.Alice.Zones.Battlefield.CardsView.Count(card => CurrentCharacteristics.HasType((Card)card, CardType.Land)));
+        Assert.Equal(size, watcher.GetEffectivePower());
     }
 
     private sealed class RenameLand(Permanent target, string name) : ContinuousEffect
