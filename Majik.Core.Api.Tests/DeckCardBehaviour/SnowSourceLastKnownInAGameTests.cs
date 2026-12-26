@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Mana;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -10,6 +13,28 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 public sealed class SnowSourceLastKnownInAGameTests
 {
+    [Fact]
+    public async Task SnowManaFromHandUsesTheCardBeforeItExilesItself()
+    {
+        using var game = new TestGame();
+        var source = new Creature("Snow mana source from hand", "1", 1, 1, supertypes: [CardSupertype.Snow]);
+        var ability = new ManaAbility(source, game.Alice, ManaCost.OneOf(ManaColor.Green),
+            canActivateCheck: ManaRead.Cost(() => source.Zone == ZoneType.Hand),
+            additionalCostPayer: ManaAbilityCosts.Other("Exile this card from your hand",
+                _ => game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Exile)),
+            tapsAsCost: false)
+        {
+            ActivatedFrom = ZoneType.Hand,
+        };
+        source.AddAbility(ability);
+        game.Place(game.Alice, source, ZoneType.Hand);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, ability))).Should().BeTrue();
+
+        source.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.ManaPool.Units.Should().ContainSingle().Which.Snow.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData("Snow-Covered Forest", true, 2)]
     [InlineData("Snow-Covered Forest", true, 4)]

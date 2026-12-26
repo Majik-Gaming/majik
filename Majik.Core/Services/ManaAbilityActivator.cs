@@ -98,7 +98,7 @@ public class ManaAbilityActivator
         Action? retain = null, IReadOnlyList<ManaUnit>? activationPayment = null)
     {
         var choices = selections is null ? null : new Queue<ManaSelection>(selections);
-        var source = ManaUnit.SourceOf(ability);
+        var (source, snowOutsideBattlefield) = SourceBeforeCosts(ability);
         using var libraryTopSight = player.Game?.BeginLibraryTopManaActivation() ?? default;
         try
         {
@@ -108,7 +108,8 @@ public class ManaAbilityActivator
                 await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
                 await game.TakeUpConcessionsAsync(DepartureBoundary.Mana, ct).ConfigureAwait(false);
             }
-            if (Deposit(ability, player, eventBus, null, choices, source, produced, libraryTopSight) is not { } made) return null;
+            if (Deposit(ability, player, eventBus, null, choices, source, snowOutsideBattlefield, produced,
+                libraryTopSight) is not { } made) return null;
             await TriggeredMana.ResolveAsync(made.Firings, choices, view, ct, player, retain).ConfigureAwait(false);
             return made.Mana;
         }
@@ -128,17 +129,24 @@ public class ManaAbilityActivator
     {
         // A sacrifice cost moves the source to a new zone object. The unit
         // belongs to the object whose ability was activated (CR 106.3, 400.7).
-        var source = ManaUnit.SourceOf(ability);
+        var (source, snowOutsideBattlefield) = SourceBeforeCosts(ability);
         using var libraryTopSight = player.Game?.BeginLibraryTopManaActivation() ?? default;
-        return Deposit(ability, player, eventBus, triggers, choices, source, ability.ActivateWithPayment(activationPayment),
-            libraryTopSight);
+        return Deposit(ability, player, eventBus, triggers, choices, source, snowOutsideBattlefield,
+            ability.ActivateWithPayment(activationPayment), libraryTopSight);
     }
+
+    // Retain the characteristics of an ability's card in hand or graveyard
+    // when its cost moves it. A battlefield permanent is read after paying its
+    // cost, using its departure snapshot if it left (CR 113.7a, 608.2h).
+    private static (Cards.ObjectRef Source, bool? SnowOutsideBattlefield) SourceBeforeCosts(IManaAbility ability) =>
+        (ManaUnit.SourceOf(ability), ability.Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield }
+            ? null : ManaUnit.IsSnowSource(ability));
 
     /// <summary>Adds what <paramref name="produced"/> became to the pool; null, with nothing added,
     /// when <paramref name="player"/> has left the game (CR 800.4a).</summary>
     private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? Deposit(
         IManaAbility ability, Player player, IEventBus? eventBus, TriggerManager? triggers,
-        Queue<ManaSelection>? choices, Cards.ObjectRef source, ManaCost produced,
+        Queue<ManaSelection>? choices, Cards.ObjectRef source, bool? snowOutsideBattlefield, ManaCost produced,
         LibraryTopProposalVisibility.Scope libraryTopSight)
     {
         if (player.HasLost) return null;
@@ -149,7 +157,7 @@ public class ManaAbilityActivator
         mana = ManaEventGraph.Commit(player, ability.Source, orders[order]);
         // Read after the cost: a source that left is read as it last existed (CR 608.2h).
         player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider,
-            ManaUnit.IsSnowSource(ability.Source, player.Game, source),
+            snowOutsideBattlefield ?? ManaUnit.IsSnowSource(ability.Source, player.Game, source),
             ManaUnit.IsTreasureSource(ability.Source, source));
         libraryTopSight.Dispose();
         var firings = TriggeredMana.ForProduction(ability, player, mana, triggers, source);
