@@ -76,6 +76,69 @@ public sealed class OtherCasterTriggerRulesTests
         game.Alice.LifeTotal.Should().Be(20 + count);
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheOpponentsInstantOrSorceryCanDrawForTheController(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : FourSeats();
+        Listener(game, game.Alice, "Whenever an opponent casts an instant or sorcery spell", "draw a card");
+        game.Place(game.Alice, "Forest", ZoneType.Library);
+        game.Place(game.Alice, "Island", ZoneType.Library);
+        game.SetTurn(game.Bob);
+        var instant = CastSpells.Kinds["an instant"].Match;
+        var sorcery = CastSpells.Kinds["an instant or sorcery"].Match;
+        await CastSpells.Cast(game, game.Bob, CastSpells.Hold(game, game.Bob, instant));
+        await CastSpells.Cast(game, game.Bob, CastSpells.Hold(game, game.Bob, sorcery));
+        await CastSpells.Cast(game, game.Alice, CastSpells.Hold(game, game.Alice, instant));
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.CardsView.Select(c => c.Name).Should().BeEquivalentTo(new[] { "Forest", "Island" });
+        game.Bob.Zones.Hand.CardsView.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task KambalDrainsOnlyAnOpposingNoncreatureCasterWhileOnTheBattlefield(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : FourSeats();
+        var kambal = (Creature)game.Place(game.Alice, "Kambal, Consul of Allocation", ZoneType.Hand);
+        kambal.ManaCost.Should().Be("{1}{W}{B}");
+        kambal.Supertypes.Should().Contain(CardSupertype.Legendary);
+        kambal.HasSubtype(CardSubtype.Human).Should().BeTrue();
+        kambal.HasSubtype(CardSubtype.Advisor).Should().BeTrue();
+        kambal.BasePower.Should().Be(2);
+        kambal.BaseToughness.Should().Be(3);
+        kambal.Owner.Should().BeSameAs(game.Alice);
+        kambal.Controller.Should().BeSameAs(game.Alice);
+        var trigger = kambal.Abilities.OfType<TriggeredAbility>().Should().ContainSingle().Which;
+        trigger.ActiveZones.Should().Equal(ZoneType.Battlefield);
+
+        game.SetTurn(game.Bob);
+        await Cast(game, game.Bob, "Sol Ring");
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(20);
+
+        game.SetTurn(game.Alice);
+        await CastSpells.Cast(game, game.Alice, kambal);
+        await game.ResolveAsync();
+        await Cast(game, game.Alice, "Sol Ring");
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Alice.LifeLostThisTurn.Should().Be(0);
+
+        game.SetTurn(game.Bob);
+        await Cast(game, game.Bob, "Ornithopter");
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(20);
+        await Cast(game, game.Bob, "Mind Stone");
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(18);
+        game.Bob.LifeLostThisTurn.Should().Be(2);
+        game.Alice.LifeTotal.Should().Be(22);
+        game.Players.Skip(2).Should().OnlyContain(seat => seat.LifeTotal == 20);
+    }
+
     [Fact]
     public async Task CindervinesDamageReachesOnlyTheOpposingCaster()
     {

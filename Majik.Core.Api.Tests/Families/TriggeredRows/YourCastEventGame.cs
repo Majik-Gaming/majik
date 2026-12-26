@@ -98,6 +98,7 @@ internal static class CastSpells
         ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
         ["a Druid"] = Of("{1}{G}", CardType.Creature, CardSubtype.Druid),
         ["a Goblin"] = Of("{R}", CardType.Creature, CardSubtype.Goblin),
+        ["a nonblack"] = Rite,
         ["a Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Hero),
         ["a Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
         ["a Cat, Dog, or Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
