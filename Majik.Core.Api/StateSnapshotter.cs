@@ -45,27 +45,27 @@ public static class StateSnapshotter
         var seat = viewer;
         viewer = Recipient.ViewerFor(seat);
         var entryIds = EntryIdsByObject(stack);
+        var beingCast = stack.BeingCast;
         // One game seats every player; a player seated in none (a snapshot of
         // hand-made players) has no format and no commanders.
         var game = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
         var commanders = game?.Commanders is { Commanders.Count: > 0 } state ? state : null;
+        var playerViews = players.Select(p => SnapshotPlayer(p, seat, viewer, beingCast, players, commanders)).ToList();
+        // CR 603.3, 608.2n. The resolving entry is still on the stack and may be asked for as a target.
+        var stackView = stack.OnStack().Zip(stack.OnStackEntryIds(),
+            (o, id) => SnapshotStackObject(o, viewer, entryIds) with { Id = id }).ToList();
+        // CR 601.2a, 701.20e. The caster can see a private proposal while announcing and paying for it.
+        foreach (var cast in beingCast)
+            if (!cast.FromPrivateLook || cast.Caster == viewer)
+                stackView.Add(SnapshotBeingCast(cast, viewer, entryIds));
 
         return new GameStateDto(
             GameId: gameId,
             TurnNumber: turnNumber,
             Phase: PhaseLabelResolver.Resolve(phase, turnState),
             ActivePlayerId: activePlayer.Id,
-            Players: players.Select(p => SnapshotPlayer(p, seat, viewer, stack.BeingCast, players, commanders)).ToList(),
-            // CR 603.3 — one entry per stack object, keyed by its entry id (a
-            // repeat firing of one triggered ability gets its own id).
-            // CR 608.2n: the one resolving is still on it, and may be asked for as a target.
-            Stack: stack.OnStack().Zip(stack.OnStackEntryIds(),
-                (o, id) => SnapshotStackObject(o, viewer, entryIds) with { Id = id })
-                // CR 601.2a — a spell being cast is on the stack (top) while
-                // its caster chooses targets / modes / X / costs, before the
-                // engine pushes the Spell object.
-                .Concat(stack.BeingCast.Select(c => SnapshotBeingCast(c, viewer, entryIds)))
-                .ToList(),
+            Players: playerViews,
+            Stack: stackView,
             YouPlayerId: seat?.Id,
             Seq: seq,
             PriorityPlayerId: priorityPlayer?.Id,

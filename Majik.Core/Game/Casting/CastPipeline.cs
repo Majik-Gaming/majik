@@ -4,6 +4,7 @@ using Majik.Core.Events;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Stack;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Game.Casting;
@@ -71,6 +72,7 @@ internal static class CastPipeline
     public static async Task<Spells.Spell> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
         var card = proposal.Card;
+        var privateLook = CastInProgress.IsPrivateLibraryProposal(card);
         try
         {
             proposal = await ProposalPipeline.RunAsync(
@@ -81,7 +83,9 @@ internal static class CastPipeline
                 {
                     // A refusal at 601.3 can precede the journal's first entry.
                     context.Checkpoint.ReverseStandIn();
-                    context.Events.Publish(new Domain.DomainEvents.CastReversedEvent(card, refused.Caster, rule, ex.Message, kept));
+                    // CR 401.2, 701.20e. A reversed attempt leaves a privately looked-at card hidden.
+                    if (!privateLook)
+                        context.Events.Publish(new Domain.DomainEvents.CastReversedEvent(card, refused.Caster, rule, ex.Message, kept));
                 },
                 ct);
         }

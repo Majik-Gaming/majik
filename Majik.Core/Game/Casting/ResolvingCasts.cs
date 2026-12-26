@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -6,6 +7,7 @@ using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Game.Casting;
 
@@ -13,8 +15,8 @@ namespace Majik.Core.Game.Casting;
 /// CR 608.2g / 601.2b — how a cast an effect makes while it resolves is
 /// announced: the ways the offer lists for the card
 /// (<see cref="CastOptions.WhileResolving"/>), less those the dry run of the
-/// stages refuses and, under a mana value limit, those whose spell is not below
-/// it. The caster picks one. Nothing here casts: the dispatcher does, as for
+/// stages refuses or that are outside the effect's restriction. The caster picks one.
+/// Nothing here casts: the dispatcher does, as for
 /// any cast.
 /// </summary>
 internal static class ResolvingCasts
@@ -27,6 +29,22 @@ internal static class ResolvingCasts
         ICard card, Player caster, EffectCast effect, GameContext ctx, ContinuousEffectsService? layers,
         out string? whyNot)
     {
+        if ((effect.LibrarySelection is not null || effect.ExiledObject is not null) && !StillOffered(card, effect))
+        {
+            whyNot = "The card is no longer the object the effect offered (CR 400.7, 701.20d).";
+            return [];
+        }
+
+        if (effect.LibrarySelection is not null && effect.RevealedLibraryObject is null)
+        {
+            if (card is not Card original)
+            {
+                whyNot = "The effect needs the original library card (CR 400.7, 701.20d).";
+                return [];
+            }
+            effect = effect.ForRevealedLibraryObject(original.Ref);
+        }
+
         var free = effect.WithoutPayingManaCost
             ? new CastFromExileAlternativeCost(
                 effect.Suspend ? $"Cast {card.Name} from suspend" : "Cast without paying its mana cost",
@@ -42,7 +60,7 @@ internal static class ResolvingCasts
                 : CastOptions.WhileResolving(card, caster, ctx, free);
         foreach (var way in listed)
         {
-            var why = WhyTooBig(way, caster, effect)
+            var why = WhyOutsideRestriction(way, caster, effect)
                 ?? dry.WhyNotCast(card, way.Alternative, way.Additional, way.BackFace == true, effect);
             if (why is null) ways.Add(way);
             else refused ??= why;
@@ -73,19 +91,37 @@ internal static class ResolvingCasts
             },
             ct).ConfigureAwait(false);
         var index = chosen.Count > 0 ? chosen[0] : ways.Count;
-        return index < ways.Count ? ways[index] : null;
+        if (caster.HasLost || index < 0 || index >= ways.Count) return null;
+        var way = ways[index];
+        return StillOffered(way.Card, effect) && WhyOutsideRestriction(way, caster, effect) is null ? way : null;
     }
 
-    // CR 601.3e, 202.3 — check the spell face being proposed. X is 0 (CR 107.3b).
-    private static string? WhyTooBig(CastOption way, Player caster, EffectCast effect)
+    private static bool StillOffered(ICard card, EffectCast effect) =>
+        (effect.LibrarySelection is null || effect.LibrarySelection.Shows(card))
+        && (effect.RevealedLibraryObject is not { } library
+            || card is Card { Zone: ZoneType.Library } shown && shown.Ref == library)
+        && (effect.ExiledObject is not { } exile
+            || card is Card { Zone: ZoneType.Exile, IsExiledFaceDown: false } exiled && exiled.Ref == exile);
+
+    // CR 601.3e, 202.3 — check type and mana value on the same proposed spell. X is 0 (CR 107.3b).
+    private static string? WhyOutsideRestriction(CastOption way, Player caster, EffectCast effect)
     {
-        if (effect.ManaValueBelow is not { } limit || way.Card is not Card card) return null;
-        var face = way.BackFace == true
-            ? CastFaces.BackFace(card, caster)
-            : CastFaces.For(card, way.Alternative);
-        using var asCast = face is null ? null : card.ReadAsFace(face);
-        return Rules.SpellManaValue.With(card, 0) < limit
-            ? null
-            : $"Cannot cast {card.Name} that way: its mana value is not less than {limit} (CR 202.3).";
+        if (effect.Kinds == ResolvingSpellKinds.Any && effect.ManaValueBelow is null && effect.ManaValueAtMost is null)
+            return null;
+
+        var card = way.Card;
+        var face = way.BackFace == true ? CastFaces.BackFace(card, caster) : CastFaces.For(card, way.Alternative);
+        using var asCast = face is not null && card is Card concrete ? concrete.ReadAsFace(face) : null;
+        if (effect.Kinds != ResolvingSpellKinds.Any
+            && (CardTypeRules.Mask(CurrentCharacteristics.Types(card)) & (uint)effect.Kinds) == 0)
+            return $"Cannot cast {card.Name} that way: its spell type is outside the offer (CR 601.3e).";
+
+        if (effect.ManaValueBelow is null && effect.ManaValueAtMost is null) return null;
+        var value = Rules.SpellManaValue.With(card, 0);
+        if (effect.ManaValueBelow is { } below && value >= below)
+            return $"Cannot cast {card.Name} that way: its mana value is not less than {below} (CR 202.3).";
+        return effect.ManaValueAtMost is { } maximum && value > maximum
+            ? $"Cannot cast {card.Name} that way: its mana value is greater than {maximum} (CR 202.3)."
+            : null;
     }
 }

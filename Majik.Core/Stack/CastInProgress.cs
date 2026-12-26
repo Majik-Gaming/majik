@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Stack;
 
@@ -21,6 +22,7 @@ public sealed class CastInProgress
         Card = card;
         Caster = caster;
         Id = id;
+        FromPrivateLook = IsPrivateLibraryProposal(card);
     }
 
     public ICard Card { get; }
@@ -28,6 +30,25 @@ public sealed class CastInProgress
     public Guid Id { get; }
 
     internal CastReveal? Reveal { get; private set; }
+    internal bool FromPrivateLook { get; }
+
+    // CR 401.2, 701.20e. A modal back face stands in for the card with the reveal grants.
+    internal static bool IsPrivateLibraryProposal(ICard card)
+    {
+        if (card is not Card { Zone: ZoneType.Library } concrete
+            || (concrete.BackFaceOf ?? concrete).Reveals is not { } grants) return false;
+        lock (grants)
+        {
+            var looked = false;
+            foreach (var grant in grants)
+            {
+                if (!grant.Live(card)) continue;
+                if (grant.Viewers is null) return false;
+                looked = true;
+            }
+            return looked;
+        }
+    }
 
     internal CastReveal RevealIdentity() => Reveal ??= new();
 
