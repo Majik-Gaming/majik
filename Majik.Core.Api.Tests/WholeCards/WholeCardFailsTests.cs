@@ -46,6 +46,12 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     {
         if (family == "partner") { await PartnerIsNotReadFromTheDefinition(); return; }
         var candidates = Candidates(family).Take(MostTried).ToList();
+        if (family == SpellCannotBeCopiedFamily.FamilyName && candidates.Count == 0)
+        {
+            await SpellCannotBeCopiedInAGameTests.FixtureRejectsRemoval();
+            return;
+        }
+
         if (NothingToRemove.TryGetValue(family, out var reason))
         {
             candidates.Should().BeEmpty($"{family} is excused because {reason}");

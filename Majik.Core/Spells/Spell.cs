@@ -470,6 +470,9 @@ public class Spell : ISpell, IHoldsObjects
     // from mana, a one-shot or another object is not.
     internal bool IntrinsicallyUncounterable { get; init; }
 
+    // CR 608.2h, 707.10. Keep the spell's own prohibition with its cast, even after its card leaves the stack.
+    internal bool CannotBeCopied { get; init; }
+
     /// <summary>
     /// CR 707.10 — "a copy of a spell". A copy is itself a spell
     /// placed on the stack (so it is a distinct <see cref="IStackObject"/>),
@@ -622,7 +625,13 @@ public class Spell : ISpell, IHoldsObjects
 
         Card = card;
         Controller = controller;
-        IntrinsicallyUncounterable = card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncounterable);
+        var abilities = card.Abilities;
+        for (int index = 0; index < abilities.Count; index++)
+        {
+            if (abilities[index] is not KeywordAbility keyword) continue;
+            IntrinsicallyUncounterable |= KeywordMarkers.IsUncounterable(keyword);
+            CannotBeCopied |= KeywordMarkers.IsUncopiable(keyword);
+        }
         // PLAN 08 — per-game deterministic id (portal's `stackId`). Reseeded
         // from the ambient DeterministicIdSource inside a game scope; falls back
         // to Guid.NewGuid() for scope-less direct construction.
