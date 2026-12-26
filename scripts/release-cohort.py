@@ -3,7 +3,6 @@ import argparse
 import collections
 import difflib
 import importlib
-import json
 import os
 from pathlib import Path
 import re
@@ -37,6 +36,10 @@ DECLARATION = re.compile(
     re.MULTILINE,
 )
 SWITCH_PREFIXES = ("MAJIK_UPDATE_", "MAJIK_REGEN_")
+# The judges of an allowance that only falls. tools/lower-ratchets.sh lowers these on main and a
+# pull request leaves them (pr-refresh skips their writers), so their guards are only checked here:
+# a rise still fails, a stale row stays.
+SCHEDULED = ("ratchet", "count", "total")
 
 
 def read_plan(root):
@@ -124,8 +127,10 @@ def run_project(root, project, tests, selection, base, folder, env, definitions)
     # Writer switches are local to this testhost. The existing CardFilter rejects
     # combining general filtered tests with writers. Opt-in writers use the separate
     # cohort selection, and ordinary checks use the existing filtered run.
+    # incomplete: a writer gave no result (its testhost crashed, or the slot wrapper
+    # stopped it), so a table it was writing may be cut short.
     result = folder / "cohort.trx"
-    failed = False
+    failed = incomplete = False
     groups = collections.defaultdict(dict)
     for test, (filtered, switches) in tests.items():
         groups[filtered, switches != {"check"}][test] = switches
@@ -147,10 +152,11 @@ def run_project(root, project, tests, selection, base, folder, env, definitions)
         missing = sorted(set(group) - test_results(result, definitions))
         if missing:
             print("release-cohort: no result for " + ", ".join(missing), flush=True)
+            incomplete |= writes
         if status or missing:
             print(f"release-cohort: {project} needs a decision; see the test failures above", flush=True)
             failed = True
-    return failed
+    return failed, incomplete
 
 
 def table_files(root, rows):
@@ -168,27 +174,6 @@ def exception_rows(before, after, row):
         added = collections.Counter(after) - collections.Counter(before)
         return [line for line in added if len(line.split("\t")) >= int(index)
                 and line.split("\t")[int(index) - 1] in verdicts]
-    if judge == "ratchet":
-        previous = set(cover.data_lines("\n".join(before)))
-        added = set(cover.data_lines("\n".join(after))) - previous
-        if row[0] == "sourcezones":
-            # This shrink-only file has its count before the reason. The writer
-            # can lower the count with the existing reason, as well as remove rows.
-            previous_counts = {(file, reason): int(count) for file, count, reason in
-                               (line.split("\t") for line in previous) if count.isdecimal()}
-            added = {line for line in added for file, count, reason in [line.split("\t")]
-                     if int(count) > previous_counts.get((file, reason), 0)}
-        elif row[0] == "missing-faces":
-            # The last column describes unread paragraphs, which can disappear
-            # even while the face stays in the inventory.
-            def face(line):
-                fields = line.split("\t", 3)
-                return tuple(fields[:3]), set(json.loads(fields[3])) if len(fields) == 4 else set()
-
-            unread = dict(map(face, previous))
-            added = {line for line in added for identity, paragraphs in [face(line)]
-                     if identity not in unread or paragraphs - unread[identity]}
-        return sorted(added)
     if row[0] == "sweepers":
         # Even a newly recorded sweep must demonstrably affect both sides.
         added = collections.Counter(cover.data_lines("\n".join(after))) - collections.Counter(
@@ -203,6 +188,14 @@ def exception_rows(before, after, row):
         return [line for line in cover.data_lines("\n".join(after))
                 for key, missing in [deficits(line)] if key not in previous or missing - previous[key]]
     return tables.worse(before, before, before, after, int(columns), judge)
+
+
+def restore_tables(root, before, rows):
+    """Put every table back as it was: an unfinished writer's diff proves nothing."""
+    for name in table_files(root, rows).keys() - before.keys():
+        (root / name).unlink()
+    for name, (data, _) in before.items():
+        (root / name).write_bytes(data)
 
 
 def report_tables(root, before, rows):
@@ -229,7 +222,8 @@ def report_tables(root, before, rows):
                 (root / name).unlink()
             else:
                 (root / name).write_bytes(old)
-            messages.append(f"release-cohort: kept the previous {name}")
+            messages.append(f"release-cohort: kept the previous {name}; if the rows are right, "
+                            f"write the table with its writer ({row[4]}=1)")
     if messages:
         print("\n".join(messages), flush=True)
     return failed
@@ -238,12 +232,14 @@ def report_tables(root, before, rows):
 def release(root, base, registry, plan):
     paths, merge_base = cover.changed_paths(root, base)
     notes = []
+    scheduled = {row[4] for row in registry if row[3] in SCHEDULED}
     cards = cover.changed_cards(root, merge_base, paths, notes)
     for note in notes:
         print(f"release-cohort: {note}", file=sys.stderr)
     projects = collections.defaultdict(dict)
     changed = set(paths)
     for test, ((filtered, project, source), switches) in plan.items():
+        switches = switches - scheduled or {"check"}
         # A change to the measurement can affect any card in its inventory.
         refresh_whole = source in changed and switches != {"check"}
         if cards or refresh_whole:
@@ -281,10 +277,18 @@ def release(root, base, registry, plan):
             rows = [row for row in registry if row[4] in switches and row[3] != "old"]
             before = table_files(root, rows)
             try:
-                failed |= run_project(root, project, tests, selection, merge_base, folder, env, definitions)
-            finally:
+                project_failed, incomplete = run_project(
+                    root, project, tests, selection, merge_base, folder, env, definitions)
+            except BaseException:
+                restore_tables(root, before, rows)
+                raise
+            failed |= project_failed
+            if incomplete:
+                restore_tables(root, before, rows)
+                print(f"release-cohort: a writer of {project} did not finish; its tables are as they were")
+            else:
                 failed |= report_tables(root, before, rows)
-                sys.stdout.flush()
+            sys.stdout.flush()
     print(f"release-cohort: {len(cards)} cards in {time.monotonic() - started:.1f}s (builds and slot waits included)")
     return int(failed)
 

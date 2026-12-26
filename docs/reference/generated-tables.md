@@ -30,7 +30,10 @@ It compares the working tree with its merge base with `origin/main` (or `<base>`
 inventory tests. Editing an inventory writer's test source runs that writer over its full inventory,
 even when the diff names no cards. The command prints the proposed table diffs and fails on new
 exceptions or missing cases. A table with a new exception keeps its previous contents while you
-investigate the named card and verdict.
+investigate the named card and verdict; if the row is right, write the table with its writer (the
+command names the switch). A writer that dies part way leaves its project's tables as they were.
+A scheduled allowance (`ratchet`, `count` or `total` in the registry) is checked and never written: a
+rise fails, and a stale row waits for `lower-ratchets.yml`.
 
 Mark a writer method with `[Trait("ReleaseCohort", "MAJIK_UPDATE_…")]`, using `ReleaseCohortFiltered` when
 it can replace only the cohort's rows. Use `"check"` for a decision guard. `tools/release-cohort.sh --check`

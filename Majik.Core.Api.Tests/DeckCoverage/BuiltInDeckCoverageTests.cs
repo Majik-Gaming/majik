@@ -33,6 +33,10 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
     {
         var allEntries = DeckCoverage.Entries();
         var filter = CardFilter.ForReleaseInventory();
+        // A changed deck list changes rows of cards outside the cohort: measure them all.
+        if (filter.IsActive && !TableRows(File.ReadAllText(Path.Combine(Here(), "deck-coverage.tsv")).ReplaceLineEndings("\n"))
+                .Select(EntryKey).SequenceEqual(allEntries.Select(EntryKey)))
+            filter = CardFilter.Unfiltered;
         var entries = allEntries;
         var names = entries.Select(e => e.Card).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
         DeckCoverage.CrashesTheProcess.Keys.Except(names).Should().BeEmpty("every card listed as crashing the process is in a built-in deck");
@@ -116,6 +120,11 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
     private static IEnumerable<string> TableRows(string table) =>
         table.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1);
 
+    // Deck, list, card and copies: the columns of the deck table that the deck lists decide.
+    private static string EntryKey(string row) => string.Join('\t', row.Split('\t').Take(4));
+
+    private static string EntryKey(DeckCoverage.DeckEntry entry) => $"{entry.Deck}\t{entry.List}\t{entry.Card}\t{entry.Copies}";
+
     private static string TableWith(string table, IEnumerable<string> rows) =>
         string.Join('\n', new[] { table[..table.IndexOf('\n')] }.Concat(rows)) + "\n";
 
@@ -124,8 +133,8 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
     {
         var old = File.ReadAllText(path).ReplaceLineEndings("\n");
         var rows = TableRows(old).Where(row => !filter.Lists(row.Split('\t')[2])).Concat(TableRows(measured))
-            .ToDictionary(row => string.Join('\t', row.Split('\t').Take(3)), StringComparer.Ordinal);
-        return TableWith(measured, entries.Select(entry => rows[$"{entry.Deck}\t{entry.List}\t{entry.Card}"]));
+            .ToDictionary(EntryKey, StringComparer.Ordinal);
+        return TableWith(measured, entries.Select(entry => rows[EntryKey(entry)]));
     }
 
     private static string MergeLineRows(string path, string measured, CardFilter filter)

@@ -36,6 +36,7 @@ public class UnsupportedSpellsTests
     /// spell is chosen as the cast begins (tracked separately).
     /// </summary>
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void TheListIsExactlyTheSpellsTheCastPathCannotResolve()
     {
         ICard Wastes() => new Land("Wastes");
@@ -77,6 +78,7 @@ public class UnsupportedSpellsTests
     /// face is not offered as a cast (see the in-game test below).
     /// </summary>
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void TheModalDoubleFacedFrontFacesWithoutADefinition_AreExactlyTheListedOnes()
     {
         ICard Wastes() => new Land("Wastes");
@@ -167,6 +169,7 @@ public class UnsupportedSpellsTests
     /// a new one fails here until it is wired.
     /// </summary>
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryUnsupportedSpellWhoseFactoryHasAResolveHelper_IsListedWithItsItem()
     {
         var factories = typeof(UnsupportedSpells).Assembly.GetTypes()
@@ -308,6 +311,7 @@ public class UnsupportedSpellsTests
     /// adventurer card has a definition for its adventure.
     /// </summary>
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void SplitHalvesAndAdventures_WithoutADefinition_AreExactlyTheListedOnes()
     {
         ICard Wastes() => new Land("Wastes");
