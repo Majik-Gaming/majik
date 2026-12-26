@@ -85,4 +85,36 @@ public sealed class ThreeSeatMayPayTests
         carols.IsTapped.Should().BeTrue();
         bobs.IsTapped.Should().BeFalse();
     }
+
+    [Fact]
+    [ThreeSeatProof("Quiet Contemplation", 1, OpponentWordings.AnOpponent)]
+    public async Task QuietContemplationOffersBothOpponentsAndHoldsOnlyTheChosenCreature()
+    {
+        _game.SetTurn(Alice);
+        Put(Alice, "Quiet Contemplation");
+        var land = Put(Alice, "Island");
+        var mine = Put(Alice, "Grizzly Bears");
+        var bobs = Put(Bob, "Grizzly Bears");
+        var carols = Put(Carol, "Grizzly Bears");
+        _game.Script(Alice).OtherTargets = aim =>
+        {
+            Assert.Equal(2, aim.LegalCandidates.Count);
+            Assert.Contains(bobs, aim.LegalCandidates);
+            Assert.Contains(carols, aim.LegalCandidates);
+            return [carols];
+        };
+        _game.Script(Alice).QueueYesNo(true);
+        var spell = _game.Place(Alice, "Mox Amber", ZoneType.Hand);
+        Assert.True(await _game.CastAsync(Alice, spell));
+        await _game.ResolveAsync();
+
+        Assert.True(land.IsTapped);
+        Assert.False(mine.IsTapped);
+        Assert.False(bobs.IsTapped);
+        Assert.True(carols.IsTapped);
+        await _game.RunTurnAsync(Carol, 3);
+        Assert.True(carols.IsTapped);
+        await _game.RunTurnAsync(Carol, 6);
+        Assert.False(carols.IsTapped);
+    }
 }

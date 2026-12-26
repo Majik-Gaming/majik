@@ -391,6 +391,7 @@ Prosperity	1	each player	ThreeSeatDrawSpellTests.Prosperity_EachPlayerDrawsX	Eac
 Psychosis Crawler	2	each opponent	ThreeSeatEachOpponentTests.PsychosisCrawler_EachOpponentLosesOneForYourDraw	Whenever you draw a card, each opponent loses 1 life.
 Pulse Tracker	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	Whenever this creature attacks, each opponent loses 1 life.
 Questing Beast	4	an opponent	ThreeSeatAnOpponentTests.QuestingBeast_DamagesAPlaneswalkerOfTheOpponentItHit	Whenever Questing Beast deals combat damage to an opponent, it deals that much damage to target planeswalker that player controls.
+Quiet Contemplation	1	an opponent	ThreeSeatMayPayTests.QuietContemplationOffersBothOpponentsAndHoldsOnlyTheChosenCreature	Whenever you cast a noncreature spell, you may pay {1}. If you do, tap target creature an opponent controls and it doesn't untap during its controller's next untap step.
 Quirion Explorer	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
 Rain of Embers	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Rain of Embers deals 1 damage to each creature and each player.
 Rambunctious Mutt	1	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target artifact or enchantment an opponent controls.
