@@ -1,0 +1,11 @@
+Majik.Core/CardText/Families/ItHasCountersFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameInterveningIfTests	-	Read and round-trip a strict source counter threshold
+Majik.Core/CardText/Families/TriggeredRows/MarkerCounterRow.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterPartitionTests	-	Play each source marker reading
+Majik.Core/CardText/Families/TriggeredRows/MarkerCounterRow.cs	Majik.Core.Api.Tests	class	Families.CastMarkerCountersInAGameTests	-	Cast events, counter thresholds and replacement effects
+Majik.Core/CardText/Families/TriggeredRows/MarkerCounterRow.cs	Majik.Core.Api.Tests	class	Families.FiremindsResearchInAGameTests	-	Play the complete counter and payment loop
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.CastMarkerCounterReplayTests	-	Save and replay two cast firings with a source counter threshold
+Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Carry and recheck source counter thresholds in forks
+Majik.Core/CardData/Defined/Generated/FiremindsResearch.cs	Majik.Bot.Tests	class	BotFiremindsResearchTests	-	Spend the visible charge counters at the legal threshold
+Majik.Core.Api.Tests/Families/SecondEffects/Games/CastMarkerCounterSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Check the recorded replacement game
+Majik.Core.Api.Tests/Families/SecondEffects/SecondEffectReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Classify the marker placement's replacement read
+Majik.Core.Api.Tests/Families/TriggeredIfWitness.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterPartitionTests	-	Play the printed source threshold
+Majik.Core.Tests/Definitions/Cases/ConditionDefSelfHasFewerCountersCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Require an example for the condition record

@@ -672,6 +672,41 @@ public sealed class FrameTriggersInAForkTests
         Fingerprint(live.Game).Should().Be(before);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACounterThresholdChecksEachForksOwnSourceBeforePlacement(bool stacked)
+    {
+        using var live = Game();
+        var frame = new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
+            new EffectDef.PutCounters(new Affected.ThisObject(), CounterType.Charge, 1))
+        {
+            If = new ConditionDef.SelfHasFewerCounters(CounterType.Charge, 3),
+        };
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Artifact(Fixture, "").WithAbility(frame), live.Alice);
+        live.Place(live.Alice, source);
+        source.Counters.Add(CounterType.Charge, 2);
+        live.SetTurn(live.Alice);
+        live.AddMana(live.Alice, "R");
+        (await live.CastAsync(live.Alice, live.Place(live.Alice, "Lightning Bolt", ZoneType.Hand), live.Bob)).Should().BeTrue();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var fork = Copy(live.Game, supplied: true);
+        var child = Copy(fork.Game, supplied: true);
+        fork.State.IsComplete.Should().BeTrue();
+        child.State.IsComplete.Should().BeTrue();
+        using (child.Game.EnterScope()) Of(child.Game, source).Counters.Add(CounterType.Charge, 2);
+
+        await DriveAsync(child);
+        await DriveAsync(fork);
+        Of(child.Game, source).Counters.Count(CounterType.Charge).Should().Be(4);
+        Of(fork.Game, source).Counters.Count(CounterType.Charge).Should().Be(3);
+        Fingerprint(live.Game).Should().Be(before);
+        await DriveAsync(live);
+        source.Counters.Count(CounterType.Charge).Should().Be(3);
+    }
+
     [Fact]
     public async Task AnAdventureUsesItsAnnouncedFaceThroughATaxAndTheCreatureCastFromExile()
     {
