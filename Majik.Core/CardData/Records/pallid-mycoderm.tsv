@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pallid Mycoderm	hash	025a317994041d79	
+Pallid Mycoderm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Fungus 2/4
+Pallid Mycoderm	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Pallid Mycoderm	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Pallid Mycoderm	3	family:pump-activation(group;Sacrifice a Saproling: Each creature you control that's a Fungus or a Saproling gets +1/+1 until end of turn.)	Sacrifice a Saproling: Each creature you control that's a Fungus or a Saproling gets +1/+1 until end of turn.

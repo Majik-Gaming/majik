@@ -1,0 +1,6 @@
+card	line	proved by	text
+Drogskol Cavalry	hash	94234ed3555747e4	
+Drogskol Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Creature — Spirit Knight 4/4
+Drogskol Cavalry	1	family:combat-keyword(flying)	Flying
+Drogskol Cavalry	2	family:triggered(object-enters-yours;Whenever another Spirit you control enters^ you gain 2 life.)	Whenever another Spirit you control enters, you gain 2 life.
+Drogskol Cavalry	3	family:simple-activation(creature-token;{3}{W}: Create a 1/1 white Spirit creature token with flying.)	{3}{W}: Create a 1/1 white Spirit creature token with flying.

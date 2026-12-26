@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conclave Guildmage	hash	286d0099180988a3	
+Conclave Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Elf Cleric 2/2
+Conclave Guildmage	1	family:pump-activation(group;{G}%2C {T}: Creatures you control gain trample until end of turn.)	{G}, {T}: Creatures you control gain trample until end of turn.
+Conclave Guildmage	2	family:simple-activation(creature-token;{5}{W}%2C {T}: Create a 2/2 green and white Elf Knight creature token with vigilance.)	{5}{W}, {T}: Create a 2/2 green and white Elf Knight creature token with vigilance.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weirding Shaman	hash	a3bfbaca10b19236	
+Weirding Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Shaman 2/1
+Weirding Shaman	1	family:simple-activation(creature-token;{3}{B}%2C Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens.)	{3}{B}, Sacrifice a Goblin: Create two 1/1 black Goblin Rogue creature tokens.

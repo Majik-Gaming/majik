@@ -1,0 +1,5 @@
+card	line	proved by	text
+Legion Extruder	hash	bb96637d0af09185	
+Legion Extruder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact
+Legion Extruder	1	family:triggered(watched-event;When ~ enters^ it deals 2 damage to any target.)	When this artifact enters, it deals 2 damage to any target.
+Legion Extruder	2	family:simple-activation(creature-token;{2}%2C {T}%2C Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.)	{2}, {T}, Sacrifice another artifact: Create a 3/3 colorless Golem artifact creature token.

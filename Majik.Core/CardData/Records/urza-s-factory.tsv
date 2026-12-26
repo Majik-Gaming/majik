@@ -1,0 +1,5 @@
+card	line	proved by	text
+Urza's Factory	hash	2966b5b06a6f907f	
+Urza's Factory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's
+Urza's Factory	1	family:tap-for-mana(C)	{T}: Add {C}.
+Urza's Factory	2	family:simple-activation(creature-token;{7}%2C {T}: Create a 2/2 colorless Assembly-Worker artifact creature token.)	{7}, {T}: Create a 2/2 colorless Assembly-Worker artifact creature token.

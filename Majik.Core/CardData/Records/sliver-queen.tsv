@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sliver Queen	hash	db8e2c65712095b2	
+Sliver Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U}{B}{R}{G} Legendary Creature — Sliver 7/7
+Sliver Queen	1	family:simple-activation(creature-token;{2}: Create a 1/1 colorless Sliver creature token.)	{2}: Create a 1/1 colorless Sliver creature token.

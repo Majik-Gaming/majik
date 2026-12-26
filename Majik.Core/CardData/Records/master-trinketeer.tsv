@@ -1,0 +1,5 @@
+card	line	proved by	text
+Master Trinketeer	hash	47947fd803e34896	
+Master Trinketeer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Artificer 3/2
+Master Trinketeer	1	family:static-bonus(of Servos_and_Thopters_you_control +1/+1)	Servos and Thopters you control get +1/+1.
+Master Trinketeer	2	family:simple-activation(creature-token;{3}{W}: Create a 1/1 colorless Servo artifact creature token.)	{3}{W}: Create a 1/1 colorless Servo artifact creature token.

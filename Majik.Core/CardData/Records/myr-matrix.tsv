@@ -1,0 +1,6 @@
+card	line	proved by	text
+Myr Matrix	hash	d9b411ce46404263	
+Myr Matrix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact
+Myr Matrix	1	family:indestructible(this)	Indestructible
+Myr Matrix	2	family:static-bonus(of Myr_creatures +1/+1)	Myr creatures get +1/+1.
+Myr Matrix	3	family:simple-activation(creature-token;{5}: Create a 1/1 colorless Myr artifact creature token.)	{5}: Create a 1/1 colorless Myr artifact creature token.

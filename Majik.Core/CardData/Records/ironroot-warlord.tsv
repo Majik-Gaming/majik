@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ironroot Warlord	hash	0e2915a8c90ad050	
+Ironroot Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Treefolk Soldier */5
+Ironroot Warlord	1	family:counted-size(power the number of creatures you control)	Ironroot Warlord's power is equal to the number of creatures you control.
+Ironroot Warlord	2	family:simple-activation(creature-token;{3}{G}{W}: Create a 1/1 white Soldier creature token.)	{3}{G}{W}: Create a 1/1 white Soldier creature token.

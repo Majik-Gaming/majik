@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mycologist	hash	e5b00ba976e24109	
+Mycologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Druid 0/2
+Mycologist	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Mycologist	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Mycologist	3	family:simple-activation(gain-life;Sacrifice a Saproling: You gain 2 life.)	Sacrifice a Saproling: You gain 2 life.

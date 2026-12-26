@@ -1,0 +1,5 @@
+card	line	proved by	text
+Draconic Disciple	hash	d73ab20219b2d578	
+Draconic Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Human Shaman 2/2
+Draconic Disciple	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Draconic Disciple	2	family:simple-activation(creature-token;{7}%2C {T}%2C Sacrifice this creature: Create a 5/5 red Dragon creature token with flying.)	{7}, {T}, Sacrifice this creature: Create a 5/5 red Dragon creature token with flying.

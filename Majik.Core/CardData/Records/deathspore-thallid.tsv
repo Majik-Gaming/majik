@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deathspore Thallid	hash	feea6b47a2ddae74	
+Deathspore Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Fungus 1/1
+Deathspore Thallid	1	family:triggered(marker-counter;At the beginning of your upkeep^ put a spore counter on ~.)	At the beginning of your upkeep, put a spore counter on this creature.
+Deathspore Thallid	2	family:simple-activation(creature-token;Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.)	Remove three spore counters from this creature: Create a 1/1 green Saproling creature token.
+Deathspore Thallid	3	family:pump-activation(target;Sacrifice a Saproling: Target creature gets -1/-1 until end of turn.)	Sacrifice a Saproling: Target creature gets -1/-1 until end of turn.

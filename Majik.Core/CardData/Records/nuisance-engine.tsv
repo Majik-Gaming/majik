@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nuisance Engine	hash	337ca2defe950de2	
+Nuisance Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Nuisance Engine	1	family:simple-activation(creature-token;{2}%2C {T}: Create a 0/1 colorless Pest artifact creature token.)	{2}, {T}: Create a 0/1 colorless Pest artifact creature token.

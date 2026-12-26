@@ -17,7 +17,7 @@ internal static partial class ActivationCostGame
     /// <summary>The X a game announces (CR 107.3a).</summary>
     internal const int X = 3;
 
-    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four|five) (?<counter>\+1/\+1|-1/-1|blood|oil|charge|blaze|spore|page|supply|brick|book|story|devotion) counters? from ")]
+    [GeneratedRegex(@"^Remove (?<n>a|an|two|three|four|five) (?<counter>\+1/\+1|-1/-1|blood|oil|charge|blaze|spore|ki|page|supply|brick|book|story|devotion) counters? from ")]
     internal static partial Regex Removing();
 
     [GeneratedRegex(@"^Put (?<n>a|an|two|three|four|five) (?<counter>blood|oil|page|soul|verse) counters? on ")]
@@ -62,6 +62,7 @@ internal static partial class ActivationCostGame
         "oil" => CounterType.Oil,
         "blaze" => CounterType.Blaze,
         "spore" => CounterType.Spore,
+        "ki" => CounterType.Ki,
         "page" => CounterType.Page,
         "soul" => CounterType.Soul,
         "verse" => CounterType.Verse,

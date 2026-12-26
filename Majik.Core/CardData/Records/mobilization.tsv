@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mobilization	hash	116857604a4e895c	
+Mobilization	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Mobilization	1	family:static-bonus(of Soldier_creatures vigilance)	Soldier creatures have vigilance.
+Mobilization	2	family:simple-activation(creature-token;{2}{W}: Create a 1/1 white Soldier creature token.)	{2}{W}: Create a 1/1 white Soldier creature token.
