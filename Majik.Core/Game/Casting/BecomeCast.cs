@@ -66,7 +66,7 @@ internal sealed class BecomeCast : ICastStage
         }
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);
+            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes, proposal.TargetCeilings);
 
         spell.Program = SpellProgram.Capture(proposal);
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,

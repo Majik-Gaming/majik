@@ -1,0 +1,4 @@
+card	line	proved by	text
+Against All Odds	hash	584e571831e0d227	
+Against All Odds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Against All Odds	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Exile target artifact or creature you control%2C then return it to the battlefield under its owner's control|graveyard-return-spell~Return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield)	Choose one or both — • Exile target artifact or creature you control, then return it to the battlefield under its owner's control. • Return target artifact or creature card with mana value 3 or less from your graveyard to the battlefield.

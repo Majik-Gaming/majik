@@ -35,11 +35,13 @@ public sealed class ThisSpellCannotBeCounteredInAGameTests(ITestOutputHelper out
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedSpellResolvesThroughEveryCounter(string name) => PlayCard(name, Variant.Plain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedSpellResolvesThroughEveryCounterAtFourSeats(string name) => AtFourSeats(name);
 
@@ -138,11 +140,13 @@ public sealed class ThisSpellCannotBeCounteredInAGameTests(ITestOutputHelper out
         return readings;
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_EveryCard() =>
         new ThisSpellCannotBeCounteredProof().Sweep("", Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryCardsSpellCopied() =>

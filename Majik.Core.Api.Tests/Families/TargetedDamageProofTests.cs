@@ -197,6 +197,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
 
     // ── The per-card game, seated as a scenario says ────────────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Frame)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Combat)]
@@ -205,6 +206,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ItsOwnersCardCastByAnotherPlayerDamagesForTheCaster() =>
         Sweep(Variant.ControlChange, TargetedDamageSpellGame.Plays);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Frame)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Combat)]
@@ -213,6 +215,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_CastByTheThirdSeatAtAnotherSeatsCreature() =>
         Sweep(Variant.ThreeSeats, TargetedDamageSpellGame.Plays);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Frame)]
     [ProvesFamily(F, Scenario.Copy, Partition = Combat)]
@@ -221,6 +224,7 @@ public sealed class TargetedDamageProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_TheCopyDamagesFirst_AndTheOriginalResolvesOnlyWithItsTargetLeft() =>
         Sweep(Variant.Copy, TargetedDamageSpellGame.Plays);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Frame)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Combat)]

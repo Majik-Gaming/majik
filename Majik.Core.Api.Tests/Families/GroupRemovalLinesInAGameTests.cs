@@ -121,7 +121,8 @@ public sealed class GroupRemovalLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryGroupRemovalLine_TakesExactlyThePrintedGroup_FromEverySeat(string name)
     {

@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Targeting;
 
@@ -23,6 +24,10 @@ namespace Majik.Core.Targeting;
 /// </summary>
 public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules Rules)
 {
+    /// <summary>The upper bound read once when targets are declared (CR 601.2c, 602.2b, 603.3d).
+    /// A spell or ability having this bound does not by itself announce an X.</summary>
+    public QuantityDef? MaximumQuantity { get; init; }
+
     /// <summary>The printed target phrase ("target creature an opponent controls").</summary>
     public string Description { get; init; } = string.Empty;
 
@@ -140,10 +145,14 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec NoncreatureSpell() => Target("target noncreature spell");
 
     /// <summary>"up to <paramref name="n"/>" of this spec (CR 115.1d, 601.2c): a minimum of 0.</summary>
-    public TargetSpec UpTo(int n) => this with { Min = 0, Max = n };
+    public TargetSpec UpTo(int n) => this with { Min = 0, Max = n, MaximumQuantity = null };
+
+    /// <summary>Zero or more targets up to a quantity at announcement (CR 601.2c, 603.3d).</summary>
+    public TargetSpec UpTo(QuantityDef maximum) =>
+        this with { Min = 0, Max = int.MaxValue, MaximumQuantity = maximum ?? throw new ArgumentNullException(nameof(maximum)) };
 
     /// <summary>Exactly <paramref name="n"/> targets ("two target creatures").</summary>
-    public TargetSpec Exactly(int n) => this with { Min = n, Max = n };
+    public TargetSpec Exactly(int n) => this with { Min = n, Max = n, MaximumQuantity = null };
 
     /// <summary>"another …" (CR 115.1): the source is not a candidate.</summary>
     public TargetSpec Another() => this with { Rules = Rules with { NotItsSource = true } };

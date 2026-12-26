@@ -1,0 +1,4 @@
+card	line	proved by	text
+Clan Defiance	hash	03d23e8c0db640bd	
+Clan Defiance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{G} Sorcery
+Clan Defiance	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-more;targeted-damage~Clan Defiance deals X damage to target creature with flying|targeted-damage~Clan Defiance deals X damage to target creature without flying|targeted-damage~Clan Defiance deals X damage to target player or planeswalker)	Choose one or more — • Clan Defiance deals X damage to target creature with flying. • Clan Defiance deals X damage to target creature without flying. • Clan Defiance deals X damage to target player or planeswalker.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Settle Beyond Reality	hash	d5699fabdd96bb70	
+Settle Beyond Reality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Settle Beyond Reality	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;targeted-removal-spell~Exile target creature you don't control|spell-instruction~Exile target creature you control%2C then return it to the battlefield under its owner's control)	Choose one or both — • Exile target creature you don't control. • Exile target creature you control, then return it to the battlefield under its owner's control.

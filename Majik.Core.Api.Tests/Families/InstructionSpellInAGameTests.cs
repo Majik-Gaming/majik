@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
@@ -22,12 +23,14 @@ public sealed class InstructionSpellInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(Plays);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_DoesWhatItsRowSays(string name) => Plays(name);
 
     // Each card again with four players at the table.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
     {

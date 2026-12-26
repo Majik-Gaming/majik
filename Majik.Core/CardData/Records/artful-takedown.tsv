@@ -1,0 +1,4 @@
+card	line	proved by	text
+Artful Takedown	hash	cb9193b809883933	
+Artful Takedown	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Instant
+Artful Takedown	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Tap target creature|target-creature-gets~Target creature gets -2/-4 until end of turn)	Choose one or both — • Tap target creature. • Target creature gets -2/-4 until end of turn.

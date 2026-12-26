@@ -1,6 +1,6 @@
 card	implemented	refused by	would otherwise bind
 Ashling's Command	no	DealsDamageEachCreature	ModalChooseOne
-Austere Command	no	DestroyAllCreatures	ModalChooseOne
+Austere Command	yes	DestroyAllCreatures	ModalChooseOne
 Breath of Darigaaz	yes	DealsDamageEachCreature	DealsDamageEachCreature
 Canopy Surge	yes	DealsDamageEachCreature	DealsDamageEachCreature
 Cinderclasm	yes	DealsDamageEachCreature	DealsDamageEachCreature

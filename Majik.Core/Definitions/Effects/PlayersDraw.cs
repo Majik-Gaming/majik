@@ -31,6 +31,9 @@ public abstract partial record EffectDef
                 (CountedByDrawer ? context.ForTargetlessPlayer(player) : context).WithChosenPlayer(player)));
         }
 
+        public override int HandOfTargetAfter(int cards) =>
+            Who is Drawers.Target && Count is QuantityDef.Fixed count ? cards + count.Value : cards;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
                 ? $"new EffectDef.PlayersDraw({who}, {count}{(CountedByDrawer ? ", CountedByDrawer: true" : "")})" : null;

@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class OptionalCastCountersInAGameTests
 {
     private const string Mauler = "Taurean Mauler";
-    private const string Ancient = "Forgotten Ancient";
+    internal const string Ancient = "Forgotten Ancient";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
 
     [Theory]

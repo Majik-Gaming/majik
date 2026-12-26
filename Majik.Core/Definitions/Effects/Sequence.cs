@@ -48,6 +48,9 @@ public abstract partial record EffectDef
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Steps.Sum(step => step.CardsTakenFromLibrary(probe, player));
 
+        public override int HandOfTargetAfter(int cards) =>
+            Steps.Aggregate(cards, static (hand, step) => step.HandOfTargetAfter(hand));
+
         public override bool TakesLife() => Steps.Any(step => step.TakesLife());
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
@@ -90,6 +93,14 @@ public abstract partial record EffectDef
         }
 
         internal override Cards.BotIntent Intent => Steps.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);
+
+        internal override StackTargetOperations StackOperationsAt(int slot)
+        {
+            var operations = StackTargetOperations.None;
+            for (var index = 0; index < Steps.Count; index++)
+                operations |= Steps[index].StackOperationsAt(slot);
+            return operations;
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {

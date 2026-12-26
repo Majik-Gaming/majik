@@ -17,6 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 internal static partial class CountNoun
 {
+    private const string DifferentlyNamed = "differently named ";
     private const string AttachedToIt = " attached to it";
     private const string OnTheBattlefield = " on the battlefield";
     private const string YouControl = " you control";
@@ -38,7 +39,11 @@ internal static partial class CountNoun
     /// ask anything the board says, and "attached to it" is not read (it would need the source as it last was).</summary>
     internal static Quantity? Read(string words, bool plural, bool asItResolves = false)
     {
-        var read = Parse(words, plural, asItResolves);
+        var distinct = plural && words.StartsWith(DifferentlyNamed, StringComparison.Ordinal);
+        var read = Parse(distinct ? words[DifferentlyNamed.Length..] : words, plural, asItResolves);
+        if (distinct)
+            read = read is Quantity.CountOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } selected }
+                ? Quantity.DistinctNamesAmong(selected) : null;
         return read is not null && Print(read, plural, asItResolves) == words ? read : null;
     }
 
@@ -110,6 +115,10 @@ internal static partial class CountNoun
         if (quantity is Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } among })
             return plural && WhereOf(among.Filter, out var rest) is { } whose && rest is null
                 ? $"card types among cards in {whose}" : null;
+        if (quantity is Quantity.DistinctOf
+            { Selector: ZoneSelector { Zone: ZoneType.Battlefield } group, Measure: Quantity.DistinctMeasure.Name })
+            return plural && PrintBattlefield(group, plural, asItResolves) is { } namedGroup
+                ? DifferentlyNamed + namedGroup : null;
         if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone }) return null;
         switch (zone.Zone)
         {

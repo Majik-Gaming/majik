@@ -48,7 +48,8 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
         "Blur of Heroism", "Hypersonic Dragon", "Shimmer Myr", "Vivien, Champion of the Wilds",
         "Whirlwing Stormbrood // Dynamic Soar", "Yeva, Nature's Herald");
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_GivesItsControllerTheTimingOfTheSpellsItNames(string name) => PlayCard(name, Variant.Plain);
 
@@ -67,6 +68,7 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
             (await proof.Kills(reading, mutant)).Should().BeTrue($"{mutant} changes the reading");
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]
@@ -79,6 +81,7 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
     public Task ControlChange_TheControllerHasThePermission(string partition) =>
         new FlashPermissionProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]
@@ -91,6 +94,7 @@ public sealed class FlashPermissionLinesInAGameTests(ITestOutputHelper output)
     public Task ThreeSeats_NoOtherPlayerGetsIt(string partition) =>
         new FlashPermissionProof().Sweep(partition, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]

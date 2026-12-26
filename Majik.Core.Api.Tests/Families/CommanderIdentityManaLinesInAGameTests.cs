@@ -45,7 +45,8 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
         return readings;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
@@ -67,16 +68,19 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     public Task Baseline_TheReadingMakesExactlyTheColorsOfTheCombinedIdentity(LineReading reading) =>
         ProofRunner.For(new CommanderIdentityManaProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllersCommanderAndNotTheOwnersIsRead() =>
         new CommanderIdentityManaProof().Sweep("", Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_ASeatThatIsNeitherFirstNorActiveReadsItsOwnCommander() =>
         new CommanderIdentityManaProof().Sweep("", Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_TheTokensControllerReadsTheirOwnCommander() =>

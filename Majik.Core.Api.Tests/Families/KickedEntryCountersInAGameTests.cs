@@ -64,7 +64,8 @@ public sealed partial class KickedEntryCountersInAGameTests
         ("Pouncing Kavu", 2, "haste"), ("Pouncing Wurm", 3, "haste"),
     ];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task ACardEntersWithItsCountersAndKeywordOnlyWhenKicked(string name, int count, string? keyword, int seats) =>
         CastAndCheck(name, count, keyword, seats);

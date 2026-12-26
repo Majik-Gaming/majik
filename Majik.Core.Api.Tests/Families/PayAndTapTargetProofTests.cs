@@ -94,20 +94,24 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task EveryCardUnderAnotherControllersControl() =>
         new PayAndTapTargetProof().Sweep("", Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task EveryCardAtThreeSeats() =>
         new PayAndTapTargetProof().Sweep("", Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task EveryCardAsATokenCopy() =>

@@ -144,7 +144,8 @@ public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
     public Task PrintedReading_FollowsItsBlockingRule(string partition) =>
         ProofRunner.For(new ColorEvasionProof()).Baseline(new LineReading(Family.Name, partition));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimedCard_RestrictsRealBlocks(string name)
     {
@@ -152,6 +153,7 @@ public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
         await ColorEvasionProof.PlayNamed(name, Variant.Plain, artifact: true);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData("fear")]
     [InlineData("intimidate")]
@@ -159,6 +161,7 @@ public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "intimidate")]
     public Task ControlChange(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData("fear")]
     [InlineData("intimidate")]
@@ -166,6 +169,7 @@ public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "intimidate")]
     public Task ThreeSeats(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData("fear")]
     [InlineData("intimidate")]

@@ -5,7 +5,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "Choose one —" and its modes, the one spell ability of a one-face instant or sorcery (CR 113.3a, 601.2b, 700.2). The
+/// A choice of distinct modes, the one spell ability of a one-face instant or sorcery (CR 113.3a, 601.2b, 700.2). The
 /// family reads the frame only: the header, the choice, the slots and the printed order. Each mode is read as a whole
 /// one-line spell (<see cref="OneLineSpell"/>), so the proof of a mode is the proof of the family that reads it; one mode
 /// no family reads refuses the whole line. The definition is a targetless <see cref="SpellDef"/> of an
@@ -19,10 +19,18 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     private const string Bullet = "• ";
     private const string Fixture = "Fixture";
 
-    // The closed list of headers: the printed words, their citation key, and the fewest and most modes (CR 700.2).
-    private static readonly (string Words, string Key, int Min, int Max)[] ModalHeaders =
+    // A null maximum means any number of the printed modes. "Both" requires exactly two printed options (CR 700.2).
+    private readonly record struct Header(string Words, string Key, int Min, int? Max, int? Count = null)
+    {
+        public bool Fits(int modes) => modes >= 2 && (Count is null || Count == modes);
+    }
+
+    private static readonly Header[] ModalHeaders =
     [
-        ("Choose one —", "one", 1, 1),
+        new("Choose one —", "one", 1, 1),
+        new("Choose one or both —", "one-or-both", 1, 2, Count: 2),
+        new("Choose one or more —", "one-or-more", 1, null),
+        new("Choose two —", "two", 2, 2),
     ];
 
     public ModalSpellFamily() : base(FamilyName, "CR 113.3a", "CR 601.2b", "CR 601.2c", "CR 608.2b", "CR 608.2c",
@@ -66,13 +74,13 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         return "its modes have no definition form";
     }
 
-    private static (string Words, string Key, int Min, int Max)? HeaderOf(PrintedLine printed, CardEntity card)
+    private static Header? HeaderOf(PrintedLine printed, CardEntity card)
     {
         if (printed is not { Face: null, IsModal: true, Parts: [var header, _, _, ..] }
             || card.Layout is not (null or "normal") || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         foreach (var known in ModalHeaders)
-            if (known.Words == header.Text) return known;
+            if (known.Words == header.Text && known.Fits(printed.Parts.Count - 1)) return known;
         return null;
     }
 
@@ -91,15 +99,14 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         && mode.Text.EndsWith('.') && mode.Text.AsSpan(Bullet.Length).IndexOfAny('|', '~') < 0
             ? mode.Text[Bullet.Length..^1] : null;
 
-    private static (string Words, string Key, int Min, int Max)? Parse(LineReading reading, out string[] modes)
+    private static Header? Parse(LineReading reading, out string[] modes)
     {
         modes = [];
         if (reading.Family != FamilyName || reading.Rest is not null
             || reading.Parameters.IndexOf(';') is not (> 0 and var at)) return null;
         modes = reading.Parameters[(at + 1)..].Split('|');
-        if (modes.Length < 2) return null;
         foreach (var known in ModalHeaders)
-            if (known.Key == reading.Parameters[..at]) return known;
+            if (known.Key == reading.Parameters[..at] && known.Fits(modes.Length)) return known;
         return null;
     }
 
@@ -140,7 +147,7 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
         }
 
         var whole = new SpellDef(Seq<TargetSpec>.Empty,
-            new EffectDef.Modal(header.Min, header.Max, new Seq<ModeDef>(built)));
+            new EffectDef.Modal(header.Min, header.Max ?? built.Count, new Seq<ModeDef>(built)));
         return Write(whole, reading.Self ?? "") is null ? null : whole;
     }
 
@@ -170,7 +177,7 @@ public sealed class ModalSpellFamily : WholeLineFamily, IAbilitySourceWriter
     }
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
-        spell.Kicked is null && spell.Effect is EffectDef.Modal { Limit: null, Min: 1, Max: 1 } modal
+        spell.Kicked is null && spell.Effect is EffectDef.Modal { Limit: null } modal
         && modal.Modes.All(mode => mode.Text.EndsWith('.')
             && OneLineSpell.Read(mode.Text[..^1], FaceOf(mode.Text, cardName))
                 is { } read && read.Spell.Targets == mode.Targets && read.Spell.Effect == mode.Effect)

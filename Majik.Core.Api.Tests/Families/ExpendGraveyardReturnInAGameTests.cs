@@ -68,7 +68,8 @@ public sealed partial class ExpendGraveyardReturnInAGameTests
         Assert.Equal(ZoneType.Graveyard, untouched.Zone);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimLetsTheThirdSeatChooseOneOfItsPermanentCards(string name)
     {

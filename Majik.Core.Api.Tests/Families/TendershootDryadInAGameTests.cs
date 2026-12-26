@@ -47,7 +47,8 @@ public sealed partial class TendershootDryadInAGameTests
     public static TheoryData<string> BlessedBonuses() => FamilyRegistry.LineFamily(BlessedSubtypeBonusFamily.FamilyName).Cards();
     public static TheoryData<LineReading> UpkeepReadings() => TriggeredPartitionGame.Readings(Upkeep);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(AscendantCards))]
     public async Task EveryAuthoredAscendGivesItsControllerTheBlessingOnEntry(string card)
     {
@@ -132,7 +133,8 @@ public sealed partial class TendershootDryadInAGameTests
     }
 
     // CR 702.131b, 702.131c. Players gain and retain the designation independently.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(BlessedBonuses))]
     public void EachBonusUsesTheCurrentControllerAndEffectiveSubtype(string card)
     {

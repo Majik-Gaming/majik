@@ -251,7 +251,8 @@ public sealed class DamageToAnyTargetLinesInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DamageToAnyTargetLinesInAGameTests().EveryDamageToAnyTargetLine_DealsItsDamageToThePlayerCreatureOrPlaneswalkerTargeted(name),
         containedFaults: true);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryDamageToAnyTargetLine_DealsItsDamageToThePlayerCreatureOrPlaneswalkerTargeted(string name)

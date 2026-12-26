@@ -14,7 +14,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 /// <remarks>
 /// The parameters are <c>amount;words</c>, with the words of the filter as the line prints them ("Dragon", "red creature",
-/// "noncreature", "instant and sorcery"), or <c>amount;each words</c> for "each spell you cast that's red or green". The
+/// "noncreature", "instant and sorcery", "Klingon spells and Warrior"), or <c>amount;each words</c> for "each spell you cast that's red or green". The
 /// words are read and printed by <see cref="CostModifierFamily"/>, the one parser of these words, so the family adds the
 /// line, the proof and the generator form and not a second grammar. The frame is the <see cref="CostModifierDef"/> the
 /// shared calculation (<c>CostReduction.GetEffectiveCost</c>) already runs. A line that reduces the cost of every player's
@@ -39,6 +39,8 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
 
     private const string Each = "each ";
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = [" less to cast."];
+
     public SpellCostReductionFamily() : base(FamilyName, "CR 601.2f", "CR 118.7", "CR 109.5", "CR 205") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6547",
@@ -57,7 +59,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
 
     /// <summary>The partition of a reading: what its filter reads from the spell.</summary>
     public static string PartitionOf(LineReading reading) =>
-        FrameOf(reading.Parameters) is { Filter: { } filter } frame ? PartitionOf(frame, filter)
+        FrameOf(reading.Parameters, out _) is { Filter: { } filter } frame ? PartitionOf(frame, filter)
             : throw new NotSupportedException($"{FamilyName} does not read {reading.Parameters}.");
 
     private static string PartitionOf(CostModifierDef frame, CostSpellFilter filter) => frame.EachSpell ? EachSpellPartition : filter switch
@@ -74,35 +76,36 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (CostModifierFamily.ReadSpellsYouCast(text) is not { Filter: { } filter } frame) return null;
+        if (CostModifierFamily.ReadSpellsYouCast(text, out var repeatsNoun) is not { Filter: { } filter } frame) return null;
         // The render is the independent check: a line the frame does not print back word for word is not this family's.
-        if (CostModifierFamily.RenderSpellsYouCast(frame) != text) return null;
-        var words = CostModifierFamily.Print(filter);
+        if (CostModifierFamily.RenderSpellsYouCast(frame, repeatsNoun) != text) return null;
+        var words = CostModifierFamily.PrintSpellNounWords(filter, repeatsNoun);
         return new LineReading(Name, $"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{words}");
     }
 
-    protected override string? PrintLine(LineReading reading) => FrameOf(reading.Parameters) is { } frame
-        ? CostModifierFamily.RenderSpellsYouCast(frame) : null;
+    protected override string? PrintLine(LineReading reading) => FrameOf(reading.Parameters, out var repeatsNoun) is { } frame
+        ? CostModifierFamily.RenderSpellsYouCast(frame, repeatsNoun) : null;
 
     /// <summary>The one <see cref="CostModifierDef"/> of the line: a permanent of the controller that reduces, whatever is cast.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null && FrameOf(reading.Parameters) is { } frame
+        reading.Family == Name && reading.Self is null && reading.Rest is null && FrameOf(reading.Parameters, out _) is { } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
 
     /// <summary>The frame the parameters name, or null when they are not exactly the ones the family writes.</summary>
-    private static CostModifierDef? FrameOf(string parameters)
+    private static CostModifierDef? FrameOf(string parameters, out bool repeatsNoun)
     {
+        repeatsNoun = false;
         if (parameters.Split(';') is not [var amountText, var words]) return null;
         var each = words.StartsWith(Each, StringComparison.Ordinal);
         if (each) words = words[Each.Length..];
         if (!int.TryParse(amountText, NumberStyles.None, CultureInfo.InvariantCulture, out var amount) || amount < 1
             || amountText != amount.ToString(CultureInfo.InvariantCulture) || words.Length == 0
-            || CostModifierFamily.ReadFilterWords(words, each) is not { } filter)
+            || CostModifierFamily.ReadSpellNounWords(words, each, out repeatsNoun) is not { } filter)
             return null;
         var frame = Frame(amount, filter, each);
         // One spelling for one frame: the parameters a reading cites are the ones the frame prints.
-        return CostModifierFamily.Print(filter) == words ? frame : null;
+        return CostModifierFamily.PrintSpellNounWords(filter, repeatsNoun) == words ? frame : null;
     }
 
     private static CostModifierDef Frame(int amount, CostSpellFilter filter, bool eachSpell) =>
@@ -117,7 +120,7 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
         if (SourceOf(filter, namespaces) is not { } written
-            || FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}") != frame)
+            || FrameOf($"{frame.Generic.ToString(CultureInfo.InvariantCulture)};{(frame.EachSpell ? Each : "")}{CostModifierFamily.Print(filter)}", out _) != frame)
             return null;
         return AbilitySourceCall.Needing(
             "WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always,\n"

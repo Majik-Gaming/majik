@@ -43,6 +43,7 @@ public sealed partial class KeigaDeathControlInAGameTests(ITestOutputHelper outp
             Assert.True(await runner.Kills(reading, mutation), mutation.Parameters);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ThePermanentCopyHasItsOwnDeathAndOwnController() =>

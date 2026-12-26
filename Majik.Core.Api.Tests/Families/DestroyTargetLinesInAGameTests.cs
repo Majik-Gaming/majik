@@ -76,7 +76,8 @@ public sealed class DestroyTargetLinesInAGameTests
                 || UncounterableSibling.Is(card, sibling) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
     public async Task EveryDestroyTargetLine_DestroysAPermanentOfAPrintedKind_AndTargetsNoOther(string name)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Artistic Refusal	hash	080307895ccee6da	
+Artistic Refusal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Artistic Refusal	1	ModalSeveralInAGameTests.ConvokePaysForArtisticRefusalUnderTheTax, family:convoke(convoke)	Convoke
+Artistic Refusal	2	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Counter target spell|spell-instruction~Draw two cards%2C then discard a card)	Choose one or both — • Counter target spell. • Draw two cards, then discard a card.

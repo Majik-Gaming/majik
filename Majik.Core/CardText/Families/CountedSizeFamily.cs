@@ -11,12 +11,12 @@ namespace Majik.Core.CardText.Families;
 /// one-faced creature: "~'s power and toughness are each equal to [value].", "~'s power is equal to [value].", "~'s toughness
 /// is equal to [value]." and "~'s power is equal to [value] and its toughness is equal to that number plus 1.".
 /// <para>The value is "your life total", "the number of [noun]", "twice the number of [noun]", "[N] plus the number of
-/// [noun]" or "the number of [noun] plus the number of [noun]", a noun of <see cref="CountNoun"/>. The ability word "Domain"
-/// may stand before the line. The stars the card prints are the ones the value supplies: "N plus" is printed "N+*".</para>
+/// [noun]" or "the number of [noun] plus the number of [noun]", a noun of <see cref="CountNoun"/>. The line may begin
+/// with "Domain" or, for a distinct-name measure, "Strange new worlds". The stars the card prints are the ones the value supplies: "N plus" is printed "N+*".</para>
 /// <para>Left unread: "Forests you control" for both stars, which is <see cref="ForestCountCharacteristicFamily"/>'s; a
 /// noun <see cref="CountNoun"/> does not read; a greatest or total value; devotion; counters; this turn's events; a chosen
 /// player or an exiled card; a transforming, modal or adventure face; a Vehicle; and any word after the value.</para>
-/// <para>Parameters: <c>each</c>, <c>power</c>, <c>toughness</c> or <c>next</c>, "Domain " when the ability word is printed,
+/// <para>Parameters: <c>each</c>, <c>power</c>, <c>toughness</c> or <c>next</c>, the printed ability word when present,
 /// then the value's words: <c>each the number of lands you control</c>.</para>
 /// </summary>
 public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceWriter
@@ -29,6 +29,8 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
     private const string NextOne = "next ";
     private const string Domain = "Domain ";
     private const string DomainLabel = "Domain — ";
+    private const string StrangeNewWorlds = "Strange new worlds ";
+    private const string StrangeNewWorldsLabel = "Strange new worlds — ";
     private const string BothEnding = "'s power and toughness are each equal to ";
     private const string PowerEnding = "'s power is equal to ";
     private const string ToughnessEnding = "'s toughness is equal to ";
@@ -51,15 +53,16 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         if (card is not { Layout: null or "normal", Faces.Count: 0, Power: not null, Toughness: not null }
             || printed.Face is not null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
         var line = Normalised(text, card);
-        var domain = line.StartsWith(DomainLabel, StringComparison.Ordinal);
-        if (domain) line = line[DomainLabel.Length..];
-        if (!line.EndsWith('.')) return null;
-        var (stats, value) = Split(line[..^1]);
+        var word = AbilityWord(line, printed: true);
+        var label = Label(word);
+        var size = line[label.Length..];
+        if (!size.EndsWith('.')) return null;
+        var (stats, value) = Split(size[..^1]);
         if (value is null) return null;
-        var reading = new LineReading(Name, Prefix(stats) + (domain ? Domain : "") + value, OwnName);
+        var reading = new LineReading(Name, Prefix(stats) + word + value, OwnName);
         // The stars the line supplies are the ones the card prints.
         if (Parse(reading.Parameters) is not var (_, _, quantity) || !PrintsTheStars(stats, quantity, card)) return null;
-        return PrintLine(reading) == line.Insert(0, domain ? DomainLabel : "") ? reading : null;
+        return PrintLine(reading) == line ? reading : null;
     }
 
     private static (Stats Stats, string? Value) Split(string line)
@@ -92,18 +95,34 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
         Stats.Each => Both, Stats.Power => PowerOnly, Stats.Toughness => ToughnessOnly, _ => NextOne,
     };
 
-    private static (Stats Stats, bool Domain, Quantity Value)? Parse(string parameters)
+    private static string AbilityWord(string text, bool printed)
+    {
+        if (text.StartsWith(printed ? DomainLabel : Domain, StringComparison.Ordinal)) return Domain;
+        if (text.StartsWith(printed ? StrangeNewWorldsLabel : StrangeNewWorlds, StringComparison.Ordinal)) return StrangeNewWorlds;
+        return "";
+    }
+
+    private static string Label(string word) => word switch
+    {
+        Domain => DomainLabel,
+        StrangeNewWorlds => StrangeNewWorldsLabel,
+        _ => "",
+    };
+
+    private static (Stats Stats, string Word, Quantity Value)? Parse(string parameters)
     {
         Stats? stats = null;
         foreach (var each in Enum.GetValues<Stats>())
             if (parameters.StartsWith(Prefix(each), StringComparison.Ordinal)) stats = each;
         if (stats is not { } kind) return null;
-        var words = parameters[Prefix(kind).Length..];
-        var domain = words.StartsWith(Domain, StringComparison.Ordinal);
-        if (domain) words = words[Domain.Length..];
+        var afterStats = parameters[Prefix(kind).Length..];
+        var word = AbilityWord(afterStats, printed: false);
+        var words = afterStats[word.Length..];
         // One family for a line: the Forest count of both stars has a family of its own.
         if (kind == Stats.Each && words == Number + "Forests you control") return null;
-        return Value(words) is { } value ? (kind, domain, value) : null;
+        var value = Value(words);
+        if (word == StrangeNewWorlds && value is not Quantity.DistinctOf) return null;
+        return value is null ? null : (kind, word, value);
     }
 
     private static Quantity? Value(string words)
@@ -126,10 +145,10 @@ public sealed partial class CountedSizeFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Rest is not null || Parse(reading.Parameters) is not var (stats, domain, _)) return null;
-        var value = reading.Parameters[(Prefix(stats).Length + (domain ? Domain.Length : 0))..];
+        if (reading.Rest is not null || Parse(reading.Parameters) is not var (stats, word, _)) return null;
+        var value = reading.Parameters[(Prefix(stats).Length + word.Length)..];
         var ending = stats switch { Stats.Each => BothEnding, Stats.Toughness => ToughnessEnding, _ => PowerEnding };
-        return (domain ? DomainLabel : "") + OwnName + ending + value + (stats == Stats.Next ? AndNext : "") + ".";
+        return Label(word) + OwnName + ending + value + (stats == Stats.Next ? AndNext : "") + ".";
     }
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>

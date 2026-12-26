@@ -48,6 +48,12 @@ internal sealed partial class PrintedModeOutcome
         ["Howling Mine"] = new(["artifact"], "", 0, 0, 2),
         ["Opt"] = new(["instant"], "blue", 0, 0, 1),
         ["Watchwolf"] = new(["creature", "Wolf"], "green white", 3, 3, 2),
+        ["Sphere of Resistance"] = new(["artifact"], "", 0, 0, 2),
+        ["Bonesplitter"] = new(["artifact", "Equipment"], "", 0, 0, 1),
+        ["Silvercoat Lion"] = new(["creature", "Cat"], "white", 2, 2, 2),
+        ["Elite Vanguard"] = new(["creature", "Human", "Soldier"], "white", 2, 1, 1),
+        ["A.I.M. Bot"] = new(["artifact", "creature", "Robot", "Villain"], "blue", 2, 2, 3),
+        ["Agent Maria Hill"] = new(["creature", "Human", "Spy", "Hero"], "white", 1, 1, 1),
     };
 
     // One object of the table, and what the words have done to it.
@@ -58,6 +64,8 @@ internal sealed partial class PrintedModeOutcome
         public Player Owner => owner;
         public object? Live => live;
         public ZoneType Zone = zone;
+        // Where it was as the spell was cast: every target is chosen before the first instruction (CR 601.2c).
+        public readonly ZoneType Announced = zone;
         public int Power, Toughness, Damage, Plus, Loyalty;
         public bool Tapped, Attacking, Shielded;
         public List<string> Keywords = [];
@@ -70,13 +78,14 @@ internal sealed partial class PrintedModeOutcome
     private readonly List<Row> _rows = [];
     private readonly Dictionary<Player, int> _life = [];
     private readonly Dictionary<Player, int> _library = [];
-    private readonly string _words;
+    private readonly List<string> _words = [];
+    private readonly List<(Card Card, ObjectRef Original)> _blinked = [];
     private readonly string _card;
     private int _discards;
 
-    private PrintedModeOutcome(TestGame game, string card, string words, ICard spell)
+    private PrintedModeOutcome(TestGame game, string card, ICard spell)
     {
-        (_game, _card, _words) = (game, card, words);
+        (_game, _card) = (game, card);
         foreach (var player in game.Players)
         {
             (_life[player], _library[player]) = (player.LifeTotal, player.Zones.Library.Count);
@@ -94,14 +103,19 @@ internal sealed partial class PrintedModeOutcome
         }
     }
 
-    /// <summary>The outcome of casting <paramref name="spell"/> for the mode that prints <paramref name="words"/> at
-    /// <paramref name="picks"/>; <paramref name="offered"/> is what the engine lets each target slot take.</summary>
-    internal static PrintedModeOutcome Of(TestGame game, string card, string words, ICard spell, IReadOnlyList<object> picks,
-        IReadOnlyList<IReadOnlyList<object>> offered)
+    internal sealed record Instruction(string Words, IReadOnlyList<object> Picks, IReadOnlyList<IReadOnlyList<object>> Offered);
+
+    /// <summary>The outcome of the printed instructions in order (CR 608.2c). State-based actions follow them all.</summary>
+    internal static PrintedModeOutcome Of(TestGame game, string card, ICard spell, IReadOnlyList<Instruction> instructions)
     {
-        var bare = Reminder().Replace(words, "").Replace(card, "~", StringComparison.Ordinal).Trim();
-        var outcome = new PrintedModeOutcome(game, card, bare, spell);
-        outcome.Follow(picks, offered);
+        var outcome = new PrintedModeOutcome(game, card, spell);
+        foreach (var instruction in instructions)
+        {
+            var bare = Reminder().Replace(instruction.Words, "").Replace(card, "~", StringComparison.Ordinal).Trim();
+            outcome._words.Add(bare);
+            outcome.Follow(bare, instruction.Picks, instruction.Offered);
+        }
+        outcome.Settle();
         return outcome;
     }
 
@@ -116,8 +130,14 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^(?<verb>Destroy|Exile) all (?<what>.+)$")]
     private static partial Regex Sweep();
 
-    [GeneratedRegex(@"^Return (?:up to two )?target (?<what>.+) cards? from your graveyard to (?<to>your hand|the battlefield tapped|the battlefield)$")]
+    [GeneratedRegex(@"^Return (?:up to two )?target (?<what>.+?) cards?(?<bound> with mana value \d+ or less)? from your graveyard to (?<to>your hand|the battlefield tapped|the battlefield)$")]
     private static partial Regex Regrowth();
+
+    [GeneratedRegex(@"^Exile target (?<what>.+), then return it to the battlefield under its owner's control$")]
+    private static partial Regex Blink();
+
+    [GeneratedRegex(@"^Create a token that's a copy of target (?<what>artifact|creature)(?<artifact>, except it's an artifact in addition to its other types)?$")]
+    private static partial Regex Copy();
 
     [GeneratedRegex(@"^~ deals (?<n>\d+|X) damage to (?<who>target|each|any target) ?(?<what>.*)$")]
     private static partial Regex Damage();
@@ -145,15 +165,14 @@ internal sealed partial class PrintedModeOutcome
 
     private Player You => _game.Alice;
 
-    private void Follow(IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered)
+    private void Follow(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered)
     {
         var slot = 0;
         // Each sentence, and "A and B" of one ("you draw a card and gain 2 life"), in the order printed (CR 608.2c).
-        foreach (var sentence in _words.TrimEnd('.').Split(". "))
+        foreach (var sentence in words.TrimEnd('.').Split(". "))
             foreach (var step in JoinedSteps().Split(sentence))
                 Step(step, picks, offered, ref slot);
-        slot.Should().Be(offered.Count, $"{_card}: every target slot is one \"target\" of the words \"{_words}\"");
-        Settle();
+        slot.Should().Be(offered.Count, $"{_card}: every target slot is one \"target\" of the words \"{words}\"");
     }
 
     [GeneratedRegex(@" and (?=you gain|gain \d)")]
@@ -210,7 +229,7 @@ internal sealed partial class PrintedModeOutcome
             theirs.Damage += dealt;
             mine.Damage += taken;
         }
-        else if (words == "Tap target creature")
+        else if (words is "Tap target creature" or "Tap one or two target creatures" or "Tap up to two target creatures")
         {
             Pick("creature", picks, offered, ref slot)!.Tapped = true;
         }
@@ -220,9 +239,37 @@ internal sealed partial class PrintedModeOutcome
         }
         else if (Regrowth().Match(words) is { Success: true } back)
         {
-            var card = Pick(back.Groups["what"].Value + " card in your graveyard", picks, offered, ref slot)!;
+            var card = Pick(back.Groups["what"].Value + back.Groups["bound"].Value + " card in your graveyard", picks, offered, ref slot)!;
             card.Zone = back.Groups["to"].Value == "your hand" ? ZoneType.Hand : ZoneType.Battlefield;
             card.Tapped = back.Groups["to"].Value.EndsWith("tapped", StringComparison.Ordinal);
+        }
+        else if (Blink().Match(words) is { Success: true } blink)
+        {
+            var row = Pick(blink.Groups["what"].Value, picks, offered, ref slot)!;
+            var card = (Card)row.Live!;
+            _blinked.Add((card, card.Ref));
+            row.Tapped = false;
+            row.Zone = ZoneType.Battlefield;
+        }
+        else if (Copy().Match(words) is { Success: true } copy)
+        {
+            var model = Pick(copy.Groups["what"].Value, picks, offered, ref slot)!;
+            var facts = copy.Groups["artifact"].Success && !model.Is("artifact")
+                ? model.Facts with { Types = [.. model.Facts.Types, "artifact"] } : model.Facts;
+            var colors = facts.Color.Length == 0 ? "colorless" : facts.Color;
+            var types = facts.Types.Where(type => type is not ("creature" or "artifact"));
+            var signature = facts.Types.Contains("creature")
+                ? $"{colors} {(facts.Types.Contains("artifact") ? "artifact " : "")}creature "
+                : facts.Types.Contains("artifact") ? "artifact " : "";
+            _rows.Add(new Row(model.Name, facts, You, ZoneType.Battlefield, null)
+            {
+                Token = $"[{signature}{string.Join(' ', types)}]",
+                Keywords = facts.Flying ? ["flying"] : [],
+            });
+        }
+        else if (words == "Put a +1/+1 counter on each creature you control")
+        {
+            foreach (var row in Battlefield("creatures you control")) row.Plus++;
         }
         else if (Removal().Match(words) is { Success: true } removal)
         {
@@ -358,8 +405,8 @@ internal sealed partial class PrintedModeOutcome
         const string Grave = " card in your graveyard";
         var inGraveyard = phrase.EndsWith(Grave, StringComparison.Ordinal);
         var named = inGraveyard
-            ? [.. _rows.Where(row => row.Zone == ZoneType.Graveyard && row.Owner == You && Names(phrase[..^Grave.Length], row))]
-            : Battlefield(phrase);
+            ? [.. _rows.Where(row => row is { Announced: ZoneType.Graveyard, Live: not null } && row.Owner == You && Names(phrase[..^Grave.Length], row))]
+            : _rows.Where(row => row is { Announced: ZoneType.Battlefield, Live: not null } && Names(phrase, row)).ToList();
         var expected = named.Select(row => row.Live!).ToList();
         if (phrase.Contains("player", StringComparison.Ordinal)) expected.AddRange(_game.Players);
         offered[slot].Should().BeEquivalentTo(expected, options => options.ComparingByValue<object>(),
@@ -402,16 +449,19 @@ internal sealed partial class PrintedModeOutcome
         "permanent" or "permanents" => !row.Is("instant"),
         "nonblack" => row.Facts.Color != "black",
         "nonartifact" => !row.Is("artifact"),
+        "noncreature" => !row.Is("creature"),
+        "non-Human" => !row.Is("Human"),
         "non-Dragon" => !row.Is("Dragon"),
         "monocolored" => row.Facts.Color.Length > 0,
         "tokens" => row.Token.Length > 0,
         "white" or "blue" or "black" or "red" or "green" => row.Facts.Color.Split(' ').Contains(word),
         "attacking" => row.Attacking,
+        "tapped" => row.Tapped,
         "multicolored" => row.Facts.Color.Contains(' '),
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
-            or "planeswalkers" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" => false,
+            or "planeswalkers" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "land" or "Equipment" => false,
         var unknown => throw new InvalidOperationException($"This check does not know the word \"{unknown}\". Teach it that."),
     });
 
@@ -451,15 +501,17 @@ internal sealed partial class PrintedModeOutcome
         var token = "";
         if (permanent.IsToken)
         {
-            var colors = CardColors.GetColors(card).Select(color => color.ToString().ToLowerInvariant()).ToList();
+            var colors = CurrentCharacteristics.Colors(card).Select(color => color.ToString().ToLowerInvariant()).ToList();
             var printed = _rows.FirstOrDefault(row => row.Token.Length > 0 && row.Name == card.Name)?.Facts.Color.Split(" and ") ?? [];
             // The printed order of two colours is no difference.
             var said = colors.Count == 0 ? "colorless" : string.Join(" and ", colors.OrderBy(color => Array.IndexOf(printed, color)));
-            var kinds = card.Name.Split(' ');
+            var subtypes = CurrentCharacteristics.Subtypes(card);
+            var kinds = (_rows.FirstOrDefault(row => row.Token.Length > 0 && row.Name == card.Name)?.Facts.Types
+                ?? card.Name.Split(' ')).Where(kind => subtypes.Any(sub => sub.ToString() == kind));
             var types = CurrentCharacteristics.IsCreature(card)
                 ? $"{said} {(CurrentCharacteristics.HasType(card, CardType.Artifact) ? "artifact " : "")}creature "
                 : CurrentCharacteristics.HasType(card, CardType.Artifact) ? "artifact " : "";
-            token = $"[{types}{string.Join(' ', kinds.Where(kind => card.Subtypes.Any(sub => sub.ToString() == kind)))}]";
+            token = $"[{types}{string.Join(' ', kinds)}]";
         }
         var strong = Gained.Where(keyword => permanent.HasEffectiveKeyword(char.ToUpperInvariant(keyword[0]) + keyword[1..]));
         return $"{owner.Name} {zone}: {card.Name}{token}"
@@ -473,12 +525,15 @@ internal sealed partial class PrintedModeOutcome
     /// <summary>What was tapped to pay for the spell (convoke, CR 702.51a) is its cost, not what its words do.</summary>
     internal void Paid()
     {
-        foreach (var row in _rows.Where(row => row.Live is Permanent { IsTapped: true, Zone: ZoneType.Battlefield })) row.Tapped = true;
+        foreach (var row in _rows.Where(row => row.Live is Permanent { IsTapped: true, Zone: ZoneType.Battlefield }
+            && !_blinked.Exists(blink => ReferenceEquals(blink.Card, row.Live)))) row.Tapped = true;
     }
 
     /// <summary>The game looks as the printed words say, spell aside.</summary>
     internal void ShouldBe(ICard spell, string context)
     {
+        foreach (var (card, original) in _blinked)
+            card.Ref.Should().NotBe(original, $"{context}: the exiled permanent is a new object");
         // Which card is discarded is the player's choice (CR 701.9b): the one that is new in the graveyard.
         for (; _discards > 0; _discards--)
         {
@@ -495,8 +550,8 @@ internal sealed partial class PrintedModeOutcome
                 new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
                     player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))
             .Order(StringComparer.Ordinal);
-        string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Select(Line).Order(StringComparer.Ordinal)), $"{context}: {_words}");
+        string.Join("\n", actual).Should().Be(string.Join("\n", _rows.Select(Line).Order(StringComparer.Ordinal)), $"{context}: {string.Join(" / ", _words)}");
         foreach (var player in _game.Players)
-            (player.LifeTotal, player.Zones.Library.Count).Should().Be((_life[player], _library[player]), $"{context}: {_words} ({player.Name})");
+            (player.LifeTotal, player.Zones.Library.Count).Should().Be((_life[player], _library[player]), $"{context}: {string.Join(" / ", _words)} ({player.Name})");
     }
 }

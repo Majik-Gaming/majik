@@ -40,7 +40,8 @@ public sealed class LandEntersReturnALandLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseOne<ICard>))]
     public async Task EveryBounceLandLine_ReturnsALandItsControllerChooses_ThisLandAmongThem(string name)

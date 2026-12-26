@@ -40,7 +40,8 @@ public sealed class CommanderIdentityLifeDrawLinesInAGameTests
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<CommanderIdentityLifeDrawFamily>().Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ThePrintedCostsArePaidBeforeTheDraw(string name)
     {

@@ -38,14 +38,17 @@ public sealed partial class EntersDamageTargetOpponentProofTests
     public Task Baseline_DealsTheReadAmount(int amount) =>
         ProofRunner.For(new EntersDamageTargetOpponentProof()).Baseline(EntersDamageTargetOpponentProof.Read(amount));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task DifferentOwner() => new EntersDamageTargetOpponentProof().Sweep("", Variant.ControlChange, Plays, _output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThirdSeat() => new EntersDamageTargetOpponentProof().Sweep("", Variant.ThreeSeats, Plays, _output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task TokenCopy() => new EntersDamageTargetOpponentProof().Sweep("", Variant.Copy, Plays, _output);

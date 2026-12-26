@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regenerate the derived inventories of the cards changed against origin/main.
+# Regenerate inventories and check the cards changed against origin/main.
 set -euo pipefail
 dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 export MAJIK_BASH

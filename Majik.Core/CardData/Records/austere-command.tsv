@@ -1,0 +1,4 @@
+card	line	proved by	text
+Austere Command	hash	5e32cf28940ef3a5	
+Austere Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Austere Command	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;group-removal~Destroy all artifacts|group-removal~Destroy all enchantments|group-removal~Destroy all creatures with mana value 3 or less|group-removal~Destroy all creatures with mana value 4 or greater)	Choose two — • Destroy all artifacts. • Destroy all enchantments. • Destroy all creatures with mana value 3 or less. • Destroy all creatures with mana value 4 or greater.

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
@@ -43,7 +44,8 @@ public sealed class StationSymbolLinesInAGameTests
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
     public async Task TheLinesUnderEachSymbolComeWithItsNumber(string name, int seats) => await Play(name, seats);
 

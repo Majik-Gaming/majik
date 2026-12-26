@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Catalog;
@@ -29,7 +30,8 @@ public sealed class PartnerLinesInAGameTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryPartnerLine_LetsItsCardBeOneOfTwoCommanders(string name) => PartnerGame.Plays(name, Variant.Plain);
 
@@ -50,16 +52,19 @@ public sealed class PartnerLinesInAGameTests(ITestOutputHelper output)
         }
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 109.5, 903.3 — another player controls a commander: it is still its owner's, and its damage still counts.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 707.2, 903.3 — a token copy of a commander is not a commander.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 101.4, 102.3 — the pair is the third seat's.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]

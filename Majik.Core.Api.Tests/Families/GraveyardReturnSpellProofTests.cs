@@ -36,6 +36,7 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingReturnsWhatItsWordsName(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(GraveyardReturnSpellFamily.FamilyName, parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Hand)]
     [InlineData(Library)]
@@ -46,6 +47,7 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, GraveyardReturnSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Hand)]
     [InlineData(Library)]
@@ -56,6 +58,7 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, GraveyardReturnSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Hand)]
     [InlineData(Library)]
@@ -66,6 +69,7 @@ public sealed class GraveyardReturnSpellProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_TheCopierChoosesFromItsOwnGraveyard(string partition) =>
         Proof().Sweep(partition, Variant.Copy, GraveyardReturnSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Hand)]
     [InlineData(Library)]

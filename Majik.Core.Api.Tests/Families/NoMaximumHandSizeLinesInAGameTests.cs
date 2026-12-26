@@ -42,7 +42,8 @@ public sealed class NoMaximumHandSizeLinesInAGameTests(ITestOutputHelper output)
         return readings;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
@@ -64,16 +65,19 @@ public sealed class NoMaximumHandSizeLinesInAGameTests(ITestOutputHelper output)
     public Task Baseline_TheControllerKeepsItsHand_AndTheOtherSeatDoesNot(LineReading reading) =>
         ProofRunner.For(new NoMaximumHandSizeProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = You)]
     public Task ControlChange_TheControllerAndNotTheOwnerHasNoMaximum() =>
         new NoMaximumHandSizeProof().Sweep(You, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = You)]
     public Task ThreeSeats_OnlyTheControllerHasNoMaximum() =>
         new NoMaximumHandSizeProof().Sweep(You, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = You)]
     public Task Copy_TheTokensControllerHasNoMaximum() =>

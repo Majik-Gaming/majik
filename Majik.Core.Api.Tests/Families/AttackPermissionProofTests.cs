@@ -48,7 +48,8 @@ public sealed class AttackPermissionProofTests(ITestOutputHelper output)
         { "Wall of Wonder", "{2}{U}{U}", 5, 1 },
     };
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EachCardAttacksInARealGame(string name, string cost, int power, int toughness) =>
         Plays(name, cost, power, toughness, Variant.Plain);

@@ -41,7 +41,8 @@ public sealed class StaticGrantLinesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_GivesTheGroupItsQuotedTrigger(string name) => Play(name, Variant.Plain);
 

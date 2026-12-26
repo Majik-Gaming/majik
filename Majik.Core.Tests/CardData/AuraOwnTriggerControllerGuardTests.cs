@@ -33,6 +33,10 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // Scry uses the Aura's controller (CR 109.5, 603.3a).
         // AttachedAttackInAGameTests.AqueousFormScriesForItsControllerWhenAnOpponentsCreatureAttacks.
         ["Aqueous Form"] = "the Aura's controller",
+        // Draw and life loss or a Treasure. AStolenAuraGoadsAndRewardsItsCurrentController
+        // plays the generated triggers under the Aura's new controller.
+        ["Coercive Impetus"] = "the Aura's controller",
+        ["Shiny Impetus"] = "the Aura's controller",
         // EventAmountTokensInAGameTests casts it on another player's creature and changes control after the hit.
         ["Pollenbright Wings"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests

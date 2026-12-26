@@ -54,31 +54,37 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
     public async Task Baseline_EveryReadingChangesTheEquippedCreatureExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("equipped-creature-gets", parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Raises)]
     public Task ControlChange_EveryCard_ControlledByAPlayerWhoDoesNotOwnIt() =>
         Proof().Sweep(Raises, Variant.ControlChange, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Lowers)]
     public Task ControlChange_EveryCardThatLowersToughness() =>
         Proof().Sweep(Lowers, Variant.ControlChange, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Raises)]
     public Task ThreeSeats_EveryCard_AtThreeSeats() =>
         Proof().Sweep(Raises, Variant.ThreeSeats, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Lowers)]
     public Task ThreeSeats_EveryCardThatLowersToughness() =>
         Proof().Sweep(Lowers, Variant.ThreeSeats, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Raises)]
     public Task Copy_EveryCard_AsATokenCopy() =>
         Proof().Sweep(Raises, Variant.Copy, EquippedCreatureGetsLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Lowers)]
     public Task Copy_EveryCardThatLowersToughness() =>

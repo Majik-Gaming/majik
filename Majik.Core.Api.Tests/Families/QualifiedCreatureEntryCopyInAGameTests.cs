@@ -26,7 +26,8 @@ public sealed class QualifiedCreatureEntryCopyInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<QualifiedCreatureEntryCopyFamily>().Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task CopiesAControlledCreatureAtTheThresholdWithBothPrintedExceptions(string name)
     {

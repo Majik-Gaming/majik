@@ -169,10 +169,12 @@ public sealed partial class SelfPtTradeProofTests(ITestOutputHelper output)
         Family.Read(card, line).Should().BeNull();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string name) => Plays(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerUp)]
     [InlineData(ToughnessUp)]
@@ -180,6 +182,7 @@ public sealed partial class SelfPtTradeProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ToughnessUp)]
     public Task EveryCardUnderAnotherController(string partition) => Proof.Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerUp)]
     [InlineData(ToughnessUp)]
@@ -187,6 +190,7 @@ public sealed partial class SelfPtTradeProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ToughnessUp)]
     public Task EveryCardInSeatThree(string partition) => Proof.Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerUp)]
     [InlineData(ToughnessUp)]

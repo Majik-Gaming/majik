@@ -40,7 +40,8 @@ public sealed class ProwessLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryProwessLine_PumpsItsCreatureOnceForEachInstance(string name) => Plays(name, Variant.Plain);
 

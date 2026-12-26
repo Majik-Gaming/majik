@@ -136,20 +136,25 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         await ConvokeProof.MissingWhite();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task EveryClaimedCard_PaysWithTheChosenCreature(string name) => CastByName(name, Variant.Plain);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task ThreeSeats_EveryClaimedCard() => Sweep(Variant.ThreeSeats);
 
     private async Task Sweep(Variant variant)
@@ -513,6 +518,14 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
 
         public Task<int> ChooseModeAsync(GameContext context, IReadOnlyList<string> modes, IReadOnlyList<BotIntent>? intents, CancellationToken ct) =>
             Task.FromResult(0);
+
+        public Task<int> ChooseModeAmongAsync(GameContext context, IReadOnlyList<string> modes,
+            IReadOnlyList<string?> unavailableReasons, IReadOnlyList<BotIntent>? intents, CancellationToken ct) =>
+            Task.FromResult(BotModeChoice.Choosable(modes.Count, unavailableReasons).First());
+
+        public Task<IReadOnlyList<int>> ChooseModesAmongAsync(GameContext context, IReadOnlyList<string> modes,
+            int minModes, int maxModes, IReadOnlyList<string?> unavailableReasons, IReadOnlyList<BotIntent>? intents, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<int>>([.. BotModeChoice.Choosable(modes.Count, unavailableReasons).Take(minModes)]);
 
         public Task<PaymentAnswer> ChoosePaymentAsync(GameContext context, PaymentRequest request, CancellationToken ct) =>
             script.ChoosePaymentAsync(context, request, ct);

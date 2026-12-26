@@ -33,14 +33,17 @@ public sealed class CountedEntryDamagePartitionTests(ITestOutputHelper output)
     public Task EachReadingUsesItsPrintedDealerAndCount(LineReading reading) =>
         ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task TheControllerWhoGetsTheAbilityCountsTheirOwnPermanents() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public Task TheThirdSeatCountsOnlyItsOwnPermanents() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ATokenCopyUsesItsOwnEntryAndController() => Sweep(Variant.Copy);

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
@@ -46,11 +47,13 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_AtTwoSeats(string name) => TargetedRemovalActivationGame.Plays(name, Variant.Plain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AtFourSeats(string name)
     {
@@ -65,6 +68,7 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     public Task Baseline_EveryReadingPaysAndRemovesWhatItsWordsName(string parameters) => ProofRunner.For(Proof())
         .Baseline(Proof().PoolReadings.Single(r => r.Parameters == parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -73,6 +77,7 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, TargetedRemovalActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -81,6 +86,7 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, TargetedRemovalActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -89,6 +95,7 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     public Task Copy_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.Copy, TargetedRemovalActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -97,6 +104,7 @@ public sealed class TargetedRemovalActivationProofTests(ITestOutputHelper output
     public Task LastKnownInformation_EveryCard_TargetBlinkedAndSourceGone(string partition) =>
         Proof().Sweep(partition, Variant.Plain, TargetedRemovalActivationGame.LastKnown, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]

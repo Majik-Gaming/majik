@@ -8,9 +8,8 @@ import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
 import { manifestSetId } from './commander-acceptance.mjs';
 import { priorityNames } from './commander-progress.mjs';
-import { isBuild, isCall, pwshCall, unfinished } from './test-stubs.mjs';
+import { figures, isBuild, isCall, pwshCall } from './test-stubs.mjs';
 
-const published = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
 const head = 'b'.repeat(40);
 const now = Date.parse('2030-01-02T12:00:00Z');
 const hour = 60 * 60 * 1000;
@@ -29,10 +28,10 @@ const failures = {
 
 /**
  * The published deck names and sizes with the old date, so a run "today" is a new day, and with priority decks
- * still refused: what main records changes with every refresh and must not change these tests.
+ * still refused.
  */
 const current = () => {
-  const progress = unfinished(JSON.parse(published));
+  const progress = figures();
   progress.priority.measured = progress.other.measured = '2030-01-01';
   for (const deck of progress.priority.decks) {
     const refusedCards = { 'Animated Army': 5, 'Reign of Dragons': 3, 'Temur Roar': 8 }[deck.name] ?? 0;
@@ -597,6 +596,7 @@ test('--no-pr writes the figures to a file and leaves no state', () => {
 });
 
 test('the written file is the published format, and only counts are a change', () => {
+  const published = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
   assert.equal(format(JSON.parse(published)), published);
   const next = current();
   next.priority.revision = next.other.revision = head;

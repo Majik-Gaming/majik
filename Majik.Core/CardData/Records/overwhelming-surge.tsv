@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overwhelming Surge	hash	216c0e840f52cd8d	
+Overwhelming Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Overwhelming Surge	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;targeted-damage~Overwhelming Surge deals 3 damage to target creature|targeted-removal-spell~Destroy target noncreature artifact)	Choose one or both — • Overwhelming Surge deals 3 damage to target creature. • Destroy target noncreature artifact.

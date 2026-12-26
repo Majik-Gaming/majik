@@ -159,6 +159,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
 
     // ── The generated seatings ──────────────────────────────────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerOnly)]
     [InlineData(Both)]
@@ -167,6 +168,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, LandfallPumpInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerOnly)]
     [InlineData(Both)]
@@ -175,6 +177,7 @@ public sealed class LandfallPumpProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_ForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, LandfallPumpInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(PowerOnly)]
     [InlineData(Both)]

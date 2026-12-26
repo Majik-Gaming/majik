@@ -120,7 +120,8 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     public Task Baseline(string parameters) =>
         ProofRunner.For(new IntrinsicColorProtectionProof()).Baseline(new LineReading(Family.Name, parameters));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCompleteCard_UsesEachOfItsPrintedColorsInPlay(string name)
     {
@@ -148,14 +149,17 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
             .Select(quality => quality.Color).Should().BeEquivalentTo(colors);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task TheCurrentControllerKeepsThePrintedProtection() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task AThirdSeatGetsTheSameProtectionWithoutTouchingTheBystander() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task ATokenCopyKeepsEachPrintedProtection() => Sweep(Variant.Copy);

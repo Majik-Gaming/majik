@@ -115,6 +115,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     public void ThePool_ExercisesEveryPrintedAmount() =>
         Proof().PoolReadings.Select(row => row.Parameters).Should().BeEquivalentTo(["1", "2", "3", "4", "5", "7", "10", "20"]);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -123,6 +124,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     public Task ControlChange_EachCardEntersForSomeoneBesidesItsOwner(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, EntersGainLifeLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -131,6 +133,7 @@ public sealed class EntersGainLifeProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EachCardEntersForTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, EntersGainLifeLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]

@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DoneRecords;
+using Majik.Core.Api.Tests.DoneRecords.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
@@ -92,7 +93,14 @@ internal static class SecondEffectReads
             var (abilities, spell) = DefinitionGenerator.DefineReading(card, line, family, reading);
             for (var slot = 0; slot < abilities.Count; slot++)
                 foreach (var read in Walk(abilities[slot], location with { Path = $"ability[{slot}]" }, family.Name, playable))
+                {
                     yield return read;
+                    if (read is ({ Key.Reader: "triggered", Node: TriggerDef.EntersSelf }
+                        or { Key.Reader: "enters-tapped", Node: EntersTappedDef })
+                        && location.Face >= 0 && location.Face < card.Print.Faces.Count)
+                        foreach (var entry in EntryAbilitySecondEffects.Refine(read, card.Print.Faces[location.Face].Printed))
+                            yield return entry;
+                }
             if (spell is not null)
                 foreach (var read in Walk(spell, location with { Path = "spell" }, family.Name, playable))
                     yield return read;
@@ -155,6 +163,11 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
+                case StaticFlashbackGrantDef grant:
+                    var grantRole = grant.DuringYourTurn ? "source/own-turn graveyard grant" : "source/graveyard grant";
+                    Add(grantRole, "Controller", ReadTime.Offer);
+                    Add(grantRole, "cost increase", ReadTime.Offer);
+                    return;
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
@@ -166,6 +179,21 @@ internal static class SecondEffectReads
                 }:
                     Add("target/enchant host", "Controller", ReadTime.Resolve);
                     Add("operand/attachment", "Controller", ReadTime.PreCheck);
+                    return;
+                case RevealOrEntersTappedDef reveal:
+                    Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    // CR 709.4, 712.8a, 715.4: the revealed card is read in the hand.
+                    Add("operand/revealed card in Hand", "other faces", ReadTime.Event);
+                    if (reveal.OrElse is not null)
+                        slots.Add(Unknown(location, reader, "operand/reveal exception", playable));
+                    return;
+                // "Unless you control a Plains or Island": a copy, a changed subtype or a changed controller each
+                // answer it differently (CR 305.7, 614.12, 707.2), and the land can lose the line itself.
+                case EntersTappedUnlessDef when reader == "enters-tapped-unless-you-control":
+                    Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    Add("operand/entry condition", "Subtypes", ReadTime.Event);
+                    Add("operand/entry condition", "copy", ReadTime.Event);
+                    Add("operand/entry condition", "Controller", ReadTime.Event);
                     return;
                 case TargetSpec target:
                     var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
@@ -193,6 +221,8 @@ internal static class SecondEffectReads
                                 slots[i] = filterRead with { Key = filterRead.Key with { Role = targetRole + "/HasCardType" } };
                         }
                     }
+                    if (target.MaximumQuantity is { } ceiling)
+                        Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
                 case SourceSelector:
                     role = "source/selector";
@@ -222,6 +252,9 @@ internal static class SecondEffectReads
                 case QuantityDef.X:
                     Add("operand/announced X", "copy", time);
                     return;
+                case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
+                    Add(role, "departed opponent", time);
+                    return;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
                     return;
@@ -229,6 +262,14 @@ internal static class SecondEffectReads
                     or CostZoneAmount { Scope: CostZoneScope.Opponents, Filter: null }:
                     Exclude(PlayerOnly);
                     return;
+                case CountedPowerToughnessDef { Power: Quantity.DistinctOf } or CountedPowerToughnessDef { Toughness: Quantity.DistinctOf }:
+                    time = ReadTime.Layers;
+                    break;
+                case Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }:
+                    role = "operand/count";
+                    Add(role, "Name", time);
+                    Add(role, "copy", time);
+                    break;
                 case QuantityDef.CountOf or Quantity.CountOf:
                     role = "operand/count";
                     break;

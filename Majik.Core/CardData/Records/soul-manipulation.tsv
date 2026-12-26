@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul Manipulation	hash	b6ef40259af9c238	
+Soul Manipulation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Instant
+Soul Manipulation	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Counter target creature spell|graveyard-return-spell~Return target creature card from your graveyard to your hand)	Choose one or both — • Counter target creature spell. • Return target creature card from your graveyard to your hand.

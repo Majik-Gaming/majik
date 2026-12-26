@@ -154,6 +154,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
         }
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]
@@ -163,6 +164,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Multiple)]
     public Task ControlChange_UsesTheLastController(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]
@@ -172,6 +174,7 @@ public sealed class SoulshiftProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Multiple)]
     public Task ThreeSeats_UsesOnlyTheControllersGraveyard(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Greater)]

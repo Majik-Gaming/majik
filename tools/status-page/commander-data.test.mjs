@@ -9,14 +9,14 @@ import os from 'node:os';
 import path from 'node:path';
 import { dataFile, effective, readFigures, strict } from './commander-data.mjs';
 import { format } from './commander-progress.mjs';
+import { figures as published } from './test-stubs.mjs';
 
-const checkedIn = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
 const now = Date.parse('2030-01-02T12:00:00Z');
 const at = (revision, measured = '2030-01-02T11:00Z') => {
-  const progress = checkedIn();
+  const progress = published();
   progress.priority.revision = progress.other.revision = revision;
   progress.priority.measured = progress.other.measured = measured;
-  // No recorded result, whatever main's copy holds now.
+  // No recorded result.
   progress.priority.decks[1].twoSeats = { refusedCards: 1, deckProblems: 0 };
   progress.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
   return progress;
@@ -26,6 +26,12 @@ const [a, b, c] = ['a', 'b', 'c'].map(letter => letter.repeat(40));
 const order = [a, b, c];
 const isAncestor = (x, y) => order.includes(x) && order.includes(y) && order.indexOf(x) <= order.indexOf(y);
 const check = (text, more) => strict(text, { checkedIn: at(a), isMerged: r => order.includes(r), now, ...more });
+
+test('the checked-in figures pass the check', () => {
+  const text = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
+  const figures = JSON.parse(text);
+  assert.deepEqual(strict(text, { checkedIn: figures, isMerged: () => true, now: Date.now() }), figures);
+});
 
 test('the published form of valid figures is accepted', () => {
   assert.deepEqual(check(format(at(b))), at(b));

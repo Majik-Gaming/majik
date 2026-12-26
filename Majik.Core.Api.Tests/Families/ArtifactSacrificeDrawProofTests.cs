@@ -229,6 +229,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
         artifact.Controller.Should().BeSameAs(owner, "the new object is its owner's");
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Plain)]
@@ -241,6 +242,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_PaidByThePlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Plain)]
@@ -253,6 +255,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_PaidByTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Plain)]
@@ -265,6 +268,7 @@ public sealed class ArtifactSacrificeDrawProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_ActivatedAsATokenCopy(string partition) =>
         Proof().Sweep(partition, Variant.Copy, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Plain)]

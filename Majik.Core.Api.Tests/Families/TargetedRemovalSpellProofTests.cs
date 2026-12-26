@@ -34,6 +34,7 @@ public sealed class TargetedRemovalSpellProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingRemovesWhatItsWordsName(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(TargetedRemovalSpellFamily.FamilyName, parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -42,6 +43,7 @@ public sealed class TargetedRemovalSpellProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, TargetedRemovalSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -50,6 +52,7 @@ public sealed class TargetedRemovalSpellProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, TargetedRemovalSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]
@@ -58,6 +61,7 @@ public sealed class TargetedRemovalSpellProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_TheCopyTakesItsOwnTarget(string partition) =>
         Proof().Sweep(partition, Variant.Copy, TargetedRemovalSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Destroys)]
     [InlineData(Exiles)]

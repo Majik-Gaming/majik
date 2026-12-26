@@ -103,7 +103,8 @@ public sealed partial class RainOfRichesInAGameTests
     /// <summary>A permanent with no name of a real card that has the printed grant.</summary>
     internal static Permanent Grantor(TestGame game, Player player) => (Permanent)game.Place(player, Rain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task CastingItAndSpendingItsTreasureOnASpellCascadesOnce(string name)
     {

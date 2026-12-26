@@ -28,6 +28,8 @@ public sealed partial class YourEndStepTokenInAGameTests
     private const string Badger = "Brightcap Badger // Fungus Frolic";
     private const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;
     private const string EndStep = YourEndStepTokenPartition.Name;
+    private const string EndStepHead = "At the beginning of your end step";
+    private const string EachPlayerPlant = "each player creates a 1/1 green Plant creature token";
 
     public static TheoryData<LineReading> EndStepReadings() => TriggeredPartitionGame.Readings(EndStep);
 
@@ -42,12 +44,48 @@ public sealed partial class YourEndStepTokenInAGameTests
     [InlineData("At the beginning of your end step, create two 1/1 green Saproling creature tokens.", WatchedEventPartition.Name)]
     [InlineData("At the beginning of your end step, create a 1/1 white Bird creature token with flying.", WatchedEventPartition.Name)]
     [InlineData("At the beginning of your end step, create a 1/1 colorless Golem creature token.", WatchedEventPartition.Name)]
+    [InlineData(EndStepHead + ", " + EachPlayerPlant + ".", WatchedEventPartition.Name)]
     public void OnlyOneColouredTokenWithNoAbilitiesStaysOfThisPartition(string line, string partition)
     {
         var card = new CardData.CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = line };
 
         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).Read(card, line)!.Parameters
             .Should().StartWith(partition + ";");
+    }
+
+    [Theory] // CR 101.4, 111.2, 614.16: the replacement applies only to the player creating that token.
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EachPlayersTokenEntersInOneBatchInTurnOrder(int seats)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var frame = TriggerProductGame.Frame(EndStepHead, EachPlayerPlant);
+        Assert.True(TriggerProductGame.Allowed(frame));
+        var source = CardDefinition.Enchantment("End step witness", "").WithAbility(frame).Build();
+        game.Place(game.Bob, DefinitionBuild.Build(source, game.Bob));
+        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        var batches = game.Record<CardsMovedTogetherEvent>();
+
+        await BeginEndStep(game, game.Alice);
+        Assert.Empty(batches);
+        await BeginEndStep(game, game.Bob);
+
+        var inTurnOrder = game.Players.Skip(1).Concat([game.Alice, game.Alice]);
+        var tokens = Assert.Single(batches).Moves.Moves.Select(move =>
+        {
+            Assert.Equal(ZoneType.Battlefield, move.ToZone);
+            return Assert.IsAssignableFrom<Creature>(move.Card);
+        }).ToArray();
+        Assert.Equal(inTurnOrder, tokens.Select(token => token.Controller));
+        foreach (var (token, seat) in tokens.Zip(inTurnOrder))
+        {
+            Assert.True(token.IsToken);
+            Assert.Same(seat, token.Owner);
+            Assert.Contains(token, seat.Zones.Battlefield.CardsView);
+            Assert.Equal((1, 1), token.PrintedPowerToughness);
+            Assert.Equal(ManaColor.Green, Assert.Single(token.GetEffectiveColors()));
+            Assert.Contains(CardSubtype.Plant, token.GetEffectiveSubtypes());
+        }
     }
 
     [Fact]

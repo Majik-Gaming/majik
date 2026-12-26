@@ -85,7 +85,8 @@ public sealed class WitchsClinicInAGameTests
             (await proof.Kills(reading, mutant)).Should().BeTrue();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ARealActivationGivesAnOpposingCommanderLifelink(string name)
     {

@@ -46,6 +46,8 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.ColorsCounted counted => counted.Includes(Colors(spell)),
         // CR 109.5: a copy's controller is the player who put it on the stack, not its card's.
         ObjectFilter.ControlledByYou => ReferenceEquals(spell.Controller, you),
+        ObjectFilter.ControlledByAnOpponent => spell.Controller is { IsInGame: true } other
+            && (you.Game?.AreOpponents(you.Id, other.Id) ?? !ReferenceEquals(you, other)),
         ObjectFilter.SpellManaValue value => (value.Value ?? x) is not { } bound
             || value.Includes(Rules.SpellManaValue.Of(spell), bound),
         _ => throw new NotSupportedException($"A spell on the stack is not described by {filter}."),
@@ -73,7 +75,7 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.Or(var a, var b) => Describes(a) && Describes(b),
         ObjectFilter.Not(var a) => Describes(a),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.ControlledByYou
+            or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
             or ObjectFilter.SpellManaValue => true,
         _ => false,
     };

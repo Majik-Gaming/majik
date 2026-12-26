@@ -32,18 +32,25 @@ public static class RuleEffects
     private static readonly RuleBinding SelectorBinding = new(UsesSelector: true);
 
     /// <summary>CR 701.15, 611.3a — the selected creatures are goaded by the source's controller.</summary>
-    internal static FrameDef StaticGoad(Selector affects)
+    internal static GoadDesignation StaticGoad(Selector affects, (int Power, int Toughness)? bonus = null)
     {
         ValidateStaticSelector(affects);
-        return new GoadDesignation(Definition(affects, new RuleChange.Goad(), DurationDef.WhileAbilityExists));
+        return new GoadDesignation(Definition(affects, new RuleChange.Goad(), DurationDef.WhileAbilityExists), bonus);
     }
 
-    private sealed record GoadDesignation(ContinuousEffectDef Definition) : FrameDef
+    internal sealed record GoadDesignation(ContinuousEffectDef Definition, (int Power, int Toughness)? Bonus) : FrameDef
     {
-        internal override void Materialize(FrameBuildContext context) =>
-            context.WhileOnBattlefield(this, source =>
-                [new DefinedStaticEffect(Definition, Layer.Rules, source, namesSource: false) { Rule = SelectorBinding }],
+        internal override void Materialize(FrameBuildContext context)
+        {
+            // CR 613.4c, 613.11. One removable static ability owns the layer part and the independent rules effect.
+            var pt = Bonus is { } bonus
+                ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
+                : null;
+            context.WhileOnBattlefield(this, source => pt is null
+                ? [CreateSelectedRule(Definition, source)]
+                : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(pt, Layer.PT_Modify, source)],
                 requireAbility: true);
+        }
     }
 
     /// <summary>"Each opponent can't venture into the dungeon more than once each turn" (CR 101.2,

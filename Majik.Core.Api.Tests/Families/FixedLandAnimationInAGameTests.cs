@@ -102,7 +102,8 @@ public sealed partial class FixedLandAnimationInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ProvesFamily(LandFamily, Scenario.ThreeSeats)]
     [ProvesFamily(CombatFamily, Scenario.ThreeSeats, Partition = LandCombat)]

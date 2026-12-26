@@ -61,7 +61,8 @@ public sealed class TriggerConditionsOnCardsInAGameTests
         { "Ubul Sar Gatekeepers", When.Enters, "you control two or more Gates" },
     };
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheAbilityTriggersOnlyWhileItsConditionHolds(string name, When when, string condition)
     {

@@ -58,7 +58,8 @@ public sealed class CostRowActivationInAGameTests
     }
 
     /// <summary>Each card's counted line: paid once with the objects its words count, then resolved for its controller.</summary>
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheCardsCostIsPaidOnce_AndItsInstructionDone(string name, int seats)
     {

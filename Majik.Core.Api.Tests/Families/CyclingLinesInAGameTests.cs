@@ -66,7 +66,8 @@ public sealed class CyclingLinesInAGameTests
 
     private static readonly string[] Library = ["Memnite", "Forest", "Island"];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCyclingLine_IsPaidFromTheHand_DiscardsTheCard_AndDrawsOne(string name)
     {

@@ -121,18 +121,22 @@ public sealed class HarmonizeProofTests(ITestOutputHelper output)
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_IsCastForItsHarmonizeCost(string name) => CastByName(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_EveryClaimedCard() => Sweep(Variant.ThreeSeats);

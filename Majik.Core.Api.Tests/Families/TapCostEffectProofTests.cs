@@ -96,30 +96,37 @@ public sealed class TapCostEffectProofTests(ITestOutputHelper output)
     public static WholeCards.IPlaysLine LineGame =>
         WholeCards.CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Pump)]
     public Task EveryPumpCardUnderAnotherControllersControl() => Proof.Sweep(Pump, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Grant)]
     public Task EveryGrantCardUnderAnotherControllersControl() => Proof.Sweep(Grant, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Pump)]
     public Task EveryPumpCardAtThreeSeats() => Proof.Sweep(Pump, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Grant)]
     public Task EveryGrantCardAtThreeSeats() => Proof.Sweep(Grant, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Pump)]
     public Task EveryPumpCardAsATokenCopy() => Proof.Sweep(Pump, Variant.Copy, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Grant)]
     public Task EveryGrantCardAsATokenCopy() => Proof.Sweep(Grant, Variant.Copy, PlayCard, output);

@@ -106,18 +106,22 @@ public sealed class SacrificeSourceFixedDrawInAGameTests(ITestOutputHelper outpu
     public Task EveryReadingPaysThePrintedCostsAndDrawsItsFixedAmount(string parameters, string self) =>
         ProofRunner.For(new SacrificeSourceFixedDrawProof()).Baseline(new LineReading(Family.Name, parameters, self));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EachNamedCardPaysAndDrawsInAGame(string name) => Play(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task TheNonownerWhoControlsTheSourcePaysAndDraws() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task TheThirdSeatCanPayAndDraw() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task ATokenCopySacrificesOnlyItself() => Sweep(Variant.Copy);

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -33,7 +34,8 @@ public class CardFactoryContractTests
         => ImplementedCardNames.All.OrderBy(n => n, StringComparer.Ordinal)
             .Select(n => new object[] { n });
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(ImplementedCards))]
     public void Factory_Dispatches_ProducesWellFormedNamedCard(string name)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunscape Familiar	hash	5aa6832143a6db9a	
+Sunscape Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Wall 0/3
+Sunscape Familiar	1	family:combat-keyword(defender)	Defender
+Sunscape Familiar	2	family:spell-cost-reduction(1;green spells and blue)	Green spells and blue spells you cast cost {1} less to cast.

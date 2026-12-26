@@ -239,18 +239,22 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task PrintedCards(string name) => Plays(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Marker)]
     public Task PlayedUnderAnotherController() => Proof.Sweep(Marker, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Marker)]
     public Task PlayedInAThreeSeatGame() => Proof.Sweep(Marker, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Marker)]
     public Task PlayedOnACopyOfAGrantedSource() => Proof.Sweep(Marker, Variant.Copy, Plays, output);

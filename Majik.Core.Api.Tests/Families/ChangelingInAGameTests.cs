@@ -51,7 +51,8 @@ public sealed class ChangelingInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryChangelingLine_MakesItsCardEveryCreatureType(string name) => Plays(name, Variant.Plain);
 

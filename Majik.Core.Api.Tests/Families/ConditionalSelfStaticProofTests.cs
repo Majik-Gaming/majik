@@ -43,6 +43,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
         foreach (var reading in runner.Cases.Cast<LineReading>()) await runner.Baseline(reading);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Pt)]
     [InlineData(Keywords)]
@@ -53,6 +54,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, ConditionalSelfStaticLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Pt)]
     [InlineData(Keywords)]
@@ -63,6 +65,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, ConditionalSelfStaticLinesInAGameTests.Play, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Pt)]
     [InlineData(Keywords)]

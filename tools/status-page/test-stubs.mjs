@@ -1,4 +1,5 @@
 // What the tests of the status page share. Not a test file itself.
+import fs from 'node:fs';
 import path from 'node:path';
 
 const holds = (args, words) => args.some((_, i) => words.every((word, j) => args[i + j] === word));
@@ -27,11 +28,7 @@ export function pwshCall(args, unknown) {
 }
 
 /**
- * The published figures with refused cards left in every one of the other decks. A test lowers or sets those
- * counts, so it must not depend on how many the page shows today: a deck finishes, and reaches none.
+ * Published figures for the tests, never the checked-in ones: each refresh changes those, and a deck that finishes
+ * has no refused card and a verified record. Here every deck outside the first four still has refused cards.
  */
-export function unfinished(progress) {
-  for (const deck of progress.other.decks)
-    for (const seats of ['twoSeats', 'fourSeats']) deck[seats].refusedCards = Math.max(deck[seats].refusedCards, 10);
-  return progress;
-}
+export const figures = () => JSON.parse(fs.readFileSync(new URL('test-figures.json', import.meta.url), 'utf8'));

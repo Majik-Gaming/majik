@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Thorns	hash	8c6dc4c245bb46d9	
+Rain of Thorns	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Rain of Thorns	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-more;destroy-target~Destroy target artifact|destroy-target~Destroy target enchantment|destroy-target~Destroy target land)	Choose one or more — • Destroy target artifact. • Destroy target enchantment. • Destroy target land.

@@ -29,21 +29,25 @@ public sealed class LoyaltyLineProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingPaysItsLoyaltyAndDoesWhatItSays(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(LoyaltyLineFamily.FamilyName, parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange)]
     public Task ControlChange_EveryCard_ItsControllerGetsTheToken() =>
         Proof().Sweep("", Variant.ControlChange, LoyaltyLineGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats)]
     public Task ThreeSeats_EveryCard_OnlyItsControllerGetsTheToken() =>
         Proof().Sweep("", Variant.ThreeSeats, LoyaltyLineGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy)]
     public Task Copy_EveryCard_ATokenCopyActivatesItsOwnAbility() =>
         Proof().Sweep("", Variant.Copy, LoyaltyLineGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.LastKnownInformation)]
     public Task LastKnownInformation_EveryCard_TheAbilityOutlivesItsWalker() =>

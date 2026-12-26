@@ -1,5 +1,3 @@
-using System.Collections.Concurrent;
-using System.Reflection;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -46,97 +44,9 @@ public sealed class SlicedTheoryDiscoverer(IMessageSink diagnosticMessageSink) :
     {
         var slices = factAttribute.GetNamedArgument<int>(nameof(SlicedTheoryAttribute.Slices));
         if (slices == 0) slices = SlicedTheoryAttribute.DefaultSlices;
-        return Enumerable.Range(0, slices).Select(slice => (IXunitTestCase)new SlicedTheoryTestCase(
+        var cardRows = factAttribute.GetNamedArgument<bool>(nameof(SlicedTheoryAttribute.CardRows));
+        return Enumerable.Range(0, slices).Select(slice => (IXunitTestCase)new SlicedRowsTestCase(
             diagnosticMessageSink, discoveryOptions.MethodDisplayOrDefault(),
-            discoveryOptions.MethodDisplayOptionsOrDefault(), testMethod, slice, slices));
-    }
-}
-
-public sealed class SlicedTheoryTestCase : XunitTestCase
-{
-    private int _slice;
-    private int _slices;
-
-    [Obsolete("Called by the deserializer")]
-    public SlicedTheoryTestCase() { }
-
-    public SlicedTheoryTestCase(IMessageSink sink, TestMethodDisplay display, TestMethodDisplayOptions options,
-        ITestMethod method, int slice, int slices)
-        : base(sink, display, options, method)
-    {
-        _slice = slice;
-        _slices = slices;
-    }
-
-    protected override string GetUniqueID() => $"{base.GetUniqueID()}-{_slice}of{_slices}";
-
-    public override void Serialize(IXunitSerializationInfo data)
-    {
-        base.Serialize(data);
-        data.AddValue(nameof(_slice), _slice);
-        data.AddValue(nameof(_slices), _slices);
-    }
-
-    public override void Deserialize(IXunitSerializationInfo data)
-    {
-        _slice = data.GetValue<int>(nameof(_slice));
-        _slices = data.GetValue<int>(nameof(_slices));
-        base.Deserialize(data);
-    }
-
-    public override Task<RunSummary> RunAsync(IMessageSink diagnosticMessageSink, IMessageBus messageBus,
-        object[] constructorArguments, ExceptionAggregator aggregator, CancellationTokenSource cancellationTokenSource) =>
-        new Runner(this, _slice, _slices, constructorArguments, messageBus, aggregator, cancellationTokenSource).RunAsync();
-
-    private sealed class Runner(IXunitTestCase testCase, int slice, int slices, object[] constructorArguments,
-        IMessageBus messageBus, ExceptionAggregator aggregator, CancellationTokenSource cancellationTokenSource)
-        : XunitTestCaseRunner(testCase, testCase.DisplayName, testCase.SkipReason, constructorArguments, [],
-            messageBus, aggregator, cancellationTokenSource)
-    {
-        /// <summary>A theory's rows, read once for all its slices.</summary>
-        private static readonly ConcurrentDictionary<MethodInfo, Lazy<(object[] Arguments, string? Skip)[]>> Rows = new();
-
-        protected override async Task<RunSummary> RunTestAsync()
-        {
-            var summary = new RunSummary();
-            (object[] Arguments, string? Skip)[] rows;
-            try
-            {
-                rows = Rows.GetOrAdd(TestMethod, method => new Lazy<(object[], string?)[]>(() => Read(method))).Value;
-                if (rows.Length == 0) throw new InvalidOperationException($"No data found for {DisplayName}");
-            }
-            catch (Exception failure)
-            {
-                var test = new XunitTest(TestCase, DisplayName);
-                summary.Total++;
-                summary.Failed++;
-                if (!MessageBus.QueueMessage(new TestFailed(test, 0, null, failure.GetBaseException())))
-                    CancellationTokenSource.Cancel();
-                return summary;
-            }
-
-            for (var row = slice; row < rows.Length && !CancellationTokenSource.IsCancellationRequested; row += slices)
-            {
-                // As the plain theory runner does: params and optional parameters, then conversions.
-                var arguments = Reflector.ConvertArguments(TestMethod.ResolveMethodArguments(rows[row].Arguments),
-                    TestMethod.GetParameters().Select(p => p.ParameterType).ToArray());
-                var name = TestCase.TestMethod.Method.GetDisplayNameWithArguments(DisplayName, arguments, []);
-                var runner = CreateTestRunner(new XunitTest(TestCase, name), MessageBus, TestClass, ConstructorArguments,
-                    TestMethod, arguments, SkipReason ?? rows[row].Skip, BeforeAfterAttributes,
-                    new ExceptionAggregator(Aggregator), CancellationTokenSource);
-                summary.Aggregate(await runner.RunAsync());
-            }
-            return summary;
-        }
-
-        private static (object[], string?)[] Read(MethodInfo method)
-        {
-            var rows = method.GetCustomAttributes<DataAttribute>(inherit: false)
-                .SelectMany(data => data.GetData(method).Select(row => (row, (string?)data.Skip)))
-                .ToArray();
-            return method.GetCustomAttribute<SlicedTheoryAttribute>()!.CardRows
-                ? [.. CardFilter.Current.OfOrFirst(rows, r => (string)r.row[0])]
-                : rows;
-        }
+            discoveryOptions.MethodDisplayOptionsOrDefault(), testMethod, slice, slices, cardRows));
     }
 }

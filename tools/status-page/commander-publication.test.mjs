@@ -9,10 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format } from './commander-progress.mjs';
-import { unfinished } from './test-stubs.mjs';
+import { figures as progress } from './test-stubs.mjs';
 
 const source = path.dirname(fileURLToPath(import.meta.url));
-const progress = () => JSON.parse(fs.readFileSync(path.join(source, 'commander-progress.json'), 'utf8'));
 const dataRef = 'refs/heads/status-data';
 const historyRef = 'refs/heads/metrics';
 
@@ -57,7 +56,7 @@ function repository(t) {
   // The checked-in figures name a revision of the real repository.
   git(['commit', '-q', '--allow-empty', '-m', 'measured']);
   const measuredAt = git(['rev-parse', 'HEAD']);
-  const checkedIn = unfinished(progress());
+  const checkedIn = progress();
   checkedIn.priority.revision = checkedIn.other.revision = measuredAt;
   fs.writeFileSync(path.join(folder, 'commander-progress.json'), format(checkedIn));
   git(['add', '-A']);

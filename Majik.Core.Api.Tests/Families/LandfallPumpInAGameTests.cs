@@ -43,12 +43,14 @@ public sealed class LandfallPumpInAGameTests
     /// <summary>The line on a whole card: the same game, played by name.</summary>
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCreature_GetsItsPrintedBonusFromEachLandItsControllerPutsOntoTheBattlefield(string name) =>
         Plays(name, Variant.Plain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimedCreature_IsCastFirst_ThenWatchesItsControllersLands(string name)
     {

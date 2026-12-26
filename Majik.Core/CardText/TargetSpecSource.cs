@@ -32,6 +32,10 @@ internal static class TargetSpecSource
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
                 ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;
+        if (spec.Filter is SpellOrPermanentSelector alternatives)
+            return SpellOrPermanentTargetPhrase.Print(spec) == spec.Description
+                && WriteFilter(alternatives.Spell) is { } stack && WriteFilter(alternatives.Permanent) is { } board
+                ? $"SpellOrPermanentTargetPhrase.Describe(new TargetSpec(new SpellOrPermanentSelector({stack}, {board}), 1, 1, TargetRules.None))" : null;
         if (spec.Filter is AnnouncedXSelector bounded)
             return WriteAnnouncedX(spec, bounded, filters);
         if (spec is not { Filter: ZoneSelector selector,
@@ -59,9 +63,15 @@ internal static class TargetSpecSource
         var min = DefinitionLiterals.Number(spec.Min);
         var max = DefinitionLiterals.Number(spec.Max);
         var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
-        var describe = spec.Max > 1 && spec.Description.EndsWith(" your opponents control", StringComparison.Ordinal)
+        var ceiling = "";
+        if (spec.MaximumQuantity is { } quantity)
+        {
+            if (filters is null || quantity.SourceIn(filters) is not { } amount) return null;
+            ceiling = $".UpTo({amount})";
+        }
+        var describe = spec.Max > 1 && TargetPhraseFamily.TargetWords(spec.Description).EndsWith(" your opponents control", StringComparison.Ordinal)
             ? "DescribeOpponents" : "Describe";
-        return $"TargetPhraseFamily.{describe}(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}))";
+        return $"TargetPhraseFamily.{describe}(new TargetSpec(Selector.Permanents({filter}), {min}, {max}, {rules}){ceiling})";
     }
 
     private static string? WriteAnnouncedX(TargetSpec spec, AnnouncedXSelector bounded, DefinitionSourceWriter? writer)

@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -29,9 +30,24 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         Exclusions = [new ScenarioExclusion(Scenario.Replacement, "CR 115.1, 614.1: choosing a target is the controller's choice as the ability is put on the stack, not an event a replacement effect modifies")],
     };
 
+    private const string UpToX = "up to X ";
+    private const string WhereX = ", where X is ";
+
     public TargetSpec? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
+        var label = text;
+        QuantityDef? maximum = null;
+        if (text.StartsWith(UpToX, StringComparison.Ordinal))
+        {
+            var binding = phrase.Text.IndexOf(WhereX, StringComparison.Ordinal);
+            if (binding < 0
+                || grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = phrase.Text[(binding + WhereX.Length)..] })
+                    is not { } amount || !CountQuantityFamily.IsCounted(amount)) return null;
+            maximum = amount;
+            text = text[..binding];
+            label = UpToX + text[UpToX.Length..] + WhereX + CountQuantityFamily.CountedWords(amount);
+        }
         // CR 115.1 — one player, or one opponent, each perhaps with a planeswalker: no characteristic filter, so the phrase
         // itself is the requirement.
         if (PlayerTarget(text) is { } player) return player;
@@ -39,7 +55,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (target < 0) return null;
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
-        var count = ReadCount(prefix);
+        var count = maximum is null ? ReadCount(prefix)
+            : prefix switch { UpToX => (0, int.MaxValue, false), "up to X other " => (0, int.MaxValue, true), _ => null };
         // Only one creature can be attacking alone (CR 506.5), so those words count no plural.
         if (count is not { } terms || terms.Max > 1 && body.EndsWith(AttackingAlone, StringComparison.Ordinal)) return null;
         var opponents = terms.Max > 1 && body.EndsWith(YourOpponents, StringComparison.Ordinal);
@@ -51,9 +68,14 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if ((terms.Max > 1 ? WritePlural(rendered) : rendered) != body) return null;
         return new TargetSpec(Selector.Permanents(filter), terms.Min, terms.Max, new TargetRules(terms.Other))
         {
-            Description = text,
+            Description = label,
+            MaximumQuantity = maximum,
         };
     }
+
+    // The target phrase without the words that say what X is.
+    internal static string TargetWords(string description) =>
+        description.IndexOf(WhereX, StringComparison.Ordinal) is >= 0 and var binding ? description[..binding] : description;
 
     // "Target creatures your opponents control" and "... an opponent controls" are one filter (CR 102.2, 109.5), printed two
     // ways: the words a spec was read from say which.
@@ -89,6 +111,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (spec is { Min: 1, Max: 1 }) return spec.Rules.NotItsSource ? "another " : "";
         var count = spec switch
         {
+            { MaximumQuantity: not null } => "up to X",
             { Min: 0, Max: int.MaxValue } => "any number of",
             { Min: 0 } when NumberWord(spec.Max) is { } n => $"up to {n}",
             { Min: 1, Max: 2 } => "one or two",
@@ -208,9 +231,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             throw new InvalidOperationException("Only one creature can be attacking alone (CR 506.5).");
         var noun = node.Max > 1 ? WritePlural(body) : body;
         if (node.Max > 1 && noun.EndsWith(AnOpponent, StringComparison.Ordinal)
-            && node.Description.EndsWith(YourOpponents, StringComparison.Ordinal))
+            && TargetWords(node.Description).EndsWith(YourOpponents, StringComparison.Ordinal))
             noun = noun[..^AnOpponent.Length] + YourOpponents;
-        return $"{CountText(node)}target {noun}";
+        var count = node.MaximumQuantity;
+        var binding = count is null || count == QuantityDef.AnnouncedX ? ""
+            : WhereX + (CountQuantityFamily.CountedWords(count)
+                ?? throw new InvalidOperationException("The target ceiling has no printed count."));
+        return $"{CountText(node)}target {noun}{binding}";
     }
 
     // In the noun, "or" joins

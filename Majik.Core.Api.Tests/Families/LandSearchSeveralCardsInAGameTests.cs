@@ -71,7 +71,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
             CardRecords.All[name].Lines.Should().OnlyContain(line => line.IsProved);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task FindingNone_AsksOnce_AndShufflesOnce(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -92,7 +93,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
         revealed.Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task FindingOne_AndThenNone_MovesTheOne(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -115,7 +117,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
         revealed.Select(e => e.Card.Name).Should().Equal(ends == Ends.Hand ? ["Forest"] : []);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task FindingEveryOne_MovesThemTogether_AndShufflesOnce(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -142,7 +145,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
     }
 
     // Only one card to find: it is taken and nothing more is asked.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task WithOneCardToFind_AsksOnce(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -160,7 +164,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
     }
 
     // CR 701.23a — a search with nothing to find is still shown, and still shuffles.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task WithNothingToFind_ShowsTheSearch(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -180,7 +185,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
     }
 
     // CR 109.5, 102.2 — at three and four seats only the controller is asked and only their library is touched.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AtFourSeats_OnlyTheControllerSearches(string name, string mana, int count, Ends ends, bool activated)
     {
@@ -204,7 +210,8 @@ public sealed class LandSearchSeveralCardsInAGameTests
     }
 
     // CR 701.6a, 602.2b — countered, nothing is searched and nothing is shuffled; the cost stays paid.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task Countered_SearchesNothing(string name, string mana, int count, Ends ends, bool activated)
     {

@@ -94,42 +94,52 @@ public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
         failed.Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Self)]
     public Task SelfUnderAnotherControllersControl() => Sweep(Self, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Target)]
     public Task TargetUnderAnotherControllersControl() => Sweep(Target, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Group)]
     public Task GroupUnderAnotherControllersControl() => Sweep(Group, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Self)]
     public Task SelfAtThreeSeats() => Sweep(Self, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Target)]
     public Task TargetAtThreeSeats() => Sweep(Target, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Group)]
     public Task GroupAtThreeSeats() => Sweep(Group, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Self)]
     public Task SelfAsATokenCopy() => Sweep(Self, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Target)]
     public Task TargetAsATokenCopy() => Sweep(Target, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Group)]
     public Task GroupAsATokenCopy() => Sweep(Group, Variant.Copy);

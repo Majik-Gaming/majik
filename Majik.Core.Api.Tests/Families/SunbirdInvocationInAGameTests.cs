@@ -48,14 +48,17 @@ public sealed partial class SunbirdInvocationInAGameTests(ITestOutputHelper outp
             Assert.True(await proof.Kills(reading, mutant), mutant.Parameters);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public Task EverySeatSeesTheControllersReveal() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task AStolenInvocationFollowsItsController() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ACopyWatchesOnlyItsControllerAndRevealsItsOwnLibrary() => Sweep(Variant.Copy);

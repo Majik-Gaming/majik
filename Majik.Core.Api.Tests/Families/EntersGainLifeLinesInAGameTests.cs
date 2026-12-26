@@ -35,7 +35,8 @@ public sealed class EntersGainLifeLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachClaimedPermanent_GainsItsControllerThePrintedLife_WhenItsTriggerResolves(string name)
     {

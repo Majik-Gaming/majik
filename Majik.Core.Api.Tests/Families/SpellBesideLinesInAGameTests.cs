@@ -85,7 +85,8 @@ public sealed partial class SpellBesideLinesInAGameTests
     private static IReadOnlyList<PrintedLine> Lines(string name) =>
         [.. PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Where(l => l.Number > 0)];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPrintedLineHasItsEffect(string name, int seats)
     {

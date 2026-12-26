@@ -275,7 +275,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task NamedCard(string name)
     {
@@ -310,14 +311,17 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             await proof.Baseline(partition.First());
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Enters)]
     public Task EntersUnderAnotherControllersControl() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Enters)]
     public Task ThirdSeatChoosesItsOwnTarget() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Enters)]
     public Task TokenCopiesGetTheirOwnEntryTrigger() => Sweep(Variant.Copy);

@@ -86,7 +86,7 @@ public abstract class WholeLineProof<TFamily> : INodeProof<LineReading>
 
     /// <summary>One generated scenario of one partition: the per-card game of every card of the partition, seated as
     /// <paramref name="variant"/> says.</summary>
-    public Task Sweep(string partition, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output,
+    public Task<bool> Sweep(string partition, Variant variant, Func<string, Variant, Task> play, ITestOutputHelper output,
         Func<string, Variant, Task>? playWithoutLine = null) =>
         ScenarioSweep.Run($"{Family.Name} \"{partition}\"", CardsIn(partition), variant, play, output, playWithoutLine);
 

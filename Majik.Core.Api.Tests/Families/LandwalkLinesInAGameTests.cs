@@ -143,7 +143,8 @@ public sealed class LandwalkLinesInAGameTests(ITestOutputHelper output)
     public Task Baseline_EveryPrintedReading(string parameters) =>
         ProofRunner.For(new LandwalkProof()).Baseline(new LineReading(Family.Name, parameters));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimedCard_PlaysItsPrintedKeyword(string name)
     {
@@ -151,14 +152,17 @@ public sealed class LandwalkLinesInAGameTests(ITestOutputHelper output)
         await LandwalkProof.PlayNamed(name, matching: false);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy() => Sweep(Variant.Copy);

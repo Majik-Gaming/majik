@@ -40,7 +40,8 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
 
     // ── The cards (Baseline, and the generated seatings) ────────────────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [ProvesFamily(F, Scenario.Baseline)]
     public async Task EveryMeleeLine_CountsThePlayersItsControllerAttacks(string name)
@@ -49,22 +50,31 @@ public sealed class MeleeFamilyInAGameTests(ITestOutputHelper output)
         await AttacksAPlaneswalkerAlone(name);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange)]
     public Task EveryCard_ControlledByAPlayerWhoDoesNotOwnIt() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats)]
     public Task EveryCard_ControlledByTheThirdSeat_AttackingBothOpponents() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy)]
     public Task EveryCard_AsATokenCopy() => Sweep(Variant.Copy);
 
     private async Task Sweep(Variant variant)
     {
-        var cards = Family.PlayedCards();
-        cards.Should().NotBeEmpty();
+        var all = Family.PlayedCards();
+        all.Should().NotBeEmpty();
+        var cards = CardFilter.ForReleaseChecks().Of(all, name => name);
+        if (cards.Count == 0)
+        {
+            output.WriteLine($"{CardFilter.NoMatchingCard} for {Family.Name} {variant}");
+            return;
+        }
         var games = Table.CountGames();
         foreach (var card in cards) await Attacks(card, variant);
         games.Value.Should().Be(cards.Count);

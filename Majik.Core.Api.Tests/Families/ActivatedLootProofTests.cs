@@ -55,7 +55,8 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysTheActualPrintedActivation(string name) => PlayCard(name, Variant.Plain);
 
@@ -92,6 +93,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadCostAndCountResolvesInOrder(LineReading reading) =>
         ProofRunner.For(new ActivatedLootProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
@@ -100,6 +102,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task ControlChange_TheControllerAndNotTheOwnerPaysAndLoots(string partition) =>
         new ActivatedLootProof().Sweep(partition, Variant.ControlChange, (name, variant) => PlayCard(name, variant), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
@@ -108,6 +111,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task ThreeSeats_OnlyTheThirdSeatPaysAndLoots(string partition) =>
         new ActivatedLootProof().Sweep(partition, Variant.ThreeSeats, (name, variant) => PlayCard(name, variant), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]
@@ -116,6 +120,7 @@ public sealed class ActivatedLootProofTests(ITestOutputHelper output)
     public Task Copy_AControllerPaysAndLootsWithTheirOwnToken(string partition) =>
         new ActivatedLootProof().Sweep(partition, Variant.Copy, (name, variant) => PlayCard(name, variant), output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(Two)]

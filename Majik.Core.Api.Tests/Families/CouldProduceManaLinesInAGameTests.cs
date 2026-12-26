@@ -46,7 +46,8 @@ public sealed class CouldProduceManaLinesInAGameTests(ITestOutputHelper output)
         return readings;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
@@ -71,6 +72,7 @@ public sealed class CouldProduceManaLinesInAGameTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingMakesExactlyWhatItsLandsCouldProduce(LineReading reading) =>
         ProofRunner.For(new CouldProduceManaProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Opponents)]
     [InlineData(Yours)]
@@ -81,6 +83,7 @@ public sealed class CouldProduceManaLinesInAGameTests(ITestOutputHelper output)
     public Task ControlChange_TheControllerAndNotTheOwnerIsYou(string partition) =>
         new CouldProduceManaProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Opponents)]
     [InlineData(Yours)]
@@ -91,6 +94,7 @@ public sealed class CouldProduceManaLinesInAGameTests(ITestOutputHelper output)
     public Task ThreeSeats_EitherOpponentsLandsCountAndOnlyWhereTheLineSays(string partition) =>
         new CouldProduceManaProof().Sweep(partition, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Opponents)]
     [InlineData(Yours)]

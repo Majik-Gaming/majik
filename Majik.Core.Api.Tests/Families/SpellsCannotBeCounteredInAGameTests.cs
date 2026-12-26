@@ -33,11 +33,13 @@ public sealed class KindSpellsCannotBeCounteredInAGameTests(ITestOutputHelper ou
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimProtectsItsKind(string name) => PlayCard(name, Variant.Plain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimProtectsItsKindAtFourSeats(string name)
     {
@@ -72,21 +74,25 @@ public sealed class KindSpellsCannotBeCounteredInAGameTests(ITestOutputHelper ou
     [ProvesFamily(FamilyId, Scenario.Baseline)]
     public Task Baseline_EachKind(LineReading reading) => ProofRunner.For(new SpellsCannotBeCounteredProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt() =>
         new SpellsCannotBeCounteredProof().Sweep("", Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_EveryCard_ForTheThirdSeat() =>
         new SpellsCannotBeCounteredProof().Sweep("", Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryCard_AsACopy() =>
         new SpellsCannotBeCounteredProof().Sweep("", Variant.Copy, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // PlayCard takes the source away between two rounds, so the last known information is every card's.
     [Fact]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation)]

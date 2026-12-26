@@ -8,10 +8,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
-import { unfinished } from './test-stubs.mjs';
+import { figures as progress } from './test-stubs.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-status.mjs');
-const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
+/** What the page of this checkout shows. Every other test takes figures of its own. */
+const checkedIn = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
 
 const tables = () => ({
   'summary.tsv': [
@@ -118,7 +119,7 @@ test('leads with the current group, then the finished ones, the rest and the cat
   assert.equal(status, 0, stderr);
   const at = ['commander', 'finished', 'other-precons', 'catalog'].map(id => html.indexOf(`<section id="${id}"`));
   assert.ok(at.every((position, i) => position !== -1 && (!i || position > at[i - 1])));
-  const data = progress();
+  const data = checkedIn();
   assert.ok(html.includes(finishedSummary(data)), 'the opening line counts the finished decks');
   for (const id of ['commander', 'finished', 'other-precons']) assert.ok(html.includes(`<a href="#${id}">`), id);
   const { next, finished, other } = parts(data, parseFocus(focusFile(), data));
@@ -428,7 +429,7 @@ for (const file of Object.keys(tables())) {
 
 test('decks that pass with no recorded games wait for the games and show no refusals', () => {
   // The other decks that have finished are listed there too, so none may be.
-  const data = unfinished(progress());
+  const data = progress();
   for (const deck of data.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
   data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
   const priority = renderCommanderProgress(data).split('<section id="other-precons"')[0];

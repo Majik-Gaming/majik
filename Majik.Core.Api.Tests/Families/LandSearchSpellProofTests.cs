@@ -48,7 +48,8 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => new LandSearchSpellProofTests(new NoOutput())
         .EveryClaimSearchesAsItResolves(name));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimSearchesAsItResolves(string name) => Plays(name, Variant.Plain);
 
@@ -67,6 +68,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingSearchesAsTheSorceryResolves(LineReading reading) =>
         ProofRunner.For(new LandSearchSpellProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -76,6 +78,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Hand)]
     public Task ControlChange_TheCasterSearchesTheirOwnLibrary(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -85,6 +88,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Hand)]
     public Task ThreeSeats_OnlyTheThirdSeatSearches(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -94,6 +98,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Hand)]
     public Task Copy_TheCopySearchesForItsController(string partition) => Sweep(partition, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Battlefield)]
     [InlineData(Tapped)]
@@ -104,6 +109,7 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
     public Task LastKnownInformation_ACounteredSpellSearchesNothing_AndTheNewObjectSearchesOnce(string partition) =>
         new LandSearchSpellProof().Sweep(partition, Variant.Plain, CounteredThenCastAgain, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     // CR 614.6, 608.2n: Rest in Peace exiles the spell as it finishes; the spell resolved and its search was done.
     [Theory]
     [InlineData(Battlefield)]

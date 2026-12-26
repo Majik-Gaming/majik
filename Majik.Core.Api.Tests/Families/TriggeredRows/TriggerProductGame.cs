@@ -122,7 +122,8 @@ internal static class TriggerProductGame
 
     /// <summary>Null where the words are not read after this head: a departure reads only what the product holds.</summary>
     internal static TriggeredAbilityDef? TryFrame(string head, string words) => Grammar.Engine
-        .ReadAbilitySyntax<TriggeredAbilityDef>($"{head}, {words}.", TriggeredLineFamily.Host(Self(head)), out _);
+        .ReadAbilitySyntax<TriggeredAbilityDef>(words.EndsWith('"') ? $"{head}, {words}" : $"{head}, {words}.",
+            TriggeredLineFamily.Host(Self(head)), out _);
 
     private static string Self(string head) => head.Contains("this Aura", StringComparison.Ordinal) ? "this Aura" : "this creature";
 

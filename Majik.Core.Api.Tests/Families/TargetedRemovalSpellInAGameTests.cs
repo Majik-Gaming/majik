@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
@@ -26,7 +27,8 @@ public sealed class TargetedRemovalSpellInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_RemovesOnlyWhatItsWordsName(string name) => TargetedRemovalSpellGame.Plays(name, Variant.Plain);
 }

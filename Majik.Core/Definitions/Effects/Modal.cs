@@ -29,7 +29,7 @@ public sealed record ModeLimit : IDefinitionData
 public abstract partial record EffectDef
 {
     /// <summary>"Choose one -": the modes chosen as the spell or ability was announced (CR 700.2), done in
-    /// the order printed (CR 700.2d). A mode's targets are its own (CR 700.2c): the stack entry
+    /// the order printed (CR 608.2c). A mode's targets are its own (CR 700.2c): the stack entry
     /// lays them out mode by mode, and a mode reads its own slots.</summary>
     public sealed record Modal : EffectDef
     {
@@ -99,7 +99,6 @@ public abstract partial record EffectDef
 
         internal string? TargetedSourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is null && (Min != 1 || Max != 1)) return null;
             var limit = "";
             if (Limit is not null)
             {

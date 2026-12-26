@@ -272,6 +272,7 @@ internal sealed class ManaCharacteristics
         Quantity.BasicLandTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Subtypes),
         Quantity.CountOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.None),
         Quantity.CardTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types),
+        Quantity.DistinctOf q => SelectedFactsUnknown(q.Selector, source, you, q.MeasuredCharacteristics),
         Quantity.GreatestPowerOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types | CharacteristicSet.Power),
         Quantity.GreatestCommanderManaValueOfYou => View.Board.Objects.Any(obj => obj.Commander
             && (you is null || obj.Owner == you) && !IsKnown(obj.Ref, CharacteristicSet.ManaCost)),

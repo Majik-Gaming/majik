@@ -34,7 +34,8 @@ public sealed partial class HideawayLinesInAGameTests
 
     private static readonly string[] Lands = ["Forest", "Island", "Swamp", "Mountain", "Plains", "Wastes", "Forest", "Island"];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCardHidesItsCardsAndLinksThem(string name)
     {

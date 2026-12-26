@@ -791,7 +791,8 @@ public sealed class CommanderChoiceSpellInAGameTests
 
     // ---- the family ----
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesBothModesWithACommander(string name)
     {

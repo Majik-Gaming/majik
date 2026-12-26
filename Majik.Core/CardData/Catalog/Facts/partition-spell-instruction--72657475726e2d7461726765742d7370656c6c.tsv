@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	return-target-spell	Baseline	passed	ReturnTargetSpellProofTests.ReturnBaseline	-
+spell-instruction	return-target-spell	ControlChange	passed	ReturnTargetSpellProofTests.ReturnControlChange	-
+spell-instruction	return-target-spell	LastKnownInformation	passed	ReturnTargetSpellProofTests.ReturnTargetGone	-
+spell-instruction	return-target-spell	ThreeSeats	passed	ReturnTargetSpellProofTests.ReturnThreeSeats	-
+spell-instruction	return-target-spell	Replacement	passed	ReturnTargetSpellProofTests.ReturnReplacement	-
+spell-instruction	return-target-spell	Copy	passed	ReturnTargetSpellProofTests.ReturnCopy	-

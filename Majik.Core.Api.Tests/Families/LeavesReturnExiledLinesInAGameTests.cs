@@ -83,7 +83,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
     }
 
     // CR 406.3, 400.2: from face-down exile into a hand, the card is named to nobody who may not look at it.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task TheReturnNamesTheCardToItsOwnerAlone(string name)
     {
@@ -106,7 +107,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         seen.Where(e => Names(e.Bob) || Names(e.Carol)).Select(e => e.Type).Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task TheCardGoesToItsOwnersHandWhenTheCreatureDies(string name)
     {
@@ -121,7 +123,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Should().BeSameAs(hidden);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task ItLeavingForAnyZoneReturnsItAndAControllersHandIsNotTheOwners(string name)
     {
@@ -138,7 +141,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         game.Carol.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task ABlinkedCreatureReturnsTheOldObjectsCardAndHidesItsOwnNewOne(string name)
     {
@@ -156,7 +160,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         bearer.ExiledBy(bearer.Ref).Should().ContainSingle().Which.Should().BeSameAs(second);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task ACardThatLeftExileEarlierIsNotReturned(string name)
     {
@@ -171,7 +176,8 @@ public sealed partial class LeavesReturnExiledLinesInAGameTests
         game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(HideawayCards))]
     public async Task LeavingBeforeItsOwnEntryTriggerResolvesReturnsNothingAndTheCardStaysHidden(string name)
     {

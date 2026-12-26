@@ -38,7 +38,8 @@ public sealed partial class GeneratedCyclingInAGameTests
 
     public static IEnumerable<object[]> Cards() => Cohort.Select(name => new object[] { name });
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task TheNamedCardInAThreeSeatGame_PaysAndDrawsForItsOwner(string name)
     {

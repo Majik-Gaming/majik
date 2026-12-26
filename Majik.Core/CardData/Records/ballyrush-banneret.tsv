@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ballyrush Banneret	hash	809ccfe644071f6a	
+Ballyrush Banneret	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kithkin Soldier 2/1
+Ballyrush Banneret	1	family:spell-cost-reduction(1;Kithkin spells and Soldier)	Kithkin spells and Soldier spells you cast cost {1} less to cast.

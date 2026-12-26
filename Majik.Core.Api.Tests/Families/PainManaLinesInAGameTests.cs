@@ -37,7 +37,8 @@ public sealed class PainManaLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPainManaLine_AddsOneOfItsColours_AndDealsItsControllerOneDamage(string name)
     {

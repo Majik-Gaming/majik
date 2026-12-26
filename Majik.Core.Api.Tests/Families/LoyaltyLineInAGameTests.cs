@@ -52,7 +52,8 @@ public sealed class LoyaltyLineInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_PaysItsLoyaltyAndDoesWhatItsLineSays(string name) => LoyaltyLineGame.Plays(name, Variant.Plain);
 

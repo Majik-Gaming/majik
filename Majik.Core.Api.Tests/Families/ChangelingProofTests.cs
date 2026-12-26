@@ -148,16 +148,19 @@ public sealed class ChangelingProofTests(ITestOutputHelper output)
 
     // ── The generated seatings ──────────────────────────────────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_EveryCard_ForAPlayerWhoDoesNotOwnIt() =>
         Proof().Sweep("", Variant.ControlChange, ChangelingInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_EveryCard_ForTheThirdSeat() =>
         Proof().Sweep("", Variant.ThreeSeats, ChangelingInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_EveryCard_AsACopy() =>

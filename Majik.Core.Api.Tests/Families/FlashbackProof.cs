@@ -181,30 +181,37 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_IsCastForItsFlashbackCost(string name) => CastByName(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = FlashbackKeywordFamily.ManaOnly)]
     public Task ControlChange_ManaAlone() => Sweep(FlashbackKeywordFamily.ManaOnly, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = FlashbackKeywordFamily.ManaAndMore)]
     public Task ControlChange_WithOtherParts() => Sweep(FlashbackKeywordFamily.ManaAndMore, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = FlashbackKeywordFamily.ManaOnly)]
     public Task Copy_ManaAlone() => Sweep(FlashbackKeywordFamily.ManaOnly, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = FlashbackKeywordFamily.ManaAndMore)]
     public Task Copy_WithOtherParts() => Sweep(FlashbackKeywordFamily.ManaAndMore, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = FlashbackKeywordFamily.ManaOnly)]
     public Task ThreeSeats_ManaAlone() => Sweep(FlashbackKeywordFamily.ManaOnly, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = FlashbackKeywordFamily.ManaAndMore)]
     public Task ThreeSeats_WithOtherParts() => Sweep(FlashbackKeywordFamily.ManaAndMore, Variant.ThreeSeats);

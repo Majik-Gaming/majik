@@ -72,7 +72,8 @@ public sealed class LandSearchActivationCardsInAGameTests
         _ => Basics,
     };
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task PaysItsCostAsItIsActivated_ThenSearchesMovesAndShuffles(string name, string mana, bool tapped)
     {
@@ -104,7 +105,8 @@ public sealed class LandSearchActivationCardsInAGameTests
         game.Bob.Zones.Library.GetCards().Should().HaveCount(2);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task FindingNothing_KeepsTheCostPaidAndShufflesOnce(string name, string mana, bool tapped)
     {
@@ -129,7 +131,8 @@ public sealed class LandSearchActivationCardsInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task ACounteredActivation_KeepsItsCostAndSearchesNothing(string name, string mana, bool tapped)
     {

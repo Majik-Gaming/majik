@@ -74,7 +74,8 @@ public sealed partial class BackupLinesInAGameTests
     public void TheTenCardsPassTheDeckGate(int seats) =>
         CardPlayability.RefusedIn(Printed.Keys.ToArray(), EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task OnItself_GetsTheCountersAndNothingTwice(string name)
     {
@@ -93,7 +94,8 @@ public sealed partial class BackupLinesInAGameTests
         game.Services.Stack.Count.Should().Be(0);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task OnAnother_GivesTheCountersAndEveryLowerAbilityUntilEndOfTurn(string name)
     {

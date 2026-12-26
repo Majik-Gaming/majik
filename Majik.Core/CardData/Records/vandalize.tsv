@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vandalize	hash	fd91968a6d73a51c	
+Vandalize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Vandalize	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;destroy-target~Destroy target artifact|destroy-target~Destroy target land)	Choose one or both — • Destroy target artifact. • Destroy target land.

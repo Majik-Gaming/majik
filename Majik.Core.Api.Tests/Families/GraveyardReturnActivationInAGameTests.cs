@@ -57,18 +57,22 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
     public Task Baseline_TheReadingPaysItsCostsAndReturnsAQualifiedCard(LineReading reading) =>
         ProofRunner.For(new GraveyardReturnActivationProof()).Baseline(reading);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedActivation(string name) => PlayCard(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllerChoosesFromTheirGraveyard() => Sweep(Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_TheThirdSeatUsesItsOwnGraveyard() => Sweep(Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_TheCopiedAbilityWorksForItsController() => Sweep(Variant.Copy);

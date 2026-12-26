@@ -169,6 +169,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
 
     // ── The per-card game, seated as a scenario says ────────────────────
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -177,6 +178,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard_ItsOwnersCardCastByAnotherPlayerDrawsForTheCaster(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, DrawSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -185,6 +187,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard_CastByTheThirdSeat(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, DrawSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]
@@ -193,6 +196,7 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard_TheCopyDrawsForItsControllerFirst(string partition) =>
         Proof().Sweep(partition, Variant.Copy, DrawSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(One)]
     [InlineData(More)]

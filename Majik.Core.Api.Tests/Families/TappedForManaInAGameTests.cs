@@ -106,11 +106,13 @@ public sealed class TappedForManaInAGameTests
     public void AWordTheFamilyDoesNotCarryLeavesTheLineUnread(string line) =>
         Family.Read(new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = line }, line).Should().BeNull();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AddsItsMana_AtTwoSeats(string name) => await Play(name);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AddsItsMana_AtFourSeats(string name)
     {

@@ -30,7 +30,8 @@ public sealed class DiscoverTreasureSpellInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimCreatesOneTappedBatchAfterFinishingDiscovery(string name)
     {

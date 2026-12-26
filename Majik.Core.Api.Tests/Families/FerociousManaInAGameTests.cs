@@ -799,7 +799,8 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) =>
         OnlyLiveControlledCreaturePowerEnablesThePrintedActivation(name, Family.LinesOf(name).Single().Reading.Parameters);

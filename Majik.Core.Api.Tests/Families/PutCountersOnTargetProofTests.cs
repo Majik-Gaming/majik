@@ -256,7 +256,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         DefinitionGenerator.Generate(row).Card.Should().BeNull();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string name) => PlayCard(name, Variant.Plain);
 
@@ -275,6 +276,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             await proof.Baseline(partition.First());
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]
@@ -290,6 +292,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EntersOrAttacks)]
     public Task EntersUnderAnotherControllersControl(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]
@@ -305,6 +308,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EntersOrAttacks)]
     public Task ThirdSeatChoosesItsOwnTarget(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Filtered)]

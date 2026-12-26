@@ -15,6 +15,7 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 public sealed class CardFilterCoverageTests
 {
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     [ExpectsContainedFault] // asking about a card with an unpayable flashback cost reports it
     public void TheFilteredRunReportsTheListedCardsItCannotPlay()
     {

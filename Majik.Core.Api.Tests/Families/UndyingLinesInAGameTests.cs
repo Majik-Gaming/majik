@@ -30,7 +30,8 @@ public sealed partial class UndyingLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EachNamedCardReturnsOnceWithItsCounterAlreadyPresent(string name)
     {

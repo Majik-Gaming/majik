@@ -48,7 +48,8 @@ public sealed class InfectLinesInAGameTests
     /// with: it takes life and marks damage.</summary>
     private const string Without = "Grizzly Bears";
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryInfectLine_DealsItsDamageAsPoisonCountersAndAsMinusCounters(string name)
     {

@@ -138,18 +138,22 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
 
     // ── The per-card games. ──────────────────────────────────────────────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task PrintedCards(string name) => Plays(name, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Partition)]
     public Task PlayedUnderAnotherController() => Proof.Sweep(Partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Partition)]
     public Task PlayedInAThreeSeatGame() => Proof.Sweep(Partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Partition)]
     public Task PlayedOnACopyOfTheSource() => Proof.Sweep(Partition, Variant.Copy, Plays, output);

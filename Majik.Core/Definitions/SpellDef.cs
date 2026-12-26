@@ -87,7 +87,7 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select(spec => announcedVariant || effect is EffectDef.CopySpell
+                TargetRequests: [.. Targets.Select((spec, slot) => announcedVariant || SpellCopyPolicy.Of(effect, slot) is not null
                     ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: (effect as EffectDef.DivideDamage)?.Division)

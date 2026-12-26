@@ -35,14 +35,17 @@ internal sealed class ChooseTargets : ICastStage
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             payable: payable, x: proposal.X ?? 0,
             requirementTotal: count, division: proposal.Definition.DamageDivision, pricing: pricing,
-            prior: divide ? proposal.Targets : null, announceDivision: divide).ConfigureAwait(false);
+            prior: divide ? proposal.Targets : null, announceDivision: divide, ceilings: proposal.TargetCeilings).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
             concrete.SetPendingCastTargets(announced.Targets);
         var chosen = earlier is not null && earlier.SequenceEqual(announced.Targets, ReferenceEqualityComparer.Instance)
             ? proposal.Targeting
             : Stack.OntoTheStack.CaptureTargets(proposal.Caster, proposal.Card, announced.Targets);
-        return proposal with { Targets = announced.Targets, Division = announced.Division, Targeting = chosen };
+        return proposal with
+        {
+            Targets = announced.Targets, Division = announced.Division, Targeting = chosen, TargetCeilings = announced.Ceilings,
+        };
     }
 
     /// <summary>The dry run: enough legal targets exist, by the evaluation the

@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/SpellInstructionRows/CopyThenReturnSpellRow.cs	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellProofTests	-	U57: copy and return share a target slot
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnTargetSpellRow.cs	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellProofTests	-	U57: return spell as a standalone instruction
+Majik.Core/CardText/Families/TriggeredRows/ReturnSpellRow.cs	Majik.Core.Api.Tests	class	Families.ReturnSpellOrPermanentInAGameTests	-	U57: triggered return of a spell or permanent
+Majik.Core/Definitions/Effects/ReturnSpellToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellInAGameTests	-	U57: return the named spell through its stack exit
+Majik.Core/Definitions/Effects/ReturnSpellToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnSpellOrPermanentInAGameTests	-	U57: spell and permanent branches of one slot
+Majik.Core/Definitions/Effects/ReturnSpellToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellReplayTests	-	U57: original waiting during retarget and returned after replay
+Majik.Core/Players/Agents/SpellCopyPolicy.cs	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellInAGameTests	-	U57: forecast used for copy and return
+Majik.Core/Targeting/SpellOrPermanentSelector.cs	Majik.Core.Api.Tests	class	Families.ReturnSpellOrPermanentInAGameTests	-	U57: one target pool across the stack and battlefield

@@ -119,288 +119,359 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         failed.Should().BeEmpty();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Draw)]
     public Task DrawUnderAnotherControllersControl() => Sweep(Draw, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = GainLife)]
     public Task GainLifeUnderAnotherControllersControl() => Sweep(GainLife, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Draw)]
     public Task DrawAtThreeSeats() => Sweep(Draw, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = GainLife)]
     public Task GainLifeAtThreeSeats() => Sweep(GainLife, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Draw)]
     public Task DrawAsATokenCopy() => Sweep(Draw, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = GainLife)]
     public Task GainLifeAsATokenCopy() => Sweep(GainLife, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Scry)]
     public Task ScryUnderAnotherControllersControl() => Sweep(Scry, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Surveil)]
     public Task SurveilUnderAnotherControllersControl() => Sweep(Surveil, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Mill)]
     public Task MillUnderAnotherControllersControl() => Sweep(Mill, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EachMills)]
     public Task EachPlayerMillsUnderAnotherControllersControl() => Sweep(EachMills, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Scry)]
     public Task ScryAtThreeSeats() => Sweep(Scry, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Surveil)]
     public Task SurveilAtThreeSeats() => Sweep(Surveil, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Mill)]
     public Task MillAtThreeSeats() => Sweep(Mill, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EachMills)]
     public Task EachPlayerMillsAtThreeSeats() => Sweep(EachMills, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Scry)]
     public Task ScryAsATokenCopy() => Sweep(Scry, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Surveil)]
     public Task SurveilAsATokenCopy() => Sweep(Surveil, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Mill)]
     public Task MillAsATokenCopy() => Sweep(Mill, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = EachMills)]
     public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HoldTarget)]
     public Task HoldTargetUnderAnotherControllersControl() => Sweep(HoldTarget, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = TapTarget)]
     public Task TapTargetUnderAnotherControllersControl() => Sweep(TapTarget, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = HoldTarget)]
     public Task HoldTargetAtThreeSeats() => Sweep(HoldTarget, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = TapTarget)]
     public Task TapTargetAtThreeSeats() => Sweep(TapTarget, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = HoldTarget)]
     public Task HoldTargetAsATokenCopy() => Sweep(HoldTarget, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = TapTarget)]
     public Task TapTargetAsATokenCopy() => Sweep(TapTarget, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = UntapTarget)]
     public Task UntapTargetUnderAnotherControllersControl() => Sweep(UntapTarget, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = UntapTarget)]
     public Task UntapTargetAtThreeSeats() => Sweep(UntapTarget, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = UntapTarget)]
     public Task UntapTargetAsATokenCopy() => Sweep(UntapTarget, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnSelf)]
     public Task ReturnSelfUnderAnotherControllersControl() => Sweep(ReturnSelf, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ReturnSelf)]
     public Task ReturnSelfAtThreeSeats() => Sweep(ReturnSelf, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ReturnSelf)]
     public Task ReturnSelfAsATokenCopy() => Sweep(ReturnSelf, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnSelf)]
     public Task EveryReturnSelfCardWithTheReturnReplaced() => Proof.Sweep(ReturnSelf, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnTarget)]
     public Task ReturnTargetUnderAnotherControllersControl() => Sweep(ReturnTarget, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ReturnTarget)]
     public Task ReturnTargetAtThreeSeats() => Sweep(ReturnTarget, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = ReturnTarget)]
     public Task ReturnTargetAsATokenCopy() => Sweep(ReturnTarget, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnTarget)]
     public Task EveryReturnTargetCardWithTheReturnReplaced() => Proof.Sweep(ReturnTarget, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = UntapTarget)]
     public Task EveryUntapTargetCardWithAStunCounterOnItsTargets() => Proof.Sweep(UntapTarget, Variant.Plain, Stunned, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Scry)]
     public Task EveryScryCardWithTheInstructionReplaced() => Proof.Sweep(Scry, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Surveil)]
     public Task EverySurveilCardWithTheInstructionReplaced() => Proof.Sweep(Surveil, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Mill)]
     public Task EveryMillCardWithTheInstructionReplaced() => Proof.Sweep(Mill, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = EachMills)]
     public Task EveryEachPlayerMillsCardWithTheInstructionReplaced() => Proof.Sweep(EachMills, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Destroy)]
     public Task DestroyGroupUnderAnotherControllersControl() => Sweep(Destroy, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Destroy)]
     public Task DestroyGroupAtThreeSeats() => Sweep(Destroy, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Destroy)]
     public Task DestroyGroupAsATokenCopy() => Sweep(Destroy, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Destroy)]
     public Task EveryDestroyGroupCardWithTheInstructionReplaced() => Proof.Sweep(Destroy, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Exile)]
     public Task ExileGroupUnderAnotherControllersControl() => Sweep(Exile, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Exile)]
     public Task ExileGroupAtThreeSeats() => Sweep(Exile, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Exile)]
     public Task ExileGroupAsATokenCopy() => Sweep(Exile, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Exile)]
     public Task EveryExileGroupCardWithTheInstructionReplaced() => Proof.Sweep(Exile, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = CountedGainLife)]
     public Task CountedGainLifeUnderAnotherControllersControl() => Sweep(CountedGainLife, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = CountedGainLife)]
     public Task CountedGainLifeAtThreeSeats() => Sweep(CountedGainLife, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = CountedGainLife)]
     public Task CountedGainLifeAsATokenCopy() => Sweep(CountedGainLife, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = CountedGainLife)]
     public Task EveryCountedGainLifeCardWithTheGainReplaced() => Proof.Sweep(CountedGainLife, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Graveyard)]
     public Task GraveyardReturnUnderAnotherControllersControl() => Sweep(Graveyard, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Graveyard)]
     public Task GraveyardReturnAtThreeSeats() => Sweep(Graveyard, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Graveyard)]
     public Task GraveyardReturnAsATokenCopy() => Sweep(Graveyard, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Graveyard)]
     public Task GraveyardReturnReplacedByExile() => Proof.Sweep(Graveyard, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = HandEntry)]
     public Task HandEntryUnderAnotherControllersControl() => Sweep(HandEntry, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = HandEntry)]
     public Task HandEntryAtThreeSeats() => Sweep(HandEntry, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = HandEntry)]
     public Task HandEntryAsATokenCopy() => Sweep(HandEntry, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = HandEntry)]
     public Task EveryHandEntryCardWithTheEntryReplaced() => Proof.Sweep(HandEntry, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = BecomeCopy)]
     public Task BecomeCopyUnderAnotherControllersControl() => Sweep(BecomeCopy, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = BecomeCopy)]
     public Task BecomeCopyAtThreeSeats() => Sweep(BecomeCopy, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = BecomeCopy)]
     public Task BecomeCopyAsATokenCopy() => Sweep(BecomeCopy, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Token)]
     public Task CreatureTokenUnderAnotherControllersControl() => Sweep(Token, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Token)]
     public Task CreatureTokenAtThreeSeats() => Sweep(Token, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Token)]
     public Task CreatureTokenAsATokenCopy() => Sweep(Token, Variant.Copy);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Token)]
     public Task EveryCreatureTokenCardWithTheCreationDoubled() => Proof.Sweep(Token, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     /// <summary>CR 614.6, 616.1: a draw, a life gain, a scry or a surveil that is replaced is replaced once, and a milled card
     /// that goes to exile instead is exiled.</summary>
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Draw)]
     public Task EveryDrawCardWithTheDrawReplaced() => Proof.Sweep(Draw, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = GainLife)]
     public Task EveryGainLifeCardWithTheGainReplaced() => Proof.Sweep(GainLife, Variant.Plain, Replaced, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     /// <summary>CR 113.7a, 400.7, 113.8: the source leaves, leaves and returns, or changes controller with the ability on the
     /// stack; the player who activated it gets what it says.</summary>
     [Theory]

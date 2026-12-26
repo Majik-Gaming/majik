@@ -47,7 +47,8 @@ public sealed class FetchLandLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryFetchLandLine_PaysItsCost_AndFetchesALandOfEitherTypeOnly(string name)
     {

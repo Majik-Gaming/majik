@@ -54,7 +54,8 @@ public sealed class PutCountersSpellInAGameTests
         Family.PlayedCards().Should().BeEquivalentTo(original.Union(released));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_PutsItsCountersOnTheChosenPermanents(string name) => PutsCounters(name, seats: 3);
 
@@ -93,7 +94,8 @@ public sealed class PutCountersSpellInAGameTests
     }
 
     // CR 614.16, 616.1: the replacement applies to each permanent's placement once.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AReplacementOfCountersAppliesOncePerPermanent(string name)
     {
@@ -113,7 +115,8 @@ public sealed class PutCountersSpellInAGameTests
     }
 
     // CR 614.17: a prohibition stops every placement, and the spell still resolves.
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_WithCountersProhibited_StillResolves(string name)
     {

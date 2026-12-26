@@ -201,6 +201,7 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
         Proof().PoolReadings.Select(row => (row.Parameters, row.Self)).Should()
             .Equal(("name", "~"), ("this", Artifact), ("this", Creature), ("this", Land));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Land)]
     [InlineData(Artifact)]
@@ -213,6 +214,7 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     public Task ControlChange_ItEntersTappedUnderAPlayerWhoDoesNotOwnIt(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, EntersTappedLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Land)]
     [InlineData(Artifact)]
@@ -225,6 +227,7 @@ public sealed class EntersTappedProofTests(ITestOutputHelper output)
     public Task ThreeSeats_ItEntersTappedForTheThirdSeat_AndTapsNothingElse(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, EntersTappedLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Land)]
     [InlineData(Artifact)]

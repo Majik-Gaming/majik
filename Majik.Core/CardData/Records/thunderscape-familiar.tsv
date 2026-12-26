@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderscape Familiar	hash	ec7865977d116385	
+Thunderscape Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Kavu 1/1
+Thunderscape Familiar	1	family:combat-keyword(first strike)	First strike
+Thunderscape Familiar	2	family:spell-cost-reduction(1;black spells and green)	Black spells and green spells you cast cost {1} less to cast.

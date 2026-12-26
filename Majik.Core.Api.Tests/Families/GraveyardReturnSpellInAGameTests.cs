@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
@@ -25,7 +26,8 @@ public sealed class GraveyardReturnSpellInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_ReturnsOnlyWhatItsWordsName(string name) => GraveyardReturnSpellGame.Plays(name, Variant.Plain);
 }

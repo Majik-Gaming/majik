@@ -242,6 +242,7 @@ public sealed class SimRebinderTests
                     || f.FieldType == typeof(Majik.Core.Spells.SpellProgram.AlternativeChoice)
                     || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<Majik.Core.Spells.SpellProgram.PaidChoice>)
                     || f.FieldType == typeof(Majik.Core.Payments.PaymentPlan)
+                    || f.FieldType == typeof(Majik.Core.Targeting.TargetCeilings) && HoldsOnlyNumbers(f.FieldType)
                     || f.FieldType == typeof(System.Collections.Immutable.ImmutableArray<int>))) continue;
             if ((t == typeof(Majik.Core.ValueObjects.ManaCost) || t == typeof(Majik.Core.ValueObjects.ManaPool)) && AllReadonly(t)) continue; // values; ManaCost also memoises its hybrid resolutions (derived, the same for every reader)
             // CR 309.2: dungeon data. Its room effects are delegates, which hold no state in the catalog
@@ -283,6 +284,10 @@ public sealed class SimRebinderTests
             || field.FieldType == typeof(System.Collections.Immutable.ImmutableArray<Majik.Core.ValueObjects.ManaColor>)
             || field.FieldType.IsSealed && SimRebinder.Classify(field.FieldType) == SimRebinder.Kind.Leaf
                 && SimRebinder.IsDeeplyImmutable(field.FieldType));
+
+    // CR 601.2c: the target limits fixed at announcement are numbers in an immutable array.
+    private static bool HoldsOnlyNumbers(Type type) => type.IsSealed && AllReadonly(type)
+        && SimRebinder.Fields(type).All(field => field.FieldType == typeof(System.Collections.Immutable.ImmutableArray<int?>));
 
     /// <summary>Writable fields that only memoise a value derived from the readonly ones.</summary>
     private static readonly HashSet<string> DerivedCaches = ["_hybridResolutions"];

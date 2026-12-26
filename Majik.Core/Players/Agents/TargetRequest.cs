@@ -82,9 +82,17 @@ public sealed record TargetRequest(
     // The prompt carries the evaluated pool. Keep whether it read X when WithCandidates replaces the filter.
     private bool BoundedPool { get; init; }
 
+    internal Majik.Core.Definitions.QuantityDef? MaximumQuantity { get; init; }
+
+    // The announced count may be one even though the instruction acts on a variable number of targets.
+    internal bool HasBoundCeiling { get; init; }
+
     internal bool ReadsAnnouncedX =>
-        BoundedPool || (Filter?.ReadsAnnouncedX
+        BoundedPool || MaximumQuantity == Majik.Core.Definitions.QuantityDef.AnnouncedX || (Filter?.ReadsAnnouncedX
             ?? (LegalCandidates.Count == 0 && Majik.Core.Targeting.AnnouncedXComparison.Read(Description).HasValue));
+
+    internal TargetRequest BindMaximum(int maximum) =>
+        this with { MaxTargets = maximum, MaximumQuantity = null, HasBoundCeiling = true, BoundedPool = ReadsAnnouncedX };
 
     /// <summary>#6388 — everything the ability that asks does, as data, so an agent can tell whether this target
     /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. A spell whose
@@ -126,6 +134,7 @@ public sealed record TargetRequest(
             })
         {
             Description = Description,
+            MaximumQuantity = MaximumQuantity,
         };
 
     private Majik.Core.Targeting.Selector FieldFilter() =>
@@ -191,6 +200,7 @@ public sealed record TargetRequest(
             ControlledByRequest: spec.Rules.ControlledByRequest)
         {
             Filter = spec.Filter,
+            MaximumQuantity = spec.MaximumQuantity,
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
         };
@@ -233,7 +243,7 @@ public sealed record TargetRequest(
     /// </summary>
     public int EffectiveChosenMinTargets =>
         PrintedMinTargets
-        ?? (MinTargets == 0 && MaxTargets > 0 && !OptionalTargetWording.IsMatch(Description) ? 1 : MinTargets);
+        ?? (MinTargets == 0 && MaxTargets > 0 && MaximumQuantity is null && !OptionalTargetWording.IsMatch(Description) ? 1 : MinTargets);
 
     private static readonly System.Text.RegularExpressions.Regex OptionalTargetWording = new(
         @"\b(?:up\s+to|any\s+number)\b",

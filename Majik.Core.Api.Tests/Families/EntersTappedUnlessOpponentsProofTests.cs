@@ -128,16 +128,19 @@ public sealed class EntersTappedUnlessOpponentCountProofTests(ITestOutputHelper 
     [Fact]
     public void ThePool_PrintsOneNumber() => Proof().PoolReadings.Select(row => row.Parameters).Should().Equal("2");
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllersOpponentsAreCounted() =>
         Proof().Sweep("", Variant.ControlChange, EntersTappedUnlessOpponentsLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_EachClaimedLandCountsTheOpponentsStillThere() =>
         Proof().Sweep("", Variant.ThreeSeats, EntersTappedUnlessOpponentsLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_ATokenCopyIsJudgedAsItEnters() =>
@@ -316,16 +319,19 @@ public sealed class EntersTappedUnlessOpponentsLandsProofTests(ITestOutputHelper
     [Fact]
     public void ThePool_PrintsOneNumber() => Proof().PoolReadings.Select(row => row.Parameters).Should().Equal("8");
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllersOpponentsAreCounted() =>
         Proof().Sweep("", Variant.ControlChange, EntersTappedUnlessOpponentsLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_TheOpponentsLandsAreAddedUp() =>
         Proof().Sweep("", Variant.ThreeSeats, EntersTappedUnlessOpponentsLinesInAGameTests.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_ATokenCopyIsJudgedAsItEnters() =>

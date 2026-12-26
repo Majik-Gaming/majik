@@ -42,7 +42,8 @@ public sealed class EntersTappedUnlessOpponentsLinesInAGameTests
 
     public static TheoryData<string> CountedLands() => TheirLands.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(CountedOpponents))]
     public void EachClaimedLand_EntersUntappedOnlyWithItsNumberOfOpponents(string name)
     {
@@ -57,7 +58,8 @@ public sealed class EntersTappedUnlessOpponentsLinesInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(CountedLands))]
     public void EachClaimedLand_EntersUntappedOnlyWhileTheOpponentsControlItsNumberOfLands(string name)
     {

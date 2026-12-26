@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fight as One	hash	176f57ec8d01a31a	
+Fight as One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Fight as One	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Target Human creature you control gets +1/+1 and gains indestructible until end of turn|spell-instruction~Target non-Human creature you control gets +1/+1 and gains indestructible until end of turn)	Choose one or both — • Target Human creature you control gets +1/+1 and gains indestructible until end of turn. • Target non-Human creature you control gets +1/+1 and gains indestructible until end of turn.
