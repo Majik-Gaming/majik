@@ -107,8 +107,9 @@ public static partial class TargetCandidateService
         // ("target creature you control", "... an opponent controls",
         // "... you don't control") restricts the permanents in the pool. The
         // category alone ignored it and offered every controller's.
-        var controlledBy = ControllerQualifier(description);
-        var namesOpponent = NamesOnlyAnOpponent(description);
+        var noun = TargetNounPhrase(description);
+        var controlledBy = ControllerFilter(noun);
+        var namesOpponent = NamesOnlyAnOpponent(noun);
         var x = announcedX;
         var rider = SpellRider(description, x);
 
@@ -176,7 +177,7 @@ public static partial class TargetCandidateService
                 return StackKinds(d) is { Triggered: true } && ControllerAllows(triggered.Controller, d, chooser);
             case Majik.Core.Players.Player player:
                 if (!(d.Contains("player") || d.Contains("opponent") || NamesAnyTarget(d))) return false;
-                if (NamesOnlyAnOpponent(d) && !ContextOpponents.AreOpposed(chooser, player)) return false;
+                if (NamesOnlyAnOpponent(TargetNounPhrase(d)) && !ContextOpponents.AreOpposed(chooser, player)) return false;
                 return IsTargetableBy(player, chooser, null);
             default:
                 if (!NamesPermanentOrCard(d) && SubtypeRider(description) is null) return false;

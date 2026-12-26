@@ -162,11 +162,9 @@ public static partial class TargetCandidateService
     /// controls").</summary>
     internal static bool NamesOpponent(string d) => OpponentNoun.IsMatch(d);
 
-    private static bool NamesOnlyAnOpponent(string? description)
-    {
-        var noun = TargetNounPhrase(description);
-        return !NamesAnyTarget(noun) && !noun.Contains("player") && NamesOpponent(noun);
-    }
+    /// <summary>Whether <paramref name="noun"/>, a <see cref="TargetNounPhrase"/>, names an opponent and no other player.</summary>
+    private static bool NamesOnlyAnOpponent(string noun) =>
+        !NamesAnyTarget(noun) && !noun.Contains("player") && NamesOpponent(noun);
 
     /// <summary>CR 202.3 — a spell's mana value: its mana cost, with X as
     /// announced (CR 202.3e).</summary>

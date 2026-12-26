@@ -55,7 +55,7 @@ public static partial class TargetCandidateService
         if (Classify(description) == TargetCategory.PermanentTypes)
             return PermanentAlternatives(description)!.Any(a => MatchesPhrase(o, a, you));
         if (CategoryPredicate(description) is not { } category || !category(o)) return false;
-        if (o is Player player && NamesOnlyAnOpponent(description) && !ContextOpponents.AreOpposed(you, player)) return false;
+        if (o is Player player && NamesOnlyAnOpponent(TargetNounPhrase(description)) && !ContextOpponents.AreOpposed(you, player)) return false;
         if (o is Permanent perm && !ObjectFilter.MatchesController(ControllerQualifier(description), you, perm.Controller)) return false;
         return MeetsCharacteristicRiders(o, description);
     }

@@ -507,6 +507,40 @@ public sealed class OpponentControllerInAGameTests
         }
     }
 
+    /// <summary>CR 702.125b, 800.4a: a seat that has left is counted by nothing, and the sides of the others stay.</summary>
+    [Theory]
+    [InlineData(false, "{4}{W}")]
+    [InlineData(true, "{5}{W}")]
+    public async Task AnOpponentWhoLeftIsNoLongerCounted(bool teams, string mana)
+    {
+        using var game = Table(seats: 4, teams);
+        Put(game, game.Alice, "Elesh Norn, Grand Cenobite");
+        Put(game, game.Alice, "Impact Tremors");
+        var allied = Put(game, game.Bob, "Hill Giant");
+        var opposing = Put(game, game.Carol, "Hill Giant");
+        var dave = game.Players[3];
+        var leaving = game.Game.ConcedeWhenNextChecked(dave);
+        game.CheckStateBasedActions();
+        await game.ResolveAsync();
+        await leaving;
+        Assert.False(dave.IsInGame);
+        var daves = dave.LifeTotal;
+
+        Assert.Equal(teams ? 3 : 1, allied.GetEffectiveToughness());
+        Assert.Equal(1, opposing.GetEffectiveToughness());
+        await game.EnterAsync(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+        Assert.Equal(teams ? 20 : 19, game.Bob.LifeTotal);
+        Assert.Equal(19, game.Carol.LifeTotal);
+        Assert.Equal(daves, dave.LifeTotal);
+
+        var spell = game.Place(game.Alice, "Sublime Exhalation", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+    }
+
     private static TestGame Table(int seats, bool teams, bool playersGame = true)
     {
         var seat = new TestSeat(Deck: ScenarioKit.Library);

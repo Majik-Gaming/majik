@@ -4,3 +4,5 @@ Majik.Core/CardData/SpellTemplates/SweepDescription.cs	Majik.Core.Api.Tests	clas
 Majik.Core/Services/ApnapOrdering.cs	Majik.Core.Api.Tests	class	Families.OpponentControllerInAGameTests	-	Project 357448629: opponent recipients in turn order
 Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.OpponentControllerInAGameTests	-	Project 357448629: opposing side and different controller
 Majik.Core/Costs/SpectacleAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.OpponentControllerInAGameTests	-	Project 357448629: loss of life by an opponent
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Layers.ControllerTermPaymentTests	-	Project 357448629: a payment reads both controller terms as the controller
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.ControllerTermPaymentTests	-	Project 357448629: a controller term reads no other change
