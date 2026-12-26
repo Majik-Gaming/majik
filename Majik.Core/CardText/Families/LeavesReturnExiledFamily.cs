@@ -29,7 +29,8 @@ public sealed class LeavesReturnExiledFamily : WholeLineFamily, IAbilitySourceWr
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card)) return null;
+        // Every line of every card is asked: one that says nothing of an exiled card is turned down before anything is built.
+        if (card is null || !text.Contains("the exiled card", StringComparison.Ordinal) || !LineText.HasOneFace(card)) return null;
         var line = Normalised(LineText.Bare(text), card);
         foreach (var (parameter, words, creatureOnly) in Wordings)
             if (line == Lead + words && (!creatureOnly || LineText.IsA(card, "Creature")))
