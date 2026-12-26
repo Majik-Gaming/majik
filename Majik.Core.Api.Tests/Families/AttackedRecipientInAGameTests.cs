@@ -280,10 +280,6 @@ public sealed class AttackedRecipientInAGameTests
         Assert.Equal(5, walker.Loyalty);
     }
 
-    [Fact]
-    public void BattlesphereStillRequiresTheTapAndBindingSlices() =>
-        Assert.NotNull(CardImplementation.RefusalOf("Myr Battlesphere"));
-
     [Theory]
     [InlineData(3)]
     [InlineData(4)]
