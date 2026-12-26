@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -41,6 +42,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
             .Where(cast => cast.Item2 is not null)
             .Select(cast => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!))).ToArray();
         foreach (var (player, card) in casts) await CastSpells.Cast(game, player, card);
+        // CR 115.9a: one target each. The spell's mana value is two, so it cannot stand in for the count.
+        if (matching is { TargetsPlayer: true })
+            Assert.Equal([1, 1], game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+                .OfType<TriggeredAbility>().Where(firing => firing.Source == source).Select(firing => firing.TriggeringAmount));
         var happened = watch();
         await game.ResolveAsync();
         happened(2);
@@ -132,7 +137,7 @@ internal static class CastSpells
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
         if (head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
-            return (Trick with { TargetsPlayer = true }, Trick);
+            return (Trick with { Cost = "{1}{R}", TargetsPlayer = true }, Trick);
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..^" spell".Length];
         if (Kinds.TryGetValue(kind, out var spells)) return spells;

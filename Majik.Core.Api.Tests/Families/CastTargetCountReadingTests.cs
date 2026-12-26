@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -25,7 +26,9 @@ public sealed class CastTargetCountReadingTests
 
         await Assert.ThrowsAsync<Xunit.Sdk.EqualException>(() => eventGame.Cause(game, game.Alice, source, Head,
             () => effectGame.Watch(game, game.Alice, source, instruction)));
-        Assert.Equal(29, game.Alice.LifeTotal);
+        // The untargeted cast made it trigger too.
+        Assert.Equal(3, game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+            .OfType<TriggeredAbility>().Count(firing => firing.Source == source));
     }
 
     [Fact]
