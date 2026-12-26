@@ -74,7 +74,8 @@ public static class AimedByXPolicy
     /// <summary>Rank only worthwhile members of the engine's target pool: for the X that has been announced, or to copy.</summary>
     public static TargetRequest Constrain(GameContext game, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || !request.ReadsAnnouncedX && request.Effect is not EffectDef.CopySpell
+        if (request.CopyRetarget is not null || !request.ReadsAnnouncedX
+            && SpellCopyPolicy.Of(request.Effect, request.RequirementIndex) is null
             || game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self)) is not { } cast) return request;
         var effect = TargetEffect.OfRequest(game, game.Self, request);
         var instruction = request.Effect ?? (cast.Definition?.Effect is EffectDef.Modal modal && request.ModeIndex is { } mode
@@ -179,7 +180,8 @@ public static class AimedByXPolicy
 
     internal static bool Worthwhile(object target, TargetRequest request, TargetEffect effect, EffectDef? instruction, GameContext game)
     {
-        if (instruction is EffectDef.CopySpell) return SpellCopyPolicy.WorthCopying(target, game);
+        if (SpellCopyPolicy.Of(instruction, request.RequirementIndex) is { } operation)
+            return SpellCopyPolicy.Worthwhile(target, operation, game);
         var owner = target switch
         {
             Player player => player,

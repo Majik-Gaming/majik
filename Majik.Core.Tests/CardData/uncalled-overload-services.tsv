@@ -822,8 +822,6 @@ Vengeful Tracker	ReplacementBus	Factory:owner/name/args	-	-
 Vengeful Tracker	TriggerManager	Factory:owner/name/args	-	-
 Vengevine	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Vengevine	ZoneService	Factory:owner/name/args	-	handler:TurnStartedEvent
-Venser, Shaper Savant	Stack	Factory:owner/name/args	AzoriusBlink	-
-Venser, Shaper Savant	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Vesperlark	TriggerManager	Factory:owner/name/args	-	-
 Vesperlark	ZoneService	Factory:owner/name/args	-	-
 Veteran Explorer	TriggerManager	Factory:owner/name/args	-	-

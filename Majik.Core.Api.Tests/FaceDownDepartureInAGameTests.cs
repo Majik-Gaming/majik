@@ -113,12 +113,14 @@ public sealed class FaceDownDepartureInAGameTests
         }
     }
 
-    [Fact]
-    public async Task RemandRevealsARealDepartureToHandAndLeavesEarlierHistoryMasked()
+    [Theory]
+    [InlineData("Remand", "Island")]
+    [InlineData("Reprieve", "Plains")]
+    public async Task ADepartureToHandIsRevealedAndEarlierHistoryStaysMasked(string answer, string land)
     {
         using var table = WireTable.Commander(
             new WireSeat(Commander, Hand: [Secret], Battlefield: ["Island", "Island", "Island", "Island", "Island"]),
-            new WireSeat(Commander, Hand: ["Remand"], Battlefield: ["Island", "Island"]),
+            new WireSeat(Commander, Hand: [answer], Battlefield: [land, land]),
             new WireSeat(Commander));
         var card = (Permanent)table.Facade.Seats[0].Zones.Hand.GetCards().Single();
         List<EventEnvelope> history = [];
@@ -136,7 +138,7 @@ public sealed class FaceDownDepartureInAGameTests
             }
             if (seat != 1 || card.Zone != ZoneType.Stack || table.PreferTargets.Count != 0) return null;
             table.PreferTargets.Add(table.State(seat).Stack.Single().Id);
-            return new CastSpellCommand(table.State(seat).Players[seat].Hand.Cards.Single(c => c.Name == "Remand").InstanceId, [], null, null);
+            return new CastSpellCommand(table.State(seat).Players[seat].Hand.Cards.Single(c => c.Name == answer).InstanceId, [], null, null);
         };
 
         await table.RunAsync(1);

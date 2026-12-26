@@ -113,7 +113,7 @@ internal static class CastCosts
     /// for a card in its caster's graveyard.</summary>
     public static bool IsOwnGraveyardWay(ICard card, Player caster, IAlternativeCost? alternative)
     {
-        if (card is not Card concrete || !caster.Zones.Graveyard.GetCards().Any(c => ReferenceEquals(c, card)))
+        if (card is not Card concrete || !ReferenceEquals(concrete.HeldBy, caster.Zones.Graveyard))
         {
             return false;
         }
@@ -122,14 +122,27 @@ internal static class CastCosts
             // CR 702.34a — only if the resulting spell is an instant or sorcery.
             FlashbackAlternativeCost flashback =>
                 (CurrentCharacteristics.HasType(concrete, CardType.Instant) || CurrentCharacteristics.HasType(concrete, CardType.Sorcery))
-                && (flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
-                    || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)),
+                && AllowsFlashback(concrete, caster, flashback),
             HarmonizeAlternativeCost harmonize =>
                 harmonize.AlternativeManaCost.Equals(PrintedCastCosts.Harmonize(concrete)),
             EscapeAlternativeCost escape => PrintedCastCosts.Escapes(concrete).Any(e =>
                 e.Cost.ExileFromGraveyardCount == escape.ExileFromGraveyardCount
                 && e.Cost.AlternativeManaCost.Equals(escape.AlternativeManaCost)),
             _ => false,
+        };
+    }
+
+    private static bool AllowsFlashback(Card card, Player caster, FlashbackAlternativeCost flashback)
+    {
+        var mana = flashback.AlternativeManaCost;
+        return flashback.Origin switch
+        {
+            FlashbackOrigin.Printed => mana.Equals(PrintedCastCosts.Flashback(card)?.ManaCost),
+            FlashbackOrigin.TemporaryMana => card.RuntimeFlashbackChargesItsManaCost && mana.Equals(card.ManaCostValue),
+            FlashbackOrigin.TemporaryFree => card.RuntimeFreeFlashback && mana.IsZero,
+            FlashbackOrigin.Static => mana.Equals(card.ManaCostValue)
+                && Effects.ContinuousEffectsService.HasStaticFlashbackProvider(caster),
+            _ => card.IsGrantedFlashbackCost(mana) || mana.Equals(PrintedCastCosts.Flashback(card)?.ManaCost),
         };
     }
 
@@ -270,7 +283,8 @@ internal static class CastCosts
     /// mana, each a new cost to pay. A flashback an effect gives the card has none of them.</summary>
     internal static IEnumerable<IAdditionalCost> FlashbackParts(IAlternativeCost? alternative, ICard card) =>
         alternative?.PermissionCost is FlashbackAlternativeCost flashback && card is Card concrete
-            && !concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
+            && (flashback.Origin == FlashbackOrigin.Printed
+                || flashback.Origin == FlashbackOrigin.Legacy && !concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost))
             && PrintedCastCosts.Flashback(concrete) is { } printed
             ? printed.Parts.Select(part => part.AsAdditionalCost())
             : [];

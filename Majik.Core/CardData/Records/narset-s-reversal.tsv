@@ -1,0 +1,4 @@
+card	line	proved by	text
+Narset's Reversal	hash	c0a9ddaa9aebd1fd	
+Narset's Reversal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Instant
+Narset's Reversal	1	family:spell-instruction(copy-then-return-spell;copy target instant or sorcery spell%2C then return it to its owner's hand. You may choose new targets for the copy)	Copy target instant or sorcery spell, then return it to its owner's hand. You may choose new targets for the copy.

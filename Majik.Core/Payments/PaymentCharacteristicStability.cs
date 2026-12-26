@@ -286,6 +286,7 @@ internal static class PaymentCharacteristicStability
             null or Quantity.Constant => false,
             Quantity.CountOf count => SelectorVaries(count.Selector, anchor, you),
             Quantity.CardTypesOf types => SelectorVaries(types.Selector, anchor, you),
+            Quantity.DistinctOf distinct => SelectorVaries(distinct.Selector, anchor, you),
             Quantity.GreatestPowerOf greatest => SelectorVaries(greatest.Selector, anchor, you),
             Quantity.GreatestManaValueOf greatest => SelectorVaries(greatest.Selector, anchor, you),
             Quantity.Negated(var operand) => QuantityVaries(operand, anchor, you),

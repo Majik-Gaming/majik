@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Traveler	hash	44cc83bcb8e64d4f	
+The Traveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Legendary Creature — Scout */3
+The Traveler	1	family:combat-keyword(reach;vigilance)	Reach, vigilance
+The Traveler	2	family:counted-size(power Strange new worlds the number of differently named lands you control)	Strange new worlds — The Traveler's power is equal to the number of differently named lands you control.

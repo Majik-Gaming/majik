@@ -243,6 +243,7 @@ public sealed partial class ManaPaymentResolver
                 or Quantity.GreatestCommanderManaValueOfYou or Quantity.SourceCounterCount or Quantity.BandedByCounters => true,
             Quantity.CountOf(var objects) => objects.CanProjectMana,
             Quantity.CardTypesOf(var objects) => objects.CanProjectMana,
+            Quantity.DistinctOf distinct => distinct.Selector.CanProjectMana,
             Quantity.GreatestPowerOf(var objects) => objects.CanProjectMana,
             Quantity.GreatestManaValueOf(var objects) => objects.CanProjectMana,
             Quantity.Sum(var first, var second) => Describes(first) && Describes(second),

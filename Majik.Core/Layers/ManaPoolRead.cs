@@ -54,6 +54,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         Quantity.GreatestPowerOf q => Of(q.Selector),
         Quantity.GreatestManaValueOf q => Of(q.Selector),
         Quantity.CardTypesOf q => Of(q.Selector),
+        Quantity.DistinctOf q => Of(q.Selector),
         Quantity.Constant q => Number(q.Value),
         Quantity.BandedByCounters q => q.Bands.Aggregate(default(ManaPoolRead),
             (sum, b) => sum + Number(b.Min) + Upper(b.Max) + Number(b.Value)),
