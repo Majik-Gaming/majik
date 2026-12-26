@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
@@ -36,10 +37,12 @@ public sealed record AlternativeCostFilter(
     public bool Matches(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        if (Color is { } color && !CardColors.GetColors(card).Contains(color)) return false;
+        if (Color is { } color
+            && !(card is Permanent { Zone: ZoneType.Battlefield } permanent
+                ? permanent.GetEffectiveColors() : CardColors.GetColors(card)).Contains(color)) return false;
         if (Type is { } type && !CurrentTypes.HasType(card, type)) return false;
         if (Subtypes is { } subtypes && !subtypes.All(s => CurrentTypes.HasSubtype(card, s))) return false;
-        if (Basic && !card.HasSupertype(CardSupertype.Basic)) return false;
+        if (Basic && !CurrentTypes.HasSupertype(card, CardSupertype.Basic)) return false;
         if (Nontoken && card is Permanent { IsToken: true }) return false;
         return true;
     }

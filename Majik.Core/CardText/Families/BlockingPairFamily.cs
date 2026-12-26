@@ -114,6 +114,18 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
         return phrase.Contains(" and/or ", StringComparison.Ordinal) ? Join(phrase.Split(" and/or "), card) : null;
     }
 
+    /// <summary>The same opposing filter on a static group or host line. Here the text can also name a controller.</summary>
+    internal static ObjectFilter? DeclarationGroup(string phrase)
+    {
+        if (AffectedGroupFamily.ReadDeclarationGroup(phrase) is { } group
+            && AffectedGroupFamily.PrintDeclarationGroup(group.Filter) == phrase)
+            return group.Filter;
+        if (phrase.Contains(" or ", StringComparison.Ordinal) && phrase.Split(" or ") is [var left, var right]
+            && AffectedGroupFamily.SubtypeByPlural(left) is { } first && AffectedGroupFamily.SubtypeByPlural(right) is { } second)
+            return ObjectFilter.Is(first) | ObjectFilter.Is(second);
+        return Reserved(phrase) ? null : Group(phrase, null);
+    }
+
     private static ObjectFilter? Join(IEnumerable<string> phrases, CardEntity? card)
     {
         ObjectFilter? any = null;
@@ -182,23 +194,32 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         Frames(reading) is { } frames ? new Seq<AbilityDef>(frames) : null;
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is RuleEffects.BlockPairRule pair ? WritePair(pair, Selector.Source, "Selector.Source", cardName) : null;
+
+    internal static AbilitySourceCall? WritePair(RuleEffects.BlockPairRule pair, Selector selector, string selectorSource, string cardName)
     {
-        if (ability is not RuleEffects.BlockPairRule
-            { Definition: { Parts: [LayerPart.Rule { Change: RuleChange.ForbidsBlock(var side, var other) }] } definition })
-            return null;
+        if (pair.Definition is not { Parts: [LayerPart.Rule { Change: RuleChange.ForbidsBlock(var side, var other) }] } definition
+            || definition.Affects != selector) return null;
         // "Except by" is the complement (CR 509.1b): the builder writes the filter the line names.
         var (method, named, frame) = side == BlockSide.Blocker
-            ? (nameof(RuleEffects.CantBlockCreatures), other, RuleEffects.CantBlockCreatures(Selector.Source, other))
+            ? (nameof(RuleEffects.CantBlockCreatures), other, RuleEffects.CantBlockCreatures(selector, other))
             : other is ObjectFilter.Not(var excepted)
-                ? (nameof(RuleEffects.CantBeBlockedExceptBy), excepted, RuleEffects.CantBeBlockedExceptBy(Selector.Source, excepted))
-                : (nameof(RuleEffects.CantBeBlockedBy), other, RuleEffects.CantBeBlockedBy(Selector.Source, other));
+                ? (nameof(RuleEffects.CantBeBlockedExceptBy), excepted, RuleEffects.CantBeBlockedExceptBy(selector, excepted))
+                : (nameof(RuleEffects.CantBeBlockedBy), other, RuleEffects.CantBeBlockedBy(selector, other));
         // The whole rule: another subject or lifetime is not this family's frame.
         if (((RuleEffects.BlockPairRule)frame).Definition != definition) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        if (writer.Filter(named) is not { } filter) return null;
+        var filter = selector == Selector.Source ? writer.Filter(named) : TargetSpecSource.WriteFilter(named);
+        if (filter is null) return null;
         writer.Namespaces.UnionWith(["Majik.Core.Effects", "Majik.Core.Targeting"]);
-        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.{method}(Selector.Source, {filter}))", [.. writer.Namespaces]);
+        if (selector != Selector.Source)
+        {
+            writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.ValueObjects"]);
+            if (selectorSource.Contains("CounterType.", StringComparison.Ordinal) || filter.Contains("CounterType.", StringComparison.Ordinal))
+                writer.Namespaces.Add("Majik.Core.Counters");
+        }
+        return AbilitySourceCall.Needing($"WithAbility(RuleEffects.{method}({selectorSource}, {filter}))", [.. writer.Namespaces]);
     }
 
     protected override string? PrintLine(LineReading reading)

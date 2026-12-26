@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -7,7 +8,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The lines under the station symbols (CR 722.2) of every station card that has a definition, each played at two and
 /// four seats. With one charge counter fewer than the number the permanent has none of what the symbol gives it; with the
 /// number it has each ability the line prints, and at the creature symbol it is a creature of the printed size (CR
-/// 722.2b). What each ability does is its own family's proof.
+/// 722.2b). A triggered child also plays its printed event and effect.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -47,7 +47,29 @@ public sealed class StationSymbolLinesInAGameTests
     [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
     public async Task TheLinesUnderEachSymbolComeWithItsNumber(string name, int seats) => await Play(name, seats);
 
-    private static Task Play(string name, int seats)
+    // A family game of an ordinary card cannot prove a reading that exists only under a station symbol.
+    [Fact]
+    public void AnInnerReadingWithNoOrdinaryGameHasANamedGameOfTheStationCard()
+    {
+        var lines = CardRecords.All.Values.Where(record => record.Lines.All(line => line.IsProved))
+            .SelectMany(record => record.Lines.Select(line => (record.Card, Line: line))).ToList();
+        const string prefix = "family:station-symbol(";
+        var ordinary = lines.SelectMany(pair => pair.Line.ProvedBy)
+            .Where(proof => proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)
+                && !proof.StartsWith(prefix, StringComparison.Ordinal)).ToHashSet(StringComparer.Ordinal);
+        var missing = new List<string>();
+        foreach (var (card, line) in lines)
+        foreach (var station in line.ProvedBy.Where(proof => proof.StartsWith(prefix, StringComparison.Ordinal)))
+        {
+            var inner = station[prefix.Length..^1].Split('|', 4)[^1];
+            if (!ordinary.Contains(inner) && !line.ProvedBy.Any(proof =>
+                !proof.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal) && FamilyRegistry.IsRealGame(proof).Real))
+                missing.Add($"{card} line {line.Line}: {inner}");
+        }
+        missing.Should().BeEmpty("a reading played nowhere else needs a named game that plays this printed line");
+    }
+
+    private static async Task Play(string name, int seats)
     {
         var symbols = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Abilities.OfType<StationSymbolDef>()
             .OrderBy(symbol => symbol.Counters).ToList();
@@ -60,8 +82,7 @@ public sealed class StationSymbolLinesInAGameTests
             .Select(group => (group.Key, Lines: string.Join(",", group.SelectMany(line => line.Abilities))))
             .Should().Equal(symbols.Select(symbol => (symbol.Counters, Lines: string.Join(",", symbol.Abilities))), name);
 
-        var extra = seats == 4 ? new TestSeat() : null;
-        using var game = new TestGame(carol: extra, dave: extra);
+        using var game = Table.New(atLeast: seats);
         var source = (Permanent)game.Place(game.Alice, name);
         var atRest = source.Abilities.Count;
         var given = 0;
@@ -84,6 +105,7 @@ public sealed class StationSymbolLinesInAGameTests
                     (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((box.Power, box.Toughness), name);
             }
         }
-        return Task.CompletedTask;
+        if (symbols.SelectMany(symbol => symbol.Abilities).Any(ability => ability is TriggeredAbilityDef))
+            await StationTriggerCardsInAGameTests.PlayPrintedTrigger(name, seats);
     }
 }

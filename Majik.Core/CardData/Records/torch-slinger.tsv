@@ -1,0 +1,5 @@
+card	line	proved by	text
+Torch Slinger	hash	6a0de7e01524ccbd	
+Torch Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Shaman 2/2
+Torch Slinger	1	family:kicker-keyword({1}{R})	Kicker {1}{R}
+Torch Slinger	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ it deals 2 damage to target creature.)	When this creature enters, if it was kicked, it deals 2 damage to target creature.

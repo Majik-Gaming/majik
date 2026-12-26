@@ -1,0 +1,5 @@
+card	line	proved by	text
+Excavation Elephant	hash	a328df5e40fa7d82	
+Excavation Elephant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Elephant 3/5
+Excavation Elephant	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Excavation Elephant	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target artifact card from your graveyard to your hand.)	When this creature enters, if it was kicked, return target artifact card from your graveyard to your hand.

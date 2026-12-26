@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sledge-Class Seedship	hash	ab5b31597e69cc05	
+Sledge-Class Seedship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Artifact — Spacecraft 4/5
+Sledge-Class Seedship	1	family:station()	Station
+Sledge-Class Seedship	2	family:station-symbol(7|4/5|1|family:combat-keyword(flying))	7+ | Flying
+Sledge-Class Seedship	3	StationTriggerCardsInAGameTests.SeedshipOffersACreatureOnlyWhenStationed, family:station-symbol(7|-|0|family:triggered(watched-event;Whenever ~ attacks^ you may put a creature card from your hand onto the battlefield.))	Whenever this Spacecraft attacks, you may put a creature card from your hand onto the battlefield.

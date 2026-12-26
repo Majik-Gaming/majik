@@ -176,7 +176,7 @@ public static class SheoldredsEdictFactory
                                           && c is Permanent { IsToken: true })),
             ModePlaneswalker =>
                 ("planeswalker",
-                 (Func<ICard, bool>)(c => c.HasType(CardType.Planeswalker))),
+                 (Func<ICard, bool>)(c => CurrentTypes.HasType(c, CardType.Planeswalker))),
             _ => ("(unknown)", (Func<ICard, bool>)(_ => false)),
         };
 

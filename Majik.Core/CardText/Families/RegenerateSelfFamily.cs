@@ -91,7 +91,7 @@ public sealed partial class RegenerateSelfFamily : WholeLineFamily, IAbilitySour
     // #6145: the grammar's line of a regeneration of the card itself for one mana cost, at any time and from anywhere.
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
         ability is ActivatedAbilityDef { Effect: EffectDef.Regenerate { Who: Affected.ThisObject }, Costs: [CostDef.Mana],
-            Timing: var timing, ActivatedFrom: null } frame && timing == TimingDef.AnyTime
+            Timing: var timing, ActivatedFrom: null, CostsLess: null } frame && timing == TimingDef.AnyTime
             ? Grammar.Engine.Start().Render(NodeKind.Ability, frame)
             : null;
 

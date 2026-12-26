@@ -102,8 +102,8 @@ public static class WastelandFactory
 
                 var chosen = destroyAbility.ChosenTargets[0][0];
                 if (chosen is not ICard card) return;
-                if (!card.HasType(CardType.Land)) return;
-                if (card.HasSupertype(CardSupertype.Basic)) return;
+                if (!CurrentTypes.HasType(card, CardType.Land)) return;
+                if (CurrentTypes.HasSupertype(card, CardSupertype.Basic)) return;
                 if (card.Owner == null) return;
                 if (card.Zone != ZoneType.Battlefield) return;
 
@@ -117,7 +117,9 @@ public static class WastelandFactory
             effects: new IEffect[] { destroyEffect },
             targetRequests: new[]
             {
-                TargetRequest.For(TargetSpec.Target("target nonbasic land")),
+                TargetRequest.For(new TargetSpec(
+                    Selector.Permanents(ObjectFilter.Is(CardType.Land) & !ObjectFilter.Is(CardSupertype.Basic)), 1, 1, TargetRules.None)
+                { Description = "target nonbasic land" }),
             });
 
         land.AddAbility(destroyAbility);

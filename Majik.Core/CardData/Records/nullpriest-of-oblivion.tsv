@@ -1,0 +1,7 @@
+card	line	proved by	text
+Nullpriest of Oblivion	hash	b5c497f16c10c80d	
+Nullpriest of Oblivion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Cleric 2/1
+Nullpriest of Oblivion	1	family:kicker-keyword({3}{B})	Kicker {3}{B}
+Nullpriest of Oblivion	2	family:combat-keyword(lifelink)	Lifelink
+Nullpriest of Oblivion	3	family:combat-keyword(menace)	Menace
+Nullpriest of Oblivion	4	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target creature card from your graveyard to the battlefield.)	When this creature enters, if it was kicked, return target creature card from your graveyard to the battlefield.

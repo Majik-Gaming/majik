@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sergeant-at-Arms	hash	1757c399a96fab3e	
+Sergeant-at-Arms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier 2/3
+Sergeant-at-Arms	1	family:kicker-keyword({2}{W})	Kicker {2}{W}
+Sergeant-at-Arms	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ create two 1/1 white Soldier creature tokens.)	When this creature enters, if it was kicked, create two 1/1 white Soldier creature tokens.

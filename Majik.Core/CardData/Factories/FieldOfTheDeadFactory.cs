@@ -186,16 +186,16 @@ public static class FieldOfTheDeadFactory
 
     /// <summary>
     /// Count distinctly-named Lands on <paramref name="controller"/>'s
-    /// battlefield. CR 205.1 — "name" is the printed name on the card
-    /// (we read <see cref="ICard.Name"/> live; the engine has no Layer 3
-    /// name-change effect surface today).
+    /// battlefield. Copies contribute their current name and land type
+    /// (CR 201.2, 613.1a, 613.1d, 707.2).
     /// </summary>
     public static int CountDistinctlyNamedLands(Player controller)
     {
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
-            .Where(c => c.HasType(CardType.Land))
-            .Select(c => c.Name)
+            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+            .Select(c => CardNames.Current(c).Display)
+            .Where(name => name.Length > 0)
             .Distinct(StringComparer.Ordinal)
             .Count();
     }

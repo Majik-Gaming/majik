@@ -27,10 +27,8 @@ namespace Majik.Core.CardData.Factories;
 /// amount from the live battlefield state rather than baking a fixed
 /// value into the ability.
 ///
-/// "Urza's land" in the conditional is shorthand for the printed
-/// subtype combination — an Urza's land has subtype <see cref="CardSubtype.Urzas"/>
-/// plus exactly one of {Mine, Tower, PowerPlant}. The check tests for
-/// the three secondary subtypes on permanents the controller controls.
+/// Each piece is a combination of two current land types: Urza's and
+/// Mine, Tower, or Power-Plant (CR 305.7, 613.1a, 613.1d, 707.2).
 /// </summary>
 public static class TronLandHelper
 {
@@ -40,7 +38,7 @@ public static class TronLandHelper
     {
         var others = Pieces.Where(subtype => subtype != self).ToArray();
         return ManaRead.Battlefield(source, output,
-            readOnly: ObjectFilter.Is(others[0]) | ObjectFilter.Is(others[1]));
+            readOnly: ObjectFilter.Is(CardSubtype.Urzas) & (ObjectFilter.Is(others[0]) | ObjectFilter.Is(others[1])));
     }
 
     /// <summary>
@@ -59,9 +57,19 @@ public static class TronLandHelper
 
     internal static ManaCost ComputeManaAddition(IEnumerable<ICard> battlefield, CardSubtype self)
     {
-        var others = Pieces.Where(st => st != self);
-        var assembled = others.All(st => battlefield.Any(c => c.HasSubtype(st)));
-        if (!assembled) return ManaCost.Parse("C");
-        return self == CardSubtype.Tower ? ManaCost.Parse("CCC") : ManaCost.Parse("CC");
+        var mine = self == CardSubtype.Mine;
+        var tower = self == CardSubtype.Tower;
+        var plant = self == CardSubtype.PowerPlant;
+        foreach (var land in battlefield)
+        {
+            var types = CurrentTypes.Subtypes(land);
+            if (!types.Contains(CardSubtype.Urzas)) continue;
+            mine |= types.Contains(CardSubtype.Mine);
+            tower |= types.Contains(CardSubtype.Tower);
+            plant |= types.Contains(CardSubtype.PowerPlant);
+            if (mine && tower && plant)
+                return self == CardSubtype.Tower ? ManaCost.Parse("CCC") : ManaCost.Parse("CC");
+        }
+        return ManaCost.Parse("C");
     }
 }

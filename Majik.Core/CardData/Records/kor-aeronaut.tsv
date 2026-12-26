@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kor Aeronaut	hash	6aeb43985abdf0d0	
+Kor Aeronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Kor Soldier 2/2
+Kor Aeronaut	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Kor Aeronaut	2	family:combat-keyword(flying)	Flying
+Kor Aeronaut	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ target creature gains flying until end of turn.)	When this creature enters, if it was kicked, target creature gains flying until end of turn.

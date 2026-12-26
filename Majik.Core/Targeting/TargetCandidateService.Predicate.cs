@@ -64,7 +64,7 @@ public static partial class TargetCandidateService
     // land is still a legal "target creature" as the spell resolves, a
     // permanent whose creature type was removed is not (#4348).
     private static bool IsCreature(object o) => CurrentTypes.IsCreature(o);
-    private static bool IsPlaneswalker(object o) => o is Permanent p && p.IsEffectivePlaneswalker();
+    private static bool IsPlaneswalker(object o) => CurrentTypes.IsPlaneswalkerOnBattlefield(o);
 
     private static Func<object, bool> AnyAlternative(IReadOnlyList<string> alternatives)
     {

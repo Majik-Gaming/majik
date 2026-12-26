@@ -135,7 +135,7 @@ public static class WearFactory
                         "target artifact",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Artifact))
+                            .Where(c => CurrentTypes.HasType(c, CardType.Artifact))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),
@@ -156,7 +156,7 @@ public static class WearFactory
 
                             // Oracle constraint: target must be an artifact at
                             // resolution (CR 608.2b).
-                            if (!target.HasType(CardType.Artifact)) return;
+                            if (!CurrentTypes.HasType(target, CardType.Artifact)) return;
 
                             // CR 701.7 — Destroy. Indestructible (CR 702.12)
                             // and regeneration (CR 701.15) handled via the
