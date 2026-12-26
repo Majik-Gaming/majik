@@ -18,6 +18,8 @@ internal readonly struct ObjectNames
 
     internal bool Has(string name) => Matches(_first, name) || Matches(_second, name);
 
+    internal bool IsEmpty => _first is null && _second is null;
+
     internal bool Shares(ObjectNames other) =>
         other._first is { } first && Has(first) || other._second is { } second && Has(second);
 
