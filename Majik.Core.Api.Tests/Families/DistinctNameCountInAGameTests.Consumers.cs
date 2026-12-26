@@ -1,4 +1,6 @@
 using Majik.Bot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -82,6 +84,50 @@ public sealed partial class DistinctNameCountInAGameTests
 
         Assert.Equal(ZoneType.Battlefield, bears.Zone);
         Assert.Equal(ZoneType.Hand, divination.Zone);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ThePrintedLifeGainReadsNamesAfterAResponse(int seats, bool copy)
+    {
+        using var game = Seats(seats);
+        var chapel = EmbeddedCardRepository.Shared.GetByName("Christine Chapel, Combat Medic")!;
+        var printed = Assert.Single(PrintedLines.Of(chapel), line => line.Number == 1);
+        var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(chapel, printed));
+        var ability = Assert.IsType<TriggeredAbilityDef>(TriggeredLineFamily.Frame(reading));
+        var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+        var instruction = Assert.IsType<DistinctLandLifeGainEffectGame>(words.Own);
+        var definition = CardDefinition.Creature("Life gain fixture", "{2}", 2, 2).WithAbility(ability).Build();
+        var source = (Creature)DefinitionBuild.Build(definition, game.Alice);
+        game.Place(game.Alice, "Forest");
+        instruction.Arrange(game, game.Alice, words, () => source);
+        var lands = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray();
+        var plains = Assert.Single(lands, card => card.Name == "Plains");
+        var island = Assert.Single(lands, card => card.Name == "Island");
+        var life = game.Alice.LifeTotal;
+
+        game.Enter(game.Alice, source);
+        Assert.Equal(1, game.Services.Triggers.PendingCount);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        if (copy)
+        {
+            CopyEffects.RegisterCopy(game.Services.Effects, plains, island);
+        }
+        else
+        {
+            await ScenarioKit.Cast(game, game.Bob, "Boomerang", "UU", plains);
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Bob));
+            Assert.Equal(ZoneType.Hand, plains.Zone);
+        }
+
+        var before = Snapshot.Of(game);
+        await game.ResolveAsync();
+
+        instruction.Check(game, game.Alice, words, [], before, Snapshot.Of(game), 1);
+        Assert.Equal(life + 2, game.Alice.LifeTotal);
     }
 
     [Theory]
