@@ -400,7 +400,7 @@ public static class Triggers
                 && MatchOtherCast(e, ability, filter, atOrdinal);
         });
 
-    private static bool CastMatches(ICard card, CostSpellFilter filter)
+    internal static bool CastMatches(ICard card, CostSpellFilter filter)
     {
         IReadOnlySet<ManaColor>? colors = null;
         return filter.Matches(card, ref colors);
