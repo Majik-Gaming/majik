@@ -46,7 +46,11 @@ public abstract partial record EffectDef
 
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
 
-        public override RecipientChange? DescribeRecipientChange() => Then.DescribeRecipientChange();
+        // A pending offer forces no draw. At the decision count exactly what accepting it would take.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            ReferenceEquals(probe.PayingFor, this) ? Then.CardsTakenFromLibrary(probe, player) : 0;
+
+        public override RecipientChange? DescribeRecipientChange() => Then.DescribePaymentBenefit();
 
         public override bool TakesLife() => Then.TakesLife();
 
@@ -76,12 +80,12 @@ public abstract partial record EffectDef
             if (context.SourceCard is { } source)
             {
                 var probe = new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
-                    [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true);
-                if (Then.CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
+                    [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true) { PayingFor = this };
+                if (CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
                     || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer)))
                     return BotIntent.None;
             }
-            if (Then.DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
+            if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {
                 // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).
                 var recipients = change.Who.Resolve(context);

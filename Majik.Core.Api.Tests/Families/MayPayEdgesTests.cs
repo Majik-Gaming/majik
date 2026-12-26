@@ -155,6 +155,10 @@ public sealed class MayPayEdgesTests
             "you may pay {1}. If you do, draw a card").Effect;
         var probe = new Majik.Core.Definitions.LibraryTakeProbe(game.Alice, source, 0, null, []);
         Assert.Equal(0, effect.CardsTakenFromLibrary(probe, game.Alice));
+        var offer = Assert.IsType<Majik.Core.Definitions.EffectDef.MayPay>(effect);
+        var paying = probe with { PayingFor = offer };
+        Assert.Equal(1, effect.CardsTakenFromLibrary(paying, game.Alice));
+        Assert.Equal(0, effect.CardsTakenFromLibrary(paying, game.Bob));
     }
 
     // A copied trigger is independent, and by the second resolution the last mana is gone (CR 707.2, 118.3).

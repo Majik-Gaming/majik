@@ -46,7 +46,9 @@ public abstract partial record EffectDef
             Who is Affected.Target { Distributive: false } && Duration is null && Restrictions is [CombatRestriction.CannotBlock]
                 ? "make the target unable to block this turn" : null;
 
-        public override RecipientChange? DescribeRecipientChange() =>
+        // Knowing who benefits from this restriction at payment time does not settle whether
+        // a whole spell that includes it is worth casting.
+        internal override RecipientChange? DescribePaymentBenefit() =>
             new(Who, Helps: Restrictions is [CombatRestriction.CannotBeBlocked], Temporary: true);
 
         internal override Referent NextReferent => Who.AsAntecedent;
