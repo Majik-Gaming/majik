@@ -161,7 +161,7 @@ export function arrange(progress, focus = null, previouslyVerified = new Set()) 
     for (const name of priorityNames) verified.set(name, progress.priority.revision);
 
   const decks = ['priority', 'other'].flatMap(group => progress[group].decks.map(deck => {
-    const revision = verified.has(deck.name) ? (group === 'priority' ? progress.priority.revision : verified.get(deck.name)) : null;
+    const revision = verified.get(deck.name) ?? null;
     const finished = ready(deck) && revision !== null;
     const fellBack = !finished && (previouslyVerified.has(deck.name) ||
       (!ready(deck) && (group === 'priority' || revision !== null)));
@@ -183,6 +183,9 @@ export function arrange(progress, focus = null, previouslyVerified = new Set()) 
     table: [...inProgress.toSorted(unfinishedFirst), ...others, ...finished.toSorted(byName)],
   };
 }
+
+/** What the decks at the top are called: without a group nobody has chosen any to work on. */
+export const leadTitle = focus => focus ? 'Working on now' : 'Closest to finished';
 
 export function finishedSummary(progress) {
   validate(progress);
@@ -233,7 +236,7 @@ function leadSection(focus, { lead, likely, inProgress }) {
       : lead.length === 1 ? 'This is the only unfinished deck.' : `These are the only ${lead.length} unfinished decks.`);
   return `<section id="commander" class="section commander" aria-labelledby="next-precons-title">
     <div class="section-heading">
-      <h2 id="next-precons-title">Working on now</h2>
+      <h2 id="next-precons-title">${leadTitle(focus)}</h2>
       ${note ? `<span class="revision">${note}</span>` : ''}
     </div>
     ${lead.length ? `<ul class="next-grid">${lead.map(leadCard).join('\n')}</ul>` : ''}

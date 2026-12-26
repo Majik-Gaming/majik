@@ -56,10 +56,10 @@ export function estimateWords(result) {
   };
 }
 
-const table = (caption, headings, rows) => `<details>
+const table = (caption, headings, rows, shown = false) => `<details>
       <summary>Show the numbers</summary>
       <div class="table-wrap chart-table" role="region" aria-label="${caption}" tabindex="0">
-        <table class="data-table"><caption class="sr-only">${caption}</caption>
+        <table class="data-table"><caption${shown ? '' : ' class="sr-only"'}>${caption}</caption>
           <thead><tr>${headings.map((h, i) => `<th scope="col"${i ? ' class="numeric"' : ''}>${h}</th>`).join('')}</tr></thead>
           <tbody>${rows.map(([head, ...cells]) =>
     `<tr><th scope="row">${head}</th>${cells.map(c => `<td class="numeric">${c}</td>`).join('')}</tr>`).join('\n')}</tbody>
@@ -131,15 +131,15 @@ function deckPart(readings, missingCards) {
   const change = (from, to, unit) => readings.length > 1
     ? `From ${fmt(from)} on ${shortDate(first.time)} to ${fmt(to)}${unit} ${latest}.`
     : `${fmt(to)}${unit} ${latest}.`;
-  const numbers = (caption, heading, key) => table(caption, ['Reading (UTC)', heading],
-    readings.toReversed().map(r => [label(r), fmt(r[key])]));
+  const numbers = (caption, heading, key, shown) => table(caption, ['Reading (UTC)', heading],
+    readings.toReversed().map(r => [label(r), fmt(r[key])]), shown);
   const missingSummary = missingCards === undefined
     ? `${change(first.missing, last.missing, ' cards')} Added up deck by deck, so a card in two decks counts twice.`
-    : `${fmt(missingCards)} different ${missingCards === 1 ? 'card is' : 'cards are'} still missing. The deck-by-deck total is ${fmt(last.missing)}, as shown in the graph.`;
+    : `${fmt(missingCards)} different ${missingCards === 1 ? 'card is' : 'cards are'} still missing. The graph adds them up deck by deck, ${fmt(last.missing)}, so a card in two decks counts twice.`;
   return {
     panels: [
       panel('chart-missing', `Cards still missing from the ${last.decks} target decks`, missingSummary, '',
-        numbers('Cards still missing at each reading', 'Cards missing', 'missing')),
+        numbers('Cards still missing at each reading, added up deck by deck', 'Cards missing', 'missing', true)),
       panel('chart-finished', 'Commander decks finished',
         change(first.finished, last.finished, ` of ${last.decks} decks finished`), '',
         numbers('Decks finished at each reading', 'Decks finished', 'finished')),

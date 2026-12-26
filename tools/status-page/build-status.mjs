@@ -9,7 +9,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { readFigures } from './commander-data.mjs';
 import { deckCounts, readCatalogHistory, readDeckHistory } from './history.mjs';
 import { renderProgress } from './progress.mjs';
-import { arrange, finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
+import { arrange, finishedSummary, leadTitle, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
 const [out, dir] = process.argv.slice(2);
@@ -186,6 +186,7 @@ function finishDates(progress) {
 const data = { summary, kinds, shared, families, next, commit, progress: null };
 let commander;
 let finished;
+let lead;
 let graphsLink;
 let reading = 'commander-progress.json';
 try {
@@ -206,6 +207,7 @@ try {
   });
   data.progress = graphs.data;
   graphsLink = graphs.html ? '\n      <a href="#progress">Progress</a>' : '';
+  lead = leadTitle(focus);
   finished = finishedSummary(current);
   commander = renderCommanderProgress(current, focus, graphs.html,
     { dates: finishDates(current), previouslyVerified: published.previouslyVerified });
@@ -214,7 +216,7 @@ try {
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const slots = {
-  commit, short: commit.slice(0, 9), date, tiles, commander, finished, graphsLink,
+  commit, short: commit.slice(0, 9), date, tiles, commander, finished, lead, graphsLink,
   data: JSON.stringify(data).replace(/</g, '\\u003c'),
   styles: source('status.css'),
   client: `${source('status-client.js')}\n${source('progress-charts.js')}`,

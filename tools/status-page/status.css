@@ -11,6 +11,7 @@
   --accent-soft: #eeebfb;
   --series: #5a49c9;
   --track: #e7e8f2;
+  --upcoming-edge: #7f87a0;
   --hero: #211d43;
   --hero-ink: #fff;
   --warning: #874418;
@@ -39,6 +40,7 @@
     --accent-soft: #373059;
     --series: #8a74e8;
     --track: #39405b;
+    --upcoming-edge: #6b7498;
     --hero: #242047;
     --warning: #ffbf8e;
     --warning-bg: #513327;
@@ -134,9 +136,11 @@ p { color: var(--muted); }
 .meter-block { height: 15px; border-radius: 3px; background: var(--track); }
 .meter-block.finished, .deck-state.finished::before { background: var(--proved); }
 .meter-block.working, .deck-state.working::before { background: var(--accent); }
+/* The track colour alone is near the page's: the edge is 3:1 against it. */
+.meter-block.upcoming, .deck-state.upcoming::before { border: 1px solid var(--upcoming-edge); }
 .deck-legend { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 8px 0 0; padding: 0; list-style: none; color: var(--muted); }
 .deck-state { display: inline-flex; align-items: baseline; gap: 7px; }
-.deck-state::before { content: ""; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--track); }
+.deck-state::before { content: ""; box-sizing: border-box; flex: none; width: 9px; height: 9px; border-radius: 3px; background: var(--track); }
 .section-heading {
   display: flex;
   justify-content: space-between;
@@ -298,6 +302,7 @@ footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 
 .chart .dot-hollow { fill: var(--surface); stroke: var(--series); stroke-width: 2; }
 .chart-tip { position: absolute; top: 0; z-index: 1; max-width: 100%; padding: 5px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); box-shadow: var(--shadow); font-size: .76rem; pointer-events: none; }
 .chart-table { max-height: 260px; overflow: auto; margin-top: 8px; }
+.chart-table caption:not(.sr-only) { padding: 0 0 6px; text-align: left; color: var(--muted); }
 .chart-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
 
 @media (max-width: 900px) {

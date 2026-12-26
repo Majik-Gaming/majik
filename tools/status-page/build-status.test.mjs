@@ -494,10 +494,22 @@ test('decks that pass with no recorded games wait for the games and show no refu
 
 const group = (...numbers) => ({ started: '2026-12-22', decks: numbers.map(n => `Deck ${String(n).padStart(2, '0')}`) });
 
-test('without a group the lead is labelled Working on now, with no list of closest decks after it', () => {
-  const { next } = parts(settled());
-  assert.match(next, />Working on now<\/h2>/);
-  assert.doesNotMatch(next, /Closest after these/);
+test('without a group no deck is shown as worked on, in the heading over the lead or in the meter', () => {
+  const { html, next } = parts(settled());
+  assert.match(next, />Closest to finished<\/h2>/);
+  assert.doesNotMatch(next, /Working on now|Closest after these/);
+  assert.match(html, /role="img" aria-label="4 finished, 0 in progress, 36 to come"/);
+  assert.doesNotMatch(html, /data-deck="working"/);
+});
+
+test('a deck of the first four proved only by a named run has that run\'s date, not the group\'s', () => {
+  const data = progress();
+  for (const deck of data.priority.decks) set(deck, seats(0));
+  data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
+  data.priority.revision = 'f'.repeat(40);
+  data.verifiedDecks = [{ deck: 'Temur Roar', revision: 'e'.repeat(40) }];
+  const dates = new Map([['f'.repeat(40), '2026-12-22'], ['e'.repeat(40), '2026-12-26']]);
+  assert.match(parts(data, null, { dates }).finished, /<strong>Temur Roar<\/strong>\s*<time datetime="2026-12-26">/);
 });
 
 test('the lead keeps file order, then shows the four closest decks outside the group', () => {
@@ -576,7 +588,7 @@ test('the page build fails on a bad group file and leads with the closest decks 
     fs.rmSync(path.join(tool, 'focus-decks.json'));
     const { status, stderr, html } = run();
     assert.equal(status, 0, stderr);
-    assert.match(html, /<a href="#commander">Working on now<\/a>/);
+    assert.match(html, /<a href="#commander">Closest to finished<\/a>/);
   } finally {
     fs.rmSync(tool, { recursive: true, force: true });
   }

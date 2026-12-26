@@ -53,8 +53,10 @@ test('the missing-card text gives both counts without changing the deck-by-deck 
   const legacy = renderProgress({ decks });
   const measured = renderProgress({ decks, missingCards: 1500 });
   assert.deepEqual(measured.data, legacy.data);
-  assert.match(measured.html, /1,500 different cards are still missing\. The deck-by-deck total is 1,700/);
+  assert.match(measured.html, /1,500 different cards are still missing\. The graph adds them up deck by deck, 1,700, so a card in two decks counts twice\./);
   assert.match(legacy.html, /a card in two decks counts twice/);
+  for (const { html } of [legacy, measured])
+    assert.match(html, /<table class="data-table"><caption>Cards still missing at each reading, added up deck by deck<\/caption>/);
 });
 
 test('each source is left out on its own, and with neither there is no section', () => {
