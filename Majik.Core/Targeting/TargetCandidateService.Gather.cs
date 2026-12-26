@@ -51,12 +51,12 @@ public static partial class TargetCandidateService
                 .SelectMany(p => p.Zones.Battlefield.GetCards())
                 .OfType<Permanent>();
         // CR 205.1b / 613.1d — by current type, not by the class the engine
-        // built the object as: an animated land is a creature, a transformed
-        // permanent with a loyalty body is a planeswalker (#4348).
+        // built the object as: an animated land is a creature, a copy with the
+        // planeswalker type is a planeswalker (#4348).
         IEnumerable<Permanent> Creatures() =>
             AllPermanents().Where(p => p.IsEffectivelyCreature());
         IEnumerable<Permanent> Walkers() =>
-            AllPermanents().Where(p => p.IsEffectivePlaneswalker());
+            AllPermanents().Where(CurrentTypes.IsPlaneswalkerOnBattlefield);
         IEnumerable<Permanent> Battles() => AllPermanents().Where(p => p.IsBattle);
         IEnumerable<Player> Players() => ctx.AllPlayers;
         IEnumerable<Majik.Core.Spells.ISpell> Spells() =>

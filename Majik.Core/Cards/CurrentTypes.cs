@@ -33,11 +33,10 @@ public static class CurrentTypes
     public static bool IsCreature(object? o) =>
         o is Permanent p && p.IsEffectivelyCreature();
 
-    /// <summary>CR 205.1b / 306.5b — <paramref name="o"/> is a permanent on the
-    /// battlefield that is a planeswalker right now (a real planeswalker, or a
-    /// transformed permanent carrying a loyalty body).</summary>
+    /// <summary>CR 205.1b / 613.1d — <paramref name="o"/> is a permanent on the
+    /// battlefield whose current card types include Planeswalker.</summary>
     public static bool IsPlaneswalkerOnBattlefield(object? o) =>
-        o is Permanent { Zone: ZoneType.Battlefield } p && p.IsEffectivePlaneswalker();
+        o is Permanent { Zone: ZoneType.Battlefield } p && HasType(p, CardType.Planeswalker);
 
     /// <summary>CR 205.1b / 613.1d / 604.3 — <paramref name="card"/> has
     /// <paramref name="type"/> right now: the layer-computed types for a
@@ -73,6 +72,12 @@ public static class CurrentTypes
         card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
             ? effects.EffectiveSubtypes(p).Contains(subtype)
             : card.HasSubtype(subtype);
+
+    /// <summary>CR 205.4 / 613.1d — the supertype counterpart of <see cref="HasType"/>.</summary>
+    public static bool HasSupertype(ICard card, CardSupertype supertype) =>
+        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+            ? effects.ContainsSupertype(p, supertype)
+            : card.HasSupertype(supertype);
 
     /// <summary>CR 205.1b / 613.1d / 604.3 — every card type
     /// <paramref name="card"/> has right now; the list behind

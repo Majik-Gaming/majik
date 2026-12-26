@@ -127,7 +127,7 @@ public static class EtherealArmorFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => p.HasType(CardType.Creature));
+            predicate: p => CurrentTypes.HasType(p, CardType.Creature));
     }
 
     /// <summary>The count the effect applies, as it stands for <paramref name="armor"/>.</summary>

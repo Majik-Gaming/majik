@@ -130,7 +130,7 @@ public static class SteelHellkiteFactory
         var victims = ApnapOrdering.PlayersThisTurn(players)
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .OfType<Permanent>()
-            .Where(c => !c.HasType(CardType.Land)
+            .Where(c => !CurrentTypes.HasType(c, CardType.Land)
                 && c.Controller != null && damaged.Contains(c.Controller)
                 && c.ManaCostValue.TotalValue == x)
             .ToList();

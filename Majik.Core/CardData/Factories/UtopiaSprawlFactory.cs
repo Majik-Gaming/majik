@@ -75,7 +75,7 @@ public static class UtopiaSprawlFactory
             aura,
             targetDescription: "target Forest",
             battlefield: battlefield,
-            predicate: p => p.HasType(CardType.Land) && p.HasSubtype(CardSubtype.Forest),
+            predicate: p => CurrentTypes.HasType(p, CardType.Land) && CurrentTypes.HasSubtype(p, CardSubtype.Forest),
             intent: BotIntent.None);
     }
 }

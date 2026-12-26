@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
@@ -108,20 +109,15 @@ public static class TempleOfTheDragonQueenFactory
 
         // Enters tapped unless you revealed a Dragon card this way OR you
         // control a Dragon (CR 614.1c). Predicate true => enters untapped.
-        if (replacements != null)
+        if (replacements != null && !revealedDragon)
         {
             replacements.Register(new ConditionalEntersTappedReplacement(
                 land,
-                entersUntappedIf: (controller, self) =>
-                    revealedDragon || ControllerControlsDragon(controller, self)));
+                new PermanentsControlled(CountedControl.You, 1, ObjectFilter.Is(CardSubtype.Dragon))));
         }
 
         return land;
     }
-
-    private static bool ControllerControlsDragon(Player controller, ICard self) =>
-        BattlefieldGroupGatherer.ControlledBy(controller)
-            .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Dragon));
 
     /// <summary>Single-pip <see cref="ManaCost"/> for a chosen color.</summary>
     private static ManaCost ManaCostForColor(ManaColor color) => color switch
