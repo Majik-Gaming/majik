@@ -1,0 +1,7 @@
+card	line	proved by	text
+Bitter Chill	hash	3fe57568ccc3c1df	
+Bitter Chill	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Bitter Chill	1	family:enchant-creature(creature)	Enchant creature
+Bitter Chill	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Bitter Chill	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.
+Bitter Chill	4	family:triggered(watched-event;When ~ is put into a graveyard from the battlefield^ you may pay {1}. If you do^ scry 1^ then draw a card.)	When this Aura is put into a graveyard from the battlefield, you may pay {1}. If you do, scry 1, then draw a card.
