@@ -55,6 +55,11 @@ public sealed class TriggerProductInAGameTests
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
             || pair.Then == "restrict-combat" && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
+            // "That player" is one the event names (CR 603.2): your own draw names nobody.
+            || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
+                || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
+            // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
+            || pair.On == "player-draws" && pair.Then == "players-draw"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"

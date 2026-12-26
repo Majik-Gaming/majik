@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live opponent enumeration without a resolver</b>: same gap as
-///   <see cref="CliffhavenVampireFactory"/> / <see cref="SheoldredTheApocalypseFactory"/>
+///   <see cref="CliffhavenVampireFactory"/> / Sheoldred, the Apocalypse
 ///   — <c>Player</c> doesn't expose an opponent list, so the factory leans on
 ///   a caller-supplied resolver. Tests + the engine wire-up site feed it in.
 /// </summary>

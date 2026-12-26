@@ -1,0 +1,4 @@
+card	line	proved by	text
+Runed Servitor	hash	37b80a2008c9a2ef	
+Runed Servitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 2/2
+Runed Servitor	1	EachPlayerDrawsTriggersInAGameTests.ADeathDrawsForEverybody, family:triggered(watched-event;When ~ dies^ each player draws a card.)	When this creature dies, each player draws a card.

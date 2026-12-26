@@ -15,12 +15,16 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerDraws;
 
     // "Whenever you (or a player) draws a card, draw a card": each draw is the next event (CR 121.2), until the library is
-    // empty. An opponent's draws and the nth card are not made again by your own draw.
+    // empty (CR 104.4b). An opponent's draws are not made again by your own draw, nor yours by "each opponent draws", and
+    // the nth card comes once.
     internal override bool Repeats(TriggerDef trigger, EffectDef effect) =>
-        trigger is TriggerDef.PlayerDraws { Nth: null, Who: not TriggerPlayer.AnOpponent } && Draws(effect);
+        trigger is TriggerDef.PlayerDraws { Nth: null } draws && Draws(effect, draws.Who);
 
-    private static bool Draws(EffectDef effect) => effect is EffectDef.Draw
-        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(Draws)
-        || effect is EffectDef.WhereX bound && Draws(bound.Then)
-        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually) || Draws(choice.Instead));
+    private static bool Draws(EffectDef effect, TriggerPlayer watched) => effect is EffectDef.Draw
+            && watched != TriggerPlayer.AnOpponent
+        || effect is EffectDef.PlayersDraw others
+            && (watched != TriggerPlayer.You || others.Who is not Drawers.Each { Group: DamagedPlayers.Opponents })
+        || effect is EffectDef.Sequence sequence && sequence.Steps.Any(step => Draws(step, watched))
+        || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)
+        || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually, watched) || Draws(choice.Instead, watched));
 }
