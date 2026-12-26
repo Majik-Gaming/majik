@@ -5,7 +5,7 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record QuantityDef
 {
-    /// <summary>The number chosen at the cast that caused this firing (CR 115.9a–c, 601.2c, 603.2c).</summary>
+    /// <summary>The number chosen at the cast that caused this firing (CR 115.9a, 601.2c, 603.2c).</summary>
     internal sealed record TriggeringCastTargetCount : QuantityDef
     {
         internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;

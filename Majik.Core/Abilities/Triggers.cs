@@ -429,7 +429,7 @@ public static class Triggers
             || filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
         if (targets == TriggerDef.SpellCast.AnnouncedTargetTest.None) return true;
 
-        // CR 115.3, 115.9a–c, 601.2c: each announced occurrence counts, even across clauses or chosen modes.
+        // CR 115.3, 115.9a, 601.2c: each announced occurrence counts, even across clauses or chosen modes.
         if (cast.Spell is not Spells.Spell spell) return false;
         var count = spell.ChosenTargets.Count;
         if (count == 0) return false;

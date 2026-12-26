@@ -69,7 +69,7 @@ internal enum TriggerOffer
     /// <summary>The damage actually dealt in one combat hit to a player (CR 120.4b, 510.2).</summary>
     CombatDamageAmount = Amount | 16384,
 
-    /// <summary>The number of occurrences chosen as the spell was cast (CR 115.9a–c, 601.2c).</summary>
+    /// <summary>The number of occurrences chosen as the spell was cast (CR 115.9a, 601.2c).</summary>
     CastTargetCountAmount = Amount | 32768,
 
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>

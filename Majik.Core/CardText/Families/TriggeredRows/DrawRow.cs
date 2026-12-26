@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Draw one to three cards, or draw for each damage dealt or target announced (CR 115.9a–c, 120.4b, 121.2).
+/// <summary>Draw one to three cards, or draw for each damage dealt or target announced (CR 115.9a, 120.4b, 121.2).
 /// "You may" is one choice for one card or for the full event amount (CR 603.5).</summary>
 internal sealed class DrawRow : TriggerInstructionRow
 {

@@ -522,7 +522,7 @@ public abstract partial record TriggerDef : IDefinitionData
         /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
         public int? Nth { get; }
 
-        /// <summary>CR 115.9a–c, 601.2c: the actual targets announced in the cast, counted by occurrence.</summary>
+        /// <summary>CR 115.9a, 601.2c: the actual targets announced in the cast, counted by occurrence.</summary>
         internal AnnouncedTargetTest TargetsAtCast { get; }
 
         // Only filters with a cast-time tally can serve as the basis of an ordinal.
