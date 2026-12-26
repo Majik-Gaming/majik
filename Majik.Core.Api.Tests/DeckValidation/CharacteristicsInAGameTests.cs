@@ -277,6 +277,7 @@ public sealed partial class CharacteristicsInAGameTests
             if (first.Cast(t) is { } before) return before;
             if (!sent && t.StackCount == first.StackBefore)
             {
+                first.PreferStackTarget(t);
                 offered = IsOffered(p, card, printed);
                 sent = true;
                 return LiveTable.Cast(card, x);
@@ -288,7 +289,7 @@ public sealed partial class CharacteristicsInAGameTests
 
         await t.RunAsync(Alice, maxTurns: 1);
         t.Problems.Should().BeEmpty($"{printed.Name} is cast for exactly its printed cost");
-        first.WasAnswered(printed);
+        first.WasAnswered(t, printed);
         offered.Should().BeTrue($"{printed.Name} is offered with lands that make {printed.ManaCost}");
         onStack.Should().NotBeNull($"{printed.Name} was on the stack");
         Matches(onStack!, printed, stackX: x, where: "on the stack");
@@ -716,11 +717,12 @@ public sealed partial class CharacteristicsInAGameTests
         var held = printed.Name is "Sturmgeist" or "Soramaro, First to Dream" or "Psychosis Crawler"
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
             ? new[] { "Grizzly Bears" } : [];
+        var answer = SpellItAnswers(printed);
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
-            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : [], .. held],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text), .. counting], Graveyard: [.. counted, .. own]),
+            new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held],
+                Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
@@ -763,15 +765,49 @@ public sealed partial class CharacteristicsInAGameTests
         return t;
     }
 
-    /// <summary>A spell whose only target is a spell cannot be cast with an
-    /// empty stack (CR 601.2c, #4374): its caster first casts a spell of the
-    /// words' kind for it to answer, one that costs {0} where one will do.
-    /// Null for every other card.</summary>
-    private static string? SpellItAnswers(string text)
+    private sealed record SpellAnswer(string Name, string[] Lands, ZoneType Destination);
+
+    // Supply the single stack target of a spell or of its own enters ability (CR 601.2c, 603.3d).
+    private static SpellAnswer? SpellItAnswers(Printed printed)
+    {
+        var face = NamedCardFactory.DefinitionOf(printed.Name)?.Faces[0];
+        if (DeclaredStackTarget(face) is { } declaration)
+        {
+            var (spec, effect) = declaration;
+            if (spec is { Min: 1, Max: 1, Filter: SpellOrPermanentSelector both })
+                spec = spec with { Filter = new SpellSelector(both.Spell) };
+            if (StackTargetPhrase.Print(spec) is { } words)
+            {
+                var (name, lands) = SampleSpell(words["target ".Length..]);
+                var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
+                    ? ZoneType.Hand : ZoneType.Graveyard;
+                return new SpellAnswer(name, lands, destination);
+            }
+        }
+
+        return LegacySpellTarget(Repo.GetByName(printed.Name)?.OracleText ?? "") is { } legacy
+            ? new SpellAnswer(legacy.Name, legacy.Lands, ZoneType.Graveyard)
+            : null;
+    }
+
+    private static (TargetSpec Target, EffectDef Effect)? DeclaredStackTarget(FaceDef? face)
+    {
+        if (face?.Spell is { Targets: [var target] } spell) return (target, spell.Effect);
+        if (face is { HasFlash: true })
+            foreach (var trigger in face.Abilities.OfType<TriggeredAbilityDef>())
+                if (trigger is { When: TriggerDef.EntersSelf, Targets: [var onEntry] }
+                    && trigger.Effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return))
+                    return (onEntry, trigger.Effect);
+        return null;
+    }
+
+    /// <summary>Target fixtures for counter and copy effects that still use legacy routes (#4374).</summary>
+    private static (string Name, string[] Lands)? LegacySpellTarget(string text)
     {
         // A spell that answers only instants or instants and sorceries (Dispel, Flare of Duplication) is
         // given an instant of another colour than its own, paid with a land of its own (#4374).
-        if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(Counter|Copy) target instant( or sorcery)? spell")) return "Giant Growth";
+        if (System.Text.RegularExpressions.Regex.IsMatch(text, @"(Counter|Copy) target instant( or sorcery)? spell"))
+            return SampleSpell("instant spell");
         var m = System.Text.RegularExpressions.Regex.Match(text,
             @"Counter target (?<noun>[^.;]*?spell(?: with mana value (?:\d+|X)(?: or less| or greater)?)?)");
         // A modal spell with a mode that needs no spell is cast with that mode (Pyroblast). One whose other mode
@@ -780,11 +816,14 @@ public sealed partial class CharacteristicsInAGameTests
             && !text.Contains("multicolored", StringComparison.Ordinal)
             && text.Split('\u2022', StringSplitOptions.TrimEntries).Skip(1)
                 .Any(mode => !mode.StartsWith("Counter ", StringComparison.Ordinal))) return null;
-        var noun = m.Groups["noun"].Value;
-        // The proof announces 1 for X.
-        if (noun.Contains("mana value X", StringComparison.Ordinal)) return "Giant Growth";
-        return Answers.First(answer => Families.CounterSpellGame.Is(answer.Name, noun)).Name;
+        return SampleSpell(m.Groups["noun"].Value);
     }
+
+    private static (string Name, string[] Lands) SampleSpell(string noun) =>
+        // The proof announces 1 for X.
+        noun.Contains("mana value X", StringComparison.Ordinal)
+            ? Answers.First(answer => answer.Name == "Giant Growth")
+            : Answers.First(answer => CounterSpellGame.Is(answer.Name, noun));
 
     // Costs of coloured pips alone: the card's own lands pay none of them.
     private static readonly (string Name, string[] Lands)[] Answers =
@@ -794,12 +833,8 @@ public sealed partial class CharacteristicsInAGameTests
         ("Phyrexian Obliterator", ["Swamp", "Swamp", "Swamp", "Swamp"]),
     ];
 
-    /// <summary>The lands that pay for the spell the card answers, when that spell has a cost of its own.</summary>
-    private static string[] AnsweredSpellLand(string text) =>
-        SpellItAnswers(text) is { } name ? Answers.Single(answer => answer.Name == name).Lands : [];
-
     /// <summary>The spell cast before the card of the proof, if it needs one.</summary>
-    private sealed class Answered(ICard? spell)
+    private sealed class Answered(ICard? spell, ZoneType destination = ZoneType.Graveyard)
     {
         private bool _sent;
 
@@ -814,17 +849,26 @@ public sealed partial class CharacteristicsInAGameTests
             return LiveTable.Cast(spell);
         }
 
-        /// <summary>The spell the card answered was countered (CR 701.6a).</summary>
-        public void WasAnswered(Printed printed)
+        /// <summary>Choose the fixture when the declaration also allows a permanent.</summary>
+        public void PreferStackTarget(LiveTable table)
         {
             if (spell is null) return;
-            spell.Zone.Should().Be(ZoneType.Graveyard, $"{printed.Name} answered {spell.Name}, which ends in its owner's graveyard (CR 701.6a, 608.2n)");
+            var entry = table.Facade.GetStateFor(table.Alice.Id)!.Stack.Single(s => s.Card?.InstanceId == spell.InstanceId);
+            table.PreferTargets.Insert(0, entry.Id);
+        }
+
+        public void WasAnswered(LiveTable table, Printed printed)
+        {
+            if (spell is null) return;
+            spell.Zone.Should().Be(destination, $"{printed.Name} sends {spell.Name} to {destination} (CR 400.3, 701.6a, 608.2n)");
+            table.Alice.Zones.GetZone(destination).GetCards().Should().Contain(spell,
+                $"{printed.Name} sends {spell.Name} to its owner's {destination}");
         }
     }
 
     private static Answered SpellToAnswer(LiveTable t, Printed printed) =>
-        SpellItAnswers(Repo.GetByName(printed.Name)?.OracleText ?? "") is { } name
-            ? new Answered(t.In(t.Alice, ZoneType.Hand, name))
+        SpellItAnswers(printed) is { } answer
+            ? new Answered(t.In(t.Alice, ZoneType.Hand, answer.Name), answer.Destination)
             : new Answered(null);
 
     private static CardSnapshotDto Snapshot(LiveTable t, ICard card)
