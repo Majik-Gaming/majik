@@ -73,7 +73,7 @@ public abstract record CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
             CurrentCharacteristics.HasType(spell, CardType.Artifact) || CurrentCharacteristics.HasSubtype(spell, CardSubtype.Saga)
-            || Supertype.Has(spell, CardSupertype.Legendary);
+            || CurrentCharacteristics.HasSupertype(spell, CardSupertype.Legendary);
     }
 
     // CR 110.4a. "A permanent card": one with a permanent type.
@@ -91,11 +91,7 @@ public abstract record CostSpellFilter
     internal sealed record Supertype(CardSupertype Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
-            Has(spell, Value);
-
-        // CR 205.4: an instant or sorcery has its supertypes too ("legendary sorcery").
-        internal static bool Has(ICard spell, CardSupertype value) =>
-            spell is Permanent permanent ? permanent.HasEffectiveSupertype(value) : CurrentCharacteristics.HasSupertype(spell, value);
+            CurrentCharacteristics.HasSupertype(spell, Value);
     }
 
     internal sealed record Color(ManaColor Value) : CostSpellFilter

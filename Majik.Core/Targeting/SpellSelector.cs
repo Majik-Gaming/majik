@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 
@@ -42,7 +41,7 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.Not(var a) => !Matches(a, spell, you, x),
         ObjectFilter.HasCardType(var type) => CurrentCharacteristics.HasType(spell.Card, type),
         ObjectFilter.HasCardSubtype(var subtype) => CurrentCharacteristics.HasSubtype(spell.Card, subtype),
-        ObjectFilter.HasCardSupertype(var supertype) => CostSpellFilter.Supertype.Has(spell.Card, supertype),
+        ObjectFilter.HasCardSupertype(var supertype) => CurrentCharacteristics.HasSupertype(spell.Card, supertype),
         ObjectFilter.HasColor(var color) => CardColors.GetColors(spell.Card).Contains(color),
         ObjectFilter.ColorsCounted counted => counted.Includes(Colors(spell)),
         // CR 109.5: a copy's controller is the player who put it on the stack, not its card's.
