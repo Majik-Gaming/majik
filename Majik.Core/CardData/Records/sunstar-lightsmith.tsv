@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunstar Lightsmith	hash	31d0473d3c48c1e3	
+Sunstar Lightsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Artificer 3/3
+Sunstar Lightsmith	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ put a +1/+1 counter on ~ and draw a card.)	Whenever you cast your second spell each turn, put a +1/+1 counter on this creature and draw a card.

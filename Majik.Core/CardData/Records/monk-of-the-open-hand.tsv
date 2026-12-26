@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monk of the Open Hand	hash	81f0889be5e0900c	
+Monk of the Open Hand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Elf Monk 1/1
+Monk of the Open Hand	1	family:triggered(watched-event;Flurry of Blows — Whenever you cast your second spell each turn^ put a +1/+1 counter on ~.)	Flurry of Blows — Whenever you cast your second spell each turn, put a +1/+1 counter on this creature.

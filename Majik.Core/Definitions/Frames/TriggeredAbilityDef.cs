@@ -487,18 +487,32 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record SpellCast : TriggerDef
     {
         /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
-        public SpellCast(TriggerPlayer who, CostSpellFilter? spell)
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell) : this(who, spell, null) { }
+
+        /// <summary>CR 603.2: fire at the exact ordinal of qualifying spells cast by this player in the turn.</summary>
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth)
         {
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (spell is not null && !ReadsTheSpellAlone(spell))
                 throw new ArgumentOutOfRangeException(nameof(spell));
+            if (nth is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(nth));
+            if (nth is not null && !HasOrdinalTally(spell))
+                throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
+            Nth = nth;
         }
 
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
+
+        /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
+        public int? Nth { get; }
+
+        // Only filters with a cast-time tally can serve as the basis of an ordinal.
+        internal static bool HasOrdinalTally(CostSpellFilter? filter) =>
+            filter is null || IsInstantOrSorceryFilter(filter) || IsNoncreatureFilter(filter);
 
         internal static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
         {
@@ -541,12 +555,21 @@ public abstract partial record TriggerDef : IDefinitionData
 
         internal override string Words => CardText.Families.SpellCastTriggerFamily.WordsOf(this);
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
+        internal override ITriggerCondition Bind(ICard source, Player builtFor)
         {
-            TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell),
-            TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell),
-            _ => Triggers.OnSpellCast(Spell),
-        };
+            // CR 601.2i: the typed event handler records the current cast before the trigger manager reads it.
+            // The turn's cast record keeps each spell's types as cast, including spells that have left the stack.
+            Func<Player, bool>? atOrdinal = Nth is not { } nth ? null
+                : IsInstantOrSorcery ? caster => caster.Game?.Services.TurnState.InstantOrSorcerySpellsCastByPlayer(caster) == nth
+                : IsNoncreature ? caster => caster.Game?.Services.TurnState.NoncreatureSpellsCastByPlayer(caster) == nth
+                : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
+            return Who switch
+            {
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal),
+                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal),
+                _ => Triggers.OnSpellCast(Spell, atOrdinal),
+            };
+        }
     }
 
     /// <summary>CR 601.2a, 603.2. A spell its source's controller actually cast from their hand.</summary>
@@ -711,7 +734,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         var trigger = When switch
         {
             TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
-            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null } =>
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
             _ => null,
         };

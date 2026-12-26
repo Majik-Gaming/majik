@@ -168,6 +168,10 @@ public static class FamilyLines
         card.Layout != "adventure" || !FacesNotBuilt.Value.Contains(card.Name)
         && (!family.ReadsFacesAlone || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
 
+    // A cited occurrence already identifies its candidate readers.
+    internal static LineReading? ReadCited(this WholeLineFamily family, CardEntity card, PrintedLine line, string citation) =>
+        family.Read(card, line) is { } reading && family.Cite(reading) == citation ? reading : null;
+
     /// <summary>What a done record's line says.</summary>
     public static string Citation(this WholeLineFamily family, FoundLine line) => family.Cite(line.Reading);
 

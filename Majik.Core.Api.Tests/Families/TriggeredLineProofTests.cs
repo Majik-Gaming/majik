@@ -266,7 +266,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             if (line.Contains("with prowess", StringComparison.Ordinal))
                 yield return With(line.Replace("with prowess", "with flying", StringComparison.Ordinal));
         }
-        var mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
+        var mutated = OrdinalCastGame.ChangeOrdinal(line);
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\+(\d)/", m => $"+{int.Parse(m.Groups[1].Value) + 1}/");
         if (mutated != line) yield return With(mutated);
         mutated = Regex.Replace(line, @" -(\d)/-(\d)", m => $" -{int.Parse(m.Groups[1].Value) + 1}/-{m.Groups[2].Value}");
         if (mutated != line) yield return With(mutated);

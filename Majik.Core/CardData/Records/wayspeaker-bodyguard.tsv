@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wayspeaker Bodyguard	hash	8f136a0303275019	
+Wayspeaker Bodyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Orc Monk 3/4
+Wayspeaker Bodyguard	1	family:triggered(watched-event;When ~ enters^ return target nonland permanent card with mana value 2 or less from your graveyard to your hand.)	When this creature enters, return target nonland permanent card with mana value 2 or less from your graveyard to your hand.
+Wayspeaker Bodyguard	2	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ tap target creature an opponent controls.)	Flurry — Whenever you cast your second spell each turn, tap target creature an opponent controls.

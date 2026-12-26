@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malcolm, the Eyes	hash	b5bf3850035cff15	
+Malcolm, the Eyes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Legendary Creature — Siren Pirate 2/2
+Malcolm, the Eyes	1	family:combat-keyword(flying;haste)	Flying, haste
+Malcolm, the Eyes	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ investigate.)	Whenever you cast your second spell each turn, investigate.
