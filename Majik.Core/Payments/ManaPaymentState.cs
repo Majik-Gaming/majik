@@ -256,7 +256,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     private static bool ReadsOnlyLandTypeAndControl(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType { Type: CardType.Land } => true,
+        ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
+            or ObjectFilter.HasCardType { Type: CardType.Land } => true,
         ObjectFilter.And(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
         ObjectFilter.Or(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
         ObjectFilter.Not(var inner) => ReadsOnlyLandTypeAndControl(inner),

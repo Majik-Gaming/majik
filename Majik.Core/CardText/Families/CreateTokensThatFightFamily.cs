@@ -17,7 +17,7 @@ public sealed class CreateTokensThatFightFamily()
         + "Each of those tokens fights a different one of those creatures.";
 
     private static readonly EffectDef.CreateTokensThatFight Effect = new(
-        new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls)),
+        new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)),
         4, 4, ManaColor.Green, Seq.Of(CardSubtype.Phyrexian, CardSubtype.Beast));
 
     internal static bool Supports(EffectDef.CreateTokensThatFight effect) => effect == Effect;

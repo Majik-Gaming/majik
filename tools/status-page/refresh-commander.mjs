@@ -11,8 +11,8 @@
 //                      run to measure once more
 //   --timed            the scheduled run: tools/pr-shepherd.sh reports it when it stops succeeding
 //   --force            measure now, whatever merged
-//   --acceptance FILE  the report of tools/commander-acceptance.ps1: once the four decks are admitted, their
-//                      full-game result is published only with it, by a draft pull request to main
+//   --acceptance FILE  the report of tools/commander-acceptance.ps1: full-game results are published with it by a
+//                      draft pull request to main
 //   --no-pr --out FILE measure and write the figures to FILE; nothing is pushed or recorded
 //
 // MAJIK_COMMANDER_STATE (default ~/.majik/commander-refresh) holds the lock, the log, the state and the build
@@ -24,6 +24,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dataBranch, dataFile, readFigures, strict } from './commander-data.mjs';
 import { format, priorityNames, targetGames, validate } from './commander-progress.mjs';
+import { validateNamed } from './commander-acceptance.mjs';
 import { retryRaced } from './fetch-retry.mjs';
 
 export { format };
@@ -70,7 +71,7 @@ function findFixtures(directory) {
  * says so (with or without a recorded result) is kept, with its own revision and date; one that still shows
  * refusals is replaced by what was measured, with the games still to be recorded.
  */
-export function assemble({ rows, acceptance, current, revision, measured }) {
+export function assemble({ rows, acceptance, current, revision, measured, isAncestor = () => true }) {
   if (acceptance !== null && acceptance?.identity?.sourceRevision !== revision)
     throw new Refusal('The acceptance report is for another revision.');
   const expected = [...current.priority.decks, ...current.other.decks].map(deck => deck.name);
@@ -81,7 +82,12 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
     throw new Refusal(`The measured decks are not the 40 published decks (missing: ${missing.join(', ') || 'none'}; ` +
       `unexpected: ${extra.join(', ') || 'none'}).`);
 
-  for (const name of priorityNames) {
+  const named = acceptance?.schemaVersion === 2;
+  if (named) {
+    try { validateNamed(acceptance, rows); }
+    catch (error) { throw new Refusal(error.message); }
+  }
+  for (const name of named ? [] : priorityNames) {
     const row = rows.find(r => r.name === name);
     if (acceptance === null) {
       if (['twoSeats', 'fourSeats'].some(key => row[key].problems))
@@ -102,7 +108,7 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
     fourSeats: { refusedCards: row.fourSeats.refusedCards, deckProblems: row.fourSeats.deckProblems },
   });
   const next = {
-    priority: acceptance === null && current.priority.games.outcome !== 'AdmissionBlocked' ? current.priority : {
+    priority: named || (acceptance === null && current.priority.games.outcome !== 'AdmissionBlocked') ? current.priority : {
       revision, measured,
       decks: priorityNames.map(name => publish(rows.find(r => r.name === name))),
       games: acceptance === null ? { outcome: 'AwaitingGames', observedGames: 0 }
@@ -115,6 +121,18 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
         a.name.localeCompare(b.name, 'en-US')),
     },
   };
+  const verified = new Map((current.verifiedDecks ?? []).map(entry => [entry.deck, entry.revision]));
+  if (named) {
+    for (const deck of acceptance.decks) {
+      if (verified.has(deck) && !isAncestor(verified.get(deck), revision)) continue;
+      if (acceptance.outcome === 'Verified') verified.set(deck, revision);
+      else if (acceptance.admission.some(row => row.deck === deck && row.problems) ||
+          acceptance.games.some(game => (game.deck === deck || (game.deck === null && game.deckOrder.includes(deck))) &&
+            game.failures.length)) verified.delete(deck);
+    }
+  }
+  if (verified.size) next.verifiedDecks = [...verified].sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0)
+    .map(([deck, revision]) => ({ deck, revision }));
   try {
     validate(next);
   } catch (error) {
@@ -138,7 +156,15 @@ export function changes(current, next) {
   const priority = moved('priority');
   const games = ['outcome', 'observedGames'].some(key => current.priority.games[key] !== next.priority.games[key]);
   if (games) priority.push(`Full-game milestone: ${next.priority.games.outcome}, ${next.priority.games.observedGames} games`);
-  return { priority, other: moved('other') };
+  const other = moved('other');
+  for (const { deck, revision } of next.verifiedDecks ?? []) {
+    if (!current.verifiedDecks?.some(entry => entry.deck === deck && entry.revision === revision))
+      other.push(`${deck}: full games verified at ${revision.slice(0, 9)}`);
+  }
+  for (const { deck } of current.verifiedDecks ?? []) {
+    if (!next.verifiedDecks?.some(entry => entry.deck === deck)) other.push(`${deck}: full-game verification cleared`);
+  }
+  return { priority, other };
 }
 
 function alive(pid) {
@@ -384,9 +410,11 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     const measuredFile = path.join(scratch, 'rows.json');
     must('The 40-deck measurement', 'pwsh', ['-NoProfile', '-File',
       path.join(repoRoot, 'tools', 'status-page', 'commander-measure.ps1'), '-Bin', bin, '-Revision', revision,
-      '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile], { log });
+      '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile,
+      ...(acceptance?.schemaVersion === 2 ? ['-AcceptanceDecks', Array.isArray(acceptance.decks) ? acceptance.decks.join(',') : ''] : [])],
+    { log });
     const next = assemble({
-      rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured,
+      rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured, isAncestor,
     });
     // Other runs publish while the recorded games are played: never put older figures over theirs.
     if (options.acceptance && !isAncestor(current.other.revision, revision)) next.other = current.other;

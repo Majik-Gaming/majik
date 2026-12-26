@@ -1,0 +1,4 @@
+card	line	proved by	text
+Amazing Acrobatics	hash	6250c82129fc0186	
+Amazing Acrobatics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Amazing Acrobatics	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Counter target spell|spell-instruction~Tap one or two target creatures)	Choose one or both — • Counter target spell. • Tap one or two target creatures.

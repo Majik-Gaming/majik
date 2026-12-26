@@ -184,7 +184,7 @@ public static class CreatureTypes
     public static IReadOnlyList<string> Ranked(Player chooser, IReadOnlyList<Player> players, bool againstOpponents)
     {
         IEnumerable<ICard> pool = againstOpponents
-            ? players.Where(p => !ReferenceEquals(p, chooser)).SelectMany(p => p.Zones.Battlefield.GetCards())
+            ? ContextOpponents.Of(players, chooser).SelectMany(p => p.Zones.Battlefield.GetCards())
             // The chooser's own deck: what they control and every card of
             // theirs in hand, library and graveyard. A player knows their own
             // decklist, so the library's contents (never its order) are fair

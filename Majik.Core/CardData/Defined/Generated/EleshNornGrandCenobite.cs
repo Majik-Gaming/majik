@@ -17,6 +17,6 @@ public static partial class EleshNornGrandCenobite
         .WithKeyword("Vigilance")
         .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl) & ObjectFilter.Other)),
             new LayerPart.PtModify(PtFormula.Of(2, 2)))))
-        .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls)),
+        .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls)),
             new LayerPart.PtModify(PtFormula.Of(-2, -2)))));
 }

@@ -37,6 +37,11 @@ public sealed class BoardState
 
     public ImmutableArray<BoardPlayer> Players { get; }
 
+    internal ImmutableDictionary<Guid, int>? TeamsByPlayer { get; init; }
+
+    internal bool IsOpposingController(PlayerRef controller, PlayerRef other) =>
+        PlayerRef.AreOpposed(controller.Id, other.Id, TeamsByPlayer) && Find(other) is { IsInGame: true };
+
     /// <summary>CR 102.1 — whose turn it is; null before the first turn.</summary>
     public PlayerRef? ActivePlayer { get; init; }
 
@@ -105,7 +110,10 @@ public sealed class BoardState
 /// <summary>A player, as far as characteristics depend on one.</summary>
 public sealed record BoardPlayer(PlayerRef Ref, int Life = 20, int SpellsCastThisTurn = 0, ValueObjects.ManaCounts Unspent = default,
     bool MaxSpeed = false, bool Poisoned = false, bool Monarch = false, bool CitysBlessing = false,
-    int NonlandEntriesThisTurn = 0);
+    int NonlandEntriesThisTurn = 0)
+{
+    internal bool IsInGame { get; init; } = true;
+}
 
 /// <summary>
 /// One object before any continuous effect.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Branching Bolt	hash	b0a0d3493b726830	
+Branching Bolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Instant
+Branching Bolt	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;targeted-damage~Branching Bolt deals 3 damage to target creature with flying|targeted-damage~Branching Bolt deals 3 damage to target creature without flying)	Choose one or both — • Branching Bolt deals 3 damage to target creature with flying. • Branching Bolt deals 3 damage to target creature without flying.

@@ -60,6 +60,47 @@ public sealed class BotXBoundTargetsTests
         Assert.Equal(enemyWithinReach, spell.ChosenTargets.Contains(enemy));
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ASecondModeUsesTheSameForecastAsTheAnnouncedX(bool client, bool enemyWithinReach)
+    {
+        const string name = "Abrade";
+        var target = TargetSpec.CreaturePermanent with
+        {
+            Filter = TargetSpec.CreaturePermanent.Filter.WithAnnouncedManaValue(atLeast: false),
+            Description = "target creature with mana value X or less",
+        };
+        var definition = CardDefinition.Instant(name, "{X}{R}").WithSpell(new SpellDef(default,
+            new EffectDef.Modal(1, 2, Seq.Of(
+                new ModeDef("Destroy target creature with mana value X or less.", Seq.Of(target), new EffectDef.Destroy(new Affected.Target(0))),
+                new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1))))))).Build();
+        using var game = new TestGame(alice: new(Deck: ["Mountain", "Mountain", "Mountain"]),
+            definitions: new Dictionary<string, CardDefinition> { [name] = definition });
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Default", 1) : new HeuristicBotAgent());
+        game.AddMana(game.Alice, "RR");
+        var own = game.Place(game.Alice, "Raging Goblin");
+        var enemy = game.Place(game.Bob, enemyWithinReach ? "Llanowar Elves" : "Grizzly Bears");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        if (enemyWithinReach)
+        {
+            Assert.Equal(1, spell.ChosenX);
+            Assert.Same(enemy, Assert.Single(spell.ChosenTargets));
+        }
+        else Assert.DoesNotContain(spell.ChosenTargets, candidate => candidate is not null);
+        var librarySize = game.Alice.Zones.Library.Count;
+        await game.ResolveAsync();
+        Assert.Equal(librarySize - 1, game.Alice.Zones.Library.Count);
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        Assert.Equal(enemyWithinReach ? ZoneType.Graveyard : ZoneType.Battlefield, enemy.Zone);
+    }
+
     [Fact]
     public async Task GreaterBound_FromTheTypedFilter_EvenWhenItsLabelOmitsTheBound()
     {

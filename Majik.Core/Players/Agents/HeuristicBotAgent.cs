@@ -1036,7 +1036,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes, maximum: maxModes)
             ?? BotModeChoice.FromBestMode(
                 await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
 
@@ -1045,7 +1045,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
-                || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition)
+                || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
+                || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
         || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
@@ -1101,8 +1102,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
     {
-        var offered = AimedByXPolicy.Modes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), 1);
-        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, 1) is [var mode, ..]) return mode;
+        var (offered, x) = AimedByXPolicy.ForecastModes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), 1);
+        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, 1, forecastX: x) is [var mode, ..]) return mode;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false);
         var best = await ChooseModeAsync(
@@ -1119,8 +1120,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
     {
-        var offered = AimedByXPolicy.Modes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), minModes);
-        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes) is { } judged) return judged;
+        var (offered, x) = AimedByXPolicy.ForecastModes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), minModes);
+        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes, maximum: maxModes, forecastX: x) is { } judged) return judged;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct).ConfigureAwait(false);
         var best = await ChooseModeAsync(

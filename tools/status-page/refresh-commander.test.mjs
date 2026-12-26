@@ -6,10 +6,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
+import { manifestSetId } from './commander-acceptance.mjs';
 import { priorityNames } from './commander-progress.mjs';
-import { isBuild, isCall, pwshCall, unfinished } from './test-stubs.mjs';
+import { figures, isBuild, isCall, pwshCall } from './test-stubs.mjs';
 
-const published = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
 const head = 'b'.repeat(40);
 const now = Date.parse('2030-01-02T12:00:00Z');
 const hour = 60 * 60 * 1000;
@@ -28,10 +28,10 @@ const failures = {
 
 /**
  * The published deck names and sizes with the old date, so a run "today" is a new day, and with priority decks
- * still refused: what main records changes with every refresh and must not change these tests.
+ * still refused.
  */
 const current = () => {
-  const progress = unfinished(JSON.parse(published));
+  const progress = figures();
   progress.priority.measured = progress.other.measured = '2030-01-01';
   for (const deck of progress.priority.decks) {
     const refusedCards = { 'Animated Army': 5, 'Reign of Dragons': 3, 'Temur Roar': 8 }[deck.name] ?? 0;
@@ -596,6 +596,7 @@ test('--no-pr writes the figures to a file and leaves no state', () => {
 });
 
 test('the written file is the published format, and only counts are a change', () => {
+  const published = fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8').replaceAll('\r', '');
   assert.equal(format(JSON.parse(published)), published);
   const next = current();
   next.priority.revision = next.other.revision = head;
@@ -603,4 +604,42 @@ test('the written file is the published format, and only counts are a change', (
   assert.deepEqual(changes(current(), next), { priority: [], other: [] });
   next.other.decks[0].twoSeats.deckProblems++;
   assert.equal(changes(current(), next).other.length, 1);
+});
+
+test('named evidence from a different revision is refused', () => {
+  const data = current();
+  assert.throws(() => assemble({
+    rows: measuredRows(data), current: data, revision: head, measured: '2030-01-02',
+    acceptance: { schemaVersion: 2, identity: { sourceRevision: 'a'.repeat(40) } },
+  }), /another revision/);
+});
+
+test('a verified named report records only its selected deck', () => {
+  const data = current();
+  const deck = 'Keen Engineering';
+  const rows = measuredRows(data);
+  for (const row of rows.filter(row => [deck, ...priorityNames].includes(row.name)))
+    row.twoSeats = row.fourSeats = { refusedCards: 0, deckProblems: 0, problems: 0 };
+  const opponents = [...priorityNames].sort().slice(0, 3);
+  const acceptance = {
+    schemaVersion: 2, identity: { sourceRevision: head, manifestSetId, runId: 'b'.repeat(32) },
+    decks: [deck], outcome: 'Verified', gamesVerified: true,
+    admission: [deck, ...opponents].flatMap(name => [2, 4].map(seats =>
+      ({ deck: name, seats, problems: 0, formatProblems: 0, refusedCards: 0 }))),
+    games: [2, 4].flatMap(seats => {
+      const order = [deck, ...opponents.slice(0, seats - 1)];
+      return [0, 1].map(seed => ({ deck, seed, deckOrder: seed ? [order.at(-1), ...order.slice(0, -1)] : order,
+        starter: 'A', winner: 'A', turns: 6, failures: [] }));
+    }),
+  };
+  const next = () => assemble({ rows, acceptance, current: data, revision: head, measured: '2030-01-02' });
+  assert.deepEqual(next().verifiedDecks, [{ deck, revision: head }]);
+  assert.deepEqual(next().priority, data.priority);
+  assert.deepEqual(next(), JSON.parse(format(next())));
+  acceptance.games[0].failures = ['ContainedFault'];
+  acceptance.games[0].winner = null;
+  assert.throws(next, /does not match/);
+  acceptance.outcome = 'GameplayFailed';
+  acceptance.gamesVerified = false;
+  assert.equal(next().verifiedDecks, undefined);
 });

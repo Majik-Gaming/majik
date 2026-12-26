@@ -70,9 +70,10 @@ public sealed class GroupDamageLinesInAGameTests
     private sealed record Entry(Player Seat, Member Member, Permanent Permanent, bool Attacking = false, bool Blocked = false, bool Blocking = false);
 
     /// <param name="Amount">The damage; 0 stands for the announced X.</param>
-    /// <param name="Takes">Whether the printed words name the permanent; <c>opposing</c> is "the caster does not control it".</param>
+    /// <param name="Takes">Whether the printed words name the permanent; <c>opposing</c> is another seat at this free-for-all table.</param>
     /// <param name="Players">"and each player".</param>
-    private sealed record Printed(int Amount, Func<Entry, bool, bool> Takes, bool Players = false);
+    /// <param name="AmountPerSeat">The number of counted permanents each seat contributes to a battlefield-wide amount.</param>
+    private sealed record Printed(int Amount, Func<Entry, bool, bool> Takes, bool Players = false, int AmountPerSeat = 0);
 
     private static bool Creature(Entry e) => e.Member.Creature;
     private static bool Flier(Entry e) => Creature(e) && e.Member.With("flying");
@@ -111,11 +112,11 @@ public sealed class GroupDamageLinesInAGameTests
         ["X damage to each creature with flying."] = new(0, (e, _) => Flier(e)),
         ["X damage to each creature without flying and each planeswalker."] = new(0, (e, _) => Walker(e) || e.Member.Planeswalker),
         ["X damage to each creature without flying and each player, where X is the number of Beasts on the battlefield."]
-            = new(3, (e, _) => Walker(e), Players: true), // one Baloth a seat
+            = new(0, (e, _) => Walker(e), Players: true, AmountPerSeat: 1), // one Baloth a seat
         ["X damage to each creature without flying and each player."] = new(0, (e, _) => Walker(e), Players: true),
         ["X damage to each creature, where X is the number of Gates you control."] = new(2, (e, _) => Creature(e)),
         ["X damage to each creature, where X is the number of creatures on the battlefield."]
-            = new(3 * 11, (e, _) => Creature(e)), // eleven creatures a seat
+            = new(0, (e, _) => Creature(e), AmountPerSeat: 11), // eleven creatures a seat
         ["X damage to each creature."] = new(0, (e, _) => Creature(e)),
         ["X damage to each nonartifact creature and each player."] = new(0, (e, _) => Creature(e) && !e.Member.With("artifact"), Players: true),
     };
@@ -134,6 +135,7 @@ public sealed class GroupDamageLinesInAGameTests
         var combat = words.Contains("attacking", StringComparison.Ordinal) || words.Contains("blocking", StringComparison.Ordinal);
 
         using var game = new TestGame(carol: new());
+        NodePilot.Table.Count();
         var board = new List<Entry>();
         foreach (var seat in game.Players)
         {
@@ -164,7 +166,12 @@ public sealed class GroupDamageLinesInAGameTests
         (await game.CastAsync(game.Alice, card)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
         await game.ResolveAsync();
 
-        var amount = printed.Amount == 0 ? X : printed.Amount;
+        var amount = printed switch
+        {
+            { AmountPerSeat: > 0 } => printed.AmountPerSeat * game.Players.Count,
+            { Amount: 0 } => X,
+            _ => printed.Amount,
+        };
         var named = board.Where(e => printed.Takes(e, e.Seat != game.Alice)).Select(e => (object)e.Permanent).ToList();
         if (printed.Players) named.AddRange(game.Players);
         named.Should().NotBeEmpty($"the board has something {name} names");

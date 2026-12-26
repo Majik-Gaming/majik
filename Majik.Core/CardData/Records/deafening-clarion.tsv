@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deafening Clarion	hash	6fed556437cfbed1	
+Deafening Clarion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Sorcery
+Deafening Clarion	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;group-damage~Deafening Clarion deals 3 damage to each creature|spell-instruction~Creatures you control gain lifelink until end of turn)	Choose one or both — • Deafening Clarion deals 3 damage to each creature. • Creatures you control gain lifelink until end of turn.

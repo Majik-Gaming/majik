@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dawn to Dusk	hash	ff35dd4fad6d10a6	
+Dawn to Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Sorcery
+Dawn to Dusk	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;graveyard-return-spell~Return target enchantment card from your graveyard to your hand|destroy-target~Destroy target enchantment)	Choose one or both — • Return target enchantment card from your graveyard to your hand. • Destroy target enchantment.

@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -23,7 +24,7 @@ public sealed record CostZoneAmount(
         {
             foreach (var player in RequirePlayers(spell, players))
             {
-                if (player.HasLost || (Scope == CostZoneScope.Opponents && ReferenceEquals(player, caster))) continue;
+                if (player.HasLost || (Scope == CostZoneScope.Opponents && !ContextOpponents.AreOpposed(caster, player))) continue;
                 // Undaunted counts opponents themselves (CR 702.125), even with empty battlefields.
                 if (Filter is null) total++;
                 else CountInZone(player, spell, stopAt, ref total);

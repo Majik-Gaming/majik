@@ -7,6 +7,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="../tools/status-page/commander-manifests.json" LogicalName="CommanderManifests.json" />
     <!-- Lets Majik.Bot.Tests exercise internal head-resolution helpers. -->
     <InternalsVisibleTo Include="Majik.Bot.Tests" />
   </ItemGroup>

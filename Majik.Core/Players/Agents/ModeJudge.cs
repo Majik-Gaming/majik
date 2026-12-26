@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Stack;
@@ -20,81 +22,139 @@ public static class ModeJudge
     // Can't be chosen, loses the game, or held by the bot's own rules for a spell of these words.
     private const double Never = -1000;
 
-    /// <summary>The <paramref name="count"/> modes to take of those <paramref name="offered"/>, best first; a further one
-    /// is never added. Null when the spell has no typed modes, or too few are offered. When none does good the least bad is
-    /// named: a mode that loses the game never goes before one that does nothing.</summary>
-    /// <param name="holds">What the bot's rules for a spell say of a mode read as a spell of its own
-    /// (<see cref="SpellDefinition.OfMode"/>): true when it would not cast that.</param>
+    private sealed record Score(int Mode, double Worth, int Draws = 0, int Life = 0,
+        List<(Permanent Card, double Worth)>? Removed = null);
+
+    /// <summary>The best legal distinct modes, with optional modes added only when they improve the choice.</summary>
+    /// <param name="holds">Whether the bot would hold the mode read as a spell of its own.</param>
     public static IReadOnlyList<int>? Choose(GameContext ctx, Player self, ICard card, SpellDefinition definition,
-        IReadOnlyList<int> offered, int count, Func<SpellDefinition, bool>? holds = null)
+        IReadOnlyList<int> offered, int count, Func<SpellDefinition, bool>? holds = null, int? maximum = null,
+        int? forecastX = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(offered);
         if (definition.Effect is not EffectDef.Modal modal || definition.Modes.Count != modal.Modes.Count) return null;
-        var best = offered.Where(mode => (uint)mode < (uint)modal.Modes.Count)
-            .Select(mode => (Mode: mode, Worth: Value(ctx, self, card, definition, modal, mode, holds)))
-            .OrderByDescending(mode => mode.Worth).ThenBy(mode => mode.Mode)
-            .Take(Math.Max(1, count)).Select(mode => mode.Mode).ToList();
-        return best.Count >= Math.Max(1, count) ? best : null;
+        return Select(ctx, self, card, definition, modal, offered, count, maximum ?? count, holds, forecastX)?.Modes;
     }
 
     /// <summary>The choice for the spell <paramref name="self"/> is casting now; null when it is casting no modal spell
     /// with these modes. <paramref name="holds"/> is also told the cast.</summary>
     public static IReadOnlyList<int>? Choose(GameContext ctx, Player self, IReadOnlyList<string> modes,
-        IReadOnlyList<int> offered, int count, Func<CastInProgress, SpellDefinition, bool>? holds = null)
+        IReadOnlyList<int> offered, int count, Func<CastInProgress, SpellDefinition, bool>? holds = null, int? maximum = null,
+        int? forecastX = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(modes);
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is not { } cast
-            || ctx.SpellDefinitions?.Invoke(cast.Card, self) is not { } definition
+            || (cast.Definition ?? ctx.SpellDefinitions?.Invoke(cast.Card, self)) is not { } definition
             || !definition.Modes.SequenceEqual(modes)) return null;
         return Choose(ctx, self, cast.Card, definition, offered, count,
-            holds is null ? null : mode => holds(cast, mode));
+            holds is null ? null : mode => holds(cast, mode), maximum, forecastX);
     }
 
-    /// <summary>Whether some mode does <paramref name="self"/> good; true for a spell with no typed modes.</summary>
-    /// <param name="holds">See <see cref="Choose(GameContext, Player, ICard, SpellDefinition, IReadOnlyList{int}, int, Func{SpellDefinition, bool})"/>.</param>
-    /// <param name="forTheCast">The cast itself is worth something (prowess): a mode that does nothing is enough, one that
-    /// harms is not.</param>
+    /// <summary>Whether a full legal choice is beneficial, or neutral when the cast itself has value.</summary>
     public static bool Worthwhile(GameContext ctx, Player self, ICard card, SpellDefinition definition,
-        Func<SpellDefinition, bool>? holds = null, bool forTheCast = false)
+        Func<SpellDefinition, bool>? holds = null, bool forTheCast = false, IAlternativeCost? alternative = null,
+        IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
     {
         ArgumentNullException.ThrowIfNull(definition);
-        return definition.Effect is not EffectDef.Modal modal
-            || Enumerable.Range(0, modal.Modes.Count).Any(mode =>
-                Value(ctx, self, card, definition, modal, mode, holds) is var worth && (worth > 0 || (forTheCast && worth >= 0)));
+        if (definition.Effect is not EffectDef.Modal modal) return true;
+        var unavailable = SpellCastFlow.ModeUnavailableReasons(definition, ctx, card);
+        var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
+        var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
+        var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
+        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x) is { } choice
+            && (choice.Worth > 0 || forTheCast && choice.Worth >= 0);
     }
 
-    private static double Value(GameContext ctx, Player self, ICard card, SpellDefinition definition, EffectDef.Modal modal,
-        int index, Func<SpellDefinition, bool>? holds)
+    private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,
+        SpellDefinition definition, EffectDef.Modal modal, IReadOnlyList<int> offered, int min, int max,
+        Func<SpellDefinition, bool>? holds, int? forecastX)
+    {
+        min = Math.Max(1, min);
+        if (max < min || offered.Count < min) return null;
+        var remaining = offered.Where(index => (uint)index < (uint)modal.Modes.Count).Distinct()
+            .Order().Select(index => Value(ctx, self, card, definition, modal, index, holds, max > 1, forecastX)).ToList();
+        if (remaining.Count < min) return null;
+        var chosen = new List<int>(max);
+        var removed = new HashSet<Permanent>();
+        var (worth, draws, life) = (0.0, 0, 0);
+        while (chosen.Count < max && remaining.Count > 0)
+        {
+            var bestWorth = double.NegativeInfinity;
+            var bestIndex = 0;
+            for (var i = 0; i < remaining.Count; i++)
+            {
+                var candidate = remaining[i];
+                var increment = Increment(candidate, removed, self, draws, life);
+                if (increment <= bestWorth) continue;
+                (bestIndex, bestWorth) = (i, increment);
+            }
+            if (chosen.Count >= min && bestWorth <= 0) break;
+            var best = remaining[bestIndex];
+            remaining.RemoveAt(bestIndex);
+            chosen.Add(best.Mode);
+            worth = bestWorth <= Never || worth <= Never ? Never : worth + bestWorth;
+            draws += best.Draws;
+            life += best.Life;
+            if (best.Removed is { } swept)
+                foreach (var (permanent, _) in swept) removed.Add(permanent);
+        }
+        return (chosen, worth);
+    }
+
+    private static double Increment(Score score, HashSet<Permanent> removed, Player self, int draws, int life)
+    {
+        if (score.Worth <= Never || score.Draws + draws > self.Zones.Library.Count
+            || self.LifeTotal + life + score.Life <= 0) return Never;
+        var worth = score.Worth;
+        // A permanent that two chosen group removals would take leaves during the first one in printed order (CR 608.2c).
+        if (score.Removed is { } swept)
+            foreach (var (permanent, contribution) in swept)
+                if (removed.Contains(permanent)) worth -= contribution;
+        return worth;
+    }
+
+    private static Score Value(GameContext ctx, Player self, ICard card, SpellDefinition definition, EffectDef.Modal modal,
+        int index, Func<SpellDefinition, bool>? holds, bool trackRemoved, int? forecastX)
     {
         var mode = modal.Modes[index];
-        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+        var chooser = new TargetChooser(self, card, SourceIsSpell: true, X: forecastX);
         var pools = new List<IReadOnlyList<object>>(mode.Targets.Count);
         foreach (var spec in mode.Targets)
         {
             var pool = TargetEvaluator.Candidates(spec, ctx, chooser).ToList();
             // CR 700.2a — a mode without its targets can't be chosen.
-            if (pool.Count < spec.Min) return Never;
+            if (pool.Count < spec.Min) return new(index, Never);
             pools.Add(pool);
         }
 
-        var probe = new LibraryTakeProbe(self, card, 0, ctx, [self]);
-        if (mode.Effect.CardsTakenFromLibrary(probe, self) > self.Zones.Library.Count) return Never;
+        var probe = new LibraryTakeProbe(self, card, forecastX ?? 0, ctx, [self]);
+        var draws = mode.Effect.CardsTakenFromLibrary(probe, self);
+        if (draws > self.Zones.Library.Count) return new(index, Never);
         var life = mode.Effect.TakesLife() ? mode.Effect.LifeChange(probe, self) : 0;
-        if (life < 0 && self.LifeTotal + life <= 0) return Never;
+        if (life < 0 && self.LifeTotal + life <= 0) return new(index, Never);
         // The bots' one judge of a cast, asked of the mode as a spell of its own.
         var asSpell = definition.OfMode(index);
-        if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false) || holds?.Invoke(asSpell) == true
-            || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return Never;
-        var worth = mode.Effect.ModeWorth(new View(ctx, self, mode.Targets, pools)) + life * 0.05;
-        // A harm that reaches nothing at all is on no side: it does nothing.
-        return worth != 0 && CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx) ? Never : worth;
+        if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false)
+            || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
+        // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
+        var pricedSweep = trackRemoved && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
+        var view = new View(ctx, self, mode.Targets, pools, pricedSweep);
+        var worth = mode.Effect.ModeWorth(view) + life * 0.05;
+        if (!pricedSweep && (worth != 0 || draws > 0 || life < 0)
+            && (holds?.Invoke(asSpell) == true || CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx,
+                forecastX is { } x ? (spec, aim) => TargetEvaluator.Candidates(spec, ctx, aim with { X = x }) : null)))
+            return new(index, Never);
+        return new(index, worth, draws, Math.Min(0, life), view.Removed);
     }
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
-    internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools)
+    internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
+        bool trackRemoved)
     {
+        internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
+
         /// <summary>The worth of an effect the judge does not read.</summary>
         public double Unread => ModeJudge.Unread;
 
@@ -112,7 +172,14 @@ public static class ModeJudge
                 foreach (var player in ctx.AllPlayers)
                     foreach (var held in player.Zones.Battlefield.CardsView)
                         if (held is Permanent permanent && each.Includes(permanent, self))
-                            total += Signed(permanent, self, all);
+                        {
+                            if (all.Destroys && (CombatAbilities.HasIndestructible(permanent)
+                                || permanent.HasRegenerationShield && effect is EffectDef.Destroy { CantBeRegenerated: false }))
+                                continue;
+                            var worth = Signed(permanent, self, all);
+                            total += worth;
+                            if (trackRemoved) (Removed ??= []).Add((permanent, worth));
+                        }
                 return total;
             }
 

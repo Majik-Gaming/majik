@@ -169,6 +169,16 @@ public abstract record Lit
         public override Traits Violate(Traits t) => t with { Mine = false };
     }
 
+    /// <summary>The pilot's zoo builds objects under the source controller or a seat on the opposing side.</summary>
+    public sealed record OpponentControls : Lit
+    {
+        public override bool Eval(Traits t) => !t.Mine;
+
+        public override Traits Satisfy(Traits t) => t with { Mine = false };
+
+        public override Traits Violate(Traits t) => t with { Mine = true };
+    }
+
     public sealed record IsAttacking : Lit
     {
         public override bool Eval(Traits t) => t.Attacking;
@@ -394,6 +404,7 @@ public sealed record Dnf(IReadOnlyList<IReadOnlyList<Signed>> Alternatives)
         ObjectFilter.HasColor c => new Lit.OfColor(c.Color),
         ObjectFilter.IsAToken => new Lit.IsToken(),
         ObjectFilter.ControlledByYou => new Lit.YouControl(),
+        ObjectFilter.ControlledByAnOpponent => new Lit.OpponentControls(),
         ObjectFilter.IsAttackingNow => new Lit.IsAttacking(),
         ObjectFilter.WithKeyword k => new Lit.HasKeyword(k.Keyword),
         ObjectFilter.IsTappedNow => new Lit.IsTapped(),
@@ -446,7 +457,9 @@ public static partial class TargetWords
             (" without flying", new Lit.HasKeyword("flying"), false),
             (" that's attacking alone", new Lit.IsAttackingAlone(), true),
             (" blocking this creature", new Lit.BlocksSource(), true),
-            (" an opponent controls", new Lit.YouControl(), false),
+            (" an opponent controls", new Lit.OpponentControls(), true),
+            (" your opponents control", new Lit.OpponentControls(), true),
+            (" you don't control", new Lit.YouControl(), false),
         })
         {
             if (!body.EndsWith(rider, StringComparison.Ordinal)) continue;
