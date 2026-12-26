@@ -19,7 +19,7 @@ public sealed class TapForManaAndHoldFamily() : WholeLineFamily("tap-for-mana-an
     private static readonly Regex Parameters = new(@"^([WUBRG]) or ([WUBRG])\z", RegexOptions.CultureInvariant);
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        Shape.Match(text) is { Success: true } m && m.Groups[1].Value != m.Groups[2].Value
+        text.EndsWith(" your next untap step.", StringComparison.Ordinal) && Shape.Match(text) is { Success: true } m && m.Groups[1].Value != m.Groups[2].Value
             && (card is null || LineText.IsA(card, "Land"))
             ? new LineReading(Name, $"{m.Groups[1].Value} or {m.Groups[2].Value}")
             : null;

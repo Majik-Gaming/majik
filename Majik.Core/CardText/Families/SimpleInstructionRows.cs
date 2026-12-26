@@ -72,7 +72,8 @@ internal static class SimpleInstructionRows
             Targets: [var target], Effect: EffectDef.Untap { Who: Affected.Target { Slot: 0, JoinedSource: null } },
         } && TapWords.Proved(target)),
         // CR 115.1, 502.3, 608.2b: the chosen permanent is held in its controller's next untap step.
-        new(HoldTarget, ": Target ", static frame => frame is
+        // Found by its last words: ": Target " begins too many other lines, each read in full to be turned down.
+        new(HoldTarget, " doesn't untap during its controller's next untap step", static frame => frame is
         {
             Targets: [var target], Effect: EffectDef.DoesNotUntapNextStep
                 { TapFirst: false, Yours: false, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
