@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -25,6 +26,13 @@ public static class CastFaces
             _ => SplitCards.For(card)?.Left.Face,
         };
 
+    // Rule 709.3 and 702.102a. The legacy route binds both halves by name and
+    // can compose them for fuse. Rule 702.127a needs its own zone and cleanup route.
+    internal static bool HasSplitCastRoute(SplitCardSpec split) =>
+        !split.Aftermath
+        && NamedSpellDefinitions.TryGet(split.Left.Name, out _)
+        && NamedSpellDefinitions.TryGet(split.Right.Name, out _);
+
     /// <summary>CR 712.6 — the face a modal double-faced card's back-face cast
     /// puts on the stack, or null when the card has no castable back face.</summary>
     public static SpellFace? BackFace(ICard card, Player caster) =>
@@ -50,7 +58,8 @@ public static class CastFaces
         {
             return true;
         }
-        if (split is not null && (Judged(concrete, split.Left.Face, meets) || Judged(concrete, split.RightFace, meets)))
+        if (split is not null && HasSplitCastRoute(split)
+            && (Judged(concrete, split.Left.Face, meets) || Judged(concrete, split.RightFace, meets)))
         {
             return true;
         }

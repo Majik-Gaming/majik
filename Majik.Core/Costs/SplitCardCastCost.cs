@@ -65,7 +65,7 @@ public sealed class SplitCardCastCost : IFaceCastCost
 
     public SpellDefinition? Definition(ICard card, Player caster, GameContext ctx)
     {
-        if (ctx.SpellDefinitions is not { } definitions) return null;
+        if (!CastFaces.HasSplitCastRoute(Spec) || ctx.SpellDefinitions is not { } definitions) return null;
         var right = definitions(SplitCards.HalfReference(card, SplitCardCast.Half.Right), caster);
         if (!Fused || right is null) return right;
         var left = definitions(SplitCards.HalfReference(card, SplitCardCast.Half.Left), caster);

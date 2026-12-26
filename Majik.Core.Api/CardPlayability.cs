@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Zones;
 
@@ -37,7 +38,8 @@ public static class CardPlayability
         if (CardImplementation.RefusalBeforeProof(card) is { } refusal) return new(false, refusal.Reason, refusal.Summary);
         // CR 709.3 — a split card is cast as one of its halves (or both,
         // fused): it is not playable when no half has rules (issue 3640).
-        if (SplitCards.For(card) is { } split
+        var split = SplitCards.For(card);
+        if (split is not null
             && UnsupportedSpells.SplitHalves.Contains(split.Left.Name)
             && UnsupportedSpells.SplitHalves.Contains(split.Right.Name))
         {
@@ -58,6 +60,8 @@ public static class CardPlayability
         // #4817 — and, in a game of three or more seats, until its lines that
         // name opponents are proved at three seats.
         if (CardImplementation.NotProvedRefusalInItsGame(card) is { } notProved) return new(false, notProved.Reason, notProved.Summary);
+        if (split is not null && !CastFaces.HasSplitCastRoute(split))
+            return new(false, SpellSupport.NotSupportedMessage(card), CardRefusal.SpellNotSupported);
         return new(true, null);
     }
 
