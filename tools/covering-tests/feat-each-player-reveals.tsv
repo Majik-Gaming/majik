@@ -1,0 +1,6 @@
+# Each player reveals the top card of their library (Project 352985460).
+Majik.Core/Definitions/Effects/RevealTopBatch.cs	Majik.Core.Api.Tests	class	Families.RevealTopBatchInAGameTests	-	Project 352985460: the simultaneous top reveal and the counts read from it
+Majik.Core/Definitions/Quantities/RevealedTopQuantities.cs	Majik.Core.Api.Tests	class	Families.RevealTopBatchInAGameTests	-	Project 352985460: the simultaneous top reveal and the counts read from it
+Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.RevealTopBatchInAGameTests	-	Project 352985460: the simultaneous top reveal and the counts read from it
+Majik.Core/Cards/HandReveals.cs	Majik.Core.Api.Tests	class	Families.RevealTopBatchInAGameTests	-	Project 352985460: the simultaneous top reveal and the counts read from it
+Majik.Core.Tests/Definitions/Cases/RevealTopBatchCases.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the reveal node and its two quantities

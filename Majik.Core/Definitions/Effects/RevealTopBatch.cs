@@ -12,9 +12,10 @@ using Majik.Core.Events;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>CR 608.2h. Facts of the card as revealed in its library, even if that object later leaves.</summary>
+/// <summary>CR 608.2h. Facts of the card as revealed in its library, even if that object later leaves.
+/// <paramref name="PlayerId"/> is the player who revealed it, who owns every card there (CR 400.3).</summary>
 internal readonly record struct RevealedTopCard(
-    ObjectRef Object, Guid OwnerId, Guid RevealingPlayerId, bool IsLand, bool IsCreature, int ManaValue);
+    ObjectRef Object, Guid PlayerId, bool IsLand, bool IsCreature, int ManaValue);
 
 public abstract partial record EffectDef
 {
@@ -61,7 +62,7 @@ public abstract partial record EffectDef
                 if (!player.IsInGame || library.Count == 0 || library[0] is not Card top) continue;
                 (cards ??= new(players.Count)).Add(top);
                 (facts ??= ImmutableArray.CreateBuilder<RevealedTopCard>(players.Count)).Add(new(
-                    top.Ref, top.Owner!.Id, player.Id,
+                    top.Ref, player.Id,
                     CurrentCharacteristics.HasType(top, CardType.Land),
                     CurrentCharacteristics.HasType(top, CardType.Creature),
                     SpellManaValue.With(top, x: 0)));

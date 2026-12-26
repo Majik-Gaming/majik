@@ -28,6 +28,8 @@ public sealed partial class RevealTopBatchInAGameTests
     [Theory]
     [InlineData("Fire // Ice", 1, 4)]
     [InlineData("Hydroid Krasis", 1, 2)]
+    [InlineData("Bonecrusher Giant", 1, 3)]
+    [InlineData("Dryad Arbor", 0, 0)]
     [InlineData("Westvale Abbey // Ormendahl, Profane Prince", 0, 0)]
     [InlineData("Valki, God of Lies // Tibalt, Cosmic Impostor", 1, 2)]
     public async Task CountsAndMaximumUseCharacteristicValuesInTheLibrary(string top, int count, int maximum)
@@ -132,6 +134,25 @@ public sealed partial class RevealTopBatchInAGameTests
     }
 
     [Fact]
+    public async Task ATopPlayedRevealedIsRevealedAgainAndOnlyThatLibraryShowsItsNextCard()
+    {
+        using var game = new TestGame(new(Deck: ["Air Elemental", "Mountain"]), new(Deck: ["Forest", "Island"]));
+        game.Place(game.Alice, "Oracle of Mul Daya");
+        var aliceNext = game.Alice.Zones.Library.CardsView[1];
+        var bobNext = game.Bob.Zones.Library.CardsView[1];
+        var reveals = game.Record<CardRevealedEvent>();
+
+        await Cast(game, Reveal(new EffectDef.Sequence(Seq.Of(DrawEach(), GainMaximum()))));
+        await game.ResolveAsync();
+
+        Assert.Equal(new[] { game.Alice, game.Bob }, reveals.Select(e => e.Player));
+        Assert.Equal(25, game.Alice.LifeTotal);
+        Assert.True(SeatCardView.Of(game.Bob, aliceNext).MayKnowFace);
+        Assert.False(SeatCardView.Of(game.Alice, bobNext).MayKnowFace);
+        Assert.False(SeatCardView.Of(game.Bob, bobNext).MayKnowFace);
+    }
+
+    [Fact]
     public async Task ACopyAndItsOriginalSeeDifferentTopsInTheLiveGameAndNestedFork()
     {
         using var game = new TestGame(new(Deck: ["Air Elemental", "Forest"]), new(Deck: ["Forest", "Grizzly Bears"]));
@@ -203,7 +224,7 @@ public sealed partial class RevealTopBatchInAGameTests
         var card = Assert.IsAssignableFrom<Card>(game.Alice.Zones.Library.CardsView[0]);
         var baseContext = new EffectContext(ResolutionContext.For(game.Alice, null, game.Context(), null), card);
         var votes = new VoteTally(["A"], [new(game.Bob, "A")]);
-        var facts = new RevealedTopCard(card.Ref, game.Alice.Id, game.Alice.Id, IsLand: false, IsCreature: true, ManaValue: 2);
+        var facts = new RevealedTopCard(card.Ref, game.Alice.Id, IsLand: false, IsCreature: true, ManaValue: 2);
         var outer = baseContext.WithRevealedTopCards([facts]);
 
         var derived = outer.WithDiscoveredManaValue(3).WithVotes(votes).WithChosenPlayer(game.Bob)
