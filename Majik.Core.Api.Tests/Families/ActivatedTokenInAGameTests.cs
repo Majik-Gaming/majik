@@ -1,7 +1,9 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText.Families;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -23,6 +25,20 @@ public sealed class ActivatedTokenInAGameTests
 
     private static int Count(Player player, string name) =>
         player.Zones.Battlefield.CardsView.Count(card => card.Name == name);
+
+    // CR 111.4, 205.3b, 205.3m: a subtype can include a space or punctuation.
+    [Theory]
+    [InlineData("Time Lord Soldier")]
+    [InlineData("C'tan")]
+    [InlineData("Vau-N'Akat")]
+    public Task TheTokenKeepsEachPrintedSubtype(string subtypes)
+    {
+        var line = $"{{1}}: Create a 1/1 blue {subtypes} creature token.";
+        var card = new CardEntity { Name = "Token fixture", TypeLine = "Artifact", OracleText = line };
+        var reading = new SimpleActivationFamily().Read(card, line);
+        Assert.NotNull(reading);
+        return ProofRunner.For(new SimpleActivationProof()).Baseline(reading);
+    }
 
     // CR 602.2b, 601.2h, 113.7a: the source is gone before the ability resolves.
     [Fact]

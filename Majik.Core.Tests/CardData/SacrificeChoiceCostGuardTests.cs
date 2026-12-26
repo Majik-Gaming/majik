@@ -137,9 +137,24 @@ public sealed class SacrificeChoiceCostGuardTests
         RegexOptions.CultureInvariant);
 
     /// <summary>"Sacrifice a/an &lt;kind&gt; ..." in a cost clause (before a colon),
-    /// capturing the kind's first word.</summary>
+    /// capturing the kind's first word and any required keyword (CR 701.21a).</summary>
     private static readonly Regex AWording = new(
-        @"[Ss]acrifice an? (\w+)\b(?! with )[^:\n""]*:", RegexOptions.CultureInvariant);
+        @"[Ss]acrifice an? (\w+)\b(?: with (?<keyword>[\w -]+))?[^:\n""]*:", RegexOptions.CultureInvariant);
+
+    [Theory]
+    [InlineData("Portcullis Vine", true)]
+    [InlineData("Flamewright", false)]
+    public void TheGuardChecksWhetherTheSourceHasTheRequiredKeyword(string name, bool eligible)
+    {
+        var entry = Repo.SearchWithRules().First(e => e.Name == name);
+        var match = Assert.Single(AWording.Matches(entry.OracleText!));
+        match.Groups["keyword"].Value.Should().Be("defender");
+        using var game = new TestGame();
+        var source = (Majik.Core.Cards.Permanent)game.Place(game.Alice, name);
+        source.HasEffectiveKeyword(match.Groups["keyword"].Value).Should().Be(eligible);
+        var cost = Assert.Single(source.Abilities.OfType<IActivatedAbility>().SelectMany(a => a.Costs).OfType<ISacrificeChoiceCost>());
+        cost.EligiblePermanents(game.Alice).Contains(source).Should().Be(eligible);
+    }
 
     /// <summary>
     /// "a" includes the source, "another" excludes it (CR 701.21a; #4066,
@@ -167,7 +182,7 @@ public sealed class SacrificeChoiceCostGuardTests
             var entry = Repo.SearchWithRules().First(e => e.Name == name);
             var text = Reminder.Replace(entry.OracleText!.Replace("\r", ""), "");
             var another = AnotherWording.IsMatch(text);
-            var kinds = AWording.Matches(text).Select(m => m.Groups[1].Value).ToList();
+            var kinds = AWording.Matches(text);
             if (another && kinds.Count > 0) continue; // mixed wording: not decidable per card
 
             using var game = new TestGame();
@@ -199,10 +214,12 @@ public sealed class SacrificeChoiceCostGuardTests
                 checkedAnother++;
                 if (offersSource) wrong.Add($"{name}: prints 'another' but its cost offers the source");
             }
-            else if (kinds.Any(k => entry.TypeLine is { } tl && tl.Contains(k, StringComparison.OrdinalIgnoreCase)))
+            else if (kinds.FirstOrDefault(m => entry.TypeLine is { } tl
+                && tl.Contains(m.Groups[1].Value, StringComparison.OrdinalIgnoreCase)
+                && (!m.Groups["keyword"].Success || source.HasEffectiveKeyword(m.Groups["keyword"].Value))) is { } match)
             {
                 checkedA++;
-                if (!offersSource) wrong.Add($"{name}: prints 'a {kinds[0]}' and is one, but its cost leaves the source out");
+                if (!offersSource) wrong.Add($"{name}: prints '{match.Value}' and qualifies, but its cost leaves the source out");
             }
         }
         checkedA.Should().BeGreaterThan(2, "Viscera Seer, Carrion Feeder, Phyrexian Altar ...");

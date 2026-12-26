@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial record TokenWords(int Count, int Power, int Toughness, IReadOnlyList<ManaColor> Colors,
     IReadOnlyList<CardSubtype> Subtypes, CardType? Extra, IReadOnlyList<string> Keywords)
 {
-    [GeneratedRegex(@"^Create (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z, ]+?) (?<subtypes>[A-Z][A-Za-z -]*?) (?:(?<extra>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z, ]+))?$")]
+    [GeneratedRegex(@"^Create (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z, ]+?) (?<subtypes>[A-Z][A-Za-z' -]*?) (?:(?<extra>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z, ]+))?$")]
     private static partial Regex Printed();
 
     private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -30,7 +30,8 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
             int.Parse(m.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture),
             int.Parse(m.Groups["t"].Value, System.Globalization.CultureInfo.InvariantCulture),
             colors == "colorless" ? [] : [.. Listed(colors).Select(c => Enum.Parse<ManaColor>(c, ignoreCase: true))],
-            [.. m.Groups["subtypes"].Value.Split(' ').Select(s => Enum.Parse<CardSubtype>(s.Replace("-", "", StringComparison.Ordinal)))],
+            [.. m.Groups["subtypes"].Value.Replace("Time Lord", "TimeLord", StringComparison.Ordinal).Split(' ')
+                .Select(s => Enum.Parse<CardSubtype>(s.Replace("-", "", StringComparison.Ordinal).Replace("'", "", StringComparison.Ordinal)))],
             m.Groups["extra"].Success ? Enum.Parse<CardType>(m.Groups["extra"].Value, ignoreCase: true) : null,
             m.Groups["keywords"].Success ? Listed(m.Groups["keywords"].Value) : []);
     }
@@ -47,6 +48,9 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
         token.HasType(CardType.Creature).Should().BeTrue(line);
         token.HasType(CardType.Artifact).Should().Be(Extra == CardType.Artifact, line);
         token.HasType(CardType.Enchantment).Should().Be(Extra == CardType.Enchantment, line);
+        // CR 702.73a: changeling adds every creature type without changing the name.
+        if (Keywords.Contains("changeling")) Changeling.IsEveryCreatureType(token).Should().BeTrue(line);
+        else token.PrintedSubtypes.Should().Equal(Subtypes, line);
         foreach (var subtype in Subtypes) token.HasSubtype(subtype).Should().BeTrue($"{subtype}: {line}");
         // And no other: what the token itself is created with.
         token.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(a => a.Keyword.ToLowerInvariant())
@@ -75,7 +79,12 @@ internal sealed partial class SimpleActivationGame
             var made = seat.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(p => p.IsToken && !_permanentsBefore.Contains(p)).ToArray();
             made.Should().HaveCount(ReferenceEquals(seat, _you) ? words.Count * times : 0, $"{seat.Name}: {_line}");
-            foreach (var token in made) words.Check(token, _line);
+            foreach (var token in made)
+            {
+                token.Owner.Should().BeSameAs(_you, _line);
+                token.Controller.Should().BeSameAs(_you, _line);
+                words.Check(token, _line);
+            }
         }
     }
 }

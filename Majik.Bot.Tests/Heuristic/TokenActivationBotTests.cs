@@ -22,6 +22,19 @@ public sealed class TokenActivationBotTests
         game.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Thopter Token").Should().Be(2);
     }
 
+    // The activation costs only three mana, so both positions can pay it.
+    [Theory]
+    [InlineData(4, ZoneType.Battlefield)]
+    [InlineData(5, ZoneType.Graveyard)]
+    public async Task KeepsFiveOtherLandsWhenTradingALandForTokens(int otherLands, ZoneType expected)
+    {
+        using var game = GraveyardActivationBotTests.Table(engine: false, seats: 2);
+        var land = game.Place(game.Alice, "Cradle of the Accursed");
+        for (var i = 4; i < otherLands; i++) game.Place(game.Alice, "Forest");
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+        land.Zone.Should().Be(expected);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
