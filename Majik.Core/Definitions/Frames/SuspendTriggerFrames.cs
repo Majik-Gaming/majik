@@ -38,7 +38,7 @@ public abstract partial record EffectDef
 {
     internal sealed record ResolveSuspend(SuspendTrigger Kind) : EffectDef
     {
-        internal override string TriggerKeyword => "Suspend";
+        internal override string TriggerKeyword => SuspendAbility.Keyword;
 
         internal override ValueTask Resolve(EffectContext context) => Kind == SuspendTrigger.Upkeep
             ? SuspendAbility.RemoveAsync(context.Resolution)

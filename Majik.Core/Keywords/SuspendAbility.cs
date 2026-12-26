@@ -19,6 +19,8 @@ internal enum SuspendTrigger { Upkeep, LastCounter }
 /// <summary>CR 702.62a — the two abilities of suspend that function in exile.</summary>
 internal static class SuspendAbility
 {
+    internal const string Keyword = "Suspend";
+
     private static readonly TriggeredAbilityDef Upkeep = Frame(SuspendTrigger.Upkeep);
     private static readonly TriggeredAbilityDef LastCounter = Frame(SuspendTrigger.LastCounter);
 
@@ -34,6 +36,9 @@ internal static class SuspendAbility
 
     internal static void Attach(Card card, Player owner)
     {
+        if (!card.Abilities.OfType<KeywordAbility>().Any(marker => marker.Keyword == Keyword))
+            card.AddAbility(new KeywordAbility(Keyword, card, owner));
+
         if (card.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Program is TriggerProgram.SuspendProgram))
             return;
 
@@ -61,6 +66,7 @@ internal static class SuspendAbility
                 return false;
 
             trigger.SetTriggeringObject(card);
+            trigger.SetTriggeringPlayer(e.Player);
             return true;
         });
     }
@@ -72,6 +78,7 @@ internal static class SuspendAbility
             return false;
 
         trigger.SetTriggeringObject(card, named);
+        trigger.SetTriggeringPlayer(e.Owner);
         return true;
     }
 
