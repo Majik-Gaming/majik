@@ -211,7 +211,7 @@ public static class PyroblastFactory
 
             // CR 608.2c — "if it's blue" intervening condition; a non-blue
             // permanent is a clean no-op (not destroyed).
-            if (!CardColors.GetColors(target).Contains(ManaColor.Blue)) return;
+            if (!CurrentCharacteristics.Colors(target).Contains(ManaColor.Blue)) return;
 
             // CR 701.7 — Destroy. Indestructible (CR 702.12) / regeneration
             // (CR 701.15) honoured via the Destroy-reason gate.

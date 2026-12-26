@@ -79,7 +79,7 @@ public class Permanent : Card
         {
             return Majik.Core.Cards.CardColors.GetColors(this);
         }
-        return ActiveEffects.Compute(this).Colors;
+        return ActiveEffects.EffectiveColors(this);
     }
 
     /// <summary>

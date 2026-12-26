@@ -143,7 +143,7 @@ public static class ModeJudge
         var worth = 1.0;
         if (candidate is Permanent permanent)
         {
-            worth += SpellManaValueOf(permanent) * 0.2;
+            worth += CurrentCharacteristics.ManaValue(permanent) * 0.2;
             if (CurrentTypes.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
             worth *= Extent(permanent, change);
         }

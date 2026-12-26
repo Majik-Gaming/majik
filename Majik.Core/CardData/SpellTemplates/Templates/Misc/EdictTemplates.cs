@@ -137,14 +137,14 @@ public static class Edict
             if (controller is null) return true;
             var max = controller.Zones.Battlefield.GetCards().OfType<Permanent>()
                 .Where(q => among.Any(t => IsOfType(q, t)))
-                .Select(q => q.ManaCostValue.TotalValue)
+                .Select(CurrentCharacteristics.ManaValue)
                 .DefaultIfEmpty(int.MinValue).Max();
-            return p.ManaCostValue.TotalValue >= max;
+            return CurrentCharacteristics.ManaValue(p) >= max;
         }
         return p => (!nontoken || !p.IsToken)
             && Greatest(p)
-            && (colors.Count == 0 || colors.Any(CardColors.GetColors(p).Contains))
-            && (mv is not { } n || (orLess ? p.ManaCostValue.TotalValue <= n : p.ManaCostValue.TotalValue >= n))
+            && (colors.Count == 0 || colors.Any(CurrentCharacteristics.Colors(p).Contains))
+            && (mv is not { } n || (orLess ? CurrentCharacteristics.ManaValue(p) <= n : CurrentCharacteristics.ManaValue(p) >= n))
             && (!token || p.IsToken)
             && types.Any(t => IsOfType(p, t))
             && (keyword is null || HasKeyword(p, keyword));
