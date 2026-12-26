@@ -180,7 +180,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             }
 
             if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
-            if (Part().Match(part) is not { Success: true } m) return null;
+            if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
             var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
