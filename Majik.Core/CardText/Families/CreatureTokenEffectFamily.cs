@@ -227,10 +227,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node.EachPlayer
         ? IsEachPlayersBatch(node)
         : !node.CannotBlock && (IsOneColorToken(node)
-            || node.Abilities.Count == 0 && HasWritableCharacteristics(node)
-                && (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
-                    || node.Count is QuantityDef.SourceCounters counted
-                    && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker }));
+            || (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
+                || node.Count is QuantityDef.SourceCounters counted && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker })
+            && node.Abilities.Count == 0 && HasWritableCharacteristics(node));
 
     internal static bool IsEachPlayersBatch(EffectDef.CreateCreatureTokens node) =>
         node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,

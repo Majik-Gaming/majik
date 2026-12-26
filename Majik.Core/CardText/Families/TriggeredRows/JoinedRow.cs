@@ -64,8 +64,14 @@ internal sealed class JoinedRow : TriggerInstructionRow
         return needs;
     }
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        OrderedSteps.Read(phrase, session, Steps) is { } joined && Matches(joined) ? joined : null;
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        var before = session.Targets.Count;
+        if (OrderedSteps.Read(phrase, session, Steps) is { } joined && Matches(joined)) return joined;
+        // A refused combination must leave the next reader's target slots alone.
+        if (session.Targets.Count != before) session.UseTargets(session.Targets.Take(before).ToArray());
+        return null;
+    }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         OrderedSteps.Render((EffectDef.Instructions)effect, renderer, Steps);
