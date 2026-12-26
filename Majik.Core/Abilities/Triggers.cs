@@ -713,10 +713,8 @@ public static class Triggers
     /// must have that card type ("sacrifices an <b>artifact</b>" — Vengeful
     /// Tracker; "sacrifices a <b>creature</b>" — Blood Artist-on-opponent
     /// shape). When null any permanent type matches ("sacrifices a
-    /// permanent"). The card type is read off the sacrificed card's
-    /// last-known types (it is already in its owner's graveyard by the time
-    /// the event publishes, CR 701.16a — but card-type membership is a
-    /// printed/characteristic property, not zone-dependent).
+    /// permanent"). The type is the one the permanent had as it was
+    /// sacrificed (CR 603.10a), not that of the card in the graveyard.
     /// </para>
     ///
     /// <para>
@@ -735,7 +733,7 @@ public static class Triggers
         if (controller == null) throw new ArgumentNullException(nameof(controller));
         return OnSacrifice((e, ability) =>
             !ReferenceEquals(e.SacrificingPlayer, You(ability, controller))
-            && (ofType is null || CurrentCharacteristics.HasType(e.SacrificedCard, ofType.Value)));
+            && (ofType is null || e.LkiHasType(ofType.Value)));
     }
 
     /// <summary>
@@ -752,9 +750,8 @@ public static class Triggers
     /// When <paramref name="ofType"/> is supplied the sacrificed permanent must
     /// have that card type ("sacrifices a <b>creature</b>" — Mortician Beetle).
     /// When null any permanent type matches ("sacrifices a permanent" — Mayhem
-    /// Devil). The card type is a printed/characteristic property, read off the
-    /// sacrificed card even though it is already in its owner's graveyard by the
-    /// time the event publishes (CR 701.16a). This predicate does NOT filter on
+    /// Devil). The type is the one the permanent had as it was sacrificed
+    /// (CR 603.10a). This predicate does NOT filter on
     /// <see cref="PermanentSacrificedEvent.WasToken"/> — both Mayhem Devil and
     /// Mortician Beetle fire on a sacrificed token just the same.
     /// </para>
@@ -762,7 +759,7 @@ public static class Triggers
     public static ITriggerCondition OnAnyPlayerSacrifices(CardType? ofType = null)
     {
         return OnSacrifice((e, _) =>
-            ofType is null || CurrentCharacteristics.HasType(e.SacrificedCard, ofType.Value));
+            ofType is null || e.LkiHasType(ofType.Value));
     }
 
     /// <summary>

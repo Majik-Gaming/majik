@@ -143,7 +143,7 @@ public static class TheOzolithFactory
         {
             if (e.FromZone != ZoneType.Battlefield) return false;
             if (e.Card is not Permanent leaving) return false;
-            if (!CurrentCharacteristics.HasType(leaving, CardType.Creature)) return false;
+            if (!e.LkiHasType(CardType.Creature)) return false; // CR 603.10a
             // "a creature YOU control" — controller match (LKI controller).
             if (!ReferenceEquals(leaving.Controller, abilitySource.Controller ?? owner)) return false;
             // Intervening-if (CR 603.4 / 603.10a) — "if it had counters on it".

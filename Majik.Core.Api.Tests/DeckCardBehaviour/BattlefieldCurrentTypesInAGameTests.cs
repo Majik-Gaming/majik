@@ -753,6 +753,26 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         game.Alice.ManaPool.Red.Should().Be(1);
     }
 
+    [Theory]
+    [InlineData("Vengeful Tracker", true)]
+    [InlineData("Vengeful Tracker", false)]
+    public async Task OpponentSacrificeTriggerReadsTheArtifactThatLeft(string watcher, bool copy)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, watcher);
+        var artifact = await MakeArtifact(game, game.Bob, copy);
+        game.Place(game.Bob, "Swamp", ZoneType.Library);
+        game.Place(game.Bob, "Swamp", ZoneType.Library);
+        game.SetTurn(game.Bob);
+        game.Script(game.Bob).QueueFromBattlefield(artifact);
+        game.Script(game.Bob).QueueChoice(candidates => [candidates.Single(c => ReferenceEquals(c, artifact))]);
+        var life = game.Bob.LifeTotal;
+        await CastAndResolve(game, game.Bob, "Village Rites", "B");
+
+        artifact.Zone.Should().Be(ZoneType.Graveyard);
+        game.Bob.LifeTotal.Should().Be(life - 2, "the sacrifice looks back at the artifact before it left (CR 603.10a)");
+    }
+
     private static async Task<ICard> MakeLand(TestGame game, bool copy, Player? player = null)
     {
         player ??= game.Alice;
