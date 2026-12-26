@@ -45,7 +45,7 @@ public static class CommanderAdmission
         return new CommanderAuditResult(summary, inspected.Select(row => row.Details).ToArray());
     }
 
-    private static (CommanderAuditRow Summary, CommanderAuditDetail Details) Inspect(CommanderGateDeck deck, int seats,
+    internal static (CommanderAuditRow Summary, CommanderAuditDetail Details) Inspect(CommanderGateDeck deck, int seats,
         ICardRepository cards, IReadOnlyList<DeckProblem> problems)
     {
         var details = problems.Select(problem => new CommanderAuditProblem(problem.Kind,

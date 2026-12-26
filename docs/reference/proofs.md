@@ -107,6 +107,17 @@ pwsh -File tools/commander-acceptance.ps1 -ExpectedRevision $revision -Fixture $
 
 The launcher builds one isolated snapshot of the requested revision and runs the admission audit on it first. An admitted run requires evidence from all nine stock cases and eighteen distinct games. Each case plays seeds 0 and 1 at its exact ordered table. A game counts only with complete standings, its expected starter, and a terminal winner or rules draw. Safety-net draws and a turn cap with players still in the game fail acceptance. The launcher publishes only the aggregate and its checksum. The fixture, TRX, and detailed test logs stay local.
 
+When a target deck's last card lands, use the same launcher with the full 40-deck fixture and the deck's published name. Pass a comma-separated list for several decks.
+
+```powershell
+pwsh -File tools/commander-acceptance.ps1 -ExpectedRevision $revision -Fixture $selectedFixture -Decks "Keen Engineering" -Out $report
+```
+
+The launcher checks the fixture against the 40 public hashes. It matches and merges rows by ordinal name and commander flag, then hashes UTF-8 tab-separated rows in ordinal name and flag order. Each row contains the name, total count and flag (`0` or `1`) and ends in LF. It checks each participant at both table sizes before starting any game. Each named deck plays two seeds at two and four seats against the finished stock decks, moving to a different seat for the second seed. Exactly four names also play together for both seeds. The report includes deck names, ordered seats, seeds and sanitized results.
+
+On merged `main`, run `node tools/status-page/refresh-commander.mjs --acceptance <report>` with the configured fixture folder. The refresh measures the reported revision and opens a draft PR with the results. Once reviewed and merged, the page marks a deck finished when its required games passed and both admission checks are clear.
+
+
 Exit 0 means all eighteen games passed. Exit 1 means a completed admission or gameplay failure produced a current report. Exit 2 means the launcher could not verify or publish current evidence. Ordinary developer test runs can still omit the stock fixture.
 
 #### The status page's Commander figures

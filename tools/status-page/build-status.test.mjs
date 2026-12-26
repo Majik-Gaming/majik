@@ -85,6 +85,11 @@ test('outside CI the page shows the HEAD of this checkout', () => {
 
 const seats = (refusedCards, deckProblems = 0) => ({ refusedCards, deckProblems });
 const set = (deck, two, four = two) => Object.assign(deck, { twoSeats: two, fourSeats: four });
+const verify = (data, ...decks) => {
+  data.verifiedDecks = [...(data.verifiedDecks ?? []), ...decks.map(({ name: deck }) => ({
+    deck, revision: data.other.revision,
+  }))].sort((a, b) => a.deck.localeCompare(b.deck, 'en-US'));
+};
 /** The first four finished and verified; every other deck at its own count, 40 upwards. */
 function settled() {
   const data = progress();
@@ -173,17 +178,6 @@ test('a deck with no refused card but deck problems is not finished', () => {
   assert.doesNotMatch(finished, /Deck 10/);
 });
 
-test('a later finished deck joins the finished ones without a claim of verified games', () => {
-  const data = settled();
-  set(data.other.decks[0], seats(0));
-  const { next, finished } = parts(data);
-  assert.match(finished, /<strong>Deck 01<\/strong>\s*<span class="deck-size">All 90 distinct cards playable, full games not yet checked/);
-  assert.equal((finished.match(/full games verified/g) ?? []).length, 4);
-  assert.match(finished, /5 of 40 decks are finished/);
-  assert.deepEqual(nextNames(next), ['Deck 02', 'Deck 03', 'Deck 04', 'Deck 05']);
-  assert.match(finished, /First four decks: measured[\s\S]+Other decks: measured/);
-});
-
 test('a finished deck with a card refused again returns to the unfinished ones, and the page says so', () => {
   const data = settled();
   const [first, second] = data.priority.decks;
@@ -191,7 +185,7 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   set(second, seats(80 > second.distinctCards ? second.distinctCards : 80));
   data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
   const { next, finished, other } = parts(data);
-  assert.equal(nextNames(next)[0], first.name);
+  assert.ok(nextNames(next).includes(first.name));
   assert.match(next, /Finished before, back again/);
   assert.ok(finished.includes(`${first.name} is no longer finished: it has 1 card left again.`));
   assert.ok(finished.includes(`${second.name} is no longer finished:`), 'also when it is not among the next');
@@ -204,6 +198,7 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
 test('with fewer than four unfinished decks the page shows those and no table', () => {
   const data = settled();
   data.other.decks.slice(2).forEach(deck => set(deck, seats(0)));
+  verify(data, ...data.other.decks.slice(2));
   const { next, finished, other } = parts(data);
   assert.deepEqual(nextNames(next), ['Deck 01', 'Deck 02']);
   assert.match(next, /These are the only 2 unfinished decks\./);
@@ -211,12 +206,14 @@ test('with fewer than four unfinished decks the page shows those and no table', 
   assert.match(other, /There are no other unfinished decks\./);
   assert.doesNotMatch(other, /<table|deck-controls/);
   set(data.other.decks[1], seats(0));
+  verify(data, data.other.decks[1]);
   assert.match(parts(data).next, /This is the only unfinished deck\./);
 });
 
 test('with no unfinished deck the page says all are finished', () => {
   const data = settled();
   for (const deck of data.other.decks) set(deck, seats(0));
+  verify(data, ...data.other.decks);
   const { html, next, finished } = parts(data);
   assert.match(next, /Every selected deck is finished\./);
   assert.doesNotMatch(next, /<ul|cards left/);
@@ -470,10 +467,11 @@ test('the current group leads, then the four closest decks outside it, each show
 test('a finished deck of the group stays in it, marked finished, until the group is', () => {
   const data = settled();
   set(data.other.decks[1], seats(0));
+  verify(data, data.other.decks[1]);
   const { next, finished } = parts(data, group(1, 2, 3, 4));
   assert.deepEqual(nextNames(next).slice(0, 4), ['Deck 02', 'Deck 01', 'Deck 03', 'Deck 04']);
   assert.match(next, /next-done">\s*<h3>Deck 02<\/h3>\s*<p class="next-left"><strong>Finished<\/strong>/);
-  assert.match(next, /All cards playable, full games not yet checked/);
+  assert.match(next, /All cards playable, full games verified/);
   assert.match(next, /Work goes to these four decks first/);
   assert.doesNotMatch(finished, /Deck 02/);
   assert.match(finished, /5 of 40 decks are finished[^<]*Those of the current group are shown above\./);
@@ -482,6 +480,7 @@ test('a finished deck of the group stays in it, marked finished, until the group
 test('a finished group is shown as done, and the next one as being chosen', () => {
   const data = settled();
   for (const deck of data.other.decks.slice(0, 4)) set(deck, seats(0));
+  verify(data, ...data.other.decks.slice(0, 4));
   const { next, finished } = parts(data, group(1, 2, 3, 4));
   assert.match(next, /All 4 decks of this group are finished\. The next group is being chosen\./);
   assert.equal((next.match(/<strong>Finished<\/strong>/g) ?? []).length, 4);
@@ -538,4 +537,14 @@ test('the page build fails on a bad group file and leads with the closest decks 
   } finally {
     fs.rmSync(tool, { recursive: true, force: true });
   }
+});
+
+test('a later admitted deck still needs full-game evidence to finish', () => {
+  const data = settled();
+  const deck = data.other.decks.find(row => row.name === 'Deck 01');
+  deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  assert.doesNotMatch(parts(data).finished, /<strong>Deck 01<\/strong>/);
+  assert.match(parts(data).next, /Awaiting full-game verification/);
+  data.verifiedDecks = [{ deck: deck.name, revision: data.other.revision }];
+  assert.match(parts(data).finished, /<strong>Deck 01<\/strong>[\s\S]*full games verified/);
 });

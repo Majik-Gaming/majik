@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
+import { manifestSetId } from './commander-acceptance.mjs';
 import { priorityNames } from './commander-progress.mjs';
 import { isBuild, isCall, pwshCall, unfinished } from './test-stubs.mjs';
 
@@ -603,4 +604,42 @@ test('the written file is the published format, and only counts are a change', (
   assert.deepEqual(changes(current(), next), { priority: [], other: [] });
   next.other.decks[0].twoSeats.deckProblems++;
   assert.equal(changes(current(), next).other.length, 1);
+});
+
+test('named evidence from a different revision is refused', () => {
+  const data = current();
+  assert.throws(() => assemble({
+    rows: measuredRows(data), current: data, revision: head, measured: '2030-01-02',
+    acceptance: { schemaVersion: 2, identity: { sourceRevision: 'a'.repeat(40) } },
+  }), /another revision/);
+});
+
+test('a verified named report records only its selected deck', () => {
+  const data = current();
+  const deck = 'Keen Engineering';
+  const rows = measuredRows(data);
+  for (const row of rows.filter(row => [deck, ...priorityNames].includes(row.name)))
+    row.twoSeats = row.fourSeats = { refusedCards: 0, deckProblems: 0, problems: 0 };
+  const opponents = [...priorityNames].sort().slice(0, 3);
+  const acceptance = {
+    schemaVersion: 2, identity: { sourceRevision: head, manifestSetId, runId: 'b'.repeat(32) },
+    decks: [deck], outcome: 'Verified', gamesVerified: true,
+    admission: [deck, ...opponents].flatMap(name => [2, 4].map(seats =>
+      ({ deck: name, seats, problems: 0, formatProblems: 0, refusedCards: 0 }))),
+    games: [2, 4].flatMap(seats => {
+      const order = [deck, ...opponents.slice(0, seats - 1)];
+      return [0, 1].map(seed => ({ deck, seed, deckOrder: seed ? [order.at(-1), ...order.slice(0, -1)] : order,
+        starter: 'A', winner: 'A', turns: 6, failures: [] }));
+    }),
+  };
+  const next = () => assemble({ rows, acceptance, current: data, revision: head, measured: '2030-01-02' });
+  assert.deepEqual(next().verifiedDecks, [{ deck, revision: head }]);
+  assert.deepEqual(next().priority, data.priority);
+  assert.deepEqual(next(), JSON.parse(format(next())));
+  acceptance.games[0].failures = ['ContainedFault'];
+  acceptance.games[0].winner = null;
+  assert.throws(next, /does not match/);
+  acceptance.outcome = 'GameplayFailed';
+  acceptance.gamesVerified = false;
+  assert.equal(next().verifiedDecks, undefined);
 });

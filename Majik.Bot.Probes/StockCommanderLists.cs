@@ -15,7 +15,7 @@ public sealed class StockCommanderLists
     // MTGJSON exports TramplesaurusRex_FDC, ReignOfDragons_FDC, TemurRoar_TDC and AnimatedArmy_BLC.
     // The manifests use UTF-8 rows of name, count and commander flag (1 or 0), separated by tabs.
     // Sort by ordinal name, then flag, and end every row with LF.
-    private static readonly IReadOnlyDictionary<string, string> Manifests = new Dictionary<string, string>(StringComparer.Ordinal)
+    internal static readonly IReadOnlyDictionary<string, string> Manifests = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Tramplesaurus Rex"] = "CBB5201CC9EB7E828F13B9426BB6A3BB94527E2966203FEFDE7304F97940B5AB",
         ["Reign of Dragons"] = "0AC9FD4DEC5D311EA18FC34B245EA35F10963D87528AEADF6B0DA0576749561E",
@@ -76,7 +76,7 @@ public sealed class StockCommanderLists
         return new StockCommanderLists([.. verified], HashManifestSet(manifests));
     }
 
-    private static string HashManifestSet(IReadOnlyDictionary<string, string> manifests)
+    internal static string HashManifestSet(IReadOnlyDictionary<string, string> manifests)
     {
         var manifest = new StringBuilder();
         foreach (var (deck, hash) in manifests.OrderBy(entry => entry.Key, StringComparer.Ordinal))
@@ -84,7 +84,7 @@ public sealed class StockCommanderLists
         return Hash(manifest.ToString());
     }
 
-    private static string HashManifest(IReadOnlyList<DeckListEntry> canonical)
+    internal static string HashManifest(IReadOnlyList<DeckListEntry> canonical)
     {
         var manifest = new StringBuilder();
         foreach (var entry in canonical)
@@ -93,7 +93,7 @@ public sealed class StockCommanderLists
         return Hash(manifest.ToString());
     }
 
-    private static DeckListEntry[] Canonicalize(CommanderGateDeck deck)
+    internal static DeckListEntry[] Canonicalize(CommanderGateDeck deck)
     {
         if (deck.List is null || deck.List.Any(entry => entry is null || entry.Count < 1 ||
                 string.IsNullOrWhiteSpace(entry.Name) || entry.Name.IndexOfAny(['\t', '\r', '\n']) >= 0))

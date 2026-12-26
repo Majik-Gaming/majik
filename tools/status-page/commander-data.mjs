@@ -35,6 +35,8 @@ export function strict(text, { checkedIn, isMerged, now = Date.now() }) {
     if (Date.parse(progress[group].measured) > now + clockSkew) refuse('are dated in the future');
     if (!isMerged(progress[group].revision)) refuse('name a commit that is not on main');
   }
+  for (const { revision } of progress.verifiedDecks ?? [])
+    if (!isMerged(revision)) refuse('name a game revision that is not on main');
   return progress;
 }
 
@@ -52,6 +54,12 @@ export function effective(checkedIn, data, isAncestor) {
   if (recorded.includes(played.games.outcome) && result.priority.games.outcome === 'AwaitingGames' &&
       !data.some(d => d.priority.games.outcome === 'AdmissionBlocked' && isAncestor(played.revision, d.priority.revision)))
     result.priority = played;
+  // Only reviewed evidence on main can finish a deck. A subsequent refusal invalidates that proof.
+  const verified = (checkedIn.verifiedDecks ?? []).filter(({ deck, revision }) =>
+    !data.some(figures => groups.some(group => isAncestor(revision, figures[group].revision) &&
+      figures[group].decks.some(row => row.name === deck && [row.twoSeats, row.fourSeats]
+        .some(seats => seats.refusedCards || seats.deckProblems)))));
+  if (verified.length) result.verifiedDecks = verified;
   return result;
 }
 
@@ -78,7 +86,7 @@ export function readFigures({ git, ref, checkedIn, mainRef, now }) {
       bad ||= index === 0;
     }
     // Older figures matter only to tell whether a recorded result was overtaken.
-    if (good.length && !recorded.includes(checkedIn.priority.games.outcome)) break;
+    if (good.length && !recorded.includes(checkedIn.priority.games.outcome) && !checkedIn.verifiedDecks?.length) break;
   }
   return { progress: effective(checkedIn, good, isAncestor), bad };
 }

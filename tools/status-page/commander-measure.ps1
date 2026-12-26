@@ -11,7 +11,8 @@ param(
     [Parameter(Mandatory)][string]$Revision,
     [Parameter(Mandatory)][string]$Four,
     [Parameter(Mandatory)][string]$Selected,
-    [Parameter(Mandatory)][string]$Out
+    [Parameter(Mandatory)][string]$Out,
+    [string]$AcceptanceDecks
 )
 $ErrorActionPreference = 'Stop'
 
@@ -36,25 +37,35 @@ try {
     }
 
     $cards = [Majik.Core.CardData.EmbeddedCardRepository]::Shared
-    $all = [System.Text.Json.JsonSerializer]::Deserialize(
-        [IO.File]::ReadAllText($Selected),
-        [Majik.Bot.Probes.CommanderGateDeck[]],
-        [System.Text.Json.JsonSerializerOptions]::new([System.Text.Json.JsonSerializerDefaults]::Web))
-    $stock = [Majik.Bot.Probes.StockCommanderLists]::ReadAsync($Four).GetAwaiter().GetResult()
-    $priority = @($stock.Decks | ForEach-Object Name)
-    $missing = @($priority | Where-Object { $_ -cnotin @($all | ForEach-Object Name) })
-    if ($missing) {
-        [Console]::Error.WriteLine("The 40-deck fixture lacks a priority deck: $($missing -join ', ').")
-        exit 2
+    if ($AcceptanceDecks) {
+        # A named report must be compared with the same hashed lists, including the stock opponents.
+        $plan = [Majik.Bot.Probes.NamedCommanderAcceptance]::ReadAsync($Selected, $AcceptanceDecks).GetAwaiter().GetResult()
+        $decks = @($plan.Tables.Values)
     }
-    $decks = @($all | Where-Object { $_.Name -cnotin $priority }) + @($stock.Decks)
-    $decks = @($decks | ForEach-Object { [Majik.Bot.Probes.CommanderAdmission]::MergeRows($_, $cards) })
+    else {
+        $all = [System.Text.Json.JsonSerializer]::Deserialize(
+            [IO.File]::ReadAllText($Selected),
+            [Majik.Bot.Probes.CommanderGateDeck[]],
+            [System.Text.Json.JsonSerializerOptions]::new([System.Text.Json.JsonSerializerDefaults]::Web))
+        $stock = [Majik.Bot.Probes.StockCommanderLists]::ReadAsync($Four).GetAwaiter().GetResult()
+        $priority = @($stock.Decks | ForEach-Object Name)
+        $missing = @($priority | Where-Object { $_ -cnotin @($all | ForEach-Object Name) })
+        if ($missing) {
+            [Console]::Error.WriteLine("The 40-deck fixture lacks a priority deck: $($missing -join ', ').")
+            exit 2
+        }
+        $decks = @($all | Where-Object { $_.Name -cnotin $priority }) + @($stock.Decks)
+        $decks = @($decks | ForEach-Object { [Majik.Bot.Probes.CommanderAdmission]::MergeRows($_, $cards) })
 
+    }
+
+    $refusalKinds = @('NotImplemented', 'NotPlayable')
+    if (-not $AcceptanceDecks) { $refusalKinds += 'UnknownCard' }
     $rows = foreach ($deck in $decks) {
         $distinct = @($deck.List | ForEach-Object { Get-Canonical $cards $_.Name } | Sort-Object -CaseSensitive -Unique).Count
         $seatRows = foreach ($seats in 2, 4) {
             $problems = [Majik.Bot.Probes.CommanderAdmission]::Problems($deck, $cards, $seats)
-            $refused = @($problems | Where-Object { $_.Kind -in 'NotImplemented', 'NotPlayable', 'UnknownCard' })
+            $refused = @($problems | Where-Object { $_.Kind -in $refusalKinds })
             $count = @($refused | ForEach-Object { Get-Canonical $cards $_.CardName } | Sort-Object -CaseSensitive -Unique).Count
             [ordered]@{ refusedCards = $count; deckProblems = $problems.Count - $refused.Count; problems = $problems.Count }
         }
