@@ -34,7 +34,8 @@ public sealed class SoulshiftLinesInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.ThreeSeats));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_ReturnsOneSpiritPerInstance(string name) => Play(name, Variant.Plain);
 

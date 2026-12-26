@@ -35,7 +35,8 @@ public sealed class BushidoLinesInAGameTests
 
     public static WholeCards.IPlaysLine LineGame => WholeCards.CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_PumpsTheCreatureThatBlocked(string name) => Plays(name, Variant.Plain);
 

@@ -71,7 +71,8 @@ public sealed class StaticCountBonusInAGameTests
             await CastAura(row, seats);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_CountsWhatItPrints(string name) => CountedSizeGame.PlayBonus(name, Family.LinesOf(name));
 }

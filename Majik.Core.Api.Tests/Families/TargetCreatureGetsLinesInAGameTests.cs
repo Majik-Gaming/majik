@@ -53,7 +53,8 @@ public sealed class TargetCreatureGetsLinesInAGameTests
     private const string Small = "Memnite";     // 1/1
     private static readonly (string Name, int Power, int Toughness) Huge = ("Impervious Greatwurm", 16, 16);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryTargetCreatureGetsLine_ChangesPowerAndToughnessUntilEndOfTurn(string name)
     {

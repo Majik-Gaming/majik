@@ -93,7 +93,8 @@ public sealed class StaticBonusLinesInAGameTests
     /// <summary>The creature the card goes on: a 3/5 with no ability.</summary>
     internal const string Host = "Siege Mastodon";
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryLine_GivesTheCreatureItIsOnExactlyItsChangeAndKeywords(string name) => Play(name, Variant.Plain);
 

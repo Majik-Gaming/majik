@@ -55,7 +55,8 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
         return readings;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) => PlayCard(name, Variant.Plain);
 
@@ -84,6 +85,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     public Task Baseline_EveryReadingReducesExactlyTheSpellsItNames(LineReading reading) =>
         ProofRunner.For(new SpellCostReductionProof()).Baseline(reading);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]
@@ -104,6 +106,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     public Task ControlChange_TheControllerAndNotTheOwnerIsYou(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]
@@ -124,6 +127,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     public Task ThreeSeats_OnlyTheControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]
@@ -144,6 +148,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     public Task Copy_TheTokensControllerPaysLess(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.Copy, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(TypeP)]
     [InlineData(SubtypeP)]

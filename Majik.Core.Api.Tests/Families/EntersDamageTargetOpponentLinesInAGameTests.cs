@@ -40,7 +40,8 @@ public sealed class EntersDamageTargetOpponentLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedLand_DamagesOnlyTheChosenOpponent(string name) => Plays(name, Variant.Plain);
 

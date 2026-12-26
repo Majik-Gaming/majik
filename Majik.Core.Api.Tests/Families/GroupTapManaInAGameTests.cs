@@ -73,7 +73,8 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
         Family.Read(card, line).Should().BeNull();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_GivesItsGroupTheManaAbility(string name) => PlayCard(name, Variant.Plain);
 
@@ -89,16 +90,19 @@ public sealed class GroupTapManaInAGameTests(ITestOutputHelper output)
             (await proof.Kills(reading, mutant)).Should().BeTrue($"{mutant} changes the reading");
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
     public Task ControlChange_TheControllersGroupHasIt() =>
         new GroupTapManaProof().Sweep("", Variant.ControlChange, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
     public Task ThreeSeats_NoOtherPlayersGroupGetsIt() =>
         new GroupTapManaProof().Sweep("", Variant.ThreeSeats, PlayCard, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
     public Task Copy_TheTokensControllerGroupHasIt() =>

@@ -20,6 +20,7 @@ public sealed class ReleasedCardsAtFourSeatsInAGameTests
     public static TheoryData<string> Cards() => [.. Names];
 
     [SlicedTheory(CardRows = true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     // Some line games declare what the rules refuse: WholeCards.Play fails on any other contained fault.
     [ExpectsContainedFault]

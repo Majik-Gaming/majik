@@ -66,7 +66,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             };
         }
         var host = TriggeredLineFamily.Host(node.Self);
-        host.OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal);
+        host.OracleText = Family.TryRender(node)?.Replace(" â€¢ ", "\nâ€¢ ", StringComparison.Ordinal);
         return host;
     }
 
@@ -252,7 +252,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("play that card", "cast that card"));
             yield return With(line.Replace("exile the top", "you may exile the top"));
             yield return With(line.Replace("your library", "an opponent's library"));
-            yield return With("Landfall — " + line);
+            yield return With("Landfall â€” " + line);
             yield return With(line.Replace("^ exile", "^ if you control a creature with power 4 or greater^ exile"));
         }
         var mutated = OrdinalCastGame.ChangeOrdinal(line);
@@ -309,7 +309,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
             yield return With(line.Replace("draw a card", "you may draw a card", StringComparison.Ordinal));
             yield return With(line.Replace("When ~ enters", "When ~ dies", StringComparison.Ordinal));
-            yield return With("Landfall — " + line);
+            yield return With("Landfall â€” " + line);
         }
         if (partition == TriggeredLineFamily.UpkeepLandTokens + ";")
         {
@@ -439,6 +439,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     // CR 102.2, 102.3: with three opponents, "each opponent" and "an opponent" are not the one other seat. Every game of every
     // line has the four seats, whoever opens it; WholeCardInAGame plays the same cards whole at two.
     [SlicedTheory(CardRows = true)]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(ProductCards))]
     [ExpectsContainedFault]
     public Task EveryPrintedLineOfAProductCardDoesWhatItSaysAtFourSeats(string name) =>
@@ -486,7 +487,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public static bool Plays(CardEntity card, PrintedLine line) =>
         DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line);
 
-    // ── Baseline ────────────────────────────────────────────────────────
+    // â”€â”€ Baseline â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     public static TheoryData<string, string?> Readings()
     {
@@ -621,7 +622,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
-    // ── The per-card game, seated as a scenario says ────────────────────
+    // â”€â”€ The per-card game, seated as a scenario says â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     /// <summary>Each line the family claims on the card, played by the card itself: its own event, and every permanent as
     /// the words say.</summary>
@@ -742,6 +743,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         return card;
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -785,9 +787,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
+        partition == PlayerCastCounter ? SweepAncient(Variant.ControlChange)
             : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -832,9 +835,10 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [InlineData(TriggeredLineFamily.CreatureCastPump)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
+        partition == PlayerCastCounter ? SweepAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -878,25 +882,28 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
     [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
-        partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
+        partition == PlayerCastCounter ? SweepAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = BecomesTargetDamage)]
     public Task TargetDamage_UsesTheTakersController() =>
         Proof().Sweep(BecomesTargetDamage, Variant.ControlChange, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = BecomesTargetDamage)]
     public Task TargetDamage_FindsTheOpposingControllerAtThreeSeats() =>
         Proof().Sweep(BecomesTargetDamage, Variant.ThreeSeats, Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = BecomesTargetDamage)]
     public Task TargetDamage_IsCopiedWithTheSource() =>
         Proof().Sweep(BecomesTargetDamage, Variant.Copy, Plays, output);
 
-    // ── The trigger is on the card as built ─────────────────────────────
+    // â”€â”€ The trigger is on the card as built â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     // #6312: a claimed line is one construction installs. Every card the family claims is built by the deck's route: a card
     // built from its definition or its text carries the line's frame once, and no card carries more triggered abilities
@@ -947,12 +954,16 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         _ => keyword,
     };
 
-    private static readonly Regex PrintedTrigger = new(@"^(?:[^—]+ — )?(?:When|Whenever|At) ");
+    private static readonly Regex PrintedTrigger = new(@"^(?:[^â€”]+ â€” )?(?:When|Whenever|At) ");
 
-    // ── The source gone before the ability resolves ─────────────────────
+    // â”€â”€ The source gone before the ability resolves â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     // CR 113.7a, 400.7, 608.2h: the ability resolves anyway; "it" is no longer anything, a host is remembered, and a change
     // that lasts while the source is there never starts (CR 611.2b). Every distinct reading of each partition.
+    private Task SweepAncient(Variant variant) => ScenarioSweep.Run(PlayerCastCounter,
+        [OptionalCastCountersInAGameTests.Ancient], variant,
+        (_, cell) => OptionalCastCountersInAGameTests.PlayAncient(cell), output);
+
     [Theory]
     [InlineData(Enters)]
     [InlineData(Dies)]
@@ -1012,7 +1023,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         }
     }
 
-    // ── Replacements ────────────────────────────────────────────────────
+    // â”€â”€ Replacements â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
     [Fact]
     [ProvesFamily(F, Scenario.Replacement, Partition = UpkeepLandTokens)]

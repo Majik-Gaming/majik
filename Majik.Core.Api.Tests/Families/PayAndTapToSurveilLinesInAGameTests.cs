@@ -48,7 +48,8 @@ public sealed class PayAndTapToSurveilLinesInAGameTests
 
     private static readonly string[] Library = ["Plains", "Island", "Swamp", "Mountain", "Forest", "Wastes"];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryPaidSurveilLine_PaysItsCost_AndSurveilsThePrintedNumberAsItResolves(string name)
     {

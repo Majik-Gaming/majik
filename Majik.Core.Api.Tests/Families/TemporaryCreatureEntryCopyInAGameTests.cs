@@ -35,7 +35,8 @@ public sealed class TemporaryCreatureEntryCopyInAGameTests
 
     public static TheoryData<string> Cards() => FamilyRegistry.Reader<TemporaryCreatureEntryCopyFamily>().Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimLetsTheCasterChooseACreatureFromAnySeatAndAttackAtOnce(string name)
     {

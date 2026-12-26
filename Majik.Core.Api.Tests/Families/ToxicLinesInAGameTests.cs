@@ -47,7 +47,8 @@ public sealed partial class ToxicLinesInAGameTests
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryClaimedCreatureGivesItsPrintedNumberOfPoisonWithItsCombatDamage(string name)
     {

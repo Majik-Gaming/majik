@@ -82,7 +82,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
 
     // ── The facade: the seat chooses which card to show, or none ──────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AtTheTable_ThePlayerChoosesWhichCardToReveal(string name)
     {
@@ -131,7 +132,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task AtTheTable_WithNothingToReveal_NothingIsAsked(string name)
     {
@@ -152,7 +154,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
 
     // ── Every claimed card in a game ──────────────────────────────────
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task HoweverItEnters_TheRevealIsAsked_AndHonoured(string name)
     {
@@ -180,7 +183,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
         }
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task WithNoCardOfEitherTypeInItsControllersHand_ItEntersTapped_Unasked(string name)
     {
@@ -197,7 +201,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
         land.IsTapped.Should().BeTrue();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task UnderAPlayerWhoDoesNotOwnIt_ThatPlayersHandIsRead(string name)
     {
@@ -215,7 +220,8 @@ public sealed class RevealOrEntersTappedLinesInAGameTests
         revealed.Select(e => (e.Card, e.Player)).Should().Equal([(shown, game.Alice)]);
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public void AMoveThatCannotAsk_EntersTapped_AndReportsTheSkippedChoice(string name)
     {

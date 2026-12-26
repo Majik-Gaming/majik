@@ -52,11 +52,13 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
         return data;
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryCard_AtTwoSeats(string name) => TargetedDamageActivationGame.Plays(name, Variant.Plain);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryCard_AtFourSeats(string name)
     {
@@ -68,7 +70,8 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public static TheoryData<string> WholeCardNames() =>
         [.. WholeCards.WholeCards.Cards.Where(card => Family.LinesOf(card).Any())];
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(WholeCardNames))]
     [ExpectsContainedFault]
     public Task EveryPrintedLineOfACardDoesWhatItSaysAtFourSeats(string name) => WholeCards.WholeCards.PlayAtFourSeats(name);
@@ -81,6 +84,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public Task Baseline_EveryReadingPaysAndDealsWhatItsWordsName(string parameters) => ProofRunner.For(Proof())
         .Baseline(Proof().PoolReadings.Single(r => r.Parameters == parameters));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Any)]
     [InlineData(Permanents)]
@@ -91,6 +95,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public Task ControlChange_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, TargetedDamageActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Any)]
     [InlineData(Permanents)]
@@ -101,6 +106,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public Task ThreeSeats_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, TargetedDamageActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Any)]
     [InlineData(Permanents)]
@@ -111,6 +117,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public Task Copy_EveryCard(string partition) =>
         Proof().Sweep(partition, Variant.Copy, TargetedDamageActivationGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Any)]
     [InlineData(Permanents)]
@@ -121,6 +128,7 @@ public sealed class TargetedDamageActivationProofTests(ITestOutputHelper output)
     public Task LastKnownInformation_EveryCard_TargetBlinkedAndSourceGone(string partition) =>
         Proof().Sweep(partition, Variant.Plain, TargetedDamageActivationGame.LastKnown, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Any)]
     [InlineData(Permanents)]

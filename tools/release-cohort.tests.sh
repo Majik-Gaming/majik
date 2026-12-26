@@ -19,11 +19,23 @@ cat >bin/dotnet <<'EOF'
 set -eu
 [[ $1 = test ]] || exit 0
 result() {
-    printf '<TestRun><Message>%s</Message><UnitTest name="%s" id="1"><TestMethod className="Majik.Core.Tests.Inventory" name="%s"/></UnitTest><UnitTestResult testId="1" outcome="Passed"/></TestRun>\n' "${CASE_MESSAGE-}" "$1" "$1" >cohort.trx.tmp
+    printf '<TestRun><Message>%s</Message><UnitTest name="%s" id="1"><TestMethod className="Majik.Core.Tests.%s" name="%s"/></UnitTest><UnitTestResult testId="1" outcome="Passed"/></TestRun>\n' "${CASE_MESSAGE-}" "$1" "${CLASS-Inventory}" "$1" >cohort.trx.tmp
     shift
     while [[ $1 != --results-directory ]]; do shift; done
-    mv cohort.trx.tmp "$2/cohort.trx"
+    RESULT_FILE="$2/cohort.trx"
+    mv cohort.trx.tmp "$RESULT_FILE"
 }
+if [[ $* == *'ReleaseCohortFiltered=check'* ]]; then
+    grep -qx 'Test Card' "$MAJIK_GUARD_CARDS"
+    [[ $MAJIK_RELEASE_COHORT_CHECKS = 1 ]]
+    [[ -z ${MAJIK_UPDATE_ENTERS_INVENTORY-}${MAJIK_RELEASE_COHORT_CARDS-} ]]
+    [[ ${MISSING_PLAY_RESULT-} != 1 ]] || exit 0
+    CLASS=CardGames result Play "$@"
+    if [[ ${NO_MATCH-} == 1 ]]; then
+        sed -i 's|</TestRun>|<StdOut>release-cohort: no matching card for CardGames.Play</StdOut></TestRun>|' "$RESULT_FILE"
+    fi
+    exit 0
+fi
 # A scheduled allowance is only checked: its writer switch is never set.
 if [[ $* == *'FullyQualifiedName=Majik.Core.Tests.Inventory.Allow'* ]]; then
     [[ -z ${MAJIK_UPDATE_SOURCE_ZONE_CHECKS-} ]]
@@ -95,10 +107,10 @@ grep -q '1 decision guards' out
 echo 'ok: a scheduled allowance is checked without its writer switch'
 
 # A newly measured exception is printed, rejected and removed from the working file.
-export ROW=$'Other Card\tunmeasured\nUnicode − Test\tunmeasured'
+export ROW=$'Other Card\tunmeasured\nUnicode ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ Test\tunmeasured'
 if tools/release-cohort.sh >out; then exit 1; fi
 grep -q '^+Other Card' out
-grep -q '^+Unicode − Test' out
+grep -q '^+Unicode ÃƒÂ¢Ã‹â€ Ã¢â‚¬â„¢ Test' out
 grep -q 'needs a decision.*Other Card' out
 grep -q 'kept the previous inventory.tsv; if the rows are right.*MAJIK_UPDATE_ENTERS_INVENTORY=1' out
 ! grep -q 'Other Card' inventory.tsv
@@ -159,3 +171,29 @@ sed -i '/ENTERS_INVENTORY/d' Majik.Core.Tests/Inventory.cs
 if tools/release-cohort.sh --check >out 2>&1; then exit 1; fi
 grep -q 'missing declaration.*Inventory.Write' out
 echo 'ok: a registered writer without a declaration fails the coverage check'
+
+git restore -- Majik.Core.Tests/Inventory.cs
+printf 'Test Card\t2\n' >>Majik.Core/CardData/Records/card.tsv
+cat >Majik.Core.Tests/CardGames.cs <<'EOF'
+namespace Majik.Core.Tests;
+public class CardGames
+{
+    [ReleaseCardTheory]
+    public void Play(string name) {}
+}
+EOF
+if tools/release-cohort.sh --check >out 2>&1; then exit 1; fi
+grep -q 'CardGames.Play.*ReleaseCohortFiltered' out
+echo 'ok: a per-card theory without a cohort declaration is named'
+
+sed -i '/\[ReleaseCardTheory\]/a\    [Trait("ReleaseCohortFiltered", "check")]' Majik.Core.Tests/CardGames.cs
+unset NO_RESULT CRASH EXPECT_WHOLE CASE_MESSAGE
+export ROW=
+NO_MATCH=1 tools/release-cohort.sh >out
+grep -q '1 decision guards over changed cards' out
+grep -q 'no matching card for CardGames.Play' out
+echo 'ok: per-card checks receive the selection and report a valid empty match'
+
+if MISSING_PLAY_RESULT=1 tools/release-cohort.sh >out; then exit 1; fi
+grep -q 'no result for Majik.Core.Tests.CardGames.Play' out
+echo 'ok: a per-card check without a test result fails the command'

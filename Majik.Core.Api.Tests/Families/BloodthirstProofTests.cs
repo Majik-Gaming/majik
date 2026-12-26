@@ -46,6 +46,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
         proof.PoolReadings.Should().HaveCount(5);
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Variable)]
@@ -53,6 +54,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Variable)]
     public Task ControlChange_TheIncomingControllersOpponentsCount(string partition) => Sweep(partition, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Variable)]
@@ -60,6 +62,7 @@ public sealed class BloodthirstProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Variable, Wording = "your opponents")]
     public Task ThreeSeats_EachOpponentsDamageQualifies(string partition) => Sweep(partition, Variant.ThreeSeats);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [InlineData(Fixed)]
     [InlineData(Variable)]

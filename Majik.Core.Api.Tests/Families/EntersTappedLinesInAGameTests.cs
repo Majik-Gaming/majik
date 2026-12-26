@@ -47,7 +47,8 @@ public sealed class EntersTappedLinesInAGameTests
 
     private static string Mana(string? cost) => (cost ?? "").Replace("{", "", StringComparison.Ordinal).Replace("}", "", StringComparison.Ordinal);
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryEntersTappedLine_PutsItOntoTheBattlefieldTapped(string name)
     {

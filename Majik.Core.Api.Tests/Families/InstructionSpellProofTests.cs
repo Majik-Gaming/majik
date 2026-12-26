@@ -28,18 +28,22 @@ public sealed class InstructionSpellProofTests(ITestOutputHelper output)
     public Task Baseline_TheDrawRowDrawsTheAnnouncedX() =>
         ProofRunner.For(Proof()).Baseline(new LineReading(InstructionSpellFamily.FamilyName, "draw;draw X cards"));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Draw)]
     public Task ControlChange_EveryCard() => Proof().Sweep(Draw, Variant.ControlChange, DrawXSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Draw)]
     public Task ThreeSeats_EveryCard() => Proof().Sweep(Draw, Variant.ThreeSeats, DrawXSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.Copy, Partition = Draw)]
     public Task Copy_EveryCard_TheCopyKeepsX() => Proof().Sweep(Draw, Variant.Copy, DrawXSpellGame.Plays, output);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Fact]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Draw)]
     public Task LastKnownInformation_EveryCard_Countered() =>

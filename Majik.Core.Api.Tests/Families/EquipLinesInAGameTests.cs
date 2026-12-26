@@ -63,7 +63,8 @@ public sealed class EquipLinesInAGameTests
     private const string First = "Siege Mastodon";
     private const string Second = "Scaled Wurm";
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryEquipLine_AttachesItsEquipmentToACreatureItsControllerControls_AtSorcerySpeed(string name)
     {

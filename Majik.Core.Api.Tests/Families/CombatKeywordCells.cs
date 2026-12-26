@@ -32,6 +32,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         return data;
     }
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -51,6 +52,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "battle cry")]
     public Task ControlChange(string keyword) => Sweep(keyword, Variant.ControlChange);
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -71,6 +73,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     public Task ThreeSeats(string keyword) =>
         Sweep(keyword, Variant.ThreeSeats, () => DefenderConcedesAfterBlocking(keyword));
 
+    [Trait("ReleaseCohortFiltered", "check")]
     [Theory]
     [MemberData(nameof(Keywords))]
     [ExpectsContainedFault]
@@ -134,7 +137,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         }
         conceded.Should().NotBeNull();
         conceded!.IsCompletedSuccessfully.Should().BeTrue("the turn processed the concession before combat damage");
-        fought.Damage.Should().BeEmpty("damage cannot be reassigned to another seat (CR 800.4e, 510.1b–c)");
+        fought.Damage.Should().BeEmpty("damage cannot be reassigned to another seat (CR 800.4e, 510.1bâ€“c)");
         ScenarioKit.Unchanged(beforeConcession!, Snapshot.Of(game), 1, 2);
         companion.IsTapped.Should().BeFalse();
         companion.WasDealtDamageThisTurn.Should().BeFalse();
@@ -181,7 +184,7 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         fought.Blocked(leaves, attacker).Should().BeTrue("menace required both declarations (CR 702.111b)");
         fought.Blocked(stays, attacker).Should().BeTrue();
         leaves.Zone.Should().Be(ZoneType.Graveyard);
-        fought.DealtBy(attacker, stays).Should().Be(2, "the remaining creature still blocks (CR 509.1g–h)");
+        fought.DealtBy(attacker, stays).Should().Be(2, "the remaining creature still blocks (CR 509.1gâ€“h)");
         fought.DealtBy(attacker, leaves).Should().Be(0);
         fought.DealtBy(attacker, game.Bob).Should().Be(0);
     }
@@ -589,8 +592,8 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
         var allocated = GC.GetTotalAllocatedBytes(precise: true);
         await Benchmark.OnceAsync(TimeSpan.FromSeconds(30), async () =>
         {
-            await new CombatKeywordProof().Sweep(keyword, variant, PlaysCard, output);
-            if (extra is not null) await extra();
+            var played = await new CombatKeywordProof().Sweep(keyword, variant, PlaysCard, output);
+            if (played && extra is not null) await extra();
         });
         output.WriteLine($"Combat cell: {variant} / {keyword}, " +
             $"{GC.GetTotalAllocatedBytes(precise: true) - allocated} allocated bytes");

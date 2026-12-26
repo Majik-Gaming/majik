@@ -198,7 +198,8 @@ public sealed class ModalSpellInAGameTests
         return (before, Snapshot(game, spell));
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     [PlaysEveryMode]
     public async Task EveryModeDoesWhatItsWordsDoAlone(string card)

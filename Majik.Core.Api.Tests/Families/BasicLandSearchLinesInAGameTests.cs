@@ -41,7 +41,8 @@ public sealed class BasicLandSearchLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public async Task EveryBasicLandSearchLine_PaysItsCost_AndPutsAChosenBasicLandOntoTheBattlefieldTapped(string name)
     {

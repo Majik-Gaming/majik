@@ -32,9 +32,44 @@ OUTSIDE_RELEASE = {
 
 DECLARATION = re.compile(
     r'^\s*\[Trait\("ReleaseCohort(Filtered)?", "([^"]+)"\)\][^\n]*\n'
-    r'(?=(?:[ \t]*\[[^\n]+\][ \t]*\n)*[ \t]*public (?:async )?(?:void|Task) (\w+)\()',
+    r'(?=(?:    (?:\[[^\n]+\]|//[^\n]*)\n)*    public (?:async )?(?:void|Task) (\w+)\()',
     re.MULTILINE,
 )
+# Recognize card-row theories independently of the cohort declaration. The same
+# patterns are used by the migration in scripts/codemod/release-card-theories.py.
+CARD_THEORY = re.compile(
+    r'(?P<attributes>(?:^    \[[^\n]+\]\n|^    //[^\n]*\n)+)'
+    r'^    public (?:async )?(?:void|Task) (?P<method>\w+)\((?P<parameter>[^,\n)]*)',
+    re.MULTILINE,
+)
+# A public test body ends at its brace, or the semicolon of its expression body.
+SCENARIO_SWEEP = re.compile(
+    r'[^\n]*?(?:=>[^;]+;|\n    \{\n.*?^    \})',
+    re.MULTILINE | re.DOTALL,
+)
+SWEEP_CALL = re.compile(r"\b(?:ScenarioSweep\.Run|Sweep)\(")
+CARD_ROWS = ('[ReleaseCardTheory', '[SlicedTheory(CardRows = true)')
+FAMILY_ROW_SOURCE = re.compile(
+    r'\[MemberData\(nameof\((Cards|CardsBySeats|CardsAtSeats|ProductCards|WholeCardNames|'
+    r'CountedLands|CountedOpponents|FastLands|SlowLands|BattleLands|BlessedBonuses|AscendantCards|'
+    r'HideawayCards|EveryStationCardAtTwoAndFourSeats|EveryCardAtTwoAndFourSeats)\)')
+COHORT_CHECK = '[Trait("ReleaseCohortFiltered", "check")]'
+
+
+def is_family_card_row(match):
+    return match["parameter"].startswith("string ") and FAMILY_ROW_SOURCE.search(match["attributes"])
+
+
+def is_family_sweep(match):
+    if "[ProvesFamily(" not in match["attributes"]:
+        return False
+    body = SCENARIO_SWEEP.match(match.string, match.end())
+    return body is not None and SWEEP_CALL.search(body[0]) is not None
+
+
+RELEASE_CHECKS = "MAJIK_RELEASE_COHORT_CHECKS"
+NO_MATCH = "release-cohort: no matching card"
+
 SWITCH_PREFIXES = ("MAJIK_UPDATE_", "MAJIK_REGEN_")
 # The judges of an allowance that only falls. tools/lower-ratchets.sh lowers these on main and a
 # pull request leaves them (pr-refresh skips their writers), so their guards are only checked here:
@@ -50,22 +85,46 @@ def read_plan(root):
             writers[switch].update((project, method) for method in methods.split(","))
 
     projects = cover.test_projects(root)
-    matches = cover.git(root, "grep", "--untracked", "-l", "-F", '[Trait("ReleaseCohort',
+    matches = cover.git(root, "grep", "--untracked", "-l", "-F",
+                        "-e", '[Trait("ReleaseCohort', "-e", "[MemberData(nameof(", "-e", "[ProvesFamily(",
+                        *(arg for marker in CARD_ROWS for arg in ("-e", marker)),
                         "--", *projects, check=False)
     if matches.returncode not in (0, 1):
         raise Problem("git grep could not read the cohort declarations")
     plan = {}
     for path in matches.stdout.decode("utf-8").splitlines():
         source = cover.read_text(root / path)
-        namespace, classes, has_tests, issue = cover.parse_cs(source)
-        declarations = DECLARATION.findall(source)
-        klass = Path(path).name.split(".")[0]
-        if issue or not namespace or klass not in classes or not has_tests or (
+        if source is None:
+            raise Problem(f"{path}: cannot read cohort test source")
+        source = source.replace("\r\n", "\n")
+        family = Path(path).parent.as_posix() == "Majik.Core.Api.Tests/Families"
+        if not family and not any(marker in source for marker in (*CARD_ROWS, '[Trait("ReleaseCohort')):
+            continue
+        namespace, _, has_tests, issue = cover.parse_cs(source)
+        classes = list(cover.CLASS_RE.finditer(source))
+
+        def class_of(position):
+            return next((match[1] for match in reversed(classes) if match.start() < position), None)
+
+        declarations = list(DECLARATION.finditer(source))
+        for match in CARD_THEORY.finditer(source):
+            attrs = match["attributes"]
+            card_rows = any(marker in attrs for marker in CARD_ROWS) or family and is_family_card_row(match)
+            sweep = family and is_family_sweep(match)
+            if (card_rows or sweep) and COHORT_CHECK not in attrs:
+                raise Problem(f"{path}: {class_of(match.start())}.{match['method']} needs {COHORT_CHECK}")
+            if card_rows and not any(marker in attrs for marker in CARD_ROWS):
+                raise Problem(f"{path}: {class_of(match.start())}.{match['method']} needs [ReleaseCardTheory]")
+        if (declarations and (issue or not namespace or not has_tests)) or (
             source.count('[Trait("ReleaseCohort') != len(declarations)
         ):
             raise Problem(f"{path}: put each cohort trait directly above a public test method")
         project = path.split("/")[0]
-        for filtered, switch, method in declarations:
+        for declaration in declarations:
+            filtered, switch, method = declaration.groups()
+            klass = class_of(declaration.start())
+            if not klass:
+                raise Problem(f"{path}: put the cohort test in a top-level class")
             test = f"{namespace}.{klass}.{method}"
             kind = bool(filtered), project, path
             if switch != "check":
@@ -78,6 +137,10 @@ def read_plan(root):
             if kind != old_kind:
                 raise Problem(f"{test}: declarations disagree about the card filter")
             switches.add(switch)
+
+    for test, ((filtered, _, _), switches) in plan.items():
+        if filtered and "check" in switches and len(switches) > 1:
+            raise Problem(f"{test}: a filtered check cannot also be a writer")
 
     for switch, methods in writers.items():
         if switch in OUTSIDE_RELEASE:
@@ -94,7 +157,7 @@ def clean_environment():
     return {k: v for k, v in os.environ.items()
             if not k.upper().startswith(SWITCH_PREFIXES)
             and k.upper() not in {"MAJIK_GUARD_CARDS", "MAJIK_RELEASE_COHORT_CARDS", "MAJIK_RATCHET_BASE",
-                                  "MAJIK_DECK_COVERAGE_ONLY", "SNAPSHOT_RECORD"}}
+                                  "MAJIK_DECK_COVERAGE_ONLY", "SNAPSHOT_RECORD", RELEASE_CHECKS}}
 
 
 def run(root, env, args):
@@ -116,6 +179,10 @@ def test_results(path, definitions):
                 if pattern.search(source):
                     for card in sorted(names):
                         print(f"release-cohort: {card}: {example} needs a definition example")
+    for stdout in elements("StdOut"):
+        for line in (stdout.text or "").splitlines():
+            if line.strip().startswith(NO_MATCH):
+                print(line.strip())
     outcomes = {e.get("testId") for e in elements("UnitTestResult")
                 if e.get("outcome") in {"Passed", "Failed"}}
     return {f"{e.get('className').split(',')[0]}.{e.get('name')}"
@@ -132,20 +199,28 @@ def run_project(root, project, tests, selection, base, folder, env, definitions)
     result = folder / "cohort.trx"
     failed = incomplete = False
     groups = collections.defaultdict(dict)
-    for test, (filtered, switches) in tests.items():
-        groups[filtered, switches != {"check"}][test] = switches
+    for test, (filtered, switches, declares_check) in tests.items():
+        groups[filtered, switches != {"check"}][test] = switches, declares_check
     for (filtered, writes), group in sorted(groups.items(), key=lambda entry: (not entry[0][1], entry[0][0])):
         test_env = {**env, "MAJIK_RATCHET_BASE": base}
         if filtered:
             variable = "MAJIK_RELEASE_COHORT_CARDS" if writes else cover.CARDS_VARIABLE
             test_env[variable] = str(selection)
-        for switches in group.values():
+            if not writes:
+                test_env[RELEASE_CHECKS] = "1"
+        for switches, _ in group.values():
             test_env.update({s: "1" for s in switches if s != "check"})
         if result.exists():
             result.unlink()
         print(f"release-cohort: {project}, {len(group)} {'writers' if writes else 'decision guards'}"
               f"{' over changed cards' if filtered else ''}", flush=True)
-        selection_filter = "|".join(f"FullyQualifiedName={test}" for test in group)
+        # The family tests alone nearly fill Windows' process command line
+        # with fully-qualified names. Use their trait and still require each result.
+        selectors = {f"FullyQualifiedName={test}" for test, (_, declares_check) in group.items()
+                     if not filtered or writes or not declares_check}
+        if filtered and not writes:
+            selectors.add("ReleaseCohortFiltered=check")
+        selection_filter = "|".join(sorted(selectors))
         status = run(root, test_env, ["test", project, "--no-build", "--nologo", "--filter", selection_filter,
                                      "--results-directory", str(folder), "--logger", "trx;LogFileName=cohort.trx",
                                      "--", "RunConfiguration.TreatNoTestsAsError=true"])
@@ -238,12 +313,12 @@ def release(root, base, registry, plan):
         print(f"release-cohort: {note}", file=sys.stderr)
     projects = collections.defaultdict(dict)
     changed = set(paths)
-    for test, ((filtered, project, source), switches) in plan.items():
-        switches = switches - scheduled or {"check"}
+    for test, ((filtered, project, source), declared) in plan.items():
+        switches = declared - scheduled or {"check"}
         # A change to the measurement can affect any card in its inventory.
         refresh_whole = source in changed and switches != {"check"}
         if cards or refresh_whole:
-            projects[project][test] = filtered and not refresh_whole, switches
+            projects[project][test] = filtered and not refresh_whole, switches, "check" in declared
         if refresh_whole and filtered:
             print(f"release-cohort: {test} measures every card because {source} changed", flush=True)
     if not projects:
@@ -273,7 +348,7 @@ def release(root, base, registry, plan):
                 print(f"release-cohort: {project} did not build", file=sys.stderr)
                 return 1
             tests = projects[project]
-            switches = set().union(*(s for _, s in tests.values()))
+            switches = set().union(*(switches for _, switches, _ in tests.values()))
             rows = [row for row in registry if row[4] in switches and row[3] != "old"]
             before = table_files(root, rows)
             try:

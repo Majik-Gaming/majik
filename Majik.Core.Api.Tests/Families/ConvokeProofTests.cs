@@ -136,20 +136,24 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         await ConvokeProof.MissingWhite();
     }
 
-    [Theory]
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_PaysWithTheChosenCreature(string name) => CastByName(name, Variant.Plain);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task ControlChange_EveryClaimedCard() => Sweep(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task Copy_EveryClaimedCard() => Sweep(Variant.Copy);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task ThreeSeats_EveryClaimedCard() => Sweep(Variant.ThreeSeats);
 
     private async Task Sweep(Variant variant)
