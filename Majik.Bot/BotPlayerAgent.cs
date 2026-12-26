@@ -230,7 +230,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var offered = WithinReachOfX(ctx, modes, minModes, BotModeChoice.Choosable(modes.Count, unavailableReasons));
-            if (JudgedModes(ctx, modes, offered, minModes) is { } judged) return judged;
+            if (JudgedModes(ctx, modes, offered, minModes, maxModes) is { } judged) return judged;
             if (offered.Count == 0 || offered.Count == modes.Count)
                 return BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes);
             var best = _strategy.PickMode(ctx, _self, offered.Select(i => modes[i]).ToList());
@@ -238,8 +238,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         }, ct);
 
     // The modes the bot's judge takes, by the rules that let it cast the spell (EmptySpellRule).
-    private IReadOnlyList<int>? JudgedModes(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<int> offered, int count) =>
-        ModeJudge.Choose(ctx, _self, modes, offered, count, (cast, mode) => Search.EmptySpellRule.HoldsMode(ctx, _self, cast, mode));
+    private IReadOnlyList<int>? JudgedModes(GameContext ctx, IReadOnlyList<string> modes, IReadOnlyList<int> offered, int count, int? maximum = null) =>
+        ModeJudge.Choose(ctx, _self, modes, offered, count, (cast, mode) => Search.EmptySpellRule.HoldsMode(ctx, _self, cast, mode), maximum);
 
     /// <summary>
     /// CR 601.2b-c — modes are named before X, so the engine offers a mode that
@@ -269,7 +269,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+        => WrapAsync(() => JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], minModes, maxModes)
             ?? BotModeChoice.FromBestMode(_strategy.PickMode(ctx, _self, modes), modes.Count, minModes), ct);
 
     /// <summary>

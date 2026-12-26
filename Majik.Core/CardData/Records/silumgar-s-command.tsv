@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silumgar's Command	hash	27e60ae6c667ebaf	
+Silumgar's Command	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Instant
+Silumgar's Command	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(two;spell-instruction~Counter target noncreature spell|spell-instruction~Return target permanent to its owner's hand|target-creature-gets~Target creature gets -3/-3 until end of turn|destroy-target~Destroy target planeswalker)	Choose two — • Counter target noncreature spell. • Return target permanent to its owner's hand. • Target creature gets -3/-3 until end of turn. • Destroy target planeswalker.

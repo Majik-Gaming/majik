@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crush Contraband	hash	22300afcac55b8d8	
+Crush Contraband	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Crush Contraband	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;targeted-removal-spell~Exile target artifact|targeted-removal-spell~Exile target enchantment)	Choose one or both — • Exile target artifact. • Exile target enchantment.

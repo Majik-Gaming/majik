@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -28,6 +29,32 @@ public sealed class ModalSpellFamilyReaderTests
         LineText.Prints(family.TryRender(reading!)!, line.Text, card).Should().BeTrue();
         family.DefineSpell(reading!).Should().NotBeNull();
         family.Uncite(family.Cite(reading!), card).Should().Be(reading);
+    }
+
+    [Fact]
+    public void AustereCommandReadsAsExactlyTwoOfFour()
+    {
+        var (reading, _, _) = Read("Austere Command");
+
+        reading.Should().NotBeNull();
+        var family = DefinitionGenerator.Readers.Single(f => f.Name == "modal-spell");
+        family.DefineSpell(reading!)!.Effect.Should().BeOfType<EffectDef.Modal>()
+            .Which.Should().Match<EffectDef.Modal>(
+                modal => modal.Min == 2 && modal.Max == 2 && modal.Modes.Count == 4);
+    }
+
+    [Theory]
+    [InlineData("Crush Contraband", 2)]
+    [InlineData("Casualties of War", 5)]
+    public void OptionalModesReadAndPrintWithTheirFullRange(string name, int maximum)
+    {
+        var (reading, line, card) = Read(name);
+        var family = DefinitionGenerator.Readers.Single(f => f.Name == "modal-spell");
+
+        reading.Should().NotBeNull();
+        family.DefineSpell(reading!)!.Effect.Should().BeOfType<EffectDef.Modal>().Which.Should()
+            .Match<EffectDef.Modal>(modal => modal.Min == 1 && modal.Max == maximum && modal.Modes.Count == maximum);
+        LineText.Prints(family.TryRender(reading!)!, line.Text, card).Should().BeTrue();
     }
 
     [Fact]

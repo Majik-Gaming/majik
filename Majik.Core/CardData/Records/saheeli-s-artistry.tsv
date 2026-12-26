@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saheeli's Artistry	hash	16a240ab187cebe4	
+Saheeli's Artistry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Saheeli's Artistry	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;spell-instruction~Create a token that's a copy of target artifact|spell-instruction~Create a token that's a copy of target creature%2C except it's an artifact in addition to its other types)	Choose one or both — • Create a token that's a copy of target artifact. • Create a token that's a copy of target creature, except it's an artifact in addition to its other types.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Decoy Ploy	hash	a19a7fb5748776c4	
+Decoy Ploy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Decoy Ploy	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;graveyard-return-spell~Return target Villain card from your graveyard to your hand|graveyard-return-spell~Return target Hero card from your graveyard to your hand)	Choose one or both — • Return target Villain card from your graveyard to your hand. • Return target Hero card from your graveyard to your hand.

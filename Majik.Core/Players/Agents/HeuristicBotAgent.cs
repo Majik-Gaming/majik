@@ -1032,7 +1032,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         int maxModes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes)
+        => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes, maximum: maxModes)
             ?? BotModeChoice.FromBestMode(
                 await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
 
@@ -1115,7 +1115,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         CancellationToken ct = default)
     {
         var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
-        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes) is { } judged) return judged;
+        if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes, maximum: maxModes) is { } judged) return judged;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct).ConfigureAwait(false);
         var best = await ChooseModeAsync(

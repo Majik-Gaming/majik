@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
-using Majik.Core.Players;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -33,15 +33,16 @@ public class ModalPickCountGuardTests(ITestOutputHelper output)
     [Fact]
     public void EveryMultiModeSpell_LetsTheCasterChooseThePrintedNumberOfModes()
     {
-        var factory = new ScryfallCardFactory(Repo);
+        using var game = new TestGame();
+        var caster = game.Alice;
+        var resolve = game.Context(caster).SpellDefinitions!;
         var problems = new List<string>();
         var checkedCount = 0;
         foreach (var entity in Repo.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
             if (entity.OracleText is not { } text || Header.Match(text) is not { Success: true } m) continue;
             if (entity.TypeLine is not { } type || !(type.Contains("Instant") || type.Contains("Sorcery"))) continue;
-            var caster = new Player("Alice", 20);
-            var (def, _) = factory.LookupSpellDefinitionWithSource(entity.Name, caster, o => o, card: factory.Create(entity.Name, caster));
+            var def = resolve(game.Game.CreateCard(caster, entity.Name), caster);
             if (def is null || def.Modes.Count == 0) continue;
             checkedCount++;
             var (min, max) = ModalChooseOneTemplate.ModeBounds(m.Groups[1].Value, def.Modes.Count);

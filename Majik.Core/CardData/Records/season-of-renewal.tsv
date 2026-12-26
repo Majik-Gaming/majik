@@ -1,0 +1,4 @@
+card	line	proved by	text
+Season of Renewal	hash	9f87b4873faf81e7	
+Season of Renewal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Season of Renewal	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;graveyard-return-spell~Return target creature card from your graveyard to your hand|graveyard-return-spell~Return target enchantment card from your graveyard to your hand)	Choose one or both — • Return target creature card from your graveyard to your hand. • Return target enchantment card from your graveyard to your hand.
