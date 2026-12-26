@@ -540,6 +540,9 @@ public sealed class LiveTable
             if (view.Kind == "YesNo") return new ChoiceCommand(view.Kind, Array.Empty<Guid>(), YesNo: YesNoAnswer);
             var options = p.ChoiceOptions?.Select(o => (o.Id, o.Label)).ToList()
                 ?? (p.Candidates ?? Array.Empty<CardSnapshotDto>()).Select(c => (c.InstanceId, c.Name)).ToList();
+            // RemoteAgent publishes the choice IDs and availability in the same mode order (CR 700.2a).
+            if (p.ModeOptions is { } modes)
+                options = options.Zip(modes).Where(pair => pair.Second.IsChoosable).Select(pair => pair.First).ToList();
             var ordered = options
                 .OrderBy(o => PreferTargets.Contains(o.Item1) ? 0 : 1)
                 .ThenBy(o => PreferNames.FindIndex(n => string.Equals(n, o.Item2, StringComparison.OrdinalIgnoreCase)) is var i and >= 0 ? i : int.MaxValue)
