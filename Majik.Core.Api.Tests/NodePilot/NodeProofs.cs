@@ -19,20 +19,44 @@ public sealed class ActivatedFrameProof : TreeProof<ActivatedAbilityDef>
 
     public override ActivatedAbilityDef Wrap(ActivatedAbilityDef node) => node;
 
+    private static bool ShowsAddedReduction(ActivatedAbilityDef node) => node is
+    {
+        CostsLess: null, Costs: [CostDef.Mana { Cost: "{1}" }],
+        Effect: EffectDef.ModifyPt { Who: Affected.ThisObject },
+    };
+
+    protected override void ArrangeMain(ActivatedAbilityDef node, Scene scene)
+    {
+        var run = AbilityRun.Arrange(scene, node);
+        if (ShowsAddedReduction(node)) run.Zoo.Make(new Traits { Mine = true, Type = CardType.Artifact });
+    }
+
     public override IEnumerable<ActivatedAbilityDef> Mutations(ActivatedAbilityDef node)
     {
         // What is not paid is what is left over: a cost that is the same unpaid ({0}) is added to instead.
-        yield return new(new Seq<CostDef>([.. node.Costs, new CostDef.Mana("{1}")]), node.Targets, node.Effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
+        yield return new(new Seq<CostDef>([.. node.Costs, new CostDef.Mana("{1}")]), node.Targets, node.Effect, node.Timing, node.FlavorWord)
+            { Boast = node.Boast, MaxSpeed = node.MaxSpeed, CostsLess = node.CostsLess };
         // A tap is unseen on a source that is sacrificed with it: the cost dropped is one that shows.
         var dropped = node.Costs.Where(c => c is not CostDef.TapSelf && !Equals(c, new CostDef.Mana("{0}"))).Concat(node.Costs.Where(c => c is CostDef.TapSelf)).Cast<CostDef?>().FirstOrDefault();
-        if (dropped is not null) yield return new(new Seq<CostDef>(node.Costs.Where(c => !ReferenceEquals(c, dropped))), node.Targets, node.Effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
-        yield return new(node.Costs, node.Targets.Count > 0 ? default : new Seq<TargetSpec>([TargetSpec.Target("target creature")]), node.Effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
-        foreach (var effect in MutantsOf(node.Effect).Take(1)) yield return new(node.Costs, node.Targets, effect, node.Timing, node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
+        if (dropped is not null)
+            yield return new(new Seq<CostDef>(node.Costs.Where(c => !ReferenceEquals(c, dropped))), node.Targets, node.Effect, node.Timing, node.FlavorWord)
+                { Boast = node.Boast, MaxSpeed = node.MaxSpeed, CostsLess = node.CostsLess };
+        yield return new(node.Costs, node.Targets.Count > 0 ? default : new Seq<TargetSpec>([TargetSpec.Target("target creature")]), node.Effect, node.Timing, node.FlavorWord)
+            { Boast = node.Boast, MaxSpeed = node.MaxSpeed, CostsLess = node.CostsLess };
+        foreach (var effect in MutantsOf(node.Effect).Take(1))
+            yield return new(node.Costs, node.Targets, effect, node.Timing, node.FlavorWord)
+                { Boast = node.Boast, MaxSpeed = node.MaxSpeed, CostsLess = node.CostsLess };
         var changedWindow = node.Timing.SorcerySpeed ? ActivationWindow.AnyTime : ActivationWindow.Sorcery;
-        yield return new(node.Costs, node.Targets, node.Effect, TimingDef.Of(changedWindow, node.Timing.Limit), node.FlavorWord) { Boast = node.Boast, MaxSpeed = node.MaxSpeed };
+        yield return new(node.Costs, node.Targets, node.Effect, TimingDef.Of(changedWindow, node.Timing.Limit), node.FlavorWord)
+            { Boast = node.Boast, MaxSpeed = node.MaxSpeed, CostsLess = node.CostsLess };
         if (!node.Boast && !node.MaxSpeed)
-            yield return new(node.Costs, node.Targets, node.Effect, node.Timing, node.FlavorWord is null ? "Ability word" : null);
+            yield return new(node.Costs, node.Targets, node.Effect, node.Timing, node.FlavorWord is null ? "Ability word" : null)
+                { CostsLess = node.CostsLess };
         if (node.Boast) yield return node with { Boast = false };
+        if (ShowsAddedReduction(node))
+            // The witness makes the mutant free. The original reading's game refuses an activation one mana short.
+            yield return node with { CostsLess = new ActivationCostReduction(1,
+                Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.YouControl & ObjectFilter.Other))) };
         if (node.MaxSpeed)
         {
             yield return node with { MaxSpeed = false };

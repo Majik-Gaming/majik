@@ -165,7 +165,7 @@ internal abstract class Activatable
             var costs = proposal.Costs.ToList();
             var firstMana = costs.FindIndex(static cost => cost is ManaCostCost);
             if (firstMana >= 0 && proposal.ToPay is { } paid
-                && (costs[firstMana] is ManaCostCost printed && printed.Cost != paid.Mana
+                && (costs[firstMana] is ManaCostCost printed && !ReferenceEquals(printed.Cost, paid.Mana)
                     || firstMana != costs.FindLastIndex(static cost => cost is ManaCostCost)))
             {
                 costs.RemoveAll(static cost => cost is ManaCostCost);

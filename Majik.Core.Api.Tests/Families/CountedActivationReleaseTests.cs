@@ -11,6 +11,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [OwnCardRows("Strict admission and whole-card games at two and four seats, including an omitted operation")]
+[Trait("NotAGuard", "Targeted whole-card games at two and four seats for the released printings")]
 public sealed class CountedActivationReleaseTests
 {
     [Theory]

@@ -32,7 +32,7 @@ public sealed class CountedActivationCostTextTests
         Assert.IsType<EffectDef.Draw>(frame.Effect);
         var writer = Assert.Single(AbilitySource.Writers, c => c.Writer.TryPrintAbility(frame) is not null).Writer;
         Assert.Equal(line, writer.TryPrintAbility(frame));
-        var generated = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(card).Card);
+        var generated = Generate(card);
         Assert.Equal(frame, Assert.Single(generated.Definition.Faces[0].Abilities));
         Assert.Contains("CostsLess = new ActivationCostReduction(2, Quantity.Count(Selector.Permanents(",
             DefinitionSource.Write(generated), StringComparison.Ordinal);
@@ -66,12 +66,20 @@ public sealed class CountedActivationCostTextTests
     }
 
     [Fact]
+    public void TheSharedFrameRefusesACountWithNoActivationGame()
+    {
+        const string effect = "{4}{R}, {T}: Create a 2/2 red Dwarf creature token.";
+        const string line = effect + " This ability costs {1} less to activate for each Equipment you control.";
+        Assert.NotNull(Grammar.Engine.ReadLine<ActivatedAbilityDef>(effect, Row(effect), out _));
+        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, Row(line), out _));
+    }
+
+    [Fact]
     public void AWriterThatDoesNotOwnTheReductionRefusesTheFrame()
     {
         const string printed = "{2}, {T}, Sacrifice this artifact: Draw a card.";
         var card = Row(printed);
-        var frame = Assert.IsType<ActivatedAbilityDef>(
-            DefinitionGenerator.Generate(card).Card!.Definition.Faces[0].Abilities.Single());
+        var frame = Assert.IsType<ActivatedAbilityDef>(Generate(card).Definition.Faces[0].Abilities.Single());
         var existing = Assert.Single(AbilitySource.Writers, c => c.Writer.TryWriteAbility(frame, card.Name) is not null);
         var discounted = frame with
         {
@@ -82,5 +90,13 @@ public sealed class CountedActivationCostTextTests
         Assert.Null(existing.Writer.TryPrintAbility(discounted));
     }
 
-    private static CardEntity Row(string line) => WriterTestKit.Row("Counted Price Fixture", "Artifact", line);
+    private static CardEntity Row(string line) =>
+        WriterTestKit.Row("Counted Price Fixture", "Artifact", line, power: null, toughness: null);
+
+    private static GeneratedCard Generate(CardEntity card)
+    {
+        var result = DefinitionGenerator.Generate(card);
+        Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
+        return result.Card!;
+    }
 }

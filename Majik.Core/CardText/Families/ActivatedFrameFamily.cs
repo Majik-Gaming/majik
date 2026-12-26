@@ -69,8 +69,9 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         if (text.IndexOf(ReductionPrefix, StringComparison.Ordinal) is var tail && tail >= 0)
         {
             if (CountedReduction().Match(text[(tail + ReductionPrefix.Length)..]) is not { Success: true } match
-                || !int.TryParse(match.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var each)
-                || CountNoun.Read(match.Groups[2].Value, plural: false) is not { } count) return null;
+                || !int.TryParse(match.Groups[1].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var each)) return null;
+            var noun = match.Groups[2].Value;
+            if (!HasReductionGame(noun) || CountNoun.Read(noun, plural: false) is not { } count) return null;
             reduction = new ActivationCostReduction(each, count);
             text = text[..(tail + 1)];
         }
@@ -116,8 +117,11 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
     }
 
+    // These counts have activation games. A noun read for another purpose has no claim here until a game pays its reduced cost.
+    internal static bool HasReductionGame(string noun) => noun is "other artifact you control" or "Island you control" or "Shrine you control";
+
     private static string PrintReduction(ActivationCostReduction reduction) =>
-        CountNoun.Print(reduction.Count, plural: false) is { } noun
+        CountNoun.Print(reduction.Count, plural: false) is { } noun && HasReductionGame(noun)
             ? FormattableString.Invariant($" This ability costs {{{reduction.GenericEach}}} less to activate for each {noun}.")
             : throw new InvalidOperationException("This quantity has no wording as an activation cost reduction.");
 }

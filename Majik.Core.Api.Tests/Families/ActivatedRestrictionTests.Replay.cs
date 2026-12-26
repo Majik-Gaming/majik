@@ -165,7 +165,7 @@ public sealed class ActivatedRestrictionPoolGuardTests(ITestOutputHelper output)
                 if (ActivationRestrictionText.Read(rider) is not { } timing ||
                     Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(text[..(restriction + 1)], card, out _) is not { Boast: false }) continue;
                 var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(printed, card, out var session);
-                Assert.NotNull(frame);
+                Assert.True(frame is not null, $"{card.Name}: the frame refused '{text}'.");
                 Assert.Same(timing, frame.Timing);
                 Assert.Equal(text, session.Render(NodeKind.Ability, frame));
                 whole++;

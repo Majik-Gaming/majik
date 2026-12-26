@@ -44,8 +44,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     // The simple activation games supply and count these nouns independently of the frame reader.
     private protected override bool AcceptsReduction(ActivatedAbilityDef frame, ActivationCostReduction reduction) =>
         frame.Timing == TimingDef.AnyTime && frame.Costs.Any(cost => cost is CostDef.Mana)
-        && CountNoun.Print(reduction.Count, plural: false) is
-            "other artifact you control" or "Island you control" or "Shrine you control";
+        && CountNoun.Print(reduction.Count, plural: false) is { } noun && ActivatedFrameFamily.HasReductionGame(noun);
 
     // The frame hands over the sentence with its capital; the effect readers read it as inside a sentence. Scry, surveil and
     // mill are read only as a step, so no other frame's claims change with their readers.
