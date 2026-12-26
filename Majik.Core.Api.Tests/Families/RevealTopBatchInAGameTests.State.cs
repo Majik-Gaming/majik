@@ -1,11 +1,11 @@
 using System.Text.Json;
 using System.Threading.Channels;
-using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -132,14 +132,10 @@ public sealed partial class RevealTopBatchInAGameTests
         {
             using var game = new TestGame(new(Deck: ["Forest"]), new(Deck: ["Air Elemental", .. Enumerable.Repeat(hidden, 6)]),
                 seed: 66);
-            game.Place(game.Bob, "Stinkweed Imp", ZoneType.Graveyard);
-            var answers = new List<BotDecisionRecord>();
-            game.SetAgent(game.Bob, new RecordingPlayerAgent(Majik.Bot.BotSeat.Create(game.Bob, "Dredge fixture", seed: 66),
-                answer =>
-                {
-                    answers.Add(answer);
-                    return Task.CompletedTask;
-                }));
+            var imp = game.Place(game.Bob, "Stinkweed Imp", ZoneType.Graveyard);
+            var decisions = new DecisionLog();
+            decisions.Attach(game.Game);
+            game.SetAgent(game.Bob, Majik.Bot.BotSeat.Create(game.Bob, "Dredge fixture", seed: 66));
             var reveals = game.Record<CardRevealedEvent>();
             var publicRandom = GameRandomRegistry.ForPublic(game.Alice);
             Assert.False(publicRandom.HasDrawn);
@@ -150,8 +146,11 @@ public sealed partial class RevealTopBatchInAGameTests
             Assert.Equal(new[] { "Forest", "Air Elemental" }, reveals.Select(e => e.Card.Name));
             Assert.False(publicRandom.HasDrawn);
             Assert.Equal(25, game.Alice.LifeTotal);
-            return Assert.IsType<YesNoPayload>(Assert.Single(answers, answer => answer.Kind == BotDecisionKind.YesNo).Payload)
-                .Answer;
+            var dredge = Assert.Single(decisions.Entries, e => e.Decision is YesNo && e.Decision.Context.SourceName == imp.Name);
+            Assert.Same(game.Bob, dredge.Decision.For);
+            var accepted = Assert.IsType<bool>(dredge.Answer);
+            Assert.Equal(accepted ? ZoneType.Hand : ZoneType.Graveyard, imp.Zone);
+            return accepted;
         }
     }
 
