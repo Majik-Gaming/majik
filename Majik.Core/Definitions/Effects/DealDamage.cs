@@ -147,7 +147,7 @@ public abstract partial record EffectDef
             {
                 DamagedPlayers.Each => true,
                 DamagedPlayers.You => own,
-                DamagedPlayers.Opponents => !own,
+                DamagedPlayers.Opponents => ContextOpponents.AreOpposed(probe.Controller, player),
                 _ => false,
             };
             var times = (named ? 1 : 0) + (grouped ? 1 : 0);

@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -138,8 +139,8 @@ public abstract partial record EffectDef
                 return ValueTask.CompletedTask;
             var you = context.Controller;
             using var change = Fx.ChangeTogether(you);
-            foreach (var opponent in ApnapOrdering.PlayersThisTurn(game.Players))
-                if (!ReferenceEquals(opponent, you) && !ReferenceEquals(opponent, damaged) && !opponent.HasLost)
+            foreach (var opponent in ContextOpponents.Of(ApnapOrdering.PlayersThisTurn(game.Players), you))
+                if (!ReferenceEquals(opponent, damaged))
                     Fx.DealDamageFrom(source, opponent, amount);
             return ValueTask.CompletedTask;
         }

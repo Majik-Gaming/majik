@@ -253,12 +253,14 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>The group of "destroy [words]" or "exile [words]" as one instruction of an ability (CR 608.2c): a
-    /// <see cref="ReadSweepGroup"/> group without a bound of X: no X is announced for an instruction.</summary>
+    /// <see cref="ReadSweepGroup"/> group of the instruction reader's proved wordings. Opponent-controlled groups
+    /// are read by the whole spell family. A bound of X needs an announced value.</summary>
     internal static Affected.Each? ReadInstructionGroup(string words, Majik.Core.CardData.CardEntity? card) =>
         ReadSweepGroup(words, card) is { } group && PrintInstructionGroup(group) == words ? group : null;
 
     internal static string? PrintInstructionGroup(Affected.Each group) =>
-        group.ManaValue?.Value == QuantityDef.AnnouncedX ? null : PrintSweepGroup(group);
+        group.ManaValue?.Value != QuantityDef.AnnouncedX && PrintSweepGroup(group) is { } words
+            && !words.Contains(ControllerPhrase.OpposingPlural, StringComparison.Ordinal) ? words : null;
 
     private const string OnTheBattlefield = " on the battlefield";
 

@@ -469,7 +469,13 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Controller;
     }
 
-    internal sealed record ControlledByAnOpponent : LiveOnly;
+    internal sealed record ControlledByAnOpponent : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.IsOpposingController(scope.You, now.Controller);
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Controller;
+    }
 
     /// <summary>The mana value of a spell on the stack against a number, or against the announced X when it is null
     /// (<see cref="SpellSelector"/>). A spell is no object of a characteristics view.</summary>

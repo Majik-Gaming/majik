@@ -5,14 +5,18 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -105,8 +109,11 @@ public sealed class OpponentControllerInAGameTests
         await game.EnterAsync(game.Alice, "Plague Engineer");
         await game.ResolveAsync();
 
+        var view = LegacyBoard.Capture(game.Game).Compute();
         Assert.Equal(teams ? 2 : 1, stolen.GetEffectiveToughness());
+        Assert.Equal(teams ? 2 : 1, view[stolen.Ref].Toughness);
         Assert.All(otherSeats, creature => Assert.Equal(1, creature.GetEffectiveToughness()));
+        Assert.All(otherSeats, creature => Assert.Equal(1, view[creature.Ref].Toughness));
     }
 
     [Theory]
@@ -285,12 +292,148 @@ public sealed class OpponentControllerInAGameTests
         game.Script(game.Alice).QueueFromPile(original);
         var copy = (Permanent)await game.EnterAsync(game.Alice, "Copy Enchantment");
         Assert.Equal(original.Name, copy.GetEffectiveName());
+        var probe = new LibraryTakeProbe(game.Alice, original, 0, game.Context(game.Alice), []);
+        var damage = new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.Fixed(1));
+        Assert.Equal(teams ? 0 : -1, damage.LifeChange(probe, game.Bob));
+        Assert.All(game.Players.Skip(2), player => Assert.Equal(-1, damage.LifeChange(probe, player)));
         await game.EnterAsync(game.Alice, "Grizzly Bears");
         await game.ResolveAsync();
 
         Assert.Equal(20, game.Alice.LifeTotal);
         Assert.Equal(teams ? 20 : 18, game.Bob.LifeTotal);
         Assert.All(game.Players.Skip(2), player => Assert.Equal(18, player.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task LifeLossAndItsProbeNameTheOpposingSide(int seats, bool teams)
+    {
+        using var game = Table(seats, teams);
+        var source = Put(game, game.Alice, "Zulaport Cutthroat");
+        var stolen = Put(game, game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Alice));
+        var probe = new LibraryTakeProbe(game.Alice, source, 0, game.Context(game.Alice), []);
+        var loss = new EffectDef.LoseLife(LifeLosers.EachOpponent, new QuantityDef.Fixed(1));
+        Assert.Equal(teams ? 0 : -1, loss.LifeChange(probe, game.Bob));
+        Assert.All(game.Players.Skip(2), player => Assert.Equal(-1, loss.LifeChange(probe, player)));
+
+        ScenarioKit.Leave(game, stolen);
+        await game.ResolveAsync();
+
+        Assert.Equal(21, game.Alice.LifeTotal);
+        Assert.Equal(teams ? 20 : 19, game.Bob.LifeTotal);
+        Assert.All(game.Players.Skip(2), player => Assert.Equal(19, player.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData("Leyline of the Void", 2, false, true)]
+    [InlineData("Leyline of the Void", 4, false, true)]
+    [InlineData("Leyline of the Void", 4, true, true)]
+    [InlineData("Valgavoth, Terror Eater", 2, false, false)]
+    [InlineData("Valgavoth, Terror Eater", 4, false, false)]
+    [InlineData("Valgavoth, Terror Eater", 4, true, false)]
+    public async Task OpponentsGraveyardsFollowOwnershipOfStolenPermanents(
+        string replacement, int seats, bool teams, bool exilesStolen)
+    {
+        using var game = Table(seats, teams);
+        await ScenarioKit.PutReplacement(game, game.Alice, replacement);
+        var stolen = Put(game, game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Alice));
+        ScenarioKit.Leave(game, stolen);
+        Assert.Equal(!teams && exilesStolen ? ZoneType.Exile : ZoneType.Graveyard, stolen.Zone);
+
+        foreach (var player in game.Players.Skip(1))
+        {
+            var creature = Put(game, player, "Grizzly Bears");
+            ScenarioKit.Leave(game, creature);
+            Assert.Equal(teams && player == game.Bob ? ZoneType.Graveyard : ZoneType.Exile, creature.Zone);
+        }
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task OpponentAttackTriggerUsesTheControllerAtDeclaration(int seats, bool teams)
+    {
+        using var game = Table(seats, teams);
+        var trigger = new TriggeredAbilityDef(
+            new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature), TriggerPlayer.AnOpponent),
+            new EffectDef.GainLife(QuantityDef.Of(1)));
+        var definition = CardDefinition.Enchantment("Attack observer", "{1}").WithAbility(trigger).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
+        var stolen = Put(game, game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Bob));
+        stolen.ClearSummoningSickness();
+        var attacks = game.Record<CreatureAttacksEvent>();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(stolen, seats == 4 ? game.Carol : game.Alice)]));
+
+        await game.RunTurnAsync(game.Bob, turn: 2);
+
+        Assert.Same(stolen, Assert.Single(attacks).Attacker);
+        var combatDamage = seats == 2 ? 2 : 0;
+        var triggerGain = teams ? 0 : 1;
+        Assert.Equal(20 - combatDamage + triggerGain, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task OtherOpponentsExcludeTheDefenderAndTheControllersTeam(int seats, bool teams)
+    {
+        using var game = Table(seats, teams);
+        var ruffians = Put(game, game.Bob, "Grenzo's Ruffians");
+        game.Services.Effects.Register(ControlEffects.Gain(ruffians, game.Alice));
+        ruffians.ClearSummoningSickness();
+        var defender = teams ? game.Carol : game.Bob;
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ruffians, defender)]));
+
+        await game.RunTurnAsync(game.Alice, turn: 2);
+
+        Assert.Equal(20, game.Alice.LifeTotal);
+        Assert.Equal(teams ? 20 : 17, game.Bob.LifeTotal);
+        Assert.All(game.Players.Skip(2), player => Assert.Equal(17, player.LifeTotal));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AStolenDrawLimitUsesItsNewControllersOpponents(int seats, bool teams)
+    {
+        using var game = Table(seats, teams);
+        var narset = await game.EnterAsync(game.Bob, "Narset, Parter of Veils");
+        game.Services.Effects.Register(ControlEffects.Gain((Permanent)narset, game.Alice));
+        var prosperity = game.Place(game.Alice, "Prosperity", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        await ScenarioKit.CastForX(game, game.Alice, prosperity, 3, "{3}{U}");
+        await game.ResolveAsync();
+
+        Assert.Equal(3, game.Alice.CardsDrawnThisTurn);
+        Assert.Equal(teams ? 3 : 1, game.Bob.CardsDrawnThisTurn);
+        Assert.All(game.Players.Skip(2), player => Assert.Equal(1, player.CardsDrawnThisTurn));
+    }
+
+    [Theory]
+    [InlineData(2, false, "{5}{W}")]
+    [InlineData(4, false, "{3}{W}")]
+    [InlineData(4, true, "{4}{W}")]
+    public async Task UndauntedReducesTheCostForEveryOpposingSeat(int seats, bool teams, string mana)
+    {
+        using var game = Table(seats, teams);
+        var stolen = Put(game, game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.Gain(stolen, game.Alice));
+        var spell = game.Place(game.Alice, "Sublime Exhalation", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, mana);
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, stolen.Zone);
     }
 
     [Theory]

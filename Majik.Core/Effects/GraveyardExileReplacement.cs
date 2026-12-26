@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
@@ -107,7 +108,7 @@ public sealed class GraveyardExileReplacement(Permanent source, GraveyardExileCl
         return Clause.Scope switch
         {
             GraveyardScope.Yours => owner is not null && ReferenceEquals(owner, controller),
-            GraveyardScope.Opponents => owner is not null && !ReferenceEquals(owner, controller),
+            GraveyardScope.Opponents => controller is not null && ContextOpponents.AreOpposed(controller, owner),
             _ => true,
         };
     }
