@@ -37,8 +37,6 @@ internal sealed class TriggeredTargetSecondEffects : ISecondEffectGames
     internal const string Vic = "Vic Fontaine, One Night Only";
     internal const string Divination = "Divination";
     internal const string Petradon = "Petradon";
-    internal const string Boomerang = "Boomerang";
-    internal const string Plains = "Plains";
     internal const string Island = "Island";
 
     private const string TreefolkCitation = "family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)";
@@ -106,7 +104,7 @@ internal sealed class TriggeredTargetSecondEffects : ISecondEffectGames
             nameof(TriggeredTargetGames.TheOptionalGroupRechecksEachTarget), [Bear, Giant, Flicker]),
         Game("target/required group", "zone identity", ReadTime.Resolve, Petradon, PetradonCitation, TreefolkTarget,
             new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Land)), 2, 2, TargetRules.None) { Description = "two target lands" },
-            nameof(TriggeredTargetGames.TheRequiredGroupStillExilesTheLegalLand), [Plains, Island, Boomerang]),
+            nameof(TriggeredTargetGames.TheRequiredGroupStillExilesTheLegalLand), [Mutavault, Island, Flicker]),
         Game("target/up to one", "zone identity", ReadTime.Resolve, Hoverbike, HoverbikeCitation, TreefolkTarget,
             Variants[2].Spec, nameof(TriggeredTargetGames.AChosenCreatureCanBlinkPastAnOptionalTap), [Bear, Flicker]),
         Game("target/another/up to several", "zone identity", ReadTime.Resolve, Repulsors, RepulsorsCitation, TreefolkTarget,
@@ -325,15 +323,19 @@ public sealed class TriggeredTargetGames
     {
         using var game = Table(seats);
         var opponent = game.Players.Last();
-        var plains = Put(game, opponent, Plains);
+        var vault = Put(game, opponent, Mutavault);
         var island = Put(game, game.Alice, Island);
+        await Activate(game, opponent, vault, "1");
+        await game.ResolveAsync();
+        var before = vault.Ref;
 
-        await EnterAndChoose(game, Petradon, "6RR", plains, island);
-        AssertOffer(game, 2, 2, plains, island);
-        await ScenarioKit.Cast(game, opponent, Boomerang, "UU", plains);
+        await EnterAndChoose(game, Petradon, "6RR", vault, island);
+        AssertOffer(game, 2, 2, vault, island);
+        await ScenarioKit.Cast(game, opponent, Flicker, "1W", vault);
         await game.ResolveAsync();
 
-        Assert.Equal(ZoneType.Hand, plains.Zone);
+        Assert.NotEqual(before, vault.Ref); // CR 400.7
+        Assert.Equal(ZoneType.Battlefield, vault.Zone); // CR 608.2b, a land again as a new object
         Assert.Equal(ZoneType.Exile, island.Zone);
     }
 
