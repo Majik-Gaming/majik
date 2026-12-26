@@ -10,8 +10,10 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Rules;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -83,13 +85,14 @@ public sealed partial class DiscoverInAGameTests
     }
 
     [Theory]
-    [InlineData(Mouse, "offspring", 2)]
-    [InlineData(Mouse, "plain", 0)]
-    [InlineData("Wear // Tear", "Tear", 0)]
-    [InlineData("Lightning Bolt", "cancel", 0)]
-    [InlineData("Lightning Bolt", "decline", 0)]
+    [InlineData(Mouse, "offspring", 2, false)]
+    [InlineData(Mouse, "plain", 0, false)]
+    [InlineData("Wear // Tear", "Tear", 0, false)]
+    [InlineData("Wear // Tear", "Tear", 0, true)]
+    [InlineData("Lightning Bolt", "cancel", 0, false)]
+    [InlineData("Lightning Bolt", "decline", 0, false)]
     public async Task ASuspendedDiscoverReplaysItsChoiceAndFinishesWithTheSameObjects(
-        string name, string choice, int mana)
+        string name, string choice, int mana, bool saveBeforeFaceChoice)
     {
         const int seed = 4;
         var accept = choice is not ("cancel" or "decline");
@@ -102,12 +105,24 @@ public sealed partial class DiscoverInAGameTests
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
         var pending = await StartDiscover(live, prompts, name, seed);
-        if (choice is not ("decline" or "plain"))
+        if (!saveBeforeFaceChoice && choice is not ("decline" or "plain"))
             pending = await Answer(live, prompts, pending, new ChooseYesNoCommand(true));
 
         var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.CurrentlyResolving);
         var during = Fingerprint(live);
         var pendingExiles = Refs(live.Alice.Zones.Exile.CardsView);
+        if (choice == "Tear")
+        {
+            var liveCard = live.Alice.Zones.Exile.CardsView[^1];
+            var fork = SandboxGame.From(live.Seats, new GameRandom(seed), _ => new ScriptedAgent(),
+                liveStack: live.LiveStack);
+            var forkCard = fork.State.CardMap[liveCard.InstanceId];
+            Assert.Equal(((Card)liveCard).Ref, ((Card)forkCard).Ref);
+            Assert.Same(SplitCards.For(liveCard), SplitCards.For(forkCard));
+            using var detachedIds = DeterministicIdScope.PushOutsideAnyGame();
+            Assert.NotSame(SplitCards.HalfReference(liveCard, SplitCardCast.Half.Right),
+                SplitCards.HalfReference(forkCard, SplitCardCast.Half.Right));
+        }
         var prefix = Refs(live.Alice.Zones.Library.CardsView);
         Assert.NotEmpty(prefix);
         Assert.True(pendingExiles.Length >= 3, "Two or more misses must consume the order stream.");
@@ -152,6 +167,8 @@ public sealed partial class DiscoverInAGameTests
                     Assert.Equal(hit.InstanceId, Assert.Single(state.Stack, entry => entry.IsBeingCast).Card!.InstanceId);
                 Assert.DoesNotContain(ownerView.Library.Cards, c => c.InstanceId == prefix[0].CardId);
             });
+            if (saveBeforeFaceChoice)
+                prompt = await Answer(game, flow, prompt, new ChooseYesNoCommand(true));
             GameCommand command = choice switch
             {
                 "cancel" => new CancelCastCommand(),

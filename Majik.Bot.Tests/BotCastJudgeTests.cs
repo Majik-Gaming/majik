@@ -469,4 +469,16 @@ public sealed class BotCastJudgeTests
 
         split.Zone.Should().Be(ZoneType.Graveyard);
     }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task AFreeHalfWithNoDefinitionStaysInHandForEitherBot(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        var split = game.Place(game.Alice, "Breaking // Entering", ZoneType.Hand);
+
+        await CastExpertiseAsync(game);
+
+        split.Zone.Should().Be(ZoneType.Hand);
+    }
 }
