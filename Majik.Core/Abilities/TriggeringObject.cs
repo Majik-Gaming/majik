@@ -18,6 +18,11 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
     internal Cards.Permanent? OnTheBattlefield =>
         Cards.TrackedObject.OnBattlefield(Card, Object);
 
+    /// <summary>The names of this battlefield object, as it last existed if it left (CR 201.2, 608.2h).</summary>
+    internal Cards.ObjectNames? BattlefieldNames => OnTheBattlefield is { } live
+        ? Cards.CardNames.Current(live)
+        : Card.Memory?.Of(Object) is { Zone: Zones.ZoneType.Battlefield } departed ? departed.Names : null;
+
     /// <summary>The controller of this battlefield object, using its last known information after it leaves.</summary>
     internal Player? BattlefieldControllerIn(Game.Game game) =>
         game.TryGet(Object) is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } current

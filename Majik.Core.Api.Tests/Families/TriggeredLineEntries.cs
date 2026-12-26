@@ -174,7 +174,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>One permanent of exactly what the noun says and, for each of its words, one that lacks only that word; each under
     /// you and under your foe. Only those under the controller the words name, and the exact one, trigger.</summary>
-    private static IEnumerable<Candidate> Candidates(Entry entry)
+    private static IEnumerable<Candidate> Candidates(Entry entry, bool needsUniqueTokenName)
     {
         var said = Nouns(entry.Noun).Select(ReadNoun).ToArray();
         var spec = said[0];
@@ -195,7 +195,9 @@ internal static partial class TriggeredLineGames
 
         Func<TestGame, Player, Permanent> Token(Spec s) => (game, player) =>
         {
-            var original = (Permanent)game.Place(player, (Card)DefinitionBuild.Build(Definition(s, "a token's original"), player));
+            // Let the token test the noun: its model must not stop the name condition first (CR 201.2a).
+            var owner = needsUniqueTokenName ? game.Players.First(seat => seat != player) : player;
+            var original = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(Definition(s, "a token's original"), owner));
             return TokenFactory.CreateCopies(original, player, 1, game.Services.Zones)[0];
         };
 
@@ -290,7 +292,7 @@ internal static partial class TriggeredLineGames
         }
 
         var bearer = source!;
-        foreach (var candidate in Candidates(entry))
+        foreach (var candidate in Candidates(entry, needsUniqueTokenName: words.If == EntrantNamesConditionGame.Text))
         {
             var script = words.Optional ? game.Script(you) : null;
             var asked = script?.YesNoAsked.Count ?? 0;
