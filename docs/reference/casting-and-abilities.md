@@ -16,6 +16,8 @@ A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence ma
 
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
 
+A spell that names exactly X targets uses `TargetSpec.ExactlyX()` for the slot. The cast caps the X choice by the number of distinct legal candidates and freezes both target bounds before collecting the picks (CR 115.3, 601.2b–c). X = 0 leaves the slot empty without asking for targets. Copies retain the frozen count when choosing new targets (CR 707.10c). The resolver rechecks each chosen target and applies the instruction to the legal ones together (CR 608.2b, 701.8a).
+
 A self-reduction reads the cast face and multiplies its printed generic amount by a `CostAmount`. Scoped zone counts can check a threshold, presence, or absence on an individual opponent's board. Distinct type masks collapse duplicates for domain and graveyard counts. The quote reuses equal reads within the calculation (CR 601.2f) and rereads the current position for the next offer.
 
 `CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes, colors and creature power, including the selected face (CR 109.5, 601.2a, 716.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
