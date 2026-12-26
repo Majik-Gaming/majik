@@ -45,6 +45,32 @@ public sealed partial class ResolvingCastFromSetTests
         Assert.Empty(casts);
     }
 
+    // CR 400.7. The hand offer names no object to the cast itself, so its own check is the only one.
+    [Theory]
+    [InlineData(ZoneType.Graveyard)]
+    [InlineData(ZoneType.Hand)]
+    public async Task AHandCardThatLeftDuringTheChoiceIsNotCast(ZoneType end)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var bolt = game.Place(you, "Lightning Bolt", ZoneType.Hand);
+        var casts = game.Record<SpellCastEvent>();
+        game.Script(you).QueueTargets([game.Bob]);
+        game.Script(you).QueueFromHand(eligible =>
+        {
+            game.Services.Zones.MoveCard(bolt, ZoneType.Hand, ZoneType.Graveyard);
+            if (end == ZoneType.Hand) game.Services.Zones.MoveCard(bolt, ZoneType.Graveyard, ZoneType.Hand);
+            return Assert.Single(eligible);
+        });
+
+        await Enter(game, new EffectDef.CastFromHandForFree(3));
+        await game.ResolveAsync();
+
+        Assert.Empty(casts);
+        Assert.Equal(end, bolt.Zone);
+        Assert.Equal(20, game.Bob.LifeTotal);
+    }
+
     private static Task<Permanent> Enter(TestGame game, EffectDef effect)
     {
         var definition = CardDefinition.Enchantment("Resolving cast fixture", "")
