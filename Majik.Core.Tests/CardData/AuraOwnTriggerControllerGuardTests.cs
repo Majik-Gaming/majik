@@ -53,6 +53,7 @@ public sealed class AuraOwnTriggerControllerGuardTests
     private static readonly Regex OwnEnchantedTrigger = new(@"\bWhen(ever)? enchanted\b", RegexOptions.Compiled);
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryAuraWithItsOwnEnchantedTrigger_IsReviewed()
     {
         var repo = new EmbeddedCardRepository();

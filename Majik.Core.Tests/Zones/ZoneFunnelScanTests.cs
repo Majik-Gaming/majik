@@ -41,6 +41,7 @@ public sealed class ZoneFunnelScanTests
     private static readonly Regex FunnelledSet = new(@"\bSetZone\(ZoneType\.(?:Graveyard|Exile|Battlefield|Library)\)");
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ZONE_FUNNEL_SITES")]
     public void NoNewSiteGoesAroundTheZoneFunnel()
     {
         var found = Scan();

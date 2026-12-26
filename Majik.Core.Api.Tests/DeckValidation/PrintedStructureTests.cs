@@ -56,6 +56,7 @@ public sealed class PrintedStructureTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_MISSING_FACES")]
     public void TheCardsWithAFaceNotBuilt_AreWithinTheRatchet()
     {
         var live = PrintedStructure.FacesNotBuilt().Select(name =>

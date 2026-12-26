@@ -1,0 +1,6 @@
+card	line	proved by	text
+Adaptive Omnitool	hash	bb4e36aca75c8ac9	
+Adaptive Omnitool	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Adaptive Omnitool	1	family:static-count-bonus(equipped +1/+1; artifact you control)	Equipped creature gets +1/+1 for each artifact you control.
+Adaptive Omnitool	2	family:triggered(watched-event;Whenever equipped creature attacks^ look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.)	Whenever equipped creature attacks, look at the top six cards of your library. You may reveal an artifact card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.
+Adaptive Omnitool	3	family:equip({3})	Equip {3}

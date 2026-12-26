@@ -80,7 +80,7 @@ internal static class DestroySpellFactory
             {
                 if (target is Permanent crt && crt.IsEffectivelyCreature()) // CR 205.1b / 613.1d (#4348)
                 {
-                    var cmc = crt.ManaCostValue.TotalValue;
+                    var cmc = CurrentCharacteristics.ManaValue(crt);
                     if (cmc <= maxCmc) await OracleSpellBinder.MoveToGraveyardAsync(crt, Majik.Core.Zones.ZoneMoveReason.Destroy, rc).ConfigureAwait(false);
                 }
             }) };

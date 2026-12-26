@@ -438,7 +438,7 @@ internal static partial class TriggeredLineGames
     }
 
     // Lands for several firings, and a yes for each payment: more than any line's event makes.
-    internal static void Fund(TestGame game, Player you, string price)
+    internal static void Fund(TestGame game, Player you, string price, bool queueAnswers = true)
     {
         foreach (Match symbol in Regex.Matches(price, @"\{([^}/]+)(?:/[^}]+)?\}"))
         {
@@ -450,7 +450,8 @@ internal static partial class TriggeredLineGames
             };
             for (var i = 0; i < count * 100; i++) game.Place(you, land);
         }
-        for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
+        if (queueAnswers)
+            for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
     }
 
     internal static void FundTaps(TestGame game, Player you, int count, string noun)

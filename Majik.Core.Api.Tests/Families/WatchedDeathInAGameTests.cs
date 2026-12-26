@@ -245,13 +245,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                // CR 303.4f: a copied Aura needs a legal host before Put can create it.
+                if (TriggeredLineGames.NamesAHost(words.Trigger)
+                    || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
+                    || at.Variant == Variant.Copy && !words.EntersItself
+                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
+                    game.Place(at.You, "Grizzly Bears");
                 if (!IsDeparture(lines[i].Reading))
                 {
-                    var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted)
-                        game.Place(at.You, "Grizzly Bears");
                     if (words.If == TriggeredIfWitness.Kicked)
                     {
                         // A token from a resolving spell copy can be kicked (CR 707.10, 608.3f).
@@ -267,15 +271,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                             words.EntersItself ? null : at.Put(card));
                     continue;
                 }
-                // CR 303.4f: a token copy of an Aura is made only where it can be attached.
-                if (TriggeredLineGames.NamesAHost(TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)).Trigger))
-                    game.Place(at.You, "Grizzly Bears");
                 var source = at.Put(card);
                 var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
                 game.Services.Triggers.AddAbilitySuppression(lines[i], ability => ability is TriggeredAbility { Source: var by }
                     && ReferenceEquals(by, source) && !(ability is TriggeredAbility
                         { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));
-                await TriggeredLineGames.PlayDeaths(game, at.You, TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)), source);
+                await TriggeredLineGames.PlayDeaths(game, at.You, words, source);
             }
         }
 

@@ -59,13 +59,13 @@ public abstract record CostSpellFilter
     internal sealed record Multicolored : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
-            (colors ??= CardColors.GetColors(spell)).Count > 1;
+            (colors ??= CurrentCharacteristics.Colors(spell)).Count > 1;
     }
 
     internal sealed record Monocolored : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
-            (colors ??= CardColors.GetColors(spell)).Count == 1;
+            (colors ??= CurrentCharacteristics.Colors(spell)).Count == 1;
     }
 
     // CR 700.6: an artifact, a legendary or a Saga.
@@ -102,7 +102,7 @@ public abstract record CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors)
         {
-            colors ??= CardColors.GetColors(spell);
+            colors ??= CurrentCharacteristics.Colors(spell);
             return Value == ManaColor.Colorless ? colors.Count == 0 : colors.Contains(Value);
         }
     }

@@ -94,6 +94,7 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
     private static string Here([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_THREE_SEAT_TABLE")]
     public void TheTable_IsCurrent()
     {
         var rows = ThreeSeatTable.Rows();
@@ -135,6 +136,7 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryProof_NamesARowOfTheTable()
     {
         var known = ThreeSeatTable.Rows().Select(r => (r.Card, r.Line, r.Wording)).ToHashSet();
@@ -150,6 +152,7 @@ public class ThreeSeatTableTests(ITestOutputHelper output)
     /// names the open issue that says why not.</summary>
     [Theory]
     [MemberData(nameof(ListedWordings))]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_UNPROVED_SEATS")]
     public void EveryLineOfAListedWording_IsProved_OrListedWithAnIssue(OpponentWordings wording)
     {
         var name = OpponentWording.Name(wording);
