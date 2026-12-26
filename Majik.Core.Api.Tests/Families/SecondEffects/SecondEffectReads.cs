@@ -228,6 +228,10 @@ internal static class SecondEffectReads
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
+                case EffectDef.PutCounters { Who: Affected.ThisObject } put
+                    when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
+                    Add("source/named counter placement", "counter replacement", ReadTime.Resolve);
+                    break;
                 case SourceSelector:
                     role = "source/selector";
                     break;
