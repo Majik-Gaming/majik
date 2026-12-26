@@ -76,6 +76,7 @@ public static class TargetPolicy
                     score = trade;
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
+                if (TurnChangePolicy.ServesNow(request, c, ctx)) score += 1000;
                 if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard back)
                     score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);

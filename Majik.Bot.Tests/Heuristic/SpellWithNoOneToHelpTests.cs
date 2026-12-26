@@ -44,7 +44,10 @@ public sealed class SpellWithNoOneToHelpTests
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
         spell.Zone.Should().Be(ZoneType.Hand);
 
+        // A boost waits for combat: the borrowed creature attacks a table with no untapped blocker.
         borrowed.ChangeController(game.Alice);
+        borrowed.ClearSummoningSickness();
+        opposing.Tap();
         var largest = 3;
         var opposingLargest = 3;
         game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ =>
@@ -67,7 +70,9 @@ public sealed class SpellWithNoOneToHelpTests
         using var game = Table("Forest");
         game.Place(game.Alice, "Mountain");
         var ours = (Creature)game.Place(game.Alice, "Mirran Crusader");
+        ours.ClearSummoningSickness();
         var theirs = (Creature)game.Place(game.Bob, "Hill Giant");
+        theirs.Tap();
         var first = InHand(game, redFirst ? "Rush of Adrenaline" : "Giant Growth");
         var second = InHand(game, redFirst ? "Giant Growth" : "Rush of Adrenaline");
         var bear = InHand(game, "Awaken the Bear");

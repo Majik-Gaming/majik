@@ -192,4 +192,87 @@ public sealed class BotTurnChangeActivationTests
         Held(game, "Heroic Intervention").Should().BeFalse();
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Hill Giant");
     }
+
+    // Nothing on the bot's side: no group boost, no sweep that kills nothing, no haste for nobody.
+    [Theory]
+    [InlineData("Trumpet Blast")]
+    [InlineData("Rally")]
+    [InlineData("Overrun")]
+    [InlineData("Burst of Speed")]
+    [InlineData("Rollick of Abandon")]
+    [InlineData("Hell Swarm")]
+    public async Task ATurnChangeSpellIsNotCastForNobody(string spell)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = Holding(spell, Mana);
+            game.SetAgent(game.Alice, Bot(game, client));
+
+            await game.RunTurnAsync(game.Alice);
+
+            Held(game, spell).Should().BeTrue($"client: {client}");
+        }
+    }
+
+    // CR 509.1h: the card is spent once it matters, on a creature in the fight and not on the largest one at home.
+    [Theory]
+    [InlineData("Giant Growth", StepStateType.DeclareBlockers)]
+    [InlineData("Ranger's Guile", StepStateType.DeclareBlockers)]
+    [InlineData("Coordinated Assault", StepStateType.DeclareBlockers)]
+    [InlineData("Run Amok", StepStateType.DeclareBlockers)]
+    [InlineData("Trumpet Blast", StepStateType.DeclareBlockers)]
+    [InlineData("Jump", StepStateType.DeclareAttackers)]
+    [InlineData("Overrun", StepStateType.PreCombatMain)]
+    public async Task ABoostIsCastAtItsMoment(string spell, StepStateType moment)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = Holding(spell, [.. Mana, "Hill Giant", "Craw Wurm"]);
+            // The larger one stays at home.
+            var home = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+            home.Tap();
+            game.SetAgent(game.Alice, Bot(game, client));
+            var steps = new List<StepStateType?>();
+            var homeChosen = false;
+            game.Services.EventBus.Subscribe<SpellCastEvent>(_ =>
+            {
+                steps.Add(game.Context().CurrentPhase);
+                homeChosen |= game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Any(s => s.ChosenTargets.IndexOf(home) >= 0);
+            });
+
+            await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+            steps.Should().Equal([moment], $"client: {client}");
+            // Two targets may take in one more than the fight has use for.
+            if (spell != "Coordinated Assault") homeChosen.Should().BeFalse($"client: {client}");
+        }
+    }
+
+    // CR 702.12b, 702.11b: the answer goes on the creature under threat, not on the largest one, and only where it helps.
+    [Theory]
+    [InlineData("Withstand Death", "Murder", "{1}{B}{B}", true)]
+    [InlineData("Withstand Death", "Angelic Edict", "{4}{W}", false)]
+    [InlineData("Ranger's Guile", "Swords to Plowshares", "{W}", true)]
+    [InlineData("Valorous Stance", "Murder", "{1}{B}{B}", true)]
+    public async Task ProtectionAnswersARemovalItStops(string spell, string removal, string mana, bool answered)
+    {
+        foreach (var client in new[] { true, false })
+        {
+            using var game = Holding(spell, [.. Mana, "Craw Wurm"]);
+            var threatened = game.Place(game.Alice, "Hill Giant");
+            game.SetAgent(game.Alice, Bot(game, client));
+            game.SetTurn(game.Bob);
+            var card = game.Place(game.Bob, removal, ZoneType.Hand);
+            game.AddMana(game.Bob, mana);
+
+            (await game.CastAsync(game.Bob, card, threatened)).Should().BeTrue();
+            await game.ResolveAsync();
+
+            Held(game, spell).Should().Be(!answered, $"client: {client}");
+            (threatened.Zone == ZoneType.Battlefield).Should().Be(answered, $"client: {client}");
+        }
+    }
+
+    private static readonly string[] Mana =
+        ["Forest", "Forest", "Forest", "Mountain", "Mountain", "Plains", "Plains", "Swamp", "Swamp", "Island"];
 }

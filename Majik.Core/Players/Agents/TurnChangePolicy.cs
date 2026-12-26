@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
@@ -28,8 +29,8 @@ namespace Majik.Core.Players.Agents;
 /// A cost that taps other permanents is judged by <see cref="TapCostPolicy"/>, and one that sacrifices a chosen
 /// permanent by <see cref="CreatureSacrificeActivationPolicy"/>: that one does pay for a change that wins, or with
 /// what is leaving anyway.
-/// A spell is judged by the same rules (<see cref="HoldsSpell"/>). One that gives hexproof, shroud, indestructible or
-/// protection is also cast in answer to an opponent's spell or ability that would hurt the permanents it covers, or to save
+/// A spell is judged by the same rules (<see cref="HoldsSpell"/>). One that gives hexproof, shroud or
+/// indestructible is also cast in answer to an opponent's spell or ability that would hurt the permanents it covers, or to save
 /// a creature in combat, and held otherwise.
 /// </summary>
 public static class TurnChangePolicy
@@ -69,15 +70,18 @@ public static class TurnChangePolicy
             && Helps(p, change, frame.Timing.SorcerySpeed, game, effects, tapped: tapsSource && p == source));
     }
 
-    /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>: its whole effect shrinks and
-    /// kills nothing worth it, or only protects and nothing is under threat, or it lacks a target it must have. False for any other spell: a boost is judged
-    /// as every other spell is.</summary>
+    /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>, whose whole effect is a
+    /// change until end of turn: it lacks a target it must have, kills nothing worth it, or its moment has not come. False
+    /// for any other spell.</summary>
     public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0
             || TurnChangeRows.Of(effect) is not { } change) return false;
+        // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
+        if (card.Abilities.Any(ability => ability is ITriggeredAbility { Condition.EventType: var type }
+            && (type == typeof(SpellCastEvent) || type == typeof(SpellCastOrCopiedEvent)))) return false;
         var reached = Reached(change.Who, definition, card, self, game).ToList();
         var needed = change.Who is Affected.Target aimed && aimed.Slot < definition.TargetRequests.Count
             ? definition.TargetRequests[aimed.Slot].MinTargets : 0;
@@ -85,11 +89,64 @@ public static class TurnChangePolicy
         if (reached.Count < needed) return true;
         // Several targets it must have are weighed together by RequiredTargetsPolicy.
         if (Shrinks(change)) return needed <= 1 && KillGain(change, reached, self) <= 0;
-        if (change is not { Power: 0, Toughness: 0 } || !change.Keywords.All(IsProtective)) return false;
-        var indestructible = change.Keywords.Contains("Indestructible");
-        return !reached.Any(p => p.Controller == self
-            && (ThreatenedOnTheStack(p, self, game, indestructible) || Saves(p, change, self, game)));
+        // A group that trades toughness for power is for the deaths too.
+        if (change is { Toughness: < 0, Who: Affected.Each }) return KillGain(change, reached, self) <= 0;
+        if (Weakens(change))
+            return game.CurrentPhase != StepStateType.DeclareBlockers
+                || reached.Count(p => FightsYou(p, self)) <= (change.Who is Affected.Each
+                    ? reached.Count(p => p.Controller == self && game.Combat?.IsAttackingOrBlocking(p) == true) : 0);
+        // A card cast from exile may not be there later: it needs only someone to help.
+        if (card.Zone == Zones.ZoneType.Exile) return !reached.Any(p => p.Controller == self);
+        return !reached.Any(p => Serves(p, change, CurrentTypes.HasType(card, CardType.Sorcery), self, game))
+            && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
     }
+
+    /// <summary>Whether the whole effect of the spell <paramref name="card"/>, or of a mode of it, is a change until end of
+    /// turn: what a bot may cast in its own combat.</summary>
+    public static bool IsForCombat(ICard card, GameContext game)
+    {
+        ArgumentNullException.ThrowIfNull(game);
+        var effect = game.SpellDefinitions?.Invoke(card, game.Self)?.Effect;
+        return effect is EffectDef.Modal modal
+            ? modal.Modes.Any(mode => TurnChangeRows.Of(mode.Effect) is not null)
+            : effect is not null && TurnChangeRows.Of(effect) is not null;
+    }
+
+    /// <summary>Whether <paramref name="candidate"/> is a permanent of the bot's own that the change asking for
+    /// <paramref name="request"/> is of use to now: the one such a spell was held for.</summary>
+    public static bool ServesNow(TargetRequest request, object candidate, GameContext game)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(game);
+        if (candidate is not Permanent permanent || permanent.Controller != game.Self) return false;
+        var cast = game.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, game.Self));
+        var effect = request.Effect;
+        // A spell's request carries no effect: its definition does, a mode's for the targets of that mode (CR 700.2c).
+        if (effect is null && cast is not null && game.SpellDefinitions?.Invoke(cast.Card, game.Self)?.AsAnnounced(cast.Additional) is { } spell)
+            effect = spell.Effect is EffectDef.Modal modal
+                ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
+                : spell.Effect;
+        return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
+            && Serves(permanent, change, cast is not null && CurrentTypes.HasType(cast.Card, CardType.Sorcery), game.Self, game);
+    }
+
+    private static bool Serves(Permanent permanent, TurnChange change, bool sorcery, Player self, GameContext game) =>
+        permanent.Controller == self
+        && (change.Keywords.Any(IsProtective)
+                && (ThreatenedOnTheStack(permanent, change, self, game)
+                    || Saves(permanent, change, self, game))
+            || permanent.IsEffectivelyCreature() && !Dies(permanent, change.Toughness) && !OnlyProtects(change)
+                && (game.CurrentPhase != StepStateType.DeclareBlockers || change.Power > 0
+                    || change.Keywords.Contains("Double strike") || change.Keywords.Contains("Lifelink") || Fights(permanent, self))
+                && Helps(permanent, change, sorcery, game, self.Game?.Services.Effects, tapped: false));
+
+    private static bool OnlyProtects(TurnChange change) =>
+        change is { Power: 0, Toughness: 0 } && change.Keywords.All(IsProtective);
+
+    // It blocks or is blocked, before the damage (CR 510.1).
+    private static bool Fights(Permanent creature, Player self) =>
+        CombatStatus.Of(self) is { CombatDamageDealt: false } combat
+        && combat.BlockersOf(creature).Concat(combat.AttackersBlockedBy(creature)).Any();
 
     private static IEnumerable<Permanent> Reached(Affected who, SpellDefinition definition, ICard card, Player self,
         GameContext game)
@@ -116,26 +173,35 @@ public static class TurnChangePolicy
 
     private static bool IsProtective(string keyword) => keyword is "Hexproof" or "Shroud" or "Indestructible";
 
-    // CR 608.2: what waits on the stack and aims at it, or for indestructible a spell of an opponent's that aims at nothing
-    // and may destroy it. A spell whose data says it destroys and shrinks nothing is no threat.
-    private static bool ThreatenedOnTheStack(Permanent permanent, Player self, GameContext game, bool indestructible)
+    // CR 608.2b, 702.11b, 702.12b: an opponent's spell or ability aims at it, which hexproof and shroud answer whatever it does
+    // and indestructible only when it may destroy; or a spell that aims at nothing may destroy it. What an ability that aims at
+    // nothing does is not read, so it is no threat.
+    private static bool ThreatenedOnTheStack(Permanent permanent, TurnChange change, Player self, GameContext game)
     {
+        var untargetable = change.Keywords.Contains("Hexproof") || change.Keywords.Contains("Shroud");
+        var indestructible = change.Keywords.Contains("Indestructible") && !CombatAbilities.HasIndestructible(permanent);
+        // The bot's own spell on top may be the answer already: a second one is not spent beside it.
+        if (ReferenceEquals(game.Stack.Top?.Controller, self)) return false;
         foreach (var waiting in game.Stack.GetAll())
         {
             if (ReferenceEquals(waiting.Controller, self)) continue;
-            var aimed = (waiting as Majik.Core.Spells.Spell)?.ChosenTargets;
-            if (aimed is { Count: > 0 })
-            {
-                if (aimed.IndexOf(permanent) >= 0) return true;
-                continue;
-            }
-
-            if (waiting is not Majik.Core.Spells.Spell spell) return true;
-            if (indestructible && (game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.Effect is not { } effect
-                || effect.DescribeRecipientChange() is { Helps: false })) return true;
+            var spell = waiting as Majik.Core.Spells.Spell;
+            var aimed = Majik.Core.Stack.OntoTheStack.TargetsOf(waiting);
+            if (aimed.Count > 0 ? !aimed.Any(target => ReferenceEquals(target, permanent)) : spell is null) continue;
+            if (untargetable && aimed.Count > 0 || indestructible && (spell is null
+                || MayDestroy(game.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.Effect, permanent, spell.Controller))) return true;
         }
 
         return false;
+    }
+
+    // CR 701.8, 704.5g: a spell with no effect data, or with modes, may.
+    private static bool MayDestroy(EffectDef? effect, Permanent permanent, Player by)
+    {
+        if (effect is null or EffectDef.Modal) return true;
+        if (effect is EffectDef.Sequence sequence) return sequence.Steps.Any(step => MayDestroy(step, permanent, by));
+        return effect.DescribeRecipientChange() is { Helps: false } change && (change.Destroys || change.Damage is not 0)
+            && (change.Who is not Affected.Each each || each.Includes(permanent, by));
     }
 
     // CR 510.1, 704.5g, 704.5h: it fights creatures whose damage would destroy it, and the change keeps it.
@@ -199,7 +265,8 @@ public static class TurnChangePolicy
         if (tapped || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)) return false;
         if (gained.Contains("Haste") && creature.HasSummoningSickness && !creature.IsTapped && creature.GetEffectivePower() + change.Power > 0) return true;
         return CombatDeclarationRules.AttackerReason(creature, game.Self, effects) is null
-            // A sorcery-speed one has no later moment.
-            && (sorcerySpeed || gained.Contains("Vigilance"));
+            // A sorcery-speed one has no later moment. Haste is for a creature that lacks it (above).
+            && (sorcerySpeed && (change.Power != 0 || change.Toughness != 0 || gained.Any(k => k is not ("Haste" or "Reach")))
+                || gained.Contains("Vigilance"));
     }
 }

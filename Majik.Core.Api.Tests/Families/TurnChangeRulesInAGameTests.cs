@@ -1,11 +1,15 @@
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -189,7 +193,7 @@ public sealed class TurnChangeRulesInAGameTests
     {
         using var game = Table(2);
         var giant = On(game, game.Alice, "Hill Giant");
-        On(game, game.Bob, "Humility");
+        On(game, game.Bob, "Dress Down");
 
         await Resolved(game, game.Alice, "Heroic Intervention");
 
@@ -206,6 +210,119 @@ public sealed class TurnChangeRulesInAGameTests
         using (game.Game.EnterScope()) game.Game.Leave(game.Alice, LeaveReason.Conceded);
 
         giant.GetEffectivePower().Should().Be(4, "CR 800.4a ends control-changing effects only");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task HeroicInterventionInAnswerToASweeperSavesItsCastersPermanentsOnly(int seats)
+    {
+        using var game = Table(seats);
+        var creatures = game.Players.Select(p => On(game, p, "Hill Giant")).ToList();
+        game.SetTurn(game.Bob);
+        await Cast(game, game.Bob, "Day of Judgment");
+
+        await Cast(game, game.Alice, "Heroic Intervention");
+        await game.ResolveAsync();
+
+        creatures.Where(There).Should().Equal([creatures[0]], "CR 702.12b, 611.2c");
+        await game.RunTurnAsync(game.Bob);
+        Protected(creatures[0]).Should().BeFalse("CR 514.2: the cleanup of any player's turn ends it");
+    }
+
+    [Fact]
+    public async Task ASpellWithEveryTargetGoneDoesNothing()
+    {
+        using var game = Table(2);
+        var giant = On(game, game.Alice, "Hill Giant");
+        var bears = On(game, game.Alice, "Grizzly Bears");
+        var spell = game.Place(game.Alice, "Symbiosis", ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}{G}");
+        game.Script(game.Alice).QueueTargets([giant, bears]);
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+
+        await Cast(game, game.Bob, "Murder", giant);
+        await Cast(game, game.Bob, "Murder", bears);
+        await game.ResolveAsync();
+        var late = On(game, game.Alice, "Hill Giant");
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        late.GetEffectivePower().Should().Be(3);
+        game.Services.Stack.GetAll().Should().BeEmpty("CR 608.2b");
+    }
+
+    [Fact]
+    public async Task ATargetThatChangedControllersIsIllegalForYouControl()
+    {
+        using var game = Table(2);
+        var giant = On(game, game.Alice, "Hill Giant");
+        await Cast(game, game.Alice, "Ranger's Guile", giant);
+
+        using (game.Game.EnterScope()) giant.ChangeController(game.Bob);
+        await game.ResolveAsync();
+
+        giant.GetEffectivePower().Should().Be(3, "CR 608.2b: \"you control\" is asked again on resolution");
+        giant.HasEffectiveKeyword("Hexproof").Should().BeFalse("CR 608.2b");
+    }
+
+    [Fact]
+    public async Task AKeywordGainedBeforeLosingAllAbilitiesIsLost()
+    {
+        using var game = Table(2);
+        var giant = On(game, game.Alice, "Hill Giant");
+        await Resolved(game, game.Alice, "Preposterous Proportions");
+        giant.HasEffectiveKeyword("Vigilance").Should().BeTrue();
+
+        On(game, game.Bob, "Dress Down");
+
+        giant.HasEffectiveKeyword("Vigilance").Should().BeFalse("CR 613.7: the loss is later");
+        giant.GetEffectivePower().Should().Be(13, "its size is no ability");
+    }
+
+    [Fact]
+    public async Task AForkWithTheSpellWaitingResolvesAsTheGameDoes()
+    {
+        using var game = Table(4);
+        var mine = On(game, game.Alice, "Hill Giant");
+        var theirs = On(game, game.Bob, "Hill Giant");
+        await Cast(game, game.Alice, "Titanic Ultimatum");
+        static SandboxGame Forked(Majik.Core.Game.Game of) =>
+            SandboxGame.From(of.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+                of.Services.Stack, of.Services.TurnState, EmbeddedCardRepository.Shared);
+
+        var waiting = Forked(game.Game);
+        foreach (var fork in new[] { Forked(waiting.Game), waiting })
+        {
+            using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+            Changed((Permanent)fork.State.CardMap[mine.InstanceId]).Should().BeTrue();
+            Changed((Permanent)fork.State.CardMap[theirs.InstanceId]).Should().BeFalse();
+        }
+
+        Changed(mine).Should().BeFalse("a fork leaves the game alone");
+        await game.ResolveAsync();
+        Changed(mine).Should().BeTrue();
+        var after = Forked(game.Game);
+        Changed((Permanent)after.State.CardMap[mine.InstanceId]).Should().BeTrue();
+
+        static bool Changed(Permanent p) => p.GetEffectivePower() == 8 && p.GetEffectiveToughness() == 8
+            && p.HasEffectiveKeyword("First strike") && p.HasEffectiveKeyword("Trample") && p.HasEffectiveKeyword("Lifelink");
+    }
+
+    [Fact]
+    public async Task MephiticVaporsShrinksEveryCreatureThenSurveils()
+    {
+        using var game = Table(4);
+        var small = game.Players.Select(p => On(game, p, "Memnite")).ToList();
+        var bears = On(game, game.Bob, "Grizzly Bears");
+        var top = game.Alice.Zones.Library.CardsView.Take(2).ToList();
+        game.Script(game.Alice).QueueSurveilDecision(new([top[1]], [top[0]]));
+
+        await Resolved(game, game.Alice, "Mephitic Vapors");
+
+        small.Should().OnlyContain(p => !There(p), "CR 704.5f");
+        bears.GetEffectiveToughness().Should().Be(1);
+        top[1].Zone.Should().Be(ZoneType.Graveyard, "CR 701.25a");
+        game.Alice.Zones.Library.CardsView.First().Should().BeSameAs(top[0]);
     }
 
     // The shapes the row does not read, and a word too many.
