@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Players;
@@ -152,6 +153,7 @@ internal static class CastOptions
 
     public const string NormalId = "normal";
     public const string FlashbackId = "flashback";
+    public const string StaticFlashbackId = "flashback-static";
     public const string GrantedFlashbackId = "flashback-granted";
     /// <summary>A free flashback an effect gives a card that was also given one
     /// at its mana cost (CR 702.34, 601.2b: the caster chooses).</summary>
@@ -669,7 +671,8 @@ internal static class CastOptions
         if (PrintedCastCosts.Flashback(concrete) is { } printed)
         {
             yield return new CastOption(FlashbackId, card, ZoneType.Graveyard, FlashbackKind, printed.ManaCost,
-                $"Flashback — {printed.RawCostText}", new FlashbackAlternativeCost(printed.ManaCost), Additional: null);
+                $"Flashback — {printed.RawCostText}",
+                new FlashbackAlternativeCost(printed.ManaCost) { Origin = FlashbackOrigin.Printed }, Additional: null);
         }
 
         // CR 702.180a — harmonize. The creature to tap is chosen as the spell
@@ -710,7 +713,9 @@ internal static class CastOptions
     /// </summary>
     internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx)
     {
-        if (card is { RuntimeFlashbackChargesItsManaCost: false, RuntimeFreeFlashback: false, RuntimeEscapeExileCount: null }
+        var liveFlashback = ContinuousEffectsService.HasStaticFlashbackProvider(self);
+        if ((!liveFlashback && card is
+                { RuntimeFlashbackChargesItsManaCost: false, RuntimeFreeFlashback: false, RuntimeEscapeExileCount: null })
             || OnlyPlaysAsLand(card))
         {
             return [];
@@ -722,8 +727,8 @@ internal static class CastOptions
             var face = way.BackFace == true ? CastFaces.BackFace(card, self) : CastFaces.For(card, way.Alternative);
             using var asCast = face is null ? null : card.ReadAsFace(face);
             var own = way.Kind == NormalKind && way.BackFace != true;
-            var name = own ? card.Name : face?.Name ?? card.Name;
-            foreach (var (id, kind, label, price) in GrantedPrices(card, name))
+            var faceName = own ? null : face?.Name;
+            foreach (var (id, kind, label, price) in GrantedPrices(card, faceName, liveFlashback))
             {
                 // CR 702.34a — the judge's own reading of this price. One that
                 // can't be paid (CR 118.6) is listed: the dry run refuses it.
@@ -750,27 +755,34 @@ internal static class CastOptions
 
     // The granted prices of the spell the card reads as now.
     private static IEnumerable<(string Id, string Kind, string Label, IAlternativeCost Price)> GrantedPrices(
-        Card card, string name)
+        Card card, string? faceName, bool liveFlashback)
     {
         foreach (var (byEffect, escape) in PrintedCastCosts.Escapes(card))
         {
-            if (byEffect) yield return (GrantedEscapeId, EscapeKind, EscapeLabel(name, escape), escape);
+            if (byEffect) yield return (GrantedEscapeId, EscapeKind, EscapeLabel(faceName ?? card.Name, escape), escape);
         }
-        var spell = name == card.Name ? "" : $" {name}";
-        // A granted flashback (Snapcaster Mage: its flashback cost is its
-        // mana cost).
-        if (card.RuntimeFlashbackCost is { } granted)
+        var spell = faceName is null ? "" : $" {faceName}";
+        // With a free grant, a pay-zero grant is equivalent, and the free grant also works for a card with no mana cost.
+        var paid = card.RuntimeFlashbackChargesItsManaCost
+            && (!card.RuntimeFreeFlashback || !card.ManaCostValue.IsZero);
+        if (paid)
         {
-            yield return (GrantedFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(granted)}",
-                new FlashbackAlternativeCost(granted));
+            var mana = card.ManaCostValue;
+            yield return (GrantedFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(mana)}",
+                new FlashbackAlternativeCost(mana) { Origin = FlashbackOrigin.TemporaryMana });
         }
-        // Given a free flashback as well: a second flashback, and the caster
-        // chooses (CR 702.34, 601.2b).
-        if (card is { RuntimeFreeFlashback: true, RuntimeFlashbackChargesItsManaCost: true }
-            && !card.ManaCostValue.Equals(ManaCost.Zero))
+        if (card.RuntimeFreeFlashback)
         {
-            yield return (GrantedFreeFlashbackId, FlashbackKind, $"Flashback{spell} without paying its mana cost",
-                new FlashbackAlternativeCost(ManaCost.Zero));
+            // Keep the historical ID when a free grant is the card's only temporary flashback.
+            var id = paid ? GrantedFreeFlashbackId : GrantedFlashbackId;
+            yield return (id, FlashbackKind, $"Flashback{spell} without paying its mana cost",
+                new FlashbackAlternativeCost(ManaCost.Zero) { Origin = FlashbackOrigin.TemporaryFree });
+        }
+        if (liveFlashback)
+        {
+            var mana = card.ManaCostValue;
+            yield return (StaticFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(mana)}",
+                new FlashbackAlternativeCost(mana) { Origin = FlashbackOrigin.Static });
         }
     }
 

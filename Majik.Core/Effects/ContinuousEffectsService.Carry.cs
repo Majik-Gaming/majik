@@ -16,6 +16,7 @@ public sealed partial class ContinuousEffectsService
     internal void CarryInto(ContinuousEffectsService copy, SimRebinder rebinder, Func<IReadOnlyList<Player>> players)
     {
         copy._currentTurnNumber = _currentTurnNumber;
+        CarryFlashbackGrantsInto(copy, rebinder);
         if (_effects.Count == 0) return;
 
         // Rule 613.2a: a copy effect carries its whole materialized set, including suspended

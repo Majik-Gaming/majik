@@ -1,0 +1,4 @@
+card	line	proved by	text
+Return the Past	hash	4c1ae1fd8a870779	
+Return the Past	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Enchantment
+Return the Past	1	family:static-flashback-grant(your-turn)	During your turn, each instant and sorcery card in your graveyard has flashback. Its flashback cost is equal to its mana cost.
