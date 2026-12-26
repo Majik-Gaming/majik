@@ -17,13 +17,6 @@ internal abstract class SecondEffectRead<T> : SecondEffectRead
 {
     protected SecondEffectRead() : base(typeof(T)) { }
 
-    // Private record types can be identified through their public singleton.
-    protected SecondEffectRead(T example, string recordName) : base(example!.GetType())
-    {
-        if (Record.DeclaringType != typeof(T) || Record.Name != recordName)
-            throw new InvalidOperationException($"{typeof(T).FullName}+{recordName}: the singleton has type {Record.FullName}");
-    }
-
     internal sealed override ReadFlow Read(object node, ref ReadContext read) => Read((T)node, ref read);
 
     internal abstract ReadFlow Read(T node, ref ReadContext read);
@@ -32,7 +25,7 @@ internal abstract class SecondEffectRead<T> : SecondEffectRead
 internal static class SecondEffectReadRegistry
 {
     internal static IReadOnlyDictionary<Type, SecondEffectRead> All { get; } = BuildIndex(
-        SecondEffectReads.TestTypes
+        typeof(SecondEffectReadRegistry).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(SecondEffectRead)))
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .Select(type => (SecondEffectRead)Activator.CreateInstance(type, nonPublic: true)!),

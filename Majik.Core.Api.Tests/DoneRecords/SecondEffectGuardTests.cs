@@ -1,9 +1,11 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -39,14 +41,63 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
     [Fact]
     public void ReadRegistryRejectsDuplicateAndStaleDeclarations()
     {
-        var read = SecondEffectReadRegistry.All[typeof(QuantityDef.X)];
+        var read = SecondEffectReadRegistry.All[typeof(CostDef.DiscardSelf)];
         var duplicate = Assert.Throws<InvalidOperationException>(() =>
-            SecondEffectReadRegistry.BuildIndex([read, read], typeof(QuantityDef).Assembly));
-        duplicate.Message.Should().Contain(typeof(QuantityDef.X).FullName).And.Contain("two second-effect readers");
+            SecondEffectReadRegistry.BuildIndex([read, read], typeof(CostDef).Assembly));
+        duplicate.Message.Should().Contain(typeof(CostDef.DiscardSelf).FullName).And.Contain("two second-effect readers");
 
         var stale = Assert.Throws<InvalidOperationException>(() =>
             SecondEffectReadRegistry.BuildIndex([read], typeof(SecondEffectGuardTests).Assembly));
         stale.Message.Should().Contain(read.GetType().Name).And.Contain("is not a concrete engine type");
+    }
+
+    // A file is read ahead of the switch, so a record in both would leave its case there doing nothing.
+    [Fact]
+    public void NoRecordIsReadByBothTheSwitchAndAFile()
+    {
+        var source = File.ReadAllText(Path.Combine(Ratchet.RepoRoot(),
+            "Majik.Core.Api.Tests", "Families", "SecondEffects", "SecondEffectReads.cs"));
+
+        SecondEffectReadRegistry.All.Keys.Select(Written)
+            .Where(name => Regex.IsMatch(source, $@"(?<![\w.]){Regex.Escape(name)}(?![\w.])"))
+            .Should().BeEmpty("a record is read by its file or by the switch, not both");
+        Regex.IsMatch(source, $@"(?<![\w.]){Regex.Escape(Written(typeof(CostDef.Mana)))}(?![\w.])")
+            .Should().BeTrue("the check reads the switch");
+
+        static string Written(Type type) =>
+            type.DeclaringType is { } outer ? Written(outer) + "." + type.Name : type.Name;
+    }
+
+    // The walk gives a file what a case of the switch has, its family's case included (CostDef here).
+    [Fact]
+    public void AReaderFileIsReadAheadOfTheSwitchWithItsHelpers()
+    {
+        var line = new LineSlot("Fixture", 1, 0, default, "", "spell");
+        SecondEffectReads.Walk(new CostDef.DiscardSelf(), line, "fixture", true).Should().ContainSingle()
+            .Which.Key.Should().Be(new ReadKey("fixture", "source/discard", "zone identity", ReadTime.Pay));
+
+        var filter = ObjectFilter.Is(CardType.Creature);
+        var slots = new List<ReadSlot>();
+        var walked = new List<(string Path, string Role, ReadTime Time)>();
+        var read = new ReadContext(slots, line, "fixture", true, filter, "root", "operand", ReadTime.Resolve, null,
+            (_, path, role, time, _) => walked.Add((path, role, time)));
+
+        read.AddCharacteristics(filter).Should().Be(ReadFlow.Children);
+        slots.Should().BeEquivalentTo(SecondEffectReads.Walk(filter, line, "fixture", true));
+        read.Definition.Should().Be("root");
+        read.Visit(filter, "Inner", "target", ReadTime.Offer);
+        walked.Should().Equal(("spell.Inner", "target", ReadTime.Offer));
+
+        slots.Clear();
+        read.AddChosenFace().Should().BeFalse();
+        read.EnterCost();
+        (read.Role, read.Time).Should().Be(("resource/HasCardType", ReadTime.Pay));
+        read.Role = "spell/cost filter";
+        read.AddChosenFace().Should().BeTrue();
+        read.Exclude("CR 107.1");
+        read.Uncovered("operand/other");
+        slots.Select(slot => (slot.Key.Property, slot.Exclusion)).Should().Equal(
+            ("chosen face", null), ("none", "CR 107.1"), ("uncovered", null));
     }
 
     [Fact]
