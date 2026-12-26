@@ -15,7 +15,7 @@ namespace Majik.Core.Keywords;
 /// </summary>
 public static class StormHelper
 {
-    internal const string Keyword = "Storm";
+    public const string Keyword = "Storm";
 
     /// <summary>
     /// The storm ability of <paramref name="card"/>. The caller adds it to the

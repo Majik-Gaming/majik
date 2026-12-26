@@ -146,7 +146,8 @@ public static class KeywordBinder
         foreach (var name in listed)
         {
             if (KeywordNames.TryCanonical(name, out var printed)
-                && !NeedsPrintedDetails(printed))
+                && (!NeedsPrintedDetails(printed)
+                    || printed == StormHelper.Keyword && string.IsNullOrWhiteSpace(entity.OracleText)))
                 result.Add(new PrintedKeyword(printed, null, null));
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.

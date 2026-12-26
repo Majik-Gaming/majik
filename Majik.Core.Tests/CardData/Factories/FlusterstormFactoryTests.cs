@@ -68,12 +68,12 @@ public class FlusterstormFactoryTests
         var fs = BuildCard();
 
         fs.Name.Should().Be("Flusterstorm");
-        fs.ManaCost.Should().Be("{U}");
+        fs.ManaCostValue.ToBraceString().Should().Be("{U}");
         fs.HasType(CardType.Instant).Should().BeTrue();
         CardColors.GetColors(fs).Should().Contain(ManaColor.Blue);
         fs.ManaCostValue.TotalValue.Should().Be(1);
         fs.Owner.Should().BeSameAs(_alice);
-        fs.Controller.Should().BeSameAs(_alice);
+        fs.Controller.Should().BeNull("CR 109.4 gives the instant a controller while it is a spell");
     }
     [Fact]
     public void SpellDefinition_DeclaresSingleTargetInstantOrSorcerySpellRequest()
@@ -134,6 +134,7 @@ public class FlusterstormFactoryTests
             agent, ctx,
             alternativeCost: null);
 
+        _stack.Top!.Controller.Should().BeSameAs(_alice);
         _resolver.ResolveTop(_stack);
 
         bobBolt.Zone.Should().Be(ZoneType.Graveyard,

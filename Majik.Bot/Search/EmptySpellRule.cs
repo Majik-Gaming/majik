@@ -9,6 +9,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players;
 using Majik.Core.Stack;
@@ -113,8 +114,9 @@ internal static class EmptySpellRule
             || definition.AdditionalCostsOrEmpty.Count > 0) return false;
         var impact = new SpellImpact(ctx, self, card, definition, pools).Effect(effect);
         if ((impact & Impact.CouldHelp) != 0) return false;
-        // Storm and the like: the spell's own cast trigger has its own effect (CR 603.2, 702.40a).
-        if (card.Abilities.Any(OnACast)) return false;
+        // Storm repeats the announced effect (CR 702.40a). Only an independent cast effect can pay for an empty spell.
+        if (card.Abilities.Any(ability => OnACast(ability)
+            && ability is not TriggeredAbility { KeywordName: StormHelper.Keyword })) return false;
         return (impact & Impact.WrongSide) != 0 || !HasCastTrigger(self);
     }
 
