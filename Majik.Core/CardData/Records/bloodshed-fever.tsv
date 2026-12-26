@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodshed Fever	hash	f5fd1d27a04c42f3	
+Bloodshed Fever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Bloodshed Fever	1	family:enchant-creature(creature)	Enchant creature
+Bloodshed Fever	2	family:static-combat-restriction(Enchanted creature;each combat if able)	Enchanted creature attacks each combat if able.

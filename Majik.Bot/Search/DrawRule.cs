@@ -14,7 +14,7 @@ namespace Majik.Bot.Search;
 /// <summary>
 /// The bot's one rule for cards leaving a library by a draw or a mill it chooses (CR 121.2, 121.4, 704.5b), read from
 /// the effect definitions (<see cref="EffectDef.CardsTakenFromLibrary"/>), for casts, activations, offers, targets and
-/// X alike. It keeps one card for its next draw step beside the draws already on the stack, unless what it does wins
+/// X alike. It keeps one card for its next draw step beside committed draws, unless what it does wins
 /// now or an empty library can't lose it the game. It takes a draw that finishes an opponent. Library sizes are public
 /// (CR 401.3); no card of a library is read.
 /// </summary>
@@ -37,11 +37,12 @@ internal static partial class DrawRule
 
     /// <summary>What a spell or ability does that could take cards from a library.</summary>
     private sealed record Action(Player Controller, ICard Source, IReadOnlyList<EffectDef> Effects,
-        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false)
+        IReadOnlyList<TargetRequest> Requests, int Printed = 0, bool Entering = false, int? TriggeringAmount = null)
     {
         public int Takes(GameContext? ctx, Player player, IReadOnlyList<Player> targeted, int x, bool drawsOnly = false)
         {
-            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly) { Entering = Entering };
+            var probe = new LibraryTakeProbe(Controller, Source, x, ctx, targeted, drawsOnly)
+                { Entering = Entering, TriggeringAmount = TriggeringAmount };
             var taken = ReferenceEquals(player, Controller) ? Printed : 0;
             foreach (var effect in Effects) taken += effect.CardsTakenFromLibrary(probe, player);
             return taken;
@@ -55,17 +56,24 @@ internal static partial class DrawRule
         SpellDefinition? definition)
     {
         var action = OfCard(self, card, definition);
-        if (action is null) return false;
+        var forecast = Library(self) < UpkeepForecastLimit && !Saved(self);
+        UpkeepDraw[] added = forecast && CurrentTypes.IsNonlandPermanentCard(card)
+            ? NewUpkeepDraws(ctx, self, card)
+            : [];
+        if (action is null) return HoldsForUpkeep();
         // At a table a draw that waits for a bigger X costs games: the other bots count each card in a hand as a threat
         // (OpponentThreat) and attack whoever holds it. There it is cast as any other spell, even for X = 0.
         var waitsForX = definition is { HasVariableX: true } && OpponentThreat.IsTable(ctx);
         var nothingElse = !waitsForX && definition is not null && PureDraw(definition.Effect)
             && !EmptySpellRule.HasCastTrigger(self) && !card.Abilities.Any(EmptySpellRule.OnACast);
         // Most spells draw nothing: no target or X is read for them.
-        if (!nothingElse && !CanTake(ctx, action)) return false;
+        if (!nothingElse && !CanTake(ctx, action)) return HoldsForUpkeep();
         var x = !(definition?.HasVariableX ?? false) ? 0
             : free || !XCastRule.HasX(card) ? freeX ?? 0 : XCastRule.ChooseX(ctx, self, card);
-        return Refuses(ctx, self, action, x, nothingElse);
+        return Refuses(ctx, self, action, x, nothingElse, forecast ? added : null);
+
+        bool HoldsForUpkeep() => added.Length > 0
+            && CostsTheNextDraw(ctx, self, card, added, Spare(ctx, self, card) + NextDrawStep, taken: 0);
     }
 
     /// <summary>Whether the bot holds this activation, for the same reasons.</summary>
@@ -93,7 +101,8 @@ internal static partial class DrawRule
     private static bool CanTake(GameContext ctx, Action action) =>
         ctx.AllPlayers.Any(p => action.Takes(ctx, p, ctx.AllPlayers, AnyX) > 0);
 
-    private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse)
+    private static bool Refuses(GameContext ctx, Player self, Action action, int x, bool nothingElse,
+        IReadOnlyList<UpkeepDraw>? added = null)
     {
         var spare = Spare(ctx, self, action.Source);
         var gains = false;
@@ -103,7 +112,9 @@ internal static partial class DrawRule
             var mine = action.Takes(ctx, self, targeted, x);
             var finishes = Finishes(ctx, self, action, targeted, x);
             gains |= mine > 0 || finishes;
-            allowed |= mine == 0 || mine <= spare || finishes;
+            allowed |= finishes || (added is null ? mine == 0 || mine <= spare
+                : mine == 0 && added.Count == 0
+                    || !CostsTheNextDraw(ctx, self, action.Source, added, spare + NextDrawStep, mine));
         }
         return !allowed || (nothingElse && !gains);
     }
@@ -182,7 +193,8 @@ internal static partial class DrawRule
                     OfCard(spell.Controller, spell.Card, ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)),
                     spell.ChosenTargets.OfType<Player>(), spell.ChosenX ?? 0),
                 TriggeredAbility { DefinedEffect: { } effect, Source: ICard source } trigger => (
-                    new Action(trigger.Controller, source, [effect], []),
+                    new Action(trigger.Controller, source, [effect], [],
+                        TriggeringAmount: trigger.OptionalPrompt is null ? trigger.TriggeringAmount : null),
                     trigger.ChosenTargets.SelectMany(s => s).OfType<Player>(), 0),
                 ActivatedAbility activated => (
                     OfAbility(activated.Controller, activated.AsPrinted()),

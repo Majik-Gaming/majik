@@ -52,14 +52,11 @@ internal sealed class DetermineTotalCost : ICastStage
         var (card, caster) = (proposal.Card, proposal.Caster);
         // CR 609.4b — a cast from exile under a grant that lets mana be spent
         // as though it were of any colour (Robber of the Rich).
-        var permission = proposal.Alternative is FaceDownCastCost morph ? morph.Grant?.Cost : proposal.Alternative?.PermissionCost;
-        var anyColor = permission is ExileCastAlternativeCost
-            && card is Card granted
-            && granted.RuntimeExileCastSpendAsAnyColor
-            && ReferenceEquals(granted.RuntimeExileCastAllowedCaster, caster);
+        var anyColor = proposal.Permission?.SpendAsAnyColor == true;
         var total = TotalCost.ForCast(card, caster, game.AllPlayers, proposal.Alternative, proposal.Additional, face,
             x: proposal.Definition.XInManaCost ? proposal.X : null, spendAsAnyColor: anyColor, activePlayer: game.ActivePlayer,
             announced: proposal.Announced);
+        if (proposal.Permission?.SpendAsAnyType == true) total = total.WithManaOfAnyType();
         return !proposal.Definition.XInManaCost && proposal.X.HasValue
             ? total.WithSpend(CastSpend.For(card, caster, proposal.Alternative, proposal.Additional, proposal.X))
             : total;

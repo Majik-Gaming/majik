@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Primitives;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -25,6 +26,7 @@ public sealed partial class UndyingLinesInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     public void NewlyCompletedCardsPassTheirDeckGate(int seats)
     {
         string[] cards = ["Butcher Ghoul", "Hound of Griselbrand", "Howlgeist", "Nearheath Stalker", "Pyreheart Wolf",
@@ -33,12 +35,23 @@ public sealed partial class UndyingLinesInAGameTests
         CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5293")]
-    public async Task SameStateBasedPassUsesCountersBeforeCancellation()
+    // CR 704.8, 603.10a, 702.93a: undying sees the counters before either SBA.
+    [Theory]
+    [InlineData(2, "Butcher Ghoul", 2)]
+    [InlineData(4, "Butcher Ghoul", 2)]
+    [InlineData(2, "Young Wolf", 1)]
+    [InlineData(4, "Young Wolf", 1)]
+    [InlineData(2, "Strangleroot Geist", 1)]
+    [InlineData(4, "Strangleroot Geist", 1)]
+    public async Task SameStateBasedPassUsesCountersBeforeCancellation(int seats, string card, int plus)
     {
-        using var game = new TestGame();
-        var bearer = (Permanent)game.Place(game.Alice, Ghoul);
-        CountersService.Add(bearer, CounterType.PlusOnePlusOne, 2);
+        CardPlayability.RefusedIn([card], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+        var seat = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        var bearer = (Permanent)game.Place(game.Alice, card);
+        var original = bearer.Ref;
+        CountersService.Add(bearer, CounterType.PlusOnePlusOne, plus);
         CountersService.Add(bearer, CounterType.MinusOneMinusOne, 3);
         var entries = WatchReturns(game);
 
@@ -47,6 +60,36 @@ public sealed partial class UndyingLinesInAGameTests
 
         entries.Should().BeEmpty();
         bearer.Zone.Should().Be(ZoneType.Graveyard);
+        bearer.Ref.Should().NotBe(original);
+        var old = game.Game.LastKnown(original)!.Status!.Counters;
+        old.Count(CounterType.PlusOnePlusOne).Should().Be(plus);
+        old.Count(CounterType.MinusOneMinusOne).Should().Be(3);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SurvivorCancelsPairsAndUnblockedUndyingReturnsOnce(int seats)
+    {
+        var seat = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: seat, dave: seat);
+        game.SetTurn(game.Bob);
+        var survivor = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        CountersService.Add(survivor, CounterType.PlusOnePlusOne, 2);
+        CountersService.Add(survivor, CounterType.MinusOneMinusOne);
+        var dying = (Permanent)game.Place(game.Alice, "Young Wolf");
+        var original = dying.Ref;
+        Fx.DealDamage(dying, 1);
+        var entries = WatchReturns(game);
+
+        await game.ResolveAsync();
+
+        survivor.Zone.Should().Be(ZoneType.Battlefield);
+        survivor.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        survivor.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
+        entries.Should().Equal((dying, 1));
+        dying.Zone.Should().Be(ZoneType.Battlefield);
+        dying.Ref.Should().NotBe(original);
     }
 
     [Theory]

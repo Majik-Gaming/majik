@@ -159,14 +159,18 @@ public sealed class TriggeredMayInventoryTests
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
 
-    /// <summary>A spell of the kind "whenever you cast [kind] spell" names, when the plain casts of
-    /// <see cref="Drive.Battlefield"/> have none.</summary>
+    /// <summary>A spell Alice can cast to match the trigger, when the regular battlefield fixture lacks one.</summary>
     private static string? OwnCastFor(string line) =>
-        Regex.Match(line, @"^Whenever you cast an? (?<kind>enchantment|Aura|Spirit or Arcane) spell,").Groups["kind"].Value switch
+        Regex.Match(line, @"^Whenever (?:you cast|a player casts) an? (?<kind>[^,]+) spell,").Groups["kind"].Value switch
         {
             "enchantment" => "Ghostly Prison",
             "Aura" => "Alexi's Cloak",
             "Spirit or Arcane" => "Blessed Spirits",
+            "white" => "Isamaru, Hound of Konda",
+            "blue" => "Merfolk of the Pearl Trident",
+            "black" => "Dark Ritual",
+            "green" => "Llanowar Elves",
+            "Goblin" => "Goblin Guide",
             _ => null,
         };
 
@@ -218,8 +222,8 @@ public sealed class TriggeredMayInventoryTests
         // A payment the seat can back out of is a question ("you may pay").
         || (p.ExpectedKinds.Contains(nameof(ChooseManaCommand)) && p.ExpectedKinds.Contains(nameof(CancelCastCommand)));
 
-    private static async Task<Measure> Play(string name, Drive drive, string typeLine, string? ownCast = null,
-        int? stationAt = null)
+    private static async Task<Measure> Play(string name, Drive drive, string typeLine, string? ownCast, bool fixedTap,
+        int? stationAt)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
         var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary
@@ -239,9 +243,13 @@ public sealed class TriggeredMayInventoryTests
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
+        // The attacking creatures may already be tapped. A fixed tap offer needs untapped creatures left
+        // behind, including a creature that can pay for a specified subtype (CR 118.3, 702.73a).
+        string[] tapFodder = fixedTap ? ["Universal Automaton", "Grizzly Bears"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
         var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
-                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
+                    ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food, .. tapFodder]
+                    : [.. Lands, "Grizzly Bears", "Mind Stone", .. tapFodder],
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
@@ -396,12 +404,14 @@ public sealed class TriggeredMayInventoryTests
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY")]
     public async Task EveryTriggeredYouMay_AsksItsControllerAsItResolves()
     {
+        var filter = CardFilter.ForReleaseInventory();
         var repo = new EmbeddedCardRepository();
         var rows = new List<string>();
         var notAsked = new List<string>();
-        var measured = await GuardSweep.SelectAsync(Candidates(), candidate => candidate.Name, async candidate =>
+        var measured = await GuardSweep.SelectAsync(filter.Of(Candidates(), candidate => candidate.Name), async candidate =>
         {
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
@@ -409,7 +419,8 @@ public sealed class TriggeredMayInventoryTests
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");
-            var m = await Play(name, drive, card.TypeLine, OwnCastFor(line), stationAt);
+            var fixedTap = Regex.IsMatch(line, @"\byou may tap [a-z ]+ untapped [^.]+ you control\. If you do,");
+            var m = await Play(name, drive, card.TypeLine, OwnCastFor(line), fixedTap, stationAt);
             return (name, line, verdict: !m.Resolved ? "unmeasured" : m.Asked ? "asks" : "not-asked", drive, problems: m.Problems);
         });
         foreach (var (name, line, verdict, drive, problems) in measured)
@@ -426,10 +437,10 @@ public sealed class TriggeredMayInventoryTests
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
         notAsked.Except(NotAskedKnown.Keys).Should().BeEmpty(
             "a triggered \"you may\" is the controller's choice as the ability resolves (CR 603.5, 608.2d); list a card in NotAskedKnown with its item only if it cannot ask yet");
-        NotAskedKnown.Keys.Where(CardFilter.Current.Lists).Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
+        NotAskedKnown.Keys.Where(filter.Lists).Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)", "asks", rows, 181,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY") == "1",
-            $"the checked-in inventory lists every card whose verdict is not \"asks\"; {GeneratedTables.HowToRegenerate("maytriggers")}");
+            $"the checked-in inventory lists every card whose verdict is not \"asks\"; {GeneratedTables.HowToRegenerate("maytriggers")}", filter, preserveOtherCards: true);
     }
 
     [Theory]

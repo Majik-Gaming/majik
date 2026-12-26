@@ -127,6 +127,14 @@ public partial class ZoneService
         return _simultaneous;
     }
 
+    /// <summary>CR 704.3, 704.8: commit the non-move parts of the event after all moves,
+    /// before layers flush, zone notifications or arrivals are matched.</summary>
+    internal IDisposable SimultaneouslyWith(Action<bool> commitWrites)
+    {
+        if (_simultaneous is not null) throw new InvalidOperationException("An SBA pass needs its own move event.");
+        return _simultaneous = new SimultaneousScope(this, commitWrites: commitWrites);
+    }
+
     /// <summary><see cref="Simultaneously()"/> on the zone service of the game
     /// <paramref name="player"/> is seated in; nothing outside a game.</summary>
     public static IDisposable SimultaneouslyIn(Player? player) =>
@@ -654,7 +662,7 @@ public partial class ZoneService
 
     /// <summary>The moves of one simultaneous event, made when it is disposed.</summary>
     private sealed class SimultaneousScope(ZoneService zones, Action? beforeCommit = null, EntryBatch? batch = null,
-        ResolutionContext? ctx = null, MoveReports? reports = null) : IDisposable
+        ResolutionContext? ctx = null, MoveReports? reports = null, Action<bool>? commitWrites = null) : IDisposable
     {
         // An entry choice can be made in APNAP order while announcements retain the
         // instruction's order. A replacement contributes moves at the same index.
@@ -1203,7 +1211,7 @@ public partial class ZoneService
                         made = CommitTogether(_staged is null
                             ? _moves.OrderBy(entry => entry.Index).ToList()
                             : _moves.OrderBy(entry => entry.Position, Comparer<EntryBatch.Position>.Create(Batch!.Compare)).ToList());
-                    else if (_first is { } single && _exchanges is not null)
+                    else if (_first is { } single && (_exchanges is not null || commitWrites is not null))
                         made = CommitTogether([single]);
                     else
                     {
@@ -1215,6 +1223,7 @@ public partial class ZoneService
                             made = zones.CommitOne(ready);
                             ReportCommitted(_first!.Value, made[0]);
                         }
+                        commitWrites?.Invoke(false);
                     }
                 }
             }
@@ -1240,7 +1249,7 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
-            var notifyAfterPlacement = _libraryOrder is not null;
+            var notifyAfterPlacement = _libraryOrder is not null || commitWrites is not null;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
@@ -1283,7 +1292,7 @@ public partial class ZoneService
                         if (!prepared.TryGetValue(move.Card, out var ready)) continue;
                         made.Add(Occurrence(ready.Move));
                         if (made[^1].Moved.LeavesBattlefield && move.Card is Permanent permanent)
-                            permanent.HoldAsItLeaves();
+                            permanent.HoldAsItLeaves(holdLinks: commitWrites is not null);
                     }
                     zones.MatchDepartures(made);
                     int index = 0;
@@ -1313,6 +1322,7 @@ public partial class ZoneService
                 }
                 if (_libraryOrder is { } chosen && chosen[0].Owner?.Zones.Library is Zone library)
                     library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
+                commitWrites?.Invoke(made.Exists(static move => move.Moved.FromZone != move.Moved.ToZone));
                 if (notifications is not null)
                     foreach (var entry in notifications)
                         zones.NotifyCommittedMove(entry, revealed is not null && revealed.TryGetValue(entry.Card, out var source) ? source : null);

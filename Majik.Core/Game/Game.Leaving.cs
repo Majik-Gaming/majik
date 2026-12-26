@@ -159,16 +159,24 @@ public sealed partial class Game
     /// their loss is published on <paramref name="busWithoutAGame"/>.
     /// </summary>
     internal static void LeaveTheirGame(
-        IReadOnlyList<Player> players, LeaveReason reason, IEventBus? busWithoutAGame)
+        IReadOnlyList<Player> players, LeaveReason reason, IEventBus? busWithoutAGame, List<Action>? finishAfterMoves = null)
     {
         foreach (var seated in players.Where(p => p.Game is not null).GroupBy(p => p.Game!))
         {
-            seated.Key.Leave(seated.ToList(), reason);
+            if (finishAfterMoves is null) seated.Key.Leave(seated.ToList(), reason);
+            else
+            {
+                var leaving = seated.Key.Record(seated.ToList(), reason);
+                finishAfterMoves.Add(() => seated.Key.FinishLeave(leaving, reason));
+            }
         }
         foreach (var player in players.Where(p => p.Game is null && !p.HasLost).ToList())
         {
             player.HasLost = true;
-            busWithoutAGame?.Publish(new PlayerLostEvent(player, reason));
+            if (busWithoutAGame is null) continue;
+            void Publish() => busWithoutAGame.Publish(new PlayerLostEvent(player, reason));
+            if (finishAfterMoves is null) Publish();
+            else finishAfterMoves.Add(Publish);
         }
     }
 

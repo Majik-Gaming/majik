@@ -335,9 +335,9 @@ public sealed partial class NoManaCostUnderPermissionInAGameTests
         await game.ResolveAsync();
         giant.Zone.Should().Be(ZoneType.Exile);
 
-        var way = Permitted(game, alice, giant).Should().ContainSingle().Subject;
-        way.Cost!.AlternativeManaCost.Should().Be(ManaCost.Parse("{2}{R}"));
+        alice.Zones.Battlefield.GetCards().OfType<Land>().Count(land => land.IsTapped).Should().Be(2);
         await AssertCastable(game, alice, giant);
+        alice.Zones.Battlefield.GetCards().OfType<Land>().Count(land => land.IsTapped).Should().Be(5);
         await game.ResolveAsync();
         giant.Zone.Should().Be(ZoneType.Battlefield);
     }

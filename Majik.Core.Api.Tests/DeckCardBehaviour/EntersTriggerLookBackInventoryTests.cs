@@ -9,6 +9,8 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -28,6 +30,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// have a creature, an artifact and an enchantment, so an ability that
 /// discards, mills, reveals, returns or exiles has something to act on. What
 /// the ability does beyond the permanent itself must be the same both times.
+/// If an enters ability checks whether its source was kicked, pay the kicker
+/// in both casts (CR 400.7d, 603.4, 702.33e).
 /// <para>
 /// The verdicts that are not "kept" are checked in as <c>enters-trigger-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
@@ -100,6 +104,8 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static readonly Regex EntersSelf = new(
         @"^When(?:ever)?\s+(?:~|this\s+[a-z]+(?:\s+[a-z]+)?)\s+enters\b", RegexOptions.IgnoreCase | RegexOptions.Multiline);
 
+    private static readonly Regex KickedEntry = new(EntersSelf + ", if it was kicked,", EntersSelf.Options);
+
     public static IEnumerable<string> Candidates()
     {
         var repo = new EmbeddedCardRepository();
@@ -129,14 +135,24 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self)
+    private static string Snapshot(LiveTable t, ICard self, bool kicked)
     {
+        static string KickedChanges(Permanent permanent)
+        {
+            // Land taps also pay for Boomerang. Record the nonland taps and
+            // combat changes from the kicked triggers before leaving main.
+            var tapped = permanent.HasType(CardType.Land) ? "" : $":{permanent.IsTapped}";
+            if (!permanent.HasType(CardType.Creature)) return tapped;
+            var abilities = string.Join(",", permanent.ActiveEffects!.EffectiveKeywords(permanent).Order(StringComparer.Ordinal));
+            return $"{tapped}:{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}:{permanent.MarkedDamage}:{abilities}";
+        }
+
         string Side(Player p)
         {
             string Names(ZoneType z) => string.Join(",", p.Zones.GetZone(z).GetCards()
                 .Where(c => !ReferenceEquals(c, self) && c.Name != Bounce)
                 .Select(c => c is Permanent perm && z == ZoneType.Battlefield
-                    ? $"{c.Name}{string.Concat(perm.Counters.All.Where(kv => kv.Value > 0).Select(kv => $"[{kv.Key}{kv.Value}]"))}"
+                    ? $"{c.Name}{string.Concat(perm.Counters.All.Where(kv => kv.Value > 0).Select(kv => $"[{kv.Key}{kv.Value}]"))}{(kicked ? KickedChanges(perm) : "")}"
                     : c.Name)
                 .OrderBy(n => n, StringComparer.Ordinal));
             var hand = p.Zones.Hand.GetCards().Count(c => !ReferenceEquals(c, self) && c.Name != Bounce);
@@ -150,6 +166,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     private static async Task<(bool Cast, string Before, string After, string Problems)> Play(string name, bool leaveAtOnce)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var witness = PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
@@ -163,18 +180,22 @@ public sealed class EntersTriggerLookBackInventoryTests
         var t = LiveTable.Create(
             new Seat(Hand: hand, Battlefield: board, Graveyard: GraveyardFor(name, Graveyard), Library: library,
                 Wastes: witness is null ? 20 : 0),
-            new Seat(Hand: Hand, Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library));
+            new Seat(Hand: Hand, Battlefield: printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board],
+                Graveyard: Graveyard, Library: Library));
         t.KeepOpeningHands = witness is not null;
         var card = t.In(t.Alice, ZoneType.Hand, name);
+        var kicked = printedKickedEntry && card is Card { PrintedKickerCost: not null };
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
         if (needsExtraTarget)
             t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, "Universal Automaton").InstanceId);
+        if (kicked)
+            t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         string? before = null, after = null;
         var moved = false;
 
         var steps = t.InMain(
-            () => { before = Snapshot(t, card); return LiveTable.Cast(card); },
-            () => { after = Snapshot(t, card); return null; });
+            () => { before = Snapshot(t, card, kicked); return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null }; },
+            () => { after = Snapshot(t, card, kicked); return null; });
         GameCommand? Alice(PromptDto p)
         {
             if (leaveAtOnce && !moved && t.StackCount > 0
@@ -205,12 +226,14 @@ public sealed class EntersTriggerLookBackInventoryTests
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_ENTERS_INVENTORY")]
     public async Task EveryEntersAbility_ResolvesTheSame_WhenItsPermanentHasLeft()
     {
+        var filter = CardFilter.ForReleaseInventory();
         var rows = new List<string>();
         var lost = new List<string>();
         var exiledForGood = new List<string>();
-        var played = await GuardSweep.SelectAsync(Candidates(), name => name, async name =>
+        var played = await GuardSweep.SelectAsync(filter.Of(Candidates(), name => name), async name =>
             (name, stays: await Play(name, leaveAtOnce: false), leaves: await Play(name, leaveAtOnce: true)));
         foreach (var (name, stays, leaves) in played)
         {
@@ -234,12 +257,12 @@ public sealed class EntersTriggerLookBackInventoryTests
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
         lost.Except(LostAllowed.Keys).Should().BeEmpty(
             "an enters ability resolves even if its source has left the battlefield (CR 603.6a, 603.10)");
-        LostAllowed.Keys.Where(CardFilter.Current.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
+        LostAllowed.Keys.Where(filter.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
             "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 560,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1",
-            $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}");
+            $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}", filter, preserveOtherCards: true);
     }
 
     private static string TestsRoot()

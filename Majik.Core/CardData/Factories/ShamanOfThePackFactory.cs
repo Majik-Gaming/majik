@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ElvishArchdruidFactory"/>'s tribal mana ability; same
 /// "target opponent loses life" effect shape (targeted ETB →
 /// <see cref="Fx.LoseLife"/>) as the drain half of
-/// <see cref="ArchonOfCrueltyFactory"/> / <see cref="KambalConsulOfAllocationFactory"/>.
+/// <see cref="ArchonOfCrueltyFactory"/> / Kambal, Consul of Allocation.
 ///
 /// The base shape (name, Creature, Elf + Shaman subtypes, {1}{B}{G}, 3/2)
 /// is materialised from the embedded JSON definition

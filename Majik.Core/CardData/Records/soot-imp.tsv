@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soot Imp	hash	3b1c7c04961ea404	
+Soot Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Imp 1/2
+Soot Imp	1	family:combat-keyword(flying)	Flying
+Soot Imp	2	family:triggered(watched-event;Whenever a player casts a nonblack spell^ that player loses 1 life.)	Whenever a player casts a nonblack spell, that player loses 1 life.

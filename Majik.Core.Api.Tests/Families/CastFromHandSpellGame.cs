@@ -1,5 +1,7 @@
-using System.Globalization;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -34,9 +36,28 @@ internal sealed class CastFromHandSpellGame : BoardSpellGame
     private static string Of(string value) =>
         $"you may cast a spell with mana value {value} or less from your hand without paying its mana cost";
 
+    // Use a fixture X distinct from the printed fixed bounds (2 through 5) so substituting X changes the offer.
+    private protected override int FixtureX => 1;
+
+    internal Board ArrangeOriginal(Scene scene, SpellDef spell) =>
+        Arrange(scene.Game, [scene.You], Maximum(spell, FixtureX));
+
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var maximum = int.Parse(words.Split(' ').SkipWhile(w => w != "value").Skip(1).First(), CultureInfo.InvariantCulture);
+        var reading = new LineReading(InstructionSpellFamily.FamilyName, $"{Row};{words}");
+        var spell = InstructionSpellInAGameTests.Family.DefineSpell(reading)
+            ?? throw new InvalidOperationException($"The hand-cast proof cannot read '{words}'.");
+        return Arrange(game, casters, Maximum(spell, X));
+    }
+
+    private static int Maximum(SpellDef spell, int announcedX)
+    {
+        var bound = ((EffectDef.CastFromHandForFree)spell.Effect).Maximum;
+        return bound == QuantityDef.AnnouncedX ? announcedX : ((QuantityDef.Fixed)bound).Value;
+    }
+
+    private static Board Arrange(TestGame game, IReadOnlyList<Player> casters, int maximum)
+    {
         var offered = new List<string>();
         var mine = new List<(Player Caster, Card Within, Card Above, Card Land)>();
         foreach (var caster in casters)

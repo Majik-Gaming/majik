@@ -1,0 +1,5 @@
+card	line	proved by	text
+Benalish Emissary	hash	7e5af4500fa4d4ab	
+Benalish Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Wizard 1/4
+Benalish Emissary	1	family:kicker-keyword({1}{G})	Kicker {1}{G}
+Benalish Emissary	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ destroy target land.)	When this creature enters, if it was kicked, destroy target land.

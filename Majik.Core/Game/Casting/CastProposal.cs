@@ -30,7 +30,8 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     public IAlternativeCost? Alternative { get; init; }
 
     internal bool? LibraryHaste { get; init; }
-    internal bool LibraryHasteGranted { get; init; }
+    internal bool LibraryHasteGranted => Permission?.GrantsCastHaste == true;
+    internal string? ZonePermissionId { get; init; }
     internal ObjectRef? RevealedLibraryObject { get; init; }
 
     /// <summary>The additional costs the cast was proposed with (a kicker,
@@ -67,9 +68,11 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// <summary>The zone the card is cast from.</summary>
     public ZoneType From { get; init; }
 
-    /// <summary>The result of checking the proposed price against the library permission while the card was on top.
-    /// Null for a cast from another zone.</summary>
-    public bool? LibraryPermissionGrantsPrice { get; init; }
+    /// <summary>CR 601.2a — the permission chosen before the card leaves its source zone.</summary>
+    internal Rules.PermittedCast? Permission { get; init; }
+
+    internal GraveyardCastAlternativeCost? GraveyardTerms =>
+        Alternative?.PermissionCost is GraveyardCastAlternativeCost ? null : Permission?.GraveyardTerms;
 
     // ── CR 601.2b ───────────────────────────────────────────────────────
 

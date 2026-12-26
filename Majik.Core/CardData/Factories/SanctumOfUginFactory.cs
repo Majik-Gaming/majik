@@ -35,11 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///        <c>CardColors.GetColors(spell.Card).Count == 0</c> (CR 105;
 ///        empty colour-set = colourless). X in the cost is excluded from
 ///        coloured-pip count and does not affect this check.
-///     3. The spell's mana value ≥ 7 —
-///        <c>ManaCost.Parse(spell.Card.ManaCost).TotalValue >= 7</c>
-///        (CR 202.3: mana value uses the printed mana cost's total value,
-///        where X = 0 per CR 202.3e; but spells are on the stack, not in
-///        other zones, so TotalValue is sufficient for the filter).
+///     3. The spell's mana value ≥ 7, with the X announced for it (CR 202.3e).
 ///   Trigger fires at most once per qualifying cast (CR 603.3).
 /// - <b>Optional sac → tutor effect</b>: on resolve, the trigger body
 ///   consults <see cref="AgentRegistry"/> via
@@ -127,7 +123,7 @@ public static class SanctumOfUginFactory
         // Predicate:
         //   1. Controller match ("you cast").
         //   2. Colourless spell — CardColors.GetColors(card).Count == 0.
-        //   3. Mana value ≥ 7 — ManaCost.Parse(manaCost).TotalValue >= 7.
+        //   3. Mana value ≥ 7, with the announced X.
         // ----------------------------------------------------------------
         var castCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
         {
@@ -143,15 +139,8 @@ public static class SanctumOfUginFactory
             if (CardColors.GetColors(spellCard).Count != 0)
                 return false;
 
-            // Mana-value check — CR 202.3: the mana value of a spell on
-            // the stack uses the printed cost (X = 0 per CR 202.3e when
-            // the MV is used as a characteristic filter as here — the
-            // trigger condition evaluates at the point the spell is put
-            // onto the stack, not after payment).
-            var manaCostStr = spellCard.ManaCost;
-            if (string.IsNullOrEmpty(manaCostStr)) return false;
-            var mv = ManaCost.Parse(manaCostStr).TotalValue;
-            return mv >= 7;
+            // CR 202.3e: the spell's mana value counts the X announced for it.
+            return Majik.Core.Rules.SpellManaValue.Of(e.Spell) >= 7;
         });
 
         var castEffect = new Effect(

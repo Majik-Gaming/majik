@@ -88,6 +88,8 @@ public sealed class GraveyardCastAlternativeCost : IAlternativeCost
     /// the card's mana cost, with whatever life or cost the permission adds.</summary>
     public bool ChargesItsManaCost(ICard card) => true;
 
+    internal void RecordUse(ICard card, Player caster) => _gate?.NotePerformed(card, caster);
+
     internal bool AllowsAnnouncement(ICard card, Player caster, int x) => _gate?.CanCast(card, caster, x) != false;
 
     /// <summary>Confirm the permission is still available before payment (CR 601.2h).</summary>

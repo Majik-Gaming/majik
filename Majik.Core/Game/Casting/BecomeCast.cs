@@ -32,6 +32,9 @@ internal sealed class BecomeCast : ICastStage
         var additional = proposal.Additional;
         var targets = proposal.Targets;
 
+        // CR 601.2i — use the permission once the proposed cast commits.
+        proposal.GraveyardTerms?.RecordUse(card, caster);
+
         // The zone change of a card cast from elsewhere than the hand (ProposeTheSpell).
         if (proposal.From == ZoneType.Library)
         {

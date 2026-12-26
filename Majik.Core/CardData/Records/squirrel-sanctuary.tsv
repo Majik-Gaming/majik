@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squirrel Sanctuary	hash	bb060cc022d119dd	
+Squirrel Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Squirrel Sanctuary	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 green Squirrel creature token.)	When this enchantment enters, create a 1/1 green Squirrel creature token.
+Squirrel Sanctuary	2	family:triggered(watched-event;Whenever a nontoken creature you control dies^ you may pay {1}. If you do^ return ~ to its owner's hand.)	Whenever a nontoken creature you control dies, you may pay {1}. If you do, return this enchantment to its owner's hand.

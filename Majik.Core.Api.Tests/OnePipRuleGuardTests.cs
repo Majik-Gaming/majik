@@ -17,7 +17,7 @@ public sealed class OnePipRuleGuardTests
 {
     private static readonly Dictionary<string, (int Count, string Reason)> Allowed = new()
     {
-        ["Majik.Core/ValueObjects/ManaCost.cs"] = (25, "copying the cost for a spend-as-though permission and the cost itself: parsing, mana value, combining, reducing, paying X (each {X} symbol), display, the resolutions, what produced mana leaves of a resolved cost (#3949), paying its Phyrexian pips and keeping a minimum for them (#3885)"),
+        ["Majik.Core/ValueObjects/ManaCost.cs"] = (28, "copying the cost for a spend-as-though permission (any colour, any type: CR 118.14) and the cost itself: parsing, mana value, combining, reducing, paying X (each {X} symbol), display, the resolutions, what produced mana leaves of a resolved cost (#3949), paying its Phyrexian pips and keeping a minimum for them (#3885)"),
         ["Majik.Core/Game/Devotion.cs"] = (1, "a hybrid symbol counts toward devotion (CR 700.5): counted, not paid"),
         ["Majik.Core/Cards/CardColors.cs"] = (1, "a card's colours include its hybrid pips' colours (CR 202.2d)"),
         ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (2, "the halves a player announces (CR 601.2b): replaced by mana before the total is locked, not paid (#3923)"),
@@ -82,7 +82,6 @@ public sealed class OnePipRuleGuardTests
         ["Majik.Core/Payments/Payment.cs"] = (1, "units counted against one hybrid resolution of the cost, not a bound"),
         ["Majik.Core/Costs/CostReductionAbility.cs"] = (2, "the Trinisphere minimum on the unresolved cost: a known gap with hybrid, Majik-Gaming-LLC/majik#3951"),
         ["Majik.Core/Costs/ReturnAPermanentAdditionalCost.cs"] = (1, "mana value to order which permanent a bot returns, not a payment bound"),
-        ["Majik.Core/Costs/HarmonizeTapCost.cs"] = (1, "mana value to order which creature a bot taps, not a payment bound"),
         ["Majik.Core/Costs/ExileGreenMVXAlternativeCost.cs"] = (1, "a card's mana value (CR 202.3)"),
         ["Majik.Core/Costs/ManaPaymentOptions.cs"] = (2, "a mana ability's output, not a cost: zero means known only when activated (#3916)"),
         ["Majik.Core/Costs/AnnouncedSymbols.cs"] = (1, "announced mana, which has no hybrid pip, to order the announcements (#3923)"),

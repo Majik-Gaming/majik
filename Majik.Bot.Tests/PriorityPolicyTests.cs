@@ -108,11 +108,10 @@ public class PriorityPolicyTests
     /// <see cref="Majik.Bot.Search.LegalActionEnumerator"/> output) proposes a
     /// cast-from-exile runtime grant (CR 118.9 madness / Ragavan / impulse).
     /// A card sits in exile with an {R} cast grant nominating the bot; two
-    /// lands make it affordable. The policy must elect the exile cast with a
-    /// non-null <see cref="Majik.Core.Costs.ExileCastAlternativeCost"/>.
+    /// lands make it affordable. The bot chooses and completes the exile cast.
     /// </summary>
     [Fact]
-    public void CastsExileGrant_WhenGrantedCardInExile_AndAffordable()
+    public async Task CastsExileGrant_WhenGrantedCardInExile_AndAffordable()
     {
         var s = new BotTestScenario();
         s.AddLandToBattlefield(s.Self, "Mountain");
@@ -126,7 +125,11 @@ public class PriorityPolicyTests
 
         var cast = action.Should().BeOfType<PriorityAction.CastSpell>().Subject;
         cast.Card.Should().BeSameAs(temper);
-        cast.AlternativeCost.Should().BeOfType<Majik.Core.Costs.ExileCastAlternativeCost>();
+        s.Game.Script(s.Self).QueueTargets([s.Opponent]);
+        (await s.Game.ActAsync(s.Self, cast)).Should().BeTrue();
+        await s.Game.ResolveAsync();
+        s.Opponent.LifeTotal.Should().Be(17);
+        temper.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]

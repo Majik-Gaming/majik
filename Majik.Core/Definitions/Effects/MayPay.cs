@@ -1,4 +1,6 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Costs;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -11,24 +13,26 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"You may pay {cost}. If you do, [instruction]" (CR 118.12): the payment is offered as the ability
+    /// <summary>"You may [cost]. If you do, [instruction]" (CR 118.12): the payment is offered as the ability
     /// resolves, and <see cref="Then"/> happens in the same resolution, with no priority between (CR 608.2c), when the
     /// player paid. A player who cannot pay is not asked (CR 118.3).</summary>
     public sealed record MayPay : EffectDef
     {
-        public MayPay(CostDef.Mana price, EffectDef then)
+        public MayPay(CostDef price, EffectDef then)
         {
             ArgumentNullException.ThrowIfNull(price);
             ArgumentNullException.ThrowIfNull(then);
-            _cost = ManaCost.Parse(price.Cost);
-            if (_cost.HasX) throw new ArgumentException("The resolution payment must be fixed.", nameof(price));
+            var (supported, mana) = price.ResolutionPrice();
+            if (!supported) throw new ArgumentException("This cost is not supported for a resolution payment.", nameof(price));
+            if (mana?.HasX == true) throw new ArgumentException("The resolution payment must be fixed.", nameof(price));
+            _mana = mana;
             Price = price;
             Then = then;
         }
 
-        private readonly ManaCost _cost;
+        private readonly ManaCost? _mana;
 
-        public CostDef.Mana Price { get; }
+        public CostDef Price { get; }
 
         public EffectDef Then { get; }
 
@@ -57,16 +61,30 @@ public abstract partial record EffectDef
         public override int LifeChange(LibraryTakeProbe probe, Player player) => Then.LifeChange(probe, player);
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Then.SourceIn(writer) is { } then
-                ? $"new EffectDef.MayPay(new CostDef.Mana({DefinitionLiterals.Literal(Price.Cost)}), {then})"
+            ActivationCostSource.Write(Price, writer.CardName, writer.Namespaces) is { } price
+                && Then.SourceIn(writer) is { } then
+                ? $"new EffectDef.MayPay({price}, {then})"
                 : null;
 
         internal override async ValueTask Resolve(EffectContext context)
         {
+            // CR 109.5, 603.3a: the resolving ability keeps its controller when the source changes hands.
             var payer = context.Controller;
-            var offer = PaymentOffer.MayPay(payer, _cost, context.SourceCard, Then.OptionalQuestion([]), IntentNow(context));
-            // CR 118.12: whether "if you do" happens is whether the cost was paid, whatever the events then did.
-            if (await ResolutionPayment.TryPayAsync(offer, context.Resolution).ConfigureAwait(false))
+            var source = context.SourceCard;
+            IReadOnlyList<ICost>? other = null;
+            if (_mana is null)
+            {
+                if (source is null) return;
+                other = [Price.Bind(new CostContext(source, payer)
+                {
+                    Resolving = true,
+                    SourceHasLeft = context.SourceHasLeft,
+                })];
+            }
+
+            var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context), other);
+            // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
+            if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is { Paid: true })
                 await Then.Resolve(context).ConfigureAwait(false);
         }
 

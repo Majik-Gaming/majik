@@ -165,6 +165,7 @@ internal sealed record SpellProgram(
                 EscalateDiscardAdditionalCost => new(cost.GetType(), null, option, null, 0),
                 // The creature was tapped as the spell was cast; nothing reads it later.
                 HarmonizeTapCost => new(cost.GetType(), null, option, null, 0),
+                PayLifeAdditionalCost life when printedIndex is null => new(cost.GetType(), null, option, null, life.Amount),
                 _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0),
                 _ => null,
             };
@@ -185,6 +186,8 @@ internal sealed record SpellProgram(
                 cost = new EscalateDiscardAdditionalCost(spell.Card);
             else if (Kind == typeof(HarmonizeTapCost))
                 cost = new HarmonizeTapCost(spell.Card, creature: null);
+            else if (Kind == typeof(PayLifeAdditionalCost) && PrintedIndex is null)
+                cost = new PayLifeAdditionalCost(Times);
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)
                 cost = definition.AdditionalCostsOrEmpty[index];
 

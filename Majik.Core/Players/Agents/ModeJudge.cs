@@ -143,7 +143,7 @@ public static class ModeJudge
         var worth = 1.0;
         if (candidate is Permanent permanent)
         {
-            worth += SpellManaValueOf(permanent) * 0.2;
+            worth += CurrentCharacteristics.ManaValue(permanent) * 0.2;
             if (CurrentTypes.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
             worth *= Extent(permanent, change);
         }
@@ -159,6 +159,4 @@ public static class ModeJudge
             return permanent.GetEffectiveToughness() - permanent.MarkedDamage > (change.Damage ?? 0) + change.Shrink ? 0.1 : 1;
         return change.Temporary ? 0.3 : 1;
     }
-
-    private static int SpellManaValueOf(Permanent permanent) => Majik.Core.Rules.SpellManaValue.Of(permanent);
 }

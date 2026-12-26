@@ -126,31 +126,8 @@ public static class PrismaticEndingFactory
                 {
                     new Effect(
                         $"{CardName}: exile target nonland permanent with mv ≤ colors spent",
-                        async rc =>
-                        {
-                            if (raw is not Permanent target)
-                                return;
-
-                            // CR 608.2b — resolution-time legality check.
-                            if (target.Zone != ZoneType.Battlefield)
-                                return;
-                            if (CurrentTypes.HasType(target, CardType.Land))
-                                return;
-
-                            // CR 202.2 — colours of mana spent. Explicit
-                            // provider wins (test seam); otherwise read the
-                            // live mana-provenance ledger off SourceCard.
-                            var cap = colorsSpentProvider?.Invoke()
-                                      ?? SpellTemplates.Templates.Bespoke.ConvergeColorsSpent.From(rc);
-                            if (target.ManaCostValue.TotalValue > cap)
-                                return;
-
-                            // Exile (CR 701.21). Routed through the owning
-                            // player's zones so the permanent's owner-of-
-                            // zone bookkeeping stays consistent across
-                            // multi-player games (mirrors PathToExile).
-                            await Majik.Core.Primitives.Fx.MoveToExileAsync(target, rc).ConfigureAwait(false);
-                        }),
+                        rc => SpellTemplates.Templates.Bespoke.ConvergeColorsSpent
+                            .ExileIfWithinCapAsync(raw, rc, colorsSpentProvider)),
                 };
             });
     }

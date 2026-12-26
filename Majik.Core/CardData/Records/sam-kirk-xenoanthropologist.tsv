@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sam Kirk, Xenoanthropologist	hash	29e6b663587435d9	
+Sam Kirk, Xenoanthropologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Legendary Creature — Human Scientist 3/3
+Sam Kirk, Xenoanthropologist	1	family:triggered(watched-event;Whenever an opponent casts a creature spell^ investigate.)	Whenever an opponent casts a creature spell, investigate.

@@ -35,6 +35,7 @@ public sealed class WholeCardListGuardTests(ITestOutputHelper output)
 
     /// <summary>A card that is newly playable is on no list, so it is played, or this fails and says what stops it.</summary>
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_WHOLE_CARD_LIST")]
     public void EveryPlayableCardIsPlayedWholeOrListed()
     {
         var notPlayed = WholeCards.NotPlayed;

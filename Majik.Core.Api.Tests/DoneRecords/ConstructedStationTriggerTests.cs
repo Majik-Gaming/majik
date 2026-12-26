@@ -53,10 +53,11 @@ public sealed class ConstructedStationTriggerTests
             else Assert.Contains(problems, problem => problem.Contains("station trigger", StringComparison.Ordinal));
         });
 
-    [Fact]
-    public void TheJoinedSymbolStillComparesItsCreatureBoxAndBothInstalledSiblings()
+    [Theory]
+    [InlineData("Shuttlecraft Galileo")]
+    [InlineData("Starship Enterprise")]
+    public void TheJoinedSymbolStillComparesItsCreatureBoxAndBothInstalledSiblings(string name)
     {
-        const string name = "Shuttlecraft Galileo";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         NamedDeckBuild.Visit([row], (_, canonical, built, seat) =>
         {
@@ -64,11 +65,15 @@ public sealed class ConstructedStationTriggerTests
             var comparisons = ConstructedLineComparison.Discover();
             var intact = Compare();
             Assert.True(intact.Problems.Count == 0, string.Join(Environment.NewLine, intact.Problems));
+            Assert.Equal(1, intact.Compared.GetValueOrDefault("triggered: station frame"));
+            Assert.Empty(UnbuiltLineGuardTests.Uncounted(canonical, built));
 
             var trigger = Assert.Single(card.AbilitiesOfEveryFace.OfType<ConditionalSelfGrant>(),
                 grant => grant.Ability is TriggeredAbility);
             card.RemoveAbility(trigger);
             Assert.Contains(Compare().Problems, problem => problem.Contains("not installed: ConditionalSelfGrant", StringComparison.Ordinal));
+            Assert.Contains(UnbuiltLineGuardTests.Uncounted(canonical, built),
+                problem => problem.Contains("station trigger", StringComparison.Ordinal));
 
             ConstructedLineReport Compare()
             {

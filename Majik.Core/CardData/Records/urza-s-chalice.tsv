@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urza's Chalice	hash	c938c9692676cd84	
+Urza's Chalice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Urza's Chalice	1	family:triggered(watched-event;Whenever a player casts an artifact spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts an artifact spell, you may pay {1}. If you do, you gain 1 life.

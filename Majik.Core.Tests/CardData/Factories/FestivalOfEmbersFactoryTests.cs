@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -59,20 +60,30 @@ public class FestivalOfEmbersFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Permission_CoversInstantsAndSorceries_ForTheirCostAndOneLife()
+    public async Task Permission_CoversInstantsAndSorceries_ForTheirCostAndOneLife()
     {
         using var game = new TestGame();
+        game.SetTurn(game.Alice);
         game.Place(game.Alice, "Festival of Embers");
-        game.Place(game.Alice, "Lightning Bolt", ZoneType.Graveyard);
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Graveyard);
         game.Place(game.Alice, "Mind Rot", ZoneType.Graveyard);
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
 
         var casts = Permitted(game, game.Alice);
 
         casts.Select(c => c.Card.Name).Should().BeEquivalentTo("Lightning Bolt", "Mind Rot");
-        var bolt = (GraveyardCastAlternativeCost)casts.Single(c => c.Card.Name == "Lightning Bolt").Cost!;
-        bolt.AlternativeManaCost.TotalValue.Should().Be(1, "\"in addition to their other costs\"");
-        bolt.LifeCost.Should().Be(1);
+        var permission = casts.Single(c => c.Card == bolt);
+        var cast = new PriorityAction.CastSpell(bolt, [], AlternativeCost: permission.Cost)
+        {
+            ZonePermissionId = permission.Id,
+        };
+        (await game.ActAsync(game.Alice, cast)).Should().BeFalse("the Bolt still costs red mana");
+        game.AddMana(game.Alice, "{R}");
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        (await game.ActAsync(game.Alice, cast)).Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(19);
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(17);
     }
 
     [Fact]

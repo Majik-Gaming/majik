@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
@@ -53,10 +54,13 @@ public abstract partial record CostDef
             && !Players.Agents.ObjectCostActivationPolicy.BeforeOwnTurn(question.Self, question.Game)
             && !Players.Agents.ObjectCostActivationPolicy.SpareTaps(question.Ability, Count, question.Self);
 
+        internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (!PowerCounts, null);
+
         internal override ICost Bind(CostContext context) =>
             new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
-                ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object)
+                (ExcludeSource || context.TapsSource) && !context.SourceHasLeft ? context.Card as Permanent : null, "tap " + Object)
             {
+                Resolving = context.Resolving,
                 PowerCountsFor = PowerCounts ? context.Card as Permanent : null,
             };
 

@@ -18,7 +18,8 @@ public sealed class PermanentNoun
 {
     private sealed record Alternative(
         IReadOnlyList<CardSupertype> Supertypes, IReadOnlyList<CardType> Types,
-        IReadOnlyList<CardSubtype> Subtypes, bool? Token, IReadOnlyList<ManaColor> Colors, bool? Plural);
+        IReadOnlyList<CardSubtype> Subtypes, IReadOnlyList<CardSubtype> ExcludedSubtypes,
+        bool? Token, IReadOnlyList<ManaColor> Colors, bool? Plural);
 
     // Printed plurals that are not the word with an "s" (CR 205.3m), and the words that are both.
     private static readonly FrozenDictionary<string, string> IrregularPlurals = new Dictionary<string, string>(StringComparer.Ordinal)
@@ -47,6 +48,7 @@ public sealed class PermanentNoun
         var filters = alternative.Supertypes.Select(ObjectFilter.Is)
             .Concat(alternative.Types.Select(ObjectFilter.Is))
             .Concat(alternative.Subtypes.Select(ObjectFilter.Is))
+            .Concat(alternative.ExcludedSubtypes.Select(s => !ObjectFilter.Is(s)))
             .Concat(alternative.Colors.Select(ObjectFilter.Is));
         var basis = alternative.Token switch { true => ObjectFilter.Token, false => !ObjectFilter.Token, null => ObjectFilter.Any };
         return filters.Aggregate(basis, (a, b) => a & b);
@@ -56,8 +58,9 @@ public sealed class PermanentNoun
         a.Supertypes.All(type => CurrentTypes.HasSupertype(card, type))
         && a.Types.All(t => CurrentTypes.HasType(card, t))
         && a.Subtypes.All(s => CurrentTypes.HasSubtype(card, s))
+        && !a.ExcludedSubtypes.Any(s => CurrentTypes.HasSubtype(card, s))
         && (a.Token is null || (card is Permanent { IsToken: true }) == a.Token)
-        && a.Colors.All(CardColors.GetColors(card).Contains));
+        && a.Colors.All(CurrentCharacteristics.Colors(card).Contains));
 
     public bool Matches(Permanent permanent) => Matches((ICard)permanent);
 
@@ -83,6 +86,7 @@ public sealed class PermanentNoun
             var supertypes = new List<CardSupertype>();
             var types = new List<CardType>();
             var subtypes = new List<CardSubtype>();
+            var excludedSubtypes = new List<CardSubtype>();
             bool? token = null;
             // The number of the last word, the head of the phrase: "artifact creatures" is plural.
             bool? plural = null;
@@ -90,6 +94,7 @@ public sealed class PermanentNoun
             {
                 if (word is "token" or "tokens") (token, plural) = (true, word.EndsWith('s'));
                 else if (word == "nontoken") token = false;
+                else if (word.StartsWith("non-", StringComparison.Ordinal) && Read(word[4..], excludedSubtypes)) { }
                 else if (word is "permanent" or "permanents") plural = word.EndsWith('s');
                 else if (word is "white" or "blue" or "black" or "red" or "green") Read(word, colors);
                 else if (Read(word, supertypes)) { }
@@ -100,7 +105,7 @@ public sealed class PermanentNoun
                 else if (word.EndsWith('s') && Read(word[..^1], subtypes)) plural = true;
                 else return null;
             }
-            alternatives.Add(new Alternative(supertypes, types, subtypes, token, colors, plural));
+            alternatives.Add(new Alternative(supertypes, types, subtypes, excludedSubtypes, token, colors, plural));
         }
         return alternatives.Count == 0 ? null : new PermanentNoun(text, alternatives);
     }

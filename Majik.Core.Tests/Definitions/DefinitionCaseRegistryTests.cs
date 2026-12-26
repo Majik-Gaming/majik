@@ -19,6 +19,7 @@ public sealed class DefinitionCaseRegistryTests
     // ---- the real registry ----
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryRecordOfADefinition_HasExactlyOneExample()
     {
         var cases = DefinitionCases.All; // fails with every record two cases claim

@@ -150,8 +150,23 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
         var you = game.Alice;
         // CR 603.4: the reading asks its words' condition and no looser or stricter one.
-        if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
         if (doubled) words = words with { Doubler = you };
+        if (words.If == TriggeredIfWitness.Kicked)
+        {
+            if (frame is not null)
+                Assert.Equal(new ConditionDef.SourceWasKicked(printed.Rest!), frame.If);
+            var fixture = words.Own is TapHostEffectGame
+                ? CardDefinition.Enchantment(printed.Rest!, "{1}").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                : CardDefinition.Creature(printed.Rest!, "{1}", 3, 8);
+            fixture.WithAbility(new KickerDef("{1}"));
+            if (frame is not null) fixture.WithAbility(frame);
+            var kicked = (Card)DefinitionBuild.Build(fixture.Build(), you);
+            return TriggeredLineGames.Play(game, you, game.Bob, words, null, null, sourceLeaves,
+                castEntry: () => KickedConditionGame.Enter(game, you, game.Place(you, kicked, ZoneType.Hand)));
+        }
+
+        if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
         var card = SourceCard(you, words, frame);
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
             ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
@@ -186,8 +201,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 words.Trigger.Contains("another white ", StringComparison.Ordinal) ? "{W}" : "",
                 Regex.Match(words.Trigger, @"with power (\d+) or (?:less|greater)") is { Success: true } most
                     ? int.Parse(most.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 3, 8);
-        var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
-            .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
+        var subtypeWords = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b").Select(match => match.Value);
+        if (words.TapsToPay is { } tap)
+            subtypeWords = subtypeWords.Concat(TapNouns.Number(tap.Noun, plural: false).Split(' '));
+        var subtypes = subtypeWords
+            .Select(word => Enum.TryParse<CardSubtype>(word, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         // The source has what the noun says beside a creature, so "another" has something to leave out.
@@ -226,27 +244,37 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                // CR 303.4f: a copied Aura needs a legal host before Put can create it.
+                if (TriggeredLineGames.NamesAHost(words.Trigger) || words.Trigger == AttachedAttackEventGame.Enchanted
+                    || at.Variant == Variant.Copy && !words.EntersItself
+                    && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
+                    game.Place(at.You, "Grizzly Bears");
                 if (!IsDeparture(lines[i].Reading))
                 {
-                    var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
-                    if (words.Trigger == AttachedAttackEventGame.Enchanted)
-                        game.Place(at.You, "Grizzly Bears");
-                    await TriggeredLineGames.Play(game, at.You, at.Foe, words,
-                        words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
-                        words.EntersItself ? null : at.Put(card));
+                    if (words.If == TriggeredIfWitness.Kicked)
+                    {
+                        // A token from a resolving spell copy can be kicked (CR 707.10, 608.3f).
+                        var copied = at.Variant == Variant.Copy;
+                        var caster = copied ? at.Foe : at.You;
+                        await TriggeredLineGames.Play(game, at.You, at.Foe, words, null, null,
+                            castEntry: () => KickedConditionGame.Enter(game, caster,
+                                (Card)game.Place(caster, card, ZoneType.Hand), copied ? at.You : null));
+                    }
+                    else
+                        await TriggeredLineGames.Play(game, at.You, at.Foe, words,
+                            words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
+                            words.EntersItself ? null : at.Put(card));
                     continue;
                 }
-                // CR 303.4f: a token copy of an Aura is made only where it can be attached.
-                if (TriggeredLineGames.NamesAHost(TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)).Trigger))
-                    game.Place(at.You, "Grizzly Bears");
                 var source = at.Put(card);
                 var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
                 game.Services.Triggers.AddAbilitySuppression(lines[i], ability => ability is TriggeredAbility { Source: var by }
                     && ReferenceEquals(by, source) && !(ability is TriggeredAbility
                         { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));
-                await TriggeredLineGames.PlayDeaths(game, at.You, TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)), source);
+                await TriggeredLineGames.PlayDeaths(game, at.You, words, source);
             }
         }
 
@@ -256,7 +284,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             [
                 Regex.Replace(line, "you control", "an opponent controls"),
                 Regex.Replace(line, "an opponent controls", "you control"),
-                line.Replace("another ", "a ", StringComparison.Ordinal),
+                line.Replace("tap another untapped ", "tap an untapped ", StringComparison.Ordinal)
+                    .Replace("another ", "a ", StringComparison.Ordinal),
                 line.Replace("other ", "", StringComparison.Ordinal),
                 line.Replace(" dies,", " leaves the battlefield,", StringComparison.Ordinal),
                 line.Replace(" leaves the battlefield,", " dies,", StringComparison.Ordinal),

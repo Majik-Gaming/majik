@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ghitu Amplifier	hash	208b51578c757879	
+Ghitu Amplifier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 1/2
+Ghitu Amplifier	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Ghitu Amplifier	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return target creature an opponent controls to its owner's hand.)	When this creature enters, if it was kicked, return target creature an opponent controls to its owner's hand.
+Ghitu Amplifier	3	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +2/+0 until end of turn.)	Whenever you cast an instant or sorcery spell, this creature gets +2/+0 until end of turn.

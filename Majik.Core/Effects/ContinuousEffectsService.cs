@@ -137,6 +137,7 @@ public sealed partial class ContinuousEffectsService
     private List<ContinuousEffect>? _assignsByToughness;
     // CR 508.1d — "attacks that player this combat if able", by creature, so a creature with none costs one look-up.
     private Dictionary<Permanent, List<ContinuousEffect>>? _directedAttacks;
+    private List<ContinuousEffect>? _mustAttackRules;
 
     private void NoteAttackRule(ContinuousEffect effect)
     {
@@ -154,12 +155,25 @@ public sealed partial class ContinuousEffectsService
             case RuleChange.AssignsByToughness:
                 (_assignsByToughness ??= []).Add(effect);
                 break;
+            case RuleChange.MustAttack:
+                (_mustAttackRules ??= []).Add(effect);
+                break;
             case RuleChange.MustAttackPlayer when data.Anchor is { } anchor:
                 _directedAttacks ??= new(ReferenceEqualityComparer.Instance);
                 if (!_directedAttacks.TryGetValue(anchor, out var list)) _directedAttacks.Add(anchor, list = []);
                 list.Add(effect);
                 break;
         }
+    }
+
+    /// <summary>CR 508.1d, 611.3a, 613.11 — one requirement per live rule that selects this creature.</summary>
+    internal int UndirectedAttacksObeyed(Permanent creature)
+    {
+        if (_mustAttackRules is not { Count: > 0 } rules) return 0;
+        var total = 0;
+        foreach (var effect in rules)
+            if (IsInForce(effect) && DefinedEffects.PicksAtDeclaration(effect, this, creature)) total++;
+        return total;
     }
 
     /// <summary>CR 508.1d — whether <paramref name="creature"/> may have a requirement to attack a named player.</summary>
@@ -202,6 +216,7 @@ public sealed partial class ContinuousEffectsService
             _directedAttacks.Remove(anchor);
         _defenderPermissions?.Remove(effect);
         _assignsByToughness?.Remove(effect);
+        _mustAttackRules?.Remove(effect);
         if (_attackPairRules is not { } rules) return;
         for (var i = 0; i < rules.Count; i++)
             if (ReferenceEquals(rules[i].Effect, effect))
@@ -789,6 +804,7 @@ public sealed partial class ContinuousEffectsService
 
     private void Install(ContinuousEffect effect)
     {
+        if (_mustAttackRules is { } rules && effect.Layer == Layer.Rules && rules.Contains(effect)) return;
         _registeringCopy?.StampStaticAbility(effect);
         effect.StandingSource ??= StandingSource.Current;
         // Only this effect is that permanent's ability: what its arrival sets off (a grant, a handler) is not.
@@ -1004,6 +1020,10 @@ public sealed partial class ContinuousEffectsService
         t_passes is { Count: > 0 } || _syncingAbilityGrants
             ? TypeLine(permanent).supertypes
             : LayeredForRead(permanent).Supertypes;
+
+    // CR 613.1e: as SupertypesForRead. A selector of a later layer stops at layer 5; any other read uses the kept result.
+    internal IReadOnlySet<Majik.Core.ValueObjects.ManaColor> ColorsForRead(Permanent permanent) =>
+        t_passes is { Count: > 0 } || _syncingAbilityGrants ? EffectiveColors(permanent) : LayeredForRead(permanent).Colors;
 
     private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
 

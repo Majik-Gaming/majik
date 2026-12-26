@@ -26,7 +26,7 @@ public static class BotLifePolicy
     {
         PriorityAction.ActivateAbility a => a.Ability.Costs.Sum(cost => LifeOf(cost,
             payer ?? (a.Ability.Source as Cards.ICard)?.Controller ?? a.Ability.Controller)),
-        PriorityAction.CastSpell c => AlternativeLife(c) + (c.AdditionalCosts?.Sum(x => x is ICost cost ? LifeOf(cost, payer) : 0) ?? 0),
+        PriorityAction.CastSpell c => c.PermissionLife + AlternativeLife(c) + (c.AdditionalCosts?.Sum(x => x is ICost cost ? LifeOf(cost, payer) : 0) ?? 0),
         _ => 0,
     };
 

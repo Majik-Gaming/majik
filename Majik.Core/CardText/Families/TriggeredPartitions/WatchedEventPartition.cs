@@ -32,7 +32,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var mine = on.ReservesRecords
             ? TriggerProduct.IsRecord(frame.Effect)
             : TriggerProduct.InstructionOf(frame.Effect) is { } then
-                && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets);
+                && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If);
         // A frame another line family writes stays its own.
         return mine && !TriggeredLineFamily.ProvedBefore(frame) && !CastTokenOrCountersLineFamily.IsCreatureBeast(frame)
             && !All.Any(partition => partition != this && partition.Owns(frame));
@@ -49,7 +49,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         frame is { RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
-        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets)
+        && TriggerProduct.InstructionOf(frame.Effect) is { } then
+        && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
         && (!frame.Optional || then.MayBeOptional(frame.Effect));
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
@@ -57,10 +58,10 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     {
         // A "you may" that is part of an instruction's record leaves the frame's own slot empty.
         var own = effect.StartsWith(MayWords, StringComparison.Ordinal)
-            ? TriggerProduct.ReadOwnMay(new Phrase(effect, phrase.Card, trigger.Referent), session) : null;
+            ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null;
         var optional = own is null && effect.StartsWith(MayWords, StringComparison.Ordinal);
         var words = optional ? effect[MayWords.Length..] : effect;
-        var read = own ?? TriggerProduct.ReadOwnWords(new Phrase(words, phrase.Card, trigger.Referent), session)
+        var read = own ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, trigger.Referent));
         if (read is null) return null;

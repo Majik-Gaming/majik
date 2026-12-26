@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -217,9 +218,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
-        + @"|Whenever you cast [^.]+? spell"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
-        + @"|Whenever (?:an opponent|a player) casts a spell"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
@@ -260,7 +260,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         var effect = m.Groups["effect"].Value;
         // CR 118.12: the game pays, and then plays what follows "If you do" as the line's instruction.
         if (Paid().Match(effect) is { Success: true } paid)
-            return Of($"{trigger}, {paid.Groups["then"].Value}.") with { Pays = paid.Groups["cost"].Value };
+        {
+            var instruction = Of($"{trigger}, {paid.Groups["then"].Value}.");
+            if (paid.Groups["mana"].Success) return instruction with { Pays = paid.Groups["mana"].Value };
+            var amount = paid.Groups["amount"].Value;
+            var count = amount is "an" or "another" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1;
+            return instruction with { TapsToPay = (count, paid.Groups["noun"].Value, amount == "another" || paid.Groups["other"].Success) };
+        }
         if (effect == "you may draw a card")
             return new(trigger, "", 0, 0, [], null, 0, []) { Draws = 1, Optional = true };
         if (trigger == "At the beginning of your upkeep" && TriggeredUpkeepIf.Read(effect) is { } upkeep)
@@ -382,11 +388,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
-    [GeneratedRegex(@"^you may pay (?<cost>(?:\{[^}]+\})+)\. If you do, (?<then>.+)$")]
+    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control)\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
     /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
     public string? Pays { get; init; }
+
+    /// <summary>The untapped permanents the printed line asks the payer to tap (CR 118.12).</summary>
+    internal (int Count, string Noun, bool ExcludesSource)? TapsToPay { get; init; }
 
     private static int Signed(Group group) =>
         group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
@@ -429,7 +438,7 @@ internal static partial class TriggeredLineGames
     }
 
     // Lands for several firings, and a yes for each payment: more than any line's event makes.
-    internal static void Fund(TestGame game, Player you, string price)
+    internal static void Fund(TestGame game, Player you, string price, bool queueAnswers = true)
     {
         foreach (Match symbol in Regex.Matches(price, @"\{([^}/]+)(?:/[^}]+)?\}"))
         {
@@ -441,7 +450,15 @@ internal static partial class TriggeredLineGames
             };
             for (var i = 0; i < count * 100; i++) game.Place(you, land);
         }
-        for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
+        if (queueAnswers)
+            for (var i = 0; i < 120; i++) game.Script(you).QueueYesNo(true);
+    }
+
+    internal static void FundTaps(TestGame game, Player you, int count, string noun)
+    {
+        // A genuine choice, even when the source itself could pay or leaves before the trigger.
+        for (var i = 0; i <= count; i++) TapNouns.Fodder(game, you, noun, i);
+        game.Script(you).QueueYesNo(true);
     }
 
     private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
@@ -459,7 +476,8 @@ internal static partial class TriggeredLineGames
         game.Services.Effects.CanIgnoreDefender(p), p.MarkedDamage, p.Ref);
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
-    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked);
+    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked,
+        IReadOnlyList<Permanent>? Tapped);
 
     // The scries and surveils of a game, from the first time the game is looked at.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<(Player Who, string Look)>> LooksOf = [];
@@ -478,10 +496,12 @@ internal static partial class TriggeredLineGames
     private static Snap Capture(TestGame game, TriggeredWords words)
     {
         words.Own?.Observe(game);
-        return new(game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .ToDictionary(p => p, p => Read(game, p, words)), Snapshot.Of(game),
+        var states = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
+            .ToDictionary(p => p, p => Read(game, p, words));
+        return new(states, Snapshot.Of(game),
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
-            [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count);
+            [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count,
+            words.TapsToPay is null ? null : states.Keys.Where(p => p.IsTapped).ToArray());
     }
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
@@ -795,17 +815,23 @@ internal static partial class TriggeredLineGames
     /// <paramref name="enter"/> makes.
     /// </summary>
     public static async Task Play(TestGame game, Player you, Player foe, TriggeredWords words, Func<Permanent>? enter,
-        Permanent? source, bool sourceLeaves = false)
+        Permanent? source, bool sourceLeaves = false, Func<Task<Permanent>>? castEntry = null)
     {
         // CR 400.7, 608.2d: "you may return this creature" offers nothing once it has left.
         if (sourceLeaves && words is { Returns: true, Subject: "~" }) words = words with { NothingToAsk = true };
-        if (words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
+        if (words is { Counter: var counter, Counters: 1, Subject: "~", ChangesAPlayer: false }
+            && counter == CounterType.PlusOnePlusOne)
         {
-            if (words.Optional)
+            if (words.Optional && words.Trigger is "Whenever an opponent casts a spell" or "Whenever a player casts a spell")
+            {
                 await OptionalCastCountersInAGameTests.Verify(game, you, foe, source!, words, sourceLeaves);
-            else
+                return;
+            }
+            if (!words.Optional && words.Trigger == "Whenever a player casts a spell")
+            {
                 await MandatoryCastCountersInAGameTests.Verify(game, you, source!, words, sourceLeaves);
-            return;
+                return;
+            }
         }
         if (words.UpkeepIf is { } upkeep)
         {
@@ -829,6 +855,7 @@ internal static partial class TriggeredLineGames
         }
         var board = Board.Of(game, you, foe);
         if (words.Pays is { } price) Fund(game, you, price);
+        if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
@@ -850,7 +877,7 @@ internal static partial class TriggeredLineGames
                 using var scope = game.Game.EnterScope();
                 LiveAttack.Declare(you, foe, [.. chosen ?? [.. board.Yours]]);
             }
-            source = enter!();
+            source = castEntry is null ? enter!() : await castEntry();
             Attach(source, words, board);
             if (sourceLeaves) Leave(game, source);
             var before = Look(game, words, source, you, chosen, [], board);
@@ -893,8 +920,11 @@ internal static partial class TriggeredLineGames
                 await Draw(game, head.Groups["who"].Value == "you draw" ? you : foe, you, words, bearer, board, sourceLeaves,
                     head.Groups["nth"].Value switch { "second" => 2, "third" => 3, "fourth" => 4, "fifth" => 5, _ => 1 });
                 return;
-            case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
-                await OwnCast(game, you, words, bearer, board, sourceLeaves);
+            case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal)
+                || cast.StartsWith("Whenever an opponent casts ", StringComparison.Ordinal)
+                || cast.StartsWith("Whenever a player casts ", StringComparison.Ordinal):
+                await Cast(game, you, cast.StartsWith("Whenever you cast ", StringComparison.Ordinal) ? you : foe,
+                    words, bearer, board, sourceLeaves);
                 return;
             case var hit when Hits().IsMatch(hit):
                 await Hit(game, you, foe, words, bearer, board, sourceLeaves);
@@ -935,25 +965,25 @@ internal static partial class TriggeredLineGames
         }, sourceLeaves);
     }
 
-    private static async Task OwnCast(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
+    private static async Task Cast(TestGame game, Player you, Player caster, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
     {
         // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
         // CR 707.10: a card's line is played by its cast; the product's games play the copy of "cast or copy".
         var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
         const StepStateType step = StepStateType.PreCombatMain;
-        game.SetTurn(you, step);
-        var card = CastSpells.Hold(game, you, spell!);
+        game.SetTurn(caster, step);
+        var card = CastSpells.Hold(game, caster, spell!);
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
-        await CastSpells.Cast(game, you, card);
+        await CastSpells.Cast(game, caster, card);
         if (sourceLeaves) Leave(game, source);
 
         Moment? before = null;
         Snap? after = null;
-        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(caster).QueuePriorityAt(step, _ =>
         {
             // CR 603.3b, 702.108. Prowess on the source or its neighbours can resolve first.
             if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { KeywordName: Majik.Core.Keywords.ProwessFactory.Keyword })
@@ -964,7 +994,7 @@ internal static partial class TriggeredLineGames
             card.Zone.Should().Be(ZoneType.Stack);
             draws.Should().BeEmpty("the draw waits for the triggered ability to resolve");
             before = Look(game, words, source, you, targets, [], board);
-            game.Script(you).QueuePriorityAt(step, _ =>
+            game.Script(caster).QueuePriorityAt(step, _ =>
             {
                 card.Zone.Should().Be(ZoneType.Stack, "the trigger resolves over the spell that caused it");
                 after = Capture(game, words);
@@ -1108,6 +1138,14 @@ internal static partial class TriggeredLineGames
         if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
         game.SetTurn(you);
+        DecisionLog? payments = null;
+        if (!sourceLeaves && words.TapsToPay is { } tap && TapNouns.Names(tap.Noun, source))
+        {
+            // CR 702.20b: an already-tapped attacker would also be absent when the reading loses "other".
+            using (game.Game.EnterScope()) EffectDef.GrantKeywords.GrantTo(source, "Vigilance");
+            payments = new DecisionLog();
+            payments.Attach(game.Game);
+        }
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
@@ -1128,6 +1166,15 @@ internal static partial class TriggeredLineGames
         before.Should().NotBeNull($"the turn reaches {step}");
         after.Should().NotBeNull($"priority comes back in {step} once the ability has resolved");
         Compare(game, you, words, before!, after!);
+
+        if (payments is not null && words.TapsToPay is { } price)
+        {
+            before!.Snap.Tapped!.Should().NotContain(source, "the attacking source has vigilance");
+            var choice = payments.Entries.Select(entry => entry.Decision).OfType<DeclarativeChoice>()
+                .Single(decision => decision.Request.Tap is not null);
+            choice.Request.Candidates!.Contains(source).Should().Be(!price.ExcludesSource,
+                "an untapped source matching the noun is offered according to whether the price says another or other");
+        }
     }
 
     // CR 121.1, 119.3: the controller of the ability draws and gains what the words say, and no other seat is touched.
@@ -1158,6 +1205,12 @@ internal static partial class TriggeredLineGames
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
         var after = snap.States;
+        if (words.TapsToPay is { } tap)
+        {
+            var paid = snap.Tapped!.Except(moment.Snap.Tapped!).Where(moment.States.ContainsKey).ToArray();
+            paid.Should().HaveCount(tap.Count * firings, "the trigger taps exactly its printed cost");
+            paid.Should().OnlyContain(p => ReferenceEquals(p.Controller, you) && TapNouns.Names(tap.Noun, p));
+        }
         if (words.Chooses > 0)
         {
             var picked = Picked.GetOrCreateValue(game);

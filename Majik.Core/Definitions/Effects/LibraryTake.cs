@@ -15,15 +15,21 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
     /// for entering: a count of the battlefield has it, unless it is of others (CR 603.6a, 608.2h).</summary>
     public bool Entering { get; init; }
 
+    /// <summary>"That player": who the event of the trigger would name (CR 603.2); null when no firing is supposed.</summary>
+    public Player? TriggeringPlayer { get; init; }
+
     /// <summary>The payment being considered now (CR 118.12). Other offers can still be declined.</summary>
     internal EffectDef.MayPay? PayingFor { get; init; }
+
+    /// <summary>The public amount a pending trigger received from its event.</summary>
+    public int? TriggeringAmount { get; init; }
 
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 
     internal EffectContext Context() => new(ResolutionContext.For(Controller, agent: null, Game,
         [.. Enumerable.Range(0, Slots).Select(IReadOnlyList<object> (_) => [.. Targeted])],
-        chosenX: X, sourceCard: Source) with { SourceIsEntering = Entering }, Source);
+        chosenX: X, sourceCard: Source) with { SourceIsEntering = Entering, TriggeringAmount = TriggeringAmount }, Source);
 }
 
 public abstract partial record EffectDef

@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -24,34 +25,20 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class BattlefieldCurrentTypesInAGameTests
 {
     [Theory]
-    [InlineData("Urza's Power Plant", "Urza's Mine", "Urza's Tower", 2)]
+    [SecondEffectCase(SecondEffect.CopyOfManaOperand)]
+    [InlineData(SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower, 2)]
     [InlineData("Urza's Mine", "Urza's Power Plant", "Urza's Tower", 2)]
     [InlineData("Urza's Tower", "Urza's Mine", "Urza's Power Plant", 3)]
-    public async Task TronCountsACopyOfTheMissingLand(string source, string copied, string other, int expected)
-    {
-        using var game = new TestGame();
-        var land = game.Place(game.Alice, source);
-        game.Place(game.Alice, other);
-        var model = game.Place(game.Bob, copied);
-        await CopyLand(game, model);
-        await ActivateMana(game, land);
-        game.Alice.ManaPool.Colorless.Should().Be(expected, "CR 613.1a and 707.2 give the copy the model's land types");
-    }
+    public Task TronCountsACopyOfTheMissingLand(string source, string copied, string other, int expected) =>
+        SecondEffectAuditTests.PlayTron(SecondEffect.CopyOfManaOperand, source, copied, other, expected);
 
     [Theory]
-    [InlineData("Urza's Power Plant", "Urza's Mine", "Urza's Tower")]
+    [SecondEffectCase(SecondEffect.NewSubtypeOfManaOperand)]
+    [InlineData(SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower)]
     [InlineData("Urza's Mine", "Urza's Power Plant", "Urza's Tower")]
     [InlineData("Urza's Tower", "Urza's Mine", "Urza's Power Plant")]
-    public async Task TronDoesNotCountALandMadeIntoAnIsland(string source, string changed, string other)
-    {
-        using var game = new TestGame();
-        var land = game.Place(game.Alice, source);
-        var changedLand = game.Place(game.Alice, changed);
-        game.Place(game.Alice, other);
-        await MakeIsland(game, changedLand);
-        await ActivateMana(game, land);
-        game.Alice.ManaPool.Colorless.Should().Be(1, "the Island replaces the land's printed types (CR 305.7, 613.1d)");
-    }
+    public Task TronDoesNotCountALandMadeIntoAnIsland(string source, string changed, string other) =>
+        SecondEffectAuditTests.PlayTron(SecondEffect.NewSubtypeOfManaOperand, source, changed, other, 1);
 
     [Theory]
     [InlineData("Arena of Glory", "Mountain", 0)]

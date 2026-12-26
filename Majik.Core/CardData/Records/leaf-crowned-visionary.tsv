@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leaf-Crowned Visionary	hash	7dde2287af31d9e7	
+Leaf-Crowned Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Elf Druid 1/1
+Leaf-Crowned Visionary	1	family:static-bonus(group-pt-other Elf +1/+1)	Other Elves you control get +1/+1.
+Leaf-Crowned Visionary	2	family:triggered(watched-event;Whenever you cast an Elf spell^ you may pay {G}. If you do^ draw a card.)	Whenever you cast an Elf spell, you may pay {G}. If you do, draw a card.

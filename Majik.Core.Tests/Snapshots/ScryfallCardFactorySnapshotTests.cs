@@ -40,7 +40,7 @@ public class ScryfallCardFactorySnapshotTests
         if (!File.Exists(file)) yield break;
         var list = JsonSerializer.Deserialize<List<string>>(File.ReadAllText(file))
                    ?? new List<string>();
-        foreach (var name in list)
+        foreach (var name in CardFilter.Current.OfOrFirst(list, name => name))
         {
             yield return new object[] { name };
         }
@@ -48,8 +48,10 @@ public class ScryfallCardFactorySnapshotTests
 
     [Theory]
     [MemberData(nameof(FixtureCards))]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void Snapshot_Matches_For(string cardName)
     {
+        if (!CardFilter.Current.Lists(cardName)) return;
         var slug = SnapshotPaths.Slug(cardName);
         var dataPath = Path.Combine(SnapshotPaths.CardDataDir, slug + ".json");
         var snapPath = Path.Combine(SnapshotPaths.SnapshotsDir, slug + ".json");

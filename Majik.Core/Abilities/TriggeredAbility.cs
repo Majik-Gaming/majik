@@ -181,8 +181,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void RenumberReplaySlot(int slot) => ReplayTriggerSlot = slot;
     public object Source { get; }
 
+    /// <summary>The typed frame of a defined trigger; null for one built by hand.</summary>
+    public Definitions.TriggeredAbilityDef? Definition => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame;
+
     /// <summary>The instruction of a defined trigger; null for one built by hand.</summary>
-    public Definitions.EffectDef? DefinedEffect => (Program as Simulation.TriggerProgram.FrameProgram)?.Frame.Effect;
+    public Definitions.EffectDef? DefinedEffect => Definition?.Effect;
 
     /// <summary><see cref="DefinedEffect"/> of a trigger that fires as its own source enters and is not a "may"
     /// (CR 603.6a, 603.5): what casting the permanent commits its controller to.</summary>
@@ -1468,8 +1471,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
         var controller = context.Controller;
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
-        if (program.Frame.Effect is Definitions.EffectDef.Draw)
-            return controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true ? null : offered;
+        if (program.Frame.Effect is Definitions.EffectDef.Draw draw)
+        {
+            if (controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true) return null;
+            // The exact public count also lets the bot check its remaining library (CR 401.3, 704.5b).
+            return draw.Count is Definitions.QuantityDef.TriggeringCombatDamage
+                && context.TriggeringAmount is > 0 and var amount && Source is Majik.Core.Cards.ICard card
+                ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
+                : offered;
+        }
         if (program.Frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.

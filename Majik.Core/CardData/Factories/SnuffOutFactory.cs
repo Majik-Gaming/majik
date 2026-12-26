@@ -123,8 +123,8 @@ public static class SnuffOutFactory
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
                             if (target.Zone != ZoneType.Battlefield) return;
 
-                            // CR 105 — nonblack filter (no {B} pip in mana cost).
-                            if (CardColors.GetColors(target).Contains(ManaColor.Black)) return;
+                            // CR 105.2, 613.1e — the target's current colours.
+                            if (CurrentCharacteristics.Colors(target).Contains(ManaColor.Black)) return;
 
                             // CR 701.7 + CR 701.15c — Destroy with "can't be
                             // regenerated". Indestructible (CR 702.12b) still

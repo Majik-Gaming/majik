@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iron Star	hash	72568a3b68fa3601	
+Iron Star	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Iron Star	1	family:triggered(watched-event;Whenever a player casts a red spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a red spell, you may pay {1}. If you do, you gain 1 life.

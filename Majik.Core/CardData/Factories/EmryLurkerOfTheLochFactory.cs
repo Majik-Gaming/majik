@@ -155,7 +155,7 @@ public static class EmryLurkerOfTheLochFactory
             {
                 var pick = FindArtifactCardInGraveyard(owner);
                 if (pick == null) return;
-                ZonePlayPermissions.CardFromGraveyardUntilEndOfTurn(pick, owner);
+                ZonePlayPermissions.CardFromGraveyardUntilEndOfTurn(pick, owner, play: false);
             });
 
         var activatedAbility = new ActivatedAbility(

@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 
 namespace Majik.Core.CardText;
 
@@ -15,4 +16,7 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
 
     // One instruction of a line of several (CR 608.2c). A reader whose words no frame has games for reads only these.
     internal bool AsStep { get; init; }
+
+    // The meaning of a single event amount supplied by the trigger before this instruction.
+    internal TriggerAmountKind EventAmount { get; init; }
 }

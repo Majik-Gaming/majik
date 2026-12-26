@@ -1,0 +1,6 @@
+card	line	proved by	text
+Yavimaya Iconoclast	hash	412c997c70dae2d2	
+Yavimaya Iconoclast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 3/2
+Yavimaya Iconoclast	1	family:kicker-keyword({R})	Kicker {R}
+Yavimaya Iconoclast	2	family:combat-keyword(trample)	Trample
+Yavimaya Iconoclast	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ it gets +1/+1 and gains haste until end of turn.)	When this creature enters, if it was kicked, it gets +1/+1 and gains haste until end of turn.

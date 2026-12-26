@@ -156,10 +156,10 @@ public sealed class GateBotIsTheClientBotTests
         {
             kinds.Add(action switch
             {
+                { ZonePermissionId: not null, Card.Zone: ZoneType.Exile } => "FromExile",
+                { ZonePermissionId: not null, Card.Zone: ZoneType.Graveyard } => "FromGraveyard",
                 { MdfcBackFace: true } => "BackFace",
                 { AlternativeCost: EvokeAlternativeCost } => "Evoke",
-                { AlternativeCost: ExileCastAlternativeCost } => "FromExile",
-                { AlternativeCost: GraveyardCastAlternativeCost } => "FromGraveyard",
                 { AlternativeCost: PayLifeEqualToManaValueAlternativeCost } => "FromLibraryTop",
                 { AlternativeCost: FlashbackAlternativeCost } => "Flashback",
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",

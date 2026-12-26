@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -7,14 +8,13 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>"That player loses N life" and "they lose N life" after a draw (CR 119.3, 603.2): the player who drew, and no
-/// other seat.</summary>
+/// <summary>Life lost by the named drawer or caster, optionally joined to life gained by the ability's controller
+/// (CR 119.3, 603.2, 608.2c).</summary>
 internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
 {
-    // The last player other than "you" who drew, in each game.
-    private static readonly ConditionalWeakTable<TestGame, Player[]> Drawers = [];
+    private static readonly ConditionalWeakTable<TestGame, Player[]> NamedSeats = [];
 
-    [GeneratedRegex(@"^(?:that player loses|they lose) (?<n>\d+) life$")]
+    [GeneratedRegex(@"^(?:that player loses|they lose) (?<n>\d+) life(?: and you gain (?<gain>\d+) life)?$")]
     private static partial Regex Words();
 
     internal override string Id => "that-player-loses";
@@ -26,23 +26,30 @@ internal sealed partial class ThatPlayerLosesEffectGame : TriggeredEffectGame
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
     {
-        var drawer = Drawers.GetValue(game, static _ => new Player[1]);
-        game.Services.EventBus.Subscribe<CardDrawnEvent>(e =>
-        {
-            if (e.Player != you) drawer[0] = e.Player;
-        });
+        var named = NamedSeats.GetValue(game, static _ => new Player[1]);
+        if (words.Trigger.Contains(" casts ", StringComparison.Ordinal))
+            game.Services.EventBus.Subscribe<SpellCastEvent>(e => named[0] = e.Spell.Controller);
+        else
+            game.Services.EventBus.Subscribe<CardDrawnEvent>(e =>
+            {
+                if (e.Player != you) named[0] = e.Player;
+            });
     }
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named, Snapshot was,
         Snapshot now, int firings)
     {
-        var amount = int.Parse(Words().Match(words.OwnWords!).Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.True(Drawers.TryGetValue(game, out var drawer) && drawer[0] is not null, "an opponent drew");
-        var theirs = game.Players.ToList().IndexOf(drawer![0]);
+        var effect = Words().Match(words.OwnWords!);
+        var amount = int.Parse(effect.Groups["n"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture);
+        _ = int.TryParse(effect.Groups["gain"].ValueSpan, System.Globalization.CultureInfo.InvariantCulture, out var gain);
+        Assert.True(NamedSeats.TryGetValue(game, out var actor) && actor[0] is not null, "the named player drew or cast a spell");
+        var theirs = game.Players.ToList().IndexOf(actor![0]);
+        var mine = game.Players.ToList().IndexOf(you);
         for (var seat = 0; seat < was.Seats.Count; seat++)
         {
             Assert.Equal(was[seat].Hand.Count, now[seat].Hand.Count);
-            Assert.Equal(was[seat].Life - (seat == theirs ? firings * amount : 0), now[seat].Life);
+            var change = (seat == mine ? gain : 0) - (seat == theirs ? amount : 0);
+            Assert.Equal(was[seat].Life + firings * change, now[seat].Life);
         }
     }
 }
