@@ -32,7 +32,7 @@ internal abstract class SecondEffectRead<T> : SecondEffectRead
 internal static class SecondEffectReadRegistry
 {
     internal static IReadOnlyDictionary<Type, SecondEffectRead> All { get; } = BuildIndex(
-        typeof(SecondEffectReadRegistry).Assembly.GetTypes()
+        SecondEffectReads.TestTypes
             .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(SecondEffectRead)))
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .Select(type => (SecondEffectRead)Activator.CreateInstance(type, nonPublic: true)!),

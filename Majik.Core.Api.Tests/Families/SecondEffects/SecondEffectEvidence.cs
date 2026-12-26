@@ -75,9 +75,14 @@ internal sealed record SecondEffectCheck(IReadOnlyList<string> Errors, IReadOnly
 
 internal static class SecondEffectEvidence
 {
+    private static readonly Lazy<MethodInfo[]> TaggedGames = new(() => SecondEffectReads.TestTypes
+        .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+        .Where(method => method.IsDefined(typeof(SecondEffectCaseAttribute)))
+        .ToArray());
+
     internal static IReadOnlyList<SecondEffectGame> Declared { get; } =
     [
-        .. typeof(SecondEffectEvidence).Assembly.GetTypes()
+        .. SecondEffectReads.TestTypes
             .Where(type => type is { IsAbstract: false, IsInterface: false } && typeof(ISecondEffectGames).IsAssignableFrom(type))
             .OrderBy(type => type.FullName, StringComparer.Ordinal)
             .SelectMany(type => ((ISecondEffectGames)Activator.CreateInstance(type)!).Games),
@@ -105,11 +110,9 @@ internal static class SecondEffectEvidence
 
     // The other direction: a tagged game that no file declares would stop being required without anyone seeing.
     internal static IEnumerable<string> Undeclared(IReadOnlyList<SecondEffectGame> games) =>
-        from type in typeof(SecondEffectEvidence).Assembly.GetTypes()
-        from method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
-        where method.IsDefined(typeof(SecondEffectCaseAttribute))
-            && !games.Any(game => game.Class == type && game.Method == method.Name)
-        select $"{type.Name}.{method.Name}: tagged [SecondEffectCase], but no ISecondEffectGames file declares it";
+        from method in TaggedGames.Value
+        where !games.Any(game => game.Class == method.DeclaringType && game.Method == method.Name)
+        select $"{method.DeclaringType!.Name}.{method.Name}: tagged [SecondEffectCase], but no ISecondEffectGames file declares it";
 
     internal static SecondEffectCheck Check(IReadOnlyList<ReadSlot> slots, IEnumerable<CaseEvidence> evidence,
         IReadOnlyList<ReadKey> required, Func<CaseEvidence, bool> isPlayable)
