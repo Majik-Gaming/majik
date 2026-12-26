@@ -96,8 +96,8 @@ public sealed class AttachedLayerTransformationInAGameTests
         TypeEffects.RegisterLandAnimation(game.Services.Effects, land, CardSubtype.Elemental, 2, 2,
             grantsHaste: false, expiresAtEndOfTurn: true);
         var moon = game.Place(game.Carol, "Blood Moon");
-        Assert.True(CurrentTypes.HasType(land, CardType.Land));
-        Assert.True(CurrentTypes.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
         Assert.Contains(LegacyBoard.ReadTypeLayer(game.Game).Applications[land.Ref],
             step => ReferenceEquals(step.Effect.StaticAbilityOf, moon));
         var aura = await ScenarioKit.Cast(game, game.Alice, Transformation, "1G", land);
@@ -107,16 +107,16 @@ public sealed class AttachedLayerTransformationInAGameTests
         // CR 613.8a: the Moon's recipients depend on the Aura's type change, even with the older timestamp.
         Assert.DoesNotContain(LegacyBoard.ReadTypeLayer(game.Game).Applications[land.Ref],
             step => ReferenceEquals(step.Effect.StaticAbilityOf, moon));
-        Assert.False(CurrentTypes.HasSubtype(land, CardSubtype.Mountain));
+        Assert.False(CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain));
         Assert.Empty(Payment.AbilitiesOf(land, game.Services.Effects));
         await game.RunTurnAsync(game.Bob);
         Assert.Same(land, ((Permanent)aura).AttachedTo);
         AssertElk(game.Services.Effects, land, 3, 3);
 
         ScenarioKit.Leave(game, aura);
-        Assert.True(CurrentTypes.HasType(land, CardType.Land));
-        Assert.True(CurrentTypes.HasSubtype(land, CardSubtype.Mountain));
-        Assert.False(CurrentTypes.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Land));
+        Assert.True(CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain));
+        Assert.False(CurrentCharacteristics.HasType(land, CardType.Creature));
     }
 
     [Fact]
@@ -155,8 +155,8 @@ public sealed class AttachedLayerTransformationInAGameTests
         service.Register(AbilityEffects.Grant(second, "Menace"));
         var draws = game.Record<CardDrawnEvent>();
         aura.AttachTo(second);
-        Assert.False(CurrentTypes.HasSubtype(first, CardSubtype.Elk));
-        Assert.True(CurrentTypes.HasType(first, CardType.Artifact));
+        Assert.False(CurrentCharacteristics.HasSubtype(first, CardSubtype.Elk));
+        Assert.True(CurrentCharacteristics.HasType(first, CardType.Artifact));
         Assert.True(first.HasEffectiveKeyword("Flying"));
         Assert.True(first.HasEffectiveKeyword("Haste"));
         AssertElk(service, second, 3, 3);

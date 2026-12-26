@@ -122,9 +122,9 @@ public static class CabalStrongholdFactory
     internal static int CountBasicSwampsOnBattlefield(IEnumerable<ICard> cards)
     {
         return cards.OfType<Card>()
-            .Count(c => c.HasType(CardType.Land)
-                && c.HasSubtype(CardSubtype.Swamp)
-                && c.HasSupertype(CardSupertype.Basic));
+            .Count(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                && CurrentCharacteristics.HasSubtype(c, CardSubtype.Swamp)
+                && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic));
     }
 
     /// <summary>

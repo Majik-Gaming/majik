@@ -99,18 +99,18 @@ public sealed class ContextBuiltDeckCardsInAGameTests
 
     private static void IsOnlyAMountain(TestGame game, Permanent land, Player controller)
     {
-        CurrentTypes.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue($"{land.Name} is a Mountain");
-        CurrentTypes.HasSubtype(land, CardSubtype.Forest).Should().BeFalse();
-        CurrentTypes.HasSubtype(land, CardSubtype.Island).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue($"{land.Name} is a Mountain");
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Forest).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Island).Should().BeFalse();
         EffectiveManaAbilities.For(land, game.Services.Effects, controller)
             .Should().ContainSingle().Which.ManaGenerated.Red.Should().Be(1, "it taps only for red (CR 305.6)");
     }
 
     private static void IsAsPrinted(TestGame game, Permanent pool)
     {
-        CurrentTypes.HasSubtype(pool, CardSubtype.Island).Should().BeTrue();
-        CurrentTypes.HasSubtype(pool, CardSubtype.Forest).Should().BeTrue();
-        CurrentTypes.HasSubtype(pool, CardSubtype.Mountain).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(pool, CardSubtype.Island).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(pool, CardSubtype.Forest).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(pool, CardSubtype.Mountain).Should().BeFalse();
     }
 
     [Fact]
@@ -130,8 +130,8 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         IsOnlyAMountain(game, bobs, game.Bob);
         IsOnlyAMountain(game, vault, game.Carol);
         vault.Abilities.OfType<ActivatedAbility>().Should().BeEmpty("its rules text abilities are lost (CR 305.7)");
-        CurrentTypes.HasSubtype(island, CardSubtype.Island).Should().BeTrue("a basic land is not nonbasic");
-        CurrentTypes.HasSubtype(island, CardSubtype.Mountain).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(island, CardSubtype.Island).Should().BeTrue("a basic land is not nonbasic");
+        CurrentCharacteristics.HasSubtype(island, CardSubtype.Mountain).Should().BeFalse();
         var later = (Permanent)game.Enter(game.Carol, "Breeding Pool");
         IsOnlyAMountain(game, later, game.Carol);
 
@@ -245,10 +245,10 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         using (fork.Game.EnterScope())
         {
             var land = (Permanent)fork.State.CardMap[pool.InstanceId];
-            CurrentTypes.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain).Should().BeTrue();
             fork.Game.Services.Zones.MoveCard(fork.State.CardMap[magus.InstanceId],
                 ZoneType.Battlefield, ZoneType.Exile, fork.State.PlayerFor(game.Alice));
-            CurrentTypes.HasSubtype(land, CardSubtype.Mountain).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(land, CardSubtype.Mountain).Should().BeFalse();
         }
 
         IsOnlyAMountain(game, pool, game.Bob);
@@ -266,7 +266,7 @@ public sealed class ContextBuiltDeckCardsInAGameTests
         {
             fork.Game.Services.Zones.MoveCard(fork.State.CardMap[magus.InstanceId],
                 ZoneType.Hand, ZoneType.Battlefield, fork.State.PlayerFor(game.Alice));
-            CurrentTypes.HasSubtype(fork.State.CardMap[pool.InstanceId], CardSubtype.Mountain).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(fork.State.CardMap[pool.InstanceId], CardSubtype.Mountain).Should().BeTrue();
         }
     }
 

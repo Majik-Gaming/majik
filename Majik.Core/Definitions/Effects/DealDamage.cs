@@ -174,7 +174,7 @@ public abstract partial record EffectDef
                     {
                         // CR 120.4a: greatest excess across current types means the least applicable threshold.
                         var threshold = CombatDamageAssignment.Lethal(source, creature);
-                        if (CurrentTypes.HasType(creature, CardType.Planeswalker))
+                        if (CurrentCharacteristics.HasType(creature, CardType.Planeswalker))
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Loyalty));
                         if (creature.IsBattle)
                             threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Defense));

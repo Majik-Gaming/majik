@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.Core.Services;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -31,7 +32,9 @@ public sealed class LinkedCreatureTypeCopyWriterTests
         var copier = Assert.IsType<TriggeredAbilityDef>(frames[1]);
         Assert.Equal(new LinkDef.Chosen(ChoiceSlot.CreatureType), Assert.Single(copier.Reads));
         Assert.IsType<TriggerDef.SpellCastOfChosenCreatureType>(copier.When);
-        Assert.IsType<EffectDef.CopyTriggeringSpell>(copier.Effect);
+        var effect = Assert.IsType<EffectDef.CopySpell>(copier.Effect);
+        Assert.IsType<SpellCopySubject.TriggeringCast>(effect.Subject);
+        Assert.Equal(SpellCopyTargetPolicy.Keep, effect.Policy);
         Assert.False(copier.Optional);
     }
 
@@ -62,7 +65,7 @@ public sealed class LinkedCreatureTypeCopyWriterTests
     [Fact]
     public void TheWriterRequiresTheCopyToBeTheTopLevelEffectThatCapturesTheCast()
     {
-        var copy = new EffectDef.CopyTriggeringSpell();
+        var copy = new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep);
         var when = new TriggerDef.SpellCastOfChosenCreatureType();
         var nested = new TriggeredAbilityDef(when, new EffectDef.Sequence(Seq.Of<EffectDef>(
             copy, new EffectDef.Draw(QuantityDef.Of(1)))));

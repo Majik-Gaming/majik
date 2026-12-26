@@ -124,7 +124,7 @@ internal static class DungeonCatalog
 
     private static async ValueTask SearchForABasicLandAsync(ResolutionContext context) =>
         await LibrarySearch.RevealToHandAndShuffleAsync(context, context.Controller,
-            card => CurrentTypes.HasType(card, CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+            card => CurrentCharacteristics.HasType(card, CardType.Land) && CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic),
             "basic land card", "Undercity: Secret Entrance", "search:Undercity").ConfigureAwait(false);
 
     private static Permanent? TargetCreature(ResolutionContext context) =>
@@ -251,9 +251,9 @@ internal static class DungeonCatalog
         await Fx.MoveToGraveyardAsync([.. chosen], ZoneMoveReason.Sacrifice, context).ConfigureAwait(false);
     }
 
-    private static bool IsArtifact(Permanent permanent) => CurrentTypes.HasType(permanent, CardType.Artifact);
+    private static bool IsArtifact(Permanent permanent) => CurrentCharacteristics.HasType(permanent, CardType.Artifact);
 
-    private static bool IsLand(Permanent permanent) => CurrentTypes.HasType(permanent, CardType.Land);
+    private static bool IsLand(Permanent permanent) => CurrentCharacteristics.HasType(permanent, CardType.Land);
 
     private static ValueTask LoseFiveLife(ResolutionContext context)
     {
@@ -275,7 +275,7 @@ internal static class DungeonCatalog
                     bus.Publish(new CardRevealedEvent(card, you, ZoneType.Library, "Undercity"));
 
             var picked = await RevealAndChoose.ChooseAmongRevealedAsync(
-                context, you, revealed, revealed.Where(c => CurrentTypes.HasType(c, CardType.Creature)).ToList(),
+                context, you, revealed, revealed.Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)).ToList(),
                 optional: false, "Throne of the Dead Three: put a creature card onto the battlefield")
                 .ConfigureAwait(false);
             if (picked is not null && (ResolvingGame.Zones(context, null) ?? ZoneServiceRegistry.Get(you)) is { } zones)

@@ -143,7 +143,7 @@ public sealed class CreatureTypesNeedACreatureTests
     private static IReadOnlyCollection<CardSubtype> Subtypes(TestGame game, Permanent permanent)
     {
         using var scope = game.Game.EnterScope();
-        var typeLine = CurrentTypes.Subtypes(permanent).ToArray();
+        var typeLine = CurrentCharacteristics.Subtypes(permanent).ToArray();
         game.Services.Effects.Compute(permanent).Subtypes.Should().BeEquivalentTo(typeLine, "the full pass");
         LegacyBoard.Capture(game.Game).Compute()[permanent.Ref].Subtypes.Should().BeEquivalentTo(typeLine, "the layer engine");
         return typeLine;

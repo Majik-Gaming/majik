@@ -140,7 +140,7 @@ public static class SpringbloomDruidFactory
 
         // CR 701.21a — every land the controller controls, whoever owns it.
         // No land => the "may" can't be paid, so the search never happens.
-        if (SacrificeChoice.Eligible(player, c => c.HasType(CardType.Land)).Count == 0) return;
+        if (SacrificeChoice.Eligible(player, c => CurrentCharacteristics.HasType(c, CardType.Land)).Count == 0) return;
 
         // "you may sacrifice a land" — optional. Net +1 land is an upside so
         // the default bot accepts (BotIntent.Ramp). A remote agent overrides
@@ -155,7 +155,7 @@ public static class SpringbloomDruidFactory
         if (!wantsToSac) return;
 
         // Which land (CR 701.21a — the controller's choice, the shared prompt).
-        var sac = await SacrificeChoice.ChooseAsync(ctx, player, c => c.HasType(CardType.Land),
+        var sac = await SacrificeChoice.ChooseAsync(ctx, player, c => CurrentCharacteristics.HasType(c, CardType.Land),
                 "Choose a land to sacrifice (search for up to two basic lands)", BotIntent.Ramp, decisions: decisions)
             .ConfigureAwait(false);
         if (sac == null) return;
@@ -180,7 +180,7 @@ public static class SpringbloomDruidFactory
     private static async ValueTask TutorUpToTwoBasicsToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {
         bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+            CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic);
 
         var picks = new List<ICard>(capacity: 2);
 

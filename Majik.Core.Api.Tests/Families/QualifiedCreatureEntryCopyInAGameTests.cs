@@ -88,7 +88,7 @@ public sealed class QualifiedCreatureEntryCopyInAGameTests
         source.GetEffectiveName().Should().Be(Frostkite);
         source.GetEffectivePower().Should().Be(1);
         source.GetEffectiveToughness().Should().Be(1);
-        CurrentTypes.Subtypes(source).Should().Equal(CardSubtype.Dragon);
+        CurrentCharacteristics.Subtypes(source).Should().Equal(CardSubtype.Dragon);
         source.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 
@@ -104,7 +104,7 @@ public sealed class QualifiedCreatureEntryCopyInAGameTests
         (await game.ActivateAsync(game.Alice, animate)).Should().BeTrue();
         await game.ResolveAsync();
         land.GetEffectivePower().Should().Be(4);
-        CurrentTypes.HasType(land, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(land, CardType.Creature).Should().BeTrue();
         game.Script(game.Alice).QueueFromPile(land);
 
         var copy = (Permanent)await ScenarioKit.Cast(game, game.Alice, Frostkite, "UU");
@@ -112,9 +112,9 @@ public sealed class QualifiedCreatureEntryCopyInAGameTests
 
         copy.Zone.Should().Be(ZoneType.Battlefield);
         copy.GetEffectiveName().Should().Be("Mutavault");
-        CurrentTypes.HasType(copy, CardType.Land).Should().BeTrue();
-        CurrentTypes.HasType(copy, CardType.Creature).Should().BeFalse();
-        CurrentTypes.Subtypes(copy).Should().NotContain(CardSubtype.Dragon);
+        CurrentCharacteristics.HasType(copy, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(copy, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.Subtypes(copy).Should().NotContain(CardSubtype.Dragon);
         copy.HasEffectiveKeyword("Flying").Should().BeTrue();
         copy.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
     }
@@ -201,7 +201,7 @@ public sealed class QualifiedCreatureEntryCopyInAGameTests
         copy.GetEffectiveToughness().Should().Be(2);
         copy.IsTapped.Should().BeFalse();
         copy.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
-        CurrentTypes.Subtypes(copy).Should().BeEquivalentTo([CardSubtype.Bear, CardSubtype.Dragon]);
+        CurrentCharacteristics.Subtypes(copy).Should().BeEquivalentTo([CardSubtype.Bear, CardSubtype.Dragon]);
         copy.HasEffectiveKeyword("Flying").Should().BeTrue();
     }
 }

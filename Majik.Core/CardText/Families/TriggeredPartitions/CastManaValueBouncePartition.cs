@@ -23,7 +23,7 @@ internal sealed class CastManaValueBouncePartition : TriggeredLinePartition
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null },
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null },
         Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
         Targets: [var target],
         Optional: false, If: null, Word: null, RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,

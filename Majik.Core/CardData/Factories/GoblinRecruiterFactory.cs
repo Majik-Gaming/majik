@@ -121,7 +121,7 @@ public static class GoblinRecruiterFactory
                 var controller = ctx.You(abilitySource);
 
                 var candidates = controller.Zones.Library.GetCards()
-                    .Where(c => c.HasType(CardType.Creature) && c.HasSubtype(CardSubtype.Goblin))
+                    .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Goblin))
                     .ToList();
                 if (candidates.Count == 0) return;
 

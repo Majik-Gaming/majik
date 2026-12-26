@@ -451,6 +451,7 @@ public sealed class TurnState
         var tally = _spellTallies.GetValueOrDefault(cast.Caster);
         tally.All++;
         if ((cast.Traits & SpellCastTraits.Creature) == 0) tally.Noncreature++;
+        if ((cast.Traits & SpellCastTraits.InstantOrSorcery) != 0) tally.InstantOrSorcery++;
         tally.Colors |= cast.Colors;
         tally.TreasureMana |= (cast.Traits & SpellCastTraits.TreasureMana) != 0;
         _spellTallies[cast.Caster] = tally;
@@ -607,6 +608,11 @@ public sealed class TurnState
     /// </summary>
     public int NoncreatureSpellsCastByPlayer(Player player) =>
         player == null ? 0 : _spellTallies.GetValueOrDefault(player.Id).Noncreature;
+
+    /// <summary>Number of instant and sorcery spells <paramref name="player"/> has cast this turn, as each was as it was cast
+    /// (CR 601.2i).</summary>
+    internal int InstantOrSorcerySpellsCastByPlayer(Player player) =>
+        player == null ? 0 : _spellTallies.GetValueOrDefault(player.Id).InstantOrSorcery;
 
     /// <summary>
     /// True if any player other than <paramref name="viewer"/> has cast a
@@ -869,6 +875,7 @@ internal struct SpellTally
 {
     public int All;
     public int Noncreature;
+    public int InstantOrSorcery;
     public SpellColors Colors;
     public bool TreasureMana;
 }

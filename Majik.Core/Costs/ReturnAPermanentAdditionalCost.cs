@@ -59,7 +59,7 @@ public sealed class ReturnAPermanentAdditionalCost : IChooseAdditionalCostPaymen
 
     private static List<Permanent> Candidates(Player caster) =>
         Majik.Core.Primitives.SacrificeChoice.Controlled(caster)
-            .OrderBy(p => CurrentTypes.HasType(p, CardType.Land))
+            .OrderBy(p => CurrentCharacteristics.HasType(p, CardType.Land))
             .ThenBy(p => ValueObjects.ManaCost.Parse(p.ManaCost ?? "").TotalValue)
             .ToList();
 }

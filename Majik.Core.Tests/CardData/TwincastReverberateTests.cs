@@ -3,7 +3,6 @@ using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -208,13 +207,13 @@ public class TwincastReverberateTests
     }
 
     [Fact]
-    public void Factories_FlipImplemented_AndCarryPrintedCost()
+    public void RegisteredCopiesCarryTheirPrintedCharacteristics()
     {
-        var twincast = TwincastFactory.Create(_alice);
+        var twincast = NamedCardFactory.Create("Twincast", _alice);
         twincast.Name.Should().Be("Twincast");
         twincast.HasType(Majik.Core.Cards.Types.CardType.Instant).Should().BeTrue();
 
-        var reverberate = ReverberateFactory.Create(_alice);
+        var reverberate = NamedCardFactory.Create("Reverberate", _alice);
         reverberate.Name.Should().Be("Reverberate");
         reverberate.HasType(Majik.Core.Cards.Types.CardType.Instant).Should().BeTrue();
 

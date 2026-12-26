@@ -158,7 +158,7 @@ public static class ChordOfCallingFactory
                         // GSZ template uses the same ManaCost.Parse path).
                         var candidates = caster.Zones.Library.GetCards()
                             .Where(c =>
-                                c.HasType(CardType.Creature) &&
+                                CurrentCharacteristics.HasType(c, CardType.Creature) &&
                                 ManaCost.Parse(c.ManaCost).TotalValue <= x)
                             .ToList();
 

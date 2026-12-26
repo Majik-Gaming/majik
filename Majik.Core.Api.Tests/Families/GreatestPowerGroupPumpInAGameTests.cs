@@ -117,7 +117,7 @@ public sealed class GreatestPowerGroupPumpInAGameTests
         game.Services.Effects.Register(PtEffects.Lord(anthem, matchingSubtype: null, matchingKeyword: "Trample",
             power: 1, toughness: 0));
         CountersService.Add(land, CounterType.PlusOnePlusOne, 2);
-        CurrentTypes.HasType(land, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(land, CardType.Creature).Should().BeFalse();
         await ScenarioKit.Cast(game, game.Alice, Stampede, "3GG");
 
         game.AddMana(game.Alice, "1");
@@ -125,7 +125,7 @@ public sealed class GreatestPowerGroupPumpInAGameTests
         (await game.ActivateAsync(game.Alice, animation)).Should().BeTrue();
         await game.ResolveAsync();
 
-        CurrentTypes.HasType(land, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(land, CardType.Creature).Should().BeTrue();
         AssertCreature(land, 9, 8, trample: true);
         AssertCreature(bear, 7, 6, trample: true);
 

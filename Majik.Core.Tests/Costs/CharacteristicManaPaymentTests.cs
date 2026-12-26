@@ -34,7 +34,7 @@ public sealed class CharacteristicManaPaymentTests
         var dryad = game.Enter(game.Alice,
             DryadOfTheIlysianGroveFactory.Create(game.Alice, game.Services.Effects, game.Services.EventBus));
         using var scope = game.Game.EnterScope();
-        CurrentTypes.HasSubtype(verge, CardSubtype.Plains).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(verge, CardSubtype.Plains).Should().BeTrue();
 
         var mana = ManaCost.Parse("{W}{W}");
         var total = TotalCost.OfMana(mana, ManaSpendContext.None);
@@ -219,7 +219,7 @@ public sealed class CharacteristicManaPaymentTests
             ObjectFilter.Is(CardType.Land) & ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(addedSubtype), CardSubtype.Plains));
         var land = await AnimateLand(game, animation);
         land.Tap();
-        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
         game.Place(game.Alice, "Hushwood Verge");
         game.Place(game.Alice, "Hushwood Verge");
 
@@ -252,9 +252,9 @@ public sealed class CharacteristicManaPaymentTests
         game.Services.Effects.Register(AbilityEffects.LoseAll(village));
 
         village.HasEffectiveKeyword("Trample").Should().BeFalse();
-        CurrentTypes.HasType(village, CardType.Land).Should().BeTrue();
+        CurrentCharacteristics.HasType(village, CardType.Land).Should().BeTrue();
         village.IsEffectivelyCreature().Should().BeTrue();
-        CurrentTypes.HasSubtype(village, CardSubtype.Ape).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(village, CardSubtype.Ape).Should().BeTrue();
     }
 
     [Fact]
@@ -341,7 +341,7 @@ public sealed class CharacteristicManaPaymentTests
 
         // CR 613.6: losing the Aura's ability in layer six does not undo its layer-four effect.
         if (aura) game.Services.Effects.Register(AbilityEffects.LoseAll(animator));
-        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
         var colorless = Use(game, wastes, wastes.Abilities.OfType<ManaAbility>().Single());
         var white = Use(game, verge, verge.Abilities.OfType<ManaAbility>().Single(a => a.ConditionRead?.BasicLandTypesOnly == true));
         var total = TotalCost.OfMana(ManaCost.Parse("CW"), ManaSpendContext.None);
@@ -353,7 +353,7 @@ public sealed class CharacteristicManaPaymentTests
         wastes.Untap();
         verge.Untap();
         game.Leave(animator, ZoneType.Exile);
-        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(land, CardSubtype.Plains).Should().BeFalse();
         TestPayments.Request(you, "CW").CheckSources([wastes, verge]).Should().NotBeNull();
     }
 
@@ -725,7 +725,7 @@ public sealed class CharacteristicManaPaymentTests
         Array.IndexOf(sources, witness.Ref).Should().BeLessThan(Array.IndexOf(sources, verge.Ref));
         (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
         wrong.IsTapped.Should().BeFalse();
-        CurrentTypes.HasSubtype(witness, CardSubtype.Plains).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(witness, CardSubtype.Plains).Should().BeTrue();
         you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Colorless);
     }
 
@@ -769,7 +769,7 @@ public sealed class CharacteristicManaPaymentTests
         proposal!.Activations.Select(step => step.Source).Should().Equal(correct.Select(step => step.Source));
         (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
         source.Counters.Count(CounterType.Charge).Should().Be(placesCounter ? 1 : 0);
-        CurrentTypes.HasSubtype(source, CardSubtype.Plains).Should().Be(placesCounter);
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Plains).Should().Be(placesCounter);
         you.ManaPool.IsEmpty.Should().BeTrue();
         you.LifeTotal.Should().Be(damage ? 18 : 20);
     }

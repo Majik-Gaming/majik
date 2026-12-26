@@ -146,7 +146,7 @@ public static partial class TargetCandidateService
         var excluded = CardTypeWords.Where(w => words.Contains("non" + w) || words.Contains("non-" + w)).ToList();
         var permanentCard = words.Contains("permanent");
 
-        bool Has(string w) => Enum.TryParse<CardType>(w, ignoreCase: true, out var t) && CurrentTypes.HasType(card, t);
+        bool Has(string w) => Enum.TryParse<CardType>(w, ignoreCase: true, out var t) && CurrentCharacteristics.HasType(card, t);
         return card.Zone == Zones.ZoneType.Graveyard && !excluded.Any(Has)
             && (wanted.Count == 0 || wanted.Any(Has))
             && (!permanentCard || !(Has("instant") || Has("sorcery")));

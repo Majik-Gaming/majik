@@ -97,8 +97,8 @@ public sealed partial class GraveyardReturnActivationInAGameTests(ITestOutputHel
                 game.Place(other, Ugin, ZoneType.Graveyard);
             }
 
-            CurrentTypes.HasSubtype(kindred, CardSubtype.Dragon).Should().BeTrue();
-            CurrentTypes.HasType(kindred, CardType.Creature).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(kindred, CardSubtype.Dragon).Should().BeTrue();
+            CurrentCharacteristics.HasType(kindred, CardType.Creature).Should().BeFalse();
             var expected = new[] { dragon, ugin, changeling };
             var activation = ReturnAbility(source);
             Candidates(game, you, source).Should().BeEquivalentTo(expected);

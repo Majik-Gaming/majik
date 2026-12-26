@@ -17,10 +17,12 @@ public abstract partial record EffectDef
 
         internal override bool HasChapterGame => true;
 
-        // The hand it discards is the one left once the spell has been cast (CR 601.2a).
+        // CR 400.3, 402.3, 601.2a. Use the public count and, if the source is still in its
+        // owner's hand, exclude it from what the offered cast would leave there.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             ReferenceEquals(player, probe.Controller)
-                ? player.Zones.Hand.GetCards().Count(card => !ReferenceEquals(card, probe.Source)) : 0;
+                ? Math.Max(0, player.Zones.Hand.Count
+                    - (probe.Source.Zone == ZoneType.Hand && ReferenceEquals(probe.Source.Owner, player) ? 1 : 0)) : 0;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.DiscardThenDrawThatMany()";
 

@@ -110,8 +110,8 @@ public static class FulminatorMageFactory
 
                 var chosen = destroyAbility.ChosenTargets[0][0];
                 if (chosen is not ICard target) return;
-                if (!target.HasType(CardType.Land)) return;
-                if (target.HasSupertype(CardSupertype.Basic)) return;
+                if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
+                if (CurrentCharacteristics.HasSupertype(target, CardSupertype.Basic)) return;
                 if (target.Owner == null) return;
                 if (target.Zone != ZoneType.Battlefield) return;
 

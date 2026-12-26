@@ -29,7 +29,7 @@ public sealed partial class LostRegistrationsInAGameTests
     // The play or cast the offer makes of the card now.
     private static PriorityAction Action(TestGame game, Player player, Card card)
     {
-        if (CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Land)) return new PriorityAction.PlayLand(card);
+        if (CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Land)) return new PriorityAction.PlayLand(card);
         using var scope = game.Game.EnterScope();
         var context = game.Context(player);
         var cast = PlayPermissions.Casts(player, game.Players, context.ActivePlayer, context.TurnNumber)

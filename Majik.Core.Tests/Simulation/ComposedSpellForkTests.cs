@@ -49,9 +49,9 @@ public sealed class ComposedSpellForkTests
         foreach (var spell in new[] { copy, local })
         {
             var card = Assert.IsAssignableFrom<Permanent>(spell.Card);
-            Assert.True(CurrentTypes.HasType(card, CardType.Creature));
-            Assert.True(CurrentTypes.HasType(card, CardType.Planeswalker));
-            Assert.True(CurrentTypes.HasSubtype(card, CardSubtype.Insect));
+            Assert.True(CurrentCharacteristics.HasType(card, CardType.Creature));
+            Assert.True(CurrentCharacteristics.HasType(card, CardType.Planeswalker));
+            Assert.True(CurrentCharacteristics.HasSubtype(card, CardSubtype.Insect));
             Assert.Equal(1, card.PowerAsSpell(spell.Controller));
             Assert.Equal(1, card.OffBattlefieldToughness);
         }
@@ -62,9 +62,9 @@ public sealed class ComposedSpellForkTests
         if (!legal)
         {
             var token = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.IsToken);
-            Assert.True(CurrentTypes.IsPlaneswalkerOnBattlefield(token));
-            Assert.False(CurrentTypes.IsCreatureOnBattlefield(token));
-            Assert.False(CurrentTypes.HasSubtype(token, CardSubtype.Insect));
+            Assert.True(CurrentCharacteristics.IsPlaneswalkerOnBattlefield(token));
+            Assert.False(CurrentCharacteristics.IsCreatureOnBattlefield(token));
+            Assert.False(CurrentCharacteristics.HasSubtype(token, CardSubtype.Insect));
         }
     }
 
@@ -78,7 +78,7 @@ public sealed class ComposedSpellForkTests
             using var scope = game.Game.EnterScope();
             var card = (Card)game.Game.CreateCard(game.Alice, name);
             // Lands are never spells. A split spell always has a selected half or both halves.
-            if (CurrentTypes.HasType(card, CardType.Land) || card.SplitSpec is not null) continue;
+            if (CurrentCharacteristics.HasType(card, CardType.Land) || card.SplitSpec is not null) continue;
             var original = game.PushSpell(game.Alice, card);
             original.SourceObject ??= card.Ref;
             var stack = game.Services.Stack;
@@ -99,8 +99,8 @@ public sealed class ComposedSpellForkTests
             return
             [
                 card.Name, card.ManaCost, $"Mana value: {SpellManaValue.Of(spell)}",
-                $"Types: {string.Join(",", CurrentTypes.Types(card).Order())}",
-                $"Subtypes: {string.Join(",", CurrentTypes.Subtypes(card).Order())}",
+                $"Types: {string.Join(",", CurrentCharacteristics.Types(card).Order())}",
+                $"Subtypes: {string.Join(",", CurrentCharacteristics.Subtypes(card).Order())}",
                 $"Supertypes: {string.Join(",", card.Supertypes.Order())}",
                 $"Colors: {string.Join(",", CardColors.GetColors(card).Order())}",
                 $"Creature: {card is Creature}", $"Permanent: {permanent is not null}",

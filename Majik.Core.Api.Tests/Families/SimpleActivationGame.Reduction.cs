@@ -34,8 +34,8 @@ internal sealed partial class SimpleActivationGame
         var (witness, sourceCounts) = reduced.Noun switch
         {
             "other artifact you control" => ("Ornithopter", false),
-            "Island you control" => ("Island", CurrentTypes.HasSubtype(_source, CardSubtype.Island)),
-            "Shrine you control" => ("Honden of Infinite Rage", CurrentTypes.HasSubtype(_source, CardSubtype.Shrine)),
+            "Island you control" => ("Island", CurrentCharacteristics.HasSubtype(_source, CardSubtype.Island)),
+            "Shrine you control" => ("Honden of Infinite Rage", CurrentCharacteristics.HasSubtype(_source, CardSubtype.Shrine)),
             _ => throw new ArgumentException($"No game for a reduction that counts '{reduced.Noun}'."),
         };
         ((Permanent)_game.Place(_you, witness)).Tap();

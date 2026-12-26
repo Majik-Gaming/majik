@@ -163,7 +163,7 @@ public static class OpenTheArmoryFactory
         // ("an Aura or Equipment card"); we don't require it to currently be a
         // permanent on the battlefield.
         static bool IsEligible(ICard c) =>
-            c.HasSubtype(CardSubtype.Aura) || c.HasSubtype(CardSubtype.Equipment);
+            CurrentCharacteristics.HasSubtype(c, CardSubtype.Aura) || CurrentCharacteristics.HasSubtype(c, CardSubtype.Equipment);
 
         var eligible = library.GetCards().Where(IsEligible).ToList();
 

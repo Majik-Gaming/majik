@@ -177,7 +177,7 @@ internal static class LiveDefinition
             : LiveRead.HasType(obj, f.Type),
         ObjectFilter.HasCardSubtype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSubtype(obj, f.Subtype)
-            : CurrentTypes.HasSubtype(obj, f.Subtype),
+            : CurrentCharacteristics.HasSubtype(obj, f.Subtype),
         ObjectFilter.HasCardSupertype f => scope.BeforeTypeLayer
             ? ContinuousEffectsService.SeedHasSupertype(obj, f.Supertype)
             : scope.AtDeclaration ? LiveRead.HasSettledSupertype(obj, f.Supertype) : LiveRead.HasSupertype(obj, f.Supertype),
@@ -232,7 +232,7 @@ internal static class LiveDefinition
         ObjectFilter.NotTheSource => scope.SourceHasLeft || !ReferenceEquals(obj, scope.CostSource ?? scope.Source),
         ObjectFilter.IsSuspected => throw ObjectFilter.IsSuspected.Unsupported(),
         ObjectFilter.HasChosenCreatureType => (scope.CostSource ?? scope.Source) is { } source
-            && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentTypes.HasSubtype(obj, type),
+            && CreatureTypes.ChosenSubtypeFor(source) is { } type && CurrentCharacteristics.HasSubtype(obj, type),
         ObjectFilter.And f => Matches(f.A, scope, obj, counts) && Matches(f.B, scope, obj, counts),
         ObjectFilter.Or f => Matches(f.A, scope, obj, counts) || Matches(f.B, scope, obj, counts),
         ObjectFilter.Not f => !Matches(f.A, scope, obj, counts),
@@ -474,7 +474,7 @@ internal static class LiveDefinition
             case TypeChange.LastExiledCreatureTypes linked when source is not null:
                 if (LastExiled(source, linked.Card, new LiveScope(source, source.Controller, null)) is not { } last) break;
                 chars.Subtypes.ExceptWith(CreatureTypes.AllSubtypes);
-                chars.Subtypes.UnionWith(CurrentTypes.Subtypes(last).Where(CreatureTypes.IsCreatureType));
+                chars.Subtypes.UnionWith(CurrentCharacteristics.Subtypes(last).Where(CreatureTypes.IsCreatureType));
                 chars.Subtypes.Add(linked.Keeps);
                 break;
             case TypeChange.AddTypes add:
@@ -549,7 +549,7 @@ internal static class LiveDefinition
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
                 if (cards[i] is Card card && !ReferenceEquals(card, scope.ProposedSpell) && Matches(selector.Filter, scope, card))
-                    types |= CardTypeRules.Mask(CurrentTypes.Types(card));
+                    types |= CardTypeRules.Mask(CurrentCharacteristics.Types(card));
         }
         return System.Numerics.BitOperations.PopCount(types);
     }
@@ -567,7 +567,7 @@ internal static class LiveDefinition
                 var bit = 1;
                 foreach (var type in BasicLandManaColors.Types)
                 {
-                    if (CurrentTypes.HasSubtype(card, type)) seen |= bit;
+                    if (CurrentCharacteristics.HasSubtype(card, type)) seen |= bit;
                     bit <<= 1;
                 }
             }

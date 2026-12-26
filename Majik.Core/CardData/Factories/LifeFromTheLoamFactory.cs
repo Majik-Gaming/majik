@@ -124,13 +124,13 @@ public static class LifeFromTheLoamFactory
                     else
                     {
                         picks = caster.Zones.Graveyard.GetCards()
-                            .Where(c => c.HasType(CardType.Land))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                             .Take(MaxLands)
                             .ToList();
                     }
 
                     var graveyard = caster.Zones.Graveyard;
-                    var lands = picks.Where(pick => pick != null && pick.HasType(CardType.Land) && graveyard.ContainsCard(pick))
+                    var lands = picks.Where(pick => pick != null && CurrentCharacteristics.HasType(pick, CardType.Land) && graveyard.ContainsCard(pick))
                         .Distinct().Take(MaxLands);
                     Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(lands, ZoneType.Hand, zoneServiceInPlay);
                 }),

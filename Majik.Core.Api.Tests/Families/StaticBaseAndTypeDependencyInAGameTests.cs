@@ -74,9 +74,9 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             var you = game.Alice;
             if (groupFirst) game.Place(you, group);
             var target = Put(game, name, group);
-            CurrentTypes.IsCreature(target).Should().BeFalse();
+            CurrentCharacteristics.IsCreature(target).Should().BeFalse();
             // CR 205.3m, 702.73a. A kindred artifact with changeling already has all creature types.
-            var types = CurrentTypes.Subtypes(target).ToArray();
+            var types = CurrentCharacteristics.Subtypes(target).ToArray();
 
             if (station is not null)
                 target.Counters.Add(CounterType.Charge, station.Counters);
@@ -101,7 +101,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
                 await game.ResolveAsync();
             }
 
-            CurrentTypes.IsCreature(target).Should().BeTrue();
+            CurrentCharacteristics.IsCreature(target).Should().BeTrue();
             var (powerText, toughnessText) = animation is null ? (card.Power!, card.Toughness!)
                 : (animation.Groups["p"].Value, animation.Groups["t"].Value);
             var powerBox = int.Parse(powerText, CultureInfo.InvariantCulture);
@@ -117,8 +117,8 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
 
             if (station is not null) target.Counters.Remove(CounterType.Charge);
             else game.Services.Effects.ExpireEndOfTurn();
-            CurrentTypes.IsCreature(target).Should().BeFalse();
-            CurrentTypes.Subtypes(target).Should().BeEquivalentTo(types);
+            CurrentCharacteristics.IsCreature(target).Should().BeFalse();
+            CurrentCharacteristics.Subtypes(target).Should().BeEquivalentTo(types);
         }
     }
 
@@ -146,7 +146,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
     {
         Godhead => 1,
         Kudo => 2,
-        Archon when !CurrentTypes.HasSubtype(target, CardSubtype.Archon) => 3,
+        Archon when !CurrentCharacteristics.HasSubtype(target, CardSubtype.Archon) => 3,
         Giants => 10,
         _ => null,
     };
@@ -160,7 +160,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             Giants => CardSubtype.Giant,
             _ => null,
         };
-        if (type is { } added) CurrentTypes.HasSubtype(target, added).Should().Be(included, $"{group} on {target.Name}");
+        if (type is { } added) CurrentCharacteristics.HasSubtype(target, added).Should().Be(included, $"{group} on {target.Name}");
     }
 
     // CR 613.8a. The change can come from a second permanent, or from a static
@@ -214,7 +214,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
                     // Godhead alone provides five white devotion.
                     if (!groupFirst || group != Godhead || source == "Klothys, God of Destiny")
                     {
-                        CurrentTypes.IsCreature(target).Should().BeFalse();
+                        CurrentCharacteristics.IsCreature(target).Should().BeFalse();
                         CheckType(target, group, false);
                     }
                     for (var i = 0; i < 8; i++)
@@ -223,7 +223,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
                 case "Goddric, Cloaked Reveler":
                     game.Enter(you, "Memnite");
                     game.Enter(you, "Memnite");
-                    CurrentTypes.HasSubtype(target, CardSubtype.Dragon).Should().BeTrue();
+                    CurrentCharacteristics.HasSubtype(target, CardSubtype.Dragon).Should().BeTrue();
                     otherBase = 4;
                     break;
                 case "Kenrith's Transformation":
@@ -260,7 +260,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
                     break;
             }
             if (!groupFirst) game.Place(you, group);
-            CurrentTypes.IsCreature(target).Should().BeTrue();
+            CurrentCharacteristics.IsCreature(target).Should().BeTrue();
             // These two replace existing creature types by timestamp (CR 205.1a).
             var replaces = source is "Goddric, Cloaked Reveler" or "Kenrith's Transformation";
             CheckType(target, group, !groupFirst || !replaces);
@@ -297,8 +297,8 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             {
                 seen = true;
                 if (!groupFirst) game.Place(you, group);
-                CurrentTypes.HasSubtype(target, CardSubtype.Dragon).Should().BeTrue();
-                CurrentTypes.HasSubtype(target, CardSubtype.Kobold).Should().BeFalse();
+                CurrentCharacteristics.HasSubtype(target, CardSubtype.Dragon).Should().BeTrue();
+                CurrentCharacteristics.HasSubtype(target, CardSubtype.Kobold).Should().BeFalse();
                 CheckType(target, group, !groupFirst);
                 var size = groupFirst ? 5 : Size(group, target) ?? 5;
                 Stats(target).Should().Be((size, size));
@@ -306,7 +306,7 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             });
             await game.RunTurnAsync(you);
             seen.Should().BeTrue();
-            CurrentTypes.HasSubtype(target, CardSubtype.Dragon).Should().BeFalse();
+            CurrentCharacteristics.HasSubtype(target, CardSubtype.Dragon).Should().BeFalse();
             CheckType(target, group);
         }
     }

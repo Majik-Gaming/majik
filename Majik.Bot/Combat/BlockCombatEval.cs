@@ -212,12 +212,15 @@ internal static class BlockCombatEval
         return (unblockedDamage, attackersKilledPower, blockersKilledPower);
     }
 
+    internal sealed record DamageProjection(Func<Permanent, Permanent, int, int> Replace,
+        Action<Permanent, int, bool> RecordHit);
+
     /// <summary>Project both damage steps with one assignment budget per
     /// creature per step (CR 510.1d, 510.2, 510.4). Assign lethal in ascending
     /// order of remaining toughness, combining damage from different sources.</summary>
     internal static (int Through, double AttackersLost, double BlockersLost) ProjectDamage(
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
-        Action<Permanent, int>? recordThrough = null, double abilities = 1)
+        Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
@@ -234,16 +237,26 @@ internal static class BlockCombatEval
         void DamageStep(bool first)
         {
             var dealt = new Dictionary<Permanent, int>();
-            foreach (var blocker in blockers)
-                if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
+            var assigned = projection is null ? dealt : new Dictionary<Permanent, int>();
+            if (projection is null) AssignBlockers();
             foreach (var attacker in attackers)
                 if (DealsDamage(attacker)) Assign(attacker, blockersByAttacker[attacker],
                     spill: !blockersByAttacker.Contains(attacker) || CombatAbilities.HasTrample(attacker));
+            if (projection is not null) AssignBlockers();
             foreach (var (creature, amount) in dealt)
                 remaining[creature] -= amount;
 
+            void AssignBlockers()
+            {
+                foreach (var blocker in blockers)
+                    if (DealsDamage(blocker)) Assign(blocker, attackersByBlocker[blocker], spill: false);
+            }
+
+            bool Alive(Permanent creature) => remaining[creature] > 0
+                || projection is not null && CombatAbilities.HasIndestructible(creature);
+
             bool DealsDamage(Permanent creature)
-                => remaining[creature] > 0 && (first ? StrikesFirst(creature)
+                => Alive(creature) && (first ? StrikesFirst(creature)
                     : !CombatAbilities.HasFirstStrike(creature) || CombatAbilities.HasDoubleStrike(creature));
 
             void Assign(Permanent source, IEnumerable<Permanent> recipients, bool spill)
@@ -251,13 +264,20 @@ internal static class BlockCombatEval
                 var power = source.CombatDamagePower();
                 if (power == 0) return;
                 var deathtouch = CombatAbilities.HasDeathtouch(source);
-                foreach (var recipient in recipients.Where(c => remaining[c] > 0)
-                             .OrderBy(c => remaining[c] - dealt.GetValueOrDefault(c)))
+                foreach (var recipient in recipients.Where(Alive)
+                             .OrderBy(c => remaining[c] - assigned.GetValueOrDefault(c)))
                 {
-                    var assigned = dealt.GetValueOrDefault(recipient);
-                    var lethal = Math.Max(0, remaining[recipient] - assigned);
+                    var already = assigned.GetValueOrDefault(recipient);
+                    var lethal = Math.Max(0, remaining[recipient] - already);
                     var damage = Math.Min(power, deathtouch ? Math.Min(1, lethal) : lethal);
-                    dealt[recipient] = assigned + (deathtouch && damage > 0 ? lethal : damage);
+                    assigned[recipient] = already + (deathtouch && damage > 0 ? lethal : damage);
+                    if (projection is not null && damage > 0)
+                    {
+                        var actual = projection.Replace(source, recipient, damage);
+                        if (deathtouch && actual > 0 && !CombatAbilities.HasIndestructible(recipient))
+                            actual = Math.Max(actual, remaining[recipient]);
+                        dealt[recipient] = dealt.GetValueOrDefault(recipient) + actual;
+                    }
                     power -= damage;
                     if (power == 0) break;
                 }
@@ -265,6 +285,7 @@ internal static class BlockCombatEval
                 {
                     through += power;
                     recordThrough?.Invoke(source, power);
+                    projection?.RecordHit(source, power, first);
                 }
             }
         }

@@ -93,7 +93,7 @@ public static class ExcludeFactory
                         // CR 608.2b — if the target is no longer a creature
                         // spell at resolution, the entire effect does nothing
                         // (no counter, no draw).
-                        if (!spell.Card.HasType(CardType.Creature))
+                        if (!CurrentCharacteristics.HasType(spell.Card, CardType.Creature))
                             return;
 
                         // CR 701.5 — counter the spell: remove from stack

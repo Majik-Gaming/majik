@@ -104,7 +104,7 @@ public static class CardImplementation
         // real game (owner decision, 2026-12-07); the others are refused, in
         // every game and with or without a definition. The proof is the
         // Aura's done record (#4886).
-        if (CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Enchantment) && CurrentTypes.HasSubtype(card, Majik.Core.Cards.Types.CardSubtype.Aura)
+        if (CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Enchantment) && CurrentCharacteristics.HasSubtype(card, Majik.Core.Cards.Types.CardSubtype.Aura)
             && !UnimplementedCards.ProvedAuras.Contains(card.Name))
         {
             return new(
@@ -239,7 +239,7 @@ public static class CardImplementation
     public static bool IsLandPlayable(ICard card, out string? reason)
     {
         ArgumentNullException.ThrowIfNull(card);
-        var backLand = card is Card { MdfcState: not null } && !CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Land);
+        var backLand = card is Card { MdfcState: not null } && !CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Land);
         return IsFacePlayable(card, backLand, out reason);
     }
 

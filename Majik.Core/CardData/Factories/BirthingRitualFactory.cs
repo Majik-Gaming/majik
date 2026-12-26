@@ -251,7 +251,7 @@ public static class BirthingRitualFactory
         if (sacrificed != null)
         {
             bool IsEligible(ICard c) =>
-                c.HasType(CardType.Creature) &&
+                CurrentCharacteristics.HasType(c, CardType.Creature) &&
                 ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue <= xCap;
 
             var libraryCandidates = peeked.Where(IsEligible).ToList();

@@ -228,5 +228,5 @@ public static class BristlebudFarmerFactory
     /// CR 110.1 — a permanent card is a card with one of the permanent card
     /// types.
     /// </summary>
-    private static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+    private static bool IsPermanentCard(ICard card) => Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
 }

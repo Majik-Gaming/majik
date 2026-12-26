@@ -159,5 +159,5 @@ public static class RevolutionistFactory
     /// instant-or-sorcery graveyard target filter at the heart of this card.
     /// </summary>
     private static bool IsInstantOrSorcery(ICard card) =>
-        card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery);
+        CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery);
 }

@@ -69,7 +69,7 @@ internal static class DiscoverAction
             // If an immediate return removes the exile incarnation, use the characteristics of the card
             // as it was proposed for this ordinary face-up exile. Never read the later incarnation.
             var value = SpellManaValue.Of(top);
-            var isLand = CurrentTypes.HasType(top, CardType.Land);
+            var isLand = CurrentCharacteristics.HasType(top, CardType.Land);
             var moves = await zones.MoveCardsReportingAsync(
                 [new ZoneMove(top, ZoneType.Exile) { ExpectedObject = original }], context).ConfigureAwait(false);
             if (player.HasLost) return result;
@@ -80,7 +80,7 @@ internal static class DiscoverAction
             if (exile.IsCurrent)
             {
                 value = SpellManaValue.Of(top);
-                isLand = CurrentTypes.HasType(top, CardType.Land);
+                isLand = CurrentCharacteristics.HasType(top, CardType.Land);
             }
 
             // CR 701.57a and c. Only a nonland stops the exile, but the final land can be the discovered card.

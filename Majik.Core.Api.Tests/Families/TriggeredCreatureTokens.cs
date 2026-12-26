@@ -76,7 +76,7 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
                 "CR 111.4: the line gives subtypes and no explicit name");
             permanent.Controller.Should().BeSameAs(creator);
             permanent.Owner.Should().BeSameAs(creator);
-            CurrentTypes.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
+            CurrentCharacteristics.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
             permanent.GetEffectiveSubtypes().Should().BeEquivalentTo(Subtypes);
             permanent.GetEffectiveColors().Should().BeEquivalentTo(Colors);
             // CR 111.3: the size the line gives is the token's own; its creator's static ability may still add to it.

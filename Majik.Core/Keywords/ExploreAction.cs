@@ -45,7 +45,7 @@ public static class ExploreAction
 
         using var showing = RevealAndChoose.ShowLibraryCards(controller, [revealed], KeywordActionFamilies.Explore,
             reveals: true, eventBus: bus);
-        if (CurrentTypes.HasType(revealed, CardType.Land))
+        if (CurrentCharacteristics.HasType(revealed, CardType.Land))
         {
             // CR 701.44a. A land card goes to the controller's hand.
             MoveFromLibrary(revealed, controller, ZoneType.Hand, zoneSvc);

@@ -114,7 +114,7 @@ public sealed class TransformingInAGameTests
         var card = game.Enter(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Bob));
         var triggers = 0;
         var incoming = new TriggeredAbility(card, game.Alice,
-            Triggers.OnThisTransformsInto(p => p.GetEffectiveName() == "Fixture Back" && CurrentTypes.HasType(p, CardType.Artifact)),
+            Triggers.OnThisTransformsInto(p => p.GetEffectiveName() == "Fixture Back" && CurrentCharacteristics.HasType(p, CardType.Artifact)),
             effects: [new Effect("Count the incoming trigger", () => triggers++)],
             activeZones: [ZoneType.Battlefield]);
         card.AddBackFaceAbility(incoming);
@@ -163,7 +163,7 @@ public sealed class TransformingInAGameTests
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))).Should().BeTrue(string.Join("; ", game.Script(game.Alice).ActionsReversed));
         game.Alice.SpendablePool(Majik.Core.Mana.ManaSpendContext.None).CanPay(Majik.Core.ValueObjects.ManaCost.Parse("{1}")).Should().BeFalse();
         card.Name.Should().Be("Fixture Vehicle");
-        CurrentTypes.HasType(card, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(card, CardType.Creature).Should().BeFalse();
         var original = (Majik.Core.Spells.Spell)game.Services.Stack.Top!;
         var registered = game.Services.Effects.RegisteredEffects.Count();
         SpellCopier.PushCopyOfTopSpell(game.Services.Stack, original, game.Bob);
@@ -263,7 +263,7 @@ public sealed class TransformingInAGameTests
         donor.MdfcState!.TransformCount.Should().Be(0);
         copy.Ref.Should().Be(identity);
         copy.MdfcState!.TransformCount.Should().Be(1);
-        CurrentTypes.HasSubtype(copy, CardSubtype.Phyrexian).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(copy, CardSubtype.Phyrexian).Should().BeTrue();
         copy.GetEffectivePower().Should().Be(1);
     }
 

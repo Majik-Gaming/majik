@@ -104,7 +104,7 @@ public static class WrennAndSevenFactory
             using var showing = RevealAndChoose.ShowLibraryCards(controller, top, CardName, reveals: true);
             await ZoneService.MoveCardsOfAsync(controller,
                 [.. top.Where(showing.Shows).Select(card => new ZoneMove(card,
-                    CurrentTypes.HasType(card, CardType.Land) ? ZoneType.Hand : ZoneType.Graveyard))],
+                    CurrentCharacteristics.HasType(card, CardType.Land) ? ZoneType.Hand : ZoneType.Graveyard))],
                 resolution).ConfigureAwait(false);
         }));
 
@@ -119,7 +119,7 @@ public static class WrennAndSevenFactory
         {
             var controller = resolution.You(source);
             var lands = controller.Zones.Hand.GetCards()
-                .Where(static c => CurrentTypes.HasType(c, CardType.Land))
+                .Where(static c => CurrentCharacteristics.HasType(c, CardType.Land))
                 .ToList();
             if (lands.Count == 0) return;
             var held = HeldChoiceCards.Capture(lands);
@@ -204,7 +204,7 @@ public static class WrennAndSevenFactory
     public static bool IsPermanentCard(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return Majik.Core.Cards.CurrentTypes.IsPermanentCard(card);
+        return Majik.Core.Cards.CurrentCharacteristics.IsPermanentCard(card);
     }
 
     /// <summary>
@@ -214,6 +214,6 @@ public static class WrennAndSevenFactory
     public static int CountLands(IEnumerable<ICard> cards)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        return cards.Count(c => c.HasType(CardType.Land));
+        return cards.Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
     }
 }

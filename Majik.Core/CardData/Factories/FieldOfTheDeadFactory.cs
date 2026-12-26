@@ -193,7 +193,7 @@ public static class FieldOfTheDeadFactory
     {
         ArgumentNullException.ThrowIfNull(controller);
         return controller.Zones.Battlefield.GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
             .Select(c => CardNames.Current(c).Display)
             .Where(name => name.Length > 0)
             .Distinct(StringComparer.Ordinal)

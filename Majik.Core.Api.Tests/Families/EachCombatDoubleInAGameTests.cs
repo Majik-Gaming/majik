@@ -84,7 +84,7 @@ public sealed class EachCombatDoubleInAGameTests
         (await game.CastAsync(caster, growth)).Should().BeTrue();
         await game.ResolveAsync();
         growth.Zone.Should().Be(ZoneType.Battlefield);
-        CurrentTypes.HasType(growth, CardType.Enchantment).Should().BeTrue();
+        CurrentCharacteristics.HasType(growth, CardType.Enchantment).Should().BeTrue();
         game.Script(caster).QueueAttackers(new CombatPlan([new(attacker, game.Alice)]));
         await ObserveCombat(game, caster, caster, growth, () => Stats(attacker).Should().Be((3, 2)),
             () => Stats(attacker).Should().Be((6, 4)));

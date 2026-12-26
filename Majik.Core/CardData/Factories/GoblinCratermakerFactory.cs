@@ -186,7 +186,7 @@ public static class GoblinCratermakerFactory
     private static bool IsLegalDestroyTarget(Permanent perm)
     {
         if (perm.Zone != ZoneType.Battlefield) return false;
-        if (perm.HasType(CardType.Land)) return false;
+        if (CurrentCharacteristics.HasType(perm, CardType.Land)) return false;
         return CardColors.GetColors(perm).Count == 0;
     }
 

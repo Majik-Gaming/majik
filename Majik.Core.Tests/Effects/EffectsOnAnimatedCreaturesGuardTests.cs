@@ -155,7 +155,7 @@ public sealed class EffectsOnAnimatedCreaturesGuardTests(ITestOutputHelper outpu
     /// Files that still act on a creature only when it is an object of the
     /// <see cref="Creature"/> class, with the site count. Shrink-only: lower or
     /// remove an entry when its file is fixed, never add one. Fixing a site:
-    /// test the current types (<see cref="CurrentTypes"/>,
+    /// test the current types (<see cref="CurrentCharacteristics"/>,
     /// <see cref="Permanent.IsEffectivelyCreature"/>), read P/T through
     /// <see cref="Permanent.GetEffectivePower"/>, and give a continuous effect an
     /// <c>AppliesTo(Permanent)</c>. Filed as Majik-Gaming-LLC/majik#4359.

@@ -23,9 +23,9 @@ public enum CopyFrom
 public sealed record CopyKind(CardType? Type = null, CardSubtype? Subtype = null, bool Nonland = false)
 {
     internal bool Matches(ICard card) =>
-        (Type is not { } type || CurrentTypes.HasType(card, type))
-        && (Subtype is not { } subtype || CurrentTypes.HasSubtype(card, subtype))
-        && !(Nonland && CurrentTypes.HasType(card, CardType.Land));
+        (Type is not { } type || CurrentCharacteristics.HasType(card, type))
+        && (Subtype is not { } subtype || CurrentCharacteristics.HasSubtype(card, subtype))
+        && !(Nonland && CurrentCharacteristics.HasType(card, CardType.Land));
 }
 
 /// <summary>What a copy line lets its permanent copy.</summary>

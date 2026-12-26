@@ -132,7 +132,7 @@ public static class ShelteredByGhostsFactory
             aura,
             targetDescription: "target creature you control",
             battlefield: battlefield,
-            predicate: p => CurrentTypes.HasType(p, CardType.Creature)
+            predicate: p => CurrentCharacteristics.HasType(p, CardType.Creature)
                             && ReferenceEquals(p.Controller, controller));
     }
 }

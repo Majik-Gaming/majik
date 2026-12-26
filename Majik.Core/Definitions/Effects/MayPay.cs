@@ -86,7 +86,15 @@ public abstract partial record EffectDef
                     ? tap.BindTap(cost, TapForX(context)) : Price.Bind(cost)];
             }
 
-            var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context), other);
+            var probe = source is null ? null : new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
+                [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true)
+            {
+                PayingFor = this,
+                TriggeringAmount = context.Resolution.TriggeringAmount,
+                TriggeringPlayer = context.Resolution.TriggeringPlayer,
+            };
+            var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context, probe), other)
+                with { ConditionalEffect = probe is null ? null : (this, probe) };
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
             if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is not { Paid: true } paid)
                 return;
@@ -114,19 +122,15 @@ public abstract partial record EffectDef
 
         // What the bot is told the payment buys now: nothing when the instruction can no longer do anything, or would only
         // harm its own permanent or help another player's, or would draw from a library too short (CR 704.5b).
-        private BotIntent IntentNow(EffectContext context)
+        private BotIntent IntentNow(EffectContext context, LibraryTakeProbe? probe)
         {
             var payer = context.Controller;
             // A payment is optional, so it forces no draw. At the offer judge the whole instruction,
             // including joined steps, before volunteering for a loss (CR 704.5a-b).
-            if (context.SourceCard is { } source)
-            {
-                var probe = new LibraryTakeProbe(payer, source, context.X, context.Resolution.Game,
-                    [.. context.Resolution.ChosenTargets.SelectMany(slot => slot).OfType<Player>()], DrawsOnly: true) { PayingFor = this };
-                if (CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
-                    || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer)))
-                    return BotIntent.None;
-            }
+            if (probe is not null && ((CardsTakenFromLibrary(probe, payer) > payer.Zones.Library.Count
+                    && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
+                || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer))))
+                return BotIntent.None;
             if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {
                 // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).

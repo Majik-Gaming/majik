@@ -163,7 +163,7 @@ public static class ThoughtKnotSeerFactory
                 var resolving = agentSelector?.Invoke(chooser) is { } supplied && ctx.DecisionsOf(chooser) is null
                     ? ctx with { Agent = supplied } : ctx;
                 var pick = await RevealAndChoose.ChooseFromHandAsync(resolving, chooser, victim,
-                    c => !c.HasType(CardType.Land), optional: false, $"{CardName}: choose a nonland card to exile").ConfigureAwait(false);
+                    c => !CurrentCharacteristics.HasType(c, CardType.Land), optional: false, $"{CardName}: choose a nonland card to exile").ConfigureAwait(false);
                 if (pick == null) return; // hand empty or lands-only
 
                 // CR 701.21 — exile is a zone change. Route through

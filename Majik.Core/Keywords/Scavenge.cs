@@ -56,7 +56,7 @@ public static class Scavenge
     {
         if (ctx.Source is not { } card) return;
         if (ctx.ChosenTargets.Count == 0 || ctx.ChosenTargets[0].Count == 0) return;
-        if (ctx.ChosenTargets[0][0] is not Permanent target || !CurrentTypes.IsCreatureOnBattlefield(target)) return;
+        if (ctx.ChosenTargets[0][0] is not Permanent target || !CurrentCharacteristics.IsCreatureOnBattlefield(target)) return;
         var power = ctx.SourceView(card).Power;
         if (power <= 0) return;
         CountersService.Add(target, CounterType.PlusOnePlusOne, power,

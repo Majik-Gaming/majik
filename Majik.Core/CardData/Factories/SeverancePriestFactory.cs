@@ -138,7 +138,7 @@ public static class SeverancePriestFactory
                 using var revealed = Majik.Core.CardData.SpellTemplates.Templates.Bespoke.RevealHelper
                     .RevealHand(ResolvingGame.EventBus(ctx, null), targetOpponent, CardName);
                 var pick = await RevealAndChoose.ChooseFromHandAsync(ctx, ctx.You(abilitySource), targetOpponent,
-                    c => !c.HasType(CardType.Land), optional: true, $"{CardName}: choose a nonland card to exile").ConfigureAwait(false);
+                    c => !CurrentCharacteristics.HasType(c, CardType.Land), optional: true, $"{CardName}: choose a nonland card to exile").ConfigureAwait(false);
 
                 if (pick == null) return; // declined, or an empty / land-only hand → no exile.
 

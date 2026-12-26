@@ -221,7 +221,7 @@ public static class OracleLoyaltyAbilityBinder
             return () =>
             {
                 var pick = controller.Zones.Graveyard.GetCards()
-                    .OfType<Permanent>().FirstOrDefault(c => CurrentTypes.HasType(c, CardType.Creature));
+                    .OfType<Permanent>().FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Creature));
                 if (pick == null) return;
                 controller.Zones.Graveyard.RemoveCard(pick);
                 controller.Zones.Battlefield.AddCard(pick);

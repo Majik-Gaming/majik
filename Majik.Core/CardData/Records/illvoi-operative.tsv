@@ -1,0 +1,4 @@
+card	line	proved by	text
+Illvoi Operative	hash	3e26393a620ebc24	
+Illvoi Operative	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Jellyfish Rogue 2/1
+Illvoi Operative	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ put a +1/+1 counter on ~.)	Whenever you cast your second spell each turn, put a +1/+1 counter on this creature.

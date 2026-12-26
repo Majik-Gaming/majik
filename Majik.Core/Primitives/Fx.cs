@@ -188,7 +188,7 @@ public static class Fx
         if (a is null || b is null) return;
         // CR 701.14b — a creature that left the battlefield or is no longer a
         // creature does not fight, and then neither deals damage.
-        if (!CurrentTypes.IsCreatureOnBattlefield(a) || !CurrentTypes.IsCreatureOnBattlefield(b)) return;
+        if (!CurrentCharacteristics.IsCreatureOnBattlefield(a) || !CurrentCharacteristics.IsCreatureOnBattlefield(b)) return;
 
         // CR 701.14a — snapshot both powers before any damage applies so the
         // exchange is genuinely simultaneous. #4352 — either fighter may be a
@@ -209,7 +209,7 @@ public static class Fx
         public Fighter(Permanent card) : this(card, card.Ref) { }
 
         public Permanent? Current =>
-            TrackedObject.StillNames(Card, Object) && CurrentTypes.IsCreatureOnBattlefield(Card) ? Card : null;
+            TrackedObject.StillNames(Card, Object) && CurrentCharacteristics.IsCreatureOnBattlefield(Card) ? Card : null;
     }
 
     internal readonly record struct FightPair(Fighter First, Fighter Second);

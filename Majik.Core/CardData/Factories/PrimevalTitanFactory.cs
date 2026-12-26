@@ -164,7 +164,7 @@ public static class PrimevalTitanFactory
             {
                 if (placed == 2) break;
                 if (pick == null) continue;
-                if (!pick.HasType(CardType.Land)) continue;
+                if (!CurrentCharacteristics.HasType(pick, CardType.Land)) continue;
                 if (!library.Contains(pick)) continue;
                 if (!seen.Add(pick)) continue;
                 await MoveToBattlefieldTappedAsync(caster, pick, ctx).ConfigureAwait(false);
@@ -181,7 +181,7 @@ public static class PrimevalTitanFactory
         for (int slot = 0; slot < 2; slot++)
         {
             var candidates = caster.Zones.Library.GetCards()
-                .Where(c => c.HasType(CardType.Land))
+                .Where(c => CurrentCharacteristics.HasType(c, CardType.Land))
                 .ToList();
             if (candidates.Count == 0) break;
 

@@ -13,19 +13,19 @@ public abstract record CyclingQuality
 
     public sealed record Supertype(CardSupertype Value) : CyclingQuality
     {
-        internal override bool Matches(ICard card) => card.HasSupertype(Value);
+        internal override bool Matches(ICard card) => CurrentCharacteristics.HasSupertype(card, Value);
         internal override string Word => Value.ToString().ToLowerInvariant();
     }
 
     public sealed record Type(CardType Value) : CyclingQuality
     {
-        internal override bool Matches(ICard card) => CurrentTypes.HasType(card, Value);
+        internal override bool Matches(ICard card) => CurrentCharacteristics.HasType(card, Value);
         internal override string Word => Value.ToString().ToLowerInvariant();
     }
 
     public sealed record Subtype(CardSubtype Value) : CyclingQuality
     {
-        internal override bool Matches(ICard card) => CurrentTypes.HasSubtype(card, Value);
+        internal override bool Matches(ICard card) => CurrentCharacteristics.HasSubtype(card, Value);
         internal override string Word => Value.ToString();
     }
 

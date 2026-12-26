@@ -146,7 +146,7 @@ public static class FearOfTheDarkFactory
         if (defender == null) return true;
         foreach (var c in defender.Zones.Battlefield.GetCards())
         {
-            if (c is Creature creature && creature.HasSubtype(CardSubtype.Glimmer))
+            if (c is Creature creature && CurrentCharacteristics.HasSubtype(creature, CardSubtype.Glimmer))
                 return false;
         }
         return true;

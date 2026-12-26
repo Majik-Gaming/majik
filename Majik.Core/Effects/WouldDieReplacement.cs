@@ -17,7 +17,7 @@ internal sealed record DeathSubject(DeathObject Object, CardType? Type, bool Non
         if (Object == DeathObject.Self && !ReferenceEquals(card, source)
             || Object == DeathObject.Other && ReferenceEquals(card, source)
             || Nontoken && card is Permanent { IsToken: true }
-            || Type is { } type && !CurrentTypes.HasType(card, type)) return false;
+            || Type is { } type && !CurrentCharacteristics.HasType(card, type)) return false;
 
         return Player switch
         {

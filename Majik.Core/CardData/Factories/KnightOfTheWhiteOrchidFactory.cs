@@ -202,7 +202,7 @@ public static class KnightOfTheWhiteOrchidFactory
     public static int CountLands(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
-        return player.Zones.Battlefield.GetCards().Count(c => c.HasType(CardType.Land));
+        return player.Zones.Battlefield.GetCards().Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
     }
 
     /// <summary>
@@ -218,7 +218,7 @@ public static class KnightOfTheWhiteOrchidFactory
     /// </summary>
     private static async ValueTask TutorPlainsToBattlefieldAsync(Player player, ResolutionContext ctx)
     {
-        bool IsPlainsCard(ICard c) => c.HasSubtype(CardSubtype.Plains);
+        bool IsPlainsCard(ICard c) => CurrentCharacteristics.HasSubtype(c, CardSubtype.Plains);
 
         var candidates = player.Zones.Library.GetCards().Where(IsPlainsCard).ToList();
 

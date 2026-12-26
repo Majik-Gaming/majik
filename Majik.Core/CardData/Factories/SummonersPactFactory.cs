@@ -131,7 +131,7 @@ public static class SummonersPactFactory
     private static async ValueTask TutorGreenCreatureToHandAsync(Player caster, ResolutionContext ctx)
     {
         await LibrarySearch.RevealToHandAndShuffleAsync(ctx, caster,
-            card => card.HasType(CardType.Creature) && CardColors.GetColors(card).Contains(ManaColor.Green),
+            card => CurrentCharacteristics.HasType(card, CardType.Creature) && CardColors.GetColors(card).Contains(ManaColor.Green),
             "green creature card", CardName, "summoners-pact").ConfigureAwait(false);
     }
 

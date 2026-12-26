@@ -106,12 +106,12 @@ public sealed class TypeAndColorEffectsAsDataTests
     {
         using var game = new TestGame();
         var changeling = (Permanent)game.Place(game.Alice, "Mutable Explorer");
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue("changeling");
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue("changeling");
 
         using var scope = game.Game.EnterScope();
         game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(changeling));
 
-        CurrentTypes.Subtypes(changeling).Should().NotContain(s => CreatureTypes.IsCreatureType(s));
+        CurrentCharacteristics.Subtypes(changeling).Should().NotContain(s => CreatureTypes.IsCreatureType(s));
         var view = LegacyBoard.Capture(game.Game).Compute();
         view[changeling.Ref].Subtypes.Should().NotContain(s => CreatureTypes.IsCreatureType(s));
     }
