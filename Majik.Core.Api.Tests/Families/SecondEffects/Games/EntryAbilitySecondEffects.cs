@@ -340,7 +340,7 @@ public sealed class EntryAbilityGames
         using var control = Table(seats);
         var offered = control.Place(control.Alice, Island, ZoneType.Hand);
         var controlReveals = control.Record<CardRevealedEvent>();
-        control.Script(control.Alice).QueueFromPile(offered);
+        control.Script(control.Alice).QueueYesNo(true);
         Assert.False((await PlayLand(control, Town)).IsTapped);
         Assert.Same(offered, Assert.Single(controlReveals).Card);
 
@@ -348,7 +348,7 @@ public sealed class EntryAbilityGames
         await Cast(game, game.Alice, Harbinger, "1UU");
         var island = game.Place(game.Alice, Island, ZoneType.Hand);
         var reveals = game.Record<CardRevealedEvent>();
-        game.Script(game.Alice).QueueFromPile(island);
+        game.Script(game.Alice).QueueYesNo(true);
         var town = await PlayLand(game, Town);
 
         Assert.True(CurrentCharacteristics.HasSubtype(town, CardSubtype.Island));
