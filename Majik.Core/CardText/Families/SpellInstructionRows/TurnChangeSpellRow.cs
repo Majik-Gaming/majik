@@ -20,7 +20,7 @@ internal sealed class TurnChangeSpellRow : SpellInstructionRow
     // What the row can't accept: "another target" says which object is excluded and a spell has none, opponents' groups,
     // quoted abilities, counted or X sizes, and the other things that are gained.
     private static readonly string[] Refused =
-        ["nother ", "opponent", "\"", " for each ", "+X", "-X", "gain control", " life", " base power"];
+        ["nother ", "opponent", "\"", " for each ", "+X", "-X", "gain control", " base power"];
 
     // Every family is asked about every line, so a paragraph the row can't accept is turned down before it is read: it is
     // one sentence that ends or starts with the duration.
