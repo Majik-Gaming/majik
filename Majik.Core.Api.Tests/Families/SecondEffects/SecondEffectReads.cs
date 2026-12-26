@@ -154,6 +154,11 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
+                case StaticFlashbackGrantDef grant:
+                    var grantRole = grant.DuringYourTurn ? "source/own-turn graveyard grant" : "source/graveyard grant";
+                    Add(grantRole, "Controller", ReadTime.Offer);
+                    Add(grantRole, "cost increase", ReadTime.Offer);
+                    return;
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
