@@ -184,6 +184,63 @@ public sealed class Cr613TypeDependencyInAGameTests
         }
     }
 
+    /// <summary>Tezzeret's Touch gives its type change to the layers as a projection only. The board beside it is
+    /// ordered by dependency all the same (CR 613.8a), and the artifact land it animates stays an Island creature.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Rule613_8a_AnAttachedAnimationDoesNotTurnTheOrderOff(bool landFirst)
+    {
+        using var game = new TestGame();
+        var plains = (Permanent)game.Place(game.Alice, "Plains");
+        var citadel = (Permanent)game.Place(game.Alice, "Darksteel Citadel");
+        var touch = (Permanent)game.Place(game.Alice, "Tezzeret's Touch");
+        touch.AttachTo(citadel);
+        game.Enter(game.Alice, landFirst ? "Yavimaya, Cradle of Growth" : "Harbinger of the Seas");
+        game.Enter(game.Alice, landFirst ? "Harbinger of the Seas" : "Yavimaya, Cradle of Growth");
+
+        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
+        CurrentTypes.Subtypes(citadel).Should().BeEquivalentTo([CardSubtype.Island]);
+        CurrentTypes.Types(citadel).Should().BeEquivalentTo([CardType.Artifact, CardType.Land, CardType.Creature]);
+        game.Services.Effects.Compute(citadel).Types.Should().Contain(CardType.Creature);
+        Mana(game, citadel).Should().Equal("U");
+    }
+
+    /// <summary>An effect that asks the live game while the ordered pass is captured gets an answer in timestamp
+    /// order. It is not kept: the next read of that object is the ordered one (CR 613.8a).</summary>
+    [Fact]
+    public void Rule613_8a_AnAnswerGivenInsideThePassIsNotKept()
+    {
+        using var game = new TestGame();
+        var plains = (Permanent)game.Place(game.Alice, "Plains");
+        var lions = (Permanent)game.Place(game.Alice, "Savannah Lions");
+        game.Enter(game.Alice, "Hivestone");
+        game.Enter(game.Alice, "Urborg, Tomb of Yawgmoth");
+        game.Enter(game.Alice, "Blood Moon");
+        var asked = 0;
+        game.Services.Effects.Register(new AsksTheLiveGame(lions, () => { asked++; _ = CurrentTypes.Subtypes(plains); }));
+        game.Services.Effects.BumpGeneration();
+
+        _ = CurrentTypes.Subtypes(lions);
+
+        asked.Should().BeGreaterThan(0);
+        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
+    }
+
+    /// <summary>A type effect that is not data: deciding on one object, it asks about another.</summary>
+    private sealed class AsksTheLiveGame(Permanent about, Action asks) : ContinuousEffect
+    {
+        public override Layer Layer => Layer.Type;
+        public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
+        public override bool AppliesTo(Permanent permanent)
+        {
+            if (ReferenceEquals(permanent, about)) asks();
+            return false;
+        }
+
+        public override void Apply(CreatureCharacteristics chars) { }
+    }
+
     private static ContinuousEffectDef Add(ObjectFilter these, CardSubtype subtype) =>
         ContinuousEffectDef.Of(Selector.Permanents(these), new LayerPart.Type(TypeChange.Add(subtypes: [subtype])));
 

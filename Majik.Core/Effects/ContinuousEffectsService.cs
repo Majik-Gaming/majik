@@ -2747,10 +2747,17 @@ public sealed partial class ContinuousEffectsService
         var generation = _generation;
         if (_typeLayer.Result is null || _typeLayer.Generation != generation)
         {
-            // A read made while the pass is captured answers for its own object, as any re-entry does.
+            // A read made while the pass is captured answers for its own object, as any re-entry does,
+            // and that answer is not kept: it can be in timestamp order.
+            Majik.Core.Layers.Legacy.LiveTypeLayer read;
             _readingTypeLayer = true;
-            try { _typeLayer = (generation, Majik.Core.Layers.Legacy.LegacyBoard.ReadTypeLayer(game)); }
+            try
+            {
+                using var caches = IsolateReadCaches();
+                read = Majik.Core.Layers.Legacy.LegacyBoard.ReadTypeLayer(game);
+            }
             finally { _readingTypeLayer = false; }
+            _typeLayer = (generation, read);
             TypePasses++;
         }
         return _typeLayer.Result.View.TryGet(permanent.Ref, out _) ? _typeLayer.Result : null;
@@ -2758,8 +2765,8 @@ public sealed partial class ContinuousEffectsService
 
     // CR 613.8a: whether one type-layer effect may change what another reads, so that timestamp order
     // alone can be wrong. Worked out once per generation, from the data: no board is captured for it.
-    // An effect the pass cannot try truthfully (no data, or a static carrier with only a projection)
-    // leaves such a board with the order it had.
+    // An effect in force that the pass cannot try truthfully (it has no data) leaves such a board
+    // with the order it had.
     private bool TypeEffectsMayDepend()
     {
         if (_typeCollision.Generation == _generation) return _typeCollision.Result;
@@ -2770,11 +2777,10 @@ public sealed partial class ContinuousEffectsService
         {
             if (!effect.ChangesCharacteristics) continue;
             var data = effect as IDefinedEffect;
-            var definition = data?.Def
-                ?? (effect is StaticAbilityEffect ? null : effect.PaymentDefinition);
+            var definition = data?.Def ?? effect.PaymentDefinition;
             if (definition is null)
             {
-                if (effect.Layer != Layer.Type) continue;
+                if (effect.Layer != Layer.Type || !effect.IsActive()) continue;
                 collides = false;
                 break;
             }
