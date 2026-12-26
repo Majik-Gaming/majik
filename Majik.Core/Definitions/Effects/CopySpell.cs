@@ -23,6 +23,10 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Buff;
 
+        internal override StackTargetOperations StackOperationsAt(int slot) =>
+            Subject is SpellCopySubject.Target target && target.Slot == slot
+                ? StackTargetOperations.Copy : StackTargetOperations.None;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => SourceIn(writer, capturesCast: false);
 
         internal string? SourceIn(DefinitionSourceWriter writer, bool capturesCast)

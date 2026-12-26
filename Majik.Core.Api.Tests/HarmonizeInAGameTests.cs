@@ -21,6 +21,7 @@ namespace Majik.Core.Api.Tests;
 
 /// <summary>CR 702.180 harmonize, in real games: the seat's offer, the tap of a creature in the total cost
 /// (CR 601.2b, 601.2f) and the exile on every exit from the stack.</summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("Harmonize payment, graveyard cast restrictions, and exile on stack exits through other cards.")]
 public sealed class HarmonizeInAGameTests(ITestOutputHelper output)
 {
     private const string Whisper = "Unending Whisper";

@@ -205,7 +205,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"(?:it|that card) to the battlefield under (?<under>its owner's|your) control(?<later> at the beginning of the next end step)?$")]
     private static partial Regex ExileAndReturn();
 
-    [GeneratedRegex(@"^(?<may>you may )?return (?<subject>(?!.*\bcards?\b).+?) to (?:its|their) owner(?:'s|s') hands?$")]
+    [GeneratedRegex(@"^(?<may>you may )?return (?<subject>(?!.*\b(?:cards?|spells?)\b).+?) to (?:its|their) owner(?:'s|s') hands?$")]
     private static partial Regex Return();
 
     // "a creature you control", "another permanent you control", "two lands you control": chosen and not targeted.

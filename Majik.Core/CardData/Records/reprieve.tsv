@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reprieve	hash	5ddba28a3901cac4	
+Reprieve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Reprieve	1	family:spell-instruction(return-target-spell;return target spell to its owner's hand)	Return target spell to its owner's hand.
+Reprieve	2	family:draw-cards(1)	Draw a card.

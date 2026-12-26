@@ -60,8 +60,7 @@ public static class SpellStackExit
     /// </summary>
     public static void Return(Majik.Core.Stack.Stack? stack, ISpell spell)
     {
-        if (stack is null || !stack.GetAll().Contains(spell)) return;
-        stack.Remove(spell);
+        if (stack?.Remove(spell) != true) return;
         Leave(stack, spell, StackExitKind.Returned, ZoneType.Hand);
     }
 

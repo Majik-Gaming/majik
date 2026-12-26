@@ -1151,7 +1151,6 @@ public static partial class PartialTemplateBinds
         @"Mythos of Nethroi",
         @"Nahiri's Lithoforming",
         @"Nahiri's Warcrafting",
-        @"Narset's Reversal",
         @"Nasty End",
         @"Natural State",
         @"Nature's Rhythm",

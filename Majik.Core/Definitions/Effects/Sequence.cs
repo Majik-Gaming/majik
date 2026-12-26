@@ -87,6 +87,14 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => Steps.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);
 
+        internal override StackTargetOperations StackOperationsAt(int slot)
+        {
+            var operations = StackTargetOperations.None;
+            for (var index = 0; index < Steps.Count; index++)
+                operations |= Steps[index].StackOperationsAt(slot);
+            return operations;
+        }
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             Affected? who = null;

@@ -1,42 +1,68 @@
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Which spell is worth a bot's copy: what the forecast of a cast's aim (<see cref="AimedByXPolicy"/>) asks about
-/// a target of a copy instruction. It reads the stack and the board every player sees.</summary>
+/// <summary>Which spell is worth copying or returning, using the stack and board every player sees.</summary>
 public static class SpellCopyPolicy
 {
     // CR 115.5, 707.10: the copy does not exist yet, and it may target the spell it copies.
     private static readonly object NotYetMade = new();
 
-    /// <summary>The largest spell of a copy instruction's pool; null for any other request.</summary>
-    public static IReadOnlyList<object>? Largest(TargetRequest request)
+    internal static StackTargetOperations? Of(EffectDef? effect, TargetSpec spec, int slot) =>
+        spec.Filter is (SpellSelector or SpellOrPermanentSelector)
+        && effect?.StackOperationsAt(slot) is { } operations and not StackTargetOperations.None ? operations : null;
+
+    /// <summary>Rank a spell through the same forecast that judged the cast's aim.</summary>
+    public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
-        ArgumentNullException.ThrowIfNull(request);
-        if (request is not { Effect: EffectDef.CopySpell, CopyRetarget: null }) return null;
+        if (request.CopyRetarget is not null || Of(request.Effect, request.Spec, request.RequirementIndex) is not { } operation)
+            return null;
         return request.LegalCandidates.MaxBy(candidate =>
-            StackEntry.Unwrap(candidate) is Spell spell ? Rules.SpellManaValue.Of(spell) : -1) is { } target ? [target] : [];
+        {
+            if (candidate is Permanent permanent && operation == StackTargetOperations.Return)
+                return ReferenceEquals(permanent.Controller, game.Self) ? -1 : CurrentCharacteristics.ManaValue(permanent);
+            if (StackEntry.Unwrap(candidate) is not Spell spell) return -1L;
+            var value = Rules.SpellManaValue.Of(spell);
+            if (operation == StackTargetOperations.Copy) return value;
+            if (ReferenceEquals(spell.Controller, game.Self)) return operation == StackTargetOperations.Return ? -1 : value;
+            // Denying a spell aimed at this seat wins a tie against a spell it could reuse.
+            return (long)value + (spell.ChosenTargets.Any(target => IsOurs(target, game)) ? 1 : 0);
+        }) is { } target ? [target] : [];
     }
 
     /// <summary>Whether every spell the instruction must name has a worthwhile choice.</summary>
     internal static bool HasAim(GameContext game, ICard card, SpellDefinition definition)
     {
-        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
-        return definition.TargetRequests.All(request => request.MinTargets == 0
-            || TargetEvaluator.Candidates(request.Spec, game, chooser).Any(candidate => WorthCopying(candidate, game)));
+        for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
+        {
+            var request = definition.TargetRequests[slot];
+            if (request.MinTargets == 0 || Of(definition.Effect, request.Spec, slot) is not { } operation) continue;
+            var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
+            if (!TargetEvaluator.Candidates(request.Spec, game, chooser).Any(candidate => Worthwhile(candidate, operation, game)))
+                return false;
+        }
+        return true;
     }
 
-    /// <summary>Whether a copy of <paramref name="candidate"/> would be made and could do something for the bot: a spell that
-    /// harms its targets needs one of another player's that the original does not take already, and a spell that helps
-    /// needs one of the bot's own (CR 707.10c). A spell without targets, or whose effect on them is not known, passes.</summary>
-    internal static bool WorthCopying(object candidate, GameContext game)
+    internal static bool Worthwhile(object candidate, StackTargetOperations operation, GameContext game)
     {
-        if (StackEntry.Unwrap(candidate) is not Spell { CannotBeCopied: false } spell || game.Stack.IsResolving(spell)) return false;
+        if (candidate is Permanent permanent && operation == StackTargetOperations.Return)
+            return !ReferenceEquals(permanent.Controller, game.Self);
+        if (StackEntry.Unwrap(candidate) is not Spell spell || game.Stack.IsResolving(spell)) return false;
+        var opposing = !ReferenceEquals(spell.Controller, game.Self);
+        if (operation == StackTargetOperations.Return) return opposing;
+        if (spell.CannotBeCopied) return opposing && operation == StackTargetOperations.CopyAndReturn;
+        // Returning one's own spell is useful if its card will actually be available to cast again.
+        if (operation == StackTargetOperations.CopyAndReturn && !opposing
+            && (SpellStackExit.Destination(spell, StackExitKind.Returned, ZoneType.Hand) != ZoneType.Hand
+                || !ReferenceEquals(spell.Card.Owner, game.Self))) return false;
         if (spell.RetargetRequests is not { Count: > 0 } requests) return true;
         var held = spell.HeldTargetsForChange().Slots;
         var chooser = new TargetChooser(game.Self, spell.Card, SourceIsSpell: true, X: spell.ChosenX ?? 0)
@@ -53,9 +79,17 @@ public static class SpellCopyPolicy
             if (effect.Polarity == TargetPolarity.Unknown) return true;
             if (TargetEvaluator.Candidates(request.Spec, game, chooser).Any(target =>
                     AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game)
-                    && (effect.Polarity == TargetPolarity.Beneficial || target is Player
+                    && (operation == StackTargetOperations.CopyAndReturn || effect.Polarity == TargetPolarity.Beneficial || target is Player
                         || !taken.Any(earlier => earlier.Names(target))))) return true;
         }
         return !targets;
     }
+
+    private static bool IsOurs(object target, GameContext game) => target switch
+    {
+        Player player => ReferenceEquals(player, game.Self),
+        ICard card => ReferenceEquals(card.Controller ?? card.Owner, game.Self),
+        IStackObject entry => ReferenceEquals(entry.Controller, game.Self),
+        _ => false,
+    };
 }

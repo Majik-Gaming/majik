@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests;
 /// (CR 702.180a-b), the tapped creature's power taking generic mana and never X (CR 601.2f), the permission over the
 /// exiled cards (CR 514.2, 611.2a, 305.2), the copy (CR 707.10a) and the exile of the spell on every exit.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("Announced X, creature payments for harmonize, and the spell's destination after different stack exits.")]
 public sealed class ZenithFestivalInAGameTests
 {
     private const string Festival = "Zenith Festival";
