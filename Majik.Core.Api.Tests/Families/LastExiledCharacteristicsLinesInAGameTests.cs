@@ -4,10 +4,20 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -169,7 +179,7 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         var copy = (Permanent)await game.EnterAsync(game.Alice, "Clone");
         await game.ResolveAsync();
 
-        giant.Zone.Should().Be(ZoneType.Exile, "{0} {1} {2}", copy.Name, string.Join(",", copy.ExiledBy(copy.Ref).Select(c => c.Name)), string.Join(",", original.ExiledBy(original.Ref).Select(c => c.Name)));
+        giant.Zone.Should().Be(ZoneType.Exile);
         ShouldBe(copy, 3, 3, CardSubtype.Giant, CardSubtype.Shapeshifter);
         ShouldBe(original, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
     }
@@ -288,5 +298,212 @@ public sealed class LastExiledCharacteristicsLinesInAGameTests
         mine.Zone.Should().Be(ZoneType.Battlefield);
         bearer.Zone.Should().Be(ZoneType.Battlefield);
         ShouldBe(bearer, 2, 4, CardSubtype.Shapeshifter);
+    }
+
+    // CR 707.2: what it took is no copiable value, so a copy that exiled nothing is the printed 2/4 Shapeshifter.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ACopyThatExilesNothingIsAsPrinted(string name)
+    {
+        using var game = Table();
+        var original = await Enter(game, name, game.Place(game.Bob, "Goblin Piker"));
+        game.Place(game.Bob, "Hill Giant");
+        game.Script(game.Alice).QueueFromPile(original);
+        game.Script(game.Alice).QueueTargets([original]);
+        game.Script(game.Alice).QueueYesNo(false);
+
+        var copy = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        await game.ResolveAsync();
+
+        ShouldBe(copy, 2, 4, CardSubtype.Shapeshifter);
+    }
+
+    // CR 607.2a, 707.7: as a copy of another one it has that card's ability, which exiled nothing; as itself again, its own
+    // ability reads its own card.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ItReadsItsCardOnlyWithItsOwnAbility(string name)
+    {
+        using var game = Table();
+        var bearer = await Enter(game, name, game.Place(game.Bob, "Goblin Piker"));
+        var other = (Permanent)game.Place(game.Alice, name);
+        using (game.Game.EnterScope())
+            CopyEffects.RegisterCopy(game.Services.Effects, bearer, other, expiresAtEndOfTurn: true);
+        ShouldBe(bearer, 2, 4, CardSubtype.Shapeshifter);
+
+        await game.RunTurnAsync(game.Alice);
+
+        ShouldBe(bearer, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+    }
+
+    // CR 607.2a: the link is the object's, whoever controls it.
+    [Theory]
+    [MemberData(nameof(CardsAtSeats))]
+    public async Task AnotherControllerChangesNothing(string name, int seats)
+    {
+        using var game = Table(seats);
+        var victim = game.Place(game.Bob, "Goblin Piker");
+        var bearer = await Enter(game, name, victim);
+
+        bearer.ChangeController(game.Bob);
+        ShouldBe(bearer, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+
+        game.Services.Zones.MoveCard(victim, ZoneType.Exile, ZoneType.Hand, game.Bob);
+        ShouldBe(bearer, 2, 4, CardSubtype.Shapeshifter);
+    }
+
+    // CR 607.2a, 603.10: the ability resolved for an object that had left; a later object of the card reads nothing.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ACardExiledAfterItLeftCountsForNoLaterObject(string name)
+    {
+        using var game = Table();
+        var victim = game.Place(game.Bob, "Goblin Piker");
+        game.Script(game.Alice).QueueTargets([victim]);
+        game.Script(game.Alice).QueueYesNo(true);
+        var bearer = (Permanent)game.Enter(game.Alice, name);
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            game.Leave(bearer, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+        await game.ResolveAsync();
+        victim.Zone.Should().Be(ZoneType.Exile);
+
+        game.Services.Zones.MoveCard(bearer, ZoneType.Graveyard, ZoneType.Battlefield, game.Alice);
+
+        ShouldBe(bearer, 2, 4, CardSubtype.Shapeshifter);
+    }
+
+    // CR 115.1, 111.1: a token is no legal target, so the bot, which takes the best creature it may, takes the smaller card.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ATokenIsNoTarget(string name)
+    {
+        using var game = Table();
+        game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default", RandomSeed: 5)));
+        var token = (Permanent)game.Place(game.Bob, "Hill Giant");
+        token.IsToken = true;
+        var piker = game.Place(game.Bob, "Goblin Piker");
+
+        var bearer = (Permanent)game.Enter(game.Alice, name);
+        await game.ResolveAsync();
+
+        token.Zone.Should().Be(ZoneType.Battlefield);
+        piker.Zone.Should().Be(ZoneType.Exile);
+        ShouldBe(bearer, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+    }
+
+    // CR 708.9: a face-down creature is, in exile, the card it stood for.
+    [Theory]
+    [InlineData("Forest", 2, 4)]
+    [InlineData("Goblin Piker", 2, 1)]
+    public async Task AFaceDownCreatureCountsAsItsCard(string hidden, int power, int toughness)
+    {
+        using var game = new TestGame(Deck(), new TestSeat(Deck: [.. Enumerable.Repeat(hidden, 8)]));
+        Permanent manifested;
+        using (game.Game.EnterScope()) manifested = ManifestEffect.Resolve(game.Bob, game.Services.Zones)!;
+
+        var bearer = await Enter(game, "Duplicant", manifested);
+
+        game.Bob.Zones.Exile.GetCards().Should().ContainSingle(card => card.Name == hidden);
+        (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()).Should().Be((power, toughness));
+    }
+
+    // CR 715.4: an adventurer card in exile is its creature.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task AnAdventurerCardGivesItsCreature(string name)
+    {
+        using var game = Table();
+
+        var bearer = await Enter(game, name, game.Place(game.Bob, "Bonecrusher Giant"));
+
+        ShouldBe(bearer, 4, 3, CardSubtype.Giant, CardSubtype.Shapeshifter);
+    }
+
+    // CR 613.4c, 613.7: a counter is over the taken size, and a later effect that sets size and types replaces both.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ACounterAppliesOverItAndALaterSetterReplacesIt(string name)
+    {
+        using var game = Table();
+        var bearer = await Enter(game, name, game.Place(game.Bob, "Goblin Piker"));
+        bearer.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        ShouldBe(bearer, 3, 2, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+
+        var anchor = (Permanent)game.Place(game.Bob, "Fountain of Youth");
+        game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(
+            Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
+            new LayerPart.PtSet(new PtFormula(Quantity.Of(1), Quantity.Of(1)))), Layer.PT_SetBase, anchor));
+
+        ShouldBe(bearer, 2, 2, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+    }
+
+    // CR 704.5g: the damage it has is measured against the toughness it now has.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task ADamagedOneDiesAsItTakesASmallerToughness(string name)
+    {
+        using var game = Table();
+        var victim = game.Place(game.Bob, "Goblin Piker");
+        game.Script(game.Alice).QueueTargets([victim]);
+        game.Script(game.Alice).QueueYesNo(true);
+        var bearer = (Permanent)game.Enter(game.Alice, name);
+        bearer.MarkDamage(1);
+
+        await game.ResolveAsync();
+
+        victim.Zone.Should().Be(ZoneType.Exile);
+        bearer.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // The bot looks ahead in a fork: the copy reads its own exiled card.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task AForkedGameReadsItsOwnCard(string name)
+    {
+        using var game = Table();
+        var victim = game.Place(game.Bob, "Goblin Piker");
+        var bearer = await Enter(game, name, victim);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        fork.State.IsComplete.Should().BeTrue();
+
+        using (fork.Driver.Open())
+        {
+            var there = (Permanent)fork.State.CardMap[bearer.InstanceId];
+            ShouldBe(there, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+            var card = fork.State.CardMap[victim.InstanceId];
+            fork.Game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Graveyard, card.Owner!);
+            ShouldBe(there, 2, 4, CardSubtype.Shapeshifter);
+        }
+
+        ShouldBe(bearer, 2, 1, CardSubtype.Goblin, CardSubtype.Warrior, CardSubtype.Shapeshifter);
+    }
+
+    // CR 608.2h: cast, then thrown with Fling: the damage is the power it last had, the exiled card's.
+    [Fact]
+    public async Task ASacrificedDuplicantsPowerIsTheOneItLastHad()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Duplicant", "Fling"], Battlefield: [.. Enumerable.Repeat("Mountain", 8)]),
+            new Seat(Battlefield: ["Hill Giant"]));
+        var duplicant = (Permanent)table.In(table.Alice, ZoneType.Hand, "Duplicant");
+        var fling = table.In(table.Alice, ZoneType.Hand, "Fling");
+        var giant = table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
+        table.PreferTargets.Add(giant.InstanceId);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(duplicant), () =>
+        {
+            giant.Zone.Should().Be(ZoneType.Exile);
+            ShouldBe(duplicant, 3, 3, CardSubtype.Giant, CardSubtype.Shapeshifter);
+            table.PreferTargets.Clear();
+            return LiveTable.Cast(fling);
+        }, () => null));
+
+        table.Problems.Should().BeEmpty();
+        duplicant.Zone.Should().Be(ZoneType.Graveyard);
+        table.Bob.LifeTotal.Should().Be(17);
     }
 }

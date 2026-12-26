@@ -30,7 +30,8 @@ public sealed partial class LastExiledCharacteristicsFamily : WholeLineFamily, I
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
+        // Every line of every card is asked: one with other words is turned down before anything is built.
+        if (card is null || !text.Contains("creature card exiled with it", StringComparison.Ordinal) || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
         var line = LineText.Bare(text);
         return line.StartsWith(Lead, StringComparison.Ordinal) && Kept().Match(line[Lead.Length..]) is { Success: true } kept
             && CreatureTypes.ToSubtype(kept.Groups["type"].Value) is not null
@@ -55,18 +56,13 @@ public sealed partial class LastExiledCharacteristicsFamily : WholeLineFamily, I
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null, Effect: var effect })
+        if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null, Effect: var effect }
+            || effect.Parts.FirstOrDefault() is not LayerPart.Type { Change: TypeChange.LastExiledCreatureTypes { Keeps: var keeps } })
             return null;
-        foreach (var keeps in Enum.GetValues<CardSubtype>())
-        {
-            var made = Ability(keeps);
-            if (made.Effect.Affects == effect.Affects && made.Effect.Parts.SequenceEqual(effect.Parts)
-                && made.Effect.Duration == effect.Duration)
-                return AbilitySourceCall.Needing(Written(keeps),
-                    ["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting"]);
-        }
-
-        return null;
+        var made = Ability(keeps).Effect;
+        return made.Affects == effect.Affects && made.Parts.SequenceEqual(effect.Parts) && made.Duration == effect.Duration
+            ? AbilitySourceCall.Needing(Written(keeps), ["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting"])
+            : null;
     }
 
     private static string Written(CardSubtype keeps) =>

@@ -305,8 +305,8 @@ public sealed class FrameBuildContext
                 LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
                 LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
             return Layer.Type;
-        // "Has the power, toughness, and creature types of the card exiled with it" (CR 607.2a, 613.6): it reads cards in
-        // exile, which no effect on the battlefield changes (CR 613.8).
+        // "Has the power, toughness, and creature types of the card exiled with it" (CR 607.2a, 613.6): one effect, first
+        // in layer 4. An effect that changes the types of cards in exile is one it depends on (CR 613.8a, LayerPart.Reads).
         if (ability.Effect.Affects is SourceSelector { Filter: ObjectFilter.ExiledWithIt } && parts is
             [LayerPart.Type { Change: TypeChange.LastExiledCreatureTypes },
                 LayerPart.PtSet { Formula: { Power: Quantity.OfLastExiled, Toughness: Quantity.OfLastExiled } }])
