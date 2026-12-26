@@ -9,8 +9,8 @@
 # A change to the analyzers, a props file, global.json or the solution checks the whole
 # solution. An unchanged project that depends on a changed one is left to CI.
 #
-# Changes under the engine, the Api tests or test support also run a short selection
-# of Api guards. Choose by the files they read and share one test run.
+# A change to code or card data a short selection of Api guards reads also runs them,
+# chosen by the files they read, in one test run.
 set -euo pipefail
 
 # Each build takes a build slot; the wrapper beside this script, not the checked tree's.
@@ -84,22 +84,31 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
         '^(Majik\.Core\.Api\.Tests|Majik\.TestSupport)/.*\.(cs|csproj)$'
 
     # These inventories follow which cards the engine implements or admits.
-    records='^Majik\.Core/CardData/Records/.*\.tsv$'
-    cards="^Majik\.Core/.*\.cs$|$records"
+    # Records, definitions and proof lists decide that as much as code does.
+    card_data='^Majik\.Core/CardData/(Records/[^/]*\.tsv|Cards/[^/]*\.json|[^/]*\.tsv)$'
+    cards="^Majik\.Core/.*\.cs$|$card_data"
     deck_tests='^Majik\.Core\.Api\.Tests/DeckCardBehaviour'
     add_guard DeckCardBehaviour.SagaEntryRouteGuardTests.EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved \
         "$cards|$deck_tests/SagaEntryRouteGuardTests\.cs$"
     add_guard DeckCardBehaviour.CharacteristicDefiningPowerToughnessInAGameTests.TheTable_IsEveryImplementedCardWithAStarInItsPrintedSize \
         "$cards|$deck_tests/CharacteristicDefiningPowerToughnessInAGameTests\.cs$"
+    add_guard TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed \
+        "$cards|^Majik\.Core\.Api\.Tests/TapCostClassGuardTests\.cs$"
 
     # An edit to a checked-in list also selects the guard that reads it.
-    families="^Majik\.Core/(CardText|CardData)/.*\.cs$|$records|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"
+    families="^Majik\.Core/(CardText|CardData|Definitions)/.*\.cs$|$card_data|^Majik\.Core\.Api\.Tests/(Families|NodePilot)/.*\.cs$"
     add_guard DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim \
         "$families|$deck_tests/CountedAmountsInAGameTests\.cs$"
     add_guard Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent \
         "$families|^Majik\.Core/CardData/Catalog/Facts/.*\.tsv$|^Majik\.Core\.Api\.Tests/(Catalog|DeckCardBehaviour)/.*\.cs$"
     add_guard Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField \
         "$families|^Majik\.Core\.Api\.Tests/Families/mutant-counts\.tsv$"
+fi
+if [[ -f $api_tests ]]; then
+    # A list by file of the mana value reads in the payment code, the bot and the
+    # server included, so it is chosen apart from the guards above.
+    add_guard OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue \
+        '^(Majik\.Core\.Api|Majik\.Bot|Majik\.Server|Majik\.Core/(Costs|Game|Players|Rules|Combat|Effects|ValueObjects|Services|Stack|Payments))/.*\.cs$|^Majik\.Core\.Api\.Tests/OnePipRuleGuardTests\.cs$'
 fi
 
 if [[ -n $whole ]]; then
@@ -127,7 +136,8 @@ if ((${#guards[@]})); then
     # and a test run not at all.
     run=(env)
     [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --)
-    # Fail if the entire filter matches no tests.
+    # The run fails only if the whole filter matches no test. A renamed guard would
+    # drop out unnoticed: full-check.tests.sh checks each name against the sources.
     filter=$(printf 'FullyQualifiedName=Majik.Core.Api.Tests.%s|' "${guards[@]}")
     # The pre-push run checks catalog facts even when called from a regeneration shell.
     MAJIK_UPDATE_CATALOG=0 MAJIK_CATALOG_EVIDENCE= "${run[@]}" dotnet test "$api_tests" --no-build --nologo \

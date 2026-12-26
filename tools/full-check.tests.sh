@@ -181,6 +181,8 @@ stars='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CharacteristicD
 counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmountsInAGameTests.TheGamesPlayEveryCardTheFamiliesClaim'
 catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
 mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
+taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
+pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue'
 mkdir -p Majik.Core Majik.Core.Api.Tests
 echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
@@ -195,9 +197,10 @@ git checkout -q -- Lib/Value.cs
 mkdir -p Majik.Core/CardData/Records
 echo 'card' >Majik.Core/CardData/Records/card.tsv
 check "a card record can fail the Saga routes guard" 1 "$(guard_run "$sagas")"
-check "the record checks the card and family lists in one run" "$tables|$sagas|$stars|$counted|$catalog|$mutants" "$(cat "$work/guard-calls")"
+check "the record checks the card and family lists in one run" "$tables|$sagas|$stars|$taps|$counted|$catalog|$mutants" "$(cat "$work/guard-calls")"
 check "a card record can fail the characteristic size list" 1 "$(guard_run "$stars")"
 check "a card record can fail the counted-size list" 1 "$(guard_run "$counted")"
+check "a card record can fail the tap cost list" 1 "$(guard_run "$taps")"
 check "an empty test selection fails" 1 "$(guard_run no-match)"
 rm Majik.Core/CardData/Records/card.tsv
 
@@ -216,6 +219,69 @@ echo 'mutants' >Majik.Core.Api.Tests/Families/mutant-counts.tsv
 check "a mutant floor row can fail the family count guard" 1 "$(guard_run "$mutants")"
 check "a mutant floor row adds only its own quick guard" "$tables|$mutants" "$(cat "$work/guard-calls")"
 rm Majik.Core.Api.Tests/Families/mutant-counts.tsv
+
+# A card definition or a proof list decides which cards are admitted, as a record does.
+mkdir -p Majik.Core/CardData/Cards
+for data in Cards/card.json three-seat-proofs.tsv; do
+    echo 'card' >"Majik.Core/CardData/$data"
+    check "a change to CardData/$data can fail the characteristic size list" 1 "$(guard_run "$stars")"
+    rm "Majik.Core/CardData/$data"
+done
+
+# The families' node types are definitions, whose fields the mutant count walks.
+mkdir -p Majik.Core/Definitions
+echo '// node' >Majik.Core/Definitions/Node.cs
+check "a definition node change can fail the family count guard" 1 "$(guard_run "$mutants")"
+rm Majik.Core/Definitions/Node.cs
+
+# The mana value list reads the payment code and the bot, outside the engine too.
+for path in Majik.Core/Players/pay.cs Majik.Bot/pick.cs; do
+    mkdir -p "${path%/*}"
+    echo '// reads' >"$path"
+    check "a change to $path can fail the mana value read list" 1 "$(guard_run "$pips")"
+    rm "$path"
+done
+mkdir -p Majik.Bot
+echo '// reads' >Majik.Bot/pick.cs
+check "a bot file passes" 0 "$(guard_run)"
+check "and runs only the mana value read list" "$pips" "$(cat "$work/guard-calls")"
+rm Majik.Bot/pick.cs
+
+# The filter fails only when it matches nothing: a renamed guard would drop out of it
+# without a word. So every name the script can run is a test these sources declare.
+undeclared() { # <filter>: the names in it that the Api test sources do not declare
+    local name method class space file found
+    tr '|' '\n' <<<"$1" | while read -r name; do
+        name=${name#FullyQualifiedName=}
+        method=${name##*.}
+        class=${name%.*}
+        space=${class%.*}
+        class=${class##*.}
+        found=
+        while IFS= read -r file; do
+            if grep -qE "^namespace ${space//./\\.}([^A-Za-z0-9_.]|$)" "$root/$file" &&
+                grep -qE "(void|Task) ${method}\(" "$root/$file"; then
+                found=yes
+            fi
+        done < <(git -C "$root" grep --untracked -lE "class ${class}([^A-Za-z0-9_]|$)" -- 'Majik.Core.Api.Tests/*.cs')
+        [[ $found ]] || echo "$name"
+    done
+}
+echo 'card' >Majik.Core/CardData/Records/card.tsv
+echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
+echo '// reads' >Majik.Bot/pick.cs
+guard_run >/dev/null
+all=$(cat "$work/guard-calls")
+check "a record, a test and a bot change select every guard" "$tables|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$pips" "$all"
+# A guard added to the script and not selected above would be checked by nothing.
+check "and no guard the script names is left out of that" \
+    "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"
+check "the sources declare every guard the script runs" "" "$(undeclared "$all")"
+renamed=Majik.Core.Api.Tests.GuardTraitTests.Renamed
+check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualifiedName=$renamed")"
+moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
+check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
+rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Bot/pick.cs
 
 if ((failures)); then
     echo "full-check tests: $failures failed"
