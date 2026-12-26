@@ -585,6 +585,7 @@ internal static class LegacyBoard
             {
                 Quantity.CountOf count => count.Selector,
                 Quantity.CardTypesOf types => types.Selector,
+                Quantity.DistinctOf distinct => distinct.Selector,
                 Quantity.BasicLandTypesOf types => types.Selector,
                 Quantity.GreatestPowerOf power => power.Selector,
                 _ => null,

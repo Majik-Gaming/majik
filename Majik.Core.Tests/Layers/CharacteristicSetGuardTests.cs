@@ -337,6 +337,7 @@ public sealed class CharacteristicSetGuardTests
             { "greatest mana value", Quantity.GreatestManaValue(Selector.Permanents(Creatures & ObjectFilter.YouControl)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Controller | CharacteristicSet.ManaCost) },
             { "card types among", Quantity.CardTypesAmong(Selector.Permanents(ObjectFilter.Is(CardSubtype.Elf))), (int)(CharacteristicSet.Subtypes | CharacteristicSet.Types) },
+            { "distinct names", Quantity.DistinctNamesAmong(Selector.Permanents()), (int)CharacteristicSet.Name },
             { "basic land types", Quantity.BasicLandTypesAmong(Selector.Permanents(Creatures)),
                 (int)(CharacteristicSet.Types | CharacteristicSet.Subtypes) },
             { "twice a count", creatures * 2, (int)(CharacteristicSet.Types) },

@@ -205,6 +205,14 @@ internal static class SecondEffectReads
                     or CostZoneAmount { Scope: CostZoneScope.Opponents, Filter: null }:
                     Exclude(PlayerOnly);
                     return;
+                case CountedPowerToughnessDef { Power: Quantity.DistinctOf } or CountedPowerToughnessDef { Toughness: Quantity.DistinctOf }:
+                    time = ReadTime.Layers;
+                    break;
+                case Quantity.DistinctOf { Measure: Quantity.DistinctMeasure.Name }:
+                    role = "operand/count";
+                    Add(role, "Name", time);
+                    Add(role, "copy", time);
+                    break;
                 case QuantityDef.CountOf or Quantity.CountOf:
                     role = "operand/count";
                     break;

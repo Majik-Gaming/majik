@@ -86,6 +86,12 @@ public abstract record Quantity
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
+    /// <summary>The number of distinct current names among the selected permanents (CR 201.2a).</summary>
+    public static Quantity DistinctNamesAmong(Selector selector) =>
+        selector is ZoneSelector { Zone: Zones.ZoneType.Battlefield }
+            ? new DistinctOf(selector, DistinctMeasure.Name)
+            : throw new ArgumentException("This measure counts names among battlefield permanents.", nameof(selector));
+
     /// <summary>The number of different basic land types among the objects <paramref name="selector"/> picks out (domain).</summary>
     public static Quantity BasicLandTypesAmong(Selector selector) => new BasicLandTypesOf(RequireViewSelector(selector));
 
@@ -195,6 +201,28 @@ public abstract record Quantity
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal enum DistinctMeasure { Name }
+
+    internal sealed record DistinctOf(Selector Selector, DistinctMeasure Measure) : Quantity
+    {
+        internal CharacteristicSet MeasuredCharacteristics => Measure switch
+        {
+            DistinctMeasure.Name => CharacteristicSet.Name,
+            _ => throw new ArgumentOutOfRangeException(nameof(Measure)),
+        };
+
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var names = new ObjectNames.DistinctCount();
+            foreach (var obj in Selector.Select(scope))
+                names.Include(scope.View.NamesOf(obj));
+            return names.Value;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | MeasuredCharacteristics;
         internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
     }
 

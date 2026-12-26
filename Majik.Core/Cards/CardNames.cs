@@ -28,6 +28,26 @@ internal readonly struct ObjectNames
 
     internal string Display => _first is null ? _second ?? "" : _second is null ? _first : $"{_first} // {_second}";
 
+    // CR 201.2a: unnamed objects contribute nothing. Compare the individual rules names, including aliases.
+    internal struct DistinctCount
+    {
+        private HashSet<string>? _seen;
+
+        internal readonly int Value => _seen?.Count ?? 0;
+
+        internal void Include(ObjectNames names)
+        {
+            Include(names._first);
+            Include(names._second);
+        }
+
+        private void Include(string? name)
+        {
+            if (name is not null)
+                (_seen ??= new(StringComparer.OrdinalIgnoreCase)).Add(CardData.CardNameAliases.Resolve(name));
+        }
+    }
+
     internal IReadOnlyList<string> ToList() => _first is null
         ? _second is null ? [] : [_second]
         : _second is null ? [_first] : [_first, _second];
