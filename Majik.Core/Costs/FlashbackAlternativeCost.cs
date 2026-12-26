@@ -5,6 +5,15 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
+internal enum FlashbackOrigin
+{
+    Legacy,
+    Printed,
+    TemporaryMana,
+    TemporaryFree,
+    Static,
+}
+
 /// <summary>
 /// CR 702.34 — Flashback. May be cast from the graveyard by paying the
 /// flashback cost INSTEAD of the printed cost. After resolution (or if
@@ -12,6 +21,9 @@ namespace Majik.Core.Costs;
 /// </summary>
 public sealed class FlashbackAlternativeCost : IAlternativeCost
 {
+    // Offers carry the chosen ability even when multiple flashbacks charge the same amount.
+    internal FlashbackOrigin Origin { get; init; }
+
     public string Description => $"Flashback {AlternativeManaCost}";
     public ManaCost AlternativeManaCost { get; }
 
@@ -30,9 +42,15 @@ public sealed class FlashbackAlternativeCost : IAlternativeCost
     /// (CR 118.6a): where the card was given a free one too, a cast for
     /// nothing is that one.</summary>
     public bool ChargesItsManaCost(ICard card) =>
-        card is Card { RuntimeFlashbackChargesItsManaCost: true, RuntimeFlashbackCost: { } given } granted
-        && AlternativeManaCost.Equals(given)
-        && !(granted.RuntimeFreeFlashback && AlternativeManaCost.Equals(ManaCost.Zero));
+        Origin switch
+        {
+            FlashbackOrigin.Static or FlashbackOrigin.TemporaryMana => true,
+            FlashbackOrigin.Legacy =>
+                card is Card { RuntimeFlashbackChargesItsManaCost: true, RuntimeFlashbackCost: { } given } granted
+                && AlternativeManaCost.Equals(given)
+                && !(granted.RuntimeFreeFlashback && AlternativeManaCost.Equals(ManaCost.Zero)),
+            _ => false,
+        };
 
     public void OnResolved(ICard card, Player caster)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lier, Disciple of the Drowned	hash	b0c4ba93b2de3a9f	
+Lier, Disciple of the Drowned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Human Wizard 3/4
+Lier, Disciple of the Drowned	1	family:spells-cant-be-countered(Spells)	Spells can't be countered.
+Lier, Disciple of the Drowned	2	family:static-flashback-grant(always)	Each instant and sorcery card in your graveyard has flashback. The flashback cost is equal to that card's mana cost.

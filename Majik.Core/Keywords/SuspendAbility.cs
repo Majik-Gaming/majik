@@ -1,11 +1,11 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
@@ -98,23 +98,16 @@ internal static class SuspendAbility
     internal static async ValueTask OfferCastAsync(ResolutionContext context)
     {
         var player = context.Controller;
-        if (player.HasLost || context.TriggeringObject is not { } named || !StillExiled(named)
-            || context.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game)
-            return;
+        if (context.TriggeringObject is not { } named || !StillExiled(named)) return;
 
         var card = named.Card;
-        var offer = EffectCast.FromSuspend.ForExiledObject(named.Object);
         // CR 702.62a, 608.2g — an impossible cast is never offered. A later time counter does not undo the firing.
-        if (whyNot(player, card, offer) is not null
-            || !await context.Decisions.MayCastAsync(player, game, card, offer,
-                $"{card.Name}: its last time counter was removed. Cast it without paying its mana cost?",
-                BotIntent.CardAdvantage, card.Name, context.Ct).ConfigureAwait(false)
-            || player.HasLost || !StillExiled(named) || whyNot(player, card, offer) is not null
-            || !await cast(player, card, offer, context.Ct).ConfigureAwait(false))
+        if (!await new ResolvingCastOffer(player, EffectCast.FromSuspend).FromExileAsync(context, card, named.Object, card.Name,
+                $"{card.Name}: its last time counter was removed. Cast it without paying its mana cost?").ConfigureAwait(false))
             return;
 
         // CR 702.62a, 400.7 — check the actual cast face and track the spell's battlefield successor.
-        if (game.Stack.Top is Spell { WasCastFromSuspend: true, Card: Permanent creature }
+        if (context.Game?.Stack.Top is Spell { WasCastFromSuspend: true, Card: Permanent creature }
             && (ReferenceEquals(creature, card) || ReferenceEquals(creature.BackFaceOf, card))
             && CurrentCharacteristics.HasType(creature, CardType.Creature))
         {

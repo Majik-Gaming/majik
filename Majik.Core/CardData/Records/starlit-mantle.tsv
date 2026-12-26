@@ -1,0 +1,7 @@
+card	line	proved by	text
+Starlit Mantle	hash	720b7f38b6837626	
+Starlit Mantle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Starlit Mantle	1	family:flash(this)	Flash
+Starlit Mantle	2	family:enchant-creature(creature you control)	Enchant creature you control
+Starlit Mantle	3	family:triggered(enters;When ~ enters^ enchanted creature gains hexproof until end of turn.)	When this Aura enters, enchanted creature gains hexproof until end of turn.
+Starlit Mantle	4	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
