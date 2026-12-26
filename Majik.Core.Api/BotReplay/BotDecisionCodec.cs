@@ -71,7 +71,7 @@ public static partial class BotDecisionCodec
             EncodeRefs(cs.Targets),
             cs.HoldPriority,
             cs.OffspringOfferId is not null || cs.PermissionOfferId is not null || cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
-            cs.OffspringOfferId is null ? EncodeAdditionalCosts(cs.AdditionalCosts) : null,
+            cs.OffspringOfferId is null && cs.PermissionOfferId is null ? EncodeAdditionalCosts(cs.AdditionalCosts) : null,
             FaceSelectionOf(cs),
             (cs.AlternativeCost as FaceDownCastCost)?.OptionId,
             cs.LibraryHaste) { OffspringOfferId = cs.OffspringOfferId, PermissionOfferId = cs.PermissionOfferId },
@@ -240,9 +240,13 @@ public static partial class BotDecisionCodec
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
                     && c.AlternativeCost is FaceDownCastCost morph && morph.OptionId == option)
                 with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
+            CastSpellPayload { PermissionOfferId: { } way } cs => OfferedPriorityActions.For(ctx)
+                .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
+                    && c.PermissionOfferId == way)
+                with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload { FaceSelection: { } face } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
-                    && FaceSelectionOf(c) == face && c.PermissionOfferId == cs.PermissionOfferId
+                    && FaceSelectionOf(c) == face && !c.PricedPermission
                     && (cs.LibraryHaste is { } haste ? c.LibraryHaste == haste : c.LibraryHaste != true))
                 with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload cs => new PriorityAction.CastSpell(

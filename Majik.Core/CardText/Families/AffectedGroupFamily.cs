@@ -63,7 +63,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         var name = type.ToString();
         return name switch
         {
-            "Equipment" => "Equipment", "Plains" => "Plains",
+            "Equipment" => "Equipment", "Plains" => "Plains", "Octopus" => "Octopuses",
             "Elf" => "Elves", "Wolf" => "Wolves", "Werewolf" => "Werewolves", "Dwarf" => "Dwarves", "Fungus" => "Fungi",
             _ when name.EndsWith('y') && !"aeiou".Contains(name[^2]) => name[..^1] + "ies",
             _ when name.EndsWith('x') || name.EndsWith("sh", StringComparison.Ordinal) || name.EndsWith("ch", StringComparison.Ordinal) => name + "es",
@@ -111,20 +111,20 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     /// <summary>One group, with its "other", controller and qualifier.</summary>
     private static ObjectFilter? Group(string[] words, bool each, Phrase phrase, IGrammar grammar,
-        bool declaration = false, bool sweep = false, bool withoutKeyword = false)
+        bool declaration = false, bool sweep = false, bool withoutKeyword = false, bool opposingSides = false)
     {
         var i = 0;
         var all = !each && words[i] == "all" && words.Length > 1;
         if (all) i++;
         var other = i < words.Length && words[i] == "other";
         if (other) i++;
-        if (Member(words, ref i, each, sweep) is not { } member) return null;
+        if (Member(words, ref i, each, sweep, declaration) is not { } member) return null;
 
         ObjectFilter? controller = null;
         if (words.AsSpan(i).StartsWith(["you", "control"])) { controller = ObjectFilter.YouControl; i += 2; }
         else if (declaration && words.AsSpan(i).StartsWith(["your", "opponents", "control"]))
         {
-            controller = ObjectFilter.OpponentControls;
+            controller = opposingSides ? ObjectFilter.AnOpponentControls : ObjectFilter.OpponentControls;
             i += 3;
         }
         ObjectFilter? qualifier = null;
@@ -156,18 +156,19 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     }
 
     /// <summary>CR 611.3a. A declaration keeps the group as a live selector. Bare plurals need no "all" here.</summary>
-    internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false)
+    internal static ZoneSelector? ReadDeclarationGroup(string text, bool modifiers = false, bool opposingSides = false)
     {
         var words = text.Split(' ');
-        if (!IsTypeWord(words[0])) words[0] = SliceInfo.Lower(words[0]);
+        if (!IsTypeWord(words[0].TrimEnd(','))) words[0] = SliceInfo.Lower(words[0]);
         var phrase = new Phrase(text, null);
         var grammar = Grammar.Engine.Start();
-        var filter = Group(words, each: false, phrase, grammar, declaration: true, sweep: modifiers, withoutKeyword: modifiers);
+        var filter = Group(words, each: false, phrase, grammar, declaration: true, sweep: modifiers,
+            withoutKeyword: modifiers, opposingSides: opposingSides);
         if (filter is null)
         {
             var join = Array.IndexOf(words, "and");
-            if (join > 0 && join < words.Length - 1 && Group(words[..join], false, phrase, grammar, declaration: true) is { } left
-                && Group(words[(join + 1)..], false, phrase, grammar, declaration: true) is { } right)
+            if (join > 0 && join < words.Length - 1 && Group(words[..join], false, phrase, grammar, declaration: true, opposingSides: opposingSides) is { } left
+                && Group(words[(join + 1)..], false, phrase, grammar, declaration: true, opposingSides: opposingSides) is { } right)
                 filter = left | right;
         }
         return filter is not null && PrintDeclarationGroup(filter, modifiers) is { } printed
@@ -447,7 +448,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
     }
 
-    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false)
+    private static Words? Member(string[] words, ref int i, bool each, bool sweep = false, bool declaration = false)
     {
         if (i >= words.Length) return null;
         var modifier = words[i] == "artifact" && (i + 1 == words.Length || words[i + 1] is "and" or "you" or "with" or "named")
@@ -478,6 +479,9 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
             return new Words(ObjectFilter.Is(cardType), modifier, false, false);
         }
 
+        if (declaration && !each && SubtypeList(words, ref i) is { } list)
+            return new Words(list, modifier, false, TypesByName: true);
+
         if (TypeNamed(word, each) is not { } first) return null;
         i++;
         var types = ObjectFilter.Is(first);
@@ -489,6 +493,24 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         }
 
         return new Words(types, modifier, false, TypesByName: true);
+    }
+
+    // A declaration can name three or more creature types in one noun, with a shared controller (CR 109.5).
+    private static ObjectFilter? SubtypeList(string[] words, ref int index)
+    {
+        ObjectFilter? types = null;
+        var i = index;
+        while (i < words.Length && words[i].EndsWith(',') && SubtypeByPlural(words[i][..^1]) is { } type)
+        {
+            var filter = ObjectFilter.Is(type);
+            types = types is null ? filter : types | filter;
+            i++;
+        }
+
+        if (types is null || i - index < 2 || i + 1 >= words.Length || words[i] != "and"
+            || SubtypeByPlural(words[i + 1]) is not { } last) return null;
+        index = i + 2;
+        return types | ObjectFilter.Is(last);
     }
 
     private static CardType? CardTypeNamed(string word, bool each)
@@ -559,6 +581,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (text == CounterWords(CounterType.PlusOnePlusOne, each)) return ObjectFilter.HasCounters(CounterType.PlusOnePlusOne);
         if (declaration && text == CounterWords(CounterType.MinusOneMinusOne, each)) return ObjectFilter.HasCounters(CounterType.MinusOneMinusOne);
         if (declaration && text == EnchantedQualifier) return Enchanted;
+        if (declaration && text == "with power less than this creature's power") return ObjectFilter.PowerLessThanSource;
         if (PermanentPhrase.ReadPower(text) is { } power) return power;
         if (!text.StartsWith("with ", StringComparison.Ordinal)) return null;
         var list = text["with ".Length..];
@@ -657,7 +680,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.AnyObject when !permanent: permanent = true; break;
                 case ObjectFilter.NotTheSource when whole && !other: other = true; break;
                 case ObjectFilter.ControlledByYou when whole && !mine: mine = true; Fill(ref controller, "you control"); break;
-                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when declaration && whole:
+                case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } or ObjectFilter.ControlledByAnOpponent
+                    when declaration && whole:
                     Fill(ref controller, "your opponents control"); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when sweep:
                     Fill(ref controller, opponents ? "your opponents control" : "you don't control"); break;
@@ -693,6 +717,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.WithCounters c when whole && c.AtLeast == 1 && (c.Kind is null || c.Kind == CounterType.PlusOnePlusOne
                     || declaration && c.Kind == CounterType.MinusOneMinusOne):
                     Fill(ref qualifier, CounterWords(c.Kind, each)); break;
+                case ObjectFilter.LowerPowerThanSource when declaration:
+                    Fill(ref qualifier, "with power less than this creature's power"); break;
                 case ObjectFilter.PowerCompared p when whole: Fill(ref qualifier, PermanentPhrase.PowerWords(p)); break;
                 case ObjectFilter.HasName n when whole: Fill(ref qualifier, $"named {n.Name}"); break;
                 case ObjectFilter.WithKeyword or ObjectFilter.Or when whole && Alternatives(term).All(a => a is ObjectFilter.WithKeyword):
@@ -725,7 +751,12 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 : $"{string.Join(", ", names.Take(names.Count - 1))}, and {names[^1]}";
         }
         else if (byName)
-            noun = string.Join(" and ", types!.Select(t => each ? t.ToString() : Plural(t)));
+        {
+            var names = types!.Select(t => each ? t.ToString() : Plural(t)).ToArray();
+            noun = declaration && names.Length > 2
+                ? $"{string.Join(", ", names[..^1])}, and {names[^1]}"
+                : string.Join(" and ", names);
+        }
         else if (types is { Count: 1 }) noun = $"{types[0]} {(each ? "creature" : "creatures")}";
         else if (types is { Count: 2 } && each && qualifier is null)
         {

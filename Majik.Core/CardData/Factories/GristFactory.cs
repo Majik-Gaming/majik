@@ -319,12 +319,5 @@ public static class GristFactory
     /// trigger: every creature or planeswalker on the battlefield when the
     /// trigger is put on the stack (and, CR 608.2b, still one at resolution).</summary>
     private static TargetRequest DestroyRequest() => TargetRequest.For(
-        TargetSpec.Matching(
-            "Destroy target creature or planeswalker",
-            static view => view.Game.AllPlayers
-                .SelectMany(p => p.Zones.Battlefield.GetCards())
-                .Where(c => c.HasType(CardType.Creature) || c.HasType(CardType.Planeswalker))
-                .Cast<object>()
-                .ToList()),
-        BotIntent.Removal);
+        TargetSpec.CreatureOrPlaneswalker(), BotIntent.Removal);
 }

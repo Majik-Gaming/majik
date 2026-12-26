@@ -1,0 +1,5 @@
+card	line	proved by	text
+Citanul Woodreaders	hash	34bfd700506950c2	
+Citanul Woodreaders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Druid 1/4
+Citanul Woodreaders	1	family:kicker-keyword({2}{G})	Kicker {2}{G}
+Citanul Woodreaders	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ draw two cards.)	When this creature enters, if it was kicked, draw two cards.

@@ -311,6 +311,10 @@ public static class RuleEffects
         return SelectedCombatRules(affects, restrictions.Select(ChangeFor).ToArray());
     }
 
+    /// <summary>CR 508.1d, 613.11 — a requirement for each creature the static ability selects at declaration.</summary>
+    internal static StaticCombatRule StaticMustAttack(Selector affects) =>
+        SelectedCombatRules(affects, new RuleChange.MustAttack());
+
     /// <summary>CR 502.3, 604.1, 611.3a. A live prohibition on the controller's normal untap.
     /// The exception refers to the player taking the step, even on an opponent's Aura.</summary>
     internal static StaticCombatRule StaticDoesNotUntap(Selector affects, ObjectFilter? unless = null)

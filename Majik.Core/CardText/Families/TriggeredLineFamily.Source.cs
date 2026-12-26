@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.CardData;
 using Majik.Core.Layers;
 using Majik.Core.Zones;
 
@@ -36,7 +37,11 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                         or EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target }
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
                     || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || ProvedBefore(frame);
-            return canWrite && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
+            if (!canWrite) return false;
+            var host = frame.If is ConditionDef.SourceWasKicked(var linked)
+                ? EmbeddedCardRepository.Shared.GetByName(linked)
+                : Host(SelfOfFrame(frame));
+            return host is not null && FrameOf(Render(frame), host) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)
         {

@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="EventTriggerCondition{TEvent}"/> over
 ///   <see cref="SpellCastEvent"/> whose spell's controller is NOT Painful
 ///   Quandary's controller (CR 109.5 — "an opponent" reads against the
-///   trigger's controller). Unlike <see cref="KambalConsulOfAllocationFactory"/>
+///   trigger's controller). Unlike Kambal, Consul of Allocation
 ///   (which gates on a NONcreature spell), Painful Quandary fires on ANY spell
 ///   the opponent casts — no type gate. The casting opponent's identity is
 ///   boxed in a single-element array so the resolve body routes the choice to

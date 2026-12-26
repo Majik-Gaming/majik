@@ -17,18 +17,18 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
         new TriggerDef.SpellCast(TriggerPlayer.You, EitherCreatureOrDragon(usesAnd: true)),
         new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, null),
         new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherInstantOrSorcery(usesAnd: false)),
+        new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.Type(CardType.Creature)),
+        new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.Type(CardType.Creature)),
         new TriggerDef.SpellCast(TriggerPlayer.APlayer, null),
         new TriggerDef.SpellCast(TriggerPlayer.You, EitherCreatureOrDragon(usesAnd: false)),
     ];
 
     internal override IEnumerable<Action> Refused() =>
     [
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.Type(CardType.Creature)),
-        // CR 601.2i: your own cast takes any filter the spell alone answers; these two read its caster or the source.
+        // CR 601.2i: all three casters take only filters the spell alone answers.
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.ChosenType()),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.Type(CardType.Creature)),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherInstantOrSorcery(usesAnd: true)),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherCreatureOrDragon(usesAnd: false)),
+        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.ChosenType()),
+        () => _ = new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.ChosenType()),
     ];
 
     private static CostSpellFilter EitherInstantOrSorcery(bool usesAnd) =>

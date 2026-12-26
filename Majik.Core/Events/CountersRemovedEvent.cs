@@ -11,6 +11,7 @@ namespace Majik.Core.Events;
 internal sealed class CountersRemovedEvent(Permanent target, CounterType type, int amount, int remaining) : GameEvent
 {
     public Permanent Target { get; } = target;
+    internal ObjectRef Object { get; init; } = target.Ref;
     public CounterType CounterType { get; } = type;
     public int Amount { get; } = amount;
 

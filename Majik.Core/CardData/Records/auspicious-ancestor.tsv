@@ -1,0 +1,5 @@
+card	line	proved by	text
+Auspicious Ancestor	hash	a5fc8cf0f235f367	
+Auspicious Ancestor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Cleric 2/3
+Auspicious Ancestor	1	family:triggered(dies;When ~ dies^ you gain 3 life.)	When this creature dies, you gain 3 life.
+Auspicious Ancestor	2	family:triggered(watched-event;Whenever a player casts a white spell^ you may pay {1}. If you do^ you gain 1 life.)	Whenever a player casts a white spell, you may pay {1}. If you do, you gain 1 life.

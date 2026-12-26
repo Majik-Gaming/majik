@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angler Turtle	hash	5453ccf7c3114700	
+Angler Turtle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Turtle 5/7
+Angler Turtle	1	family:static-keyword(hexproof)	Hexproof
+Angler Turtle	2	family:static-combat-restriction(Creatures your opponents control;each combat if able)	Creatures your opponents control attack each combat if able.

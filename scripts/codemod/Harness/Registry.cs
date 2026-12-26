@@ -30,5 +30,6 @@ public static class Registry
         new CombatDamageAmount(),
         new FactoryByName(),
         new TokenNames(),
+        new CurrentTypeReads(),
     ];
 }

@@ -150,26 +150,20 @@ public class StateBasedActionsTests
     // --- PLAN 05: SBA shared projection / gated rebuild correctness ---
 
     [Fact]
-    public void CheckStateBasedActions_CheckMovesCardMidLoop_NextPassSeesUpdatedSet()
+    public void CheckStateBasedActions_NextPassSeesCommittedActions()
     {
-        // A "destroyer" check moves a creature to the graveyard on its first
-        // executed pass (returns true → loop continues, ctx is rebuilt). A
-        // "recorder" check notes on each pass whether ctx.Permanents holds that
-        // creature. CR 704.3 — a pass looks at the battlefield as it is when the
-        // pass starts, so the second one no longer has it.
+        // CR 704.3: even the check that runs after discovery of a move still
+        // reads the original battlefield. Only the next pass sees the move.
         var alice = _game.Alice;
         var doomed = _game.Place(alice, new Creature("Doomed", "1G", 2, 2));
 
-        // Recorder runs BEFORE the destroyer: it captures battlefield on the
-        // first pass, the destroyer then moves the card (returns true → the
-        // loop iterates), and the second pass starts without it.
         var recorder = new ZoneRecorderCheck(doomed);
-        var destroyer = new OneShotMoveCheck(() => _zoneService.MoveCard(doomed, ZoneType.Battlefield, ZoneType.Graveyard));
+        var destroyer = new OneShotMoveCheck(doomed);
 
         var sba = new StateBasedActions(
             _game.Services.EventBus,
             _zoneService,
-            checks: new IStateBasedActionCheck[] { recorder, destroyer });
+            checks: new IStateBasedActionCheck[] { destroyer, recorder });
 
         sba.CheckStateBasedActions(
             new List<Player> { alice },
@@ -201,25 +195,14 @@ public class StateBasedActionsTests
         recorder.Seen.Should().Equal(true);
     }
 
-    /// <summary>Test check: moves a card to a target zone the first time it
-    /// runs, reporting that it changed state so the fixed-point loop iterates
-    /// (and the coordinator rebuilds the shared projection).</summary>
-    private sealed class OneShotMoveCheck : IStateBasedActionCheck
+    private sealed class OneShotMoveCheck(Permanent card) : IStateBasedActionCheck
     {
-        private readonly Action _move;
-        private bool _done;
-
-        public OneShotMoveCheck(Action move) { _move = move; }
         public string Name => "OneShotMove";
 
-        public ValueTask<bool> ExecuteAsync(SbaContext context) => ValueTask.FromResult(Run(context));
-
-        private bool Run(SbaContext context)
+        public void Find(SbaContext context)
         {
-            if (_done) return false;
-            _done = true;
-            _move();
-            return true;
+            if (card.Zone == ZoneType.Battlefield)
+                context.Add(new SendToGraveyard(new(card), card.Name));
         }
     }
 
@@ -234,12 +217,6 @@ public class StateBasedActionsTests
         public ZoneRecorderCheck(Creature tracked) { _tracked = tracked; }
         public string Name => "ZoneRecorder";
 
-        public ValueTask<bool> ExecuteAsync(SbaContext context) => ValueTask.FromResult(Run(context));
-
-        private bool Run(SbaContext context)
-        {
-            Seen.Add(context.Permanents.Contains(_tracked));
-            return false;
-        }
+        public void Find(SbaContext context) => Seen.Add(context.Permanents.Contains(_tracked));
     }
 }

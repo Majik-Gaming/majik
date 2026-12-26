@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpent of Yawning Depths	hash	a0749b103abecd6e	
+Serpent of Yawning Depths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Enchantment Creature — Serpent 6/6
+Serpent of Yawning Depths	1	family:static-combat-restriction(Krakens%2C Leviathans%2C Octopuses%2C and Serpents you control;be blocked except by Krakens%2C Leviathans%2C Octopuses%2C and Serpents)	Krakens, Leviathans, Octopuses, and Serpents you control can't be blocked except by Krakens, Leviathans, Octopuses, and Serpents.

@@ -300,7 +300,7 @@ public readonly struct ManaSpendContext
     /// <summary><see cref="SourceHasType"/> for a supertype.</summary>
     internal bool SourceHasSupertype(CardSupertype supertype) => DepartedSource is { } was
         ? was.Supertypes.Contains(supertype)
-        : AbilitySource is not null && AbilitySource.HasSupertype(supertype);
+        : AbilitySource is not null && CurrentTypes.HasSupertype(AbilitySource, supertype);
 
     /// <summary>The number of colours of the ability source (CR 105.2), read as <see cref="SourceHasType"/>.</summary>
     internal int SourceColorCount => DepartedSource is { } was

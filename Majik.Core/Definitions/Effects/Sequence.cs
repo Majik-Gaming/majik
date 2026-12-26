@@ -71,6 +71,20 @@ public abstract partial record EffectDef
 
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 
+        // "Gets +1/+0 and gains lifelink": one benefit when every step helps, or every step harms, the same recipients.
+        internal override RecipientChange? DescribePaymentBenefit()
+        {
+            RecipientChange? all = null;
+            foreach (var step in Steps)
+            {
+                if (step.DescribePaymentBenefit() is not { } change
+                    || all is { } first && (!first.Who.Equals(change.Who) || first.Helps != change.Helps)) return null;
+                all = new(change.Who, change.Helps, change.Temporary && all is not { Temporary: false });
+            }
+
+            return all;
+        }
+
         internal override Cards.BotIntent Intent => Steps.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);
 
         internal override async ValueTask Resolve(EffectContext context)

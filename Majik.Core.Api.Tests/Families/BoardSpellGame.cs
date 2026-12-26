@@ -25,6 +25,9 @@ internal abstract class BoardSpellGame : SpellRowGame
 {
     private const string Fixture = "Instruction Fixture";
     private protected const int X = 3;
+    internal const string FixtureBoard = "fixture board";
+
+    private protected virtual int FixtureX => X;
 
     /// <summary>One arrangement: what is chosen, what the spell may choose when it asks, and what is true afterwards.</summary>
     internal sealed record Board(Func<string> Observe, string Expected)
@@ -69,13 +72,14 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal override async Task PlaySpell(SpellDef? spell, Scene scene)
     {
         var (game, you) = (scene.Game, scene.You);
-        var board = Arrange(game, [you], game.Bob, scene.Facts.TryGetValue("words", out var words) ? (string)words! : Words);
+        var board = scene.Facts.TryGetValue(FixtureBoard, out var original) && original is Board arranged
+            ? arranged : Arrange(game, [you], game.Bob, scene.Facts.TryGetValue("words", out var words) ? (string)words! : Words);
         var definition = CardDefinition.Instant(Fixture, "{X}");
         if (spell is not null)
             definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
-        game.AddMana(you, new string('C', X));
-        game.Script(you).QueueX(X);
+        game.AddMana(you, new string('C', FixtureX));
+        game.Script(you).QueueX(FixtureX);
         if (spell is { Targets.Count: > 0 }) game.Script(you).QueueTargets(board.Chosen);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
         await game.ResolveAsync();

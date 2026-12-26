@@ -327,12 +327,16 @@ public sealed class SelfCostReductionCardsInAGameTests
         (await Try("{3}{U}")).Should().BeTrue();
         await game.ResolveAsync();
         game.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
+        game.Bob.Zones.Graveyard.GetCards().Should().Contain(spell);
 
         async Task<bool> Try(string funds)
         {
             game.AddMana(game.Alice, funds);
-            var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, 1).SingleOrDefault(w => w.Card == spell)?.Cost;
-            var cast = way is not null && await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [], AlternativeCost: way));
+            var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, 1).Single(w => w.Card == spell);
+            var cast = await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [], AlternativeCost: way.Cost)
+            {
+                ZonePermissionId = way.Id,
+            });
             using (game.Game.EnterScope()) game.Alice.EmptyManaPool();
             return cast;
         }

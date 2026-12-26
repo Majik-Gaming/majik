@@ -135,7 +135,7 @@ internal static class TriggerProductGame
     /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
     internal static bool Allowed(TriggeredAbilityDef frame) =>
         TriggerProduct.EventOf(frame.When) is { } on && TriggerProduct.InstructionOf(frame.Effect) is { } then
-        && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets);
+        && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If);
 
     /// <summary>Plays the pair on a source of its own, so it proves the pair and no card: a card's printed line is played by
     /// <see cref="TriggeredPartitionGame.PlayCard"/>. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two

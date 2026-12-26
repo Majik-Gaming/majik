@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -57,6 +58,7 @@ public sealed class ConstructedEntryReplacementTests
     [InlineData("Deserted Beach")]
     [InlineData("Canopy Vista")]
     [InlineData("Gingerbread Cabin")]
+    [InlineData("Arena of Glory")]
     [InlineData("Clifftop Retreat")]
     public void LegacyConditions_RequireTheirPrintedBoundary(string name)
     {
@@ -70,6 +72,77 @@ public sealed class ConstructedEntryReplacementTests
 
         var wrong = new ConditionalEntersTappedReplacement(card, (_, _) => true);
         ConstructedEntryReplacements.Check(row, card, [wrong], unconditional: false).Problems.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("as printed", true)]
+    [InlineData("one fewer", false)]
+    [InlineData("one more", false)]
+    [InlineData("wrong subtype", false)]
+    [InlineData("wrong player", false)]
+    [InlineData("or fewer", false)]
+    public void ASubtypeCountCondition_IsReadByValue(string mutation, bool accepted)
+    {
+        foreach (var (name, count, subtype) in new[]
+        {
+            ("Arena of Glory", 1, CardSubtype.Mountain),
+            ("Gingerbread Cabin", 3, CardSubtype.Forest),
+        })
+        {
+            using var game = new TestGame();
+            var card = game.Place(game.Alice, name, ZoneType.Hand);
+            var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+            var expected = new PermanentsControlled(CountedControl.You, count, ObjectFilter.Is(subtype));
+            var mutated = mutation switch
+            {
+                "one fewer" => expected with { Count = count - 1 },
+                "one more" => expected with { Count = count + 1 },
+                "wrong subtype" => expected with { Filter = ObjectFilter.Is(CardSubtype.Island) },
+                "wrong player" => expected with { Whose = CountedControl.YourOpponents },
+                "or fewer" => expected with { AtMost = true },
+                _ => expected,
+            };
+
+            var replacement = new ConditionalEntersTappedReplacement(card, mutated);
+            var problems = ConstructedEntryReplacements.Check(row, card, [replacement], unconditional: false).Problems;
+            if (accepted) problems.Should().BeEmpty();
+            else problems.Should().Contain(p => p.Contains(name, StringComparison.Ordinal)
+                && p.Contains("line 1", StringComparison.Ordinal));
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OtherForestsExcludeTheSourceIncludingACopy(bool copy)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Island");
+        game.Place(game.Bob, "Forest");
+        var cabin = game.Place(copy ? game.Bob : game.Alice, "Gingerbread Cabin");
+        var installed = ConstructedEntryReplacements.Index(game.Services.Replacements)[cabin];
+        var condition = installed.Select(replacement => replacement.Tag)
+            .OfType<ConditionalEntersTappedReplacement>().Single().Condition!;
+        var source = cabin;
+        if (copy)
+        {
+            source = game.Place(game.Alice, "Vesuva", ZoneType.Hand);
+            game.Script(game.Alice).QueueYesNo(true);
+            game.Script(game.Alice).QueueFromPile(cabin);
+            (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(source))).Should().BeTrue();
+        }
+
+        // CR 614.12, 707.2. Ask the installed condition with a qualifying source
+        // in the set being scanned so that counting the source crosses the boundary.
+        source.Zone.Should().Be(ZoneType.Battlefield);
+        CurrentTypes.HasSubtype(source, CardSubtype.Forest).Should().BeTrue();
+        condition.Holds(game.Alice, source).Should().BeFalse("there are two other Forests");
+        game.Place(game.Alice, "Forest");
+        condition.Holds(game.Alice, source).Should().BeTrue("there are three other Forests");
+        game.Place(game.Alice, "Forest");
+        condition.Holds(game.Alice, source).Should().BeTrue("the condition is three or more");
     }
 
     [Theory]

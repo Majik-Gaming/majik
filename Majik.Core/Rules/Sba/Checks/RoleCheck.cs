@@ -12,9 +12,7 @@ public sealed class RoleCheck : IStateBasedActionCheck
 {
     public string Name => "Roles";
 
-    public ValueTask<bool> ExecuteAsync(SbaContext ctx) => ValueTask.FromResult(Execute(ctx));
-
-    private static bool Execute(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
         var older = ctx.Permanents
             .Where(p => p.Zone == ZoneType.Battlefield && p.AttachedTo is not null && p.Controller is not null
@@ -27,10 +25,8 @@ public sealed class RoleCheck : IStateBasedActionCheck
 
         foreach (var role in older)
         {
-            role.Unattach();
-            AttachmentLegalityCheck.MoveAuraToGraveyard(
+            AttachmentLegalityCheck.FindAuraDeparture(
                 ctx, role, "its controller has a newer Role on the same permanent");
         }
-        return older.Count > 0;
     }
 }

@@ -8,28 +8,13 @@ public sealed class DungeonCompletedCheck : IStateBasedActionCheck
 {
     public string Name => "DungeonCompleted";
 
-    public ValueTask<bool> ExecuteAsync(SbaContext ctx) => ValueTask.FromResult(Execute(ctx));
-
-    private static bool Execute(SbaContext ctx)
+    public void Find(SbaContext ctx)
     {
-        var anyExecuted = false;
-        for (var i = 0; i < ctx.Players.Count; i++)
+        foreach (var player in ctx.Players)
         {
-            var player = ctx.Players[i];
             if (player.HasLost || player.Venture.Current is not { OnBottommostRoom: true } dungeon) continue;
-            if (player.Game is not { } game || game.Services.Triggers.HasUnresolvedFrom(dungeon)) continue;
-
-            var completed = game.CompleteDungeon(player, dungeon);
-            if (ctx.EventBus is { } bus)
-            {
-                if (ctx.ZoneService is { } zones) zones.AfterTheseMoves(() => bus.Publish(completed));
-                else bus.Publish(completed);
-            }
-
-            ctx.Report($"{player.Name} completed {dungeon.Definition.Name}");
-            anyExecuted = true;
+            if (player.Game is { } game && !game.Services.Triggers.HasUnresolvedFrom(dungeon))
+                ctx.Add(new CompleteDungeon(player, dungeon));
         }
-
-        return anyExecuted;
     }
 }

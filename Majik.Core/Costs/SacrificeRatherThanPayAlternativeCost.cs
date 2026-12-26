@@ -135,6 +135,6 @@ public abstract class SacrificeRatherThanPayAlternativeCost : IAlternativeCost, 
     public void OnResolved(ICard card, Player caster) { }
 
     /// <summary>CR 105.2 — a nontoken creature of <paramref name="color"/>.</summary>
-    protected static bool IsNontokenCreatureOf(Permanent p, ManaColor color) =>
-        p.IsEffectivelyCreature() && !p.IsToken && CardColors.GetColors(p).Contains(color);
+    protected internal static bool IsNontokenCreatureOf(Permanent p, ManaColor color) =>
+        p.IsEffectivelyCreature() && !p.IsToken && p.GetEffectiveColors().Contains(color);
 }

@@ -37,7 +37,8 @@ public sealed class ResolutionPaymentClassGuardTests
         ("counter-unless", new Regex(@"counter (?:target|that|it|each|up to)[^.]*unless (?:its|that (?:spell|ability)'s|their) controllers? pays?")),
         ("unless-pays", new Regex(@"unless (?:you|that player|they|its controller|their controller|he or she|any player) pays? ")),
         ("pay-if-you-don't", new Regex(@"pay \{[^.]*\}\. if (?:you|that player|they|he or she) (?:do not|don't)")),
-        ("may-pay", new Regex(@"(?:you|that player|they|its controller|any player|that spell's controller|an opponent|each opponent) may pay ")),
+        ("may-pay", new Regex(@"(?:you|that player|they|its controller|any player|that spell's controller|an opponent|each opponent) may pay "
+            + @"|you may tap (?:an|another|(?:two|three|four|five|six|seven|eight|nine|ten)(?: other)?) untapped [^.]+ you control\. if you do,")),
         ("echo", new Regex(@"(?m)^echo\b")),
         ("cumulative-upkeep", new Regex(@"cumulative upkeep")),
         ("ward", new Regex(@"(?m)^ward\b")),

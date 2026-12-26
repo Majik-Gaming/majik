@@ -46,7 +46,7 @@ public sealed class OrderedPowerDrawHandCastInAGameTests
         var composed = DefinitionGenerator.ComposeSpellParagraphs(paragraphs[0], paragraphs[1]);
         var sequence = Assert.IsType<EffectDef.Sequence>(composed!.Effect);
         Assert.IsType<QuantityDef.InView>(Assert.IsType<EffectDef.Draw>(sequence.Steps[0]).Count);
-        Assert.IsType<EffectDef.CastFromHandForFree>(sequence.Steps[1]).MaximumManaValue.Should().Be(5);
+        Assert.IsType<EffectDef.CastFromHandForFree>(sequence.Steps[1]).Maximum.Should().Be(QuantityDef.Of(5));
         DefinitionGenerator.ComposeSpellParagraphs(paragraphs[1], paragraphs[0]).Should().BeNull();
         NamedCardFactory.DefinitionOf(Expertise)!.Faces[0].Spell.Should().Be(composed);
     }

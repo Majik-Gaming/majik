@@ -9,22 +9,25 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>"Whenever you cast [a kind of] spell" (CR 601.2i): two matching spells of "you" trigger once each; a spell of
-/// another kind and a matching spell of an opponent do not (CR 603.2).</summary>
+/// <summary>Two qualifying casts, one nonmatching spell and, where restricted, one cast by the wrong seat (CR 603.2).</summary>
 internal sealed class YourCastEventGame : TriggerEventGame
 {
     internal override string Id => "your-cast";
 
     // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
     internal override IReadOnlyList<string> Heads =>
-        [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell")];
+        [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
+            "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell"];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        game.SetTurn(you, StepStateType.PreCombatMain);
+        var ownCast = head.StartsWith("Whenever you cast ", StringComparison.Ordinal);
+        var caster = ownCast ? you : game.Players.Last(seat => seat != you);
+        var other = ownCast ? game.Players.First(seat => seat != you) : you;
+        game.SetTurn(caster, StepStateType.PreCombatMain);
         var (matching, miss) = CastSpells.Of(head);
-        var opponent = game.Players.First(seat => seat != you);
-        var casts = new[] { (you, matching), (you, matching), (you, miss), (opponent, matching) }
+        var wrongCaster = head.StartsWith("Whenever a player casts ", StringComparison.Ordinal) ? null : matching;
+        var casts = new[] { (caster, matching), (caster, matching), (caster, miss), (other, wrongCaster) }
             .Where(cast => cast.Item2 is not null)
             .Select(cast => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!))).ToArray();
         foreach (var (player, card) in casts) await CastSpells.Cast(game, player, card);
@@ -94,6 +97,8 @@ internal static class CastSpells
         ["a black permanent"] = Of("{1}{B}", CardType.Creature, CardSubtype.Bear),
         ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
         ["a Druid"] = Of("{1}{G}", CardType.Creature, CardSubtype.Druid),
+        ["a Goblin"] = Of("{R}", CardType.Creature, CardSubtype.Goblin),
+        ["a nonblack"] = Rite,
         ["a Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Hero),
         ["a Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
         ["a Cat, Dog, or Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
@@ -110,11 +115,11 @@ internal static class CastSpells
         ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
     };
 
-    /// <summary>The spells of the head "Whenever you cast [kind] spell".</summary>
+    /// <summary>The spells of a cast head.</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
-        const string prefix = "Whenever you cast ";
-        var kind = head[prefix.Length..^" spell".Length];
+        var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
+        var kind = head[(head.IndexOf(' ', start) + 1)..^" spell".Length];
         if (Kinds.TryGetValue(kind, out var spells)) return spells;
         Assert.True(LineKinds.TryGetValue(kind, out var spell), "The games have no spells for: " + head);
         return (spell, null);

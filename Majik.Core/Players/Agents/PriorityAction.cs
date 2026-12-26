@@ -44,6 +44,9 @@ public abstract record PriorityAction
         bool? MdfcBackFace = null) : PriorityAction
     {
         internal bool? LibraryHaste { get; init; }
+        internal string? ZonePermissionId { get; init; }
+        internal int PermissionLife { get; init; }
+        internal bool PricedPermission { get; init; }
         internal string? OffspringOfferId { get; init; }
 
         /// <summary>The offered way, for a face cast under a permission with a price of its own: two permissions

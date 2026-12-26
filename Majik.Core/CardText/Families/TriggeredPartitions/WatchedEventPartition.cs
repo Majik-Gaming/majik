@@ -32,7 +32,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         var mine = on.ReservesRecords
             ? TriggerProduct.IsRecord(frame.Effect)
             : TriggerProduct.InstructionOf(frame.Effect) is { } then
-                && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets);
+                && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If);
         // A frame another line family writes stays its own.
         return mine && !TriggeredLineFamily.ProvedBefore(frame) && !CastTokenOrCountersLineFamily.IsCreatureBeast(frame)
             && !All.Any(partition => partition != this && partition.Owns(frame));
@@ -49,7 +49,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         frame is { RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
-        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets)
+        && TriggerProduct.InstructionOf(frame.Effect) is { } then
+        && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
         && (!frame.Optional || then.MayBeOptional(frame.Effect));
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(

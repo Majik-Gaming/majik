@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krosan Druid	hash	ef6a69979e926e39	
+Krosan Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Centaur Druid 2/3
+Krosan Druid	1	family:kicker-keyword({4}{G})	Kicker {4}{G}
+Krosan Druid	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ you gain 10 life.)	When this creature enters, if it was kicked, you gain 10 life.

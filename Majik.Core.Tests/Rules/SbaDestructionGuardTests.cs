@@ -43,20 +43,15 @@ public class SbaDestructionGuardTests
     public void CreatureDeathCheck_DecidesToughnessZero_BeforeIndestructibleAndRegeneration()
     {
         var source = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Rules", "Sba", "Checks", "CreatureDeathCheck.cs"));
-        foreach (var method in new[] { "TryDestroyCreature(" })
-        {
-            var start = source.IndexOf("private static bool " + method, StringComparison.Ordinal);
-            start.Should().BeGreaterThan(0, $"{method} exists");
-            var end = source.IndexOf("\n    }", start, StringComparison.Ordinal);
-            var body = string.Join('\n', source[start..end].Split('\n')
-                .Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
-            var zero = body.IndexOf("return PutIntoGraveyard(", StringComparison.Ordinal);
-            zero.Should().BeGreaterThan(0, $"{method} puts a toughness-0 creature into the graveyard (CR 704.5f)");
-            var firstDestructionRule = DestructionRule.Matches(body).Select(m => m.Index).DefaultIfEmpty(int.MaxValue).Min();
-            var firstRegeneration = body.IndexOf("Regenerated(", StringComparison.Ordinal);
-            zero.Should().BeLessThan(firstDestructionRule, $"{method}: toughness 0 is not destruction, so indestructible does not apply");
-            firstRegeneration.Should().BeGreaterThan(zero, $"{method}: toughness 0 is not destruction, so regeneration does not apply");
-        }
+        var start = source.IndexOf("private static void FindDeath(", StringComparison.Ordinal);
+        start.Should().BeGreaterThan(0);
+        var body = source[start..];
+        var toughness = body.IndexOf("GetEffectiveToughness() <= 0", StringComparison.Ordinal);
+        var immunity = body.IndexOf("HasIndestructible(", StringComparison.Ordinal);
+        var destroy = body.IndexOf("Destroy: true", StringComparison.Ordinal);
+        toughness.Should().BeGreaterThan(0).And.BeLessThan(immunity, "CR 704.5f bypasses indestructible");
+        body[toughness..immunity].Should().Contain("return;", "CR 704.5f bypasses destroy replacements");
+        destroy.Should().BeGreaterThan(immunity, "CR 704.5g/h only propose destruction when eligible");
     }
 
     private static string RepoRoot()

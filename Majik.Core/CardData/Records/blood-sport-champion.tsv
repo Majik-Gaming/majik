@@ -1,0 +1,6 @@
+card	line	proved by	text
+Blood-Sport Champion	hash	3f02d97c08fffb10	
+Blood-Sport Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Klingon Warrior 2/2
+Blood-Sport Champion	1	family:kicker-keyword({2})	Kicker {2}
+Blood-Sport Champion	2	family:combat-keyword(deathtouch)	Deathtouch
+Blood-Sport Champion	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ other creatures you control gain deathtouch until end of turn.)	When this creature enters, if it was kicked, other creatures you control gain deathtouch until end of turn.

@@ -67,6 +67,9 @@ public sealed class AttackRequest
     public int RequirementsObeyed(Permanent creature, object defender) =>
         CombatDeclarationRules.RequirementsObeyed(creature, defender, _costs, Effects);
 
+    internal IReadOnlyList<int> RequirementsByDefender(Permanent creature, IReadOnlyList<object> defenders) =>
+        CombatDeclarationRules.RequirementsByDefender(creature, defenders, _costs, Effects);
+
     /// <summary>CR 508.1d — the creatures that must attack if able.</summary>
     public IReadOnlyList<Permanent> MustAttack =>
         CombatDeclarationRules.MustAttack(Eligible, Attacker, Players, Effects, _costs);
@@ -79,7 +82,7 @@ public sealed class AttackRequest
         CombatDeclarationRules.MaxAttackRequirements(Eligible, Attacker, Players, Effects, _costs);
 
     internal int RequirementsToObeyFor(IReadOnlyList<object> defenders, IReadOnlyList<Permanent> must) =>
-        CombatDeclarationRules.MaxAttackRequirements(Eligible, defenders, must, Effects, _costs);
+        CombatDeclarationRules.MaxAttackRequirements(defenders, must, Effects, _costs);
 
     /// <summary>CR 508.1h — the total cost to attack with
     /// <paramref name="plan"/>: every declared creature's, added up. Null when

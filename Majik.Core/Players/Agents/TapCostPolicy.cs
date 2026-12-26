@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
@@ -95,8 +96,11 @@ public static class TapCostPolicy
         answer = Array.Empty<object>();
         if (request.Tap is not { } requirement) return false;
 
-        var cheapest = (request.Candidates ?? Array.Empty<object>()).OfType<Permanent>()
-            .OrderBy(Keeps)
+        IEnumerable<Permanent> candidates = (request.Candidates ?? Array.Empty<object>()).OfType<Permanent>();
+        if (requirement.Resolving && request.Chooser is { } payer
+            && SpareForResolution(payer, candidates) is { } spare && spare.Count >= requirement.Count)
+            candidates = spare;
+        var cheapest = candidates.OrderBy(Keeps)
             .ThenBy(p => p.GetEffectivePower() + p.GetEffectiveToughness())
             .ToList();
         if (requirement.TotalPower is not { } needed)
@@ -121,6 +125,49 @@ public static class TapCostPolicy
             ? picks.Cast<object>().ToList()
             : (requirement.Fewest(cheapest) ?? cheapest).Cast<object>().ToList();
         return true;
+    }
+
+    // Use the same public combat information at consent and at the tap choice. Once blockers are declared,
+    // tapping a blocker does not undo its block (CR 509.1g, 506.4b).
+    internal static IReadOnlyList<Permanent> SpareForResolution(Player payer, IEnumerable<Permanent> eligible)
+    {
+        if (payer.Game is not { } game) return eligible.ToList();
+        var combat = game.Combat;
+        var active = game.Services.Effects.ActivePlayer;
+        var turns = ApnapOrdering.Players(game.Players, active);
+        var futureOpponents = turns.Skip(1);
+        if (!ReferenceEquals(active, payer))
+            futureOpponents = futureOpponents.TakeWhile(player => player != payer);
+
+        IEnumerable<Permanent> incoming = combat is { BlockersDeclared: false }
+            ? combat.AttackingCreatures(payer) : [];
+        if (active is not null && active != payer && game.CurrentStep is (StepStateType.Untap or StepStateType.Upkeep
+                or StepStateType.Draw or StepStateType.PreCombatMain or StepStateType.BeginningOfCombat))
+            incoming = incoming.Concat(active.Zones.Battlefield.GetCards().OfType<Permanent>()
+                .Where(p => BlockLegality.CanAttack(p, out _)));
+        var threats = incoming.Concat(futureOpponents.Where(opponent => !opponent.HasLost)
+                .SelectMany(opponent => opponent.Zones.Battlefield.GetCards().Creatures())
+                .Where(p => !BlockLegality.DefenderStopsAttack(p)))
+            .Where(p => OpponentThreat.AttackDamage(p) > 0).ToArray();
+
+        var candidates = eligible.Where(p => combat?.IsAttacking(p) != true).ToList();
+        if (threats.Length == 0) return candidates;
+
+        // Use a creature the offer could not take before reserving a candidate. The same blocker cannot
+        // cover two threats in an ordinary declaration (CR 509.1a).
+        var canTap = candidates.ToHashSet();
+        var blockers = payer.Zones.Battlefield.GetCards().Creatures()
+            .Where(p => !p.IsTapped && combat?.IsAttacking(p) != true)
+            .OrderBy(canTap.Contains).ThenByDescending(p => p.GetEffectiveToughness()).ToList();
+        foreach (var attacker in threats.OrderByDescending(OpponentThreat.AttackDamage))
+        {
+            var minimum = CombatDeclarationRules.MinBlockers(attacker);
+            var needed = blockers.Where(p => BlockLegality.CanBlock(p, attacker, null)).Take(minimum).ToArray();
+            if (needed.Length < minimum) continue;
+            foreach (var blocker in needed) blockers.Remove(blocker);
+            canTap.ExceptWith(needed);
+        }
+        return candidates.Where(canTap.Contains).ToList();
     }
 
     // 0 = tapping it costs no attack: not a creature, or one that arrived this turn without haste.

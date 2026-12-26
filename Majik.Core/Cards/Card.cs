@@ -777,7 +777,7 @@ public partial class Card : ICard
                 var cast = _object?.Cast;
                 var choices = _object?.Choices;
                 BecomeNewObject(previousZone, value);
-                var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness);
+                var gone = (this as Permanent)?.OnBecameNewObject(previousZone, value, was, body.Power, body.Toughness, asItLeaves?.Links);
                 Remember(departed, previousZone, value, gone, cast, choices, copiable, names, damageKeywords,
                     asItLeaves?.DamageCharacteristics, castSpellPower);
             }

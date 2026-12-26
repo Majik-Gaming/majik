@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -6,8 +7,10 @@ using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -96,6 +99,41 @@ public static class CastJudge
         }
         // CR 601.2c: nor fill a number of targets it must have with its own for less than the others lose.
         return HarmsOnlyItsOwnGroup(effect, game) || !RequiredTargetsPolicy.WorthCasting(effect, requests, card, self, game);
+    }
+
+    /// <summary>Whether the cast's optional kicker has a useful entry instruction in the visible position.</summary>
+    public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
+    {
+        if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+
+        var hasKickedEntry = false;
+        foreach (var ability in card.Abilities)
+        {
+            if (ability is not TriggeredAbility { Program: TriggerProgram.FrameProgram
+                { Frame: { When: TriggerDef.EntersSelf, If: ConditionDef.SourceWasKicked } frame } }) continue;
+            hasKickedEntry = true;
+            if (WorthKickedEntry(game, card, frame)) return true;
+        }
+        return !hasKickedEntry;
+    }
+
+    private static bool WorthKickedEntry(GameContext game, ICard card, TriggeredAbilityDef frame)
+    {
+        // A bonus that ends at cleanup is paid for only when someone can use it this turn.
+        if (card is Permanent entrant && TurnChangePolicy.HelpsOnEntry(frame, entrant, game) is { } helps) return helps;
+
+        var probe = new LibraryTakeProbe(game.Self, card, X: 0, game, [game.Self]);
+        if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
+
+        if (frame.Targets.Count == 0) return true;
+        var chooser = new TargetChooser(game.Self, card);
+        foreach (var spec in frame.Targets)
+            if (spec.Min > 0 && spec.Filter is ZoneSelector { Zone: not ZoneType.Battlefield }
+                && TargetEvaluator.Candidates(spec, game, chooser).Take(spec.Min).Count() < spec.Min)
+                return false;
+
+        var requests = frame.Targets.Select(spec => TargetRequest.For(spec, frame.Effect)).ToArray();
+        return !OnlyReachesTheWrongSide(frame.Effect, requests, card, game);
     }
 
     /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
@@ -256,5 +294,6 @@ public static class CastJudge
 
     // The way judged as the spell it would announce: the card read as that face, with that face's definition.
     private static bool Worth(GameContext game, CastOption way, Func<GameContext, ICard, bool> wouldCast) =>
-        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view => wouldCast(view, way.Card));
+        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
+            view => WorthKicking(view, way.Card, way.Additional) && wouldCast(view, way.Card));
 }

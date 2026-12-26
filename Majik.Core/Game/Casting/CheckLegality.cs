@@ -36,6 +36,8 @@ internal sealed class CheckLegality : ICastStage
     }
 
     internal static string? WhyCantCast(CastProposal proposal) =>
-        Majik.Core.Rules.ActionValidator.WhyCantCast(
-            proposal.Card, proposal.Caster, face: null, proposal.X ?? 0, proposal.Alternative);
+        proposal.GraveyardTerms?.AllowsAnnouncement(proposal.Card, proposal.Caster, proposal.X ?? 0) == false
+            ? $"Cannot cast {proposal.Card.Name}: its graveyard permission does not allow this spell (CR 601.2e)."
+            : Majik.Core.Rules.ActionValidator.WhyCantCast(
+                proposal.Card, proposal.Caster, face: null, proposal.X ?? 0, proposal.Alternative);
 }

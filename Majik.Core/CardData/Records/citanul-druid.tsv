@@ -1,0 +1,4 @@
+card	line	proved by	text
+Citanul Druid	hash	8677383238e90a29	
+Citanul Druid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Druid 1/1
+Citanul Druid	1	family:triggered(watched-event;Whenever an opponent casts an artifact spell^ put a +1/+1 counter on ~.)	Whenever an opponent casts an artifact spell, put a +1/+1 counter on this creature.

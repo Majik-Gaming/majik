@@ -219,14 +219,14 @@ public static class TargetFilters
                 ($"target permanent to {verb}", o => o is Permanent p && OnBattlefield(p)),
             "legendary_permanent" =>
                 ($"target legendary permanent to {verb}",
-                    o => o is Permanent p && OnBattlefield(p) && p.HasSupertype(CardSupertype.Legendary)),
+                    o => o is Permanent p && OnBattlefield(p) && CurrentTypes.HasSupertype(p, CardSupertype.Legendary)),
             "legendary_creature" =>
                 ($"target legendary creature to {verb}",
-                    o => o is Permanent c && CurrentTypes.IsCreatureOnBattlefield(c) && c.HasSupertype(CardSupertype.Legendary)),
+                    o => o is Permanent c && CurrentTypes.IsCreatureOnBattlefield(c) && CurrentTypes.HasSupertype(c, CardSupertype.Legendary)),
             "nonbasic_land" =>
                 ($"target nonbasic land to {verb}",
                     o => o is Permanent p && OnBattlefield(p)
-                         && CurrentTypes.HasType(p, CardType.Land) && !p.HasSupertype(CardSupertype.Basic)),
+                         && CurrentTypes.HasType(p, CardType.Land) && !CurrentTypes.HasSupertype(p, CardSupertype.Basic)),
             "nonland_permanent" =>
                 ($"target nonland permanent to {verb}",
                     o => o is Permanent p && OnBattlefield(p) && !CurrentTypes.HasType(p, CardType.Land)),
@@ -346,7 +346,7 @@ public static class TargetFilters
         if (o is not Permanent p || !OnBattlefield(p)) return false;
         if (CurrentTypes.HasType(p, CardType.Artifact)) return true;
         if (CurrentTypes.HasType(p, CardType.Enchantment)) return true;
-        return CurrentTypes.HasType(p, CardType.Land) && !p.HasSupertype(CardSupertype.Basic);
+        return CurrentTypes.HasType(p, CardType.Land) && !CurrentTypes.HasSupertype(p, CardSupertype.Basic);
     }
 
     /// <summary>

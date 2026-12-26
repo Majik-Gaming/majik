@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prowler's Helm	hash	d859573f8b55af7e	
+Prowler's Helm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Equipment
+Prowler's Helm	1	family:static-combat-restriction(Equipped creature;be blocked except by Walls)	Equipped creature can't be blocked except by Walls.
+Prowler's Helm	2	family:equip({2})	Equip {2}
