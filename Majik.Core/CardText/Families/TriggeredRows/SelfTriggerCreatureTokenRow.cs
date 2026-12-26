@@ -12,7 +12,9 @@ internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
     internal const string Name = "self-trigger-creature-token";
     internal override string Id => Name;
 
-    internal override bool Reserves(TriggeredAbilityDef frame) => IsShape(frame);
+    internal override bool Reserves(TriggeredAbilityDef frame) =>
+        // Kicked entries use the shared event, condition and instruction rows.
+        frame.If is not ConditionDef.SourceWasKicked && IsShape(frame);
 
     private static bool IsShape(TriggeredAbilityDef frame) => frame is
         {

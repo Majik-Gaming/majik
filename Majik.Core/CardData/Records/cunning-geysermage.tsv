@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cunning Geysermage	hash	ca72e1169d6d9d5b	
+Cunning Geysermage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 3/2
+Cunning Geysermage	1	family:kicker-keyword({2}{U})	Kicker {2}{U}
+Cunning Geysermage	2	family:triggered(watched-event;When ~ enters^ if it was kicked^ return up to one other target creature to its owner's hand.)	When this creature enters, if it was kicked, return up to one other target creature to its owner's hand.

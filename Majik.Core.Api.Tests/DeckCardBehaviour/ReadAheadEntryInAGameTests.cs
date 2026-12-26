@@ -10,6 +10,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -244,6 +245,25 @@ public sealed class ReadAheadEntryInAGameTests
             .Which.PlayerId.Should().Be(table.Alice.Id);
         war.Zone.Should().Be(ZoneType.Battlefield);
         war.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
+    }
+
+    [Fact]
+    public async Task KickedSunBlessedHealer_ReturnsASagaAndAsksForItsChapter()
+    {
+        var table = Table(new Seat(Hand: ["Sun-Blessed Healer"],
+            Battlefield: ["Plains", "Plains", "Plains", "Plains"], Graveyard: [Founding]));
+        var healer = table.In(table.Alice, ZoneType.Hand, "Sun-Blessed Healer");
+        var saga = (Permanent)table.In(table.Alice, ZoneType.Graveyard, Founding);
+        table.PreferTargets.Add(saga.InstanceId);
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(healer) with { CastOptionId = CastOptions.KickedId }));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Should().ContainSingle(p => p.Label != null && p.Label.Contains("Read ahead", StringComparison.Ordinal))
+            .Which.PlayerId.Should().Be(table.Alice.Id);
+        saga.Zone.Should().Be(ZoneType.Battlefield);
+        saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen (CR 702.155)");
     }
 
     /// <summary>CR 614.12, 707.5, 702.155a. A permanent that enters as a copy of a Saga asks for the copy's chapter.</summary>

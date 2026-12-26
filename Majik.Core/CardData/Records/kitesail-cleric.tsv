@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kitesail Cleric	hash	af8a53a4d1be9057	
+Kitesail Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kor Cleric 1/1
+Kitesail Cleric	1	family:kicker-keyword({2}{W})	Kicker {2}{W}
+Kitesail Cleric	2	family:combat-keyword(flying)	Flying
+Kitesail Cleric	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ tap up to two target creatures.)	When this creature enters, if it was kicked, tap up to two target creatures.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tempest Owl	hash	329bbd415b0338a0	
+Tempest Owl	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/2
+Tempest Owl	1	family:kicker-keyword({4}{U})	Kicker {4}{U}
+Tempest Owl	2	family:combat-keyword(flying)	Flying
+Tempest Owl	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ tap up to three target permanents.)	When this creature enters, if it was kicked, tap up to three target permanents.

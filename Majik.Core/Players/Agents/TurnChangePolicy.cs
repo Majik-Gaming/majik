@@ -31,7 +31,8 @@ namespace Majik.Core.Players.Agents;
 /// what is leaving anyway.
 /// A spell is judged by the same rules (<see cref="HoldsSpell"/>). One that gives hexproof, shroud or
 /// indestructible is also cast in answer to an opponent's spell or ability that would hurt the permanents it covers, or to save
-/// a creature in combat, and held otherwise.
+/// a creature in combat, and held otherwise. A kicker that buys such a change as the permanent enters is judged the same way
+/// (<see cref="HelpsOnEntry"/>).
 /// </summary>
 public static class TurnChangePolicy
 {
@@ -99,6 +100,31 @@ public static class TurnChangePolicy
         if (card.Zone == Zones.ZoneType.Exile) return !reached.Any(p => p.Controller == self);
         return !reached.Any(p => Serves(p, change, CurrentTypes.HasType(card, CardType.Sorcery), self, game))
             && !(change is { Toughness: < 0 } && KillGain(change, reached, self) > 0);
+    }
+
+    /// <summary>Whether the enters ability <paramref name="frame"/> of <paramref name="entrant"/>, a card not cast yet, helps
+    /// a creature of the bot this turn. The entrant counts only if it will have haste (CR 302.6). Null when the ability is no
+    /// such bonus: the caller judges it.</summary>
+    internal static bool? HelpsOnEntry(TriggeredAbilityDef frame, Permanent entrant, GameContext game)
+    {
+        if (TurnChangeRows.Of(frame.Effect) is not { } change || Shrinks(change) || Weakens(change)) return null;
+        var spec = change.Who is Affected.Target target && target.Slot < frame.Targets.Count ? frame.Targets[target.Slot] : null;
+        var filter = (change.Who is Affected.Each group ? group.Filter : spec?.Filter) as ZoneSelector;
+        if (filter is null && change.Who is not Affected.ThisObject) return null;
+
+        var effects = game.Self.Game?.Services.Effects;
+        // The entrant will be on the battlefield when the group or target is picked (CR 603.3d, 608.2c).
+        var scope = new LiveScope(entrant, game.Self, effects);
+        if (filter is not null && game.Self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(permanent =>
+                LiveDefinition.Matches(filter.Filter, scope, permanent) && permanent.IsEffectivelyCreature()
+                && !Dies(permanent, change.Toughness)
+                && Helps(permanent, change, sorcerySpeed: true, game, effects, tapped: false))) return true;
+
+        return game.Self == game.ActivePlayer
+            && game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat
+            && (change.Keywords.Contains("Haste") || CombatAbilities.HasKeyword(entrant, "Haste"))
+            && spec?.Rules.NotItsSource != true
+            && (filter is null || LiveDefinition.Matches(filter.Filter, scope, entrant));
     }
 
     /// <summary>Whether the whole effect of the spell <paramref name="card"/>, or of a mode of it, is a change until end of

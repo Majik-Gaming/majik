@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tolarian Emissary	hash	8033f4014eea41a7	
+Tolarian Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 1/2
+Tolarian Emissary	1	family:kicker-keyword({1}{W})	Kicker {1}{W}
+Tolarian Emissary	2	family:combat-keyword(flying)	Flying
+Tolarian Emissary	3	family:triggered(watched-event;When ~ enters^ if it was kicked^ destroy target enchantment.)	When this creature enters, if it was kicked, destroy target enchantment.

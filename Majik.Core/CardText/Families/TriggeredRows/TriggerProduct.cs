@@ -172,6 +172,12 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
 
     internal abstract bool Matches(ConditionDef condition);
 
+    /// <summary>Whether the condition can ask this particular event.</summary>
+    internal virtual bool AcceptsEvent(TriggerDef trigger) => true;
+
+    /// <summary>What this condition makes safe for the instruction, beyond what the event offers by itself.</summary>
+    internal virtual TriggerOffer Offers => TriggerOffer.None;
+
     /// <summary>What the condition reads from the event.</summary>
     internal virtual TriggerOffer Needs(ConditionDef condition) => TriggerOffer.None;
 }
@@ -243,7 +249,8 @@ internal static class TriggerProduct
 
     /// <summary>Whether the event can be asked the condition: a row plays it, and the event hands over what it reads.</summary>
     internal static bool Asks(TriggerEventRow on, TriggerDef trigger, ConditionDef condition) =>
-        !on.LooksBack && ConditionOf(condition) is { } row && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
+        !on.LooksBack && ConditionOf(condition) is { } row && row.AcceptsEvent(trigger)
+        && (row.Needs(condition) & ~on.Offers(trigger)) == 0;
 
     internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {
@@ -258,11 +265,12 @@ internal static class TriggerProduct
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
-        IReadOnlyList<TargetSpec>? targets = null)
+        IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
         if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger)
+            | (condition is not null && Asks(on, trigger, condition) ? ConditionOf(condition)!.Offers : TriggerOffer.None)
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
