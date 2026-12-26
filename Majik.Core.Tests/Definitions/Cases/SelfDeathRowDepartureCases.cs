@@ -6,6 +6,8 @@ internal sealed class SelfDeathRowDepartureCases : DepartureCase.Named
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
         new("Dunes of the Dead", DepartureFirings.Dies),
+        new("Friendly Teddy", DepartureFirings.Dies),
+        new("Runed Servitor", DepartureFirings.Dies),
         new("Bogardan Firefiend", DepartureFirings.Dies),
         new("Careless Celebrant", DepartureFirings.Dies),
         new("Footlight Fiend", DepartureFirings.Dies),

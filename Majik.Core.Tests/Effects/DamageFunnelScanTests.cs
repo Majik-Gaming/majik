@@ -31,7 +31,8 @@ public sealed class DamageFunnelScanTests
 {
     private static readonly Regex Mark = new(@"\.(?:TakeDamage|MarkDamage)\(");
     private static readonly Regex LoseLife = new(@"\.LoseLife\(");
-    private static readonly Regex DamageWord = new(@"damage", RegexOptions.IgnoreCase);
+    // DamagedPlayers is the name of a set of players, which a draw uses too; it says nothing about damage.
+    private static readonly Regex DamageWord = new(@"damage(?!dPlayers)", RegexOptions.IgnoreCase);
 
     private static readonly HashSet<string> Funnel = new(StringComparer.Ordinal)
     {
