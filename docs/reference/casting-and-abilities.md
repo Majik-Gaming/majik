@@ -543,12 +543,12 @@ characteristics and goes through the damage funnel (CR 120.4, 120.7).
 
 A singular combat hit trigger names one damage source. Curious Altisaur uses a controlled creature subtype and creates
 one firing for each matching creature that actually deals combat damage to a player (CR 109.5, 510.2, 603.2c).
-
-The product of the triggered rows has both heads (`WatchedCombatDamageRow`, `GroupCombatDamageRow`). `TriggerDef.ObjectHitsAPlayer` fires once for each creature the noun names as it deals combat damage to a player or to an opponent; `TriggerDef.YourCreaturesHitAPlayer` fires once for each player hit at one time. Both name "that player"; neither offers "that creature" or "that much", which have no games yet (CR 102.3, 109.5, 510.2, 603.2c, 608.2h).
 The trigger that says “one or more creatures” instead receives the grouped event for each damaged player.
 The subtype trigger saves that player and the sum of the matching creatures' damage after prevention. The
 “an opponent” form checks the damaged player's relationship to the trigger's controller before adding the hits
 (CR 102.3, 109.5, 510.2, 603.2c).
+
+The product of the triggered rows has both heads (`WatchedCombatDamageRow`, `GroupCombatDamageRow`). `TriggerDef.ObjectHitsAPlayer` fires once for each creature the noun names as it deals combat damage to a player or to an opponent; `TriggerDef.YourCreaturesHitAPlayer` fires once for each player hit at one time. Both name "that player"; neither offers "that creature" or "that much", which have no games yet (CR 102.3, 109.5, 510.2, 603.2c, 608.2h).
 
 A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
 the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
