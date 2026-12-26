@@ -944,21 +944,7 @@ public sealed class ReplacementBus
             yield break;
         }
 
-        var group = new DamageGroup(new DamageValidity(static _ => true, static () => { }));
-        group.Begin(0, 0, 0, hit.TargetPlayer!);
-        for (var i = 0; i < _effects.Count; i++)
-        {
-            if (_effects[i] is not IReplacementEffect<DamageIntent> effect) continue;
-            if (effect is IReplacementSource { Source: { } source } && view.Departed.Contains(source))
-                group.ReserveUse(effect, static () => { });
-            else if (prefix.ShieldUse.TryGetValue(i, out var spent))
-            {
-                if (effect.OneShot) group.ReserveUse(effect, static () => { });
-                else if (FiniteShield(effect) is { } shield) group.ReservePrevention(shield, spent);
-            }
-        }
-
-        hit = hit with { Group = group };
+        hit = WithPreviewDamageResources(hit, prefix.ShieldUse, view.Departed.Contains);
         // An identical resulting hit can still spend different amounts from
         // individual pools. Only coalesce once that footprint is known.
         var preserveUseOrder = _effects.OfType<IReplacementEffect<DamageIntent>>()
@@ -992,6 +978,45 @@ public sealed class ReplacementBus
                     break;
             }
         }
+    }
+
+    /// <summary>Read consecutive visible damage events without spending prevention or one-shot replacements on the board
+    /// (CR 614–616). Each caller supplies events in the order it projects them.</summary>
+    public Func<DamageIntent, DamageIntent?> PreviewDamageSequence(bool greatest)
+    {
+        var used = ImmutableSortedDictionary<int, int>.Empty;
+        return hit =>
+        {
+            if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, [])) return hit;
+            hit = WithPreviewDamageResources(hit, used, null);
+            var (orders, _) = PreviewOrders(hit, [], maxOrders: 120, preserveUseOrder: true);
+            if (orders.Count == 0) return hit;
+            var order = greatest ? orders.MaxBy(Amount)! : orders.MinBy(Amount)!;
+            if (DamageOrderResources(hit, order, used) is { } resources) used = resources.Used;
+            return order.Result;
+        };
+
+        static int Amount(ReplacementOrder<DamageIntent> order) => order.Result?.Amount ?? 0;
+    }
+
+    private DamageIntent WithPreviewDamageResources(DamageIntent hit, ImmutableSortedDictionary<int, int> used,
+        Func<Cards.ICard, bool>? departed)
+    {
+        var group = new DamageGroup(new DamageValidity(static _ => true, static () => { }));
+        group.Begin(0, 0, 0, hit.Target!);
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            if (_effects[i] is not IReplacementEffect<DamageIntent> effect) continue;
+            if (effect is IReplacementSource { Source: { } source } && departed?.Invoke(source) == true)
+                group.ReserveUse(effect, static () => { });
+            else if (used.TryGetValue(i, out var spent))
+            {
+                if (effect.OneShot) group.ReserveUse(effect, static () => { });
+                else if (FiniteShield(effect) is { } shield) group.ReservePrevention(shield, spent);
+            }
+        }
+
+        return hit with { Group = group };
     }
 
     private (ImmutableSortedDictionary<int, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
