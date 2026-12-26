@@ -1,6 +1,7 @@
 card	line	wording	proved by	text
 Abhorrent Oculus	3	each opponent	ThreeSeatEachOpponentTests.AbhorrentOculus_ManifestsDreadAtEachOpponentsUpkeep	At the beginning of each opponent's upkeep, manifest dread.
 Aboleth Spawn	3	an opponent	-	Probing Telepathy — Whenever a creature entering under an opponent's control causes a triggered ability of that creature to trigger, you may copy that ability. You may choose new targets for the copy.
+Abominable Treefolk	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Abraded Bluffs	2	target opponent	ThreeSeatOpponentTests.AbradedBluffs_DamagesTheTargetedOpponent	When this land enters, it deals 1 damage to target opponent.
 Adeline, Resplendent Cathar	3	each opponent	ThreeSeatEachOpponentTests.Adeline_WhenYouAttack_MakesAHumanAttackingEachOpponent	Whenever you attack, for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player or a planeswalker they control.
 Ajani, Nacatl Pariah // Ajani, Nacatl Avenger	5	each opponent	ThreeSeatEachOpponentTests.AjaniNacatlAvenger_EachOpponentKeepsOneOfEachTypeAndSacrificesTheRest	−4: Each opponent chooses an artifact, a creature, an enchantment, and a planeswalker from among the nonland permanents they control, then sacrifices the rest.
@@ -94,6 +95,7 @@ Chained Throatseeker	2	defending player	ThreeSeatAttackRestrictionTests.APoisone
 Chandra's Ignition	1	each opponent	ThreeSeatEachOpponentTests.ChandrasIgnition_TheTargetCreatureDamagesBothOpponents	Target creature you control deals damage equal to its power to each other creature and each opponent.
 Chandra, Torch of Defiance	1	each opponent	ThreeSeatEachOpponentTests.Chandra_IfYouDoNotCastTheCard_DealsTwoToEachOpponent	+1: Exile the top card of your library. You may cast that card. If you don't, Chandra deals 2 damage to each opponent.
 Chill of Foreboding	1	each player	FlashbackThreeSeatTests.ChillOfForeboding_EachOfTheThreeMillsFive	Each player mills five cards.
+Chillbringer	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.
 Chrome Prowler	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	When this creature enters, tap target creature an opponent controls.
 Cinder Hellion	2	target opponent	ThreeSeatDamageTriggerTests.CinderHellion_DamagesTheTargetedOpponent	When this creature enters, it deals 2 damage to target opponent or planeswalker.
 Cindervines	1	an opponent	ThreeSeatAnOpponentTests.Cindervines_DamagesWhicheverOpponentCast	Whenever an opponent casts a noncreature spell, this enchantment deals 1 damage to that player.
@@ -201,6 +203,7 @@ Forlorn Flats	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesertEnters
 Friendly Teddy	1	each player	EachPlayerDrawsThreeSeatTests.ADeathDrawsForAllThree	When this creature dies, each player draws a card.
 Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
+Frost Trickster	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Fulminous Forte	1	an opponent	ThreeSeatModalSpellTests.DamageToYourOpponentsCreatures_ReachesBoth	Choose one — • Fulminous Forte deals 1 damage to each creature and planeswalker your opponents control. • Fulminous Forte deals 5 damage to target creature or planeswalker.
 Garrulous Sycophant	1	each opponent	ReleasedBatch3ThreeSeatTests.TheMonarchsSycophantDrainsBothOpponents	At the beginning of your end step, if you're the monarch, each opponent loses 1 life and you gain 1 life.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
@@ -288,6 +291,7 @@ Karn, the Great Creator	1	an opponent	ThreeSeatAnOpponentControlsTests.KarnTheGr
 Kavu Predator	2	an opponent	ThreeSeatAnOpponentTests.KavuPredator_GrowsWhenEitherOpponentGainsLife	Whenever an opponent gains life, put that many +1/+1 counters on this creature.
 Kaya's Guile	1	each opponent	-	Choose two — • Each opponent sacrifices a creature of their choice. • Exile all opponents' graveyards. • Create a 1/1 white and black Spirit creature token with flying. • You gain 4 life.
 Kaya's Guile	1	an opponent	-	Choose two — • Each opponent sacrifices a creature of their choice. • Exile all opponents' graveyards. • Create a 1/1 white and black Spirit creature token with flying. • You gain 4 life.
+Kefnet's Monument	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast a creature spell, target creature an opponent controls doesn't untap during its controller's next untap step.
 Kessig Flamebreather	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 Kheru Bloodsucker	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever a creature you control with toughness 4 or greater dies, each opponent loses 2 life and you gain 2 life.
 Kiss of Death	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Kiss of Death deals 4 damage to target opponent or planeswalker. You gain 4 life.
@@ -297,6 +301,7 @@ Klothys, God of Destiny	3	each opponent	ThreeSeatEachOpponentTests.Klothys_Exili
 Knight Paladin	2	each opponent	SourceDamageThreeSeatTests.TheVehiclesEntryDamagesBothOpponents	Rapid-fire Battle Cannon — When this Vehicle enters, it deals 4 damage to each opponent.
 Knight of the White Orchid	2	an opponent	ThreeSeatAnOpponentTests.KnightOfTheWhiteOrchid_TheThirdSeatAloneHasMoreLands	When this creature enters, if an opponent controls more lands than you, you may search your library for a Plains card, put it onto the battlefield, then shuffle.
 Kor Entanglers	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Rally — Whenever this creature or another Ally you control enters, tap target creature an opponent controls.
+Kor Hookmaster	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Kraul Whipcracker	2	an opponent	ThreeSeatOwnEventTests.APermanentOfEitherOpponentMayBeDestroyed	When this creature enters, destroy target token an opponent controls.
 Kroxa, Titan of Death's Hunger	2	each opponent	ThreeSeatEachOpponentTests.Kroxa_EachOpponentDiscards_AndEachWhoDiscardedNoNonlandLosesThree	Whenever Kroxa enters or attacks, each opponent discards a card, then each opponent who didn't discard a nonland card this way loses 3 life.
 Kulrath Knight	3	an opponent	WitherThreeSeatTests.KulrathKnightRestrictsBothOpponentsAndExemptsItsController	Creatures your opponents control with counters on them can't attack or block.
@@ -353,6 +358,7 @@ Nebelgast Intruder	3	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_I
 Necrogoyf	2	each player	ThreeSeatEachPlayerTests.Necrogoyf_AtEachPlayersUpkeep_ThatPlayerDiscards	At the beginning of each player's upkeep, that player discards a card.
 Netherborn Phalanx	1	each opponent	-	When this creature enters, each opponent loses 1 life for each creature they control.
 Nettle Drone	2	each opponent	ThreeSeatEachOpponentTests.AnActivatedAbility_HitsEachOpponent	{T}: This creature deals 1 damage to each opponent.
+Niblis of Frost	3	an opponent	ThreeSeatAnOpponentControlsTests.ASpellCastTriggerHoldsACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Nighthawk Scavenger	2	an opponent	ThreeSeatAnOpponentControlsTests.NighthawkScavenger_CountsTheGraveyardsOfBothOpponents	Nighthawk Scavenger's power is equal to 1 plus the number of card types among cards in your opponents' graveyards.
 Nocturnal Feeder	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 2 life and you gain 2 life.
 Northern Air Temple	1	each opponent	WhereXThreeSeatTests.NorthernAirTempleEntering_DrainsEachOpponentForTheShrines	When Northern Air Temple enters, each opponent loses X life and you gain X life, where X is the number of Shrines you control.
@@ -452,6 +458,7 @@ Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsT
 Sizzle	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Sizzle deals 3 damage to each opponent.
 Skirmish Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Skullcap Snail	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent exiles a card from their hand.
+Skyline Cascade	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this land enters, target creature an opponent controls doesn't untap during its controller's next untap step.
 Skysovereign, Consul Flagship	2	an opponent	SourceDamageThreeSeatTests.TheFlagshipsEntryDamagesACreatureOfTheThirdSeat	Whenever Skysovereign enters or attacks, it deals 3 damage to target creature or planeswalker an opponent controls.
 Slagstorm	1	each player	ThreeSeatEachPlayerTests.Slagstorm_SecondMode_DamagesEachPlayer	Choose one — • Slagstorm deals 3 damage to each creature. • Slagstorm deals 3 damage to each player.
 Slash, Reptile Rampager	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Alliance — Whenever another creature you control enters, Slash deals 2 damage to each opponent.
@@ -473,6 +480,7 @@ Soured Springs	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTa
 Spectator Seating	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Spinerock Knoll	4	an opponent	PlayExiledCardConditionTests.Spinerock_SevenDamageToOneOpponentFromSeveralSources_EvenBeforeTheKnollEntered	{R}, {T}: You may play the exiled card without paying its mana cost if an opponent was dealt 7 or more damage this turn.
 Spire Garden	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Spire Patrol	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Spirit of Malevolence	1	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature dies, each opponent loses 1 life and you gain 1 life.
 Spirit of the Labyrinth	1	each player	ThreeSeatEachPlayerTests.SpiritOfTheLabyrinth_EachPlayerDrawsNoMoreThanOneCardATurn	Each player can't draw more than one card each turn.
 Spitfire Lagac	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
@@ -482,7 +490,9 @@ Squall Line	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPl
 Static Prison	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield. You get {E}{E} .
 Steam Blast	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Steam Blast deals 2 damage to each creature and each player.
 Steam Frigate	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
+Stensia Innkeeper	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target land an opponent controls. That land doesn't untap during its controller's next untap step.
 Stern Dismissal	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature or enchantment an opponent controls to its owner's hand.
+Stitched Mangler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Stolen Grain	1	target opponent	ThreeSeatTargetOpponentTests.ADrainSpell_DamagesTheTargetedOpponent_AndYouGainThatMuch	Stolen Grain deals 5 damage to target opponent or planeswalker. You gain 5 life.
 Storm Caller	1	each opponent	SourceDamageThreeSeatTests.TheCallersEntryDamagesBothOpponents	When this creature enters, it deals 2 damage to each opponent.
 Stormbreath Dragon	3	each opponent	ThreeSeatEachOpponentTests.StormbreathDragon_BecomingMonstrous_DealsEachOpponentTheirHandSize	When this creature becomes monstrous, it deals damage to each opponent equal to the number of cards in that player's hand.
@@ -581,12 +591,14 @@ Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargeted
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Wanderbrine Trapper	1	an opponent	OpposingCreaturesThreeSeatTests.TapAnotherCreatureToTapAnOpposingCreature	{1}, {T}, Tap another untapped creature you control: Tap target creature an opponent controls.
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+Watertrap Weaver	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Wayward Servant	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever another Zombie you control enters, each opponent loses 1 life and you gain 1 life.
 Weaver of Lightning	2	an opponent	ThreeSeatDamageTriggerTests.WeaverOfLightning_DamagesACreatureOfEitherOpponent	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to target creature an opponent controls.
 Web-Shooters	1	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Equipped creature gets +1/+1 and has reach and "Whenever this creature attacks, tap target creature an opponent controls."
 Wheel of Fortune	1	each player	-	Each player discards their hand, then draws seven cards.
 Whetstone	1	each player	LibraryActivationThreeSeatTests.Whetstone_EachOfTheThreeMillsTwo	{3}: Each player mills two cards.
 Whimwader	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a blue permanent.
+White Dragon	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	Cold Breath — When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Wick, the Whorled Mind	2	each opponent	ThreeSeatEachOpponentTests.Wick_SacrificeASnail_DealsItsPowerToEachOpponent	{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.
 Wicked Visitor	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever an enchantment you control is put into a graveyard from the battlefield, each opponent loses 1 life.
 Winds of Rebuke	1	each player	ThreeSeatEachPlayerTests.WindsOfRebuke_EachPlayerMillsTwo	Return target nonland permanent to its owner's hand. Each player mills two cards.

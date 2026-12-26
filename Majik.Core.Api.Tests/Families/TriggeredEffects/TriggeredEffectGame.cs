@@ -39,6 +39,9 @@ internal abstract class TriggeredEffectGame : ITriggeredPartition
     /// method asserts what it is then.</summary>
     internal virtual bool ChangesUnnamed(Permanent permanent) => false;
 
+    /// <summary>Whether the words target what <c>Subject</c> names, so that the games ask the offer and answer with it.</summary>
+    internal virtual bool Aims => false;
+
     /// <summary>No seat's life or hand changed.</summary>
     private protected static void SameSeats(Snapshot was, Snapshot now)
     {

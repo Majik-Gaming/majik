@@ -1,0 +1,81 @@
+using Majik.Core.Cards;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"... doesn't untap during its controller's next untap step", with or without "tap it" first (CR 701.26a, 502.3,
+/// 603.3d): the permanents the words name are held for their controller's next untap step, and no other is.</summary>
+internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
+{
+    // More than any event game triggers.
+    private const int Spares = 4;
+
+    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    // The games whose head watches another object's event, after which "it" is that object (CR 603.2).
+    private readonly HashSet<TestGame> _others = [];
+
+    internal override string Id => "hold-untap";
+
+    internal override IReadOnlyList<string> Words =>
+    [
+        "tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step",
+        "tap target creature. It doesn't untap during its controller's next untap step",
+        "tap up to two target creatures. Those creatures don't untap during their controller's next untap step",
+        "tap target land an opponent controls. That land doesn't untap during its controller's next untap step",
+        "target creature an opponent controls doesn't untap during its controller's next untap step",
+        "it doesn't untap during its controller's next untap step",
+        "that creature doesn't untap during its controller's next untap step",
+    ];
+
+    // The words of the targets, as a tap would name them; null where the words name no target.
+    private static string? Chosen(string words) => words.StartsWith("tap ", StringComparison.Ordinal)
+        ? words[..words.IndexOf('.', StringComparison.Ordinal)]
+        : words.StartsWith("target ", StringComparison.Ordinal)
+            ? "tap " + words[..words.IndexOf(" doesn't", StringComparison.Ordinal)] : null;
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (!head.Contains("this ", StringComparison.Ordinal)) _others.Add(game);
+        if (Chosen(words) is { } chosen) _victims[game] = TapVictims.Arrange(game, you, head, chosen, Spares);
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        static bool Held(Permanent permanent) => UntapStepRestrictions.ShouldSkipUntap(permanent, permanent.Controller!);
+        IEnumerable<Permanent> Board() => game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
+
+        if (words.StartsWith("it ", StringComparison.Ordinal) && !_others.Contains(game))
+            return times => Assert.Equal(times > 0, Held(source));
+        if (Chosen(words) is not { } chosen)
+        {
+            var before = Board().ToHashSet();
+            return times =>
+            {
+                var held = Board().Where(Held).ToArray();
+                Assert.Equal(times, held.Length);
+                Assert.All(held, permanent => Assert.DoesNotContain(permanent, before));
+            };
+        }
+
+        var read = TapWordsRead.Of(chosen);
+        var victims = _victims[game];
+        var taps = words.StartsWith("tap ", StringComparison.Ordinal);
+        return times =>
+        {
+            var changed = times * read.Count;
+            Assert.All(victims.Take(changed), victim =>
+            {
+                Assert.True(Held(victim));
+                Assert.Equal(taps, victim.IsTapped);
+            });
+            Assert.All(victims.Skip(changed), victim =>
+            {
+                Assert.False(Held(victim));
+                Assert.False(victim.IsTapped);
+            });
+        };
+    }
+}

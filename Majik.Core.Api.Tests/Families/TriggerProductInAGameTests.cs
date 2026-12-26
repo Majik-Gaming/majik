@@ -54,7 +54,9 @@ public sealed class TriggerProductInAGameTests
             noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
-            || pair.Then == "restrict-combat" && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
+            || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
+            || pair.Then is "restrict-combat" or "hold-untap"
+                && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
             // "That player" is one the event names (CR 603.2): your own draw names nobody.
             || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"

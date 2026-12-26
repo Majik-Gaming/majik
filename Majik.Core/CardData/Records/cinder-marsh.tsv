@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cinder Marsh	hash	9e0cbeca6dceb1e8	
+Cinder Marsh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Cinder Marsh	1	family:tap-for-mana(C)	{T}: Add {C}.
+Cinder Marsh	2	family:tap-for-mana-and-hold(B or R)	{T}: Add {B} or {R}. This land doesn't untap during your next untap step.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lantern-Lit Graveyard	hash	3158b664564a634d	
+Lantern-Lit Graveyard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Lantern-Lit Graveyard	1	family:tap-for-mana(C)	{T}: Add {C}.
+Lantern-Lit Graveyard	2	family:tap-for-mana-and-hold(B or R)	{T}: Add {B} or {R}. This land doesn't untap during your next untap step.

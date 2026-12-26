@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chillbringer	hash	efc4b330b4a9339c	
+Chillbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental 3/3
+Chillbringer	1	family:combat-keyword(flying)	Flying
+Chillbringer	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. It doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. It doesn't untap during its controller's next untap step.

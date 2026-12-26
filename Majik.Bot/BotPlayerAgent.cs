@@ -175,6 +175,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var asked = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+            // CR 508.7: whose attack to move, the policy shared by both bots.
+            if (AttackReselectionPolicy.TryAim(ctx, asked, out var moved)) return moved;
             if (!CreatureSacrificeActivationPolicy.TryAim(asked, _aim, out var aimed))
                 return _strategy.PickTargets(ctx, _self, asked);
             _aim = null;
@@ -469,6 +471,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
             // CR 701.38a — a ballot: the policy shared by both bots.
             if (VotePolicy.TryChoose(req, out var voteAnswer))
                 return voteAnswer;
+            // CR 508.7 — where an attack is moved to: the policy shared by both bots.
+            if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
+                return reselected;
             // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
             if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
                 return protectionAnswer;

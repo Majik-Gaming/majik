@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sleeper Dart	hash	3d0c5e658c136ffe	
+Sleeper Dart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Sleeper Dart	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Sleeper Dart	2	family:simple-activation(hold-untap-target;{T}%2C Sacrifice this artifact: Target creature doesn't untap during its controller's next untap step.)	{T}, Sacrifice this artifact: Target creature doesn't untap during its controller's next untap step.

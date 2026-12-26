@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spire Patrol	hash	345f6267e53f7f26	
+Spire Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Human Soldier 3/2
+Spire Patrol	1	family:combat-keyword(flying)	Flying
+Spire Patrol	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

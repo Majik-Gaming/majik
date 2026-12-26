@@ -297,6 +297,16 @@ public static class EventPayloadBuilder
             AttackerIsToken = IsVisibleToken(x.Attacker, viewer),
             DefendingPermanentIsToken = IsVisibleToken(x.DefendingPlayerOrPlaneswalker as ICard, viewer),
         }),
+        AttackTargetChangedEvent x => Serialize(new AttackTargetChangedPayload(
+            AttackerId: StateSnapshotter.IdFor(x.Attacker, viewer),
+            AttackerName: DisplayName(x.Attacker, viewer),
+            ControllerId: x.Attacker.Controller?.Id,
+            DefendingPlayerId: x.DefendingPlayer?.Id,
+            DefendingPermanentId: Id(x.DefendingPlayerOrPlaneswalker as ICard, viewer))
+        {
+            AttackerIsToken = IsVisibleToken(x.Attacker, viewer),
+            DefendingPermanentIsToken = IsVisibleToken(x.DefendingPlayerOrPlaneswalker as ICard, viewer),
+        }),
         CreatureBlocksEvent x => Serialize(new CreatureBlocksPayload(
             BlockerId: StateSnapshotter.IdFor(x.Blocker, viewer),
             BlockerName: DisplayName(x.Blocker, viewer),
@@ -434,6 +444,7 @@ public static class EventPayloadBuilder
         BlockersDeclaredEvent x => x.Combat.BlockingCreatures()
             .SelectMany(b => x.Combat.AttackersBlockedBy(b).Prepend(b)),
         CreatureAttacksEvent x => [x.Attacker, x.DefendingPlayerOrPlaneswalker as ICard],
+        AttackTargetChangedEvent x => [x.Attacker, x.DefendingPlayerOrPlaneswalker as ICard],
         CreatureBlocksEvent x => [x.Blocker, x.BlockedAttacker],
         PermanentSacrificedEvent x => [x.SacrificedCard],
         SpellCounteredEvent x => [x.CounteredSpell.Card, x.CounteringObject is { } by ? StackCard(by) : null],

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thalakos Lowlands	hash	d1e3da0dfeecb9ba	
+Thalakos Lowlands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Thalakos Lowlands	1	family:tap-for-mana(C)	{T}: Add {C}.
+Thalakos Lowlands	2	family:tap-for-mana-and-hold(W or U)	{T}: Add {W} or {U}. This land doesn't untap during your next untap step.
