@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Reflection;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DoneRecords;
+using Majik.Core.Api.Tests.DoneRecords.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
@@ -91,7 +92,14 @@ internal static class SecondEffectReads
             var (abilities, spell) = DefinitionGenerator.DefineReading(card, line, family, reading);
             for (var slot = 0; slot < abilities.Count; slot++)
                 foreach (var read in Walk(abilities[slot], location with { Path = $"ability[{slot}]" }, family.Name, playable))
+                {
                     yield return read;
+                    if (read is ({ Key.Reader: "triggered", Node: TriggerDef.EntersSelf }
+                        or { Key.Reader: "enters-tapped", Node: EntersTappedDef })
+                        && location.Face >= 0 && location.Face < card.Print.Faces.Count)
+                        foreach (var entry in EntryAbilitySecondEffects.Refine(read, card.Print.Faces[location.Face].Printed))
+                            yield return entry;
+                }
             if (spell is not null)
                 foreach (var read in Walk(spell, location with { Path = "spell" }, family.Name, playable))
                     yield return read;
@@ -154,8 +162,11 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
-                case EntersTappedDef:
+                case EntersTappedDef or RevealOrEntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    return;
+                case EntersTappedUnlessDef when reader == "enters-tapped-unless-you-control":
+                    Add("operand/entry condition", "Subtypes", ReadTime.Event);
                     return;
                 case TargetSpec target:
                     var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
