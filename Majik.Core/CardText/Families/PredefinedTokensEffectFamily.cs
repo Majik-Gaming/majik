@@ -80,7 +80,7 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
             number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
         else
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        return $"create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
+        return $"{(node.ExplicitYou ? "you " : "")}create {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
     }
 
     internal static bool SupportsCombatDamage(PredefinedToken token) =>

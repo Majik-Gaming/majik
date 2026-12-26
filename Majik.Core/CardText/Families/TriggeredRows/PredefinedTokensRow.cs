@@ -9,12 +9,20 @@ internal sealed class PredefinedTokensRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreatePredefinedTokens;
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } }
-        || effect is EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Investigate: false } tokens
+        || effect is EffectDef.CreatePredefinedTokens
+            { Count: QuantityDef.TriggeringCombatDamage, Investigate: false, ExplicitYou: false } tokens
         && PredefinedTokensEffectFamily.SupportsCombatDamage(tokens.Token);
 
     internal override TriggerOffer Needs(EffectDef effect) => effect.EventAmountNeeds;
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
-            ? session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase) : null;
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        if (phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal))
+            return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase);
+        if (!phrase.Text.StartsWith("you create ", StringComparison.Ordinal)
+            || session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, phrase with { Text = phrase.Text[4..] }) is not { } tokens)
+            return null;
+        var explicitYou = tokens with { ExplicitYou = true };
+        return Matches(explicitYou) ? explicitYou : null;
+    }
 }

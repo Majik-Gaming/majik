@@ -1,0 +1,4 @@
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Api.Tests	class	Families.StaticGoadInAGameTests	-	Project 352985194: live goad with a removable bonus
+Majik.Core/CardText/Families/StaticGoadFamily.cs	Majik.Core.Api.Tests	class	Families.StaticGoadReleasedCardsInAGameTests	-	Project 352985194: whole cards beside a second effect
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Api.Tests	class	Families.StaticGoadInAGameTests	-	Project 352985194: declarations with live goad
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Multiplayer.EachPlayerCreatesTokensThreeSeatTests	-	Project 352985194: simultaneous token entry for each player

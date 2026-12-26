@@ -20,7 +20,7 @@ internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
         {
             When: TriggerDef.EntersSelf or TriggerDef.DiesSelf or TriggerDef.AttacksSelf { While: null }
                 or TriggerDef.EntersOrAttacksSelf or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer },
-            Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens,
+            Effect: EffectDef.CreateCreatureTokens { EachPlayer: false, Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens,
         }
         // The Spider of its own partition, whatever its trigger.
         && !CreatureTokenEffectFamily.IsFixedReachSpider(tokens)
@@ -36,7 +36,7 @@ internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
     /// <summary>The instruction these games prove, whatever the event: one to ten fixed tokens with no ability in
     /// quotes.</summary>
     internal static bool IsRow(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
-        { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Abilities.Count: 0 };
+        { EachPlayer: false, Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Abilities.Count: 0 };
 
     private static string? Self(TriggerDef when) => when switch
     {
