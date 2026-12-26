@@ -26,6 +26,8 @@ internal static partial class DrawRule
         foreach (var trigger in manager.CombatForecastTriggers)
             if (trigger.Source is Permanent { Zone: ZoneType.Battlefield } source
                 && ReferenceEquals(source.Controller, self) && trigger.IsActiveFace()
+                // Its mode is chosen as it goes on the stack, and another mode need not draw (CR 603.3c, 700.2b).
+                && trigger.DefinedEffect is not EffectDef.Modal
                 && trigger.DefinedEffect!.CardsTakenFromLibrary(
                     new LibraryTakeProbe(self, source, 0, ctx, [], DrawsOnly: true) { TriggeringAmount = 1 }, self) > 0)
                 (candidates ??= []).Add(trigger);
@@ -40,19 +42,31 @@ internal static partial class DrawRule
         // Preview events are never published and never advance the live game's clock.
         using var clock = LogicalClockScope.Push(new LogicalClock());
         bool? alreadyLoses = null;
-        var hasReplacementOrder = self.Replacements?.Registered<DamageIntent>().Count > 1;
+        var replacements = self.Replacements?.Registered<DamageIntent>().Count ?? 0;
+        var hasReplacementOrder = replacements > 1;
         (bool Unsafe, int Draws) Assess(CombatPlan proposed)
         {
             var declared = DeclarationDraws(ctx, manager, candidates, proposed);
             var most = 0;
+            if (replacements == 0)
+            {
+                // No block adds a hit or damage to a player (CR 509.1h, 510.1c). When every hit landing on players who all
+                // live leaves enough cards, no block has to be tried. A shared prevention shield could be spent elsewhere.
+                var all = new List<ForecastStep>(declared);
+                if (proposed.Attackers.Count > 0)
+                    AppendCombatSteps(ctx, manager, candidates, proposed, [], all, greatest: false, allLive: true);
+                most = DrawsOf(all);
+                if (most == 0 || Forecast(ctx, self, null, [], cards, all) == DrawOutcome.Survives) return (false, most);
+                most = 0;
+            }
+
             foreach (var blocks in PossibleBlocks(proposed))
             foreach (var greatest in hasReplacementOrder ? BothDamagePreferences : LeastDamageOnly)
             {
                 var steps = new List<ForecastStep>(declared);
                 if (proposed.Attackers.Count > 0)
                     AppendCombatSteps(ctx, manager, candidates, proposed, blocks, steps, greatest);
-                var count = steps.Sum(step => step.Draw is { } draw
-                    ? draw.Effect.CardsTakenFromLibrary(draw.Probe, self) : 0);
+                var count = DrawsOf(steps);
                 if (count == 0) continue;
                 most = Math.Max(most, count);
                 var result = Forecast(ctx, self, null, [], cards, steps);
@@ -61,6 +75,9 @@ internal static partial class DrawRule
             }
             return (false, most);
         }
+
+        int DrawsOf(List<ForecastStep> steps) =>
+            steps.Sum(step => step.Draw is { } draw ? draw.Effect.CardsTakenFromLibrary(draw.Probe, self) : 0);
 
         while (Assess(plan).Unsafe)
         {
@@ -128,17 +145,27 @@ internal static partial class DrawRule
         var fronts = plan.Attackers
             .Select(attack => (attack.Attacker, Defender: CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker)))
             .Where(attack => attack.Defender is not null).GroupBy(attack => attack.Defender!);
-        var choices = new List<IReadOnlyList<BlockPlan>>();
+        var requests = new List<BlockRequest>();
         foreach (var front in fronts)
         {
             var effects = front.Key.Game?.Services.Effects;
             var attackers = front.Select(attack => attack.Attacker).ToArray();
             var blockers = CombatDeclarationRules.EligibleBlockers(front.Key, effects);
             if (blockers.Count == 0) continue;
-            var request = new BlockRequest(front.Key, attackers, blockers, effects, front.Key.Game?.Services.AttackRestrictions);
-            var plans = BlockCombatEval.ForecastPlans(front.Key, attackers, blockers).ToList();
+            requests.Add(new BlockRequest(front.Key, attackers, blockers, effects, front.Key.Game?.Services.AttackRestrictions));
+        }
+
+        // The least the defenders must block settles most unsafe attacks before any other block is listed.
+        yield return requests.SelectMany(request => request.Default.Blockers).ToArray();
+        if (requests.Count == 0) yield break;
+
+        var choices = new List<IReadOnlyList<BlockPlan>>();
+        foreach (var request in requests)
+        {
+            var (attackers, blockers) = (request.Attackers, request.Eligible);
+            var plans = BlockCombatEval.ForecastPlans(request.Defender, attackers, blockers).ToList();
             var memo = new BlockLegalityMemo();
-            var survive = SurvivalBlocks.Complete(front.Key, attackers, [], blockers, memo);
+            var survive = SurvivalBlocks.Complete(request.Defender, attackers, [], blockers, memo);
             var survival = request.Repair(new BlockPlan(survive));
             if (survival.Blockers.Count > 0) plans.Insert(1, survival);
             foreach (var att in attackers.Where(CombatAbilities.HasTrample))
@@ -155,12 +182,6 @@ internal static partial class DrawRule
         // Cover the legal no-block/default and survival answers, and reuse the combat
         // search's bounded alternatives. Independent seats may choose different answers (CR 802.4).
         const int combinations = 120;
-        if (choices.Count == 0)
-        {
-            yield return [];
-            yield break;
-        }
-        yield return choices.SelectMany(plans => plans[0].Blockers).ToArray();
         yield return choices.SelectMany(plans => plans.Count > 1 ? plans[1].Blockers : plans[0].Blockers).ToArray();
         foreach (var blocks in Combine(0, []).Take(combinations)) yield return blocks;
 
@@ -178,7 +199,8 @@ internal static partial class DrawRule
     }
 
     private static void AppendCombatSteps(GameContext ctx, TriggerManager manager, IReadOnlyList<TriggeredAbility> candidates,
-        CombatPlan plan, IReadOnlyList<BlockerDeclaration> blocks, List<ForecastStep> steps, bool greatest)
+        CombatPlan plan, IReadOnlyList<BlockerDeclaration> blocks, List<ForecastStep> steps, bool greatest,
+        bool allLive = false)
     {
         var attacking = plan.Attackers.ToDictionary(a => a.Attacker, a => a.DefendingPlayerOrPlaneswalker);
         var replace = ctx.Self.Replacements?.PreviewDamageSequence(greatest);
@@ -197,7 +219,7 @@ internal static partial class DrawRule
                     target = walker.Controller;
                     amount -= walker.GetEffectiveLoyalty() ?? 0;
                 }
-                if (target is null || amount <= 0 || !first && EarlyHarmTo(target).Kills(target)) return;
+                if (target is null || amount <= 0 || !first && !allLive && EarlyHarmTo(target).Kills(target)) return;
                 if (Preview(attacker, amount, player: target) is { TargetPlayer: { } hit, Amount: > 0 } damage)
                     (first ? early : regular).Add(new CombatDamageDealtEvent(attacker, hit, damage.Amount, first));
             }));
@@ -223,7 +245,7 @@ internal static partial class DrawRule
         {
             // CR 510.2, 510.4, 603.2c. Group hits once per defending player in each damage step.
             if (hits.Count == 0) return;
-            steps.Add(new ForecastStep(Hits: hits));
+            if (!allLive) steps.Add(new ForecastStep(Hits: hits));
             var firings = new List<(TriggeredAbility, ForecastDraw)>();
             foreach (var hit in hits) MatchDraws(hit, ctx, manager, candidates, firings);
             foreach (var group in hits.GroupBy(hit => hit.TargetPlayer!))

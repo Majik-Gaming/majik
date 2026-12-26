@@ -79,6 +79,41 @@ public sealed class BotCombatDrawTests
 
 
     [Theory]
+    [InlineData(2, "heuristic", 2)]
+    [InlineData(4, "heuristic", 2)]
+    [InlineData(2, "mcts", 2)]
+    [InlineData(4, "mcts", 2)]
+    [InlineData(2, "heuristic", 3)]
+    [InlineData(4, "heuristic", 3)]
+    public async Task CountsATriggerThatWatchesEnteringOrAttacking(int seats, string strategy, int library)
+    {
+        // It draws two as it attacks, and its condition watches a type both events share (CR 508.3a, 603.2).
+        using var game = Seated(seats, library + 1, strategy);
+        Ready(game, "All-Seeing Arbiter");
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        attacks.Should().HaveCount(library == 2 ? 0 : 1);
+        game.Alice.Zones.Library.Count.Should().BePositive();
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AttacksWhenAnotherModeNeedNotDraw(int seats)
+    {
+        using var game = Seated(seats, 2);
+        Ready(game, "Elder Gargaroth");
+        var attacks = game.Record<CreatureAttacksEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        attacks.Should().ContainSingle();
+        game.Alice.Zones.Library.Count.Should().Be(1);
+    }
+
+    [Theory]
     [InlineData(2, 1)]
     [InlineData(4, 2)]
     public async Task CountsAnAttackTriggerBeforeDamage(int seats, int library)

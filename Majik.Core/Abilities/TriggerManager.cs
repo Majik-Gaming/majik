@@ -46,15 +46,17 @@ public class TriggerManager
     private static bool ForCombatForecast(TriggeredAbility ability) =>
         ability.Definition is { Optional: false, Targets.Count: 0, FunctionsIn: ZoneType.Battlefield }
         && ability.OptionalPrompt is null
-        && (ability.Condition.EventType == typeof(CreatureAttacksEvent)
-            || ability.Condition.EventType == typeof(AttackersDeclaredEvent)
-            || ability.Condition.EventType == typeof(CombatDamageDealtEvent)
-            || ability.Condition.EventType == typeof(CreaturesHitPlayer));
+        && WatchesCombat(ability.Condition.EventType);
+
+    // As every published event is matched: "enters or attacks" and "attacks or blocks" watch a base type (CR 603.2).
+    private static bool WatchesCombat(Type watched) =>
+        watched.IsAssignableFrom(typeof(CreatureAttacksEvent)) || watched.IsAssignableFrom(typeof(AttackersDeclaredEvent))
+        || watched.IsAssignableFrom(typeof(CombatDamageDealtEvent)) || watched.IsAssignableFrom(typeof(CreaturesHitPlayer));
 
     /// <summary>Read the ordinary combat condition without publishing a firing (CR 603.2).</summary>
     public (Player? Player, int? Amount)? PreviewCombatTrigger(TriggeredAbility ability, GameEvent occurrence)
     {
-        if (ability.Condition.EventType != occurrence.GetType() || !ForCombatForecast(ability)) return null;
+        if (!ability.Condition.EventType.IsInstanceOfType(occurrence) || !ForCombatForecast(ability)) return null;
         return Match(ability, occurrence, null) is { } match ? (match.Values.Player, match.Values.Amount) : null;
     }
     private readonly HashSet<ITriggeredAbility> _lookBack = new();
