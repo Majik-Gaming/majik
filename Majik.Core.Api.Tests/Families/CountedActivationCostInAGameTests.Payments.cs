@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
@@ -91,11 +92,15 @@ public sealed partial class CountedActivationCostInAGameTests
         var petal = Put(game, "Lotus Petal");
         for (var i = 0; i < 4; i++) Put(game, "Ornithopter");
         game.Script(game.Alice).QueueManaFrom(petal);
+        var receipts = game.Record<CostsPaidEvent>();
         var ability = Ability(source);
         Assert.True(Offered(game, game.Alice, ability));
         Assert.True(await game.ActivateAsync(game.Alice, ability));
         Assert.Equal("{U}", Assert.Single(game.Script(game.Alice).PaymentsAsked).Cost.Mana.ToBraceString());
         Assert.Equal(ZoneType.Graveyard, petal.Zone);
+        // CR 601.2f. With the Petal gone the count is four, and the price paid is still the locked one.
+        Assert.Equal("{1}{U}", ActivationLegality.PreviewManaCost(ability, game.Alice).ToBraceString());
+        Assert.Equal("{U}", Assert.Single(Assert.Single(receipts).Costs.OfType<ManaCostCost>()).Cost.ToBraceString());
         Assert.Equal(0, game.Alice.ManaPool.Total);
         await game.ResolveAsync();
         Assert.Equal(1, game.Alice.Zones.Hand.Count);
@@ -221,6 +226,20 @@ public sealed partial class CountedActivationCostInAGameTests
         Assert.True(source.IsTapped);
         Assert.Equal(1, game.Alice.Zones.Hand.Count);
         Assert.Equal(0, game.Alice.ManaPool.Total);
+    }
+
+    [Fact]
+    public async Task TheBotTakesADrawThatHasBecomeFreeOnItsOwnTurn()
+    {
+        using var game = Position(2);
+        var source = Put(game, "Waterbending Scroll");
+        for (var i = 0; i < 6; i++) Put(game, "Island").Tap();
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, BotSeat.ConfigFor("Default", seed: 82, "heuristic")));
+        // A draw that costs mana waits for the opponent's end step. Six Islands leave nothing to pay (CR 118.7a).
+        await game.ResolveAsync();
+        Assert.True(source.IsTapped);
+        // The Island it draws may be played at once, so the library shows the draw.
+        Assert.Equal(1, game.Alice.Zones.Library.Count);
     }
 
     private static TestGame Position(int seats)
