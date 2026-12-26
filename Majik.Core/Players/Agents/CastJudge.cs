@@ -164,8 +164,11 @@ public static class CastJudge
     {
         ArgumentNullException.ThrowIfNull(cast);
         return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost
-            || cast.Card is Card { Definition.HasSplitSpellFaces: true };
+            || HasSplitSpellFaces(cast.Card);
     }
+
+    /// <summary>Whether the card has a paired spell definition that can be scored one half at a time.</summary>
+    public static bool HasSplitSpellFaces(ICard card) => card is Card { Definition.HasSplitSpellFaces: true };
 
     private static TResult As<TResult>(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
         IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, TResult> judge) where TResult : struct

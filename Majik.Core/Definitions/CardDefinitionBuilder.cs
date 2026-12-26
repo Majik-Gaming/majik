@@ -77,8 +77,7 @@ public sealed partial record CardDefinition
         return new CardDefinition(name, Layout.Split, Seq.Of(first, second));
     }
 
-    /// <summary>Whether this definition supplies a spell program for each half of an ordinary split card.</summary>
-    public bool HasSplitSpellFaces => Layout == Layout.Split && Faces is [var left, var right]
+    internal bool HasSplitSpellFaces => Layout == Layout.Split && Faces is [var left, var right]
         && IsSpellHalf(left) && IsSpellHalf(right);
 
     private static bool IsSpellHalf(FaceDef face) =>
