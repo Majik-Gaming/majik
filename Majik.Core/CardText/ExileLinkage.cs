@@ -20,6 +20,9 @@ internal static class ExileLinkage
     /// <summary>Whether a line of <paramref name="card"/> reads what another of them exiled.</summary>
     internal static bool IsRead(CardEntity card)
     {
+        // Every such line says "exiled"; most cards say it nowhere, and asking them costs nothing. Only a one-faced card's
+        // lines are read, so its own text is all there is.
+        if (card.OracleText?.Contains("exiled", StringComparison.OrdinalIgnoreCase) != true) return false;
         foreach (var line in PrintedLines.Of(card))
         {
             if (line.Number == 0) continue;
