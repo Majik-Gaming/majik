@@ -1,0 +1,4 @@
+card	line	proved by	text
+Azula Always Lies	hash	966da12c5fac79cf	
+Azula Always Lies	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant — Lesson
+Azula Always Lies	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;target-creature-gets~Target creature gets -1/-1 until end of turn|put-counters-spell~Put a +1/+1 counter on target creature)	Choose one or both — • Target creature gets -1/-1 until end of turn. • Put a +1/+1 counter on target creature.

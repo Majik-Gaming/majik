@@ -50,15 +50,19 @@ public sealed class CommanderChoiceSpellWriterTests
     public void AnyOtherHeaderOrModeRefusesTheWholeLine(string text) => Refused(Sorcery(text)).Should().NotBeEmpty();
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void AModalIsNeverWrittenWithoutItsLimit()
     {
         var modes = Printed.Modes;
         Source(Printed).Should().Contain("new ModeLimit(");
-        Source(new EffectDef.Modal(1, 2, modes)).Should().BeNull("more than one mode with no limit has no writer");
         // A condition with no spelling, and a prompt that is not the one its effect gives.
         var unspelt = new ConditionDef.YouControl(new ObjectFilter.IsMonstrous());
         new DefinitionSourceWriter("Fixture").Condition(unspelt).Should().BeNull();
-        Source(new EffectDef.Modal(1, 2, modes, new ModeLimit(unspelt, 1))).Should().BeNull();
+        var limited = new EffectDef.Modal(1, 2, modes, new ModeLimit(unspelt, 1));
+        Source(limited).Should().BeNull();
+        var spell = new SpellDef(Seq<TargetSpec>.Empty, limited);
+        ((IAbilitySourceWriter)new CommanderChoiceSpellFamily()).TryWriteSpell(spell, "Fixture").Should().BeNull();
+        ((IAbilitySourceWriter)new ModalSpellFamily()).TryWriteSpell(spell, "Fixture").Should().BeNull();
         Source(new EffectDef.Modal(1, 2, Seq.Of(new ModeDef("Draw a card.", modes[0].Targets, modes[0].Effect), modes[1]), Printed.Limit)).Should().BeNull();
 
         static string? Source(EffectDef.Modal modal)

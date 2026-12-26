@@ -17,6 +17,7 @@ public sealed class WholeCardInAGame(ITestOutputHelper output)
     [MemberData(nameof(Cards))]
     // Some line games declare what the rules refuse: WholeCards.Play fails on any other contained fault.
     [ExpectsContainedFault]
+    [Trait("ReleaseCohortFiltered", "check")]
     public async Task EveryPrintedLineDoesWhatItSays(string name)
     {
         var played = await WholeCards.Play(name);

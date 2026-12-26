@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fortuitous Find	hash	5e8d2e75e0914d17	
+Fortuitous Find	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Fortuitous Find	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-both;graveyard-return-spell~Return target artifact card from your graveyard to your hand|graveyard-return-spell~Return target creature card from your graveyard to your hand)	Choose one or both — • Return target artifact card from your graveyard to your hand. • Return target creature card from your graveyard to your hand.

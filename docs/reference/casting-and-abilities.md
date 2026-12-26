@@ -164,6 +164,12 @@ change controller or lose its abilities. A definition states both forms: the spe
 `Uncounterable` marker, and the permanent's line is a `SpellsCannotBeCounteredDef` (a spell filter that reads the
 spell alone, and whose spells).
 
+A modal spell declares its minimum and maximum in `EffectDef.Modal`. For "choose one or more,"
+the maximum is the number of printed modes. Before payment, `AnnounceChoices` refuses casts
+with too few modes whose targets can be chosen. The existing mode prompt carries the printed
+bounds and each unavailable mode's reason (CR 601.2b–c, 700.2a). The bots use `ModeJudge` for
+both the cast and the answer, scoring the full choice and counting a permanent reached by
+multiple removal modes once.
 A typed modal spell whose largest number of modes depends on the game ("If you control a
 commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
 and the most that can be chosen while it does not hold. `AnnounceChoices` judges it once, for the
@@ -176,7 +182,7 @@ which derives the prompt from the typed targets and effect, then the `ModeLimit`
 never without its limit.
 
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
-and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the
+and returns them in printed order (CR 608.2c). The spell program retains the
 announced mode indices, and each occurrence keeps the corresponding target positions
 (CR 700.2c, 700.2g).
 
