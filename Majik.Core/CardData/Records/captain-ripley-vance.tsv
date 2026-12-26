@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captain Ripley Vance	hash	d5aa07e862dff9a6	
+Captain Ripley Vance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Human Pirate 3/2
+Captain Ripley Vance	1	family:triggered(watched-event;Whenever you cast your third spell each turn^ put a +1/+1 counter on ~^ then it deals damage equal to its power to any target.)	Whenever you cast your third spell each turn, put a +1/+1 counter on Captain Ripley Vance, then it deals damage equal to its power to any target.
