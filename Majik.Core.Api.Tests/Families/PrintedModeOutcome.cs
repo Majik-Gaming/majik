@@ -81,7 +81,7 @@ internal sealed partial class PrintedModeOutcome
     private readonly List<string> _words = [];
     private readonly List<(Card Card, ObjectRef Original)> _blinked = [];
     private readonly string _card;
-    private int _discards;
+    private readonly Dictionary<Player, int> _discards = [];
 
     private PrintedModeOutcome(TestGame game, string card, ICard spell)
     {
@@ -180,6 +180,7 @@ internal sealed partial class PrintedModeOutcome
 
     private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
+        if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
         if (words == "It can't be regenerated") return;
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"
@@ -361,7 +362,7 @@ internal sealed partial class PrintedModeOutcome
         else if (Draw().Match(words) is { Success: true } draw)
         {
             FromLibrary(You, Number(draw.Groups["n"].Value));
-            if (words.EndsWith("discard a card", StringComparison.Ordinal)) _discards++;
+            if (words.EndsWith("discard a card", StringComparison.Ordinal)) Discard(You, 1);
         }
         else if (Gain().Match(words) is { Success: true } gain)
         {
@@ -534,15 +535,7 @@ internal sealed partial class PrintedModeOutcome
     {
         foreach (var (card, original) in _blinked)
             card.Ref.Should().NotBe(original, $"{context}: the exiled permanent is a new object");
-        // Which card is discarded is the player's choice (CR 701.9b): the one that is new in the graveyard.
-        for (; _discards > 0; _discards--)
-        {
-            var had = _rows.Where(row => row.Owner == You && row.Zone == ZoneType.Graveyard).Select(row => row.Name).ToList();
-            var thrown = You.Zones.Graveyard.GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => card.Name)
-                .Where(name => !had.Remove(name)).ToList();
-            _rows.First(row => row.Owner == You && row.Zone == ZoneType.Hand
-                && row.Name == thrown.Should().ContainSingle($"{context}: one card is discarded").Which).Zone = ZoneType.Graveyard;
-        }
+        CheckDiscards(spell, context);
 
         // CR 704.5d: a token that left the battlefield is nowhere.
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
