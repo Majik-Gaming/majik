@@ -26,7 +26,8 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
     private async ValueTask<bool> OfferAsync(ResolutionContext resolution, IReadOnlyList<ICard> cards,
         EffectCast price, Pool pool, string? sourceName = null)
     {
-        if (Caster.HasLost || resolution.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game)
+        var caster = Caster;
+        if (caster.HasLost || resolution.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game)
             return false;
 
         var eligible = new List<ICard>();
@@ -45,31 +46,31 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
             if (!StillCurrent(current, reference, showing, pool, price)) continue;
 
             var permission = showing is null ? price : price.ForRevealedLibraryObject(reference);
-            if (whyNot(Caster, card, permission) is null && offered.TryAdd(card, (reference, permission)))
+            if (whyNot(caster, card, permission) is null && offered.TryAdd(card, (reference, permission)))
                 eligible.Add(card);
         }
-        if (eligible.Count == 0 || Caster.HasLost) return false;
+        if (eligible.Count == 0 || caster.HasLost) return false;
 
         var label = price.WithoutPayingManaCost ? FreeCastLabel : "Cast a spell";
         var decisions = resolution.Decisions;
         var ct = resolution.Ct;
         var choice = pool switch
         {
-            Pool.Revealed => await decisions.FromRevealedAsync(Caster, game, shown!, eligible, optional: true, label,
+            Pool.Revealed => await decisions.FromRevealedAsync(caster, game, shown!, eligible, optional: true, label,
                 price, ct).ConfigureAwait(false),
-            Pool.LookedAt => await decisions.FromLookedAtAsync(Caster, game, shown!, eligible, label, price, ct)
+            Pool.LookedAt => await decisions.FromLookedAtAsync(caster, game, shown!, eligible, label, price, ct)
                 .ConfigureAwait(false),
-            Pool.Exile => await decisions.MayCastAsync(Caster, game, eligible[0], price,
+            Pool.Exile => await decisions.MayCastAsync(caster, game, eligible[0], price,
                 price.WithoutPayingManaCost ? $"Cast {eligible[0].Name} without paying its mana cost?" : $"Cast {eligible[0].Name}?",
                 BotIntent.CardAdvantage, sourceName, ct).ConfigureAwait(false) ? eligible[0] : null,
-            _ => await decisions.MayCastFromHandAsync(Caster, game, price, eligible, BotIntent.CardAdvantage, ct)
+            _ => await decisions.MayCastFromHandAsync(caster, game, price, eligible, BotIntent.CardAdvantage, ct)
                 .ConfigureAwait(false),
         };
 
         // CastWhileResolving lists the legal ways again, then uses the normal cast pipeline (CR 601.2).
-        return !Caster.HasLost && choice is Card chosen && offered.TryGetValue(chosen, out var offer)
+        return !caster.HasLost && choice is Card chosen && offered.TryGetValue(chosen, out var offer)
             && StillCurrent(chosen, offer.Object, showing, pool, offer.Cast)
-            && await cast(Caster, chosen, offer.Cast, ct).ConfigureAwait(false);
+            && await cast(caster, chosen, offer.Cast, ct).ConfigureAwait(false);
     }
 
     private bool StillCurrent(Card card, ObjectRef reference, HiddenZoneReveals.Scope? showing, Pool pool, EffectCast price) =>
