@@ -916,6 +916,8 @@ jobs:
           name: second-effect-gaps
           path: ${{ runner.temp }}/catalog-evidence/second-effects.tsv
           if-no-files-found: error
+          overwrite: true
+          retention-days: 7
 
       - name: Summarize unfinished tests
         if: failure()

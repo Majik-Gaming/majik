@@ -16,7 +16,7 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
     public void TheCitedOperationsHaveTheirRequiredSecondEffectGames()
     {
         var slots = SecondEffectReads.Catalog();
-        var evidence = SecondEffectEvidence.Discover();
+        var evidence = SecondEffectEvidence.Discover(SecondEffectEvidence.Declared);
         var check = SecondEffectEvidence.Check(slots, evidence, SecondEffectEvidence.Required,
             SecondEffectEvidence.IsPlayableArrangement);
         var missing = check.Missing(slots);
@@ -32,6 +32,8 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
                         + $"{gap.First.Card}\t{gap.First.Line}\t{gap.First.Face}\t{gap.First.Section}\t{gap.First.Path}")));
         }
         check.Errors.Should().BeEmpty();
+        SecondEffectEvidence.Required.Should().NotBeEmpty("the declarations are found by reflection");
+        SecondEffectEvidence.Undeclared(SecondEffectEvidence.Declared).Should().BeEmpty();
     }
 
     [Fact]
@@ -72,6 +74,7 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
     [InlineData("wrong role")]
     [InlineData("stale")]
     [InlineData("no helper")]
+    [InlineData("tag")]
     public void BrokenEvidenceFails(string change)
     {
         var filter = ObjectFilter.Is(CardType.Creature);
@@ -87,12 +90,32 @@ public sealed class SecondEffectGuardTests(ITestOutputHelper output)
             "wrong role" => [witness with { Key = witness.Key with { Role = "source/filter" } }],
             "stale" => [witness with { Node = ObjectFilter.Is(CardType.Artifact) }],
             "no helper" => [witness with { Helpers = [] }],
+            "tag" => [witness with { Tagged = false }],
             _ => throw new ArgumentOutOfRangeException(nameof(change)),
         };
 
         SecondEffectEvidence.Check([slot], [witness], [slot.Key], _ => true).Errors.Should().BeEmpty();
         SecondEffectEvidence.Check([slot], cases, [slot.Key], _ => true).Errors
-            .Should().Contain(error => error.Contains(change, StringComparison.Ordinal));
+            .Should().Contain(error => error.Contains(change, StringComparison.Ordinal))
+            .And.Contain(error => error.Contains($"{slot.Key.Reader} {slot.Key}", StringComparison.Ordinal));
+    }
+
+    // CR 608.2h, 707.10, 709.4: what a second effect can change is never excluded with the values that cannot.
+    [Fact]
+    public void FixedValuesDoNotExcludeTheOperationOrAReadThatCanChange()
+    {
+        var line = new LineSlot("Fixture", 1, 0, default, "", "spell");
+
+        var discover = SecondEffectReads.Walk(new EffectDef.Discover(new QuantityDef.Fixed(4)), line, "fixture", true);
+        discover.Should().Contain(slot => slot.Exclusion == null && slot.Key.Property == "uncovered"
+            && slot.Key.Role == "operand/Discover");
+
+        var announced = SecondEffectReads.Walk(new EffectDef.Draw(new QuantityDef.X()), line, "fixture", true);
+        announced.Should().ContainSingle().Which.Key.Property.Should().Be("copy");
+
+        var graveyard = SecondEffectReads.Walk(
+            Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.Is(CardType.Creature)), line, "fixture", true);
+        graveyard.Should().Contain(slot => slot.Exclusion == null && slot.Key.Property == "other faces");
     }
 
     [Fact]

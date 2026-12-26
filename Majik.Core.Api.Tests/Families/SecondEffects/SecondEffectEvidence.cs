@@ -1,16 +1,37 @@
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.Definitions;
-using Majik.Core.Keywords;
-using Majik.Core.Layers;
-using Majik.Core.Zones;
 using Xunit;
+using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.Families.SecondEffects;
 
+/// <summary>
+/// The second-effect games one slice delivered. Each slice adds a file of its own under <c>Games/</c>, found by
+/// reflection. Every key declared is required: the declaration is apart from its game, so a game that goes
+/// (its method, tag or row) fails the guard.
+/// </summary>
+internal interface ISecondEffectGames
+{
+    IEnumerable<SecondEffectGame> Games { get; }
+}
+
+/// <summary>Marks a test method that plays a declared second-effect game.</summary>
+[AttributeUsage(AttributeTargets.Method)]
+internal sealed class SecondEffectCaseAttribute : Attribute;
+
+/// <summary>A key, the cited operation that reads it, and the test row that plays it beside the helpers.</summary>
+internal sealed record SecondEffectGame(ReadKey Key, string Card, string Citation, string Slot, object Node,
+    Type Class, string Method, object[] Row, IReadOnlyList<string> Helpers, [CallerFilePath] string Source = "")
+{
+    internal string Test => $"{Class.Name}.{Method}";
+
+    internal string File => Path.GetFileName(Source);
+}
+
 internal sealed record CaseEvidence(ReadKey Key, LineSlot Line, object Node, string Test,
-    IReadOnlyList<string> Helpers, int Seats, bool Runs, bool HasRow);
+    IReadOnlyList<string> Helpers, int Seats, bool Runs, bool HasRow, bool Tagged = true, string File = "");
 
 internal sealed record MissingRead(ReadKey Key, int Cards, LineSlot First);
 
@@ -54,71 +75,80 @@ internal sealed record SecondEffectCheck(IReadOnlyList<string> Errors, IReadOnly
 
 internal static class SecondEffectEvidence
 {
-    private sealed record AuditSpec(ReadKey Key, string Path, object Node, object[] Row);
+    internal static IReadOnlyList<SecondEffectGame> Declared { get; } =
+    [
+        .. typeof(SecondEffectEvidence).Assembly.GetTypes()
+            .Where(type => type is { IsAbstract: false, IsInterface: false } && typeof(ISecondEffectGames).IsAssignableFrom(type))
+            .OrderBy(type => type.FullName, StringComparer.Ordinal)
+            .SelectMany(type => ((ISecondEffectGames)Activator.CreateInstance(type)!).Games),
+    ];
 
-    private static readonly IReadOnlyDictionary<SecondEffect, AuditSpec> Audit = new Dictionary<SecondEffect, AuditSpec>
+    internal static IReadOnlyList<ReadKey> Required { get; } = [.. Declared.Select(game => game.Key).Distinct()];
+
+    internal static IEnumerable<CaseEvidence> Discover(IEnumerable<SecondEffectGame> games)
     {
-        [SecondEffect.CopyOfManaOperand] = new(new(SecondEffectReads.Tron, "operand/mana condition", "copy", ReadTime.Mana),
-            SecondEffectReads.Tron, SecondEffectReads.Tron, [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower, 2]),
-        [SecondEffect.NewSubtypeOfManaOperand] = new(new(SecondEffectReads.Tron, "operand/mana condition", "Subtypes", ReadTime.Mana),
-            SecondEffectReads.Tron, SecondEffectReads.Tron, [SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower]),
-        [SecondEffect.AlternatePriceUnderPlayPermission] = new(new("modal-triggered", "operand/unpriced play permission", "alternative price", ReadTime.Offer),
-            "ability[0].Effect.Modes[0].Effect", new EffectDef.ExileTopForPlay(2) { Expiry = ExilePlayExpiry.EndOfYourNextTurn },
-            [SecondEffectAuditTests.Dragon, SecondEffectAuditTests.Fireblast, "FromExile", "{0}", ZoneType.Exile, 4, 2]),
-        [SecondEffect.CounterCancellationDuringDeath] = new(new("undying", "source/undying", "counter cancellation", ReadTime.PreCheck),
-            "ability[0]", new AbilityDef.Keyword(UndyingFactory.Keyword), []),
-    };
-
-    internal static IReadOnlyList<ReadKey> Required { get; } = [.. Audit.Values.Select(spec => spec.Key)];
-
-    internal static IEnumerable<CaseEvidence> Discover()
-    {
-        foreach (var type in typeof(SecondEffectEvidence).Assembly.GetTypes())
-        foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+        foreach (var game in games)
         {
-            if (method.GetCustomAttribute<SecondEffectCaseAttribute>() is not { } tag) continue;
-            var arrangement = SecondEffectAuditTests.Case(tag.Effect);
-            var spec = Audit[tag.Effect];
-            var name = $"{type.Name}.{method.Name}";
-            var (real, _) = FamilyRegistry.IsRealGame(name);
-            var rows = method.GetCustomAttributes<InlineDataAttribute>().SelectMany(data => data.GetData(method));
+            var method = game.Class.GetMethod(game.Method)
+                ?? throw new InvalidOperationException($"{game.Key.Reader} {game.Key}, declared in {game.File}: no public {game.Test}");
+            var (real, _) = FamilyRegistry.IsRealGame(game.Test);
+            var rows = method.GetCustomAttributes<DataAttribute>().Where(data => data.Skip is null)
+                .SelectMany(data => data.GetData(method));
             var arity = method.GetParameters().Length;
             var hasRow = method.IsDefined(typeof(TheoryAttribute))
-                ? rows.Count(row => row.Length == arity && row.SequenceEqual(spec.Row)) == 1
-                : arity == 0 && spec.Row.Length == 0;
-            var claim = CardRecords.All.GetValueOrDefault(arrangement.Card)?.Lines
-                .SingleOrDefault(line => line.ProvedBy.Contains(arrangement.Citation, StringComparer.Ordinal));
-            yield return new(spec.Key, new(arrangement.Card, claim?.Line ?? -1, 0, LineSection.None, arrangement.Citation, spec.Path),
-                spec.Node, name, [arrangement.Helper, .. arrangement.OtherCards], 2, real, hasRow);
+                ? rows.Count(row => row.Length == arity && row.SequenceEqual(game.Row)) == 1
+                : arity == 0 && game.Row.Length == 0;
+            yield return new(game.Key, new(game.Card, -1, 0, LineSection.None, game.Citation, game.Slot), game.Node,
+                game.Test, game.Helpers, 2, real, hasRow, method.IsDefined(typeof(SecondEffectCaseAttribute)), game.File);
         }
     }
+
+    // The other direction: a tagged game that no file declares would stop being required without anyone seeing.
+    internal static IEnumerable<string> Undeclared(IReadOnlyList<SecondEffectGame> games) =>
+        from type in typeof(SecondEffectEvidence).Assembly.GetTypes()
+        from method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+        where method.IsDefined(typeof(SecondEffectCaseAttribute))
+            && !games.Any(game => game.Class == type && game.Method == method.Name)
+        select $"{type.Name}.{method.Name}: tagged [SecondEffectCase], but no ISecondEffectGames file declares it";
 
     internal static SecondEffectCheck Check(IReadOnlyList<ReadSlot> slots, IEnumerable<CaseEvidence> evidence,
         IReadOnlyList<ReadKey> required, Func<CaseEvidence, bool> isPlayable)
     {
         var errors = new List<string>();
-        var known = slots.Where(slot => slot.Exclusion is null && slot.Key.Property != "uncovered").ToLookup(slot => slot.Line);
+        var known = slots.Where(slot => slot.Exclusion is null && slot.Key.Property != "uncovered")
+            .ToLookup(slot => Occurrence(slot.Line));
         var covered = new HashSet<ReadKey>();
-        foreach (var cases in evidence.GroupBy(row => row.Key))
+        var all = evidence.ToArray();
+        foreach (var cases in all.GroupBy(row => row.Key))
         {
             var row = cases.First();
-            var reads = known[row.Line].Where(slot => slot.Key == row.Key).ToArray();
+            var occurrence = Occurrence(row.Line);
+            var reads = known[occurrence].Where(slot => slot.Key == row.Key).ToArray();
             var problem = cases.Skip(1).Any() ? "duplicate case"
+                : !row.Tagged ? "its game has no [SecondEffectCase] tag"
                 : !row.Runs ? "skipped or has no real game"
                 : !row.HasRow ? "empty or ambiguous game row"
                 : row.Helpers.Count == 0 ? "no helper"
-                : reads.Length == 0 && known.Contains(row.Line) ? "wrong role, property or read time"
+                : reads.Length == 0 && known.Contains(occurrence) ? "wrong role, property or read time"
                 : !reads.Any(slot => slot.Playable && Equals(slot.Node, row.Node)) ? "stale occurrence or operation"
                 : !isPlayable(row) ? "case or helper fails strict admission"
                 : null;
             if (problem is null) covered.Add(row.Key);
-            else errors.Add($"{row.Key.Reader} {row.Key} at {row.Test}: {problem}");
+            else errors.Add($"{row.Key.Reader} {row.Key} at {row.Test}, declared in {row.File}: {problem}");
         }
 
         foreach (var key in required.Distinct().Where(key => !covered.Contains(key)))
-            errors.Add($"{key.Reader} {key}: missing second-effect game");
+        {
+            var files = string.Join(", ", all.Where(row => row.Key == key).Select(row => row.File).Distinct());
+            errors.Add($"{key.Reader} {key}: missing second-effect game"
+                + (files.Length == 0 ? "" : $", declared in {files}"));
+        }
+
         return new(errors, covered);
     }
+
+    private static (string Card, string Citation, string Path) Occurrence(LineSlot line) =>
+        (line.Card, line.Citation, line.Path);
 
     internal static bool IsPlayableArrangement(CaseEvidence row)
     {

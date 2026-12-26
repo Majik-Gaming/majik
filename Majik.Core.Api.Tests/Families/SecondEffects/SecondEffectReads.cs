@@ -28,8 +28,8 @@ internal static class SecondEffectReads
 {
     internal const string Tron = nameof(TronLandHelper);
     private const string Named = "named proofs";
-    private const string OffBattlefield = "CR 109.2, 110.1, 608.2h (off-battlefield characteristics)";
-    private const string PlayerOnly = "CR 109.2, 608.2h (player count)";
+    private const string OffBattlefield = "CR 109.2, 400.1 (off the battlefield, with no characteristic read)";
+    private const string PlayerOnly = "CR 109.2, 608.2h (a count of players, life or cards in hand)";
     private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Children = new();
     private static readonly CharacteristicSet[] Characteristics = Enum.GetValues<CharacteristicSet>()
         .Where(flag => flag is not (CharacteristicSet.None or CharacteristicSet.All)).ToArray();
@@ -176,18 +176,33 @@ internal static class SecondEffectReads
                 case AttachedToSelector:
                     role = "operand/attachment";
                     break;
+                // CR 709.4, 712.8a, 715.4: a split, double-faced or adventurer card off the battlefield is
+                // another way to play, so a read of characteristics there has a second effect to be played beside.
+                case ZoneSelector { Zone: not ZoneType.Battlefield } zone when ReadsCharacteristics(zone.Filter):
+                    Add(role + "/card in " + zone.Zone, "other faces", time);
+                    if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
+                    return;
+                case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
+                    Add("resource/Discard", "other faces", ReadTime.Pay);
+                    return;
+                case CostZoneAmount { Zone: not ZoneType.Battlefield } amount
+                    when amount.Filter is not null || amount.Measure != CostZoneMeasure.Count:
+                    Add("resource/cost " + amount.Measure, "other faces", ReadTime.Pay);
+                    return;
                 case ZoneSelector { Zone: not ZoneType.Battlefield }:
                 case CostDef.Discard:
                 case CostZoneAmount { Zone: not ZoneType.Battlefield }:
                     Exclude(OffBattlefield);
                     return;
-                case QuantityDef.Fixed or QuantityDef.X or Quantity.Constant:
-                    Exclude("CR 107.1, 107.3, 608.2h (value fixed or announced)");
+                // CR 107.3b, 707.10: X is 0 when the spell is cast without paying, and a copy keeps the original's.
+                case QuantityDef.X:
+                    Add("operand/announced X", "copy", time);
                     return;
-                case QuantityDef.HandSize:
-                    Exclude(OffBattlefield);
+                case QuantityDef.Fixed or Quantity.Constant:
+                    Exclude("CR 107.1, 608.2h (value fixed)");
                     return;
-                case QuantityDef.Opponents or Quantity.LifeOfYou or CostZoneAmount { Scope: CostZoneScope.Opponents, Filter: null }:
+                case QuantityDef.Opponents or QuantityDef.HandSize or Quantity.LifeOfYou
+                    or CostZoneAmount { Scope: CostZoneScope.Opponents, Filter: null }:
                     Exclude(PlayerOnly);
                     return;
                 case QuantityDef.CountOf or Quantity.CountOf:
@@ -347,7 +362,11 @@ internal static class SecondEffectReads
                 else Visit(child, next, role, time, expression);
             }
 
-            if (slots.Count == start)
+            // An operation that holds nothing but fixed values still does something with them (a discover, a free
+            // cast up to a mana value): it is unclassified, and its values being fixed does not exclude it.
+            // A selector or filter that picks by identity alone is excluded for that, not unclassified.
+            if (slots.Count == start
+                || node is not (Selector or ObjectFilter) && slots.Skip(start).All(slot => slot.Exclusion is not null))
                 slots.Add(Unknown(location, reader, role + "/" + type.Name, playable));
 
             void Add(string at, string property, ReadTime when) =>
@@ -356,6 +375,9 @@ internal static class SecondEffectReads
                 slots.Add(new(location, new(reader, role + "/" + type.Name, "none", time), node, playable, reason));
         }
     }
+
+    private static bool ReadsCharacteristics(ObjectFilter filter) =>
+        (filter.Reads & ~CharacteristicSet.Controller) != CharacteristicSet.None;
 
     // Traverse the immutable operation data, including the element types of definition sequences.
     private static PropertyInfo[] ChildProperties(Type type) => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
