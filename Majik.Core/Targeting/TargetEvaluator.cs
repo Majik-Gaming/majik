@@ -178,6 +178,8 @@ public static class TargetEvaluator
             return defending.Matches(o, chooser.DefendingPlayer);
         if (spec.Filter is SpellSelector spells)
             return spells.Matches(o, chooser.Controller, chooser.X);
+        if (spec.Filter is SpellOrPermanentSelector alternatives)
+            return alternatives.Matches(o, chooser);
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.

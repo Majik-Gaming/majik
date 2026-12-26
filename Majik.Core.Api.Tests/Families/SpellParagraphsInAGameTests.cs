@@ -342,7 +342,7 @@ public sealed class SpellParagraphsInAGameTests
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         // What the first cast had to counter has resolved since: the new object needs a new spell to counter.
-        if (Lines(name)[0].Text.StartsWith("Counter target ", StringComparison.Ordinal))
+        if (done.Targets.Any(target => target is Majik.Core.Spells.ISpell))
             done = await Arrange(game, row, Lines(name)[0].Text, you);
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);

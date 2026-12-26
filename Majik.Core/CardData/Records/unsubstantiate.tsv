@@ -1,4 +1,4 @@
 card	line	proved by	text
 Unsubstantiate	hash	a9182c884d1dec98	
-Unsubstantiate	0	-	{1}{U} Instant
-Unsubstantiate	1	-	Return target spell or creature to its owner's hand.
+Unsubstantiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Unsubstantiate	1	family:spell-instruction(return-target-spell;return target spell or creature to its owner's hand)	Return target spell or creature to its owner's hand.

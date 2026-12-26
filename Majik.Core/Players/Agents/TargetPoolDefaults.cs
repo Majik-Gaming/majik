@@ -59,8 +59,8 @@ public static class TargetPoolDefaults
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (definition.Modes.Count > 0 || definition.Effect is Definitions.EffectDef.CopySpell) return true;
-        foreach (var pool in RequiredPools(definition, ctx))
+        if (definition.Modes.Count > 0) return true;
+        foreach (var pool in CounterPools(definition, ctx))
         {
             if (pool.Count == 0 || !pool.All(o => o is IStackObject)) continue;
             // #4299 / CR 701.5b: nor does it aim at an uncounterable spell (the counter
@@ -70,10 +70,16 @@ public static class TargetPoolDefaults
         return true;
     }
 
-    private static IEnumerable<IReadOnlyList<object>> RequiredPools(
-        Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx) =>
-        definition.TargetRequests.Where(request => request.MinTargets > 0).Select(request =>
-            Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true));
+    private static IEnumerable<IReadOnlyList<object>> CounterPools(
+        Majik.Core.Game.SpellDefinition definition, Majik.Core.Game.GameContext ctx)
+    {
+        for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
+        {
+            var request = definition.TargetRequests[slot];
+            if (request.MinTargets > 0 && SpellCopyPolicy.Of(definition.Effect, slot) is null)
+                yield return Majik.Core.Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
+        }
+    }
 
     /// <summary>True when a required target of a non-modal spell is the object resolving now or
     /// the asked player's own: cast during that resolution (CR 608.2g), the spell would do nothing
@@ -82,9 +88,8 @@ public static class TargetPoolDefaults
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0
-            || definition.Effect is Definitions.EffectDef.CopySpell) return false;
-        foreach (var pool in RequiredPools(definition, ctx))
+        if (ctx.Stack?.CurrentlyResolving is null || definition.Modes.Count > 0) return false;
+        foreach (var pool in CounterPools(definition, ctx))
         {
             if (pool.Any(o => o is IStackObject s && ctx.Stack.IsResolving(s))
                 && pool.All(o => o is IStackObject s && (ctx.Stack.IsResolving(s) || ReferenceEquals(s.Controller, ctx.Self))))
