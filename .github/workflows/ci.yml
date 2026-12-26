@@ -897,7 +897,21 @@ jobs:
             echo '### Families (family, status, cells, partitions, reader, games)'
             echo
             cut -f1,6,10,15-17 "$RUNNER_TEMP/catalog-evidence/families.tsv" | sed 's/^/    /'
+            if [[ -f "$RUNNER_TEMP/catalog-evidence/second-effects.md" ]]; then
+              echo
+              echo '### Second-effect coverage'
+              echo
+              cat "$RUNNER_TEMP/catalog-evidence/second-effects.md"
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload second-effect gaps
+        if: matrix.leg == 'guards-api-catalog'
+        uses: actions/upload-artifact@v7
+        with:
+          name: second-effect-gaps
+          path: ${{ runner.temp }}/catalog-evidence/second-effects.tsv
+          if-no-files-found: error
 
       - name: Summarize unfinished tests
         if: failure()

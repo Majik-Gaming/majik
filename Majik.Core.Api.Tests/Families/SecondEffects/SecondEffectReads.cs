@@ -1,0 +1,377 @@
+using System.Collections;
+using System.Collections.Concurrent;
+using System.Reflection;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.DoneRecords;
+using Majik.Core.CardData;
+using Majik.Core.CardData.Factories;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Api.Tests.Families.SecondEffects;
+
+internal enum ReadTime { Unknown, Layers, Offer, Pay, Mana, Resolve, Event, LookBack, PreCheck, Expiry }
+
+internal readonly record struct ReadKey(string Reader, string Role, string Property, ReadTime Time)
+{
+    public override string ToString() => $"{Role}/{Property}/{Time}";
+}
+
+internal readonly record struct LineSlot(string Card, int Line, int Face, LineSection Section, string Citation, string Path);
+internal sealed record ReadSlot(LineSlot Line, ReadKey Key, object? Node, bool Playable, string? Exclusion = null);
+
+internal static class SecondEffectReads
+{
+    internal const string Tron = nameof(TronLandHelper);
+    private const string Named = "named proofs";
+    private const string OffBattlefield = "CR 109.2, 110.1, 608.2h (off-battlefield characteristics)";
+    private const string PlayerOnly = "CR 109.2, 608.2h (player count)";
+    private static readonly ConcurrentDictionary<Type, PropertyInfo[]> Children = new();
+    private static readonly CharacteristicSet[] Characteristics = Enum.GetValues<CharacteristicSet>()
+        .Where(flag => flag is not (CharacteristicSet.None or CharacteristicSet.All)).ToArray();
+
+    internal static IReadOnlyList<ReadSlot> Catalog()
+    {
+        var repo = EmbeddedCardRepository.Shared;
+        var slots = new List<ReadSlot>();
+        foreach (var (name, record) in CardRecords.All.OrderBy(pair => pair.Key, StringComparer.Ordinal))
+        {
+            if (repo.GetByName(name) is not { IsAnotherPrinting: false } card || card.Name != name) continue;
+            // The published catalog counts complete, current records. Evidence also checks game admission.
+            var playable = CardRecords.Judge(card, record) is null;
+            var printed = PrintedLines.Of(card).ToDictionary(line => line.Number);
+            foreach (var claim in record.Lines)
+            foreach (var citation in claim.ProvedBy.DefaultIfEmpty(""))
+            {
+                printed.TryGetValue(claim.Line, out var line);
+                var location = new LineSlot(name, claim.Line, line is null ? -1 : ConstructedLines.FaceOf(card, line.Face),
+                    line?.Section ?? default, citation, "");
+                if (line is null || line.RecordText != claim.Text)
+                    slots.Add(Unknown(location, ReaderName(citation), "stale occurrence", playable));
+                else if (claim.Line == 0)
+                    slots.Add(new(location, new("characteristics", "printed frame", "none", ReadTime.Unknown),
+                        null, playable, "CR 109.3, 201–208 (printed frame)"));
+                else
+                    slots.AddRange(ReadCitation(card, line, location, playable));
+            }
+        }
+        return slots;
+    }
+
+    private static IEnumerable<ReadSlot> ReadCitation(CardEntity card, PrintedLine line, LineSlot location, bool playable)
+    {
+        var citation = location.Citation;
+        var reader = ReaderName(citation);
+        if (reader == Named)
+        {
+            if (citation is
+                nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasMine_MakesTwoWithBothOtherTronLands_OneOtherwise)
+                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasPowerPlant_MakesTwoWithBothOtherTronLands_OneOtherwise)
+                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.UrzasTower_MakesThreeWithBothOtherTronLands_OneOtherwise)
+                or nameof(EldraziTronLandsInAGameTests) + "." + nameof(EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot))
+            {
+                var mana = location with { Path = Tron };
+                // CR 605.3b: the lands are read as the mana ability immediately resolves.
+                yield return new(mana, new(Tron, "operand/mana condition", "copy", ReadTime.Mana), Tron, playable);
+                yield return new(mana, new(Tron, "operand/mana condition", "Subtypes", ReadTime.Mana), Tron, playable);
+            }
+            else yield return Unknown(location, Named, citation.Length == 0 ? "no citation" : citation, playable);
+            yield break;
+        }
+
+        var matched = false;
+        foreach (var family in ConstructedLines.CitationReaders[reader])
+        {
+            if (family.ReadCited(card, line, citation) is not { } reading) continue;
+            matched = true;
+            var (abilities, spell) = DefinitionGenerator.DefineReading(card, line, family, reading);
+            for (var slot = 0; slot < abilities.Count; slot++)
+                foreach (var read in Walk(abilities[slot], location with { Path = $"ability[{slot}]" }, family.Name, playable))
+                    yield return read;
+            if (spell is not null)
+                foreach (var read in Walk(spell, location with { Path = "spell" }, family.Name, playable))
+                    yield return read;
+            if (abilities.Count == 0 && spell is null)
+                yield return Unknown(location, family.Name, "no typed definition", playable);
+        }
+        if (!matched) yield return Unknown(location, reader, "citation no longer reads", playable);
+    }
+
+    private static string ReaderName(string citation)
+    {
+        if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)) return Named;
+        var open = citation.IndexOf('(');
+        return open < 0 ? citation : citation[CardRecords.FamilyProofPrefix.Length..open];
+    }
+
+    internal static IReadOnlyList<ReadSlot> Walk(object definition, LineSlot line, string reader, bool playable)
+    {
+        var slots = new List<ReadSlot>();
+        Visit(definition, line.Path, "operand", ReadTime.Resolve);
+        return slots;
+
+        void Visit(object node, string path, string role, ReadTime time, ObjectFilter? expression = null)
+        {
+            var type = node.GetType();
+            var location = line with { Path = path };
+            var start = slots.Count;
+            expression ??= node as ObjectFilter;
+            switch (node)
+            {
+                case AbilityDef.Keyword { Name: UndyingFactory.Keyword } when reader == "undying":
+                    Add("source/undying", "counter cancellation", ReadTime.PreCheck);
+                    return;
+                case ContinuousEffectDef:
+                    role = "operand/static selector"; time = ReadTime.Layers;
+                    break;
+                case Affected.Each each when each.ManaValue is not null:
+                    Add(role + "/group", "ManaCost", time);
+                    Add(role + "/group", "copy", time);
+                    break;
+                case TimingDef { If: null }:
+                    Exclude("CR 602.5b, 602.5d, 307.1 (fixed activation window and limit)");
+                    return;
+                case TimingDef:
+                    role = "operand/activation"; time = ReadTime.Offer;
+                    break;
+                case CostDef.Mana:
+                    Exclude("CR 107.3, 118.1 (fixed or announced printed mana component)");
+                    return;
+                case TapManaDef { IsPlainTap: true }:
+                    Exclude("CR 106.1, 605.3b (fixed mana output)");
+                    return;
+                case TapManaDef:
+                    role = "operand/mana condition"; time = ReadTime.Mana;
+                    break;
+                case ManaOutputSet.CouldProduce reflected:
+                    Add("operand/mana output", "copy", ReadTime.Mana);
+                    Add("operand/mana output", "Types", ReadTime.Mana);
+                    Add("operand/mana output", "Controller", ReadTime.Mana);
+                    if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
+                    if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
+                    return;
+                case EntersTappedDef:
+                    Add("source/entry replacement", "Abilities", ReadTime.Event);
+                    return;
+                case TargetSpec target:
+                    if (target.Filter is ZoneSelector { Zone: ZoneType.Battlefield })
+                        Add("target", "zone identity", ReadTime.Resolve);
+                    if (target.Rules.ControlledByRequest is not null)
+                    {
+                        Add("target/earlier target's controller", "Controller", ReadTime.Offer);
+                        Add("target/earlier target's controller", "Controller", ReadTime.Resolve);
+                    }
+                    if (target.Rules.DistinctFromRequest is not null)
+                        Add("target/earlier target", "zone identity", ReadTime.Offer);
+                    Visit(target.Filter, path + ".Filter", "target", ReadTime.Offer);
+                    Visit(target.Filter, path + ".Filter", "target", ReadTime.Resolve);
+                    return;
+                case SourceSelector:
+                    role = "source/selector";
+                    break;
+                case AttachedToSelector:
+                    role = "operand/attachment";
+                    break;
+                case ZoneSelector { Zone: not ZoneType.Battlefield }:
+                case CostDef.Discard:
+                case CostZoneAmount { Zone: not ZoneType.Battlefield }:
+                    Exclude(OffBattlefield);
+                    return;
+                case QuantityDef.Fixed or QuantityDef.X or Quantity.Constant:
+                    Exclude("CR 107.1, 107.3, 608.2h (value fixed or announced)");
+                    return;
+                case QuantityDef.HandSize:
+                    Exclude(OffBattlefield);
+                    return;
+                case QuantityDef.Opponents or Quantity.LifeOfYou or CostZoneAmount { Scope: CostZoneScope.Opponents, Filter: null }:
+                    Exclude(PlayerOnly);
+                    return;
+                case QuantityDef.CountOf or Quantity.CountOf:
+                    role = "operand/count";
+                    break;
+                case Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } }:
+                    Add("operand/count", "Power", time);
+                    Add("operand/count", "copy", time);
+                    break;
+                case Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } }:
+                    Add("operand/count", "ManaCost", time);
+                    Add("operand/count", "copy", time);
+                    break;
+                case ConditionDef:
+                    role += "/condition";
+                    break;
+                case CostDef:
+                    role = "resource/" + type.Name; time = ReadTime.Pay;
+                    if (node is CostDef.Sacrifice or CostDef.TapPermanents or CostDef.TapTotalPower)
+                        Add(role, "Controller", time);
+                    if (node is CostDef.TapPermanents or CostDef.TapTotalPower)
+                        slots.Add(Unknown(location, reader, role + "/filter", playable));
+                    break;
+                case CostZoneAmount amount:
+                    role = "resource/cost " + amount.Measure; time = ReadTime.Pay;
+                    Add(role, "copy", time);
+                    if (amount.Scope != CostZoneScope.All) Add(role, "Controller", time);
+                    if (amount.Measure == CostZoneMeasure.ManaValue) Add(role, "ManaCost", time);
+                    if (amount.Measure == CostZoneMeasure.Power || amount.MinimumPower is not null) Add(role, "Power", time);
+                    break;
+                case CostModifierDef modifier:
+                    role = "spell/cost filter"; time = ReadTime.Pay;
+                    if (modifier.Lifetime == ModifierLifetime.Battlefield) Add("source/cost modifier", "Controller", time);
+                    break;
+                case CostSpellFilter when role.StartsWith("spell/", StringComparison.Ordinal):
+                    Add(role + "/" + type.Name, "chosen face", time);
+                    break;
+                case CostSpellFilter.Type or CostSpellFilter.PermanentCard:
+                    Add(role + "/" + type.Name, "Types", time);
+                    break;
+                case CostSpellFilter.Subtype:
+                    Add(role + "/" + type.Name, "Subtypes", time);
+                    break;
+                case CostSpellFilter.Supertype:
+                    Add(role + "/" + type.Name, "Supertypes", time);
+                    break;
+                case CostSpellFilter.Color or CostSpellFilter.Monocolored or CostSpellFilter.Multicolored:
+                    Add(role + "/" + type.Name, "Colors", time);
+                    break;
+                case CostSpellFilter.Except:
+                    role += "/negated";
+                    break;
+                case CostSpellFilter when node is not (CostSpellFilter.Both or CostSpellFilter.Either):
+                    slots.Add(Unknown(location, reader, role + "/" + type.Name, playable));
+                    break;
+                case TriggerDef.ObjectLeaves leaves:
+                    role = leaves.OneOrMore ? "subject/batch" : "subject/per object"; time = ReadTime.LookBack;
+                    Add(role, "simultaneous departure", time);
+                    if (leaves.Whose != TriggerPlayer.APlayer) Add(role, "Controller", time);
+                    break;
+                case TriggerDef.ObjectEnters enters:
+                    role = enters.OneOrMore ? "subject/batch" : "subject/per object"; time = ReadTime.Event;
+                    if (enters.OneOrMore) Add(role, "simultaneous entry", time);
+                    if (enters.Whose != TriggerPlayer.APlayer) Add(role, "Controller", time);
+                    break;
+                case TriggerDef.DiesSelf:
+                    Add("source/death", "simultaneous departure", ReadTime.LookBack);
+                    return;
+                case TriggerDef.EntersSelf:
+                    Add("source/entry", "Abilities", ReadTime.Event);
+                    return;
+                case TriggerDef.ObjectAttacks attacks:
+                    role = "subject/per object"; time = ReadTime.Event;
+                    if (attacks.Whose != TriggerPlayer.APlayer) Add(role, "Controller", time);
+                    break;
+                case TriggerDef:
+                    slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
+                    return;
+                case EffectDef.ExileTopForPlay:
+                    Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
+                    Add("operand/unpriced play permission", "chosen face", ReadTime.Offer);
+                    Add("operand/play permission", "zone identity", ReadTime.Expiry);
+                    break;
+                case GraveyardCastPermissionDef:
+                    Add("source/cast permission", "alternative price", ReadTime.Offer);
+                    Add("source/cast permission", "zone identity", ReadTime.Offer);
+                    return;
+                case StaticFlashPermissionDef:
+                    role = "spell/flash permission"; time = ReadTime.Offer;
+                    Add("source/flash permission", "Controller", time);
+                    Add("source/flash permission", "Abilities", time);
+                    break;
+                case LinkDef:
+                    Add(role + "/link", "zone identity", time);
+                    break;
+                case DurationCondition duration:
+                    Add(duration.Object == DurationObject.Source ? "source/duration" : "operand/duration",
+                        duration.State.ToString(), ReadTime.Expiry);
+                    return;
+                case DurationDef when node.Equals(DurationDef.WhileAbilityExists):
+                    Add("source/duration", "Abilities", ReadTime.Layers);
+                    return;
+                case DurationDef when node.Equals(DurationDef.UntilYouLoseControl):
+                    Add("operand/duration", "Controller", ReadTime.Expiry);
+                    return;
+                case DurationDef when node is not DurationDef.Conditional:
+                    Add("operand/duration", "expiry", ReadTime.Expiry);
+                    return;
+                case ObjectFilter filter when filter is not (ObjectFilter.And or ObjectFilter.Or or ObjectFilter.Not
+                    or ObjectFilter.YouControlOne or ObjectFilter.YouControlSeveral or ObjectFilter.AnyOnTheBattlefield
+                    or ObjectFilter.WithAttached or ObjectFilter.ReadAs or ObjectFilter.ExiledWithIt or ObjectFilter.LiveOnly):
+                    if (filter is ObjectFilter.AnyObject or ObjectFilter.NotTheSource)
+                    {
+                        Exclude("CR 109.2, 400.7 (identity or zone membership)");
+                        return;
+                    }
+                    if (filter.Reads != CharacteristicSet.None)
+                    {
+                        var leaf = role + "/" + type.Name;
+                        if ((filter.Reads & ~CharacteristicSet.Controller) != 0) Add(leaf, "copy", time);
+                        foreach (var characteristic in Characteristics)
+                            if ((filter.Reads & characteristic) != 0) Add(leaf, characteristic.ToString(), time);
+                    }
+                    break;
+                case ObjectFilter.Not:
+                    role += "/negated";
+                    break;
+                case ObjectFilter.YouControlOne or ObjectFilter.YouControlSeveral:
+                    role = "operand/condition";
+                    Add(role, "Controller", time);
+                    break;
+                case ObjectFilter.AnyOnTheBattlefield:
+                    role = "operand/condition";
+                    break;
+                case ObjectFilter.ExiledWithIt:
+                    Add("operand/link", "zone identity", time);
+                    Exclude(OffBattlefield);
+                    return;
+            }
+
+            foreach (var property in Children.GetOrAdd(type, ChildProperties))
+            {
+                if (property.GetValue(node) is not { } child) continue;
+                var next = path + "." + property.Name;
+                if (child is IEnumerable items)
+                {
+                    var i = 0;
+                    foreach (var item in items) Visit(item!, $"{next}[{i++}]", role, time, expression);
+                }
+                else if (node is TriggeredAbilityDef && property.Name == nameof(TriggeredAbilityDef.If))
+                {
+                    Visit(child, next, "operand/intervening", ReadTime.Event);
+                    Visit(child, next, "operand/intervening", ReadTime.Resolve);
+                }
+                else if (node is TapManaDef && property.Name == nameof(TapManaDef.ActivationCondition))
+                    Visit(child, next, role, ReadTime.Offer);
+                else Visit(child, next, role, time, expression);
+            }
+
+            if (slots.Count == start)
+                slots.Add(Unknown(location, reader, role + "/" + type.Name, playable));
+
+            void Add(string at, string property, ReadTime when) =>
+                slots.Add(new(location, new(reader, at, property, when), (object?)expression ?? node, playable));
+            void Exclude(string reason) =>
+                slots.Add(new(location, new(reader, role + "/" + type.Name, "none", time), node, playable, reason));
+        }
+    }
+
+    // Traverse the immutable operation data, including the element types of definition sequences.
+    private static PropertyInfo[] ChildProperties(Type type) => type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
+        .Where(p => p.GetIndexParameters().Length == 0 && IsOperation(p.PropertyType)).ToArray();
+
+    private static bool IsOperation(Type type) =>
+        typeof(IDefinitionData).IsAssignableFrom(type) || typeof(Selector).IsAssignableFrom(type)
+        || typeof(ObjectFilter).IsAssignableFrom(type) || typeof(CostAmount).IsAssignableFrom(type)
+        || typeof(CostSpellFilter).IsAssignableFrom(type) || typeof(LayerPart).IsAssignableFrom(type)
+        || typeof(Quantity).IsAssignableFrom(type) || typeof(PtFormula).IsAssignableFrom(type)
+        || typeof(DurationDef).IsAssignableFrom(type) || typeof(Delegate).IsAssignableFrom(type)
+        || type == typeof(DurationCondition) || type == typeof(ContinuousEffectDef) || type == typeof(TargetSpec)
+        || type.IsGenericType && (type.GetGenericTypeDefinition() == typeof(Seq<>)
+            || type.GetGenericTypeDefinition() == typeof(System.Collections.Immutable.ImmutableArray<>))
+            && IsOperation(type.GetGenericArguments()[0]);
+
+    private static ReadSlot Unknown(LineSlot line, string reader, string role, bool playable) =>
+        new(line, new(reader, role, "uncovered", ReadTime.Unknown), null, playable);
+}

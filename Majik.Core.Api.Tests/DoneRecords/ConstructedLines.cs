@@ -130,7 +130,7 @@ internal static class ConstructedLines
 
     private static ClaimProjection ReadClaim(WholeLineFamily family, CardEntity row, PrintedLine line, string text, string citation)
     {
-        if (family.Read(row, line) is not { } reading || family.Cite(reading) != citation) return default;
+        if (family.ReadCited(row, line, citation) is not { } reading) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
         // A face of an adventurer card is read alone, so its reading renders the face's text without its name.
         if (row.Layout == "adventure") text = line.Text;
