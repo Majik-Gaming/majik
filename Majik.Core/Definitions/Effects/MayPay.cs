@@ -24,7 +24,7 @@ public abstract partial record EffectDef
             ArgumentNullException.ThrowIfNull(then);
             var (supported, mana) = price.ResolutionPrice();
             if (!supported) throw new ArgumentException("This cost is not supported for a resolution payment.", nameof(price));
-            if (mana?.HasX == true) throw new ArgumentException("The resolution payment must be fixed.", nameof(price));
+            if (mana?.HasX == true) throw new ArgumentException("The mana payment must be fixed.", nameof(price));
             _mana = mana;
             Price = price;
             Then = then;
@@ -36,19 +36,21 @@ public abstract partial record EffectDef
 
         public EffectDef Then { get; }
 
+        internal bool ChoosesX => Price is CostDef.TapPermanents { ChoosesX: true };
+
         internal override IEnumerable<LinkDef> Links => Then.Links;
 
         internal override BotIntent Intent => Then.Intent;
 
         internal override string? SelfWords => Then.SelfWords;
 
-        internal override bool ReadsAnnouncedX => Then.ReadsAnnouncedX;
+        internal override bool ReadsAnnouncedX => !ChoosesX && Then.ReadsAnnouncedX;
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
 
-        public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
+        public override bool DrawsAnnouncedX() => !ChoosesX && Then.DrawsAnnouncedX();
 
         // A pending offer forces no draw. At the decision count exactly what accepting it would take.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
@@ -75,17 +77,39 @@ public abstract partial record EffectDef
             if (_mana is null)
             {
                 if (source is null) return;
-                other = [Price.Bind(new CostContext(source, payer)
+                var cost = new CostContext(source, payer)
                 {
                     Resolving = true,
                     SourceHasLeft = context.SourceHasLeft,
-                })];
+                };
+                other = [Price is CostDef.TapPermanents { ChoosesX: true } tap
+                    ? tap.BindTap(cost, TapForX(context)) : Price.Bind(cost)];
             }
 
             var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context), other);
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
-            if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is { Paid: true })
-                await Then.Resolve(context).ConfigureAwait(false);
+            if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is not { Paid: true } paid)
+                return;
+            // CR 107.3f, 608.2h: one X for every instruction, fixed by the completed payment.
+            var bound = ChoosesX
+                ? context.WithX(paid.PaidObjects.Where(part => part.Action == ObjectCostAction.Tap).Sum(part => part.Objects.Length))
+                : context;
+            await Then.Resolve(bound).ConfigureAwait(false);
+        }
+
+        private TapRequirement TapForX(EffectContext context)
+        {
+            var damage = (Then as Sequence)?.Steps.OfType<DealDamage>()
+                .FirstOrDefault(step => step.Amount == QuantityDef.AnnouncedX);
+            if (damage?.Recipient is not Affected.AttackedByIt attacked) return TapRequirement.AnyNumber;
+            var recipient = attacked.Resolve(context).SingleOrDefault();
+            return TapRequirement.AnyNumber with
+            {
+                WinningCount = recipient is Player { LifeTotal: > 0 } opponent && opponent != context.Controller
+                    ? opponent.LifeTotal : null,
+                NoBenefit = recipient is null && (context.SourceHasLeft || context.Source is not { } permanent
+                    || Combat.CombatStatus.Of(context.Controller)?.IsAttacking(permanent) != true),
+            };
         }
 
         // What the bot is told the payment buys now: nothing when the instruction can no longer do anything, or would only

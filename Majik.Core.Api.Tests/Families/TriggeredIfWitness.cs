@@ -41,7 +41,7 @@ internal static partial class TriggeredIfWitness
     internal const string Kicked = "it was kicked";
 
     public static bool Knows(string condition) =>
-        condition == Kicked ||
+        condition is Kicked or EntrantNamesConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 
@@ -124,6 +124,12 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (condition == EntrantNamesConditionGame.Text)
+        {
+            Assert.IsType<ConditionDef.EntrantHasNoNamesake>(frame.If);
+            return;
+        }
+
         var count = Read(condition);
         var total = TotalPower().Match(condition) is { Success: true } sum
             ? int.Parse(sum.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) : (int?)null;

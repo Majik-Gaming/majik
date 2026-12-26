@@ -27,7 +27,7 @@ public static class TargetPolicy
     {
         if (request.CopyRetarget is { } copy)
             return PickNewTargets(ctx, self, request, copy, sink);
-        if (SpellCopyPolicy.Pick(request, ctx) is { } spell) return spell;
+        if (SpellCopyPolicy.Largest(request) is { } spell) return spell;
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;

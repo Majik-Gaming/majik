@@ -62,7 +62,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
             if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
-                && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)) return null;
+                && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
+                && !MayPayRow.MayBindX(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
@@ -77,7 +78,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
             if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
-                    Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)) continue;
+                    Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
+                && !MayPayRow.Binds(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;
@@ -115,7 +117,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
@@ -143,8 +145,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
-        // A source condition with a product row reads its own event object and any needed last known information.
-        if (condition is { AsksTheSource: true })
+        // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
+        if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.

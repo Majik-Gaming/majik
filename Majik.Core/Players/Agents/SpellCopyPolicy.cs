@@ -7,24 +7,28 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Which spell a bot copies, the rule both bots share. It reads the stack and the board every player sees. Every
-/// target it holds back stays legal.</summary>
+/// <summary>Which spell is worth a bot's copy: what the forecast of a cast's aim (<see cref="AimedByXPolicy"/>) asks about
+/// a target of a copy instruction. It reads the stack and the board every player sees.</summary>
 public static class SpellCopyPolicy
 {
     // CR 115.5, 707.10: the copy does not exist yet, and it may target the spell it copies.
     private static readonly object NotYetMade = new();
 
-    /// <summary>The spell of the pool to copy: the largest one whose copy has a use. A forced cast can still pick any legal
-    /// target. Null for any other request.</summary>
-    public static IReadOnlyList<object>? Pick(TargetRequest request, GameContext game)
+    /// <summary>The largest spell of a copy instruction's pool; null for any other request.</summary>
+    public static IReadOnlyList<object>? Largest(TargetRequest request)
     {
         ArgumentNullException.ThrowIfNull(request);
-        ArgumentNullException.ThrowIfNull(game);
         if (request is not { Effect: EffectDef.CopySpell, CopyRetarget: null }) return null;
-        var target = request.LegalCandidates.Where(candidate => CanCopy(candidate, game))
-            .MaxBy(candidate => (WorthCopying(candidate, game), Rules.SpellManaValue.Of((Spell)StackEntry.Unwrap(candidate))))
-            ?? request.LegalCandidates.FirstOrDefault();
-        return target is null ? [] : [target];
+        return request.LegalCandidates.MaxBy(candidate =>
+            StackEntry.Unwrap(candidate) is Spell spell ? Rules.SpellManaValue.Of(spell) : -1) is { } target ? [target] : [];
+    }
+
+    /// <summary>Whether every spell the instruction must name has a worthwhile choice.</summary>
+    internal static bool HasAim(GameContext game, ICard card, SpellDefinition definition)
+    {
+        var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
+        return definition.TargetRequests.All(request => request.MinTargets == 0
+            || TargetEvaluator.Candidates(request.Spec, game, chooser).Any(candidate => WorthCopying(candidate, game)));
     }
 
     /// <summary>Whether a copy of <paramref name="candidate"/> would be made and could do something for the bot: a spell that
@@ -32,8 +36,7 @@ public static class SpellCopyPolicy
     /// needs one of the bot's own (CR 707.10c). A spell without targets, or whose effect on them is not known, passes.</summary>
     internal static bool WorthCopying(object candidate, GameContext game)
     {
-        if (!CanCopy(candidate, game)) return false;
-        var spell = (Spell)StackEntry.Unwrap(candidate);
+        if (StackEntry.Unwrap(candidate) is not Spell { CannotBeCopied: false } spell || game.Stack.IsResolving(spell)) return false;
         if (spell.RetargetRequests is not { Count: > 0 } requests) return true;
         var held = spell.HeldTargetsForChange().Slots;
         var chooser = new TargetChooser(game.Self, spell.Card, SourceIsSpell: true, X: spell.ChosenX ?? 0)
@@ -41,28 +44,18 @@ public static class SpellCopyPolicy
         var targets = false;
         for (var slot = 0; slot < held.Count && slot < requests.Count; slot++)
         {
-            if (held[slot].Count == 0) continue;
+            var taken = held[slot];
+            if (taken.Count == 0) continue;
             if (requests[slot] is not { } request) return true;
             targets = true;
-            var polarity = TargetEffect.OfSpell(spell.Card, request, slot, requests.Count).Polarity;
-            if (polarity == TargetPolarity.Unknown) return true;
-            var helps = polarity == TargetPolarity.Beneficial;
+            // A copy instruction on the stack is Unknown, so the question never comes back to the spells it could copy.
+            var effect = TargetEffect.OfSpell(spell.Card, request, slot, requests.Count);
+            if (effect.Polarity == TargetPolarity.Unknown) return true;
             if (TargetEvaluator.Candidates(request.Spec, game, chooser).Any(target =>
-                    ReferenceEquals(ControllerOf(target), game.Self) == helps
-                    && (helps || target is Player || !held[slot].Any(taken => taken.Names(target))))) return true;
+                    AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game)
+                    && (effect.Polarity == TargetPolarity.Beneficial || target is Player
+                        || !taken.Any(earlier => earlier.Names(target))))) return true;
         }
         return !targets;
     }
-
-    private static bool CanCopy(object candidate, GameContext game) =>
-        StackEntry.Unwrap(candidate) is Spell { CannotBeCopied: false } spell && !game.Stack.IsResolving(spell);
-
-    private static Player? ControllerOf(object target) => StackEntry.Unwrap(target) switch
-    {
-        Player player => player,
-        IStackObject item => item.Controller,
-        Permanent permanent => permanent.Controller ?? permanent.Owner,
-        ICard card => card.Owner,
-        _ => null,
-    };
 }

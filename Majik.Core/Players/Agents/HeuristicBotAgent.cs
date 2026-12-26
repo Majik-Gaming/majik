@@ -743,10 +743,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
-        if (SpellCopyPolicy.Pick(request, ctx) is { } spell)
-            return Task.FromResult(spell);
-
-        request = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+        request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
+        if (SpellCopyPolicy.Largest(request) is { } spell) return Task.FromResult(spell);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;
@@ -997,10 +995,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// total when that's >= 1 and we can pay it.</summary>
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
     {
+        var definition = ctx.SpellDefinitions?.Invoke(source, ctx.Self);
+        if (definition is not null && AimedByXPolicy.Applies(definition))
+            return Task.FromResult(AimedByXPolicy.ChooseX(ctx, source, definition) ?? 0);
         if (ctx.SuggestedActivationX is { } x) return Task.FromResult(x);
         var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
         // A spell whose definition reads no X (#4000) gains nothing from X.
-        if (ctx.SpellDefinitions?.Invoke(source, ctx.Self) is { HasVariableX: false }
+        if (definition is { HasVariableX: false }
             && (CurrentTypes.HasType(source, CardType.Instant) || CurrentTypes.HasType(source, CardType.Sorcery)))
             return Task.FromResult(0);
         var available = LargestX(ctx, source, alternative);
@@ -1043,7 +1044,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition)
+            && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
+                || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx) || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))
         || LifeLossRule.RefusesCast(ctx, ctx.Self, card, SpellOf(ctx, card), free: alternative is not (null or IFaceCastCost))
@@ -1099,7 +1101,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
     {
-        var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+        var offered = AimedByXPolicy.Modes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), 1);
         if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, 1) is [var mode, ..]) return mode;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false);
@@ -1117,7 +1119,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
     {
-        var offered = BotModeChoice.Choosable(modes.Count, unavailableReasons);
+        var offered = AimedByXPolicy.Modes(ctx, modes, BotModeChoice.Choosable(modes.Count, unavailableReasons), minModes);
         if (ModeJudge.Choose(ctx, ctx.Self, modes, offered, minModes) is { } judged) return judged;
         if (offered.Count == 0 || offered.Count == modes.Count)
             return await ChooseModesAsync(ctx, modes, minModes, maxModes, modeIntents, ct).ConfigureAwait(false);

@@ -24,8 +24,8 @@ internal abstract class TriggerConditionGame : ITriggeredPartition
     /// <summary>A fact of the turn, once true, stays true, so no game turns it false while the ability waits.</summary>
     internal virtual bool CanBecomeFalse => true;
 
-    /// <summary>This condition has its own entry game in place of the end-step fixture.</summary>
-    internal virtual bool OnOwnEntry => false;
+    /// <summary>This condition is played in a dedicated entry game in place of the end-step fixture.</summary>
+    internal virtual bool HasEntryGame => false;
 
     /// <summary>The seats the game needs, when it needs more than a library.</summary>
     internal virtual TestSeat Seat() => new(Deck: ScenarioKit.Library);
