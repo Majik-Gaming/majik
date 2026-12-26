@@ -28,9 +28,16 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
 
     [Fact]
     [ExpectsContainedFault] // a fault is a card status, recorded in the table
+    [Trait("ReleaseCohortFiltered", "MAJIK_UPDATE_DECK_COVERAGE")]
     public async Task EveryBuiltInDeckCard_InARealGame_MatchesTheCheckedInTable()
     {
-        var entries = DeckCoverage.Entries();
+        var allEntries = DeckCoverage.Entries();
+        var filter = CardFilter.ForReleaseInventory();
+        // A changed deck list changes rows of cards outside the cohort: measure them all.
+        if (filter.IsActive && !TableRows(File.ReadAllText(Path.Combine(Here(), "deck-coverage.tsv")).ReplaceLineEndings("\n"))
+                .Select(EntryKey).SequenceEqual(allEntries.Select(EntryKey)))
+            filter = CardFilter.Unfiltered;
+        var entries = allEntries;
         var names = entries.Select(e => e.Card).Distinct().OrderBy(n => n, StringComparer.Ordinal).ToList();
         DeckCoverage.CrashesTheProcess.Keys.Except(names).Should().BeEmpty("every card listed as crashing the process is in a built-in deck");
         DeckCoverage.CombatOnly.Keys.Except(names).Should().BeEmpty("every card listed as acting only in combat is in a built-in deck");
@@ -42,6 +49,11 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
         {
             names = names.Where(only.Contains).ToList();
             entries = entries.Where(e => only.Contains(e.Card)).ToList();
+        }
+        if (filter.IsActive)
+        {
+            names = filter.Of(names, name => name).ToList();
+            entries = filter.Of(entries, entry => entry.Card);
         }
         var results = new ConcurrentDictionary<string, CardResult>();
         var wall = Stopwatch.StartNew();
@@ -77,13 +89,23 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
         }
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DECK_COVERAGE") == "1")
         {
-            foreach (var (file, text) in actual) File.WriteAllText(Path.Combine(Here(), file), text);
+            foreach (var (file, text) in actual)
+            {
+                var path = Path.Combine(Here(), file);
+                var updated = !filter.IsActive ? text : file == "deck-coverage.tsv"
+                    ? MergeDeckRows(path, text, allEntries, filter)
+                    : MergeLineRows(path, text, filter);
+                File.WriteAllText(path, updated);
+            }
             return;
         }
         foreach (var (file, text) in actual)
         {
             var path = Path.Combine(Here(), file);
             var expected = File.Exists(path) ? File.ReadAllText(path).ReplaceLineEndings("\n") : "";
+            if (filter.IsActive)
+                expected = TableWith(expected, TableRows(expected).Where(row => filter.Lists(
+                    row.Split('\t')[file == "deck-coverage.tsv" ? 2 : 0])));
             var gone = expected.Split('\n').Except(text.Split('\n')).ToList();
             var added = text.Split('\n').Except(expected.Split('\n')).ToList();
             foreach (var l in gone.Take(40)) output.WriteLine($"{file} expected: {l}");
@@ -93,5 +115,32 @@ public class BuiltInDeckCoverageTests(ITestOutputHelper output)
                 "a card that got worse is a regression; one that got better must be recorded: " +
                 GeneratedTables.HowToRegenerate("coverage"));
         }
+    }
+
+    private static IEnumerable<string> TableRows(string table) =>
+        table.Split('\n', StringSplitOptions.RemoveEmptyEntries).Skip(1);
+
+    // Deck, list, card and copies: the columns of the deck table that the deck lists decide.
+    private static string EntryKey(string row) => string.Join('\t', row.Split('\t').Take(4));
+
+    private static string EntryKey(DeckCoverage.DeckEntry entry) => $"{entry.Deck}\t{entry.List}\t{entry.Card}\t{entry.Copies}";
+
+    private static string TableWith(string table, IEnumerable<string> rows) =>
+        string.Join('\n', new[] { table[..table.IndexOf('\n')] }.Concat(rows)) + "\n";
+
+    private static string MergeDeckRows(string path, string measured, IReadOnlyList<DeckCoverage.DeckEntry> entries,
+        CardFilter filter)
+    {
+        var old = File.ReadAllText(path).ReplaceLineEndings("\n");
+        var rows = TableRows(old).Where(row => !filter.Lists(row.Split('\t')[2])).Concat(TableRows(measured))
+            .ToDictionary(EntryKey, StringComparer.Ordinal);
+        return TableWith(measured, entries.Select(entry => rows[EntryKey(entry)]));
+    }
+
+    private static string MergeLineRows(string path, string measured, CardFilter filter)
+    {
+        var old = File.ReadAllText(path).ReplaceLineEndings("\n");
+        return TableWith(measured, TableRows(old).Where(row => !filter.Lists(row.Split('\t')[0]))
+            .Concat(TableRows(measured)).OrderBy(row => row.Split('\t')[0], StringComparer.Ordinal));
     }
 }

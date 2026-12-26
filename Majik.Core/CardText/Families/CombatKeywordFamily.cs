@@ -98,9 +98,14 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     /// restores X from Bloodthirst's reserved null value (CR 702.54b).</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability is AbilityDef.Keyword { Value: null } keyword && !KeywordMarkers.IsNumbered(keyword.Name)
-            ? keyword.Name == KeywordMarkers.Uncounterable
-                // Not a printed keyword, so the source names the marker rather than holding a string (#4625).
-                ? AbilitySourceCall.Needing("WithKeyword(KeywordMarkers.Uncounterable)", "Majik.Core.Abilities")
-                : new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)})")
+            ? keyword.Name switch
+            {
+                // These static abilities use named markers in generated source (#4625).
+                KeywordMarkers.Uncounterable => AbilitySourceCall.Needing(
+                    "WithKeyword(KeywordMarkers.Uncounterable)", "Majik.Core.Abilities"),
+                KeywordMarkers.Uncopiable => AbilitySourceCall.Needing(
+                    "WithKeyword(KeywordMarkers.Uncopiable)", "Majik.Core.Abilities"),
+                _ => new AbilitySourceCall($"WithKeyword({DefinitionLiterals.Literal(keyword.Name)})"),
+            }
             : null;
 }

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Weakstone's Subjugation	hash	e0256afb18f52d81	
+Weakstone's Subjugation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Weakstone's Subjugation	1	family:enchant-creature(artifact or creature)	Enchant artifact or creature
+Weakstone's Subjugation	2	family:triggered(watched-event;When ~ enters^ you may pay {3}. If you do^ tap enchanted permanent.)	When this Aura enters, you may pay {3}. If you do, tap enchanted permanent.
+Weakstone's Subjugation	3	family:static-does-not-untap(Enchanted permanent)	Enchanted permanent doesn't untap during its controller's untap step.

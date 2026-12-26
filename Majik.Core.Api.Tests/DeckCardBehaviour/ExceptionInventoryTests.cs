@@ -72,6 +72,15 @@ public sealed class ExceptionInventoryTests : IDisposable
     }
 
     [Fact]
+    public void CohortWriter_PreservesRowsOutsideTheSelection()
+    {
+        File.WriteAllLines(_path, ["# card\tverdict", "B\tdiffers", "Z\tlost"]);
+        ExceptionInventory.ShouldList(_path, "# card\tverdict", "kept", ["A\tunmeasured", "B\tkept"],
+            atLeast: 100, update: true, "the file is current", new CardFilter(["A", "B"]), preserveOtherCards: true);
+        File.ReadAllLines(_path).Should().Equal("# card\tverdict", "A\tunmeasured", "Z\tlost");
+    }
+
+    [Fact]
     public void Filtered_AnUpdateIsRefused_AndTheFileIsNotWritten()
     {
         File.WriteAllLines(_path, ["# card\tverdict", "Z\tlost"]);

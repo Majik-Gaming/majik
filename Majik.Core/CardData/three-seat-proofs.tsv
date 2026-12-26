@@ -13,6 +13,7 @@ Alms of the Vein	1	target opponent	-	Target opponent loses 3 life and you gain 3
 Altac Bloodseeker	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, this creature gets +2/+0 and gains first strike and haste until end of turn.
 Ambush Gigapede	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -2/-2 until end of turn.
 Angel of Sanctions	2	an opponent	-	When this creature enters, you may exile target nonland permanent an opponent controls until this creature leaves the battlefield.
+Angler Turtle	2	an opponent	AnglerTurtleThreeSeatTests.EitherOpponentMustAttackAndTheControllerMayDecline	Creatures your opponents control attack each combat if able.
 Anointed Peacekeeper	2	an opponent	ThreeSeatAnOpponentControlsTests.AsItEnters_YouChooseWhichOpponentsHandToLookAt	As this creature enters, look at an opponent's hand, then choose any card name.
 Anointed Peacekeeper	3	an opponent	ThreeSeatAnOpponentControlsTests.AnointedPeacekeeper_TaxesTheNamedSpellOfBothOpponents	Spells your opponents cast with the chosen name cost {2} more to cast.
 Aragorn, the Uniter	3	target opponent	AragornThreeSeatTests.ARedSpellDealsThreeDamageToTheChosenOpponentOnly	Whenever you cast a red spell, Aragorn deals 3 damage to target opponent.

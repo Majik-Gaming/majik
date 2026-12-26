@@ -176,6 +176,30 @@ public class TextOnlyTargetRestrictionTests
         kept.Should().Equal(a, c);
     }
 
+    // CR 601.2b-c, 608.2b: the announced X bounds the pool and each recheck by the words read; unannounced, it leaves all open.
+    [Theory]
+    [InlineData("target creature with power X or less", "Wall,Bear")]
+    [InlineData("target creature with power X or greater", "Bear,Giant")]
+    [InlineData("target creature with toughness X", "Bear")]
+    [InlineData("target creature with mana value less than X", "Bear")]
+    [InlineData("target creature with mana value greater than X", "Giant")]
+    [InlineData("target creatures each with different mana value X or less", "Bear,Wall")]
+    [InlineData("target creatures that each have a different mana value X or less", "Bear,Wall")]
+    public void AnnouncedX_BoundsTheWordedCharacteristic(string words, string within)
+    {
+        Creature[] all = [_game.Place(_bob, new Creature("Bear", "1", 2, 2)), _game.Place(_bob, new Creature("Wall", "2", 0, 4)),
+            _game.Place(_bob, new Creature("Giant", "3", 3, 3))];
+        var spec = TargetSpec.Target(words);
+        spec.Filter.ReadsAnnouncedX.Should().BeTrue();
+        var chooser = new TargetChooser(_alice, X: 2);
+
+        TargetEvaluator.Candidates(spec, Ctx(), chooser with { X = null }).Should().BeEquivalentTo(all);
+        TargetEvaluator.Candidates(spec, Ctx(), chooser).Cast<Creature>().Select(c => c.Name)
+            .Should().BeEquivalentTo(within.Split(','));
+        all.Where(c => TargetEvaluator.StillLegal(spec, c, Ctx(), chooser)).Select(c => c.Name)
+            .Should().BeEquivalentTo(within.Split(','));
+    }
+
     [Fact]
     public void UnreadRestriction_NamesWhatTheReaderDoesNotApply()
     {

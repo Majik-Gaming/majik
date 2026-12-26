@@ -60,7 +60,7 @@ public sealed class PermanentNoun
         && a.Subtypes.All(s => CurrentTypes.HasSubtype(card, s))
         && !a.ExcludedSubtypes.Any(s => CurrentTypes.HasSubtype(card, s))
         && (a.Token is null || (card is Permanent { IsToken: true }) == a.Token)
-        && a.Colors.All(CardColors.GetColors(card).Contains));
+        && a.Colors.All(CurrentCharacteristics.Colors(card).Contains));
 
     public bool Matches(Permanent permanent) => Matches((ICard)permanent);
 

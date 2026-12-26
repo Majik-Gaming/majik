@@ -58,6 +58,7 @@ public sealed class TargetSpecInFactoriesGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_TARGET_POOL_SITES")]
     public void NoNewHandWrittenTargetPool()
     {
         var found = Scan();

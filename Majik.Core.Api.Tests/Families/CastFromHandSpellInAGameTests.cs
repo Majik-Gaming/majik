@@ -39,6 +39,7 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
     private const string F = "line." + InstructionSpellFamily.FamilyName;
     private const string CastFromHand = "cast-from-hand";
     private const string Sram = "Sram's Expertise";
+    private const string Electrodominance = "Electrodominance";
     private const string Fixture = "Free Cast Fixture";
 
     private static BoardSpellGame Game() => (BoardSpellGame)SpellRowGame.For(CastFromHand);
@@ -49,6 +50,28 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = CastFromHand)]
     public Task Baseline() => ProofRunner.For(new InstructionSpellProof()).Baseline(
         new LineReading(InstructionSpellFamily.FamilyName, $"{CastFromHand};{Game().Words}"));
+
+    [Theory]
+    [InlineData("3", "X", "Centaur Courser:Hand:Alice")]
+    [InlineData("X", "3", "Alice: Elite Vanguard,Grizzly Bears")]
+    public async Task ChangingTheBoundFailsBecauseTheGameOffersDifferentCards(string originalBound, string changedBound,
+        string changedOutcome)
+    {
+        static LineReading Reading(string bound) => new(InstructionSpellFamily.FamilyName,
+            $"{CastFromHand};you may cast a spell with mana value {bound} or less from your hand without paying its mana cost");
+
+        var proof = new InstructionSpellProof();
+        var original = Reading(originalBound);
+        await ProofRunner.For(proof).Baseline(original);
+
+        using var scene = proof.NewScene();
+        proof.Arrange(original, scene);
+        var before = scene.Snapshot();
+        await proof.Play(Reading(changedBound), scene);
+
+        ((string)scene.Facts["seen"]!).Should().Contain(changedOutcome);
+        Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => proof.Check(original, scene, before, scene.Snapshot()));
+    }
 
     [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = CastFromHand)]
     public Task ControlChange() => Sweep(Variant.ControlChange);
@@ -291,14 +314,22 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
 
     // CR 608.2g, 603.3: the free spell is put on the stack during the resolution and resolves after the first has finished;
     // a "whenever you cast" trigger goes above it.
-    [Fact]
-    public async Task TheFreeSpellWaitsForTheFirstToFinish_AndItsCastTriggersGoAboveIt()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheFreeSpellWaitsForTheFirstToFinish_AndItsCastTriggersGoAboveIt(bool announcedX)
     {
         using var game = new TestGame();
         var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
-        var fixture = FixtureIn(game, 3);
+        var first = announcedX ? game.Place(game.Alice, Electrodominance, ZoneType.Hand) : FixtureIn(game, 3);
         game.Place(game.Alice, "Young Pyromancer");
         game.Script(game.Alice).QueueFromHand(shock);
+        if (announcedX)
+        {
+            game.AddMana(game.Alice, "RRCC");
+            game.Script(game.Alice).QueueX(2);
+            game.Script(game.Alice).QueueTargets([game.Bob]);
+        }
         game.Script(game.Alice).QueueTargets([game.Bob]);
         var order = new List<string>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
@@ -307,12 +338,12 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
             if (e.ToZone == ZoneType.Battlefield && e.Card is Permanent) order.Add("token");
         });
 
-        (await game.CastAsync(game.Alice, fixture)).Should().BeTrue();
+        (await game.CastAsync(game.Alice, first)).Should().BeTrue();
         await game.ResolveAsync();
 
-        game.Bob.LifeTotal.Should().Be(18);
-        // Two triggers: the fixture's cast and the free Shock's. The Shock's token appears before Shock resolves.
-        order.Should().Equal("token", $"{Fixture} to graveyard", "token", "Shock to graveyard");
+        game.Bob.LifeTotal.Should().Be(announcedX ? 16 : 18);
+        // Both spells trigger Pyromancer. The second token appears after the original spell finishes.
+        order.Should().Equal("token", $"{first.Name} to graveyard", "token", "Shock to graveyard");
     }
 
     // Declining does nothing, and a hand with nothing to cast is asked no question.
@@ -336,18 +367,19 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
 
     // Saved while the question is open and replayed, the same card is offered and the same answer gives the same game.
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task ASaveWhileTheQuestionIsOpenReplays(int seats)
+    [InlineData(2, Sram)]
+    [InlineData(4, Sram)]
+    [InlineData(2, Electrodominance)]
+    [InlineData(4, Electrodominance)]
+    public async Task ASaveWhileTheQuestionIsOpenReplays(int seats, string name)
     {
-        static LiveTable Position(int seats)
+        LiveTable Position()
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(352995445));
-            var you = new Seat(Hand: [Sram, "Grizzly Bears"], Battlefield: ["Plains", "Plains", "Plains", "Plains"]);
-            return seats == 2 ? LiveTable.Create(you, new Seat()) : LiveTable.Create(you, new Seat(), new Seat(), new Seat());
+            return HandCastTable(seats, name, "Grizzly Bears");
         }
 
-        var table = Position(seats);
+        var table = Position();
         table.KeepOpeningHands = true;
         using var game = table.Facade;
         GameSnapshot? saved = null;
@@ -368,17 +400,17 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
         await table.RunAsync(prompt =>
         {
             if (cast || !prompt.ExpectedKinds.Contains(nameof(CastSpellCommand))) return null;
-            var spell = table.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == Sram);
+            var spell = table.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == name);
             if (spell is null) return null;
             cast = true;
-            return LiveTable.Cast(spell);
+            return LiveTable.Cast(spell, HandCastX(name));
         });
         table.Problems.Should().BeEmpty();
         open.Should().NotBeNull();
 
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
         var prompts = Channel.CreateUnbounded<PromptDto>();
-        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position(seats).Facade,
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
             facade => facade.SubscribePrompts(offer => prompts.Writer.TryWrite(offer))).WaitAsync(HangGuard.Bound);
         var again = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
         while (prompts.Reader.TryRead(out var later)) again = later;
@@ -400,14 +432,15 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
     // CR 400.2: the hand is hidden. What the other seats and a spectator are sent is the same whether a card could have been cast
     // and was declined, or none could.
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task TheOthersAreNotToldWhetherACardCouldBeCast(int seats)
+    [InlineData(2, Sram)]
+    [InlineData(4, Sram)]
+    [InlineData(2, Electrodominance)]
+    [InlineData(4, Electrodominance)]
+    public async Task TheOthersAreNotToldWhetherACardCouldBeCast(int seats, string name)
     {
         async Task<List<string>> SentWhileHolding(string held, bool offered)
         {
-            var you = new Seat(Hand: [Sram, held], Battlefield: ["Plains", "Plains", "Plains", "Plains"]);
-            var table = seats == 2 ? LiveTable.Create(you, new Seat()) : LiveTable.Create(you, new Seat(), new Seat(), new Seat());
+            var table = HandCastTable(seats, name, held);
             table.KeepOpeningHands = true;
             using var game = table.Facade;
             var others = game.Seats.Where(seat => seat.Id != game.Alice.Id).ToList();
@@ -440,10 +473,10 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
             {
                 if (cast && table.StackCount == 0) listening = false;
                 if (cast || !prompt.ExpectedKinds.Contains(nameof(CastSpellCommand))) return null;
-                var spell = table.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == Sram);
+                var spell = table.Alice.Zones.Hand.GetCards().FirstOrDefault(c => c.Name == name);
                 if (spell is null) return null;
                 cast = listening = true;
-                return LiveTable.Cast(spell);
+                return LiveTable.Cast(spell, HandCastX(name));
             });
             table.Problems.Should().BeEmpty();
             asked.Should().Be(offered);
@@ -454,6 +487,17 @@ public sealed partial class CastFromHandSpellInAGameTests(ITestOutputHelper outp
         declined.Should().NotBeEmpty();
         (await SentWhileHolding("Hill Giant", offered: false)).Should().Equal(declined);
     }
+
+    private static LiveTable HandCastTable(int seats, string name, string held)
+    {
+        var lands = HandCastX(name) is null ? Enumerable.Repeat("Plains", 4) : Enumerable.Repeat("Mountain", 5);
+        var you = new Seat(Hand: [name, held], Battlefield: [.. lands]);
+        var table = seats == 2 ? LiveTable.Create(you, new Seat()) : LiveTable.Create(you, new Seat(), new Seat(), new Seat());
+        table.PreferTargets.Add(table.Bob.Id);
+        return table;
+    }
+
+    private static int? HandCastX(string name) => name == Electrodominance ? 3 : null;
 
     // Ids and times differ from game to game.
     [GeneratedRegex("[0-9a-f]{8}-[0-9a-f-]{27}|\"(At|Seq|Sequence|Timestamp|Version)\":[^,}]*", RegexOptions.IgnoreCase)]

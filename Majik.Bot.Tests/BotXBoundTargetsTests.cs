@@ -106,4 +106,64 @@ public sealed class BotXBoundTargetsTests
         Assert.Equal(2, spell.ChosenX);
         Assert.Same(bears, Assert.Single(spell.ChosenTargets));
     }
+
+    // CR 601.2f: three mana pay for X = 4 when two reductions take {2} off the total.
+    [Fact]
+    public async Task AReductionPaysForAnXAboveTheManaThereIs()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        game.Place(game.Alice, "Goblin Electromancer");
+        game.Place(game.Alice, "Goblin Electromancer");
+        var blast = game.Place(game.Alice, "Spell Blast", ZoneType.Hand);
+        game.AddMana(game.Alice, "UUU");
+        game.PushSpell(game.Bob, game.Place(game.Bob, "Inspiration", ZoneType.Hand));
+
+        var offered = LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>().Where(cast => ReferenceEquals(cast.Card, blast));
+        Assert.True(await game.ActAsync(game.Alice, Assert.Single(offered)));
+        Assert.Equal(4, Assert.IsType<Spell>(game.Services.Stack.Top).ChosenX);
+    }
+
+    // CR 107.3b: a spell cast free as another resolves has X = 0, so it needs a spell of mana value 0 to name.
+    [Theory]
+    [InlineData("Opt", ZoneType.Hand)]
+    [InlineData("Ornithopter", ZoneType.Graveyard)]
+    public async Task AFreeCast_NamesOnlyASpellOfManaValueZero(string theirs, ZoneType ends)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        var blast = game.Place(game.Alice, "Spell Blast", ZoneType.Hand);
+        var dominance = game.Place(game.Alice, "Electrodominance", ZoneType.Hand);
+        game.AddMana(game.Alice, "RRRR");
+        game.PushSpell(game.Bob, game.Place(game.Bob, theirs, ZoneType.Hand));
+
+        Assert.True(await game.CastAsync(game.Alice, dominance));
+        await game.ResolveAsync();
+
+        Assert.Equal(ends, blast.Zone);
+    }
+
+    // The wording "different mana value X or less" is a bound as well, on any number of targets (CR 601.2c).
+    [Theory]
+    [InlineData("Air Elemental", 0)]
+    [InlineData("Llanowar Elves", 1)]
+    public async Task ABoundOnAnyNumberOfTargets_IsCastOnlyForACardWithinReach(string buried, int returned)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, BotSeat.Create(game.Alice, "Default", 1));
+        var card = game.Place(game.Alice, "Agadeem's Awakening", ZoneType.Hand);
+        game.Place(game.Alice, buried, ZoneType.Graveyard);
+        game.AddMana(game.Alice, "BBBBB");
+
+        var cast = LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.CastSpell>().FirstOrDefault(cast => ReferenceEquals(cast.Card, card) && cast.MdfcBackFace != true);
+        Assert.Equal(returned > 0, cast is not null);
+        if (cast is null) return;
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        Assert.Equal(returned, Assert.IsType<Spell>(game.Services.Stack.Top).ChosenTargets.Count);
+    }
 }

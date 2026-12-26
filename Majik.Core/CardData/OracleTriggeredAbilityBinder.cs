@@ -667,9 +667,7 @@ public static class OracleTriggeredAbilityBinder
                 new EventTriggerCondition<Majik.Core.Domain.DomainEvents.SpellCastEvent>(
                     (e, ability) =>
                     {
-                        var costString = e.Spell.Card.ManaCost ?? "";
-                        var cost = Majik.Core.ValueObjects.ManaCost.Parse(costString);
-                        if (cost.TotalValue > cmcCeiling) return false;
+                        if (Majik.Core.Rules.SpellManaValue.Of(e.Spell) > cmcCeiling) return false; // CR 202.3e
                         (ability as TriggeredAbility)?.SetTriggeringPlayer(e.Spell.Controller);
                         return true;
                     }),
@@ -695,7 +693,7 @@ public static class OracleTriggeredAbilityBinder
         //   - Trigger condition: SpellCastEvent whose Spell.Controller is this
         //     card's controller ("you cast"), the spell is colorless
         //     (CardColors.GetColors == empty, CR 105), and its mana value ≥ N
-        //     (printed cost TotalValue; X = 0 per CR 202.3e).
+        //     (the spell's, with the announced X, CR 202.3e).
         //   - Effect: "you may sacrifice" → consult the agent (default YES, the
         //     branch is strictly card-advantageous). On YES sacrifice this card
         //     to its owner's graveyard, search the controller's library for a
@@ -717,9 +715,7 @@ public static class OracleTriggeredAbilityBinder
                 var spellCard = e.Spell.Card;
                 if (CardColors.GetColors(spellCard).Count != 0)
                     return false;
-                var costStr = spellCard.ManaCost;
-                if (string.IsNullOrEmpty(costStr)) return false;
-                return Majik.Core.ValueObjects.ManaCost.Parse(costStr).TotalValue >= mvThreshold;
+                return Majik.Core.Rules.SpellManaValue.Of(e.Spell) >= mvThreshold; // CR 202.3e
             });
 
             var sacTutorEffect = new Effect(

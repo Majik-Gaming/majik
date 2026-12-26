@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Majik.Core.Cards;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Targeting;
 
@@ -68,8 +67,7 @@ internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? 
         var value = (Measure, target) switch
         {
             (XMeasuredBy.ManaValue, ISpell spell) => SpellManaValue.Of(spell),
-            (XMeasuredBy.ManaValue, Permanent { Zone: ZoneType.Battlefield } permanent) => permanent.GetEffectiveManaValue(),
-            (XMeasuredBy.ManaValue, ICard card) => SpellManaValue.Of(card),
+            (XMeasuredBy.ManaValue, ICard card) => CurrentCharacteristics.ManaValue(card),
             (XMeasuredBy.Power, ICard card) => TargetCandidateService.PowerAndToughness(card)?.Power,
             (XMeasuredBy.Toughness, ICard card) => TargetCandidateService.PowerAndToughness(card)?.Toughness,
             _ => null,

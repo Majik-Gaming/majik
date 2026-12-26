@@ -1834,7 +1834,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     defenders.Select(RecipientId).ToList(),
                     mustAttack.Contains(p),
                     Majik.Core.Combat.CombatDeclarationRules.HasMarker(p, Majik.Core.Combat.CombatDeclarationRules.CantAttackAloneKeyword),
-                    defenders.Select(d => request.RequirementsObeyed(p, d)).ToList(),
+                    request.RequirementsByDefender(p, defenders),
                     CombatDamageAssignment.EstimateUnblockedDamage(p));
             }).ToList(),
             RequirementsToObey: request.RequirementsToObeyFor(legalDefenders, mustAttack));

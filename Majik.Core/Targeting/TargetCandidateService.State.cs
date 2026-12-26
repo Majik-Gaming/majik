@@ -102,9 +102,9 @@ public static partial class TargetCandidateService
     internal static bool RequiresDifferentManaValues(string? description) =>
         DifferentManaValues.IsMatch(description ?? string.Empty);
 
-    internal static int? TargetManaValue(object target) =>
-        CardOf(target) is { } card ? CardManaValueOf(card) : null;
-
-    private static int CardManaValueOf(ICard c) =>
-        c is Card card ? card.ManaCostValue.TotalValue : Majik.Core.ValueObjects.ManaCost.Parse(c.ManaCost).TotalValue;
+    internal static int? TargetManaValue(object target) => target switch
+    {
+        Majik.Core.Spells.ISpell spell => Majik.Core.Rules.SpellManaValue.Of(spell),
+        _ => CardOf(target) is { } card ? CurrentCharacteristics.ManaValue(card) : null,
+    };
 }

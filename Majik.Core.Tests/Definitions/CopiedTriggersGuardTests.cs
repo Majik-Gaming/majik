@@ -77,6 +77,7 @@ public sealed class CopiedTriggersGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_COPIED_TRIGGERS")]
     public async Task EveryCopierGetsEveryTriggerAndAttackCostExactlyOnceExceptListedConcreteCaptures()
     {
         var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue).ToArray();

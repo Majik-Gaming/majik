@@ -101,13 +101,16 @@ public static partial class TargetCandidateService
 
         return c =>
         {
-            var cs = CardColors.GetColors(c);
-            var real = cs.Count(x => x is not (ManaColor.Colorless or ManaColor.Generic));
-            if (colors.Count > 0 && !colors.Any(cs.Contains)) return false;
-            if (excludedColors.Any(cs.Contains)) return false;
-            if (mono && real != 1) return false;
-            if (multi && real < 2) return false;
-            if (colorless && real != 0) return false;
+            if (colors.Count > 0 || excludedColors.Count > 0 || mono || multi || colorless)
+            {
+                var cs = CurrentCharacteristics.Colors(c);
+                var real = cs.Count(x => x is not (ManaColor.Colorless or ManaColor.Generic));
+                if (colors.Count > 0 && !colors.Any(cs.Contains)) return false;
+                if (excludedColors.Any(cs.Contains)) return false;
+                if (mono && real != 1) return false;
+                if (multi && real < 2) return false;
+                if (colorless && real != 0) return false;
+            }
             if (excludedTypes.Any(t => HasCardType(c, t))) return false;
             if (excludedSupertypes.Any(st => CurrentTypes.HasSupertype(c, st))) return false;
             if (excludedSubtypes.Any(x => CurrentTypes.HasSubtype(c, x))) return false;
@@ -142,7 +145,7 @@ public static partial class TargetCandidateService
         var cmp = m.Groups[2].Value;
         return c =>
         {
-            var mv = c is Card card ? card.ManaCostValue.TotalValue : ManaCost.Parse(c.ManaCost).TotalValue;
+            var mv = CurrentCharacteristics.ManaValue(c);
             return cmp switch
             {
                 "less" => mv <= n,

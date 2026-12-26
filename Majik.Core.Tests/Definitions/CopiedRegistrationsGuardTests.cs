@@ -257,6 +257,7 @@ public sealed class CopiedRegistrationsGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_COPIED_REGISTRATIONS_OTHER_KIND")]
     public void ARegistrationTypedOnAnotherKindOfCard_CannotBeMadeForAPermanentOfADifferentKind_AndOnlyTheListedOnes()
     {
         var found = OtherKindPairs();

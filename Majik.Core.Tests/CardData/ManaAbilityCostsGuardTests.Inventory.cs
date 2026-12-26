@@ -66,6 +66,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         int ControlledMinimum = 1, bool HoldsSource = false);
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
     {
         var rows = new List<InventoryRow>();

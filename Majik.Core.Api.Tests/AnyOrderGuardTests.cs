@@ -21,6 +21,7 @@ public sealed partial class AnyOrderGuardTests
     private static partial Regex Reminder();
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryPlayableCardThatSaysInAnyOrder_HasAGameThatIsAsked()
     {
         var unproved = EmbeddedCardRepository.Shared.SearchWithRules()
