@@ -68,25 +68,23 @@ public abstract partial record EffectDef
             return writer.Using("Majik.Core.Tokens", $"new EffectDef.CreatePredefinedTokens({count}, PredefinedToken.{Token.Name}{tapped}{investigate}){wording}");
         }
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);
-            if (count <= 0) return;
+            if (count <= 0) return ValueTask.CompletedTask;
             var resolution = context.Resolution;
             var creator = context.Controller;
             if (Creator is { } target)
             {
                 // CR 111.2, 608.2b: the still-legal target creates the batch. The count above used the original context.
-                if (!HasTargetPlayerCreator || context.Target(target.Slot) is not Player { IsInGame: true } player) return;
+                if (!HasTargetPlayerCreator || context.Target(target.Slot) is not Player { IsInGame: true } player)
+                    return ValueTask.CompletedTask;
                 creator = player;
                 resolution = resolution.ForTargetlessPlayer(creator);
             }
-            if (Investigate)
-                await new CreatePredefinedTokenEffect(Token, count, investigate: true)
-                    .ExecuteAsync(resolution).ConfigureAwait(false);
-            else
-                await CreatePredefinedTokenEffect.CreateBatchAsync(Token, count, Tapped, resolution, creator)
-                    .ConfigureAwait(false);
+            return Investigate
+                ? new CreatePredefinedTokenEffect(Token, count, investigate: true).ExecuteAsync(resolution)
+                : CreatePredefinedTokenEffect.CreateBatchAsync(Token, count, Tapped, resolution, creator);
         }
     }
 }
