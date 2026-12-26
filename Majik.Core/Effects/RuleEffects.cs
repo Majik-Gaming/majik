@@ -68,6 +68,17 @@ public static class RuleEffects
                 requireAbility: true);
     }
 
+    /// <summary>CR 603.2d, 611.3a — a static rule for instant or sorcery spells its controller casts or copies.</summary>
+    internal static CastOrCopyTriggerCount StaticCastOrCopyTriggerCount(TriggerCountChange change = TriggerCountChange.AddOne) =>
+        new(Definition(Selector.Source, new RuleChange.TriggerCount(TriggerCountCause.InstantOrSorceryCastOrCopy,
+            TriggerCountSource.PermanentYouControl, change), DurationDef.WhileAbilityExists));
+
+    internal sealed record CastOrCopyTriggerCount(ContinuousEffectDef Definition) : FrameDef
+    {
+        internal override void Materialize(FrameBuildContext context) =>
+            context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)], requireAbility: true);
+    }
+
     /// <summary>CR 611.3 — the selected creatures can each block additional attackers.</summary>
     public static FrameDef AdditionalBlocks(Selector affects, Quantity additional)
     {
