@@ -491,7 +491,15 @@ public abstract partial record TriggerDef : IDefinitionData
         public SpellCast(TriggerPlayer who, CostSpellFilter? spell) : this(who, spell, null) { }
 
         /// <summary>CR 603.2: fire at the exact ordinal of qualifying spells cast by this player in the turn.</summary>
-        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth)
+        public SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth) : this(who, spell, nth, AnnouncedTargetTest.None) { }
+
+        internal enum AnnouncedTargetTest : byte
+        {
+            None,
+            OneOrMoreWithCount,
+        }
+
+        internal SpellCast(TriggerPlayer who, CostSpellFilter? spell, int? nth, AnnouncedTargetTest targetsAtCast)
         {
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
@@ -500,9 +508,12 @@ public abstract partial record TriggerDef : IDefinitionData
             if (nth is < 1 or > 4) throw new ArgumentOutOfRangeException(nameof(nth));
             if (nth is not null && !HasOrdinalTally(spell))
                 throw new ArgumentOutOfRangeException(nameof(spell));
+            if (nth is not null && targetsAtCast != AnnouncedTargetTest.None)
+                throw new ArgumentOutOfRangeException(nameof(targetsAtCast), "No cast ordinal tallies announced targets.");
             Who = who;
             Spell = spell;
             Nth = nth;
+            TargetsAtCast = targetsAtCast;
         }
 
         public TriggerPlayer Who { get; }
@@ -510,6 +521,9 @@ public abstract partial record TriggerDef : IDefinitionData
 
         /// <summary>The caster's exact ordinal this turn, or null to match every qualifying spell (CR 603.2).</summary>
         public int? Nth { get; }
+
+        /// <summary>CR 115.9a–c, 601.2c: the actual targets announced in the cast, counted by occurrence.</summary>
+        internal AnnouncedTargetTest TargetsAtCast { get; }
 
         // Only filters with a cast-time tally can serve as the basis of an ordinal.
         internal static bool HasOrdinalTally(CostSpellFilter? filter) =>
@@ -566,9 +580,9 @@ public abstract partial record TriggerDef : IDefinitionData
                 : caster => caster.Game?.Services.TurnState.SpellsCastByPlayer(caster) == nth;
             return Who switch
             {
-                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal),
-                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal),
-                _ => Triggers.OnSpellCast(Spell, atOrdinal),
+                TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast),
+                TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell, atOrdinal, TargetsAtCast),
+                _ => Triggers.OnSpellCast(Spell, atOrdinal, TargetsAtCast),
             };
         }
     }
@@ -646,6 +660,9 @@ public sealed record TriggeredAbilityDef : FrameDef
         ArgumentNullException.ThrowIfNull(effect);
         if (effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast } && when is not TriggerDef.SpellCastOfChosenCreatureType)
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
+        if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
+            && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)
+            throw new ArgumentException("A cast trigger cannot capture both its target count and its mana value.", nameof(when));
         DefinitionTargets.RefuseRuntimeBound(targets);
         When = when;
         Effect = effect;
@@ -735,7 +752,8 @@ public sealed record TriggeredAbilityDef : FrameDef
         var trigger = When switch
         {
             TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
-            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null } =>
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: null,
+                TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None } =>
                 writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
             _ => null,
         };

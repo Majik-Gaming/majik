@@ -157,6 +157,10 @@ internal static class SecondEffectReads
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
+                case QuantityDef.TriggeringCastTargetCount:
+                    Add("operand/cast target count", "target choices", ReadTime.Event);
+                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
+                    return;
                 case TargetSpec target:
                     var targetRole = reader == "triggered" && target.Filter is ZoneSelector { Zone: ZoneType.Battlefield }
                         ? TriggerTargetRole(target)

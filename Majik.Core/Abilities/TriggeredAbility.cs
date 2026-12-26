@@ -452,9 +452,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if ((!HasTypedMode && AnnouncedTargetCeilings is null) || !CarriesOnlyItsProgram
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount) || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
-            throw new InvalidOperationException("Only a typed modal or counted-target trigger can be copied here.");
+            throw new InvalidOperationException("Only a typed modal, counted-target, or cast target-count trigger can be copied here.");
 
         lock (_firingStamps)
         {
@@ -625,7 +625,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
 
     private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.When: Definitions.TriggerDef.SpellCast or Definitions.TriggerDef.SpellCastFromHand };
+        {
+            Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
+                or Definitions.TriggerDef.SpellCastFromHand,
+        };
+
+    private bool CapturesCastTargetCount => Program is Simulation.TriggerProgram.FrameProgram
+        { Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
@@ -1257,8 +1263,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
-            Amount = e is Domain.DomainEvents.SpellCastEvent mana && CapturesSpellManaValue
-                    ? mana.AnnouncedManaValue : Firing.Amount,
+            // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
+            Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
+                    ? castAmount.AnnouncedManaValue : Firing.Amount,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,

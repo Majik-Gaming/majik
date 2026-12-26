@@ -55,8 +55,7 @@ public abstract partial record EffectDef
 
         internal override QuantityDef? PlayerAmount => Count;
 
-        internal override TriggerOffer EventAmountNeeds => Count is QuantityDef.TriggeringCombatDamage
-            ? TriggerOffer.CombatDamageAmount : TriggerOffer.None;
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets)
         {

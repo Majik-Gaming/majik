@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Game;
 
 namespace Majik.Core.Definitions;
@@ -33,6 +34,8 @@ public abstract partial record QuantityDef : IDefinitionData
 
     /// <summary>The number as the instruction resolves.</summary>
     internal abstract int Evaluate(EffectContext context);
+
+    internal virtual TriggerOffer EventAmountOffer => TriggerOffer.None;
 
     /// <summary>Whether the number of the cast <paramref name="probe"/> describes would be above zero now; true for a
     /// number that cannot be known before the spell resolves.</summary>

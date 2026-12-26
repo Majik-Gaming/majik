@@ -18,6 +18,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
+            CastWithTargetsInAGameTests.Head,
             .. OrdinalCastGame.Heads];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
@@ -125,6 +126,8 @@ internal static class CastSpells
     /// <summary>The spells of a cast head.</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
+        if (head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
+            return (Trick with { Pool = "Shock" }, Trick);
         var start = head.IndexOf(" cast", StringComparison.Ordinal) + " cast".Length;
         var kind = head[(head.IndexOf(' ', start) + 1)..^" spell".Length];
         if (Kinds.TryGetValue(kind, out var spells)) return spells;
@@ -158,7 +161,11 @@ internal static class CastSpells
     {
         game.AddMana(player, card.ManaCost);
         // CR 303.4a: an Aura spell is cast with a target.
-        object[] targets = card.HasSubtype(CardSubtype.Aura) ? [TriggerEventGame.Creature(game, player)] : [];
+        object[] targets = SpellTargets(game, player, card);
         Assert.True(await game.CastAsync(player, card, targets), card.Name + " is cast (CR 601.2)");
+
+        static object[] SpellTargets(TestGame table, Player caster, Card spell) => spell.HasSubtype(CardSubtype.Aura)
+            ? [TriggerEventGame.Creature(table, caster)]
+            : spell.Name == "Shock" ? [table.Players.First(seat => seat != caster)] : [];
     }
 }

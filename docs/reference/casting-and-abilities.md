@@ -74,6 +74,8 @@ A permission may add a cost (`ZonePlayPermission.AdditionalCost`, CR 118.8): ret
 
 Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
+A cast trigger for a spell with one or more targets captures the number of announced occurrences. Separate clauses or chosen modes can each count the same object, and an empty optional clause adds zero (CR 115.3, 115.9a–c, 601.2c, 700.2). The count belongs to the firing and survives changes to the spell or the legality of its targets. Each cast trigger frame supplies one event amount, determined by its trigger definition (CR 603.2, 707.10, 707.12).
+
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
 ### Adventures and Omens (CR 716, 721)
