@@ -226,6 +226,20 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Grave Venerations", 3, Each)]
+    public async Task GraveVenerations_WhenACreatureDies_EachOpponentLosesOne()
+    {
+        _game.Place(Alice, "Grave Venerations");
+        var bears = (Card)_game.Place(Alice, "Grizzly Bears");
+
+        _game.Leave(bears, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(21);
+    }
+
+    [Fact]
     [ThreeSeatProof("Dominator Drone", 3, Each)]
     public async Task DominatorDrone_WithAnotherColorlessCreature_EachOpponentLosesTwo()
     {

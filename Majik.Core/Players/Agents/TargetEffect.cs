@@ -67,6 +67,9 @@ public readonly record struct TargetEffect(
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>
     public static TargetEffect? OfSlot(EffectDef? effect, int slot)
     {
+        // CR 701.6a: countering is harm, and does nothing to a spell that can't be countered.
+        if (effect is EffectDef.CounterSpell counter)
+            return counter.Slot == slot ? new TargetEffect(TargetPolarity.Harmful, Counters: true) : null;
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

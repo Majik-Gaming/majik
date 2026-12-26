@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mental Misstep	hash	797acc830bd011fb	
+Mental Misstep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/P} Instant
+Mental Misstep	1	family:spell-instruction(counter;counter target spell with mana value 1)	Counter target spell with mana value 1.

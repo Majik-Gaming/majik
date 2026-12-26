@@ -165,6 +165,10 @@ public abstract record Selector
     public static Selector CardsIn(ZoneType zone, ObjectFilter? filter = null) =>
         new ZoneSelector(zone, filter ?? ObjectFilter.Any);
 
+    /// <summary>The spells on the stack, any player's, that match <paramref name="filter"/> (CR 112.1): each read as the spell
+    /// it is there, not as its card.</summary>
+    public static Selector Spells(ObjectFilter filter) => new SpellSelector(filter);
+
     /// <summary>The escape hatch for a view selector: a static function of the
     /// scope, with no captured state. Counted; it only falls.</summary>
     public static Selector CustomInView(Func<EffectScope, IReadOnlyList<ObjectRef>> select) =>

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Roots	hash	d1dde3be064cd784	
+Roots	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment — Aura
+Roots	1	family:enchant-creature(creature without flying)	Enchant creature without flying
+Roots	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Roots	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

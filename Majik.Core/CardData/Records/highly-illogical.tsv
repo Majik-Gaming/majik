@@ -1,0 +1,5 @@
+card	line	proved by	text
+Highly Illogical	hash	0af31d17568f71c6	
+Highly Illogical	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Highly Illogical	1	family:kicker-keyword({1}{U})	Kicker {1}{U}
+Highly Illogical	2	family:spell-instruction(kicked;counter target spell with mana value 2 or less. If this spell was kicked%2C instead counter target spell)	Counter target spell with mana value 2 or less. If this spell was kicked, instead counter target spell.

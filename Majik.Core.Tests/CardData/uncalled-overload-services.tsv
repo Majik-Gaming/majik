@@ -434,7 +434,6 @@ Maul of the Skyclaves	TriggerManager	Factory:owner/name/args	-	effect:DefinedSta
 Mausoleum Wanderer	Stack	Factory:effects	-	-
 Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
-Mazemind Tome	TriggerManager	Factory:owner/name/args	-	-
 Mentor of the Meek	TriggerManager	Factory:owner/name/args	-	-
 Merfolk Branchwalker	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-

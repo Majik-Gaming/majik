@@ -166,9 +166,10 @@ public static class CynicalLonerFactory
             effects: new IEffect[] { survivalEffect },
             // CR 603.4 — intervening-if "if this creature is tapped", re-checked
             // both when the trigger would be put on the stack (CanBePutOnStack)
-            // and on resolution. A creature untapped in response does nothing.
-            interveningIf: () => abilitySource.Zone == ZoneType.Battlefield && abilitySource.IsTapped,
-            activeZones: new[] { ZoneType.Battlefield });
+            // and on resolution. A creature untapped in response does nothing;
+            // one that left is judged as it last existed (CR 608.2h).
+            activeZones: new[] { ZoneType.Battlefield },
+            interveningIfFor: SourceStatusIf.Tapped);
 
         card.AddAbility(survivalTrigger);
         triggers?.RegisterTriggeredAbility(survivalTrigger);
@@ -177,9 +178,9 @@ public static class CynicalLonerFactory
     }
 
     /// <summary>
-    /// CR 603.5 — the optional Survival instruction at resolution. Re-checks the
-    /// intervening-if (CR 603.4) defensively, prompts the controller's agent for
-    /// the "you may", and on a yes searches the controller's library for ANY
+    /// CR 603.5 — the optional Survival instruction at resolution. The stack
+    /// resolver has already asked the intervening "if" again (CR 603.4). Prompts
+    /// the controller's agent for the "you may", and on a yes searches the controller's library for ANY
     /// card, moves it library → graveyard, then shuffles (CR 701.18 / 701.20a).
     /// A decline / no agent / empty library moves no card; the library is still
     /// shuffled. Public so tests / bots can drive resolution directly.
@@ -189,11 +190,6 @@ public static class CynicalLonerFactory
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(owner);
-
-        // CR 603.4 — the intervening-if is re-checked on resolution too.
-        // CR 603.4 intervening "if": rechecked by last known information when it
-        // has left (CR 608.2h), so a source that has left still resolves.
-        if (card.Zone == ZoneType.Battlefield && !card.IsTapped) return;
 
         // CR 603.3a (#4225): `owner` here is the player the trigger passes,
         // the resolving ability's controller (ctx.You(card)).

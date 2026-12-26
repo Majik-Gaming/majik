@@ -1,0 +1,5 @@
+card	line	proved by	text
+Halt Order	hash	0ff09b97cb52f933	
+Halt Order	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Halt Order	1	family:spell-instruction(counter;counter target artifact spell)	Counter target artifact spell.
+Halt Order	2	family:draw-cards(1)	Draw a card.

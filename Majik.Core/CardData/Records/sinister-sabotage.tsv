@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sinister Sabotage	hash	2f00b6e7ce74d4e0	
+Sinister Sabotage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Sinister Sabotage	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
+Sinister Sabotage	2	family:surveil(you;1)	Surveil 1.

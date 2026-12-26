@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spell Blast	hash	813ea183003838c3	
+Spell Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U} Instant
+Spell Blast	1	family:spell-instruction(counter;counter target spell with mana value X)	Counter target spell with mana value X.

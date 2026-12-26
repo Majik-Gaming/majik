@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Denial	hash	9e63bc125085af42	
+Mystic Denial	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Mystic Denial	1	family:spell-instruction(counter;counter target creature or sorcery spell)	Counter target creature or sorcery spell.

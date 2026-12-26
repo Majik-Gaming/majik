@@ -188,6 +188,7 @@ internal sealed class SimRebinder
         // A zone and a filter of values, read off a definition's target spec (#6296): a firing rebuilt from its
         // frame holds the same one.
         typeof(Majik.Core.Targeting.ZoneSelector),
+        typeof(Majik.Core.Targeting.SpellSelector),
     ];
 
     /// <summary>The treatment of <paramref name="t"/> (cached).</summary>

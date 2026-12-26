@@ -36,6 +36,19 @@ public abstract partial record QuantityDef
         internal override int For(Player you) => CombatStatus.Of(you)?.OpponentsAttackedBy(you).Count ?? 0;
     }
 
+    /// <summary>"The number of opponents you attacked this turn" (CR 508.6): every combat of the turn, declared
+    /// attacks on a player only, a player who has left still counted (CR 800.4i).</summary>
+    public sealed record OpponentsAttackedThisTurn : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) => For(context.Controller);
+
+        internal override int For(Player you) => you.Game?.Services.TurnState.OpponentsAttackedThisTurnBy(you) ?? 0;
+
+        internal override string CountedNoun(bool plural) => plural ? "opponents you attacked this turn" : "opponent you attacked this turn";
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.OpponentsAttackedThisTurn()";
+    }
+
     /// <summary>"Each nontoken creature that died this turn" (CR 700.4, 608.2h).</summary>
     public sealed record NontokenCreaturesDiedThisTurn : QuantityDef
     {

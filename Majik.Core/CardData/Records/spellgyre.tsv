@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spellgyre	hash	3c9dcd390ac0873e	
+Spellgyre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Spellgyre	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target spell|ordered-steps-spell~Surveil 2%2C then draw two cards)	Choose one — • Counter target spell. • Surveil 2, then draw two cards.

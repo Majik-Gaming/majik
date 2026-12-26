@@ -1,0 +1,4 @@
+card	line	proved by	text
+Memory Drain	hash	642e2fbb29236c75	
+Memory Drain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Memory Drain	1	family:ordered-steps-spell(counter target spell. Scry 2)	Counter target spell. Scry 2.

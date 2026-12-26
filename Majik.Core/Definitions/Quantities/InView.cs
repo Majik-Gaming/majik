@@ -15,6 +15,8 @@ public abstract partial record QuantityDef
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted => (Expression, null);
 
+        internal override string? CountedNoun(bool plural) => CardText.Families.CountNoun.Print(Expression, plural, asItResolves: true);
+
         // Before the cast: the card is still where it is cast from, and is not counted there (CR 601.2a). A count that reads
         // its source is not known yet.
         internal override bool AboveZero(Game.SpellEmptinessProbe probe) =>
