@@ -13,7 +13,7 @@ namespace Majik.Core.Primitives;
 internal static class FreeCast
 {
     /// <summary>A free resolving cast with no mana-value limit (CR 118.9, 608.2g).</summary>
-    internal static EffectCast Unrestricted { get; } = EffectCast.WithoutPaying();
+    internal static EffectCast Unrestricted => EffectCast.WithoutPaying();
 
     /// <summary>Show <paramref name="caster"/> the <paramref name="cards"/> and let them cast one that
     /// could be cast now. Nothing is asked when none could.</summary>

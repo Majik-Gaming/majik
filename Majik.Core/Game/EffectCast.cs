@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 
 namespace Majik.Core.Game;
 
@@ -20,6 +21,12 @@ public sealed record EffectCast
     public static EffectCast WithoutPaying(int? manaValueBelow = null) =>
         new() { WithoutPayingManaCost = true, ManaValueBelow = manaValueBelow };
 
+    /// <summary>CR 202.3. An inclusive bound is a comparison, including at int.MaxValue.</summary>
+    internal static EffectCast WithoutPayingUpTo(int maximum) =>
+        new() { WithoutPayingManaCost = true, ManaValueAtMost = maximum };
+
+    internal EffectCast OfKinds(ResolvingSpellKinds kinds) => this with { Kinds = kinds };
+
     /// <summary>The cast suspend gives (CR 702.62a).</summary>
     public static EffectCast FromSuspend => new() { WithoutPayingManaCost = true, Suspend = true };
 
@@ -37,13 +44,20 @@ public sealed record EffectCast
 
     /// <summary>CR 608.2g, 400.7. This resolution authorizes one revealed object in the caster's library.</summary>
     internal static EffectCast WithoutPayingFromRevealedLibrary(ObjectRef card, int? manaValueBelow) =>
-        new() { WithoutPayingManaCost = true, ManaValueBelow = manaValueBelow, RevealedLibraryObject = card };
+        WithoutPaying(manaValueBelow).ForRevealedLibraryObject(card);
+
+    internal EffectCast ForLibrarySelection(HiddenZoneReveals.Scope scope) => this with { LibrarySelection = scope };
+
+    internal EffectCast ForRevealedLibraryObject(ObjectRef card) => this with { RevealedLibraryObject = card };
 
     /// <summary>CR 400.7, 608.2g. Restrict this permission to the offered exile incarnation.</summary>
     internal EffectCast ForExiledObject(ObjectRef card) => this with { ExiledObject = card };
 
     internal ObjectRef? ExiledObject { get; private init; }
     internal ObjectRef? RevealedLibraryObject { get; private init; }
+    internal HiddenZoneReveals.Scope? LibrarySelection { get; private init; }
+    internal ResolvingSpellKinds Kinds { get; private init; }
+    internal int? ManaValueAtMost { get; private init; }
     public bool WithoutPayingManaCost { get; private init; }
 
     public bool Transformed { get; private init; }
@@ -51,4 +65,19 @@ public sealed record EffectCast
     public int? ManaValueBelow { get; private init; }
 
     public bool Suspend { get; private init; }
+}
+
+/// <summary>The spell types an effect allows. Match any listed type on the proposed way to cast.</summary>
+[Flags]
+internal enum ResolvingSpellKinds : uint
+{
+    Any = 0,
+    Artifact = 1u << (int)CardType.Artifact,
+    Creature = 1u << (int)CardType.Creature,
+    Enchantment = 1u << (int)CardType.Enchantment,
+    Instant = 1u << (int)CardType.Instant,
+    Planeswalker = 1u << (int)CardType.Planeswalker,
+    Sorcery = 1u << (int)CardType.Sorcery,
+    Kindred = 1u << (int)CardType.Kindred,
+    Battle = 1u << (int)CardType.Battle,
 }

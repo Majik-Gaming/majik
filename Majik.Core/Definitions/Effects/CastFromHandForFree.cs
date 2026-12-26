@@ -1,8 +1,6 @@
 using Majik.Core.CardText;
-using Majik.Core.Cards;
-using Majik.Core.Decisions;
 using Majik.Core.Game;
-using Majik.Core.Zones;
+using Majik.Core.Game.Casting;
 
 namespace Majik.Core.Definitions;
 
@@ -26,25 +24,12 @@ public abstract partial record EffectDef
 
         internal override async ValueTask Resolve(EffectContext context)
         {
-            var you = context.Controller;
-            var resolution = context.Resolution;
-            if (you.HasLost || resolution.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot }) return;
-
+            if (context.Controller.HasLost) return;
             // CR 107.3, 608.2c. Read the resolving spell's X once, independently of damage or of the proposed cast.
             var maximum = Maximum.Evaluate(context);
             if (maximum < 0) return;
-            var free = EffectCast.WithoutPaying(maximum == int.MaxValue ? null : maximum + 1);
-            var allowed = you.Zones.Hand.CardsView.OfType<Card>()
-                .Where(card => whyNot(you, card, free) is null).ToDictionary(card => card, card => card.Ref);
-            if (allowed.Count == 0) return;
-
-            var answer = await resolution.Decisions.MayCastFromHandAsync(
-                you, resolution.Game, free, [.. allowed.Keys], BotIntent.CardAdvantage, resolution.Ct).ConfigureAwait(false);
-            if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
-                || chosen.Ref != reference || chosen.Zone != ZoneType.Hand) return;
-
-            // The cast lists the ways again (ResolvingCasts), so one that became illegal meanwhile is not made.
-            await cast(you, chosen, free, resolution.Ct).ConfigureAwait(false);
+            await new ResolvingCastOffer(context.Controller, EffectCast.WithoutPayingUpTo(maximum))
+                .FromHandAsync(context.Resolution).ConfigureAwait(false);
         }
     }
 }
