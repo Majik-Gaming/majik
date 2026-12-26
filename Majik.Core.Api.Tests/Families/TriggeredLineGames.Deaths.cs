@@ -195,6 +195,24 @@ internal static partial class TriggeredLineGames
             victims.Add(source);
 
         var groups = new List<(List<ZoneMove> Moves, bool Named)>();
+        // CR 111.7, 700.4: a token can die. Test the matching token while the watcher is still in play, before an
+        // accepted instruction can remove it.
+        if (words.Trigger.Contains("nontoken ", StringComparison.Ordinal))
+        {
+            var withoutNontoken = words.Trigger.Replace("nontoken ", "", StringComparison.Ordinal);
+            var token = victims.Find(v => v.IsToken && DiesNamed(withoutNontoken, v, source, you));
+            if (token is not null)
+                victims.Remove(token);
+            else
+            {
+                var witness = victims.First(v => !ReferenceEquals(v, source) && DiesNamed(words.Trigger, v, source, you));
+                using var scope = game.Game.EnterScope();
+                token = TokenFactory.CreateCopies(witness, witness.Controller!, 1, game.Services.Zones).Single();
+                foreach (var (counter, count) in witness.Counters.All) token.Counters.Add(counter, count);
+                DiesNamed(withoutNontoken, token, source, you).Should().BeTrue("the token matches the rest of the trigger");
+            }
+            groups.Add(([new ZoneMove(token, ZoneType.Graveyard)], false));
+        }
         // A token returned to a hand or a library ceases to exist there (CR 111.7), which the seats' cards would not show.
         ZoneMove Move(Permanent victim, int i) =>
             new(victim, graveyard ? ZoneType.Graveyard : Elsewhere[i % (victim.IsToken ? 2 : Elsewhere.Length)]);
@@ -262,11 +280,15 @@ internal static partial class TriggeredLineGames
             if (NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) before.States.Remove(source);
             await game.ResolveAsync();
             var after = Capture(game, words);
+            if (paidSelfReturn)
+            {
+                var offers = payments.Skip(asked);
+                if (expected) offers.Should().Equal((you, !decline));
+                else offers.Should().BeEmpty(label);
+            }
             if (expected)
             {
                 fired++;
-                if (paidSelfReturn)
-                    payments.Skip(asked).Should().Equal((you, !decline));
                 Compare(game, you, decline ? words with { Returns = false } : words,
                     decline ? before with { Named = [] } : before, after);
             }
