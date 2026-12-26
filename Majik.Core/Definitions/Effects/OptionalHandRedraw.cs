@@ -31,7 +31,7 @@ public abstract partial record EffectDef
                 var prompt = prior.Length == 0 ? question : $"{question} {prior}";
                 return new YesNo(player, new DecisionContext(DecisionReason.May, prompt)
                 {
-                    View = rc.Game?.AsSeenBy(player).ForHandRedraw(this),
+                    View = rc.Game?.AsSeenBy(player).ForHandRedraw(Count),
                     Source = context.SourceCard,
                     Intent = Intent,
                 });

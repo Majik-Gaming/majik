@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
 
@@ -117,16 +115,13 @@ public sealed class GameContext
     /// </summary>
     public Player? ActivatingPlayer { get; private set; }
 
-    // Only a redraw offer needs this data. Normal play views do not carry an extra field.
-    private static readonly ConditionalWeakTable<GameContext, EffectDef.OptionalHandRedraw> HandRedraws = new();
-
     /// <summary>The fixed redraw count offered for giving up this player's hand, when this is that choice.</summary>
-    public int? HandRedrawCount => HandRedraws.TryGetValue(this, out var redraw) ? redraw.Count : null;
+    public int? HandRedrawCount { get; private set; }
 
-    internal GameContext ForHandRedraw(EffectDef.OptionalHandRedraw redraw)
+    internal GameContext ForHandRedraw(int count)
     {
         var view = (GameContext)MemberwiseClone();
-        HandRedraws.Add(view, redraw);
+        view.HandRedrawCount = count;
         return view;
     }
 
