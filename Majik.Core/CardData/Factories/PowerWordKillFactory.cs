@@ -64,7 +64,7 @@ public static class PowerWordKillFactory
         (Instant)CardDefRuntime.Build(Define(), owner);
 
     private static bool IsLegalTarget(Creature c) =>
-        !ExcludedSubtypes.Any(c.HasSubtype);
+        !ExcludedSubtypes.Any(candidateType => CurrentCharacteristics.HasSubtype(c, candidateType));
 
     /// <summary>
     /// Build the "destroy target non-Angel, non-Demon, non-Devil, non-Dragon

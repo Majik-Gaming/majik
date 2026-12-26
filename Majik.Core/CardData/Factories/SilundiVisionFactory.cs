@@ -74,7 +74,7 @@ public static class SilundiVisionFactory
         return
         [
             new Effect(CardName, async ctx => await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.YouOf(caster), PeekCount,
-                static c => CurrentTypes.HasType(c, CardType.Instant) || CurrentTypes.HasType(c, CardType.Sorcery),
+                static c => CurrentCharacteristics.HasType(c, CardType.Instant) || CurrentCharacteristics.HasType(c, CardType.Sorcery),
                 "instant or sorcery card", CardName).ConfigureAwait(false)),
         ];
     }

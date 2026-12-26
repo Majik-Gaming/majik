@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -30,13 +31,6 @@ internal enum SecondEffect
     CounterCancellationDuringDeath,
 }
 
-// A tag can refer to a single representative row of a broader theory.
-[AttributeUsage(AttributeTargets.Method)]
-internal sealed class SecondEffectCaseAttribute(SecondEffect effect) : Attribute
-{
-    public SecondEffect Effect { get; } = effect;
-}
-
 [Trait("Category", "Guard")]
 public sealed class SecondEffectAuditTests
 {
@@ -48,7 +42,7 @@ public sealed class SecondEffectAuditTests
 
     // The reading is the condition on the other lands, the selected play instruction,
     // or undying's look back at its own object. Each row names the added effect and helper.
-    private sealed record AuditCase(SecondEffect Effect, string Card, string Citation, string Helper,
+    internal sealed record AuditCase(SecondEffect Effect, string Card, string Citation, string Helper, IReadOnlyList<string> OtherCards,
         WholeLineFamily? Reader = null);
 
     private const string TronProof =
@@ -56,17 +50,17 @@ public sealed class SecondEffectAuditTests
 
     private static readonly IReadOnlyList<AuditCase> Cases =
     [
-        new(SecondEffect.CopyOfManaOperand, Plant, TronProof, "Vesuva"),
-        new(SecondEffect.NewSubtypeOfManaOperand, Plant, TronProof, "Spreading Seas"),
+        new(SecondEffect.CopyOfManaOperand, Plant, TronProof, "Vesuva", [Mine, Tower, "Island", "Sol Ring"]),
+        new(SecondEffect.NewSubtypeOfManaOperand, Plant, TronProof, "Spreading Seas", [Mine, Tower, "Island", "Sol Ring"]),
         new(SecondEffect.AlternatePriceUnderPlayPermission, Dragon,
-            "family:modal-triggered(dies;exile-two-through-next-turn;three-treasures)", Fireblast,
+            "family:modal-triggered(dies;exile-two-through-next-turn;three-treasures)", Fireblast, ["Murder", "Mountain", "Swamp", "Wastes"],
             new ModalTriggeredLineFamily()),
         new(SecondEffect.CounterCancellationDuringDeath, "Strangleroot Geist", "family:undying(this)",
-            "Battlegrowth", new UndyingFamily()),
+            "Battlegrowth", ["Skinrender"], new UndyingFamily()),
     ];
 
     [Fact]
-    [SecondEffectCase(SecondEffect.CounterCancellationDuringDeath)]
+    [SecondEffectCase]
     public Task UndyingReadsTheCountersBeforeTheyCancel() => Run(SecondEffect.CounterCancellationDuringDeath);
 
     // Also used by the temporary historical theory, where the fixed test classes are absent.
@@ -86,7 +80,7 @@ public sealed class SecondEffectAuditTests
         if (representative)
         {
             ReadCitedLine(audit);
-            RequireAdmitted(source, operand, other, audit.Helper, "Island", "Sol Ring");
+            RequireAdmitted([audit.Card, audit.Helper, .. audit.OtherCards]);
         }
 
         using var game = new TestGame();
@@ -158,7 +152,7 @@ public sealed class SecondEffectAuditTests
         var modal = Assert.IsType<EffectDef.Modal>(trigger.Effect);
         var exileMode = Enumerable.Range(0, modal.Modes.Count)
             .Single(i => modal.Modes[i].Effect is EffectDef.ExileTopForPlay { Count: QuantityDef.Fixed { Value: 2 } });
-        RequireAdmitted(audit.Card, audit.Helper, "Murder", "Mountain", "Swamp", "Wastes");
+        RequireAdmitted([audit.Card, audit.Helper, .. audit.OtherCards]);
 
         await PlayFireblast(audit, exileMode, ZoneType.Hand, mountains: 2);
         await PlayFireblast(audit, exileMode, ZoneType.Exile, mountains: 1);
@@ -224,7 +218,7 @@ public sealed class SecondEffectAuditTests
     {
         var audit = Case(SecondEffect.CounterCancellationDuringDeath);
         var keyword = Assert.IsType<AbilityDef.Keyword>(ReadCitedLine(audit).Single()).Name;
-        RequireAdmitted(audit.Card, audit.Helper, "Skinrender");
+        RequireAdmitted([audit.Card, audit.Helper, .. audit.OtherCards]);
 
         await DieToSkinrender(audit, keyword, withCounter: false);
         await DieToSkinrender(audit, keyword, withCounter: true);
@@ -258,7 +252,7 @@ public sealed class SecondEffectAuditTests
             {
                 Plus = plus, Minus = 3, Firings = expectedReturns, Returns = expectedReturns,
                 FinalZone = withCounter ? ZoneType.Graveyard : ZoneType.Battlefield, ReturnedCounters = expectedReturns,
-            });
+            }, $"{keyword} reads the counters {audit.Card} died with, {(withCounter ? "after" : "without")} {audit.Helper}");
 
         PriorityAction ObserveDeath(GameContext _)
         {
@@ -286,7 +280,7 @@ public sealed class SecondEffectAuditTests
         return spell;
     }
 
-    private static AuditCase Case(SecondEffect effect) => Cases.Single(c => c.Effect == effect);
+    internal static AuditCase Case(SecondEffect effect) => Cases.Single(c => c.Effect == effect);
 
     private static IReadOnlyList<AbilityDef> ReadCitedLine(AuditCase audit)
     {

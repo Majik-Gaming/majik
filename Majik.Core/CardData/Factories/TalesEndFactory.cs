@@ -151,7 +151,7 @@ public static class TalesEndFactory
                                     // CR 205.4 — only a *legendary* spell is a
                                     // legal target. A non-legendary spell is
                                     // illegal at resolution → no-op.
-                                    if (!spell.Card.HasSupertype(CardSupertype.Legendary))
+                                    if (!CurrentCharacteristics.HasSupertype(spell.Card, CardSupertype.Legendary))
                                     {
                                         return;
                                     }

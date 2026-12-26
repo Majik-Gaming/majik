@@ -15,7 +15,6 @@ Null Rod	IEventBus	Factory:owner/name/args	-	activation-restrictionx3 | handler:
 Ocelot Pride	IEventBus	Factory:owner/name/args	BorosEnergy	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Rattlechains	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent
-Razzle-Dazzler	IEventBus	Factory:owner/name/args	-	handler:TurnStartedEvent
 Resplendent Angel	IEventBus	Factory:owner/name/args	-	handler:LifeChangedEvent | handler:TurnStartedEvent
 Sengir Vampire	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent
 Sigarda's Aid	IEventBus	Factory:owner/name/args	-	handler:CardMovedEvent

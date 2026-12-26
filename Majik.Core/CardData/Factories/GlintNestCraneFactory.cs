@@ -204,7 +204,7 @@ public static class GlintNestCraneFactory
         // Eligible reveal pool — Artifact cards (CR 205.2 type check). All
         // non-artifact peeked cards are excluded by the printed wording.
         var eligible = peeked
-            .Where(c => c.HasType(CardType.Artifact))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact))
             .ToList();
 
         // "You may reveal…" — controller chooses one or declines (CR 603.6c).

@@ -117,8 +117,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true) is not { } condition
-                || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true) is not { } condition
+                || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read
+                || !TriggerProduct.HasCompatibleAmount(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
             found = read;
@@ -139,19 +140,22 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         // Casts are a row of the product. Older owners retain their proof partitions.
-        if (trigger is TriggerDef.SpellCast
-            && WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition) is { } cast)
-            return cast;
+        if (trigger is TriggerDef.SpellCast spellCast)
+        {
+            var cast = WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word, condition);
+            if (cast is not null || spellCast.Nth is not null) return cast;
+        }
         // An unfiltered controller cast needs a whole-line partition with its own proof.
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
-        // A source condition with a product row reads its own event object and any needed last known information.
-        if (condition is { AsksTheSource: true })
+        // The product checks that the event carries the object the condition needs (CR 603.4, 608.2h).
+        if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
-        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws or TriggerDef.ObjectAttacks { Host: not null })
+        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws
+            or TriggerDef.ObjectAttacks { Host: not null } or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
@@ -162,8 +166,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SelfCounterState) return null;
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;
-        if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
-            return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
@@ -298,7 +300,6 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.FightGranter ? HaveItFight : null)
-            ?? CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? EntersTakeAndStopPartition.RenderBody(node, renderer)

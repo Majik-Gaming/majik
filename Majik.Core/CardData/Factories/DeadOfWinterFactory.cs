@@ -93,7 +93,7 @@ public static class DeadOfWinterFactory
 
         return caster.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Count(p => p.HasEffectiveSupertype(CardSupertype.Snow));
+            .Count(p => CurrentCharacteristics.HasSupertype(p, CardSupertype.Snow));
     }
 
     /// <summary>
@@ -139,7 +139,7 @@ public static class DeadOfWinterFactory
                         foreach (var c in pl.Zones.Battlefield.GetCards()
                                      .Creatures()
                                      // CR 205.4 — "nonsnow" excludes snow creatures.
-                                     .Where(c => !c.HasEffectiveSupertype(CardSupertype.Snow))
+                                     .Where(c => !CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow))
                                      .ToList())
                         {
                             if (c.ActiveEffects != null)

@@ -153,8 +153,8 @@ public static class TorchTheTowerFactory
                         "target creature or planeswalker",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature)
-                                     || c.HasType(CardType.Planeswalker))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature)
+                                     || CurrentCharacteristics.HasType(c, CardType.Planeswalker))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Removal),

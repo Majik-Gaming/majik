@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
@@ -19,7 +20,7 @@ public sealed partial class UnpricedPlayPermissionInAGameTests
     // CR 118.9, 601.2b, 702.137a — choose the printed cost from the client's offer
     // in the same position, with the same card either in hand or under the permission.
     [Theory]
-    [SecondEffectCase(SecondEffect.AlternatePriceUnderPlayPermission)]
+    [SecondEffectCase]
     [InlineData(Dragon, SecondEffectAuditTests.Fireblast, "FromExile", "{0}", ZoneType.Exile, 4, 2)]
     [InlineData(Impulse, "Fireblast", "FromExile", "{0}", ZoneType.Exile, 4, 2)]
     [InlineData(Dragon, "Skewer the Critics", "Spectacle", "{R}", ZoneType.Hand, 3, 0)]

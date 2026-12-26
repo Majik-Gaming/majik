@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devoted Duelist	hash	e3a27c2f07e678d0	
+Devoted Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Monk 2/1
+Devoted Duelist	1	family:combat-keyword(haste)	Haste
+Devoted Duelist	2	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ ~ deals 1 damage to each opponent.)	Flurry — Whenever you cast your second spell each turn, this creature deals 1 damage to each opponent.

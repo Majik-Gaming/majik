@@ -75,7 +75,7 @@ public class EntersAsCopyTests
         _game.Services.Zones.MoveCard(copier, ZoneType.Hand, ZoneType.Battlefield, owner);
 
         Assert.Equal(copies ? eligible.Name : entity.Name, copier.GetEffectiveName());
-        Assert.Equal(copies, CurrentTypes.Subtypes(copier).Contains(CardSubtype.Dragon));
+        Assert.Equal(copies, CurrentCharacteristics.Subtypes(copier).Contains(CardSubtype.Dragon));
         Assert.Equal(copies, copier.HasEffectiveKeyword("Flying"));
     }
 

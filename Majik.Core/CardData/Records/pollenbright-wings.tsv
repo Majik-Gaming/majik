@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pollenbright Wings	hash	39091c80470f1e5d	
+Pollenbright Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{W} Enchantment — Aura
+Pollenbright Wings	1	family:enchant-creature(creature)	Enchant creature
+Pollenbright Wings	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
+Pollenbright Wings	3	family:triggered(watched-event;Whenever enchanted creature deals combat damage to a player^ create that many 1/1 green Saproling creature tokens.)	Whenever enchanted creature deals combat damage to a player, create that many 1/1 green Saproling creature tokens.

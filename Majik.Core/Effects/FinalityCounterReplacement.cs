@@ -110,7 +110,7 @@ public static class FinalityCounterReplacement
         if (intent.FromZone != ZoneType.Battlefield) return false;
         if (intent.ToZone != ZoneType.Graveyard) return false;
         if (intent.Card is not Permanent permanent) return false;
-        if (!CurrentTypes.HasType(permanent, CardType.Creature)) return false;
+        if (!CurrentCharacteristics.HasType(permanent, CardType.Creature)) return false;
         return permanent.Counters.Count(CounterType.Finality) > 0;
     }
 }

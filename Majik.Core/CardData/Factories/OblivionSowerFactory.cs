@@ -104,7 +104,7 @@ public static class OblivionSowerFactory
         var lands = opponent.Zones.Exile.GetCards()
             // CR 406.3 — a card exiled face down has no characteristics: not a land card.
             .Where(c => c is not Card { IsExiledFaceDown: true })
-            .Where(c => ReferenceEquals(c.Owner, opponent) && CurrentTypes.HasType(c, CardType.Land))
+            .Where(c => ReferenceEquals(c.Owner, opponent) && CurrentCharacteristics.HasType(c, CardType.Land))
             .ToList();
         if (lands.Count == 0 || rc.Game is null || !rc.Decisions.IsSeated(controller)) return;
 

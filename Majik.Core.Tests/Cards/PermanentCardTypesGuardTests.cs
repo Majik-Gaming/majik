@@ -7,7 +7,7 @@ using Xunit;
 namespace Majik.Core.Tests.Cards;
 
 /// <summary>
-/// CR 110.4. "Permanent card" has one list of types, <see cref="CurrentTypes.IsPermanentCard"/>.
+/// CR 110.4. "Permanent card" has one list of types, <see cref="CurrentCharacteristics.IsPermanentCard"/>.
 /// A hand-written copy leaves Battle out, so a Siege is not returned or put onto the battlefield.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -39,7 +39,7 @@ public sealed class PermanentCardTypesGuardTests
             where !PrintedWithoutBattle.Contains(Path.GetFileName(file)) && LeavesBattleOut(File.ReadAllText(file))
             select Path.GetFileName(file);
 
-        offenders.Should().BeEmpty("use CurrentTypes.IsPermanentCard or IsNonlandPermanentCard (CR 110.4)");
+        offenders.Should().BeEmpty("use CurrentCharacteristics.IsPermanentCard or IsNonlandPermanentCard (CR 110.4)");
     }
 
     [Theory]
@@ -69,7 +69,7 @@ public sealed class PermanentCardTypesGuardTests
     {
         var card = new Card("Probe", "", [type]);
 
-        CurrentTypes.IsPermanentCard(card).Should().Be(permanent);
-        CurrentTypes.IsNonlandPermanentCard(card).Should().Be(permanent && type != CardType.Land);
+        CurrentCharacteristics.IsPermanentCard(card).Should().Be(permanent);
+        CurrentCharacteristics.IsNonlandPermanentCard(card).Should().Be(permanent && type != CardType.Land);
     }
 }

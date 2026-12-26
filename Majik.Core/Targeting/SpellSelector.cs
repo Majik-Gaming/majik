@@ -1,5 +1,4 @@
 using Majik.Core.Cards;
-using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Spells;
 
@@ -23,7 +22,7 @@ internal sealed record SpellSelector : Selector
     internal ObjectFilter Filter { get; }
 
     /// <summary>Whether the announced X says which spells these are ("spell with mana value X").</summary>
-    internal bool ReadsX => Reads(Filter);
+    internal override bool ReadsAnnouncedX => Reads(Filter);
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
         [.. view.Game.Stack.OnStack().Where(spell => Matches(spell, view.Viewer, view.X))];
@@ -40,9 +39,9 @@ internal sealed record SpellSelector : Selector
         ObjectFilter.And(var a, var b) => Matches(a, spell, you, x) && Matches(b, spell, you, x),
         ObjectFilter.Or(var a, var b) => Matches(a, spell, you, x) || Matches(b, spell, you, x),
         ObjectFilter.Not(var a) => !Matches(a, spell, you, x),
-        ObjectFilter.HasCardType(var type) => CurrentTypes.HasType(spell.Card, type),
-        ObjectFilter.HasCardSubtype(var subtype) => CurrentTypes.HasSubtype(spell.Card, subtype),
-        ObjectFilter.HasCardSupertype(var supertype) => CostSpellFilter.Supertype.Has(spell.Card, supertype),
+        ObjectFilter.HasCardType(var type) => CurrentCharacteristics.HasType(spell.Card, type),
+        ObjectFilter.HasCardSubtype(var subtype) => CurrentCharacteristics.HasSubtype(spell.Card, subtype),
+        ObjectFilter.HasCardSupertype(var supertype) => CurrentCharacteristics.HasSupertype(spell.Card, supertype),
         ObjectFilter.HasColor(var color) => CardColors.GetColors(spell.Card).Contains(color),
         ObjectFilter.ColorsCounted counted => counted.Includes(Colors(spell)),
         // CR 109.5: a copy's controller is the player who put it on the stack, not its card's.

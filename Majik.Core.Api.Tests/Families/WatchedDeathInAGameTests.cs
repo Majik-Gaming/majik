@@ -190,6 +190,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
             || words.Trigger is AttachedAttackEventGame.Equipped or AttachedAttackEventGame.Enchanted
+                or AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
             // CR 303.4c: words that tap an enchanted permanent are an Aura's.
             : words.Own is TapHostEffectGame && words.Subject != "~"
@@ -246,7 +247,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 var at = next is null ? table : Table.Of(next);
                 var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
-                if (TriggeredLineGames.NamesAHost(words.Trigger) || words.Trigger == AttachedAttackEventGame.Enchanted
+                if (TriggeredLineGames.NamesAHost(words.Trigger)
+                    || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
                     || at.Variant == Variant.Copy && !words.EntersItself
                     && AuraEnchant.Clause(EmbeddedCardRepository.Shared.GetByName(card)?.OracleText) is "creature" or "artifact or creature")
                     game.Place(at.You, "Grizzly Bears");

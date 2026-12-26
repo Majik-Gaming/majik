@@ -103,7 +103,7 @@ public static class CastleVantressFactory
                 land,
                 entersUntappedIf: (controller, self) =>
                     BattlefieldGroupGatherer.ControlledBy(controller)
-                        .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Island))));
+                        .Any(c => !ReferenceEquals(c, self) && CurrentCharacteristics.HasSubtype(c, CardSubtype.Island))));
         }
 
         return land;

@@ -109,7 +109,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         game.AddMana(you, expected.Cost);
         (await game.ActivateAsync(you, ability)).Should().BeTrue();
         you.ManaPool.Total.Should().Be(0);
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
         game.Services.Stack.Count.Should().Be(1);
         await game.ResolveAsync();
 
@@ -132,14 +132,14 @@ public sealed partial class FixedArtifactAnimationInAGameTests
 
     private static void AssertAnimated(TestGame game, Permanent source, Animation expected)
     {
-        CurrentTypes.HasType(source, CardType.Artifact).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((expected.Power, expected.Toughness));
         game.Services.Effects.EffectiveColors(source).Should().BeEquivalentTo(expected.Colors.Select(ColorOf));
         if (expected.Subtype is { } subtype)
-            CurrentTypes.HasSubtype(source, subtype).Should().BeTrue();
+            CurrentCharacteristics.HasSubtype(source, subtype).Should().BeTrue();
         if (expected.Name == "Firdoch Core")
-            CreatureTypes.AllSubtypes.Should().OnlyContain(type => CurrentTypes.HasSubtype(source, type));
+            CreatureTypes.AllSubtypes.Should().OnlyContain(type => CurrentCharacteristics.HasSubtype(source, type));
         source.HasEffectiveKeyword("Shroud").Should().BeFalse();
         foreach (var keyword in expected.Keywords) source.HasEffectiveKeyword(keyword).Should().BeTrue(expected.Name);
         foreach (var kind in Enum.GetValues<CombatRestriction>())
@@ -150,8 +150,8 @@ public sealed partial class FixedArtifactAnimationInAGameTests
 
     private static void AssertReverted(TestGame game, Permanent source, string[] keywords)
     {
-        CurrentTypes.HasType(source, CardType.Artifact).Should().BeTrue();
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
         game.Services.Effects.EffectiveColors(source).Should().BeEmpty();
         foreach (var keyword in keywords) source.HasEffectiveKeyword(keyword).Should().BeFalse();
         game.Services.Effects.HasRestriction(source, CombatRestriction.CannotBeBlocked).Should().BeFalse();
@@ -193,19 +193,19 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         ability.Definition.Should().BeOfType<ActivatedAbilityDef>();
         (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
         game.Services.Stack.Count.Should().Be(1);
-        CurrentTypes.HasType(keyrune, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(keyrune, CardType.Creature).Should().BeFalse();
         await game.ResolveAsync();
 
-        CurrentTypes.HasType(keyrune, CardType.Artifact).Should().BeTrue();
-        CurrentTypes.HasType(keyrune, CardType.Creature).Should().BeTrue();
-        CurrentTypes.HasSubtype(keyrune, CardSubtype.Horror).Should().BeTrue();
+        CurrentCharacteristics.HasType(keyrune, CardType.Artifact).Should().BeTrue();
+        CurrentCharacteristics.HasType(keyrune, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(keyrune, CardSubtype.Horror).Should().BeTrue();
         AssertAnimated(game, keyrune, Expected(keyrune.Name));
         game.Services.Effects.HasRestriction(keyrune, CombatRestriction.CannotBeBlocked).Should().BeTrue();
         CombatRestrictionGames.Offered(game, blocker, keyrune).Should().BeFalse();
         keyrune.Abilities.OfType<IManaAbility>().Should().HaveCount(2);
 
         await game.RunTurnAsync(game.Alice);
-        CurrentTypes.HasType(keyrune, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(keyrune, CardType.Creature).Should().BeFalse();
         game.Services.Effects.HasRestriction(keyrune, CombatRestriction.CannotBeBlocked).Should().BeFalse();
     }
 
@@ -219,7 +219,7 @@ public sealed partial class FixedArtifactAnimationInAGameTests
         game.AddMana(game.Alice, "{4}{R}");
         (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
         await game.ResolveAsync();
-        CurrentTypes.HasSubtype(totem, CardSubtype.Giant).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(totem, CardSubtype.Giant).Should().BeTrue();
     }
 
     [Fact]

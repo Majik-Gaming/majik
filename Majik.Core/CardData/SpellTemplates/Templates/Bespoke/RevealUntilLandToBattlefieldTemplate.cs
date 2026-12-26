@@ -53,7 +53,7 @@ public sealed class RevealUntilLandToBattlefieldTemplate : ISpellTemplate
     /// </summary>
     internal static async ValueTask PutOntoBattlefieldAsync(Player caster, ResolutionContext ctx, string cardName)
     {
-        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentTypes.HasType(card, CardType.Land), cardName);
+        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentCharacteristics.HasType(card, CardType.Land), cardName);
         using var shown = showing;
         var land = hits.FirstOrDefault();
         var bottomed = revealedCards.Where(card => !ReferenceEquals(card, land)).ToList();

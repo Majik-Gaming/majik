@@ -128,16 +128,16 @@ public sealed class OmenInsetInAGameTests
         card.ManaCost.Should().Be("{1}{G}");
         card.ManaCostValue.TotalValue.Should().Be(2);
         CardColors.GetColors(card).Should().Equal(ManaColor.Green);
-        CurrentTypes.Types(card).Should().Equal(CardType.Sorcery);
-        CurrentTypes.Subtypes(card).Should().Equal(CardSubtype.Omen);
+        CurrentCharacteristics.Types(card).Should().Equal(CardType.Sorcery);
+        CurrentCharacteristics.Subtypes(card).Should().Equal(CardSubtype.Omen);
 
         await game.ResolveAsync();
 
         card.Name.Should().Be("Test Drake");
         card.ManaCost.Should().Be("{4}{U}");
         CardColors.GetColors(card).Should().Equal(ManaColor.Blue);
-        CurrentTypes.Types(card).Should().Equal(CardType.Creature);
-        CurrentTypes.Subtypes(card).Should().Equal(CardSubtype.Dragon);
+        CurrentCharacteristics.Types(card).Should().Equal(CardType.Creature);
+        CurrentCharacteristics.Subtypes(card).Should().Equal(CardSubtype.Dragon);
     }
 
     [Fact]

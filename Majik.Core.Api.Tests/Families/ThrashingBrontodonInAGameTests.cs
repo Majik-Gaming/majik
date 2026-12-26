@@ -173,7 +173,7 @@ public sealed class ThrashingBrontodonInAGameTests
         if (sourceLeavesAgain)
         {
             game.Enter(game.Alice, source);
-            Assert.False(CurrentTypes.HasType(source, CardType.Artifact));
+            Assert.False(CurrentCharacteristics.HasType(source, CardType.Artifact));
             game.Leave(source, ZoneType.Exile);
         }
 
@@ -458,7 +458,7 @@ public sealed class ThrashingBrontodonInAGameTests
         var coating = (Permanent)game.Place(game.Alice, "Liquimetal Coating");
         Assert.True(await game.ActivateAsync(game.Alice, Ability(coating), target));
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasType(target, CardType.Artifact));
+        Assert.True(CurrentCharacteristics.HasType(target, CardType.Artifact));
     }
 
 

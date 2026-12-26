@@ -68,8 +68,8 @@ public sealed partial class LinkedCreatureTypeLibraryInAGameTests
         var giant = game.Place(you, "Hill Giant", ZoneType.Hand);
         var changeling = game.Place(you, "Chameleon Colossus", ZoneType.Hand);
         var kindred = game.Place(you, "Nameless Inversion", ZoneType.Hand);
-        Assert.True(CurrentTypes.HasSubtype(kindred, CardSubtype.Dragon));
-        Assert.False(CurrentTypes.HasType(kindred, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasSubtype(kindred, CardSubtype.Dragon));
+        Assert.False(CurrentCharacteristics.HasType(kindred, CardType.Creature));
 
         AssertCost(game, you, dragon, "2RR");
         AssertCost(game, you, giant, "2R");

@@ -31,7 +31,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
 
     private static (int, int) Size(Permanent p) => (p.GetEffectivePower(), p.GetEffectiveToughness());
 
-    private static bool Juggernaut(Permanent p) => CurrentTypes.HasSubtype(p, CardSubtype.Juggernaut);
+    private static bool Juggernaut(Permanent p) => CurrentCharacteristics.HasSubtype(p, CardSubtype.Juggernaut);
 
     // CR 613.4b, 613.7. The later of the two effects sets the size and the types.
     [Theory]
@@ -50,7 +50,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
         graaz ??= Put(game, game.Alice, Graaz);
 
         Assert.Equal(!graazFirst, Juggernaut(bears));
-        Assert.True(CurrentTypes.HasSubtype(bears, CardSubtype.Elk));
+        Assert.True(CurrentCharacteristics.HasSubtype(bears, CardSubtype.Elk));
         Assert.Equal(graazFirst ? (3, 3) : (5, 3), Size(bears));
         Assert.Equal(graazFirst ? [graaz] : new[] { bears, graaz }, Request(game, game.Alice).MustAttack);
         var wall = Put(game, game.Bob, "Wall of Stone");
@@ -156,7 +156,7 @@ public sealed partial class GroupAttackRequirementInAGameTests
         var animate = land.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Last();
         Assert.True(await game.ActivateAsync(game.Alice, animate));
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasType(land, CardType.Creature));
+        Assert.True(CurrentCharacteristics.HasType(land, CardType.Creature));
         Assert.Equal((2, 2), Size(land));
         Assert.Equal(new HashSet<Permanent> { graaz, land }, Request(game, game.Alice).MustAttack.ToHashSet());
         Assert.False(BlockLegality.CanBlock(changeling, land, out _));

@@ -117,7 +117,7 @@ public static class AnOfferYouCantRefuseFactory
                         // by resolution time, the whole effect does nothing for
                         // it: no counter, and (because the spell was not
                         // countered) no Treasures.
-                        if (spell.Card.HasType(CardType.Creature)) return;
+                        if (CurrentCharacteristics.HasType(spell.Card, CardType.Creature)) return;
 
                         // CR 701.5 — counter the noncreature spell.
                         OracleSpellBinder.CounterSpell(stack, spell);

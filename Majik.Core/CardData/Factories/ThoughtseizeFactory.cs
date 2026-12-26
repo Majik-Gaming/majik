@@ -159,7 +159,7 @@ public static class ThoughtseizeFactory
                         // nonland card (matches ThoughtKnotSeer ETB
                         // exile fallback).
                         var nonland = victim.Zones.Hand.GetCards()
-                            .Where(c => !c.HasType(CardType.Land))
+                            .Where(c => !CurrentCharacteristics.HasType(c, CardType.Land))
                             .ToList();
 
                         ICard? pick = null;

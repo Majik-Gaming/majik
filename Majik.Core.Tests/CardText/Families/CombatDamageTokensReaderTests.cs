@@ -1,6 +1,8 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
+using Majik.Core.Targeting;
 using Majik.Core.Definitions;
 using Majik.Core.Tokens;
 using Xunit;
@@ -35,8 +37,21 @@ public sealed class CombatDamageTokensReaderTests
         Assert.Contains("new QuantityDef.TriggeringCombatDamage()", generated!.Value.Call);
     }
 
+    [Fact]
+    public void AWatchedCreatureUsesTheSameDamageCount()
+    {
+        var text = Line.Replace("this creature", "a creature you control", StringComparison.Ordinal);
+        var card = new CardEntity { Name = "Source", TypeLine = "Creature", OracleText = text };
+        var frame = Assert.IsType<TriggeredAbilityDef>(Grammar.Engine.ReadLine<TriggeredAbilityDef>(text, card, out var session));
+        Assert.Equal(text, session.Render(NodeKind.Ability, frame));
+        Assert.Equal(new TriggerDef.ObjectHitsAPlayer(new ObjectFilter.HasCardType(CardType.Creature)), frame.When);
+        Assert.Equal(new EffectDef.CreatePredefinedTokens(new QuantityDef.TriggeringCombatDamage(),
+            PredefinedToken.Treasure, Tapped: true), frame.Effect);
+        var reading = Assert.IsType<LineReading>(Family.Read(card, text));
+        Assert.Equal(frame, Assert.Single(Family.Define(reading)!.Value));
+    }
+
     [Theory]
-    [InlineData("this creature", "a creature you control")]
     [InlineData("this creature", "Another Name")]
     [InlineData("combat damage", "damage")]
     [InlineData("combat damage to a player", "combat damage to a player or planeswalker")]

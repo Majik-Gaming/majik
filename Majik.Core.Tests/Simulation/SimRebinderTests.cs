@@ -82,6 +82,20 @@ public sealed class SimRebinderTests
     }
 
     [Fact]
+    public void ATargetSelectorBoundByX_RebindsTheObjectsInItsBasis()
+    {
+        var (live, copy, livePlayer, copyPlayer, _, rebinder) = World();
+        var selector = Selector.Objects(new object[] { live }).WithAnnouncedManaValue();
+        var rebound = (Selector)rebinder.Rebind(selector)!;
+
+        var view = new SelectorView(_game.Context(copyPlayer), copyPlayer, X: 0);
+        rebound.Select(view).Should().ContainSingle().Which.Should().BeSameAs(copy);
+        selector.Select(new SelectorView(_game.Context(livePlayer), livePlayer, X: 0))
+            .Should().ContainSingle().Which.Should().BeSameAs(live);
+        rebound.Select(view with { X = 1 }).Should().BeEmpty();
+    }
+
+    [Fact]
     public void AnAbilityObject_IsCopied_WithItsSourceAndControllerRebound()
     {
         var (live, copy, livePlayer, copyPlayer, _, rebinder) = World();

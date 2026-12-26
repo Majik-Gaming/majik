@@ -95,7 +95,7 @@ public sealed class ManaColorSubstitutionPermission : IStaticAbility
     /// </summary>
     public static bool AppliesToAbilityOf(ICard? source) =>
         source is { Controller: { } controller, Zone: ZoneType.Battlefield } creature
-        && CurrentTypes.HasType(creature, CardType.Creature)
+        && CurrentCharacteristics.HasType(creature, CardType.Creature)
         && PlayerMaySpendAnyColorFor(controller, ManaSpendPurpose.ActivateCreatureAbilities);
 
     /// <summary>

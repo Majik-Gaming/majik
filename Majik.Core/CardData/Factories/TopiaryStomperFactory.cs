@@ -197,7 +197,7 @@ public static class TopiaryStomperFactory
     /// battlefield (any card with the Land card type; basic / nonbasic alike).
     /// </summary>
     public static int ControlledLandCount(Player player) =>
-        player.Zones.Battlefield.GetCards().Count(c => c.HasType(CardType.Land));
+        player.Zones.Battlefield.GetCards().Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
 
     /// <summary>
     /// Search <paramref name="player"/>'s library for ONE basic land card
@@ -210,7 +210,7 @@ public static class TopiaryStomperFactory
     private static async ValueTask TutorOneBasicToBattlefieldTappedAsync(Player player, ResolutionContext ctx)
     {
         bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
+            CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic);
 
         var candidates = player.Zones.Library.GetCards().Where(IsBasicLand).ToList();
         ICard? pick = null;

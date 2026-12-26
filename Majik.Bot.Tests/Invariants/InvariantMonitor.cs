@@ -138,12 +138,16 @@ public sealed class InvariantMonitor : IGameObserver
             case SpellCastEvent cast when _pending is { Action: PriorityAction.CastSpell } p:
                 if (Is(cast.Spell.Card, p.Card)) (p.Announced, p.SpellWasCast) = (true, true);
                 break;
-            case CastReversedEvent reversed when _pending is { Action: PriorityAction.CastSpell } p:
+            case CastReversedEvent reversed when _pending is { Action: PriorityAction.CastSpell } p
+                && ReferenceEquals(p.Actor, reversed.Caster) && Is(reversed.Card, p.Card):
                 p.Kept.AddRange(reversed.Kept);
+                NoteReversalState(p);
                 break;
             case ActivationReversedEvent reversed when _pending is
-                { Action: PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility } p:
+                { Action: PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility } p
+                && ReferenceEquals(p.Actor, reversed.Activator) && ReferenceEquals(p.Card, reversed.Source):
                 p.Kept.AddRange(reversed.Kept);
+                NoteReversalState(p);
                 break;
             case AbilityActivatedEvent activated when _pending is
                 { Action: PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility } p:
@@ -224,7 +228,18 @@ public sealed class InvariantMonitor : IGameObserver
         };
     }
 
-    private void Reversed(string reason) => _pending?.Reversals.Add(reason);
+    private void NoteReversalState(TakenAction action)
+    {
+        if (action.StateBefore is not null)
+            action.StateAfterReversal ??= _game.Fingerprint(_game.Stack);
+    }
+
+    private void Reversed(Player seat, string reason)
+    {
+        if (_pending is not { } action || !ReferenceEquals(action.Actor, seat)) return;
+        action.Reversals.Add(reason);
+        NoteReversalState(action);
+    }
 
     private void Run(CheckPoint point)
     {
@@ -289,7 +304,7 @@ public sealed class InvariantMonitor : IGameObserver
             if (name is nameof(IPlayerAgent.DeclareAttackersAsync) or nameof(IPlayerAgent.DeclareBlockersAsync))
                 Monitor.Declaring((GameContext)args![0]!);
             if (name == nameof(IPlayerAgent.NotifyActionReversed))
-                Monitor.Reversed((string)args![0]!);
+                Monitor.Reversed(Seat, (string)args![0]!);
             try
             {
                 return method.Invoke(Inner, args);

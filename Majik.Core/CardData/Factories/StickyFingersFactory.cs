@@ -222,7 +222,7 @@ public static class StickyFingersFactory
             aura,
             targetDescription: "target creature",
             battlefield: battlefield,
-            predicate: p => p != null && p.HasType(CardType.Creature));
+            predicate: p => p != null && CurrentCharacteristics.HasType(p, CardType.Creature));
     }
 
     /// <summary>

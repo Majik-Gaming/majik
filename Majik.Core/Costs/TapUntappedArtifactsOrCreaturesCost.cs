@@ -26,5 +26,5 @@ public sealed class TapUntappedArtifactsOrCreaturesCost : TapPermanentsCost
     public override string Description => $"tap {Count} untapped artifacts and/or creatures you control";
 
     protected override bool Matches(Permanent permanent) =>
-        CurrentTypes.HasType(permanent, CardType.Artifact) || permanent.IsEffectivelyCreature();
+        CurrentCharacteristics.HasType(permanent, CardType.Artifact) || permanent.IsEffectivelyCreature();
 }

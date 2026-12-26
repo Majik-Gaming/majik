@@ -79,6 +79,13 @@ public sealed record TargetRequest(
     /// </summary>
     public Majik.Core.Targeting.Selector? Filter { get; init; }
 
+    // The prompt carries the evaluated pool. Keep whether it read X when WithCandidates replaces the filter.
+    private bool BoundedPool { get; init; }
+
+    internal bool ReadsAnnouncedX =>
+        BoundedPool || (Filter?.ReadsAnnouncedX
+            ?? (LegalCandidates.Count == 0 && Majik.Core.Targeting.AnnouncedXComparison.Read(Description).HasValue));
+
     /// <summary>#6388 — everything the ability that asks does, as data, so an agent can tell whether this target
     /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. A spell whose
     /// announcement changes its effect carries that effect too (CR 702.33g). Otherwise a spell is read
@@ -249,7 +256,7 @@ public sealed record TargetRequest(
     /// spell or ability can target (CR 115.4).
     /// </summary>
     public TargetRequest WithCandidates(IReadOnlyList<object> candidates) =>
-        this with { LegalCandidates = candidates, Filter = null };
+        this with { LegalCandidates = candidates, Filter = null, BoundedPool = ReadsAnnouncedX };
 
     /// <summary>
     /// Return a copy of this request whose <see cref="Description"/> names the

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kraum, Violent Cacophony	hash	29d265a1dbd2e8e8	
+Kraum, Violent Cacophony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Zombie Horror 2/3
+Kraum, Violent Cacophony	1	family:combat-keyword(flying)	Flying
+Kraum, Violent Cacophony	2	family:triggered(watched-event;Whenever you cast your second spell each turn^ put a +1/+1 counter on ~ and draw a card.)	Whenever you cast your second spell each turn, put a +1/+1 counter on Kraum and draw a card.

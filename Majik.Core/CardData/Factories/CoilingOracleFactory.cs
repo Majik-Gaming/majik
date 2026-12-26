@@ -145,7 +145,7 @@ public static class CoilingOracleFactory
                 ResolvingGame.EventBus(rc, null)?.Publish(new CardRevealedEvent(
                     top, controller, ZoneType.Library, CardName));
 
-                if (top.HasType(CardType.Land))
+                if (CurrentCharacteristics.HasType(top, CardType.Land))
                 {
                     // CR 305.1 — putting a land onto the battlefield this
                     // way does NOT count as a land drop (CR 305.2 — "put",

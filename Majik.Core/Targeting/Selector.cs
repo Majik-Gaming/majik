@@ -63,6 +63,13 @@ public abstract record Selector
     /// riders it reads.</summary>
     public static Selector Described(string description) => new DescribedSelector(description ?? string.Empty);
 
+    /// <summary>Applies an announced X to a card or permanent's mana value (CR 202.3, 601.2b-c).
+    /// Null compares for equality. True means X or greater and false means X or less.</summary>
+    public Selector WithAnnouncedManaValue(bool? atLeast = null) =>
+        new AnnouncedXSelector(this, new AnnouncedXComparison(XMeasuredBy.ManaValue, atLeast, Strict: false));
+
+    internal virtual bool ReadsAnnouncedX => false;
+
     /// <summary>A fixed set of objects: the choices of a prompt raised while an
     /// effect resolves, computed by the effect.</summary>
     public static Selector Objects(IReadOnlyList<object> objects) => new ObjectsSelector(objects ?? Array.Empty<object>());
@@ -320,8 +327,14 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
 
 internal sealed record DescribedSelector(string Description) : Selector
 {
+    internal AnnouncedXComparison? Comparison { get; } = AnnouncedXComparison.Read(Description);
+
+    internal override bool ReadsAnnouncedX => Comparison.HasValue;
+
     public override IReadOnlyList<object> Select(SelectorView view) =>
-        TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
+        Comparison is { } bound
+            ? bound.Restrict(TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer), view.X)
+            : TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
 }
 
 internal sealed record CountedSelector(string Description, Majik.Core.Definitions.QuantityDef X) : Selector
@@ -342,7 +355,7 @@ internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Ty
     internal bool Matches(object candidate, Player? player) =>
         player is { HasLost: false } && candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
         && ReferenceEquals(permanent.Controller, player)
-        && CurrentTypes.HasType(permanent, Type);
+        && CurrentCharacteristics.HasType(permanent, Type);
 
     public override IReadOnlyList<object> Select(SelectorView view) =>
         view.ThatPlayer is not { HasLost: false } player ? []

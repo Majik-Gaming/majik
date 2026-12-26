@@ -166,7 +166,7 @@ public sealed partial class FixedLandAnimationInAGameTests
 
         await game.RunTurnAsync(game.Alice);
         AssertReverted(game, source, Expected("Mutavault"));
-        CurrentTypes.HasSubtype(source, CardSubtype.Elf).Should().BeFalse();
+        CurrentCharacteristics.HasSubtype(source, CardSubtype.Elf).Should().BeFalse();
     }
 
     /// <summary>CR 400.7: a land that left and returned is a new object and no creature. CR 613.1: losing all abilities later leaves the animation.</summary>
@@ -181,7 +181,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         var forest = game.Place(game.Alice, "Forest");
         await Animate(game, source);
         game.Services.Effects.Register(AbilityEffects.LoseAllUntilEndOfTurn(source));
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
         (source.GetEffectivePower(), source.GetEffectiveToughness()).Should().Be((expected.Power, expected.Toughness));
 
         game.Script(game.Alice).QueueTargets([source, forest]);

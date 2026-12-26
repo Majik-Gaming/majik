@@ -192,7 +192,7 @@ public sealed class ManaProjectionPromptsInAGameTests
         game.AddMana(game.Bob, "U");
         Assert.True(await game.CastAsync(game.Bob, claim, mountain));
         await game.ResolveAsync();
-        Assert.True(CurrentTypes.HasSubtype(mountain, CardSubtype.Island));
+        Assert.True(CurrentCharacteristics.HasSubtype(mountain, CardSubtype.Island));
         game.SetTurn(you);
         var sun = (Permanent)await game.EnterAsync(stolen ? game.Bob : you, "Caged Sun");
         ColorChoice.Of(sun)!.Choose(ManaColor.Green);

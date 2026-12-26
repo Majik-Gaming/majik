@@ -832,8 +832,8 @@ internal static class LegacyBoard
                     Names = CardNames.Printed(card),
                     ManaCost = card.ManaCost,
                     Colors = CardColors.GetColors(card).ToImmutableHashSet(),
-                    Types = CurrentTypes.Types(card).ToImmutableHashSet(),
-                    Subtypes = CurrentTypes.Subtypes(card).ToImmutableHashSet(),
+                    Types = CurrentCharacteristics.Types(card).ToImmutableHashSet(),
+                    Subtypes = CurrentCharacteristics.Subtypes(card).ToImmutableHashSet(),
                     Supertypes = card.Supertypes.ToImmutableHashSet(),
                     Abilities = card.Abilities.OfType<KeywordAbility>()
                         .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Keyword))).ToImmutableArray(),

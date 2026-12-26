@@ -144,7 +144,7 @@ public static class ModeJudge
         if (candidate is Permanent permanent)
         {
             worth += CurrentCharacteristics.ManaValue(permanent) * 0.2;
-            if (CurrentTypes.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
+            if (CurrentCharacteristics.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
             worth *= Extent(permanent, change);
         }
 
@@ -155,7 +155,7 @@ public static class ModeJudge
     // hurt (CR 704.5f-g), and what ends with the turn is less than what stays.
     private static double Extent(Permanent permanent, EffectDef.RecipientChange change)
     {
-        if (CurrentTypes.IsCreature(permanent) && (change.Damage is > 0 || change.Shrink > 0))
+        if (CurrentCharacteristics.IsCreature(permanent) && (change.Damage is > 0 || change.Shrink > 0))
             return permanent.GetEffectiveToughness() - permanent.MarkedDamage > (change.Damage ?? 0) + change.Shrink ? 0.1 : 1;
         return change.Temporary ? 0.3 : 1;
     }

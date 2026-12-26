@@ -102,8 +102,8 @@ public static class WastelandFactory
 
                 var chosen = destroyAbility.ChosenTargets[0][0];
                 if (chosen is not ICard card) return;
-                if (!CurrentTypes.HasType(card, CardType.Land)) return;
-                if (CurrentTypes.HasSupertype(card, CardSupertype.Basic)) return;
+                if (!CurrentCharacteristics.HasType(card, CardType.Land)) return;
+                if (CurrentCharacteristics.HasSupertype(card, CardSupertype.Basic)) return;
                 if (card.Owner == null) return;
                 if (card.Zone != ZoneType.Battlefield) return;
 

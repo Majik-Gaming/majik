@@ -86,7 +86,7 @@ public abstract record ProtectionQuality
             Entering { Copy: { } copy } => copy.Values.Supertypes.Contains(Supertype),
             _ when Characteristics.LastKnown(source)?.DamageCharacteristics is { } last => last.Supertypes.Contains(Supertype),
             DamageSourceInfo { Source: Permanent permanent } => permanent.HasEffectiveSupertype(Supertype),
-            _ => Characteristics.Card(source) is { } c && c.HasSupertype(Supertype),
+            _ => Characteristics.Card(source) is { } c && CurrentCharacteristics.HasSupertype(c, Supertype),
         };
     }
 
@@ -309,7 +309,7 @@ public abstract record ProtectionQuality
             _ => Card(source) switch
             {
                 Permanent { ActiveEffects: { } fx } p => fx.Compute(p).Types,
-                { } c => CurrentTypes.Types(c),
+                { } c => CurrentCharacteristics.Types(c),
                 null => Array.Empty<CardType>(),
             },
         };
@@ -321,7 +321,7 @@ public abstract record ProtectionQuality
             _ => Card(source) switch
             {
                 Permanent p => p.GetEffectiveSubtypes(),
-                { } c => CurrentTypes.Subtypes(c).ToHashSet(),
+                { } c => CurrentCharacteristics.Subtypes(c).ToHashSet(),
                 null => new HashSet<CardSubtype>(),
             },
         };

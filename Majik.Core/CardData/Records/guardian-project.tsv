@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guardian Project	hash	9c20a9f4b2d4dbe9	
+Guardian Project	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Guardian Project	1	family:triggered(watched-event;Whenever a nontoken creature you control enters^ if it doesn't have the same name as another creature you control or a creature card in your graveyard^ draw a card.)	Whenever a nontoken creature you control enters, if it doesn't have the same name as another creature you control or a creature card in your graveyard, draw a card.

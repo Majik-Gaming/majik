@@ -88,6 +88,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     /// <summary>What this shape of the row's events hands over. Declare only what an instruction's games read on it.</summary>
     internal abstract TriggerOffer Offers(TriggerDef trigger);
 
+    /// <summary>Which event inputs the instruction must actually use when the event has a narrower proof.</summary>
+    internal virtual TriggerOffer RequiredInstructionOffers => TriggerOffer.None;
+
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
@@ -285,14 +288,10 @@ internal static class TriggerProduct
     // Rendering and source emission can be asked about a hand-constructed frame with incompatible event words.
     internal static bool HasCompatibleAmount(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is not (EffectDef.Draw { Count: QuantityDef.TriggeringCombatDamage }
-            or EffectDef.Instructions or EffectDef.MayPay or EffectDef.InsteadIf))
-            return true;
-
-        var needs = InstructionOf(frame.Effect)?.Needs(frame.Effect) ?? TriggerOffer.None;
-        if ((needs & TriggerOffer.Amount) == 0) return true;
+        var needs = frame.Effect.EventAmountNeeds;
+        if (needs == TriggerOffer.None) return true;
         var offers = EventOf(frame.When)?.Offers(frame.When) ?? TriggerOffer.None;
-        return (offers & TriggerOffer.CombatDamageAmount) == (needs & TriggerOffer.CombatDamageAmount);
+        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If);
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
@@ -305,17 +304,27 @@ internal static class TriggerProduct
             | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
-        return ((then.Needs(effect) | NeedsOf(targets)) & ~offers) == 0;
+        var needs = then.Needs(effect);
+        return (condition is null || AllowsAmountCondition(effect.EventAmountNeeds, condition))
+            && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+            && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
+
+    // The event-sized token batch is proved on unconditional hits (CR 603.4).
+    private static bool AllowsAmountCondition(TriggerOffer needs, ConditionDef? condition) =>
+        condition is null || (needs & TriggerOffer.NewToken) == 0;
 
     // "another target creature" and "target creature blocking this creature" are measured from the source (CR 113.7a).
     private static TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets)
     {
         foreach (var target in targets)
-            if (target.Filter is DefendingPlayerPermanentSelector)
+        {
+            var selector = target.Filter is AnnouncedXSelector bounded ? bounded.Basis : target.Filter;
+            if (selector is DefendingPlayerPermanentSelector)
                 return TriggerOffer.DefendingPlayer;
-            else if (target.Rules.NotItsSource || target.Filter is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
+            if (target.Rules.NotItsSource || selector is ZoneSelector { Filter: var filter } && LiveDefinition.ReadsTheSource(filter))
                 return TriggerOffer.Source;
+        }
         return TriggerOffer.None;
     }
 

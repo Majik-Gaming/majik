@@ -16,7 +16,7 @@ namespace Majik.Core.CardData;
 ///
 /// <para>This is the only place that question is asked. It is not a rules
 /// question: whether an object in a game is a creature or a land right now is
-/// <see cref="CurrentTypes"/> or <see cref="Permanent.IsEffectivelyCreature"/>
+/// <see cref="CurrentCharacteristics"/> or <see cref="Permanent.IsEffectivelyCreature"/>
 /// (CR 205.1b, 613.1d), never the class. Do not call this from an effect, a
 /// cost, a target filter or anything else that runs during a game.</para>
 /// </summary>

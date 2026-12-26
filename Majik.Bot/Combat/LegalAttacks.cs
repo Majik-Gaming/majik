@@ -13,7 +13,8 @@ namespace Majik.Bot.Combat;
 /// </summary>
 public static class LegalAttacks
 {
-    public static CombatPlan Ensure(GameContext ctx, CombatPlan plan) => TollJudge.Attacks(ctx, plan);
+    public static CombatPlan Ensure(GameContext ctx, CombatPlan plan) =>
+        Search.DrawRule.KeepAttackersHome(ctx, TollJudge.Attacks(ctx, plan));
 
     /// <summary>
     /// The opponent a one-defender attack search is run against: the biggest

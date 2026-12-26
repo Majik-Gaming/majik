@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pyromancer's Assault	hash	41096eb5111e3e27	
+Pyromancer's Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Pyromancer's Assault	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ ~ deals 2 damage to any target.)	Whenever you cast your second spell each turn, this enchantment deals 2 damage to any target.

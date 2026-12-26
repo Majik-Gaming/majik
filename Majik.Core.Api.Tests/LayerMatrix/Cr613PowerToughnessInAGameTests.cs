@@ -167,11 +167,8 @@ public sealed class Cr613PowerToughnessInAGameTests
             () => { afterReanimate = Look.At(t, inkmoth); return null; }));
 
         t.Problems.Should().BeEmpty();
+        (afterTez!.Power, afterTez.Toughness).Should().Be((5, 5), "Tezzeret's -1 is later than the animation (CR 613.7)");
         (afterReanimate!.Power, afterReanimate.Toughness).Should().Be((1, 1), "the second animation has the later timestamp (CR 613.7)");
-        // Today Tezzeret's -1 cannot target the animated Inkmoth: "target artifact" reads
-        // printed types (#4482), so it is not offered and the later set is never made.
-        ExpectedFailure.Because(LayerIssues.SetBaseTimestamp, () =>
-            (afterTez!.Power, afterTez.Toughness).Should().Be((5, 5), "Tezzeret's -1 is later than the animation (CR 613.7)"));
     }
 
     // ---- Row 7: pump, switch, pump (CR 613.4c, 613.4d) ----

@@ -37,6 +37,7 @@ public sealed class TokenMakersInventoryTests(ITestOutputHelper output)
         ["TokenFactory.CreateMap"] = "same funnel (noncreature artifact token)",
         ["TokenFactory.CreateBlood"] = "same funnel (noncreature artifact token)",
         ["TokenFactory.CreatePredefined"] = "same funnel (a predefined noncreature token); PredefinedTokenFamilyInAGameTests",
+        ["TokenFactory.CreatePredefinedAsync"] = "same awaited funnel as CreateOnBattlefieldAsync; PredefinedTokensEffectInAGameTests.AnActivatedAbility_CreatesTheTokens_ForItsController",
         ["TokenFactory.CreateConstruct"] = "same funnel (builds the token through CreateOnBattlefield); CardsBehindSharedMechanismsTests: Urza's Saga",
         ["TokenFactory.CreatePlant"] = "same funnel (builds the token through CreateOnBattlefield); CardsBehindSharedMechanismsTests: Khalni Garden",
         ["TokenFactory.CreateCopiesOfEach"] = "AuraEntryInAGameTests.CopiesOfDifferentPermanentsChooseAgainstTheSameBattlefield",

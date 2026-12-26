@@ -123,7 +123,7 @@ public static class FerventChampionFactory
                 // Re-validate at resolution (CR 608.2b) — still another Knight
                 // the controller controls.
                 if (ReferenceEquals(knight, abilitySource)) return;
-                if (!knight.HasSubtype(CardSubtype.Knight)) return;
+                if (!CurrentCharacteristics.HasSubtype(knight, CardSubtype.Knight)) return;
                 if (!ReferenceEquals(knight.Controller, attackTrigger.Controller)) return; // CR 109.5
                 if (knight.ActiveEffects == null) return;
                 knight.ActiveEffects.Register(
@@ -142,7 +142,7 @@ public static class FerventChampionFactory
                     TargetSpec.Matching(
                         "another target attacking Knight you control",
                         static view => Majik.Core.Combat.CombatStatus.AttackingCreatures(view.Viewer)
-                            .Where(c => c.HasSubtype(CardSubtype.Knight))          // "Knight"
+                            .Where(c => CurrentCharacteristics.HasSubtype(c, CardSubtype.Knight))          // "Knight"
                             .Where(c => ReferenceEquals(c.Controller, view.Viewer)) // "you control"
                             .Cast<object>()
                             .ToList())),

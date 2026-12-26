@@ -11,6 +11,8 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     private const string Opponents = "an opponent casts ";
     private const string AnyPlayer = "a player casts ";
     private const string Suffix = " spell";
+    private const string EachTurn = " each turn";
+    private static readonly string[] Ordinals = ["first", "second", "third", "fourth"];
 
     public string Id => "trigger.spell-cast";
     public NodeKind Kind => NodeKind.Trigger;
@@ -19,18 +21,21 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
 
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
-        var text = phrase.Text;
-        if (text.Length < Whenever.Length + Suffix.Length || !text.StartsWith(Whenever, StringComparison.Ordinal) || !text.EndsWith(Suffix, StringComparison.Ordinal))
-            return null;
-        var head = text.AsSpan(Whenever.Length, text.Length - Whenever.Length - Suffix.Length);
-        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..]);
-        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..]);
-        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..]);
+        var text = phrase.Text.AsSpan();
+        var ordinal = text.EndsWith(EachTurn, StringComparison.Ordinal);
+        if (ordinal) text = text[..^EachTurn.Length];
+        if (text.Length < Whenever.Length + Suffix.Length || !text.StartsWith(Whenever, StringComparison.Ordinal)
+            || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
+        var head = text[Whenever.Length..^Suffix.Length];
+        if (head.StartsWith(Yours, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.You, head[Yours.Length..], ordinal);
+        if (head.StartsWith(Opponents, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.AnOpponent, head[Opponents.Length..], ordinal);
+        if (head.StartsWith(AnyPlayer, StringComparison.Ordinal)) return ReadSubject(TriggerPlayer.APlayer, head[AnyPlayer.Length..], ordinal);
         return null;
     }
 
-    private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject)
+    private static TriggerDef.SpellCast? ReadSubject(TriggerPlayer who, ReadOnlySpan<char> subject, bool ordinal)
     {
+        if (ordinal) return ReadOrdinal(who, subject);
         if (subject.SequenceEqual("a")) return new(who, null);
         var space = subject.IndexOf(' ');
         if (space < 0) return null;
@@ -39,6 +44,30 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         return ReadKind(words) is { } filter && subject[..space].SequenceEqual(LineText.Article(words)) && PrintKind(filter) == words
             ? new(who, filter)
             : null;
+    }
+
+    private static string Possessive(TriggerPlayer who) => who == TriggerPlayer.You ? "your " : "their ";
+
+    private static TriggerDef.SpellCast? ReadOrdinal(TriggerPlayer who, ReadOnlySpan<char> subject)
+    {
+        var possessive = Possessive(who);
+        if (!subject.StartsWith(possessive, StringComparison.Ordinal)) return null;
+        var rest = subject[possessive.Length..];
+        var space = rest.IndexOf(' ');
+        var number = (space < 0 ? rest : rest[..space]) switch
+        {
+            "first" => 1,
+            "second" => 2,
+            "third" => 3,
+            "fourth" => 4,
+            _ => 0,
+        };
+        if (number == 0) return null;
+        if (space < 0) return new(who, null, number);
+
+        var kind = rest[(space + 1)..].ToString();
+        return ReadKind(kind) is { } filter && TriggerDef.SpellCast.HasOrdinalTally(filter) && PrintKind(filter) == kind
+            ? new(who, filter, number) : null;
     }
 
     // "X", "X Y", "X or Y" and "X, Y, or Z". In a list each entry is one word: "Beast or Bird creature" does not say
@@ -113,6 +142,12 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             TriggerPlayer.APlayer => AnyPlayer,
             _ => Yours,
         };
+        if (node.Nth is { } nth)
+        {
+            var kind = node.Spell is { } filter ? " " + PrintKind(filter) : "";
+            return $"{caster}{Possessive(node.Who)}{Ordinals[nth - 1]}{kind}{Suffix}{EachTurn}";
+        }
+
         if (node.Spell is null) return $"{caster}a{Suffix}";
         var words = PrintKind(node.Spell);
         return $"{caster}{LineText.Article(words)} {words}{Suffix}";

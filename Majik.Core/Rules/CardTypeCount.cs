@@ -13,7 +13,7 @@ public static class CardTypeCount
         ArgumentNullException.ThrowIfNull(cards);
         uint types = 0;
         foreach (var card in cards)
-            types |= CardTypeRules.Mask(CurrentTypes.Types(card));
+            types |= CardTypeRules.Mask(CurrentCharacteristics.Types(card));
         return BitOperations.PopCount(types);
     }
 }

@@ -44,9 +44,9 @@ public sealed class Cr613TypeDependencyInAGameTests
         var two = (Permanent)game.Enter(game.Alice, second);
         var (land, moon) = landFirst ? (one, two) : (two, one);
 
-        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
-        CurrentTypes.Subtypes(land).Should().BeEquivalentTo([set]);
-        CurrentTypes.Subtypes(vault).Should().BeEquivalentTo([set]);
+        CurrentCharacteristics.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
+        CurrentCharacteristics.Subtypes(land).Should().BeEquivalentTo([set]);
+        CurrentCharacteristics.Subtypes(vault).Should().BeEquivalentTo([set]);
         game.Services.Effects.Compute(land).Subtypes.Should().BeEquivalentTo([set]);
         game.Services.Effects.Compute(plains).Subtypes.Should().BeEquivalentTo([CardSubtype.Plains]);
         var colour = set == CardSubtype.Island ? "U" : "R";
@@ -56,9 +56,9 @@ public sealed class Cr613TypeDependencyInAGameTests
 
         game.Leave(moon, ZoneType.Exile);
 
-        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains, added]);
-        CurrentTypes.Subtypes(land).Should().BeEquivalentTo([added]);
-        CurrentTypes.Subtypes(vault).Should().BeEquivalentTo([added]);
+        CurrentCharacteristics.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains, added]);
+        CurrentCharacteristics.Subtypes(land).Should().BeEquivalentTo([added]);
+        CurrentCharacteristics.Subtypes(vault).Should().BeEquivalentTo([added]);
         var extra = added == CardSubtype.Swamp ? "B" : "G";
         Mana(game, plains).Should().BeEquivalentTo(["W", extra]);
         Mana(game, land).Should().Equal(extra);
@@ -81,7 +81,7 @@ public sealed class Cr613TypeDependencyInAGameTests
         Rule(game, catsFirst ? catsAreElves : elvesAreGoblins);
         Rule(game, catsFirst ? elvesAreGoblins : catsAreElves);
 
-        CurrentTypes.Subtypes(cat).Should().BeEquivalentTo([CardSubtype.Cat, CardSubtype.Elf, CardSubtype.Goblin]);
+        CurrentCharacteristics.Subtypes(cat).Should().BeEquivalentTo([CardSubtype.Cat, CardSubtype.Elf, CardSubtype.Goblin]);
     }
 
     /// <summary>Each replacement changes what the other selects: a loop, which goes by timestamp (CR 613.8b).</summary>
@@ -98,8 +98,8 @@ public sealed class Cr613TypeDependencyInAGameTests
         Rule(game, goblinToElfFirst ? toElf : toGoblin);
         Rule(game, goblinToElfFirst ? toGoblin : toElf);
 
-        CurrentTypes.Subtypes(elf).Should().Contain(both).And.NotContain(Other(both));
-        CurrentTypes.Subtypes(goblin).Should().Contain(both).And.NotContain(Other(both));
+        CurrentCharacteristics.Subtypes(elf).Should().Contain(both).And.NotContain(Other(both));
+        CurrentCharacteristics.Subtypes(goblin).Should().Contain(both).And.NotContain(Other(both));
 
         static CardSubtype Other(CardSubtype one) => one == CardSubtype.Elf ? CardSubtype.Goblin : CardSubtype.Elf;
     }
@@ -122,7 +122,7 @@ public sealed class Cr613TypeDependencyInAGameTests
         Rule(game, elvesFirst ? onlyCat : catsAreElves);
 
         CardSubtype[] expected = elvesFirst ? [CardSubtype.Cat] : [CardSubtype.Cat, CardSubtype.Elf];
-        CurrentTypes.Subtypes(cat).Should().BeEquivalentTo(expected);
+        CurrentCharacteristics.Subtypes(cat).Should().BeEquivalentTo(expected);
         game.Services.Effects.Compute(cat).Subtypes.Should().BeEquivalentTo(expected);
     }
 
@@ -168,7 +168,7 @@ public sealed class Cr613TypeDependencyInAGameTests
         settled.Should().BeGreaterThan(0).And.BeLessThan(10, "not once for each of 200 permanents");
         ReadAll();
         game.Services.Effects.TypePasses.Should().Be(settled);
-        CurrentTypes.Subtypes(all[0]).Should().BeEquivalentTo([CardSubtype.Plains]);
+        CurrentCharacteristics.Subtypes(all[0]).Should().BeEquivalentTo([CardSubtype.Plains]);
 
         game.Services.Effects.BumpGeneration();
         ReadAll();
@@ -199,9 +199,9 @@ public sealed class Cr613TypeDependencyInAGameTests
         game.Enter(game.Alice, landFirst ? "Yavimaya, Cradle of Growth" : "Harbinger of the Seas");
         game.Enter(game.Alice, landFirst ? "Harbinger of the Seas" : "Yavimaya, Cradle of Growth");
 
-        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
-        CurrentTypes.Subtypes(citadel).Should().BeEquivalentTo([CardSubtype.Island]);
-        CurrentTypes.Types(citadel).Should().BeEquivalentTo([CardType.Artifact, CardType.Land, CardType.Creature]);
+        CurrentCharacteristics.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
+        CurrentCharacteristics.Subtypes(citadel).Should().BeEquivalentTo([CardSubtype.Island]);
+        CurrentCharacteristics.Types(citadel).Should().BeEquivalentTo([CardType.Artifact, CardType.Land, CardType.Creature]);
         game.Services.Effects.Compute(citadel).Types.Should().Contain(CardType.Creature);
         Mana(game, citadel).Should().Equal("U");
     }
@@ -218,13 +218,13 @@ public sealed class Cr613TypeDependencyInAGameTests
         game.Enter(game.Alice, "Urborg, Tomb of Yawgmoth");
         game.Enter(game.Alice, "Blood Moon");
         var asked = 0;
-        game.Services.Effects.Register(new AsksTheLiveGame(lions, () => { asked++; _ = CurrentTypes.Subtypes(plains); }));
+        game.Services.Effects.Register(new AsksTheLiveGame(lions, () => { asked++; _ = CurrentCharacteristics.Subtypes(plains); }));
         game.Services.Effects.BumpGeneration();
 
-        _ = CurrentTypes.Subtypes(lions);
+        _ = CurrentCharacteristics.Subtypes(lions);
 
         asked.Should().BeGreaterThan(0);
-        CurrentTypes.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
+        CurrentCharacteristics.Subtypes(plains).Should().BeEquivalentTo([CardSubtype.Plains]);
     }
 
     /// <summary>A type effect that is not data: deciding on one object, it asks about another.</summary>

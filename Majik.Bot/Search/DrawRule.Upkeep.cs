@@ -2,7 +2,10 @@ using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -70,15 +73,43 @@ internal static partial class DrawRule
                 }, trigger, frame.Effect, frame.When is TriggerDef.EachUpkeep);
     }
 
+    // An accepted instruction, or the combat damage that precedes its waiting triggers.
+    private readonly record struct ForecastDraw(LibraryTakeProbe Probe, EffectDef Effect);
+    private readonly record struct ForecastStep(ForecastDraw? Draw = null, IReadOnlyList<CombatDamageDealtEvent>? Hits = null);
+    private enum DrawOutcome { Survives, Wins, NextDrawLoss, ImmediateLoss }
+
+    public static bool? AnswerDrawPayment(GameContext? context, PaymentOffer offer)
+    {
+        if (offer.ConditionalEffect is not { } paid || (context ?? paid.Probe.Game) is not { } ctx) return null;
+        var self = offer.Payer;
+        if (Library(self) >= UpkeepForecastLimit || Saved(self)
+            || paid.Effect.CardsTakenFromLibrary(paid.Probe, self) == 0) return null;
+
+        var cards = Library(self) - Pending(ctx, self, null);
+        var after = Forecast(ctx, self, null, [], cards, [new ForecastStep(new(paid.Probe, paid.Effect))]);
+        if (after == DrawOutcome.Wins) return true;
+        bool? alreadyLoses = null;
+        return RisksLoss(ctx, self, cards, after, ref alreadyLoses) ? false : null;
+    }
+
+    // The bot can keep looking for an answer when declining already loses by its next draw.
+    private static bool RisksLoss(GameContext ctx, Player self, int remaining, DrawOutcome after, ref bool? alreadyLoses) =>
+        after == DrawOutcome.ImmediateLoss || (after == DrawOutcome.NextDrawLoss
+            && !(alreadyLoses ??= Forecast(ctx, self, null, [], remaining, []) == DrawOutcome.NextDrawLoss));
+
     // CR 503.1, 504.1, 603.3b, 704.5b. Follow the visible commitments through our next draw step. Each upkeep
     // trigger resolves separately, so it can win before the next trigger or normal draw has a chance to deck us.
-    private static bool ReachesNextDraw(GameContext ctx, Player self, ICard casting, IReadOnlyList<UpkeepDraw> added,
-        int remaining)
+    private static bool ReachesNextDraw(GameContext ctx, Player self, ICard? casting, IReadOnlyList<UpkeepDraw> added,
+        int remaining) => Forecast(ctx, self, casting, added, remaining) is DrawOutcome.Survives or DrawOutcome.Wins;
+
+    private static DrawOutcome Forecast(GameContext ctx, Player self, ICard? casting, IReadOnlyList<UpkeepDraw> added,
+        int remaining, IReadOnlyList<ForecastStep>? opening = null)
     {
-        if (remaining < 0) return false;
-        // At priority in our upkeep, the step has already started. Pending has accounted for its triggers.
-        if (ReferenceEquals(ctx.ActivePlayer, self) && ctx.CurrentPhase is StepStateType.Upkeep)
-            return remaining >= NormalDraw(self, ctx.TurnNumber == 1);
+        if (remaining < 0) return DrawOutcome.ImmediateLoss;
+        // In our upkeep its triggers have already fired. Pending has accounted for those still on the stack.
+        var ownUpkeep = ReferenceEquals(ctx.ActivePlayer, self) && ctx.CurrentPhase is StepStateType.Upkeep;
+        if (ownUpkeep && opening is null)
+            return remaining >= NormalDraw(self, ctx.TurnNumber == 1) ? DrawOutcome.Survives : DrawOutcome.NextDrawLoss;
 
         var cards = ctx.AllPlayers.ToDictionary(p => p, p => p.HasLost ? -1 : Library(p));
         cards[self] = remaining;
@@ -87,11 +118,20 @@ internal static partial class DrawRule
 
         var standing = ctx.AllPlayers.Where(p => !p.HasLost).SelectMany(p =>
             p.Zones.Battlefield.CardsView.Select(source => (Controller: source.Controller ?? p, Source: source))).ToArray();
-        var draws = added.Concat(standing.SelectMany(s => UpkeepOf(ctx, s.Controller, s.Source, entering: false))).ToArray();
-        if (draws.Length == 0) return remaining >= NormalDraw(self);
-        var watches = (added.Count == 0 ? [] : WatchesOf(ctx, self, casting, entering: true))
+        var draws = ownUpkeep ? [] :
+            added.Concat(standing.SelectMany(s => UpkeepOf(ctx, s.Controller, s.Source, entering: false))).ToArray();
+        if (draws.Length == 0 && opening is null)
+            return remaining >= NormalDraw(self) ? DrawOutcome.Survives : DrawOutcome.NextDrawLoss;
+        var watches = (added.Count == 0 || casting is null ? [] : WatchesOf(ctx, self, casting, entering: true))
             .Concat(standing.SelectMany(s => WatchesOf(ctx, s.Controller, s.Source, entering: false))).ToArray();
         var lives = ctx.AllPlayers.ToDictionary(p => p, p => p.LifeTotal);
+        var poison = ctx.AllPlayers.ToDictionary(p => p, p => p.PoisonCounters);
+
+        void CheckLives()
+        {
+            foreach (var player in ctx.AllPlayers)
+                if (lives[player] <= 0 || poison[player] >= 10) cards[player] = -1;
+        }
 
         // An empty library loses at once (CR 704.5b). What watches the draws resolves after that and before the next upkeep
         // trigger (CR 117.5, 603.3), and its last life lost loses too (CR 704.5a).
@@ -100,21 +140,49 @@ internal static partial class DrawRule
             var made = drawn.Where(d => d.Cards > 0 && cards[d.Drawer] >= 0).ToArray();
             foreach (var (drawer, count) in made)
                 if (!Saved(drawer)) cards[drawer] -= count;
-            if (watches.Length == 0 || Won()) return;
+            CheckLives();
+            if (cards[self] < 0 || watches.Length == 0 || Won()) return;
             foreach (var (drawer, count) in made)
                 foreach (var watch in watches)
                 {
                     if (cards[watch.Probe.Controller] < 0) continue;
                     foreach (var player in ctx.AllPlayers) lives[player] += count * watch.LifeChange(drawer, player);
                 }
-            foreach (var player in ctx.AllPlayers)
-                if (lives[player] <= 0) cards[player] = -1;
+            CheckLives();
         }
 
+        if (opening is not null)
+            foreach (var step in opening)
+            {
+                if (step.Hits is { } hits)
+                {
+                    foreach (var hit in hits)
+                    {
+                        var defender = hit.TargetPlayer!;
+                        if (cards[defender] < 0) continue;
+                        var harm = HarmOfHit(hit);
+                        lives[defender] -= harm.Life;
+                        poison[defender] += harm.Poison;
+                    }
+                    CheckLives();
+                }
+                if (step.Draw is { } draw && cards[draw.Probe.Controller] >= 0)
+                {
+                    foreach (var player in ctx.AllPlayers)
+                        lives[player] += draw.Effect.LifeChange(draw.Probe, player);
+                    Draw(ctx.AllPlayers.Select(player => (player, draw.Effect.CardsTakenFromLibrary(draw.Probe, player))));
+                }
+                if (cards[self] < 0) return DrawOutcome.ImmediateLoss;
+                if (Won()) return DrawOutcome.Wins;
+            }
+
         if (ctx.CurrentPhase is StepStateType.Upkeep)
+        {
             Draw([(ctx.ActivePlayer, NormalDraw(ctx.ActivePlayer, ctx.TurnNumber == 1))]);
-        if (cards[self] < 0) return false;
-        if (Won()) return true;
+            if (ownUpkeep && cards[self] >= 0 && !Won()) return DrawOutcome.Survives;
+        }
+        if (cards[self] < 0) return DrawOutcome.NextDrawLoss;
+        if (Won()) return DrawOutcome.Wins;
 
         var turns = ApnapOrdering.Players(ctx.AllPlayers, ctx.ActivePlayer);
         foreach (var active in turns.Where(p => !ReferenceEquals(p, ctx.ActivePlayer)).Append(ctx.ActivePlayer))
@@ -129,15 +197,23 @@ internal static partial class DrawRule
             {
                 if (cards[draw.Probe.Controller] < 0) continue;
                 Draw(turns.Select(player => (player, draw.Draws(player))));
-                if (cards[self] < 0) return false;
-                if (Won()) return true;
+                if (cards[self] < 0) return DrawOutcome.NextDrawLoss;
+                if (Won()) return DrawOutcome.Wins;
             }
 
             Draw([(active, NormalDraw(active))]);
-            if (cards[self] < 0) return false;
-            if (ReferenceEquals(active, self) || Won()) return true;
+            if (cards[self] < 0) return DrawOutcome.NextDrawLoss;
+            if (Won()) return DrawOutcome.Wins;
+            if (ReferenceEquals(active, self)) return DrawOutcome.Survives;
         }
-        return true;
+        return DrawOutcome.Survives;
+    }
+
+    // Each event is one strike, even when damage was doubled (CR 702.4, 702.164).
+    private static OpponentThreat.Harm HarmOfHit(CombatDamageDealtEvent hit)
+    {
+        var toxic = CombatAbilities.GetToxic(hit.Source);
+        return CombatAbilities.DealsPlayerDamageAsPoison(hit.Source) ? new(0, hit.Amount + toxic) : new(hit.Amount, toxic);
     }
 
     // CR 103.8a, 614.10a. The same standing skips the turn driver reads before it starts a draw step.

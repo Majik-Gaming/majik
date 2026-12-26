@@ -71,7 +71,7 @@ public static class DivestFactory
 
                         // CR 700.2 — "You choose an artifact or creature card."
                         var legal = victim.Zones.Hand.GetCards()
-                            .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature))
                             .ToList();
 
                         // Agent pick (intent HandHate) with deterministic

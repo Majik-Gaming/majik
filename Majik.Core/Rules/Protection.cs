@@ -144,7 +144,7 @@ public static class Protection
 
         var sourceSubtypes = source is Permanent perm
             ? perm.GetEffectiveSubtypes()
-            : (IReadOnlySet<CardSubtype>)CurrentTypes.Subtypes(source).ToHashSet();
+            : (IReadOnlySet<CardSubtype>)CurrentCharacteristics.Subtypes(source).ToHashSet();
         if (sourceSubtypes.Count == 0) return false;
 
         foreach (var quality in Qualities(card))

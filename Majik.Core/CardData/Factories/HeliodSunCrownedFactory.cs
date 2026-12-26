@@ -98,8 +98,8 @@ public static class HeliodSunCrownedFactory
                 if (raw is not Permanent target) return ValueTask.CompletedTask;
                 if (target.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask; // CR 608.2b
                 if (!ReferenceEquals(target.Controller, ctx.You(abilitySource))) return ValueTask.CompletedTask;
-                if (!CurrentTypes.HasType(target, CardType.Creature)
-                    && !CurrentTypes.HasType(target, CardType.Enchantment)) return ValueTask.CompletedTask;
+                if (!CurrentCharacteristics.HasType(target, CardType.Creature)
+                    && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) return ValueTask.CompletedTask;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
                 return ValueTask.CompletedTask;

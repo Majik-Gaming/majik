@@ -155,17 +155,17 @@ public sealed class PrimevalBountyInAGameTests
         var you = game.Alice;
         game.Place(you, Bello);
         var source = Put(game, you, Bounty);
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
         await ScenarioKit.Cast(game, you, Artifact, "2");
         await StackTrigger(game, you, source, source);
         await game.ResolveAsync();
 
         Counters(source).Should().Be(3);
         game.SetTurn(game.Bob, turn: 2);
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeFalse();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeFalse();
         Counters(source).Should().Be(3);
         game.SetTurn(you, turn: 3);
-        CurrentTypes.HasType(source, CardType.Creature).Should().BeTrue();
+        CurrentCharacteristics.HasType(source, CardType.Creature).Should().BeTrue();
         Counters(source).Should().Be(3);
     }
 
@@ -309,7 +309,7 @@ public sealed class PrimevalBountyInAGameTests
         foreach (var token in tokens)
         {
             token.Controller.Should().BeSameAs(controller);
-            CurrentTypes.Types(token).Should().Equal(CardType.Creature);
+            CurrentCharacteristics.Types(token).Should().Equal(CardType.Creature);
             token.HasSubtype(CardSubtype.Beast).Should().BeTrue();
             token.GetEffectiveColors().Should().Equal(ManaColor.Green);
             (token.Power, token.Toughness).Should().Be((3, 3));

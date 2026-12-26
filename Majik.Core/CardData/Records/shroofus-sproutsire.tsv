@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shroofus Sproutsire	hash	8d6795edc21afea6	
+Shroofus Sproutsire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Saproling 1/1
+Shroofus Sproutsire	1	family:combat-keyword(trample)	Trample
+Shroofus Sproutsire	2	family:triggered(watched-event;Whenever a Saproling you control deals combat damage to a player^ create that many 1/1 green Saproling creature tokens.)	Whenever a Saproling you control deals combat damage to a player, create that many 1/1 green Saproling creature tokens.

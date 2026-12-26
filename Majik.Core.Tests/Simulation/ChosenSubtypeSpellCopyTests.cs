@@ -29,7 +29,7 @@ public sealed class ChosenSubtypeSpellCopyTests
     public void TheCastTriggerRequiresOneCreatureTypeChoiceOnItsFace()
     {
         var trigger = new TriggeredAbilityDef(new TriggerDef.SpellCastOfChosenCreatureType(),
-            new EffectDef.CopyTriggeringSpell());
+            new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep));
         Assert.Throws<ArgumentException>(() => CardDefinition.Enchantment("Missing Choice Fixture", "{0}")
             .WithAbility(trigger).Build());
         Assert.Throws<ArgumentException>(() => CardDefinition.Enchantment("Duplicate Choice Fixture", "{0}")
@@ -159,7 +159,7 @@ public sealed class ChosenSubtypeSpellCopyTests
         Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], MdfcBackFace: false)));
         var first = TopSpell(game);
         Assert.Equal("Front Fixture", first.Card.Name);
-        Assert.True(CurrentTypes.HasSubtype(first.Card, CardSubtype.Elf));
+        Assert.True(CurrentCharacteristics.HasSubtype(first.Card, CardSubtype.Elf));
         var occurrence = first.SourceObject;
         var originalFiring = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.WaitingOrDelayed));
 
@@ -214,7 +214,7 @@ public sealed class ChosenSubtypeSpellCopyTests
             await branch.ResolveAsync();
             var copy = Assert.Single(copies);
             Assert.Equal("Front Fixture", copy.Card.Name);
-            Assert.True(CurrentTypes.HasSubtype(copy.Card, CardSubtype.Elf));
+            Assert.True(CurrentCharacteristics.HasSubtype(copy.Card, CardSubtype.Elf));
             Assert.NotEqual(retained.Id, copy.Id);
             Assert.NotSame(retained.Card, copy.Card);
             Assert.Equal(new[] { 1 }, copy.Program!.Modes);
@@ -306,7 +306,7 @@ public sealed class ChosenSubtypeSpellCopyTests
         (Permanent)DefinitionBuild.Build(CardDefinition.Enchantment("Copy Trigger Fixture", "")
             .WithAbility(new AsEntersChoiceDef())
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCastOfChosenCreatureType(),
-                new EffectDef.CopyTriggeringSpell())), player);
+                new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep))), player);
 
     internal static void ChooseType(ScriptedAgent agent, string type) =>
         agent.QueueChoice(options => [Assert.Single(options.OfType<CreatureTypeOption>(), option => option.Name == type)]);

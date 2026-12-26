@@ -17,7 +17,8 @@ internal sealed class YourCastEventGame : TriggerEventGame
     // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
-            "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell"];
+            "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
+            .. OrdinalCastGame.Heads];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
@@ -25,6 +26,12 @@ internal sealed class YourCastEventGame : TriggerEventGame
         var caster = ownCast ? you : game.Players.Last(seat => seat != you);
         var other = ownCast ? game.Players.First(seat => seat != you) : you;
         game.SetTurn(caster, StepStateType.PreCombatMain);
+        if (OrdinalCastGame.IsOrdinal(head))
+        {
+            await OrdinalCastGame.Cause(game, caster, other, head, watch);
+            return;
+        }
+
         var (matching, miss) = CastSpells.Of(head);
         var wrongCaster = head.StartsWith("Whenever a player casts ", StringComparison.Ordinal) ? null : matching;
         var casts = new[] { (caster, matching), (caster, matching), (caster, miss), (other, wrongCaster) }

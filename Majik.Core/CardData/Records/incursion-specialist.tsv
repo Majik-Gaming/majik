@@ -1,0 +1,4 @@
+card	line	proved by	text
+Incursion Specialist	hash	e5bada43c92ce77a	
+Incursion Specialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/3
+Incursion Specialist	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ ~ gets +2/+0 until end of turn and can't be blocked this turn.)	Whenever you cast your second spell each turn, this creature gets +2/+0 until end of turn and can't be blocked this turn.

@@ -527,6 +527,24 @@ public sealed class CombatState
         return attacks.ToImmutable();
     }
 
+    /// <summary>Build the declaration event payload without changing combat or turn history (CR 508.1m).</summary>
+    public static IReadOnlyList<Events.GameEvent> PreviewDeclaration(Player attacker, CombatPlan plan)
+    {
+        var game = attacker.Game ?? throw new ArgumentException("A declaration needs a game.", nameof(attacker));
+        var combat = new CombatState(game, attacker);
+        foreach (var declaration in plan.Attackers)
+            if (AttackTarget.From(declaration.DefendingPlayerOrPlaneswalker) is { } target)
+                combat.AddAttack(declaration.Attacker, target, declared: true, preview: true);
+        var power = plan.Attackers.Sum(declaration => (long)declaration.Attacker.GetEffectivePower());
+        return [.. plan.Attackers.Select(declaration => new CreatureAttacksEvent(declaration.Attacker,
+                declaration.DefendingPlayerOrPlaneswalker)
+                {
+                    FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
+                    DeclaredPowerTotal = power,
+                }),
+            new AttackersDeclaredEvent(combat)];
+    }
+
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the
     /// battlefield attacking, is attacking <paramref name="target"/>. It was
     /// never declared.</summary>
@@ -562,7 +580,7 @@ public sealed class CombatState
     internal bool FirstDeclarationOfTurn(ObjectRef attacker) =>
         _data.EverAttacking.TryGetValue(attacker, out var attack) && attack.FirstDeclarationOfTurn;
 
-    private bool AddAttack(Permanent creature, AttackTarget target, bool declared)
+    private bool AddAttack(Permanent creature, AttackTarget target, bool declared, bool preview = false)
     {
         ArgumentNullException.ThrowIfNull(creature);
         var data = _data;
@@ -573,11 +591,13 @@ public sealed class CombatState
         {
             FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
         };
-        Current = data with
+        var updated = data with
         {
             Attacks = data.Attacks.Add(attack),
             EverAttacking = data.EverAttacking.SetItem(self, attack),
         };
+        if (preview) _data = updated;
+        else Current = updated;
         return true;
     }
 
@@ -704,7 +724,7 @@ public sealed class CombatState
             // A planeswalker that left is another object, which Resolve already answers with nothing.
             var gone = target.IsBattle
                 ? Resolve(target) is null
-                : OnBattlefield(reference) is { } walker && !CurrentTypes.HasType(walker, CardType.Planeswalker);
+                : OnBattlefield(reference) is { } walker && !CurrentCharacteristics.HasType(walker, CardType.Planeswalker);
             if (gone) Current = _data with { Attacks = _data.Attacks.SetItem(i, Unattacking(attacks[i])) };
         }
     }

@@ -52,7 +52,7 @@ public sealed class ClifftopLookoutReplayTests
 
         var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.Top);
         var library = caster.Zones.Library.CardsView.ToArray();
-        var landIndex = Array.FindIndex(library, card => CurrentTypes.HasType(card, CardType.Land));
+        var landIndex = Array.FindIndex(library, card => CurrentCharacteristics.HasType(card, CardType.Land));
         Assert.InRange(landIndex, 0, library.Length - 2);
         var entered = library[landIndex];
         var revealed = library[..(landIndex + 1)].Select(card => card.InstanceId).ToArray();

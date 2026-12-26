@@ -142,8 +142,8 @@ public static class NarsetParterOfVeilsFactory
         // "Noncreature, nonland" — exclude both card types regardless of
         // any other type (e.g. an artifact-creature is excluded by the
         // creature half).
-        if (c.HasType(CardType.Creature)) return false;
-        if (c.HasType(CardType.Land)) return false;
+        if (CurrentCharacteristics.HasType(c, CardType.Creature)) return false;
+        if (CurrentCharacteristics.HasType(c, CardType.Land)) return false;
         return true;
     }
 }

@@ -124,8 +124,8 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     private static async Task<bool> PumpsItsDragons(TestGame game, Core.Players.Player you, Permanent card,
         Core.Cards.Types.CardSubtype becomes)
     {
-        if (!Core.Cards.CurrentTypes.HasSubtype(card, becomes)
-            || Core.Cards.CurrentTypes.HasSubtype(card, Core.Cards.Types.CardSubtype.Bird)) return false;
+        if (!Core.Cards.CurrentCharacteristics.HasSubtype(card, becomes)
+            || Core.Cards.CurrentCharacteristics.HasSubtype(card, Core.Cards.Types.CardSubtype.Bird)) return false;
         var ally = (Permanent)game.Place(you, (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Drake", "{4}", 1, 1)
             .WithSubtype(Core.Cards.Types.CardSubtype.Dragon).Build(), you));
         var (mine, theirs) = (StaticBonusProof.Stats(card), StaticBonusProof.Stats(ally));

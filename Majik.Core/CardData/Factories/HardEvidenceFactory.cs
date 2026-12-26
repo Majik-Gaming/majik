@@ -128,7 +128,7 @@ public static class HardEvidenceFactory
                         "target creature",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList()),
                     BotIntent.Bounce),
@@ -162,7 +162,7 @@ public static class HardEvidenceFactory
 
         // CR 608.2b — resolution-time type check. Cards that lost their
         // creature type between announcement and resolution fizzle.
-        if (!target.HasType(CardType.Creature)) return;
+        if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
 
         var owner = target.Owner;
         if (owner == null) return;

@@ -37,6 +37,8 @@ public sealed class AuraOwnTriggerControllerGuardTests
         // plays the generated triggers under the Aura's new controller.
         ["Coercive Impetus"] = "the Aura's controller",
         ["Shiny Impetus"] = "the Aura's controller",
+        // EventAmountTokensInAGameTests casts it on another player's creature and changes control after the hit.
+        ["Pollenbright Wings"] = "the Aura's controller",
         // "you" / "an opponent": Curiosity's controller (CuriosityTests
         // .OnAnOpponentsCreature_YouAndAnOpponentAreCuriositysController, and
         // the real-game AuraSpellsInAGameTests Curiosity tests).

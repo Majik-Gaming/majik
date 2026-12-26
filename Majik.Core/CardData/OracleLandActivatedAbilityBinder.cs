@@ -241,7 +241,7 @@ public static class OracleLandActivatedAbilityBinder
         // binder path matches the (test-only) factory path exactly.
         var candidates = controller.Zones.Library
             .GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         var pick = await Majik.Core.Zones.LibrarySearch.PromptOnlyAsync(
@@ -348,7 +348,7 @@ public static class OracleLandActivatedAbilityBinder
         // CR 205.4a — basic lands are those with the Basic supertype.
         var candidates = controller.Zones.Library
             .GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land) && c.HasSupertype(CardSupertype.Basic))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land) && CurrentCharacteristics.HasSupertype(c, CardSupertype.Basic))
             .ToList();
 
         // CR 701.19a — prompt the agent even on zero candidates so a human
@@ -371,7 +371,7 @@ public static class OracleLandActivatedAbilityBinder
             if (untapsWhenFourLands)
             {
                 var landCount = controller.Zones.Battlefield.GetCards()
-                    .Count(c => CurrentTypes.HasType(c, CardType.Land));
+                    .Count(c => CurrentCharacteristics.HasType(c, CardType.Land));
                 if (landCount >= FabledPassageUntapLandThreshold
                     && pick is Permanent permUntap)
                 {
@@ -409,8 +409,8 @@ public static class OracleLandActivatedAbilityBinder
         // Both paths now match FetchLandCycleFactory.TutorLandToBattlefield.
         var candidates = controller.Zones.Library
             .GetCards()
-            .Where(c => CurrentTypes.HasType(c, CardType.Land)
-                     && (CurrentTypes.HasSubtype(c, subtypeA) || CurrentTypes.HasSubtype(c, subtypeB)))
+            .Where(c => CurrentCharacteristics.HasType(c, CardType.Land)
+                     && (CurrentCharacteristics.HasSubtype(c, subtypeA) || CurrentCharacteristics.HasSubtype(c, subtypeB)))
             .ToList();
 
         // CR 701.19a — LibrarySearch.PromptOnly always prompts the agent

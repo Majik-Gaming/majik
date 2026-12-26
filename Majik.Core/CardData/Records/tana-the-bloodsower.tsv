@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tana, the Bloodsower	hash	0d0edc151ae29cd4	
+Tana, the Bloodsower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Legendary Creature — Elf Druid 2/2
+Tana, the Bloodsower	1	family:combat-keyword(trample)	Trample
+Tana, the Bloodsower	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create that many 1/1 green Saproling creature tokens.)	Whenever Tana deals combat damage to a player, create that many 1/1 green Saproling creature tokens.
+Tana, the Bloodsower	3	family:partner(this)	Partner

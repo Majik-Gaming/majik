@@ -140,7 +140,7 @@ public sealed class ModalSpellInAGameTests
                 lines.Add(zone + ": " + string.Join(", ", player.Zones.GetZone(zone).GetCards()
                     .Where(card => !ReferenceEquals(card, spell))
                     .Select(card => card is Permanent permanent && zone == ZoneType.Battlefield
-                        ? $"{card.Name} {(CurrentTypes.IsCreature(card) ? $"{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}" : "")}"
+                        ? $"{card.Name} {(CurrentCharacteristics.IsCreature(card) ? $"{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}" : "")}"
                             + $" tapped={permanent.IsTapped} +1={permanent.Counters.Count(CounterType.PlusOnePlusOne)}"
                             + $" damage={(permanent is Creature creature ? creature.Damage : 0)} loyalty={permanent.Counters.Count(CounterType.Loyalty)}"
                             + $" trample={permanent.HasEffectiveKeyword("Trample")} flying={permanent.HasEffectiveKeyword("Flying")}"
@@ -148,7 +148,7 @@ public sealed class ModalSpellInAGameTests
                             + $" haste={permanent.HasEffectiveKeyword("Haste")} first={permanent.HasEffectiveKeyword("First strike")}"
                             + $" double={permanent.HasEffectiveKeyword("Double strike")} death={permanent.HasEffectiveKeyword("Deathtouch")}"
                             + $" link={permanent.HasEffectiveKeyword("Lifelink")} vigil={permanent.HasEffectiveKeyword("Vigilance")}"
-                            + $" unblockable={CurrentTypes.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
+                            + $" unblockable={CurrentCharacteristics.IsCreature(card) && PrintedModeOutcome.Unblockable(game, permanent)}"
                             + $" shield={permanent.HasRegenerationShield}"
                         : card.Name)
                     .Order(StringComparer.Ordinal)));

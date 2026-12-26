@@ -72,7 +72,7 @@ public static class IndomitableCreativityFactory
                         "X target artifacts and/or creatures",
                         static view => view.Game.AllPlayers
                             .SelectMany(p => p.Zones.Battlefield.GetCards())
-                            .Where(c => c.HasType(CardType.Artifact) || c.HasType(CardType.Creature))
+                            .Where(c => CurrentCharacteristics.HasType(c, CardType.Artifact) || CurrentCharacteristics.HasType(c, CardType.Creature))
                             .Cast<object>()
                             .ToList(),
                         min: 0, max: int.MaxValue),
@@ -107,7 +107,7 @@ public static class IndomitableCreativityFactory
         // its controller for the reveal pass.
         var chosen = chosenTargets.OfType<Permanent>()
             .Where(perm => perm.Zone == ZoneType.Battlefield
-                && (perm.HasType(CardType.Artifact) || perm.HasType(CardType.Creature)) && perm.Controller != null)
+                && (CurrentCharacteristics.HasType(perm, CardType.Artifact) || CurrentCharacteristics.HasType(perm, CardType.Creature)) && perm.Controller != null)
             .Select(perm => (Permanent: perm, Controller: perm.Controller!)).ToList();
 
         // CR 701.8 — they are destroyed together; indestructible (CR 702.12) and
@@ -141,7 +141,7 @@ public static class IndomitableCreativityFactory
         ArgumentNullException.ThrowIfNull(player);
 
         var (showing, revealed, hits) = RevealAndChoose.RevealUntil(player,
-            static card => CurrentTypes.HasType(card, CardType.Artifact) || CurrentTypes.HasType(card, CardType.Creature), CardName);
+            static card => CurrentCharacteristics.HasType(card, CardType.Artifact) || CurrentCharacteristics.HasType(card, CardType.Creature), CardName);
         using var shown = showing;
         var hit = hits.FirstOrDefault(shown.Shows);
         if (hit is not null)
@@ -161,7 +161,7 @@ public static class IndomitableCreativityFactory
     public static bool IsNonlandPermanentCard(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return Majik.Core.Cards.CurrentTypes.IsNonlandPermanentCard(card);
+        return Majik.Core.Cards.CurrentCharacteristics.IsNonlandPermanentCard(card);
     }
 
     /// <summary>

@@ -164,8 +164,8 @@ public sealed partial class LostAbilitiesInAGameTests
         Lose(game, devoid);
 
         changeling.Abilities.Should().BeEmpty();
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Merfolk).Should().BeTrue();
-        CurrentTypes.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Merfolk).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(changeling, CardSubtype.Goblin).Should().BeTrue();
         game.Services.Effects.EffectiveColors(devoid).Should().BeEmpty();
         devoid.HasEffectiveKeyword("Haste").Should().BeFalse();
     }
@@ -182,7 +182,7 @@ public sealed partial class LostAbilitiesInAGameTests
             LandTypeSetting.Apply(source, game.Services.Effects, ObjectFilter.Is(CardType.Land), new HashSet<CardSubtype> { CardSubtype.Mountain });
         Lose(game, source);
 
-        CurrentTypes.HasSubtype(shores, CardSubtype.Mountain).Should().BeTrue();
+        CurrentCharacteristics.HasSubtype(shores, CardSubtype.Mountain).Should().BeTrue();
         Mana(game, shores).Should().ContainSingle();
     }
 
