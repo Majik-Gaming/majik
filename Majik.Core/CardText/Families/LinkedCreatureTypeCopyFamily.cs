@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
+using Majik.Core.Services;
 using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
@@ -18,7 +19,7 @@ public sealed class LinkedCreatureTypeCopyFamily : WholeLineFamily, IAbilitySour
 
     private static readonly AsEntersChoiceDef Setter = new();
     private static readonly TriggeredAbilityDef Copier = new(new TriggerDef.SpellCastOfChosenCreatureType(),
-        new EffectDef.CopyTriggeringSpell());
+        new EffectDef.CopySpell(new SpellCopySubject.TriggeringCast(), SpellCopyTargetPolicy.Keep));
 
     public LinkedCreatureTypeCopyFamily() : base(FamilyName, "CR 614.12", "CR 607.2d", "CR 601.2i", "CR 707.10")
     {
