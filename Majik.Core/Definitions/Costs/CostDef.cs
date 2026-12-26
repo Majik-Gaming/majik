@@ -1,9 +1,10 @@
 using Majik.Core.Costs;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
 /// <summary>
-/// One cost of an activated ability, as the printed words say it: each
+/// One cost of an ability, as the printed words say it: each
 /// comma-separated part of a cost is a node (CR 602.1, 118). For a cost the rule
 /// fixes the zone (you sacrifice permanents you control, CR 701.21a; you discard
 /// from your hand), so a cost filters with an <see cref="Targeting.ObjectFilter"/>
@@ -15,6 +16,10 @@ public abstract partial record CostDef : IDefinitionData
 
     /// <summary>The cost the engine pays for this node, bound to the ability's source.</summary>
     internal abstract ICost Bind(CostContext context);
+
+    /// <summary>Whether this cost can be offered during resolution (CR 118.12). An accepted price with no mana
+    /// amount is bound to the payer when the ability resolves.</summary>
+    internal virtual (bool Supported, ManaCost? Mana) ResolutionPrice() => default;
 
     /// <summary>The additional cost a cast pays for this part of a flashback cost (CR 601.2h, 702.34a). The parts a
     /// printed flashback cost may hold are those of <c>FlashbackCostRows</c>; any other is refused.</summary>

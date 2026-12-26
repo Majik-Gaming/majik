@@ -20,6 +20,12 @@ public sealed class CostContext
 
     public Player Owner { get; }
 
+    /// <summary>The cost is paid as an ability resolves (CR 118.12).</summary>
+    internal bool Resolving { get; init; }
+
+    /// <summary>The original source is no longer the same object (CR 400.7).</summary>
+    internal bool SourceHasLeft { get; init; }
+
     /// <summary>The source as a permanent: an ability on the battlefield is the
     /// ability of a permanent (CR 602.1).</summary>
     internal Permanent Permanent =>

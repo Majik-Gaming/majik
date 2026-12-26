@@ -1,0 +1,4 @@
+card	line	proved by	text
+Civil Servant	hash	37e4d43f7fc134f3	
+Civil Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Cat Citizen 2/3
+Civil Servant	1	family:triggered(watched-event;Whenever ~ attacks^ you may tap another untapped Citizen you control. If you do^ ~ gets +1/+0 and gains lifelink until end of turn.)	Whenever this creature attacks, you may tap another untapped Citizen you control. If you do, this creature gets +1/+0 and gains lifelink until end of turn.

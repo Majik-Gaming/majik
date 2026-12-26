@@ -1,0 +1,5 @@
+card	line	proved by	text
+Raff, Weatherlight Stalwart	hash	0453ae17d97be352	
+Raff, Weatherlight Stalwart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Legendary Creature — Human Wizard 1/3
+Raff, Weatherlight Stalwart	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ you may tap two untapped creatures you control. If you do^ draw a card.)	Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.
+Raff, Weatherlight Stalwart	2	family:pump-activation(group;{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.)	{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.

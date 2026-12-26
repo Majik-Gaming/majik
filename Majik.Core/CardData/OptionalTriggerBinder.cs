@@ -88,7 +88,7 @@ public static class OptionalTriggerBinder
         {
             Frame.Effect: EffectDef.OptionalDiscardDraw or EffectDef.MayPutFromHand
                 or EffectDef.OptionalBehold or EffectDef.MayPutOwnedCommander
-                or EffectDef.ReselectAttack,
+                or EffectDef.ReselectAttack or EffectDef.MayPay,
         };
 
     /// <summary>True for a trigger built for a printed trigger line: not a

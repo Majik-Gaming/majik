@@ -52,6 +52,9 @@ public sealed record TapRequirement
     /// creature is tapped matters to a bot; null for every other cost.</summary>
     internal Permanent? PowerCountsFor { get; init; }
 
+    /// <summary>An optional tap during resolution uses the same combat judgment for consent and the picks.</summary>
+    internal bool Resolving { get; init; }
+
     /// <summary>Why <paramref name="chosen"/> does not pay, or null when it does.</summary>
     public string? Refusal(IReadOnlyList<Permanent> chosen)
     {

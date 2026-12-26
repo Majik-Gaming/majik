@@ -37,6 +37,7 @@ internal static class TapNouns
         "snow" => permanent.HasSupertype(CardSupertype.Snow),
         _ when Colors.Contains(word) => CardColors.GetColors(permanent).Contains(Enum.Parse<ManaColor>(word, ignoreCase: true)),
         _ when Type(word) is { } type => permanent.HasType(type),
+        _ when word.StartsWith("non-", StringComparison.Ordinal) => !permanent.HasSubtype(Subtype(word[4..])),
         _ => permanent.HasSubtype(Subtype(word)),
     }));
 
@@ -50,6 +51,7 @@ internal static class TapNouns
         var mana = color switch { "white" => "{W}", "blue" => "{U}", "black" => "{B}", "red" => "{R}", "green" => "{G}", _ => "{1}" };
         var types = words.Select(Type).OfType<CardType>().ToList();
         var subtypes = words.Where(word => !Colors.Contains(word) && Type(word) is null
+            && !word.StartsWith("non-", StringComparison.Ordinal)
             && word is not ("token" or "tokens" or "nontoken" or "permanent" or "permanents" or "legendary" or "snow"))
             .Select(Subtype).ToArray();
         var creature = types.Contains(CardType.Creature)
