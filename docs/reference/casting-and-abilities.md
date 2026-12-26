@@ -487,6 +487,16 @@ Casting it face down (CR 702.37c, 708.2-4; #5979) is `Costs/FaceDownCastCost`, o
 
 Dispatchers that collect targets must not swallow `CastCancelledException` as an illegal action (it is an `InvalidOperationException`): rethrow it so `PriorityLoop` sees it. Bots (`IPlayerAgent`s that are not `RemoteAgent`) never send it.
 
+## Reselecting who a creature attacks (CR 508.7)
+
+`AttackReselection.OfferAsync` is the one place an attack is moved; `ReselectAttack` is its effect. The `Attack`
+record keeps the player or permanent chosen at the declaration (`DeclaredTarget`, CR 508.7a): questions about
+who was attacked read it, questions about the defending player now read `Target` (CR 508.5). No attack trigger,
+cost, restriction or requirement applies to the new choice (508.7b). An entry that only triggers in one step is
+`TriggerDef.EntersSelfDuringStep`; with this instruction it is a row of its own events in the trigger product
+(`ReselectAttackRow`). A player who leaves while the question is open leaves at once (CR 104.3a, 800.4a): the
+question is asked again of what is left, or dropped when the chooser left. A bot aims and answers through `AttackReselectionPolicy`.
+
 ## Abilities + effects
 
 Fixed spells that create one to ten identical creature tokens use the same typed token creation effect as entry and death triggers: no colour to five, an artifact or enchantment creature, one to three creature types and the keywords a token is bound with (CR 105.2b, 105.2c, 111.3, 111.4). A trigger about the source itself (enters, dies, attacks, enters or attacks, deals combat damage to a player) creates the same shapes, without a quoted ability, a condition or a choice (`SelfTriggerCreatureTokenPartition`; CR 603.6a, 603.6c, 508.3a, 510.2). Other triggered tokens keep the narrower shape (one colour, one or two subtypes, at most two tokens) until their own games play more. The spell's controller creates the cohort as one event after token replacements, including when the spell is a copy controlled by another player (CR 111.2–4, 608.2c, 614.16, 701.7a, 707.10).

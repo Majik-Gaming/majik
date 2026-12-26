@@ -3,6 +3,9 @@
     "abilityActivated": {
       "$ref": "#/components/schemas/AbilityActivatedPayload"
     },
+    "attackTargetChanged": {
+      "$ref": "#/components/schemas/AttackTargetChangedPayload"
+    },
     "attackersDeclared": {
       "$ref": "#/components/schemas/AttackersDeclaredPayload"
     },
@@ -138,6 +141,7 @@
     "attackersDeclared",
     "blockersDeclared",
     "creatureAttacks",
+    "attackTargetChanged",
     "creatureBlocks",
     "discarded",
     "permanentSacrificed",

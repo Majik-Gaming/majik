@@ -63,7 +63,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
-        int ControlledMinimum = 1);
+        int ControlledMinimum = 1, bool HoldsSource = false);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -241,12 +241,15 @@ public sealed partial class ManaAbilityCostsGuardTests
             controlledMinimum = ReadCount(landCount.Groups["count"].Value);
             tail = "";
         }
+        // CR 502.3: the source stays tapped through its controller's next untap step.
+        var holds = tail == "This land doesn't untap during your next untap step.";
+        if (holds) tail = "";
         var unknown = outputs.Length == 0 ? "unverified output expression"
             : unknownCost ? "unverified cost component"
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, controlled, doubled, controlledMinimum);
+            reads, spellFilter, controlled, doubled, controlledMinimum, holds);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -386,6 +389,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         return bound.TapsAsCost == mode.Tap && Equals(cost?.Mana, mode.Mana)
             && (cost?.Life ?? 0) == mode.Life + mode.Damage && (cost?.DamageToController ?? 0) == mode.Damage
             && (cost?.Energy ?? 0) == mode.Energy && MatchesCostNote(mode, cost?.Other)
+            && (cost?.HoldsSource ?? false) == mode.HoldsSource
             && cost is null or { Component: null, PlacedCounter: null, RemovedCounter: null, OnlyTaps: false, SacrificesWhenEmpty: false }
             && (cost?.Opaque != true || provedSelfSacrifice)
             && (!ManaCostIsUndeclared(bound) || provedSelfSacrifice)
@@ -401,6 +405,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static bool MatchesCostNote(PrintedMode mode, string? note)
     {
         if (mode.Damage != 0) return note == $"Deals {mode.Damage} damage to you";
+        if (mode.HoldsSource) return note == "Doesn't untap during your next untap step";
         return note is null || (mode.Energy > 0 && note == $"Pays {string.Concat(Enumerable.Repeat("{E}", mode.Energy))}");
     }
 

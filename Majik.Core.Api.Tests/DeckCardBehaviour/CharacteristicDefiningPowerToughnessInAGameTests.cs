@@ -37,6 +37,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
         new Dictionary<string, ((int, int)?, (int, int), (int, int))>(StringComparer.Ordinal)
         {
             // The counted sizes of #6936, each worked from the board above.
+            ["Abominable Treefolk"] = ((1, 1), (0, 0), (0, 0)),
             ["Battle Squadron"] = ((4, 4), (3, 3), (3, 3)),
             ["Braulios of Pheres Band"] = ((5, 5), (5, 5), (5, 5)),
             ["Cantivore"] = ((0, 0), (0, 0), (0, 0)),
@@ -116,6 +117,18 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Territorial Maro"] = ((10, 10), (10, 10), (10, 10)),
             ["Treefolk Seedlings"] = ((2, 1), (2, 1), (2, 1)),
             ["Wintermoor Commander"] = ((2, 1), (2, 0), (2, 0)),
+            ["Beast of Burden"] = ((4, 4), (3, 3), (3, 3)),
+            ["Boneyard Wurm"] = ((1, 1), (1, 1), (2, 2)),
+            ["Crusader of Odric"] = ((4, 4), (3, 3), (3, 3)),
+            ["Lord of Extinction"] = ((6, 6), (6, 6), (7, 7)),
+            ["Maro"] = ((0, 0), (1, 1), (0, 0)),
+            ["Matca Rioters"] = ((5, 5), (5, 5), (5, 5)),
+            ["Regal Bunnicorn"] = ((4, 4), (3, 3), (3, 3)),
+            ["Scion of the Wild"] = ((4, 4), (3, 3), (3, 3)),
+            ["Slag Fiend"] = ((1, 1), (1, 1), (1, 1)),
+            ["Squelching Leeches"] = ((1, 1), (1, 1), (1, 1)),
+            ["Swarm of Rats"] = ((1, 1), (0, 1), (0, 1)),
+            ["Zendikar Incarnate"] = ((5, 4), (5, 4), (5, 4)),
         };
 
     public static IEnumerable<object[]> Cards() => Class.Keys.Order(StringComparer.Ordinal).Select(k => new object[] { k });

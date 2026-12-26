@@ -1,0 +1,4 @@
+card	line	proved by	text
+Regal Bunnicorn	hash	76af6ce20395b1b3	
+Regal Bunnicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Rabbit Unicorn */*
+Regal Bunnicorn	1	family:counted-size(each the number of nonland permanents you control)	Regal Bunnicorn's power and toughness are each equal to the number of nonland permanents you control.

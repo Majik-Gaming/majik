@@ -119,6 +119,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + (taps ? ": Untap " + effect[": Tap ".Length..] : ": Tap " + effect[": Untap ".Length..]),
                 taps ? SimpleInstructionRows.UntapTarget : SimpleInstructionRows.TapTarget);
         }
+        else if (effect.StartsWith(": Target ", StringComparison.Ordinal))
+        {
+            var target = effect[": Target ".Length..effect.IndexOf(" doesn't", StringComparison.Ordinal)];
+            yield return With(costs + $": Tap target {target}.", SimpleInstructionRows.TapTarget);
+        }
         else if (effect.StartsWith(": You may put ", StringComparison.Ordinal))
         {
             var sentence = effect[..(effect.IndexOf('.') + 1)];

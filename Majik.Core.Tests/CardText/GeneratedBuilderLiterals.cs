@@ -25,6 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
+        HeldSubject,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -51,6 +52,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.BecomeCopy), nameof(EffectDef.BecomeCopy.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersSelf), nameof(TriggerDef.EntersSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DiesSelf), nameof(TriggerDef.DiesSelf.PrintedReference), Rule.Source),
+        Constructor(typeof(TriggerDef.EntersSelfDuringStep), nameof(TriggerDef.EntersSelfDuringStep.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DamageReceivedSelf), nameof(TriggerDef.DamageReceivedSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.SelfCounterState), nameof(TriggerDef.SelfCounterState.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.AttacksSelf), nameof(TriggerDef.AttacksSelf.PrintedReference), Rule.Source),
@@ -142,6 +144,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             // "It" or "that [permanent type]": the words that name the permanent the event is about.
             Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)
                 && PermanentNoun.Parse(value["that ".Length..]) is not null,
+            // CR 502.3: the printed words for what is held: a pronoun, "that [type]", "those [types]" or the source.
+            Rule.HeldSubject => value is "it" or "they" || HeldNoun(value) || SourceReference(literal, value),
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
             Rule.PlainKeyword => IsPlainKeyword(value),
@@ -158,6 +162,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _ => false,
         };
     }
+
+    private static bool HeldNoun(string value) =>
+        value.StartsWith("that ", StringComparison.Ordinal) && PermanentNoun.Parse(value["that ".Length..]) is not null
+        || value.StartsWith("those ", StringComparison.Ordinal) && PermanentNoun.Parse(value["those ".Length..]) is not null;
 
     // CR 111.3, 201.5: an ability a token is created with calls the token "this token". The words are data only there.
     private static bool TokenSelfReference(LiteralExpressionSyntax literal, string value) =>
@@ -259,6 +267,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(TriggeredAbilityDef.Word) when NamesType(owner.Type, typeof(TriggeredAbilityDef)) => Rule.FlavorWord,
             // A group-damage instruction read from marked words keeps the mark, which is no printed text.
             nameof(EffectDef.DealDamage.PrintedSource) when NamesType(owner.Type, typeof(EffectDef.DealDamage)) => Rule.MarkedSource,
+            nameof(EffectDef.DoesNotUntapNextStep.Subject) when NamesType(owner.Type, typeof(EffectDef.DoesNotUntapNextStep)) =>
+                Rule.HeldSubject,
             nameof(ChapterDef.PrintedReference) when NamesType(owner.Type, typeof(ChapterDef)) => Rule.Source,
             _ => Rule.Refuse,
         };

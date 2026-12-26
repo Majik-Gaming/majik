@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frost Trickster	hash	42fad8f47d663fe0	
+Frost Trickster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Wizard 2/2
+Frost Trickster	1	family:combat-keyword(flying)	Flying
+Frost Trickster	2	family:triggered(watched-event;When ~ enters^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

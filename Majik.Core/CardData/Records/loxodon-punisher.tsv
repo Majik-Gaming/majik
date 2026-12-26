@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Punisher	hash	c579a06f9679b1ea	
+Loxodon Punisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elephant Soldier 2/2
+Loxodon Punisher	1	family:self-count-bonus(+2/+2 Equipment attached to it)	This creature gets +2/+2 for each Equipment attached to it.

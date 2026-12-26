@@ -12,7 +12,15 @@ public static class LineText
     private static readonly string[] NumberWords = ["zero", "one", "two", "three", "four", "five"];
 
     /// <summary>The line without its reminder text, which is not rules text (CR 207.2).</summary>
-    public static string Bare(string text) => Reminder.Replace(text, "").Trim();
+    public static string Bare(string text)
+    {
+        if (LineReadingCache.Current is not { } cache) return WithoutReminder(text);
+        if (cache.Bare.TryGetValue(text, out var bare)) return bare;
+        return cache.Bare[text] = WithoutReminder(text);
+    }
+
+    private static string WithoutReminder(string text) =>
+        (text.Contains('(') ? Reminder.Replace(text, "") : text).Trim();
 
     internal static bool IsUnconditional(PrintedLine line) =>
         line is { Number: > 0, Section.Kind: SectionKind.None, IsGrouped: false, Context: PrintedParagraphContext.None };

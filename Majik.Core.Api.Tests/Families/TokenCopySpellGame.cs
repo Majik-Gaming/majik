@@ -35,13 +35,14 @@ internal sealed class TokenCopySpellGame : BoardSpellGame
         };
 
         var phrase = words[(words.IndexOf("copy of ", StringComparison.Ordinal) + "copy of ".Length)..];
-        if (phrase.IndexOf(',') is var comma and >= 0) phrase = phrase[..comma];
+        if (phrase.IndexOf(", except", StringComparison.Ordinal) is var except and >= 0) phrase = phrase[..except];
         var yours = phrase.EndsWith(You, StringComparison.Ordinal);
         bool Named(Permanent p) => (!yours || ReferenceEquals(p.Controller, me)) && phrase switch
         {
             "target creature" or "target creature you control" => Is(p, "Creature"),
             "target artifact" => Is(p, "Artifact"),
             "target artifact or creature" => Is(p, "Artifact") || Is(p, "Creature"),
+            "target artifact, creature, or land" => Is(p, "Artifact") || Is(p, "Creature") || Is(p, "Land"),
             "target permanent" or "target permanent you control" => true,
             _ => throw new InvalidOperationException($"No board names \"{phrase}\"."),
         };

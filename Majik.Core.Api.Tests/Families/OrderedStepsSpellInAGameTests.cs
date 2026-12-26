@@ -71,7 +71,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
             "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain",
-            "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage",
+            "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Swell of Growth",
             "Syphon Essence", "Syphon Fuel", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
             "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall",

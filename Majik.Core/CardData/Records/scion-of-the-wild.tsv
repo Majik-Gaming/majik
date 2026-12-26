@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scion of the Wild	hash	55af4ba9d11702af	
+Scion of the Wild	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Avatar */*
+Scion of the Wild	1	family:counted-size(each the number of creatures you control)	Scion of the Wild's power and toughness are each equal to the number of creatures you control.

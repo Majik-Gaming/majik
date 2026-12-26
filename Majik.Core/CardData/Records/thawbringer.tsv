@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thawbringer	hash	dcdc377e2beae8b9	
+Thawbringer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Scout 4/2
+Thawbringer	1	family:surveil(you;1;this enters or dies)	When this creature enters or dies, surveil 1.

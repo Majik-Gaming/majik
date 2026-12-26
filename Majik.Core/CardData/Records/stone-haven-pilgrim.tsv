@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stone Haven Pilgrim	hash	76b13bf27a51442a	
+Stone Haven Pilgrim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Cleric 2/2
+Stone Haven Pilgrim	1	family:triggered(watched-event;Whenever ~ attacks^ if you control an artifact or enchantment^ ~ gets +1/+1 and gains lifelink until end of turn.)	Whenever this creature attacks, if you control an artifact or enchantment, this creature gets +1/+1 and gains lifelink until end of turn.

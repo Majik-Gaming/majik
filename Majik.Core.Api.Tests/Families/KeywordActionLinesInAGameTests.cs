@@ -123,6 +123,7 @@ public sealed class KeywordActionLinesInAGameTests
     {
         var library = emptyLibraries ? [] : Library;
         using var game = new TestGame(new TestSeat(Deck: library), new TestSeat(Deck: library), new TestSeat(Deck: library));
+        NodePilot.Table.Count();
         Creature? mine = null, theirs = null;
         var targets = new List<object>();
         foreach (var line in lines)

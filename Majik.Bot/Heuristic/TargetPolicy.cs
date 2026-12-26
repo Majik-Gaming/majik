@@ -339,6 +339,8 @@ public static class TargetPolicy
         if (ReferenceEquals(controller, self) == harmful) return -100;
         // CR 701.26a: tapping a tapped permanent does nothing, and neither does untapping an untapped one.
         if (effect.LeavesTapped is { } tapped && target is Permanent already && already.IsTapped == tapped) return 0;
+        // CR 502.3: nor does holding one that stays tapped anyway.
+        if (effect.Holds && target is Permanent held && RequiredTargetsPolicy.StaysTapped(held)) return 0;
         // CR 702.12b: nor does destroying an indestructible one.
         if (effect.Destroys && target is Permanent lasting && CombatAbilities.HasIndestructible(lasting)) return 0;
 

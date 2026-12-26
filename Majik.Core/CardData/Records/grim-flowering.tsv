@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Flowering	hash	a73783187d2a617a	
+Grim Flowering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Sorcery
+Grim Flowering	1	family:spell-instruction(counted;draw a card for each creature card in your graveyard)	Draw a card for each creature card in your graveyard.

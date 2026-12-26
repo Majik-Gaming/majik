@@ -38,7 +38,7 @@ public sealed class TappedForManaInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         "Badgermole Cub", "Roxanne, Starfall Savant", "Dictate of Karametra", "Forsaken Monument", "Gauntlet of Might", "Groundchuck & Dirtbag",
-        "Heartbeat of Spring", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
+        "Heartbeat of Spring", "Keeper of Progenitus", "Mana Flare", "Mirari's Wake", "Nirkana Revenant", "Vernal Bloom",
         "Zendikar Resurgent", "Zhur-Taa Ancient");
 
     /// <summary>One wording of the family, the permanent it names and one it does not.</summary>
