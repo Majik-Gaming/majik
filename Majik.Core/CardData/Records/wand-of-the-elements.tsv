@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wand of the Elements	hash	b56a0e79e6b6c0a7	
+Wand of the Elements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Wand of the Elements	1	family:simple-activation(creature-token;{T}%2C Sacrifice an Island: Create a 2/2 blue Elemental creature token with flying.)	{T}, Sacrifice an Island: Create a 2/2 blue Elemental creature token with flying.
+Wand of the Elements	2	family:simple-activation(creature-token;{T}%2C Sacrifice a Mountain: Create a 3/3 red Elemental creature token.)	{T}, Sacrifice a Mountain: Create a 3/3 red Elemental creature token.

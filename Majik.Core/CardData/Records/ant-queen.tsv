@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ant Queen	hash	656392c05ec442c1	
+Ant Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Insect 5/5
+Ant Queen	1	family:simple-activation(creature-token;{1}{G}: Create a 1/1 green Insect creature token.)	{1}{G}: Create a 1/1 green Insect creature token.

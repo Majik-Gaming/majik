@@ -21,6 +21,10 @@ public abstract partial record CostDef
 
         internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.SacrificeTradePolicy.GiveUpValue(source);
 
+        // A land sacrificed for tokens is one the bot can spare.
+        internal override bool BotKeeps(Players.Agents.BotCostQuestion question) =>
+            question.Effect is EffectDef.CreateCreatureTokens && Players.Agents.ObjectCostActivationPolicy.NeedsTheLand(question);
+
         internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }

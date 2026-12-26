@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flamewright	hash	e3191499c3f433d3	
+Flamewright	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Creature — Human Artificer 1/1
+Flamewright	1	family:simple-activation(creature-token;{1}%2C {T}: Create a 1/1 colorless Construct artifact creature token with defender.)	{1}, {T}: Create a 1/1 colorless Construct artifact creature token with defender.
+Flamewright	2	family:targeted-damage-activation(any-target;{T}%2C Sacrifice a creature with defender: This creature deals 1 damage to any target.)	{T}, Sacrifice a creature with defender: This creature deals 1 damage to any target.

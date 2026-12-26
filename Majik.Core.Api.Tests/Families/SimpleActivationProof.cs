@@ -91,6 +91,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
         }
+        else if (partition == SimpleInstructionRows.CreatureToken)
+        {
+            // Flying added to or taken from the printed keywords.
+            var sentence = effect[..(effect.IndexOf('.') + 1)];
+            var with = sentence.IndexOf(" with ", StringComparison.Ordinal);
+            var changed = with >= 0 ? sentence[..with] + "." : sentence[..^1] + " with flying.";
+            yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
+        }
         else if (effect.Contains(" becomes a copy of ", StringComparison.Ordinal))
         {
             // Another noun, and the exceptions dropped or one added.

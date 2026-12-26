@@ -1,0 +1,4 @@
+card	line	proved by	text
+Birthing Boughs	hash	b070287f09e5c955	
+Birthing Boughs	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Birthing Boughs	1	family:simple-activation(creature-token;{4}%2C {T}: Create a 2/2 colorless Shapeshifter creature token with changeling.)	{4}, {T}: Create a 2/2 colorless Shapeshifter creature token with changeling.

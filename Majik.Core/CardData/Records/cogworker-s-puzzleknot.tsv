@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cogworker's Puzzleknot	hash	3b3d6d745fc4138d	
+Cogworker's Puzzleknot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Cogworker's Puzzleknot	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Servo artifact creature token.)	When this artifact enters, create a 1/1 colorless Servo artifact creature token.
+Cogworker's Puzzleknot	2	family:simple-activation(creature-token;{1}{W}%2C Sacrifice this artifact: Create a 1/1 colorless Servo artifact creature token.)	{1}{W}, Sacrifice this artifact: Create a 1/1 colorless Servo artifact creature token.

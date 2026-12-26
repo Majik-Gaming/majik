@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gargoyle Castle	hash	05f875f2ebc84821	
+Gargoyle Castle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Gargoyle Castle	1	family:tap-for-mana(C)	{T}: Add {C}.
+Gargoyle Castle	2	family:simple-activation(creature-token;{5}%2C {T}%2C Sacrifice this land: Create a 3/4 colorless Gargoyle artifact creature token with flying.)	{5}, {T}, Sacrifice this land: Create a 3/4 colorless Gargoyle artifact creature token with flying.

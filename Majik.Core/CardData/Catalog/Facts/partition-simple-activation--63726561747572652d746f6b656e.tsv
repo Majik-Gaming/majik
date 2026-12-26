@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	creature-token	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	creature-token	ControlChange	passed	SimpleActivationProofTests.CreatureTokenUnderAnotherControllersControl	-
+simple-activation	creature-token	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
+simple-activation	creature-token	ThreeSeats	passed	SimpleActivationProofTests.CreatureTokenAtThreeSeats	-
+simple-activation	creature-token	Replacement	passed	SimpleActivationProofTests.EveryCreatureTokenCardWithTheCreationDoubled	-
+simple-activation	creature-token	Copy	passed	SimpleActivationProofTests.CreatureTokenAsATokenCopy	-

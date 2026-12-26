@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icatian Crier	hash	38d8a049e5f1bcc8	
+Icatian Crier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Spellshaper 1/1
+Icatian Crier	1	family:simple-activation(creature-token;{1}{W}%2C {T}%2C Discard a card: Create two 1/1 white Citizen creature tokens.)	{1}{W}, {T}, Discard a card: Create two 1/1 white Citizen creature tokens.

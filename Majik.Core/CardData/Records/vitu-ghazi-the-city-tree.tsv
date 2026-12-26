@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vitu-Ghazi, the City-Tree	hash	5805248a97186aa3	
+Vitu-Ghazi, the City-Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Vitu-Ghazi, the City-Tree	1	family:tap-for-mana(C)	{T}: Add {C}.
+Vitu-Ghazi, the City-Tree	2	family:simple-activation(creature-token;{2}{G}{W}%2C {T}: Create a 1/1 green Saproling creature token.)	{2}{G}{W}, {T}: Create a 1/1 green Saproling creature token.

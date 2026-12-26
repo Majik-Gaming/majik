@@ -59,6 +59,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Heedless One"] = ((1, 1), (0, 0), (0, 0)),
             ["Horde of Boggarts"] = ((1, 1), (0, 0), (0, 0)),
             ["Keldon Warlord"] = ((4, 4), (3, 3), (3, 3)),
+            ["Ironroot Warlord"] = ((4, 5), (3, 5), (3, 5)),
             ["Kithkin Rabble"] = ((1, 1), (0, 0), (0, 0)),
             ["Krovikan Mist"] = ((1, 1), (0, 0), (0, 0)),
             ["Magnivore"] = ((1, 1), (1, 1), (1, 1)),

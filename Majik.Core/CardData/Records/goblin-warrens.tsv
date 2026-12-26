@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Warrens	hash	48b8d6db88c5bd91	
+Goblin Warrens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Goblin Warrens	1	family:simple-activation(creature-token;{2}{R}%2C Sacrifice two Goblins: Create three 1/1 red Goblin creature tokens.)	{2}{R}, Sacrifice two Goblins: Create three 1/1 red Goblin creature tokens.
