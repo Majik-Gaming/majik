@@ -1,1 +1,2 @@
 Majik.Core.Api.Tests/DeckCardBehaviour/BattlefieldCurrentTypesInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BattlefieldCurrentTypesInAGameTests	-	copied and type-changed permanents in battlefield conditions
+Majik.Core.Api.Tests/DoneRecords/ConstructedEntryReplacement*.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedEntryReplacementTests	-	installed entry counts and source exclusion
