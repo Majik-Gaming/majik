@@ -341,6 +341,8 @@ public sealed partial class CharacteristicsInAGameTests
             return (ZoneType.Library, $"{printed.Name}'s own text shuffles it into its owner's library");
         if (text.Contains($"Exile {printed.Name}", StringComparison.Ordinal))
             return (ZoneType.Exile, $"{printed.Name}'s own text exiles it");
+        if (text.StartsWith("End the turn.", StringComparison.Ordinal))
+            return (ZoneType.Exile, $"ending the turn exiles {printed.Name} with the rest of the stack (CR 725.1b)");
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
