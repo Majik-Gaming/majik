@@ -169,8 +169,12 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
             (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             if (board.Named is { } named)
-                game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
-                    .BeEquivalentTo(named, $"these are what \"{words}\" names");
+            {
+                var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
+                // The very objects: BeEquivalentTo compares every pair of permanents member by member.
+                offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
+                named.Except(offered, ReferenceEqualityComparer.Instance).Should().BeEmpty($"\"{words}\" names them");
+            }
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
