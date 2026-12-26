@@ -270,6 +270,12 @@ internal static class SecondEffectReads
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
                     return;
+                case QuantityDef.SourcePower when definition is TriggeredAbilityDef { Effect: EffectDef.Instructions }:
+                    Add("source/power damage", "Power", ReadTime.Resolve);
+                    Add("source/power damage", "counter replacement", ReadTime.Resolve);
+                    Add("source/power damage", "zone identity", ReadTime.Resolve);
+                    Add("source/power damage", "damage prevention", ReadTime.Resolve);
+                    return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;

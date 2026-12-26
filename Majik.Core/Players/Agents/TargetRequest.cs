@@ -101,6 +101,9 @@ public sealed record TargetRequest(
     /// The rules never read it.</summary>
     public Majik.Core.Definitions.EffectDef? Effect { get; init; }
 
+    // An announcement-time estimate for the agent. Resolution evaluates the damage again.
+    internal int EstimatedDamage { get; init; }
+
     /// <summary>The source is not a candidate although the phrase does not say
     /// "another" ("up to one other target creature",
     /// <see cref="Majik.Core.Targeting.TargetSpec.Another"/>; CR 115.1).</summary>

@@ -116,6 +116,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The damage the source deals to one recipient the words name (CR 120.1); an X nothing announced is 0
     /// (CR 107.3m).</summary>
     public (int Amount, string To)? Dealt { get; init; }
+    public bool DealsSourcePower { get; init; }
 
     [GeneratedRegex(@"^(?<may>you may have )?(?:~|it) deals? (?<n>\d+|X) damage to "
         + @"(?<to>any target|you|that player|defending player|(?:another |up to one )?target .+)$")]
@@ -196,6 +197,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
         return words;
     }
+
+    [GeneratedRegex(@"^(?<counter>put .+? counters? on (?:~|this creature))(?:\. Then |, then )"
+        + @"(?:~|this creature|it) deals damage equal to its power to (?<to>any target|target player|target opponent)$")]
+    private static partial Regex JoinedPowerDamage();
 
     [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
         + @"(?<subject>(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
@@ -299,6 +304,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var grant = Of($"{trigger}, it gains {effect[(addsKeyword.Index + addsKeyword.Length)..]}.");
             return putOn with { Keywords = grant.Keywords };
         }
+        if (JoinedPowerDamage().Match(effect) is { Success: true } power)
+            return Of($"{trigger}, {power.Groups["counter"].Value}.") with
+            {
+                Dealt = (0, power.Groups["to"].Value), DealsSourcePower = true,
+            };
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
@@ -983,6 +993,9 @@ internal static partial class TriggeredLineGames
             ReferenceEquals(firing.Source, source)
             && firing is TriggeredAbility { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.SpellCast } });
 
+        // An ordinal mutant can ask for its target during the earlier casts.
+        var targets = Chosen(words, board, source, you);
+        Target(game, you, words, targets, () => source);
         var ordinal = OrdinalCastGame.IsOrdinal(words.Trigger);
         CastSpells.Spell match;
         if (ordinal)
@@ -1000,14 +1013,18 @@ internal static partial class TriggeredLineGames
         }
 
         var card = CastSpells.Hold(game, caster, match);
-        var targets = Chosen(words, board, source, you);
-        Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
         await CastSpells.Cast(game, caster, card);
         if (ordinal) CastFiringsSince(pending).Should().Be(1, "this is the indicated matching cast");
+        if (words.DealsSourcePower)
+        {
+            var doubled = words.Doubler is not null && source.Controller == words.Doubler ? 2 : 1;
+            var power = source.GetEffectivePower() + (sourceLeaves ? 0 : words.Counters * doubled);
+            words = words with { Dealt = (Math.Max(0, power), words.Dealt!.Value.To) };
+        }
         if (sourceLeaves) Leave(game, source);
 
         Moment? before = null;
