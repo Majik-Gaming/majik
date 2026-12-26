@@ -21,6 +21,9 @@ public abstract partial record CostDef
         {
         }
 
+        /// <summary>"Tap X untapped Myr you control", where the payer chooses X by choosing what to tap as the instruction
+        /// that offers it resolves (CR 107.3f). Only <see cref="EffectDef.MayPay"/> pays it: that instruction also hands X on.
+        /// An X announced for an activation or a spell (CR 107.3a) is another cost.</summary>
         public static TapPermanents ChosenX(string noun, bool excludeSource = false) => new(0, noun, excludeSource, chosenX: true);
 
         private static int FixedCount(int count)
@@ -71,8 +74,9 @@ public abstract partial record CostDef
 
         internal override (bool Supported, ManaCost? Mana) ResolutionPrice() => (!PowerCounts, null);
 
-        internal override ICost Bind(CostContext context) =>
-            BindTap(context, ChoosesX ? TapRequirement.AnyNumber : TapRequirement.Exactly(Count));
+        internal override ICost Bind(CostContext context) => ChoosesX
+            ? throw new NotSupportedException("Only an instruction that hands on the chosen X can offer this cost.")
+            : BindTap(context, TapRequirement.Exactly(Count));
 
         internal TapUntappedPermanentsCost BindTap(CostContext context, TapRequirement requirement) =>
             new(requirement, PermanentNoun.Parse(Noun)!,
