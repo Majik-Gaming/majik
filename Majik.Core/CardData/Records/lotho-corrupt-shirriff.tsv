@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lotho, Corrupt Shirriff	hash	69ba880f9815bfd2	
+Lotho, Corrupt Shirriff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Halfling Rogue 2/1
+Lotho, Corrupt Shirriff	1	family:triggered(watched-event;Whenever a player casts their second spell each turn^ you lose 1 life and create a Treasure token.)	Whenever a player casts their second spell each turn, you lose 1 life and create a Treasure token.

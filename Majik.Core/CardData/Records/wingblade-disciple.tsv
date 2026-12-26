@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wingblade Disciple	hash	ae47aea6c3b936ae	
+Wingblade Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Monk 2/2
+Wingblade Disciple	1	family:combat-keyword(flying)	Flying
+Wingblade Disciple	2	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ create a 1/1 white Bird creature token with flying.)	Flurry — Whenever you cast your second spell each turn, create a 1/1 white Bird creature token with flying.

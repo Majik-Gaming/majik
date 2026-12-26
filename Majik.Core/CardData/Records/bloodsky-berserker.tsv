@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodsky Berserker	hash	a458b958177a076f	
+Bloodsky Berserker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Berserker 1/1
+Bloodsky Berserker	1	family:triggered(watched-event;Whenever you cast your second spell each turn^ put two +1/+1 counters on ~. It gains menace until end of turn.)	Whenever you cast your second spell each turn, put two +1/+1 counters on this creature. It gains menace until end of turn.

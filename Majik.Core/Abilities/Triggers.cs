@@ -381,9 +381,9 @@ public static class Triggers
             ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
 
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
-    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter) =>
+    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && (filter is null || CastMatches(e.Spell.Card, filter)));
+            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && MatchesCast(e, filter, atOrdinal));
 
     // CR 601.2i, 707.10: cast, or put on the stack as a copy under your control.
     internal static ITriggerCondition OnYouCastOrCopySpell(Player builtFor, CostSpellFilter filter) =>
@@ -391,13 +391,13 @@ public static class Triggers
             ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && CastMatches(e.Spell.Card, filter));
 
     // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
-    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter) =>
+    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var you = You(ability, builtFor);
             var caster = e.Spell.Controller;
             return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false
-                && MatchOtherCast(e, ability, filter);
+                && MatchOtherCast(e, ability, filter, atOrdinal);
         });
 
     private static bool CastMatches(ICard card, CostSpellFilter filter)
@@ -414,14 +414,18 @@ public static class Triggers
     /// <summary>
     /// "Whenever a player casts a spell" — fires on any spell cast.
     /// </summary>
-    public static ITriggerCondition OnSpellCast() => OnSpellCast(null);
+    public static ITriggerCondition OnSpellCast() => OnSpellCast(null, null);
 
-    internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter) =>
-        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter));
+    internal static ITriggerCondition OnSpellCast(CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
+        new EventTriggerCondition<SpellCastEvent>((e, ability) => MatchOtherCast(e, ability, filter, atOrdinal));
 
-    private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter)
+    private static bool MatchesCast(SpellCastEvent cast, CostSpellFilter? filter, Func<Player, bool>? atOrdinal) =>
+        (atOrdinal is null || atOrdinal(cast.Spell.Controller)) && (filter is null || CastMatches(cast.Spell.Card, filter));
+
+    private static bool MatchOtherCast(SpellCastEvent cast, ITriggeredAbility ability, CostSpellFilter? filter,
+        Func<Player, bool>? atOrdinal)
     {
-        if (filter is not null && !CastMatches(cast.Spell.Card, filter)) return false;
+        if (!MatchesCast(cast, filter, atOrdinal)) return false;
         if (ability is TriggeredAbility firing) firing.SetTriggeringPlayer(cast.Spell.Controller);
         return true;
     }

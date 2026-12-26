@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -25,7 +26,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class BattlefieldCurrentTypesInAGameTests
 {
     [Theory]
-    [SecondEffectCase(SecondEffect.CopyOfManaOperand)]
+    [SecondEffectCase]
     [InlineData(SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower, 2)]
     [InlineData("Urza's Mine", "Urza's Power Plant", "Urza's Tower", 2)]
     [InlineData("Urza's Tower", "Urza's Mine", "Urza's Power Plant", 3)]
@@ -33,7 +34,7 @@ public sealed class BattlefieldCurrentTypesInAGameTests
         SecondEffectAuditTests.PlayTron(SecondEffect.CopyOfManaOperand, source, copied, other, expected);
 
     [Theory]
-    [SecondEffectCase(SecondEffect.NewSubtypeOfManaOperand)]
+    [SecondEffectCase]
     [InlineData(SecondEffectAuditTests.Plant, SecondEffectAuditTests.Mine, SecondEffectAuditTests.Tower)]
     [InlineData("Urza's Mine", "Urza's Power Plant", "Urza's Tower")]
     [InlineData("Urza's Tower", "Urza's Mine", "Urza's Power Plant")]

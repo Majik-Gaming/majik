@@ -33,7 +33,6 @@ Ocelot Pride	handler:CombatDamageDealtEvent | handler:TurnStartedEvent
 Omnath, Locus of Creation	handler:TurnStartedEvent
 Pelt Collector	effect:PeltCollectorTrampleEffect
 Rattlechains	handler:CardMovedEvent
-Razzle-Dazzler	handler:TurnStartedEvent
 Resplendent Angel	handler:LifeChangedEvent | handler:TurnStartedEvent
 Ruination Guide	effect:ColorlessCreatureAnthemEffect
 Sengir Vampire	handler:CardMovedEvent | handler:CombatDamageDealtEvent | handler:DamageDealtEvent | handler:TurnStartedEvent

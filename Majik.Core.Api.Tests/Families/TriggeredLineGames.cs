@@ -16,6 +16,7 @@ using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -218,7 +219,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
-        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell"
+        + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
@@ -243,6 +244,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     [GeneratedRegex(@"^(?<subject>.+?) (?<what>can't attack or block|can't be blocked|can't block) this turn$")]
     private static partial Regex Restricts();
+
+    [GeneratedRegex(@"(?:\. It| and it) gains ")]
+    private static partial Regex GrantAfterChange();
 
     [GeneratedRegex(@"^(?<subject>.+?) (?:gets? (?<p>[+-]\d+)/(?<t>[+-]\d+)(?: and gains? (?<kw>.+?))?|gains? (?<kw>.+?))"
         + @" (?:until end of turn|for as long as .+)$")]
@@ -289,10 +293,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
                 { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
         }
-        if (effect.IndexOf(". It gains ", StringComparison.Ordinal) is var it && it > 0)
+        if (GrantAfterChange().Match(effect) is { Success: true, Index: > 0 } addsKeyword)
         {
-            var putOn = Of($"{trigger}, {effect[..it]}.");
-            var grant = Of($"{trigger}, {SliceInfo.Lower(effect[(it + 2)..])}.");
+            var putOn = Of($"{trigger}, {effect[..addsKeyword.Index]}.");
+            var grant = Of($"{trigger}, it gains {effect[(addsKeyword.Index + addsKeyword.Length)..]}.");
             return putOn with { Keywords = grant.Keywords };
         }
         if (Joined(trigger, effect) is { } joined) return joined;
@@ -969,16 +973,37 @@ internal static partial class TriggeredLineGames
     {
         // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
         // CR 707.10: a card's line is played by its cast; the product's games play the copy of "cast or copy".
-        var (spell, _) = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal));
         const StepStateType step = StepStateType.PreCombatMain;
         game.SetTurn(caster, step);
-        var card = CastSpells.Hold(game, caster, spell!);
+        int CastFiringsSince(int mark) => game.Services.Triggers.QueuedSince(mark).Count(firing =>
+            ReferenceEquals(firing.Source, source)
+            && firing is TriggeredAbility { Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.SpellCast } });
+
+        var ordinal = OrdinalCastGame.IsOrdinal(words.Trigger);
+        CastSpells.Spell match;
+        if (ordinal)
+        {
+            var (nth, counted, miss) = OrdinalCastGame.Fixtures(words.Trigger);
+            var earlier = game.Services.Triggers.PendingCount;
+            await OrdinalCastGame.LeadUp(game, caster, nth, counted, miss);
+            CastFiringsSince(earlier).Should().Be(0, "only the indicated matching cast triggers");
+            await game.ResolveAsync();
+            match = counted;
+        }
+        else
+        {
+            match = CastSpells.Of(words.Trigger.Replace("cast or copy ", "cast ", StringComparison.Ordinal)).Match!;
+        }
+
+        var card = CastSpells.Hold(game, caster, match);
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
+        var pending = game.Services.Triggers.PendingCount;
         await CastSpells.Cast(game, caster, card);
+        if (ordinal) CastFiringsSince(pending).Should().Be(1, "this is the indicated matching cast");
         if (sourceLeaves) Leave(game, source);
 
         Moment? before = null;
@@ -1008,6 +1033,13 @@ internal static partial class TriggeredLineGames
         after.Should().NotBeNull();
         Compare(game, you, words, before!, after!);
         draws.Select(draw => draw.Card).Should().Equal(libraryTop);
+        if (ordinal)
+        {
+            pending = game.Services.Triggers.PendingCount;
+            await CastSpells.Cast(game, caster, CastSpells.Hold(game, caster, match));
+            CastFiringsSince(pending).Should().Be(0, "the next matching cast is past the ordinal");
+            await game.ResolveAsync();
+        }
     }
 
     // CR 700.14: you expend N as you spend your Nth total mana to cast spells during a turn. One mana is spent for each spell

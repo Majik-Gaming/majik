@@ -102,8 +102,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.ObjectAttacks attack) return attack.Host is null && IsAttackingSubtypeToken(frame);
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
-        // Only the trigger product's pairs play a draw.
-        if (frame.When is TriggerDef.PlayerDraws) return false;
+        // Draw events and ordinal casts use the trigger product.
+        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SpellCast { Nth: not null }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
