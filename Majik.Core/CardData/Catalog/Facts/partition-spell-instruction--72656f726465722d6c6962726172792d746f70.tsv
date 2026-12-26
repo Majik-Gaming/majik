@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	reorder-library-top	Baseline	passed	ReorderLibraryTopProofTests.Reading_AndRemovingTheInstruction	-
+spell-instruction	reorder-library-top	ControlChange	passed	ReorderLibraryTopProofTests.UsesTheCastersLibrary	-
+spell-instruction	reorder-library-top	LastKnownInformation	passed	ReorderLibraryTopProofTests.CounteredThenCastAgain	-
+spell-instruction	reorder-library-top	ThreeSeats	passed	ReorderLibraryTopProofTests.AtThreeSeats	-
+spell-instruction	reorder-library-top	Replacement	passed	ReorderLibraryTopProofTests.RestInPeaceExilesTheResolvedSpell	-
+spell-instruction	reorder-library-top	Copy	passed	ReorderLibraryTopProofTests.CopyUsesItsControllersLibrary	-

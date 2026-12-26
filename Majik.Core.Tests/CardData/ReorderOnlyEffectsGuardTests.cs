@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -17,25 +18,26 @@ public sealed class ReorderOnlyEffectsGuardTests
 {
     private static readonly Regex Reorder = new("then put them back in any order|put them back in any order, then", RegexOptions.IgnoreCase);
 
-    /// <summary>The implemented cards that put looked-at cards back in any
-    /// order. A card added to the pool and implemented joins this list when its
-    /// effect asks <c>ReorderTopAsync</c>.</summary>
-    private static readonly string[] Inventory =
-        ["Architects of Will", "Halimar Depths", "Ponder", "Sensei's Divining Top"];
+    // The legacy factories still use the shared order question. Generated spells say so in their effect data.
+    private static readonly string[] Legacy = ["Architects of Will", "Halimar Depths", "Sensei's Divining Top"];
 
     [Fact]
-    public void EveryImplementedReorderOnlyCard_IsInTheInventory()
+    public void EveryImplementedReorderOnlyCard_UsesTheSharedQuestion()
     {
-        // Registered, whether or not a card is refused in play for another line (#4795).
-        var implemented = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+        var names = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .Where(c => ImplementedCardNames.Contains(c.Name))
             .Where(c => c.OracleText is { } text && Reorder.IsMatch(text))
             .Select(c => c.Name)
             .Order(StringComparer.Ordinal)
             .ToList();
 
-        implemented.Should().Equal(Inventory,
-            "a card that puts looked-at cards back in any order asks Decisions.ReorderTopAsync and is listed here (#5212)");
+        names.Where(name => NamedCardFactory.DeclaredDefinitionOf(name) is null).Should().Equal(Legacy);
+        foreach (var name in names.Except(Legacy))
+        {
+            var effect = NamedCardFactory.DeclaredDefinitionOf(name)!.Faces[0].Spell?.Effect;
+            IEnumerable<EffectDef> steps = effect is EffectDef.Sequence sequence ? sequence.Steps : effect is null ? [] : [effect];
+            steps.OfType<EffectDef.ReorderLibraryTop>().Should().ContainSingle(name);
+        }
     }
 
     [Fact]
