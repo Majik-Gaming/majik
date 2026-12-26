@@ -21,7 +21,7 @@ internal sealed record AnnouncedXSelector(Selector Basis, AnnouncedXComparison C
 internal readonly record struct AnnouncedXComparison(XMeasuredBy Measure, bool? AtLeast, bool Strict)
 {
     private static readonly Regex Phrase = new(
-        @"\b(?:with|have|has) (?:a different )?(?<measure>mana value|power|toughness) (?:(?<strict>less|greater) than )?X\b(?! (?:plus|minus)\b)(?: or (?<inclusive>less|greater|more))?",
+        @"\b(?:with|have|has) (?:a )?(?:different )?(?<measure>mana value|power|toughness) (?:(?<strict>less|greater) than )?X\b(?! (?:plus|minus)\b)(?: or (?<inclusive>less|greater|more))?",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     internal string Wording => $" with {Measure switch

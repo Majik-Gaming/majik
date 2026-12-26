@@ -107,6 +107,9 @@ public static class AimedByXPolicy
             var most = mana.Potential + costs.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
             if (TotalCostPayments.KindsOn(card, caster).Count > 0)
                 most += caster.Zones.Battlefield.Count + caster.Zones.Graveyard.Count;
+            // CR 601.2f: a cost reduction pays for that much more X.
+            while (definition.XInManaCost && CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs,
+                       xValue: most + 1, activePlayer: game.ActivePlayer).CheapestTotal <= mana.Potential) most++;
             if (!definition.XInManaCost) most = Math.Max(0, caster.LifeTotal - 1);
             else if (costs.Any(cost => cost is IVariableXAdditionalCost))
                 most = Math.Min(most, Math.Max(0, caster.LifeTotal - 1));
