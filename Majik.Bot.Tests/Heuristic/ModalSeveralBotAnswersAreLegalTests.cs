@@ -10,6 +10,7 @@ namespace Majik.Bot.Tests.Heuristic;
 
 /// <summary>CR 700.2a: neither bot answers the mode question with a mode the engine marks unavailable, for every card
 /// that lets its caster choose several and boards that leave some, all or none of its modes.</summary>
+[Trait("Category", "Guard")]
 public sealed class ModalSeveralBotAnswersAreLegalTests
 {
     // Each adds what one kind of target needs. A board is two of them, one, or none.

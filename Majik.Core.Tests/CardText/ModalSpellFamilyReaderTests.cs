@@ -8,6 +8,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardText;
 
 /// <summary>The reading of a modal spell line: the frame reads the header and each mode as a whole one-line spell.</summary>
+[Trait("Category", "Guard")]
 public sealed class ModalSpellFamilyReaderTests
 {
     private static (LineReading? Reading, PrintedLine Line, CardEntity Card) Read(string name)
