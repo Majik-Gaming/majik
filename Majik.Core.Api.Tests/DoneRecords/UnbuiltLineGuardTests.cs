@@ -345,6 +345,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 
     [Fact]
     [ExpectsContainedFault] // building the pool reports each flashback cost the engine cannot pay
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryLineOfAPlayableCard_IsBuilt()
     {
         var repo = EmbeddedCardRepository.Shared;

@@ -192,6 +192,7 @@ public sealed class UpToTargetsGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_UP_TO_TARGET_GAPS")]
     public void EveryImplementedCardPrintingUpToNTarget_HasTheOptionalRequirementsItPrints()
     {
         var byCard = AllRequests().GroupBy(f => f.Card).ToDictionary(g => g.Key, g => g.Select(f => f.Asked).ToList());

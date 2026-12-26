@@ -1,0 +1,7 @@
+card	line	proved by	text
+Starship Enterprise	hash	cd2e1a3fed4ab851	
+Starship Enterprise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Legendary Artifact — Spacecraft 4/6
+Starship Enterprise	1	family:triggered(marker-counter;Landfall — Whenever a land you control enters^ put four charge counters on ~.)	Landfall — Whenever a land you control enters, put four charge counters on Starship Enterprise.
+Starship Enterprise	2	family:station()	Station
+Starship Enterprise	3	family:station-symbol(16|4/6|1|family:combat-keyword(flying))	16+ | Flying
+Starship Enterprise	4	StationTriggerCardsInAGameTests.EnterpriseDrawsOnlyFromItsOwnHitAtSixteen, family:station-symbol(16|-|0|family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw that many cards.))	Whenever Starship Enterprise deals combat damage to a player, draw that many cards.

@@ -168,10 +168,11 @@ public sealed class SecondEffectAuditTests
     private static async Task PlayFireblast(AuditCase audit, int exileMode, ZoneType from, int mountains)
     {
         var fromExile = from == ZoneType.Exile;
+        // The same position for both: the permission is live while the copy in hand is cast.
         var table = LiveTable.Create(new Seat(
-            Hand: fromExile ? ["Murder"] : [audit.Helper],
+            Hand: ["Murder", audit.Helper],
             Battlefield: [audit.Card, "Swamp", "Swamp", "Swamp", .. Enumerable.Repeat("Mountain", mountains)],
-            Library: fromExile ? [audit.Helper, "Wastes"] : ["Wastes", "Wastes"], Wastes: 0), new Seat());
+            Library: [audit.Helper, "Wastes"], Wastes: 0), new Seat());
         using var facade = table.Facade;
         var dragon = table.In(table.Alice, ZoneType.Battlefield, audit.Card);
         var fireblast = table.In(table.Alice, fromExile ? ZoneType.Library : ZoneType.Hand, audit.Helper);
@@ -181,12 +182,9 @@ public sealed class SecondEffectAuditTests
 
         var cast = table.InMain(() =>
         {
-            if (fromExile)
-            {
-                dragon.Zone.Should().Be(ZoneType.Graveyard);
-                fireblast.Zone.Should().Be(ZoneType.Exile);
-                table.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().BeEquivalentTo([audit.Helper, "Wastes"]);
-            }
+            dragon.Zone.Should().Be(ZoneType.Graveyard);
+            table.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().BeEquivalentTo([audit.Helper, "Wastes"]);
+            fireblast.Zone.Should().Be(from);
 
             table.PreferTargets.Clear();
             table.PreferTargets.Add(table.Bob.Id);
@@ -196,17 +194,10 @@ public sealed class SecondEffectAuditTests
             return offered is null ? new PassPriorityCommand()
                 : new CastSpellCommand(fireblast.InstanceId, [], null, null, offered.Id);
         });
-        if (fromExile)
-        {
-            table.ModeAnswer = exileMode;
-            table.PreferTargets.Add(dragon.InstanceId);
-            var kill = table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Murder")));
-            await table.RunAsync(prompt => kill(prompt) ?? cast(prompt));
-        }
-        else
-        {
-            await table.RunAsync(cast);
-        }
+        table.ModeAnswer = exileMode;
+        table.PreferTargets.Add(dragon.InstanceId);
+        var kill = table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, "Murder")));
+        await table.RunAsync(prompt => kill(prompt) ?? cast(prompt));
 
         table.Problems.Should().BeEmpty();
         offers.Should().NotBeNull("the player received priority after the arrangement");

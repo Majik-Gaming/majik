@@ -36,6 +36,7 @@ public sealed class BotLifeLossGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void EveryDefinitionThatTakesItsControllersLife_IsHeldAtThatMuch_AndOfferedAtOneMore()
     {
         var names = DefinedCards().ToList();
@@ -127,6 +128,7 @@ public sealed class BotLifeLossGuardTests
     }
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void AnInstructionThatCarriesOutAnother_SaysWhatItDoesToALifeTotal()
     {
         var silent = typeof(EffectDef).Assembly.GetTypes()
@@ -166,6 +168,7 @@ public sealed class BotLifeLossGuardTests
             .Any(called => Taking.IsMatch(called!.Name));
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void AnInstructionThatTakesLife_SaysHowMuch()
     {
         var taking = typeof(EffectDef).Assembly.GetTypes()

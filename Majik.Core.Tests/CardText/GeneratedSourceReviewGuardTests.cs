@@ -19,6 +19,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     private static string Folder => Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated");
 
     [Fact]
+    [Trait("ReleaseCohort", "check")]
     public void GeneratedDefinitionsContainOnlyBuilderData()
     {
         var files = Directory.GetFiles(Folder, "*.cs");
@@ -502,9 +503,21 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     public void EveryGeneratorRefusalForCardsAwaitingDefinitionsHasAReason()
     {
         var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
+        if (CardFilter.Current.IsActive)
+        {
+            var missingReasons = CardFilter.Current.Of(pool, row => row.Name).Where(row =>
+            {
+                var result = DefinitionGenerator.Generate(row);
+                return result.Card is null && (result.Refusals.Count == 0 || result.Refusals.Any(string.IsNullOrWhiteSpace));
+            }).Select(row => row.Name).ToArray();
+            Assert.True(missingReasons.Length == 0,
+                "Definition generator refusals need reasons for: " + string.Join(", ", missingReasons));
+            return;
+        }
         // The generator requires a reason for any refusal, including a named old card. Exercise
         // the bulk selection used for new work without running the generator over old cards every PR.
         var rows = pool.Where(card => NewCards.AwaitsDefinition(card.Name)).ToArray();

@@ -20,7 +20,11 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         OracleText = Family.TryRender(node) ?? "",
     };
 
-    public override void Arrange(LineReading node, Scene scene) { }
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        if (Game(node) is CastFromHandSpellGame handCast)
+            scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
+    }
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {

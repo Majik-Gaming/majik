@@ -50,6 +50,7 @@ public sealed class SimultaneousMoveGuardTests
     private const int LinesBefore = 12;
 
     [Fact]
+    [Trait("ReleaseCohort", "MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES")]
     public void NoNewLoopMovesCardsOneByOne()
     {
         var found = Scan(CoreRoot());

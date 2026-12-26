@@ -48,7 +48,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
-            "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Embrace the Paradox",
+            "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
             "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fateful End",
@@ -135,6 +135,12 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        if (AnnouncedXHandCast(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);
+            return;
+        }
+
         foreach (var seats in new[] { 2, 4 })
         {
             using var game = NewGame(seats);

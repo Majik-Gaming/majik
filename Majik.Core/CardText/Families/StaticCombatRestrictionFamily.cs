@@ -7,14 +7,17 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 508.1c, 509.1b, 604.1 and 611.3a. A static ability forbids a live group from attacking,
-/// blocking, or being blocked. It can also restrict its current host (CR 303.4).
+/// <summary>CR 508.1c–d, 509.1b, 604.1, 611.3a. A static ability requires a live group to attack, or forbids
+/// attacking, blocking, or being blocked. It can also govern its current host (CR 303.4).
 /// For a pair, "by" forbids the named blockers, "except by" forbids their complement, and "block" names
 /// attackers the selected blockers cannot block. Each clause is checked after the layers (CR 613.11).</summary>
 public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "static-combat-restriction";
-    private const string Verb = " can't ";
+    private const string Restriction = " can't ";
+    private const string Attack = " attack ";
+    private const string HostAttack = " attacks ";
+    private const string EachCombat = "each combat if able";
     private const string ExceptBy = "be blocked except by ";
     private const string By = "be blocked by ";
     private const string Block = "block ";
@@ -28,7 +31,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
     ];
 
     public StaticCombatRestrictionFamily() : base(FamilyName,
-        "CR 109.5", "CR 508.1c", "CR 509.1b", "CR 604.1", "CR 611.3a", "CR 613.1f", "CR 613.11")
+        "CR 109.5", "CR 508.1c", "CR 508.1d", "CR 509.1b", "CR 604.1", "CR 611.3a", "CR 613.1f", "CR 613.11")
     {
         Info = Info with
         {
@@ -41,28 +44,36 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !HasRestrictionWords(text) || !LineText.HasOneFace(card)
+        if (card is null || !HasRuleWords(text) || !LineText.HasOneFace(card)
             || card.Faces.Count != 0 || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         var bare = LineText.Bare(text);
-        var split = bare.IndexOf(Verb, StringComparison.Ordinal);
+        var verb = bare.EndsWith(Attack + EachCombat + ".", StringComparison.Ordinal) ? Attack
+            : bare.EndsWith(HostAttack + EachCombat + ".", StringComparison.Ordinal) ? HostAttack
+            : Restriction;
+        var split = bare.IndexOf(verb, StringComparison.Ordinal);
         if (split <= 0 || !bare.EndsWith('.')) return null;
         var subject = bare[..split];
         if (IsHost(subject) && !StaticRuleSubject.HasAttachmentType(card, subject)) return null;
-        var clause = bare[(split + Verb.Length)..^1];
-        if (FrameFor(subject, clause) is null || PairClause(clause) is not null && SelfReference.IsWholeReference(subject, card))
-            return null;
+        var clause = bare[(split + verb.Length)..^1];
+        if (verb != VerbFor(subject, clause) || FrameFor(subject, clause) is null
+            || PairClause(clause) is not null && SelfReference.IsWholeReference(subject, card)) return null;
         return PrintedLines.Of(card).Where(line => line.Text == bare)
             .All(line => line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None })
             ? new LineReading(Name, $"{subject};{clause}") : null;
     }
 
-    private static bool HasRestrictionWords(string text) =>
-        text.Contains(Verb, StringComparison.Ordinal) && text.Contains("block", StringComparison.Ordinal);
+    private static bool HasRuleWords(string text) =>
+        text.Contains(Restriction, StringComparison.Ordinal) && text.Contains("block", StringComparison.Ordinal)
+        || text.Contains(Attack + EachCombat + ".", StringComparison.Ordinal)
+        || text.Contains(HostAttack + EachCombat + ".", StringComparison.Ordinal);
 
     private static bool IsHost(string subject) => subject is "Enchanted creature" or "Equipped creature";
 
+    private static string VerbFor(string subject, string clause) => clause != EachCombat ? Restriction
+        : IsHost(subject) ? HostAttack : Attack;
+
     protected override string? PrintLine(LineReading reading) =>
-        Parse(reading) is { } parsed ? $"{parsed.Subject}{Verb}{parsed.Clause}." : null;
+        Parse(reading) is { } parsed ? $"{parsed.Subject}{VerbFor(parsed.Subject, parsed.Clause)}{parsed.Clause}." : null;
 
     // Card records separate citations with commas. Keep an Oxford-list comma within its own citation.
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
@@ -82,6 +93,12 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
 
     private static FrameDef? FrameFor(string subject, string clause)
     {
+        if (clause == EachCombat)
+        {
+            var group = IsHost(subject) ? CreatureHost : StaticRuleSubject.Group(subject, attackGroup: true);
+            return group is null ? null : RuleEffects.StaticMustAttack(group);
+        }
+
         var restrictions = Clauses.FirstOrDefault(c => c.Text == clause).Restrictions;
         var prefix = restrictions is null ? PairClause(clause) : null;
         if (prefix is null && (restrictions is null || subject == "Equipped creature" && clause != "be blocked")) return null;
@@ -120,8 +137,13 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
 
         if (ability is not RuleEffects.StaticCombatRule frame
             || frame.Affects is AttachedToSelector && frame.Affects != CreatureHost) return null;
-        var selectorSource = StaticRuleSubject.Write(frame.Affects);
+        var mustAttack = frame.Changes is [RuleChange.MustAttack];
+        var selectorSource = StaticRuleSubject.Write(frame.Affects, attackGroup: mustAttack);
         if (selectorSource is null) return null;
+
+        if (mustAttack)
+            return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticMustAttack({selectorSource}))",
+                "Majik.Core.Cards.Types", "Majik.Core.Effects", "Majik.Core.Targeting");
 
         foreach (var (_, restrictions) in Clauses)
         {
@@ -136,7 +158,7 @@ public sealed class StaticCombatRestrictionFamily : WholeLineFamily, IAbilitySou
     internal static void Bind(ICard card, CardEntity entity, ContinuousEffectsService? effects)
     {
         if (effects is null || card is not Permanent permanent || entity.OracleText is not { } text
-            || !HasRestrictionWords(text)) return;
+            || !HasRuleWords(text)) return;
         var family = new StaticCombatRestrictionFamily();
         foreach (var line in PrintedLines.Of(entity).Skip(1))
         {

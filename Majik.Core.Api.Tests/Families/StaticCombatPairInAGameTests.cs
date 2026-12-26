@@ -79,6 +79,12 @@ public sealed class StaticCombatPairInAGameTests
         effects.Register(TypeEffects.AddSubtype(attacker, CardSubtype.Juggernaut));
         attacker.ClearSummoningSickness();
         var transfer = ControlEffects.Gain(source, game.Bob);
+        // CR 508.1a, 508.1d. Graaz stays on the battlefield while only the other Juggernaut can attack.
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.BeginningOfCombat, _ =>
+        {
+            source.Tap();
+            return PriorityAction.Pass;
+        });
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {

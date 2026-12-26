@@ -52,13 +52,16 @@ public static class DeckValidation
     /// (<see cref="LineZeroIsClaimedOnlyByTheCharacteristicsProof"/>). And the
     /// lines a family proves (<see cref="Families.FamilyRegistry"/>, #4888), each
     /// as its <c>family:</c> citation.</summary>
-    public static ILookup<(string Card, int Line), string> Proofs()
+    public static ILookup<(string Card, int Line), string> Proofs() => Proofs(CardFilter.Unfiltered);
+
+    private static ILookup<(string Card, int Line), string> Proofs(CardFilter filter)
     {
         var byFamily = Families.FamilyRegistry.LineFamilies
-            .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family).ToArray())).ToArray();
+            .Select(family => (family.Name, Claims: Families.FamilyLines.ClaimsWithScope(family)
+                .Where(claim => filter.Lists(claim.Key.Card)).ToArray())).ToArray();
         var families = byFamily.SelectMany(family => family.Claims).ToArray();
-        var verified = CheckClaims(Attributed()
-            .Concat(CharacteristicsInAGameTests.Claims().Select(c => ((c, 0), new LineProofClaim(CharacteristicsInAGameTests.ProofName, []))))
+        var verified = CheckClaims(Attributed().Where(claim => filter.Lists(claim.Item1.Card))
+            .Concat(CharacteristicsInAGameTests.Claims().Where(filter.Lists).Select(c => ((c, 0), new LineProofClaim(CharacteristicsInAGameTests.ProofName, []))))
             .Concat(families.Where(claim => !claim.IsModal).Select(claim => (claim.Key, new LineProofClaim(claim.Citation, []))))
             .Concat(byFamily.SelectMany(family => EveryModeClaims(family.Name, family.Claims.Where(c => c.IsModal).Select(c => c.Key)))),
             new ModalProofReplay());
@@ -114,20 +117,27 @@ public static class DeckValidation
             .Select(x => ((x.a.Card, x.a.Line), new LineProofClaim(
                 $"{x.m.DeclaringType!.Name}.{x.m.Name}", x.a.Modes, x.a.IsRestrictionCheck, x.m)));
 
-    public static IReadOnlyList<Row> Rows(string deck)
+    public static IReadOnlyList<Row> Rows(string deck) => Rows(deck, CardFilter.Unfiltered);
+
+    internal static IReadOnlyList<Row> Rows(string deck, CardFilter filter)
     {
-        var proofs = Proofs();
-        return Cards(deck).SelectMany(card => Lines(card).Select(l =>
+        var cards = Cards(deck).Where(filter.Lists).ToArray();
+        if (cards.Length == 0) return [];
+
+        var proofs = Proofs(filter);
+        return cards.SelectMany(card => Lines(card).Select(l =>
                 new Row(deck, card, l.Line, l.Text,
                     proofs[(card, l.Line)].Distinct().OrderBy(s => s, StringComparer.Ordinal).ToList())))
             .ToList();
     }
 
-    public static string Table(string deck)
+    public static string Table(string deck) => Table(Rows(deck));
+
+    internal static string Table(IReadOnlyList<Row> rows)
     {
         var sb = new System.Text.StringBuilder();
         sb.Append("card\tline\tproved by\ttext\n");
-        foreach (var r in Rows(deck))
+        foreach (var r in rows)
         {
             var proved = r.Tests.Count == 0 ? "-" : string.Join(", ", r.Tests);
             sb.Append($"{r.Card}\t{r.Line}\t{proved}\t{r.Text.Replace('\n', ' ').Replace('\t', ' ')}\n");
