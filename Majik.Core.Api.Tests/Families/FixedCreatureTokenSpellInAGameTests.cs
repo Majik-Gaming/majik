@@ -80,9 +80,12 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name);
+    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name)
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line));
 
-    public static TheoryData<string> Names() => new(Costs.Keys);
+    public static TheoryData<string> Names() => new(Costs.Keys
+        .Union(FamilyRegistry.Reader<FixedCreatureTokenSpellFamily>().PlayedCards()));
 
     [Theory]
     [MemberData(nameof(Names))]
@@ -106,13 +109,21 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
         using var game = new TestGame();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
-        game.AddMana(game.Alice, Costs[name]);
+        game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? SpellLines.Mana(row.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();
         await game.ResolveAsync();
 
         var expected = PrintedTokens(LineText.Bare(printed.Text));
-        expected.Compare(game.Alice, Tokens(game), expected.Count);
+        var tokens = Tokens(game);
+        expected.Compare(game.Alice, tokens, expected.Count);
+        if (expected.Keywords.Contains("prowess"))
+        {
+            await ScenarioKit.Cast(game, game.Alice, "Mishra's Bauble", "");
+            await game.ResolveAsync();
+            tokens.Should().OnlyContain(token => token.GetEffectivePower() == expected.Power + 1
+                && token.GetEffectiveToughness() == expected.Toughness + 1);
+        }
         // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);
     }
@@ -183,7 +194,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     internal sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
         CardType? Extra, string[] Keywords)
     {
-        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact )?creature tokens?(?: with (\w+))?\.$")]
+        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact )?creature tokens?(?: with ([a-z][a-z, ]*))?\.$")]
         private static partial Regex Sentence();
 
         internal static PrintedCohort Read(string text)
@@ -197,7 +208,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
                     : [.. match.Groups[4].Value.Split(" and ").Select(color => Enum.Parse<ManaColor>(color, ignoreCase: true))],
                 [.. match.Groups[5].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<CardSubtype>)],
                 match.Groups[6].Success ? CardType.Artifact : null,
-                match.Groups[7].Success ? [match.Groups[7].Value] : []);
+                match.Groups[7].Success ? match.Groups[7].Value.Split([", and ", " and ", ", "], StringSplitOptions.None) : []);
         }
 
         internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)
@@ -216,7 +227,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
                 token.GetEffectiveColors().Should().BeEquivalentTo(Colors);
                 token.GetEffectivePower().Should().Be(Power);
                 token.GetEffectiveToughness().Should().Be(Toughness);
-                foreach (var keyword in new[] { "flying", "trample", "haste", "vigilance", "lifelink" })
+                foreach (var keyword in new[] { "flying", "trample", "haste", "vigilance", "lifelink", "prowess" })
                     token.HasEffectiveKeyword(keyword).Should().Be(Keywords.Contains(keyword), keyword);
             }
         }

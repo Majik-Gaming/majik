@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sprouting Vines	hash	7f5dc498e34f58e1	
+Sprouting Vines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Sprouting Vines	1	family:land-search-spell(hand;basic land;that card)	Search your library for a basic land card, reveal that card, put it into your hand, then shuffle.
+Sprouting Vines	2	family:storm(1)	Storm

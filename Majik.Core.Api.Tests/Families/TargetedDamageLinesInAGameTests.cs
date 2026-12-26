@@ -46,6 +46,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || UncounterableSibling.Is(card, sibling)
+                || StormKeywordProofTests.ReadsStorm(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null));
 

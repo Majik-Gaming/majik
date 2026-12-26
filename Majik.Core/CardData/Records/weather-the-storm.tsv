@@ -1,0 +1,5 @@
+card	line	proved by	text
+Weather the Storm	hash	b2a692d350f8af83	
+Weather the Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Weather the Storm	1	family:spell-instruction(gain-life;you gain 3 life)	You gain 3 life.
+Weather the Storm	2	family:storm(1)	Storm

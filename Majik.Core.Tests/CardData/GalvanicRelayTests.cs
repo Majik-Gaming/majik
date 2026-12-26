@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData;
@@ -30,7 +31,8 @@ namespace Majik.Core.Tests.CardData;
 /// </summary>
 public class GalvanicRelayTests
 {
-    private readonly Player _alice = new("Alice", 20);
+    private readonly TestGame _game = new();
+    private Player _alice => _game.Alice;
 
     private static void SeedLibrary(Player p, int count)
     {
@@ -51,7 +53,7 @@ public class GalvanicRelayTests
     [Fact]
     public void Create_HasSorceryShape_2R()
     {
-        var g = GalvanicRelayFactory.Create(_alice);
+        var g = _game.Place(_alice, "Galvanic Relay", ZoneType.Hand);
 
         g.Name.Should().Be("Galvanic Relay");
         g.HasType(CardType.Sorcery).Should().BeTrue();
@@ -80,7 +82,7 @@ public class GalvanicRelayTests
     [Fact]
     public void Card_HasStructuralStormTrigger()
     {
-        var g = GalvanicRelayFactory.Create(_alice);
+        var g = _game.Place(_alice, "Galvanic Relay", ZoneType.Hand);
 
         var triggers = g.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1, "Galvanic Relay prints one triggered ability — Storm.");

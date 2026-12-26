@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scattershot	hash	302363e85b210fbc	
+Scattershot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Scattershot	1	family:targeted-damage(spell;1;creature)	Scattershot deals 1 damage to target creature.
+Scattershot	2	family:storm(1)	Storm

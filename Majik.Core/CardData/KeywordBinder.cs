@@ -151,12 +151,13 @@ public static class KeywordBinder
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
-            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k) || k is { Name: Myriad.Keyword, Parameter: null }));
+            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k)
+                || k is { Name: Myriad.Keyword or StormHelper.Keyword, Parameter: null }));
         return result;
     }
 
     private static bool NeedsPrintedDetails(string name) =>
-        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name == Myriad.Keyword;
+        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword;
 
     public static void Bind(ICard card, CardEntity entity, Player controller,
         ContinuousEffectsService? effects = null)
@@ -176,6 +177,7 @@ public static class KeywordBinder
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
         var prowessCount = 0;
         var myriadCount = 0;
+        var stormOrdinal = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
@@ -226,6 +228,8 @@ public static class KeywordBinder
             if (card is Permanent ninja) BindNinjutsu(ninja, controller, kw);
 
             if (kw.Name == Myriad.Keyword) myriadCount += kw.Parameter is null ? 1 : 0;
+            else if (kw is { Name: StormHelper.Keyword, Parameter: null })
+                BindKeywordTrigger(card, kw, controller, ++stormOrdinal);
             else if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
         if (myriadCount > 0 && BuiltCard.AsCreature(card) is { } myriadBearer)
@@ -255,8 +259,17 @@ public static class KeywordBinder
     /// The triggered ability <paramref name="kw"/> stands for (CR 702), put on
     /// <paramref name="card"/> unless it has it, for printed cards and tokens (CR 111.4).
     /// </summary>
-    internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller)
+    internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller, int ordinal = 1)
     {
+        if (kw.Name == StormHelper.Keyword)
+        {
+            // CR 702.40b. Rebinding fills in printed occurrences and leaves grants independent.
+            if (kw.Parameter is null && card.Abilities.OfType<TriggeredAbility>()
+                .Count(trigger => trigger.KeywordName == StormHelper.Keyword && !trigger.IsGranted) < ordinal)
+                card.AddAbility(StormHelper.Build(card, controller));
+            return;
+        }
+
         // Some keyword triggers can be installed on any permanent (CR 702.83a, 702.93a).
         if (KeywordTriggers.IsOnAnyPermanent(kw.Name)
             && card is Permanent anyBearer && !HasKeywordTrigger(card, kw.Name))

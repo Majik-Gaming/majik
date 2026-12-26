@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elemental Eruption	hash	b4c6f919917f01e0	
+Elemental Eruption	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Elemental Eruption	1	family:fixed-creature-token-spell(Create a 4/4 red Dragon Elemental creature token with flying and prowess.)	Create a 4/4 red Dragon Elemental creature token with flying and prowess.
+Elemental Eruption	2	family:storm(1)	Storm

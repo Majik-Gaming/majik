@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 
@@ -199,6 +200,11 @@ public static class DefinitionBuild
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
+                // CR 702.40. A spell of any type can have storm.
+                case AbilityDef.Keyword { Name: StormHelper.Keyword, Value: null }:
+                    if (markers) frames.Add(new KeywordAbility(StormHelper.Keyword, card, owner));
+                    frames.Add(StormHelper.Build(card, owner));
+                    break;
                 // A keyword that is a triggered ability built from its bearer: the marker on a card being
                 // built, and the trigger on it or on a copy of it (CR 707.2).
                 case AbilityDef.Keyword keyword

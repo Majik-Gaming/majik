@@ -3,7 +3,6 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
@@ -37,9 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///   3. Otherwise the spell is countered via
 ///      <see cref="OracleSpellBinder.RemoveFromStack"/> and its card moves to
 ///      the graveyard (CR 701.5). Uncounterable spells survive (CR 701.5b).
-/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
-///   each other spell cast before it this turn, by any player; the copies'
-///   controller may choose new targets for them (CR 707.10c).
+/// - Storm is bound from the card data (CR 702.40).
 ///
 /// ## Deferred (v1 gaps)
 /// - Real "do you want to pay {1}?" agent prompt — same queue as Spell Pierce
@@ -51,23 +48,18 @@ public static class FlusterstormFactory
     public const string CardName = "Flusterstorm";
     public const string PrintedManaCost = "{U}";
 
-    /// <summary>CardDef DSL — card shape only (no abilities). The storm
-    /// trigger is attached by <see cref="Create"/>; resolve behaviour
+    /// <summary>Card shape before binding printed keywords. Resolve behaviour
     /// (counter unless pay {1}) is built via <see cref="BuildDefinition"/>.</summary>
     public static CardDef Define() => CardDef.Instant(CardName, PrintedManaCost);
 
     /// <summary>
-    /// Flusterstorm as an Instant card with its storm trigger.
+    /// Flusterstorm as an Instant card before printed keywords are bound.
     /// </summary>
     public static Instant Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var card = (Instant)CardDefRuntime.Build(Define(), owner);
-
-        card.AddAbility(StormHelper.Build(card, owner));
-
-        return card;
+        return (Instant)CardDefRuntime.Build(Define(), owner);
     }
 
     /// <summary>
