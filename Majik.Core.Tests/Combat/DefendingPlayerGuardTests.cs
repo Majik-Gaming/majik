@@ -32,6 +32,10 @@ public sealed class DefendingPlayerGuardTests
     /// <summary>Members that name one defender, and the one attack each is about.</summary>
     private static readonly Dictionary<string, string> OfOneAttack = new()
     {
+        ["AttackTargetChangedEvent.DefendingPlayer"] = "one reselected attacker's event (CR 508.7)",
+        ["AttackTargetChangedEvent.DefendingPlayerOrPlaneswalker"] = "one reselected attacker's event (CR 508.7)",
+        ["AttackTargetChangedPayload.DefendingPlayerId"] = "one reselected attacker's payload (CR 508.7)",
+        ["AttackTargetChangedPayload.DefendingPermanentId"] = "one reselected attacker's payload (CR 508.7)",
         ["AttackTarget.DefendingPlayer"] = "what one attacking creature attacks (CR 508.1b)",
         ["AttackerDeclaration.DefendingPlayerOrPlaneswalker"] = "one declared attacker (CR 508.1b)",
         ["CreatureAttacksEvent.DefendingPlayerOrPlaneswalker"] = "one attacker's event",

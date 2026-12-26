@@ -54,6 +54,7 @@ public class EventPayloadCoverageTests
         nameof(AbilityActivatedEvent),
         // Long-tail log / animation payloads.
         "AttackersDeclaredEvent",
+        nameof(AttackTargetChangedEvent),
         "BlockersDeclaredEvent",
         "CardCycledEvent",
         "CombatEndedEvent",

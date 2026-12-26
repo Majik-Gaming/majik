@@ -15,6 +15,8 @@ internal sealed partial class TapEffectGame : TriggeredEffectGame
 
     internal override string Id => "tap";
 
+    internal override bool Aims => true;
+
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "tap target creature");
 
     internal override TriggeredWords? Read(string trigger, string effect) =>

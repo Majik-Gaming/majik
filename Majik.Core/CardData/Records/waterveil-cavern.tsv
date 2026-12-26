@@ -1,0 +1,5 @@
+card	line	proved by	text
+Waterveil Cavern	hash	4d5ca7d86ca91e9a	
+Waterveil Cavern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Waterveil Cavern	1	family:tap-for-mana(C)	{T}: Add {C}.
+Waterveil Cavern	2	family:tap-for-mana-and-hold(U or B)	{T}: Add {U} or {B}. This land doesn't untap during your next untap step.

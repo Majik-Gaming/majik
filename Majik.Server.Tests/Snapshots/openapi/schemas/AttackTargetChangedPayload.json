@@ -1,0 +1,46 @@
+{
+  "properties": {
+    "attackerId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "attackerIsToken": {
+      "type": "boolean"
+    },
+    "attackerName": {
+      "type": "string"
+    },
+    "controllerId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "defendingPermanentId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    },
+    "defendingPermanentIsToken": {
+      "type": "boolean"
+    },
+    "defendingPlayerId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "attackerId",
+    "attackerName",
+    "controllerId",
+    "defendingPlayerId",
+    "defendingPermanentId"
+  ],
+  "type": "object"
+}

@@ -40,7 +40,7 @@ public sealed class TapForManaAndDamageFamily() : WholeLineFamily("tap-for-mana-
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: null, DamageToController: 1 } tap || tap.Outputs.Count != 2) return null;
+        if (ability is not TapManaDef { Price: null, DamageToController: 1, HoldsSource: false } tap || tap.Outputs.Count != 2) return null;
         var first = LineText.Letters(tap.Outputs[0]);
         var second = LineText.Letters(tap.Outputs[1]);
         // The printed type word only identifies the ability's own source.

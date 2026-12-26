@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sophic Centaur	hash	97b9aaf1d3176df0	
+Sophic Centaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Centaur Spellshaper 1/1
+Sophic Centaur	1	family:simple-activation(counted-gain-life;{2}{G}{G}%2C {T}%2C Discard a card: You gain 2 life for each card in your hand.)	{2}{G}{G}, {T}, Discard a card: You gain 2 life for each card in your hand.

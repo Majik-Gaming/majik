@@ -152,7 +152,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return taking;
         var after = new TriggeredWordsAfter(trigger, effect, word, condition, phrase);
         foreach (var row in TriggerProduct.OwnEventRows)
-            if (row.Read(after) is { } own) return (own, []);
+            if (row.Read(after) is { } own) return (own, own.Targets.ToArray());
         // CR 603.8: a state trigger has the instruction of its row and no other.
         if (trigger is TriggerDef.SelfCounterState) return null;
         // Pack tactics is proved with the attacking hand entry only.

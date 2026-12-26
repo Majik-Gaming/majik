@@ -1,0 +1,59 @@
+# Cards the definition generator released, one a line (majik.project: release fully proved cards).
+Beast of Burden
+Black Widow, Agile Avenger
+Boneclub Berserker
+Boneyard Wurm
+Bountiful Harvest
+Collective Unconscious
+Cosmic Epiphany
+Crusader of Odric
+Cybernetic Specialist
+Earth Servant
+Elvish Eulogist
+Flow of Ideas
+Garrulous Sycophant
+Gnaw to the Bone
+Graceblade Artisan
+Grim Flowering
+Grim Strider
+Gruesome Fate
+Joyous Respite
+Keeper of Progenitus
+Kyoshi Warrior Exemplars
+Landbind Ritual
+Liliana's Elite
+Lord of Extinction
+Loxodon Punisher
+Loyal Drake
+Loyal Subordinate
+Lys Alana Informant
+Maro
+Mass Appeal
+Matca Rioters
+Militant Inquisitor
+Myr Adapter
+Nasty Little Rabbit
+Nim Grotesque
+Nim Lasher
+Owlbear Shepherd
+Peach Garden Oath
+Presence of the Wise
+Regal Bunnicorn
+Relm's Sketching
+Ribbons of the Reikai
+Salvage Slasher
+Sandsower
+Sarkhan's Catharsis
+Scion of the Wild
+Skaab Wrangler
+Slag Fiend
+Sophic Centaur
+Sparkcaster
+Squelching Leeches
+Stone Haven Pilgrim
+Swarm of Rats
+Swell of Growth
+Thawbringer
+Throne Warden
+Yavimaya Enchantress
+Zendikar Incarnate

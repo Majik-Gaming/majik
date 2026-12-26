@@ -12,6 +12,8 @@ A read made inside a layer pass stops at the layer that settles the characterist
 
 A static animation can add creature types, grant keywords and set fixed base power and toughness in one definition (CR 613.1d, 613.1f, 613.4b). The live service shares a battlefield type pass for that generation. It uses the layer engine's order and carries the recipients chosen in layer 4 through layers 6 and 7b, even if the supplying ability is removed in layer 6 (CR 613.6, 613.8). A face change or copy can change which static ability is present before layer 4.
 
+The same pass runs whenever two layer-4 effects can depend on one another (CR 613.8a): what each selector reads, the existence of a static ability's effect (CR 305.7) and what each part writes are compared once per generation. The engine tries and applies the parts of one effect in one sublayer together. A board with a type effect in force that is not data (no definition and no payment projection) keeps timestamp order unless the pass already ran for it: make the effect data before relying on its order.
+
 A printed graveyard keyword grant registers when its source enters its owner's graveyard and is removed as it leaves. Both layer reads use that card's owner for "you" and judge the condition against effective land types and control. The grant applies to the creatures that player currently controls (CR 109.5, 113.6b, 400.7, 611.3a, 613.1f).
 
 A quoted combat-damage draw is materialized through the triggered ability frame on each recipient that has it after layer 6. The recipient is the source of the damage trigger, and a firing retains its own trigger program through game copies, even if the animation later ends (CR 113.7a, 113.8, 603.2).

@@ -597,7 +597,7 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !Regex.IsMatch(filter, @"\b(an opponent controls|your opponents control|you don't control)\b");
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is TapEffectGame
+        if (words.Destroys || words.Returns || words.Blinks is not null || words.Copies is not null || words.Own is { Aims: true }
             || count > 1 || Regex.IsMatch(filter, @"\btoken\b"))
         {
             var (first, second) = (Gallery(board.Game!, board.Yours[0].Controller!), Gallery(board.Game!, board.Theirs[0].Controller!));
@@ -625,7 +625,7 @@ internal static partial class TriggeredLineGames
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
         var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
-        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not TapEffectGame
+        if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
             && !changes)
         {
             game.Script(you).QueueTargets(targets);

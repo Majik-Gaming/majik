@@ -1,0 +1,6 @@
+card	line	proved by	text
+Niblis of Frost	hash	ef426721eb8823ec	
+Niblis of Frost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Spirit 3/3
+Niblis of Frost	1	family:combat-keyword(flying)	Flying
+Niblis of Frost	2	family:prowess(prowess)	Prowess
+Niblis of Frost	3	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.)	Whenever you cast an instant or sorcery spell, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frost Breath	hash	a5fcda3d5acd38e0	
+Frost Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Frost Breath	1	family:spell-instruction(hold-untap;tap up to two target creatures. Those creatures don't untap during their controller's next untap step)	Tap up to two target creatures. Those creatures don't untap during their controller's next untap step.

@@ -76,7 +76,7 @@ public sealed class PayAndTapForManaFamily() : WholeLineFamily("pay-and-tap-for-
     /// another list of outputs is another shape.</summary>
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TapManaDef { Price: { } price, DamageToController: 0 } tap) return null;
+        if (ability is not TapManaDef { Price: { } price, DamageToController: 0, HoldsSource: false } tap) return null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         if (tap.SpendOnly is { AbilitiesOf: CostSpellFilter.Subtype(var subtype) })
         {

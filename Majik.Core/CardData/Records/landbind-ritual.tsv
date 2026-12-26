@@ -1,0 +1,4 @@
+card	line	proved by	text
+Landbind Ritual	hash	7974e4cc9e00c5c0	
+Landbind Ritual	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Sorcery
+Landbind Ritual	1	family:spell-instruction(counted;you gain 2 life for each Plains you control)	You gain 2 life for each Plains you control.

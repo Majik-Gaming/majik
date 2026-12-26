@@ -488,6 +488,75 @@ public sealed class NextUntapStepInAGameTests : IDisposable
         giant.IsTapped.Should().BeFalse();
     }
 
+    // ---- the shared instruction from a spell, an ability and the source itself ----
+
+    [Fact]
+    public async Task Rule502_3_LeadGolemThatAttackedStaysTappedThroughItsNextUntapStep()
+    {
+        var golem = (Permanent)_game.Place(Alice, "Lead Golem");
+        golem.ClearSummoningSickness();
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(golem, Bob)]));
+
+        await TurnAsync(Alice, 1);
+
+        golem.IsTapped.Should().BeTrue("it attacked");
+        await TurnAsync(Alice, 4);
+        golem.IsTapped.Should().BeTrue("its controller's next untap step");
+        await TurnAsync(Alice, 7);
+        golem.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Rule608_2b_FrostBreathWithOneTargetGoneStillHoldsTheOther()
+    {
+        var bobs = Creature(Bob);
+        var carols = Creature(Carol);
+        var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Hand);
+        _game.Place(Bob, "Mountain");
+        var breath = _game.Place(Alice, "Frost Breath", ZoneType.Hand);
+        _game.SetTurn(Alice);
+        _game.Script(Bob).QueuePriority(new PriorityAction.CastSpell(bolt, []));
+        _game.Script(Bob).QueueTargets([bobs]);
+        _game.AddMana(Alice, "2U");
+
+        _game.Script(Alice).QueueTargets([bobs, carols]);
+        (await _game.ActAsync(Alice, new PriorityAction.CastSpell(breath, []))).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        bobs.Zone.Should().Be(ZoneType.Graveyard);
+        carols.IsTapped.Should().BeTrue();
+        await TurnAsync(Carol, 3);
+        carols.IsTapped.Should().BeTrue("Carol's next untap step");
+        await TurnAsync(Carol, 6);
+        carols.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Rule502_3_ElvishHunterHoldsItsTargetAfterTheHunterIsGone()
+    {
+        var hunter = (Permanent)_game.Place(Alice, "Elvish Hunter");
+        hunter.ClearSummoningSickness();
+        var bears = Creature(Bob);
+        using (_game.Game.EnterScope()) Fx.Tap(bears, Bob);
+        _game.SetTurn(Alice);
+        _game.Script(Alice).QueueTargets([bears]);
+        _game.AddMana(Alice, "1G");
+
+        (await _game.ActivateAsync(Alice, hunter.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+        await _game.ResolveAsync();
+        var bolt = _game.Place(Bob, "Lightning Bolt", ZoneType.Hand);
+        _game.Place(Bob, "Mountain");
+        (await _game.CastAsync(Bob, bolt, hunter)).Should().BeTrue();
+        await _game.ResolveAsync();
+        hunter.Zone.Should().Be(ZoneType.Graveyard);
+
+        await TurnAsync(Bob, 2);
+        bears.IsTapped.Should().BeTrue("the effect does not need its source");
+        await TurnAsync(Bob, 5);
+        bears.IsTapped.Should().BeFalse();
+    }
+
     // ---- helpers ----
 
     /// <summary>Alice's animated Frostwalk Bastion attacks Bob on turn 1 and

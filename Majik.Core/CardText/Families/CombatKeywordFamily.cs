@@ -54,7 +54,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || card.TypeLine.Contains("//", StringComparison.Ordinal)) return null;
+        if (card is null || card.TypeLine.Contains("//", StringComparison.Ordinal) || !BeginsWithAKeyword(text)) return null;
         var bare = Reminder.Replace(text, "").Trim();
         if (bare.Length == 0) return null;
         var parts = bare.Split(", ");
@@ -65,6 +65,15 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         // Asked last: only a line that is a keyword list has the card's other lines read.
         if (!LineText.CanBeCreature(card)) return null;
         return new LineReading(Name, string.Join(";", read));
+    }
+
+    // A list begins with one of the keywords; asked before the line is cut into its items.
+    private static bool BeginsWithAKeyword(string text)
+    {
+        var line = text.AsSpan().TrimStart();
+        foreach (var keyword in Keywords)
+            if (line.StartsWith(keyword, StringComparison.OrdinalIgnoreCase)) return true;
+        return line.StartsWith('(');
     }
 
     protected override string? PrintLine(LineReading reading)

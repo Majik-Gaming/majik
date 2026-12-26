@@ -138,6 +138,8 @@ public class FaceDownIdGuardTests
             new AttackersDeclaredEvent(attacked),
             new CreatureAttacksEvent(hidden, Bob),
             new CreatureAttacksEvent(bystander, hidden),
+            new AttackTargetChangedEvent(hidden, Bob),
+            new AttackTargetChangedEvent(bystander, hidden),
             new CreatureBlocksEvent(hidden, bystander),
             new CreatureBlocksEvent(bystander, hidden),
             new PermanentSacrificedEvent(hidden, Alice, false),

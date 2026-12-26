@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loyal Drake	hash	16a77d9c1a1583a1	
+Loyal Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/2
+Loyal Drake	1	family:combat-keyword(flying)	Flying
+Loyal Drake	2	family:triggered(watched-event;Lieutenant — At the beginning of combat on your turn^ if you control your commander^ draw a card.)	Lieutenant — At the beginning of combat on your turn, if you control your commander, draw a card.

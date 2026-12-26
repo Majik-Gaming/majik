@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Widow, Agile Avenger	hash	1c1f4a74f4aa1257	
+Black Widow, Agile Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Legendary Creature — Human Spy Hero 2/2
+Black Widow, Agile Avenger	1	family:combat-keyword(menace)	Menace
+Black Widow, Agile Avenger	2	family:triggered(watched-event;Whenever an opponent draws their second card each turn^ put a +1/+1 counter on ~ and you draw a card.)	Whenever an opponent draws their second card each turn, put a +1/+1 counter on Black Widow and you draw a card.
