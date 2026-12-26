@@ -365,30 +365,41 @@ public sealed class HandDiscardActivationInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BotChoosesTheTreasureWhileShortOnLandsAndCastsWhenItCan(bool canCast)
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EveryBotTakesTheTreasureOnlyWhileTheSpellIsFarAway(int seats)
     {
-        using var game = new TestGame();
-        var source = game.Place(game.Alice, Masterpiece, ZoneType.Hand);
-        for (var i = 0; i < (canCast ? 6 : 1); i++) game.Place(game.Alice, "Island");
-        game.Place(game.Alice, "Mountain");
-        var weights = ArchetypeWeights.Burn;
-        var ctx = game.Context(game.Alice);
-        var forecast = ActivatedAbilityPolicy.ProjectActivateDelta(Ability(source), ctx, game.Alice, weights);
-        ActivatedAbilityPolicy.ProjectActivateDelta(Ability(source), ctx, game.Alice, weights with { HandSize = weights.HandSize + 1 })
-            .Should().BeApproximately(forecast - 1, 0.001);
+        foreach (var archetype in (string[])["Burn", "Prowess", "BorosEnergy", "AzoriusControl", "Default"])
+        {
+            // Lands in play, lands in hand: short of lands, more lands to play, and enough of them for the spell.
+            (await Picks(archetype, 2, 0)).Should().BeOfType<PriorityAction.ActivateAbility>(archetype);
+            (await Picks(archetype, 3, 0)).Should().BeOfType<PriorityAction.ActivateAbility>(archetype);
+            (await Picks(archetype, 2, 2)).Should().BeOfType<PriorityAction.PassAction>(archetype);
+            (await Picks(archetype, 5, 0)).Should().BeOfType<PriorityAction.PassAction>(archetype);
+            (await Picks(archetype, 7, 0)).Should().BeOfType<PriorityAction.CastSpell>(archetype);
+        }
 
-        var policy = new PriorityPolicy(weights);
-        var first = policy.Pick(ctx, game.Alice);
-        if (canCast)
-            Assert.Same(source, Assert.IsType<PriorityAction.CastSpell>(first).Card);
-        else
-            Assert.Same(Ability(source), Assert.IsType<PriorityAction.ActivateAbility>(first).Ability);
-        (await game.ActAsync(game.Alice, first)).Should().BeTrue();
-        await game.ResolveAsync();
-        (policy.Pick(game.Context(game.Alice), game.Alice) is PriorityAction.ActivateAbility { Ability.Source: var next }
-            && ReferenceEquals(next, source)).Should().BeFalse();
+        async Task<PriorityAction> Picks(string archetype, int inPlay, int inHand)
+        {
+            using var seating = TestGame.AtLeastSeats(seats);
+            using var game = new TestGame();
+            var source = game.Place(game.Alice, Masterpiece, ZoneType.Hand);
+            for (var i = 0; i < inPlay; i++) game.Place(game.Alice, i % 2 == 0 ? "Island" : "Mountain");
+            for (var i = 0; i < inHand; i++) game.Place(game.Alice, "Island", ZoneType.Hand);
+            var policy = new PriorityPolicy(ArchetypeWeights.ForArchetype(archetype));
+            var pick = policy.Pick(game.Context(game.Alice), game.Alice);
+            if (pick is PriorityAction.PlayLand)
+            {
+                (await game.ActAsync(game.Alice, pick)).Should().BeTrue();
+                pick = policy.Pick(game.Context(game.Alice), game.Alice);
+            }
+            if (pick is PriorityAction.PassAction) return pick;
+            (await game.ActAsync(game.Alice, pick)).Should().BeTrue();
+            await game.ResolveAsync();
+            source.Zone.Should().Be(ZoneType.Graveyard);
+            Treasure(game.Alice).Should().HaveCount(pick is PriorityAction.ActivateAbility ? 1 : 0);
+            return pick;
+        }
     }
 
     private static bool Offered(TestGame game, Card card) =>
