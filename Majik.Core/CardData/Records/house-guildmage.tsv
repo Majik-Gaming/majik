@@ -1,0 +1,5 @@
+card	line	proved by	text
+House Guildmage	hash	d62e53ebe89fcc80	
+House Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Human Wizard 2/2
+House Guildmage	1	family:simple-activation(hold-untap-target;{1}{U}%2C {T}: Target creature doesn't untap during its controller's next untap step.)	{1}{U}, {T}: Target creature doesn't untap during its controller's next untap step.
+House Guildmage	2	family:simple-activation(surveil;{2}{B}%2C {T}: Surveil 2.)	{2}{B}, {T}: Surveil 2.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Matca Rioters	hash	33e3c55b13647d08	
+Matca Rioters	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Warrior */*
+Matca Rioters	1	family:counted-size(each Domain the number of basic land types among lands you control)	Domain — Matca Rioters's power and toughness are each equal to the number of basic land types among lands you control.

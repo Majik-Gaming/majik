@@ -1,0 +1,4 @@
+card	line	proved by	text
+Maro	hash	3a25d77503243715	
+Maro	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elemental */*
+Maro	1	family:counted-size(each the number of cards in your hand)	Maro's power and toughness are each equal to the number of cards in your hand.

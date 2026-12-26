@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sarkhan's Catharsis	hash	e895a2735f492c7c	
+Sarkhan's Catharsis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Sarkhan's Catharsis	1	family:targeted-damage(spell;5;player-or-planeswalker)	Sarkhan's Catharsis deals 5 damage to target player or planeswalker.

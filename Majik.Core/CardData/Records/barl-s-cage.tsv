@@ -1,0 +1,4 @@
+card	line	proved by	text
+Barl's Cage	hash	5ae712d2ad8ab597	
+Barl's Cage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Barl's Cage	1	family:simple-activation(hold-untap-target;{3}: Target creature doesn't untap during its controller's next untap step.)	{3}: Target creature doesn't untap during its controller's next untap step.

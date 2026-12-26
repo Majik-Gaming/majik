@@ -66,6 +66,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a
         ["EntersSelf"] = new(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 603.2: the step is part of the event
+        ["EntersSelfDuringStep"] = new(new TriggerDef.EntersSelfDuringStep(StepStateType.DeclareAttackers),
+            new EffectDef.GainLife(new QuantityDef.Fixed(3)), (game, bearer) =>
+            {
+                game.Game.CurrentStep = StepStateType.DeclareAttackers;
+                game.Enter(game.Alice, bearer);
+                return Task.CompletedTask;
+            }, Placed: false),
         // CR 603.6c, 603.10a, 700.4
         ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
@@ -153,6 +161,13 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2: keep the exact creature that dealt this hit while the ability waits or resolves.
         ["YourCreatureSubtypeHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.Dinosaur),
             new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
+            {
+                var dealer = (Permanent)game.Place(game.Alice, "Universal Automaton");
+                return Evaluate(game, new CombatDamageDealtEvent(dealer, game.Bob, 1));
+            }),
+        // CR 510.2, 603.2c: each creature that hits is kept with its firing, with the player it hit.
+        ["ObjectHitsAPlayer"] = new(new TriggerDef.ObjectHitsAPlayer(ObjectFilter.Any), new EffectDef.Draw(QuantityDef.Of(1)),
+            (game, _) =>
             {
                 var dealer = (Permanent)game.Place(game.Alice, "Universal Automaton");
                 return Evaluate(game, new CombatDamageDealtEvent(dealer, game.Bob, 1));
@@ -746,6 +761,8 @@ public sealed class FrameTriggersInAForkTests
                 carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
                 carried.TriggeringAmount.Should().Be(1);
             }
+            if (shape.When is TriggerDef.ObjectHitsAPlayer or TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeHitsAPlayer)
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1], "the player hit is this firing's (CR 510.2)");
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             if (shape.When is TriggerDef.SpellCastFromHand)

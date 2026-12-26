@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zeriam, Golden Wind	hash	2d25b150d642e735	
+Zeriam, Golden Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Griffin 3/4
+Zeriam, Golden Wind	1	family:combat-keyword(flying)	Flying
+Zeriam, Golden Wind	2	family:triggered(watched-event;Whenever a Griffin you control deals combat damage to a player^ create a 2/2 white Griffin creature token with flying.)	Whenever a Griffin you control deals combat damage to a player, create a 2/2 white Griffin creature token with flying.

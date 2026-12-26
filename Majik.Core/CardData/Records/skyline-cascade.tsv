@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skyline Cascade	hash	7a1f10e375b20eb2	
+Skyline Cascade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skyline Cascade	1	family:enters-tapped(this)	This land enters tapped.
+Skyline Cascade	2	family:triggered(watched-event;When ~ enters^ target creature an opponent controls doesn't untap during its controller's next untap step.)	When this land enters, target creature an opponent controls doesn't untap during its controller's next untap step.
+Skyline Cascade	3	family:tap-for-mana(U)	{T}: Add {U}.

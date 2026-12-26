@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skaab Wrangler	hash	f902fa1917d0301c	
+Skaab Wrangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 2/1
+Skaab Wrangler	1	family:simple-activation(tap-target;Tap three untapped creatures you control: Tap target creature.)	Tap three untapped creatures you control: Tap target creature.

@@ -31,11 +31,13 @@ public enum TargetPolarity
 /// "counter target …" effect; <paramref name="UnreadDamage"/> is damage whose
 /// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses;
 /// <paramref name="Returns"/> is the instruction when it exiles the target and returns it;
-/// <paramref name="Destroys"/> is a defined "destroy", which an indestructible permanent survives.
+/// <paramref name="Destroys"/> is a defined "destroy", which an indestructible permanent survives;
+/// <paramref name="Holds"/> is "doesn't untap during its controller's next untap step".
 /// </summary>
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
-    EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false)
+    EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
+    bool Holds = false)
 {
     public static TargetEffect Unknown => default;
 
@@ -61,7 +63,7 @@ public readonly record struct TargetEffect(
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
             Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink,
-            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys);
+            LeavesTapped: change.LeavesTapped, Destroys: change.Destroys, Holds: change.Holds);
 
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>

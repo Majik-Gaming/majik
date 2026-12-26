@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pinecrest Ridge	hash	1efe451c254aba05	
+Pinecrest Ridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Pinecrest Ridge	1	family:tap-for-mana(C)	{T}: Add {C}.
+Pinecrest Ridge	2	family:tap-for-mana-and-hold(R or G)	{T}: Add {R} or {G}. This land doesn't untap during your next untap step.

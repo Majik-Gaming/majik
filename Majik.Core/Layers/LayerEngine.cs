@@ -102,24 +102,59 @@ public static class LayerEngine
     private readonly record struct EffectKey(int Created, int Bearer, AbilityInstance? Ability, int Counter);
 
     /// <summary>
-    /// A part that may apply in the current sublayer, with what the engine has
-    /// worked out about it for the rows as they are: the objects its effect
-    /// would apply to and what the part would make of each. Choosing the next
-    /// part (CR 613.8) and applying it read the same answers.
+    /// One effect that may apply in the current sublayer, with what the engine has
+    /// worked out about it for the rows as they are: the objects it would apply
+    /// to and what its parts of this sublayer would make of each, applied together
+    /// in the order the effect lists them (CR 613.8a is about effects, not their
+    /// parts). Choosing the next effect and applying it read the same answers.
     /// </summary>
-    private sealed class Candidate(EffectKey key, ContinuousEffectDef def, int partIndex, Timestamp timestamp, bool characteristicDefining)
+    private sealed class Candidate
     {
-        public EffectKey Key { get; } = key;
-        public ContinuousEffectDef Def { get; } = def;
-        public int PartIndex { get; } = partIndex;
-        public Timestamp Timestamp { get; } = timestamp;
-        public bool CharacteristicDefining { get; } = characteristicDefining;
-        public LayerPart Part => Def.Parts[PartIndex];
+        public Candidate(EffectKey key, ContinuousEffectDef def, int partIndex, Timestamp timestamp, bool characteristicDefining)
+        {
+            (Key, Def, PartIndex, Timestamp, CharacteristicDefining) = (key, def, partIndex, timestamp, characteristicDefining);
+            SelectorReads = def.Affects is ViewSelector inView ? inView.Reads : CharacteristicSet.All;
+            for (var p = partIndex; p >= 0; p = NextPart(p))
+            {
+                Changes |= def.Parts[p].Changes;
+                PartReads |= def.Parts[p].Reads;
+            }
+        }
+
+        public EffectKey Key { get; }
+        public ContinuousEffectDef Def { get; }
+
+        /// <summary>The first part of this sublayer; <see cref="NextPart"/> finds the rest.</summary>
+        public int PartIndex { get; }
+
+        public Timestamp Timestamp { get; }
+        public bool CharacteristicDefining { get; }
+        public Sublayer Sublayer => Def.Parts[PartIndex].Sublayer;
+
+        /// <summary>What the parts of this sublayer can alter, and what they read from the view.</summary>
+        public CharacteristicSet Changes { get; }
+
+        public CharacteristicSet PartReads { get; }
+
+        /// <summary>The next part of this sublayer after <paramref name="part"/>, or -1.</summary>
+        public int NextPart(int part)
+        {
+            var sublayer = Def.Parts[PartIndex].Sublayer;
+            for (var p = part + 1; p < Def.Parts.Length; p++)
+                if (Def.Parts[p].Sublayer == sublayer) return p;
+            return -1;
+        }
+
+        /// <summary><paramref name="row"/> with every part of this sublayer applied to it.</summary>
+        public ObjectCharacteristics ApplyTo(ObjectCharacteristics row, in PartContext context)
+        {
+            for (var p = PartIndex; p >= 0; p = NextPart(p)) row = Def.Parts[p].Apply(row, context);
+            return row;
+        }
 
         /// <summary>What the effect's selector reads from the rows of the view; all of them
         /// for a selector that does not say.</summary>
-        public CharacteristicSet SelectorReads { get; } =
-            def.Affects is ViewSelector inView ? inView.Reads : CharacteristicSet.All;
+        public CharacteristicSet SelectorReads { get; }
 
         /// <summary>The fixed order of the board, for equal stamps.</summary>
         public long Tiebreak;
@@ -229,7 +264,7 @@ public static class LayerEngine
         // ---- CR 613.8: which part applies next ----
 
         /// <summary>
-        /// The next part to apply in a sublayer. <paramref name="candidates"/>
+        /// The next effect to apply in a sublayer. <paramref name="candidates"/>
         /// are in the order of the rules without dependency:
         /// characteristic-defining abilities first (CR 613.3), then timestamp
         /// (CR 613.7), then the fixed order of the board.
@@ -325,10 +360,9 @@ public static class LayerEngine
         /// </summary>
         private bool DependsOn(Candidate a, Candidate b)
         {
-            // Two parts of one effect are one effect.
             if (a.CharacteristicDefining != b.CharacteristicDefining || a.Key == b.Key) return false;
             _pairs++;
-            var changes = b.Part.Changes;
+            var changes = b.Changes;
             var started = _started.ContainsKey(a.Key);
             // A static ability's effect exists while its object has the ability, and its
             // "you" is that object's controller or its owner in the graveyard (CR 109.5).
@@ -340,7 +374,7 @@ public static class LayerEngine
                 && (changes & CharacteristicSet.Controller) != 0;
             // CR 613.6, 611.2c: a set that is fixed does not change.
             var setReads = !started && !IsLocked(a.Key) && (a.SelectorReads & changes) != 0;
-            var doingReads = (a.Part.Reads & changes) != 0;
+            var doingReads = (a.PartReads & changes) != 0;
             if (!existenceAtStake && !youAtStake && !setReads && !doingReads) return false;
 
             var targetsOfB = TargetsNow(b);
@@ -371,10 +405,9 @@ public static class LayerEngine
             if (setMayChange && !SameObjects(targets, Select(a, scope))) return Found();
             if (doingMayChange)
             {
-                var part = a.Part;
                 for (var t = 0; t < targets.Length; t++)
                 {
-                    var with = part.Apply(_rows[targets[t]], new PartContext(scope, _board.Objects[targets[t]], a.Timestamp));
+                    var with = a.ApplyTo(_rows[targets[t]], new PartContext(scope, _board.Objects[targets[t]], a.Timestamp));
                     if (!results[t].SameAs(with)) return Found();
                 }
             }
@@ -443,12 +476,11 @@ public static class LayerEngine
                 return known;
 
             var scope = ScopeOf(part.Key, _working, _rows);
-            var layerPart = part.Part;
             var results = new ObjectCharacteristics[targets.Length];
             var reads = _working.Reads;
             for (var t = 0; t < targets.Length; t++)
             {
-                results[t] = layerPart.Apply(
+                results[t] = part.ApplyTo(
                     _rows[targets[t]], new PartContext(scope, _board.Objects[targets[t]], part.Timestamp));
             }
             part.Results = results;
@@ -466,7 +498,7 @@ public static class LayerEngine
             if (at < 0) return _rows[index];
             if (part.Results is { } known && ReferenceEquals(part.ResultsFor, targets) && part.ResultsAt == _rowsVersion)
                 return known[at];
-            return part.Part.Apply(
+            return part.ApplyTo(
                 _rows[index], new PartContext(ScopeOf(part.Key, _working, _rows), _board.Objects[index], part.Timestamp));
         }
 
@@ -578,10 +610,13 @@ public static class LayerEngine
             var parts = def.Parts;
             for (var p = 0; p < parts.Length; p++)
             {
-                if (parts[p].Sublayer != sublayer || _applied.Contains((key, p))) continue;
+                if (parts[p].Sublayer != sublayer) continue;
+                // One candidate for the effect in this sublayer, known by its first part.
+                if (_applied.Contains((key, p))) return;
                 var candidate = Known(key, p) ?? Remember(new Candidate(key, def, p, timestamp, characteristicDefining));
                 candidate.Tiebreak = tiebreak;
                 found.Add(candidate);
+                return;
             }
         }
 
@@ -597,8 +632,8 @@ public static class LayerEngine
         }
 
         /// <summary>CR 613.3, 613.7 — characteristic-defining abilities first, then by timestamp,
-        /// then the fixed order of the board; the parts of one effect in the order it lists
-        /// them. Parts that tie throughout keep the order they were found in.</summary>
+        /// then the fixed order of the board. Effects that tie throughout keep the order
+        /// they were found in.</summary>
         private static void InOrder(List<Candidate> parts)
         {
             for (var i = 1; i < parts.Count; i++)
@@ -618,8 +653,7 @@ public static class LayerEngine
                 if (a.CharacteristicDefining != b.CharacteristicDefining) return a.CharacteristicDefining;
                 var byStamp = a.Timestamp.CompareTo(b.Timestamp);
                 if (byStamp != 0) return byStamp < 0;
-                if (a.Tiebreak != b.Tiebreak) return a.Tiebreak < b.Tiebreak;
-                return a.Key == b.Key && a.PartIndex < b.PartIndex;
+                return a.Tiebreak < b.Tiebreak;
             }
         }
 
@@ -631,9 +665,12 @@ public static class LayerEngine
             // CR 613.6: the set of objects is fixed now, for the effect's later parts.
             if (!_started.ContainsKey(part.Key)) _started.Add(part.Key, new Running(part, targets));
 
-            if (_typeApplications is { } applications && part.Part.Sublayer == Sublayer.Type && targets.Length != 0)
-                applications.Add(new(part.Key.Created, part.Key.Ability?.Def, part.Part,
-                    targets.Select(target => _board.Objects[target].Ref).ToArray()));
+            if (_typeApplications is { } applications && part.Sublayer == Sublayer.Type && targets.Length != 0)
+            {
+                var recipients = targets.Select(target => _board.Objects[target].Ref).ToArray();
+                for (var p = part.PartIndex; p >= 0; p = part.NextPart(p))
+                    applications.Add(new(part.Key.Created, part.Key.Ability?.Def, part.Def.Parts[p], recipients));
+            }
 
             for (var t = 0; t < targets.Length; t++)
             {
