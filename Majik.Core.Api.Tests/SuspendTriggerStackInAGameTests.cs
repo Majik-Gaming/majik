@@ -139,6 +139,52 @@ public sealed class SuspendTriggerStackInAGameTests
         game.Bob.LifeTotal.Should().Be(17);
     }
 
+    [Fact]
+    public async Task RemovingTheLastCounterInResponseToTheUpkeepAbilityUsesTheSameCastTrigger()
+    {
+        var table = LiveTable.Create(new Seat(Hand: [Bolt], Battlefield: ["Mountain"]), new Seat());
+        using var facade = table.Facade;
+        var bolt = (Card)table.In(table.Alice, ZoneType.Hand, Bolt);
+        table.PreferTargets.Add(table.Bob.Id);
+        var responded = false;
+        table.Observe = p =>
+        {
+            if (responded || p.PlayerId != table.Bob.Id || !p.ExpectedKinds.Contains(nameof(PassPriorityCommand))
+                || facade.LiveStack.Top is not TriggeredAbility ability || !ReferenceEquals(ability.Source, bolt)
+                || bolt.SuspendTimeCounters != 1) return;
+            responded = true;
+            bolt.RemoveExileTimeCountersAsync(1, ResolutionContext.For(table.Bob, null, null, null)).Result.Should().Be(1);
+            bolt.AddExileTimeCounters(1);
+        };
+
+        await table.RunAsync(p => Suspend(p, bolt), maxTurns: 3);
+
+        table.Problems.Should().BeEmpty();
+        responded.Should().BeTrue();
+        table.Prompts.Should().ContainSingle(p => IsCastOffer(p));
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        table.Bob.LifeTotal.Should().Be(17);
+    }
+
+    [Fact]
+    public async Task RedirectingTheSpecialActionDoesNotStampTimeCountersInTheNewZone()
+    {
+        using var game = new TestGame();
+        var bolt = (Card)game.Place(game.Alice, Bolt, ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, bolt) && move.FromZone == ZoneType.Hand && move.ToZone == ZoneType.Exile,
+            (move, _) => move with { ToZone = ZoneType.Graveyard }));
+        var drains = game.Record<SuspendCounterDrainedEvent>();
+
+        await game.ActAsync(game.Alice, new PriorityAction.CastSpell(bolt, [],
+            AlternativeCost: PrintedCastCosts.Suspend(bolt)));
+
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        bolt.SuspendTimeCounters.Should().BeNull();
+        drains.Should().BeEmpty();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -361,8 +407,10 @@ public sealed class SuspendTriggerStackInAGameTests
     public async Task AOneShotDrawReplacementIsUsedOnlyWhenTheSpellResolves()
     {
         using var game = new TestGame(new TestSeat(Deck: ["Plains", "Forest"]));
-        var card = await SuspendWithZeroCost(game, "Divination");
+        var sacrifice = game.Place(game.Alice, "Grizzly Bears");
+        var card = await SuspendWithZeroCost(game, "Village Rites");
         game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueFromBattlefield(sacrifice);
         var attempts = 0;
         var attemptsAtCast = -1;
         game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>((draw, _) => draw.Player == game.Alice,
@@ -374,6 +422,7 @@ public sealed class SuspendTriggerStackInAGameTests
 
         attempts.Should().Be(1);
         attemptsAtCast.Should().Be(0);
+        sacrifice.Zone.Should().Be(ZoneType.Graveyard);
         game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Plains");
         card.Zone.Should().Be(ZoneType.Graveyard);
     }

@@ -1227,8 +1227,10 @@ public partial class Card : ICard
     /// <summary>Remove up to this many time counters from this exile object (CR 122.1, 702.62a).</summary>
     public async ValueTask<int> RemoveExileTimeCountersAsync(int amount, ResolutionContext context)
     {
-        if (Zone != ZoneType.Exile || HasLeftTheGame || amount <= 0 || SuspendTimeCounters is not > 0) return 0;
+        if (Zone != ZoneType.Exile || HasLeftTheGame || amount <= 0
+            || SuspendTimeCounters is not { } before || before <= 0) return 0;
         var named = Ref;
+        amount = Math.Min(amount, before);
         if (Owner?.Replacements is { } replacements && replacements.Has<ExileTimeCounterRemoval>())
         {
             var removal = await replacements.ApplyAsync(new ExileTimeCounterRemoval(this, named, amount), context)
@@ -2240,18 +2242,9 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.62d / 702.62a — "cast via suspend" runtime sentinel.
-    /// Stamped <c>true</c> by <see cref="Majik.Core.Game.SpellCastFlow"/>
-    /// when the cast used a <see cref="Majik.Core.Costs.CastFromExileAlternativeCost"/>
-    /// with its <see cref="Majik.Core.Costs.CastFromExileAlternativeCost.IsSuspendCast"/>
-    /// flag set (i.e. the "cast for free" payoff fired by
-    /// <see cref="Majik.Core.Costs.SuspendedCardRegistry"/> when the last
-    /// time counter is removed). Read by:
-    ///   - The creature-haste rider in <see cref="Majik.Core.Game.SpellCastFlow"/>,
-    ///     which registers a <see cref="Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl"/>
-    ///     on the resolving permanent for as long as it stays on the
-    ///     battlefield under that player's control (CR 702.62a).
-    ///   - Future "if [card] was cast via suspend" triggers / replacements.
+    /// CR 702.62a, 702.62d — records a cast made by the last-counter ability
+    /// of suspend. That ability grants haste to a creature spell with the
+    /// duration specified by <see cref="AbilityEffects.GrantUntilYouLoseControl"/>.
     ///
     /// <para>Mirrors <see cref="Majik.Core.Spells.Spell.WasCastFromSuspend"/>
     /// on the resolving stack object for resolve-body reads that don't
