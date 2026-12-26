@@ -1,0 +1,4 @@
+card	line	proved by	text
+Preemptive Strike	hash	e19283e322047e28	
+Preemptive Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Preemptive Strike	1	family:spell-instruction(counter;counter target creature spell)	Counter target creature spell.

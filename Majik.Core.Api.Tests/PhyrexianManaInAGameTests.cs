@@ -180,7 +180,10 @@ public partial class FactorySpellsInAGameTests
 public class PhyrexianPipsGuardTests(ITestOutputHelper output)
 {
     /// <summary>Implemented Phyrexian-pip cards this setup does not cast, with why.</summary>
-    private static readonly Dictionary<string, string> KnownNotCastHere = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, string> KnownNotCastHere = new(StringComparer.Ordinal)
+    {
+        ["Mental Misstep"] = "needs a spell on the stack: CounterSpellRowInAGameTests casts it paying life",
+    };
 
     [Fact]
     public async Task EveryImplementedCardWithAPhyrexianPip_CastInARealGame_PaysTheLife()

@@ -1,0 +1,7 @@
+card	line	proved by	text
+Mystic Restraints	hash	09cff8918972e35a	
+Mystic Restraints	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment — Aura
+Mystic Restraints	1	family:flash(this)	Flash
+Mystic Restraints	2	family:enchant-creature(creature)	Enchant creature
+Mystic Restraints	3	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Mystic Restraints	4	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

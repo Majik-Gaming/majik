@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dismiss	hash	8cadba631336e704	
+Dismiss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Instant
+Dismiss	1	family:spell-instruction(counter;counter target spell)	Counter target spell.
+Dismiss	2	family:draw-cards(1)	Draw a card.

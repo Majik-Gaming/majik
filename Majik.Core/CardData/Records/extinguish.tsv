@@ -1,0 +1,4 @@
+card	line	proved by	text
+Extinguish	hash	f130feffdba68e16	
+Extinguish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Extinguish	1	family:spell-instruction(counter;counter target sorcery spell)	Counter target sorcery spell.

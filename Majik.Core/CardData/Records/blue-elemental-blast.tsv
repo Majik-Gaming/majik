@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blue Elemental Blast	hash	a354753d6a8cf776	
+Blue Elemental Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Blue Elemental Blast	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target red spell|targeted-removal-spell~Destroy target red permanent)	Choose one — • Counter target red spell. • Destroy target red permanent.

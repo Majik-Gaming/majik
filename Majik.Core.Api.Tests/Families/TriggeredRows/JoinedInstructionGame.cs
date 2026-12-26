@@ -56,7 +56,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain];
+    private const string TapAndCrown = "tap enchanted creature and you become the monarch";
+
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown];
+
+    internal override bool Hosted(string words) => words == TapAndCrown;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
@@ -71,6 +75,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words == TapAndCrown)
+        {
+            var tapped = TapHostInstructionGame.Tapped(game, source);
+            Assert.Null(game.Game.Monarch);
+            return times =>
+            {
+                tapped(times);
+                Assert.Same(times > 0 ? you : null, game.Game.Monarch);
+            };
+        }
+
         if (words is Unblockable or LifeGain)
         {
             var gain = Life(game, seat => words == LifeGain && seat == you ? 1 : 0);

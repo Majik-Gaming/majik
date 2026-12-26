@@ -1,0 +1,6 @@
+card	line	proved by	text
+Starlight Snare	hash	e4b6b6d49f3d482f	
+Starlight Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Starlight Snare	1	family:enchant-creature(creature)	Enchant creature
+Starlight Snare	2	family:triggered(watched-event;When ~ enters^ tap enchanted creature.)	When this Aura enters, tap enchanted creature.
+Starlight Snare	3	family:static-does-not-untap(Enchanted creature)	Enchanted creature doesn't untap during its controller's untap step.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Dissolve	hash	f35006b4a8f25d2a	
-Dissolve	0	-	{1}{U}{U} Instant
-Dissolve	1	-	Counter target spell. Scry 1.
+Dissolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Dissolve	1	family:ordered-steps-spell(counter target spell. Scry 1)	Counter target spell. Scry 1.

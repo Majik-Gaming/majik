@@ -36,6 +36,8 @@ public sealed class AttachedCombatRestrictionInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
         if (StaticDoesNotUntapProofTests.Enchants(row)) return StaticDoesNotUntapProofTests.CastAura(row);
+        if (TapHostAndCrownInAGameTests.OnlyTapsItsHost(row))
+            return new TapHostAndCrownInAGameTests().TheAuraEnchantsAnyCreatureAndTapsIt(name, 2);
         if (ReturnSourceInAGameTests.Selects(row))
             return new ReturnSourceInAGameTests().TheAura_ChangesItsCreature_UntilItReturns(name, 2);
         if (AttachedLayerTransformationInAGameTests.Selects(row))
@@ -51,6 +53,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
         || StaticDoesNotUntapProofTests.Enchants(card)
+        || TapHostAndCrownInAGameTests.OnlyTapsItsHost(card)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)
         || AttachedLayerTransformationInAGameTests.Selects(card)
         || PutCountersActivationTimingTests.SelectsEnchant(card)
