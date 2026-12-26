@@ -32,10 +32,18 @@ public sealed class StaticCombatRestrictionInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line) =>
-        !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
-        && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
-        || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+    internal static bool HasGroupAttack(string name) =>
+        GroupAttackRequirementCase.Exists(EmbeddedCardRepository.Shared.GetByName(name)!);
+
+    internal static bool Plays(CardEntity card, Majik.Core.CardText.PrintedLine line)
+    {
+        if (GroupAttackRequirementCase.On(card, line) is not null)
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+        return !line.Text.StartsWith("Enchanted creature ", StringComparison.Ordinal)
+            && !line.Text.StartsWith("Equipped creature ", StringComparison.Ordinal)
+            || AttachedCombatRestrictionInAGameTests.IsProvedHere(card.Name);
+    }
 
     public static TheoryData<string, string, string, bool?> Readings => new()
     {

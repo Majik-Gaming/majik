@@ -67,6 +67,9 @@ public sealed class AttackRequest
     public int RequirementsObeyed(Permanent creature, object defender) =>
         CombatDeclarationRules.RequirementsObeyed(creature, defender, _costs, Effects);
 
+    internal IReadOnlyList<int> RequirementsByDefender(Permanent creature, IReadOnlyList<object> defenders) =>
+        CombatDeclarationRules.RequirementsByDefender(creature, defenders, _costs, Effects);
+
     /// <summary>CR 508.1d — the creatures that must attack if able.</summary>
     public IReadOnlyList<Permanent> MustAttack =>
         CombatDeclarationRules.MustAttack(Eligible, Attacker, Players, Effects, _costs);
