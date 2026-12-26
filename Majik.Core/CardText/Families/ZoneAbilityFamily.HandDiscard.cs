@@ -1,0 +1,69 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Tokens;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText;
+
+public sealed partial class ZoneAbilityFamily
+{
+    private const string DiscardSource = "Discard this card";
+    private const string TreasureInstruction = "Create a Treasure token.";
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        reading.Rest == Separator + TreasureInstruction + Separator
+            && TryRender(reading) is { } text && HandDiscardFrame(text) is { } frame
+            ? Seq.Of<AbilityDef>(frame)
+            : null;
+
+    // CR 113.6, 602.2b: the source must still be in hand when the printed cost is paid.
+    // Other zone readings keep their existing proof until their complete frames are supported.
+    internal static ActivatedAbilityDef? HandDiscardFrame(string text)
+    {
+        if (!text.EndsWith(TreasureInstruction, StringComparison.Ordinal)
+            || ReadAbility(text) is not { Zone: ZoneType.Hand, Label.Length: 0, Riders.Count: 0 } line
+            || line.Cost.Split(", ") is not [var mana, DiscardSource] || line.Effect != TreasureInstruction)
+            return null;
+
+        var cost = new CostDef.Mana(mana);
+        var tokens = Grammar.Engine.Start().Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(line.Effect[..^1]));
+        return ActivationCostRows.Accepts(cost) && tokens is not null
+            ? new ActivatedAbilityDef(Seq.Of<CostDef>(cost, new CostDef.DiscardSelf()), default, tokens, TimingDef.AnyTime)
+                { ActivatedFrom = ZoneType.Hand }
+            : null;
+    }
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability)
+    {
+        if (ability is not ActivatedAbilityDef
+            {
+                ActivatedFrom: ZoneType.Hand, Costs: [CostDef.Mana mana, CostDef.DiscardSelf],
+                Targets.Count: 0, FlavorWord: null, Boast: false, MaxSpeed: false, CostsLess: null, SourceParagraph: null,
+                Effect: EffectDef.CreatePredefinedTokens
+                {
+                    Count: QuantityDef.Fixed { Value: 1 }, Tapped: false, Investigate: false, ExplicitYou: false,
+                } tokens,
+            } frame || frame.Timing != TimingDef.AnyTime || tokens.Token != PredefinedToken.Treasure
+            || !IsMana(mana.Cost) || !ActivationCostRows.Accepts(mana))
+            return null;
+
+        var effect = Grammar.Engine.Start().Render(NodeKind.Effect, tokens);
+        return $"{mana.Cost}, {DiscardSource}: {SliceInfo.Sentence(effect)}.";
+    }
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not ActivatedAbilityDef frame || ((IAbilitySourceWriter)this).TryPrintAbility(frame) is null)
+            return null;
+
+        var writer = new DefinitionSourceWriter(cardName);
+        if (frame.Effect.SourceIn(writer) is not { } effect) return null;
+        var costs = string.Join(", ", frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces)));
+        writer.Namespaces.Add("Majik.Core.Zones");
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({costs}), default,\n"
+            + $"            {effect}, TimingDef.AnyTime) {{ ActivatedFrom = ZoneType.Hand }})",
+            [.. writer.Namespaces]);
+    }
+}

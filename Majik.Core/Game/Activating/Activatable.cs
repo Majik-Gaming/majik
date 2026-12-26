@@ -141,6 +141,7 @@ internal abstract class Activatable
             {
                 Label = _concrete?.Label,
                 KeywordName = _concrete?.KeywordName,
+                Definition = _concrete?.Definition,
                 ChosenX = proposal.X,
                 CopyEffect = _concrete?.CopyEffect ?? default, // CR 707.7: the same set of linked abilities.
             };

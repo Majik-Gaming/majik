@@ -400,6 +400,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         DeclareBlockers => PromptMethod.DeclareBlockers,
         YesNo yesNo => yesNo.Context.Reason switch
         {
+            DecisionReason.May when yesNo.Context.View?.HandRedrawCount is not null => PromptMethod.ChooseYesNoNamed,
             DecisionReason.PayCost when yesNo.Offer is not null => PromptMethod.ChooseToPay,
             DecisionReason.Explore when yesNo.Card is not null => PromptMethod.ChooseExploreKeepOnTop,
             DecisionReason.Clash when yesNo.Card is not null => PromptMethod.ChooseClashTopOrBottom,

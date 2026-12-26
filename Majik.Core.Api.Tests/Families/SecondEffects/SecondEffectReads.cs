@@ -232,6 +232,10 @@ internal static class SecondEffectReads
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
+                case EffectDef.PutCounters { Who: Affected.ThisObject } put
+                    when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
+                    Add("source/named counter placement", "counter replacement", ReadTime.Resolve);
+                    break;
                 case SourceSelector:
                     role = "source/selector";
                     break;
@@ -243,6 +247,12 @@ internal static class SecondEffectReads
                 case ZoneSelector { Zone: not ZoneType.Battlefield } zone when ReadsCharacteristics(zone.Filter):
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
+                    return;
+                case CostDef.DiscardSelf:
+                    Add("source/discard", "zone identity", ReadTime.Pay);
+                    return;
+                case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
+                    Add("token recipient", "Controller", ReadTime.Resolve);
                     return;
                 case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
                     Add("resource/Discard", "other faces", ReadTime.Pay);

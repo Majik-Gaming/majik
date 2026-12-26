@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ground Rift	hash	9ec2e394ac7c2957	
+Ground Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Ground Rift	1	family:combat-restriction-this-turn(spell;Target creature without flying can't block this turn.)	Target creature without flying can't block this turn.
+Ground Rift	2	family:storm(1)	Storm
