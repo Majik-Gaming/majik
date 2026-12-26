@@ -115,6 +115,16 @@ public sealed class GameContext
     /// </summary>
     public Player? ActivatingPlayer { get; private set; }
 
+    /// <summary>The fixed redraw count offered for giving up this player's hand, when this is that choice.</summary>
+    public int? HandRedrawCount { get; private set; }
+
+    internal GameContext ForHandRedraw(int count)
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.HandRedrawCount = count;
+        return view;
+    }
+
     private Func<int?>? _suggestedActivationX;
 
     /// <summary>A payable X when this view asks for the amount of a cost.</summary>

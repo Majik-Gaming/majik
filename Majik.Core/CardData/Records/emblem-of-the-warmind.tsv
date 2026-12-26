@@ -1,0 +1,5 @@
+card	line	proved by	text
+Emblem of the Warmind	hash	139250b155e6c14b	
+Emblem of the Warmind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Emblem of the Warmind	1	family:enchant-creature(creature you control)	Enchant creature you control
+Emblem of the Warmind	2	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.

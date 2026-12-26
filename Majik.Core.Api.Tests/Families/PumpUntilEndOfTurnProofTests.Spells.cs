@@ -274,7 +274,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         CombatAbilities.HasKeyword(bear, "Haste").Should().BeFalse();
     }
 
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#5308")]
+    [Fact]
     public Task CascadeFromAnotherPlayersCardUsesTheCastersLibrary() => PlaySpell("Violent Outburst", Variant.ControlChange);
 
     [Theory]

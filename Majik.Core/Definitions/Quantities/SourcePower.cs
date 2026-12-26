@@ -8,6 +8,9 @@ public abstract partial record QuantityDef
     /// <summary>The power of the ability's source permanent, read as the instruction resolves (CR 208.3, 608.2h).</summary>
     internal sealed record SourcePower(string PrintedReference) : QuantityDef
     {
+        // The possessive in a source's damage instruction (CR 113.7a, 608.2h).
+        internal static SourcePower Its { get; } = new("its");
+
         internal override int Evaluate(EffectContext context)
         {
             if (context.Source is not { } source) return 0;
@@ -17,6 +20,6 @@ public abstract partial record QuantityDef
         }
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>
-            $"new QuantityDef.SourcePower({writer.Self(PrintedReference)})";
+            this == Its ? "QuantityDef.SourcePower.Its" : $"new QuantityDef.SourcePower({writer.Self(PrintedReference)})";
     }
 }

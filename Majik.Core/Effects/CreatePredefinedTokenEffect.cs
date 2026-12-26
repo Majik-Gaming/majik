@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
@@ -34,6 +35,11 @@ public sealed class CreatePredefinedTokenEffect(
     RoleHost host = RoleHost.None, int targetIndex = -1)
     : IEffect
 {
+    // An ordinary batch uses the affected player's replacement choices (CR 614.16, 616.1).
+    internal static ValueTask CreateBatchAsync(PredefinedToken token, int amount, bool entersTapped,
+        ResolutionContext context, Player creator) =>
+        TokenFactory.CreatePredefinedAsync(token, creator, amount, context, entersTapped);
+
     public string Description { get; } = investigate
         ? $"investigate{(count == 1 ? "" : $" {count} times")}"
         : token == PredefinedToken.Incubator && count == 1 && !tapped

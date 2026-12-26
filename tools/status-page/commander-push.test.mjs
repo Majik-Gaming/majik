@@ -81,7 +81,10 @@ function world(t) {
       if (args.includes('push')) world.after();
       return result;
     }
-    if (command === 'gh') return world.dispatched++, ok(world.dispatchFails ? 1 : 0);
+    if (command === 'gh') {
+      if (args[0] === 'pr') return { ...ok(), stdout: '[]' };
+      return world.dispatched++, ok(world.dispatchFails ? 1 : 0);
+    }
     if (command === 'pwsh') {
       if (pwshCall(args, unknown) === 'build') return ok();
       fs.writeFileSync(value('-Out'), JSON.stringify({ rows: rows() }));

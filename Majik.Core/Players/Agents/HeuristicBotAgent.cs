@@ -778,7 +778,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var preferSelf = request.Intent.HasAny(
                              BotIntent.Buff | BotIntent.Heal
                              | BotIntent.Protection | BotIntent.Draw
-                             | BotIntent.Cantrip)
+                             | BotIntent.Cantrip | BotIntent.BenefitsTarget)
                          || (request.Intent == BotIntent.None && LabelIsBuff(label));
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
@@ -1974,7 +1974,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
+        ctx?.HandRedrawCount is { } count ? Task.FromResult(DiscardForDrawPolicy.ShouldRedraw(ctx.Self, count))
+            : ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
             : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 
     public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct = default) =>

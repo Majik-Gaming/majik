@@ -311,12 +311,41 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => AtLeast ? ObjectFilter.PowerAtLeast(Value) : ObjectFilter.PowerAtMost(Value);
     }
 
-    /// <summary>"It has five or more +1/+1 counters on it" (CR 122.1).</summary>
-    public sealed record SelfHasCounters(CounterType Kind, int AtLeast) : ConditionDef
+    /// <summary>A count of one kind of counter on the source (CR 122.1, 603.4, 608.2h).</summary>
+    public abstract record SelfCounterThreshold : ConditionDef
     {
+        internal SelfCounterThreshold(CounterType kind) => Kind = kind;
+
+        public CounterType Kind { get; init; }
+
         internal override bool AsksTheSource => true;
 
+        internal abstract bool Meets(int count);
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
+        {
+            if (firing.Source is not Permanent source || firing.SourceObject is not { } subject) return false;
+            if (TrackedObject.OnBattlefield(source, subject) is { } live) return Meets(live.Counters.Count(Kind));
+            return source.Memory?.Of(subject) is { Zone: Zones.ZoneType.Battlefield } departed
+                && Meets(departed.Status.Counters.Count(Kind));
+        };
+    }
+
+    /// <summary>"It has five or more +1/+1 counters on it" (CR 122.1).</summary>
+    public sealed record SelfHasCounters(CounterType Kind, int AtLeast) : SelfCounterThreshold(Kind)
+    {
+        internal override bool Meets(int count) => count >= AtLeast;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.HasCounters(Kind, AtLeast);
+    }
+
+    /// <summary>"This artifact has fewer than three charge counters on it" (CR 122.1, 603.4).</summary>
+    public sealed record SelfHasFewerCounters(CounterType Kind, int Below, string PrintedReference = "it")
+        : SelfCounterThreshold(Kind)
+    {
+        internal override bool Meets(int count) => count < Below;
+
+        internal override ObjectFilter AsFilter() => !ObjectFilter.HasCounters(Kind, Below);
     }
 
     /// <summary>"It's attacking alone" (CR 506.5).</summary>

@@ -623,7 +623,7 @@ public sealed class TurnDriver
     {
         if (from == StepStateType.Upkeep)
         {
-            if (Begin(StepStateType.Upkeep)) await RemoveSuspendTimeCountersAsync(activePlayer, ct);
+            Begin(StepStateType.Upkeep);
             await PriorityRound(activePlayer, ct);
             if (TurnEnded(activePlayer)) return;
 
@@ -1033,63 +1033,6 @@ public sealed class TurnDriver
         await Fx.DrawCardsAsync(player, 1, ResolutionContext.For(player, agent, ctx, chosenTargets: null, ct));
     }
 
-    /// <summary>
-    /// CR 702.62a — suspend's two triggered abilities, for each card the active
-    /// player owns that is suspended: "At the beginning of your upkeep, if this
-    /// card is suspended, remove a time counter from it", and "When the last
-    /// time counter is removed from this card, if it's exiled, you may cast it
-    /// without paying its mana cost" (a creature cast this way has haste,
-    /// SpellCastFlow, CR 702.62a). Both are done as the upkeep begins, before
-    /// anyone gets priority: the counter removal does not use the stack here,
-    /// and the cast spell is put on the stack, so players can respond to it.
-    /// A card that cannot be cast then (no legal targets) stays in exile, no
-    /// longer suspended.
-    /// </summary>
-    private async Task RemoveSuspendTimeCountersAsync(Player activePlayer, CancellationToken ct)
-    {
-        var ready = new List<Majik.Core.Cards.Card>();
-        foreach (var card in activePlayer.Zones.Exile.GetCards().OfType<Majik.Core.Cards.Card>().ToList())
-        {
-            if (!card.IsSuspended || !ReferenceEquals(card.Owner, activePlayer)) continue;
-            var left = Math.Max(0, card.SuspendTimeCounters!.Value - 1);
-            card.SetSuspendTimeCounters(left);
-            if (left == 0) ready.Add(card);
-        }
-        if (ready.Count == 0 || !_agents.TryGetValue(activePlayer, out var agent)) return;
-
-        foreach (var card in ready)
-        {
-            card.SetSuspendTimeCounters(null);
-            if (card.Zone != Majik.Core.Zones.ZoneType.Exile || GameIsOver()) continue;
-            // CR 608.2g — the cast suspend gives is one an effect makes,
-            // through the same dispatcher as any other.
-            var ctx = ContextFor(activePlayer);
-            var free = EffectCast.FromSuspend;
-            // CR 702.62a — it cannot be cast now (not implemented, no legal
-            // target, an unpayable cost increase): it stays exiled, and the
-            // player is not asked.
-            if (ctx.WhyNotCastWhileResolving!(activePlayer, card, free) is not null) continue;
-            // CR 702.62a — "you MAY cast it without paying its mana cost. If
-            // you don't, it remains exiled."
-            var cast = await Majik.Core.Decisions.AgentDecisions.Of(agent).Ask(
-                Majik.Core.Decisions.DeclarativeChoice.Of(activePlayer, ctx, new Majik.Core.Players.Agents.ChoiceRequest(
-                    Majik.Core.Players.Agents.ChoiceKind.YesNo,
-                    $"{card.Name}: its last time counter was removed. Cast it without paying its mana cost?",
-                    Min: 0, Max: 1, Candidates: Array.Empty<object>(),
-                    Intent: Majik.Core.Cards.BotIntent.CardAdvantage, Optional: true)), ct).ConfigureAwait(false);
-            if (cast.Count == 0) continue;
-
-            // CR 702.62a — "If you cast a creature spell this way, it gains
-            // haste until you lose control of the spell or the permanent it
-            // becomes."
-            if (await ctx.CastWhileResolving!(activePlayer, card, free, ct).ConfigureAwait(false)
-                && card is Permanent creature && CurrentCharacteristics.HasType(creature, Majik.Core.Cards.Types.CardType.Creature))
-            {
-                _continuousEffects?.Register(Majik.Core.Effects.AbilityEffects.GrantUntilYouLoseControl(creature, "Haste", activePlayer));
-            }
-        }
-    }
-
     private async Task PriorityRound(Player activePlayer, CancellationToken ct)
     {
         // CR 725.1f, 725.2f — a copy made while the turn or the combat phase was being ended: nobody gets priority.
@@ -1173,6 +1116,7 @@ public sealed class TurnDriver
                 _agents[actor].NotifyActionReversed(cannot);
                 return false;
             }
+            var inHand = concrete.Ref;
             var cost = suspend.AlternativeManaCost;
             using var libraryTopSight = actor.Game?.BeginLibraryTopProposal() ?? default;
             if (cost.TotalValue > 0)
@@ -1193,7 +1137,11 @@ public sealed class TurnDriver
                     return false;
                 }
             }
-            _zoneService.MoveCard(card, Majik.Core.Zones.ZoneType.Hand, Majik.Core.Zones.ZoneType.Exile);
+            if (actor.HasLost || concrete.Ref != inHand || concrete.Zone != ZoneType.Hand) return false;
+            _zoneService.MoveCard(card, ZoneType.Hand, ZoneType.Exile);
+            if (concrete.Zone != ZoneType.Exile || concrete.IsExiledFaceDown
+                || concrete.Ref != inHand with { Incarnation = inHand.Incarnation + 1 }) return false;
+
             concrete.SetSuspendTimeCounters(suspend.TimeCounters);
             return true;
         }

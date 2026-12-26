@@ -257,7 +257,8 @@ public static class CastJudge
         switch ((Decision)decision)
         {
             case ChooseOne<ICard> pick:
-                said = HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, pick.Context.Intent,
+                // The question is a cast whatever zone it shows (a look says Tutor, a reveal nothing).
+                said = HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
                     (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
                 break;
             case YesNo { Context.CastCard: { } card }:

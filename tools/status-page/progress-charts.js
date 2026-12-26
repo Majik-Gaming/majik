@@ -180,9 +180,9 @@ function drawProgress(data) {
       num(latest.perDay));
   }
 
-  function decks(box, readings, key, unit, top, steps) {
+  function decks(box, readings, key, unit, top, steps, height = 190) {
     const stops = readings.map(r => [r.time, `${r.label}: ${num(r[key])} ${r[key] === 1 ? unit.replace(/^(card|deck)s/, '$1') : unit}`]);
-    const { svg, x, y } = frame(box, { height: 190, t0: readings[0].time, t1: readings.at(-1).time, stops, top });
+    const { svg, x, y } = frame(box, { height, t0: readings[0].time, t1: readings.at(-1).time, stops, top });
     series(svg, x, y, readings, key, steps);
     node(svg, 'text', { class: 'strong', x: x(readings.at(-1).time), y: y(readings.at(-1)[key]) - 9, 'text-anchor': 'end' },
       num(readings.at(-1)[key]));
@@ -199,7 +199,9 @@ function drawProgress(data) {
     box.setAttribute('aria-describedby', `${id}-summary`);
     drawings.push({ box, draw, width: 0 });
   };
-  const { cards, decks: readings } = data;
+  const { cards, decks: readings, currentDeck } = data;
+  if (currentDeck?.length) add('chart-current-deck', 'Graph of cards left in this deck', box =>
+    decks(box, currentDeck, 'left', 'cards left', Math.max(...currentDeck.map(r => r.left)), true, 170));
   if (cards) add('chart-playable', 'Graph of playable cards', box => playable(box, cards));
   if (cards?.bars.length) add('chart-added', 'Graph of cards added per day', box => added(box, cards));
   if (readings) {

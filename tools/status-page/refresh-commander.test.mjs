@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { assemble, changes, format, refresh } from './refresh-commander.mjs';
 import { manifestSetId } from './commander-acceptance.mjs';
-import { priorityNames } from './commander-progress.mjs';
+import { arrange, parseFocus, priorityNames } from './commander-progress.mjs';
 import { figures, isBuild, isCall, pwshCall } from './test-stubs.mjs';
 
 const head = 'b'.repeat(40);
@@ -24,6 +24,7 @@ const failures = {
   build: isBuild,
   dispatch: call => isCall(call, 'gh', 'workflow', 'run'),
   push: call => isCall(call, 'git', 'push'),
+  workReading: call => isCall(call, 'gh', 'pr', 'list') && call.args.at(-1).includes('headRefOid'),
 };
 
 /**
@@ -120,7 +121,10 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     }
     assert.equal(command, 'pwsh');
     if (pwshCall(args, unknown) === 'build') return ok();
-    fs.writeFileSync(value('-Out'), JSON.stringify({ rows, missingCards }));
+    const work = args.includes('-WorkNames') ? {
+      checkedNames: [], deckChecking: Object.fromEntries(rows.map(row => [row.name, 0])),
+    } : {};
+    fs.writeFileSync(value('-Out'), JSON.stringify({ rows, missingCards, ...work }));
     return ok();
   };
   const api = {
@@ -149,7 +153,12 @@ const oneFewer = name => rows => {
 
 const dispatch = ['gh', 'workflow', 'run', 'status-page.yml', '--repo', 'Majik-Gaming/majik', '--ref', 'main'];
 /** The data branch as a first publication leaves it: the figures main has. */
-const onBranch = (progress = current()) => [format(progress)];
+const onBranch = (progress = current()) => {
+  const override = parseFocus(fs.readFileSync(new URL('focus-decks.json', import.meta.url), 'utf8'), progress);
+  return [format({ ...progress, focus: arrange(progress, override).focus,
+    beingChecked: { revision: progress.other.revision, measured: progress.other.measured, count: 0, names: [],
+      currentDeckCount: 0 } })];
+};
 
 test('an unchanged result publishes nothing, removes the worktree and is not measured again', () => {
   const w = world({ data: onBranch() });
@@ -157,7 +166,7 @@ test('an unchanged result publishes nothing, removes the worktree and is not mea
   assert.match(w.text(), /No count changed; nothing to publish/);
   assert.equal(w.built(), 1);
   assert.equal(w.branch.length, 1);
-  assert.equal(w.ran('gh'), 0);
+  assert.equal(w.ran('gh', 'pr', 'list'), 1);
   assert.equal(w.ran('git', 'worktree', 'remove'), 2);
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'lock')));
   assert.deepEqual(fs.readdirSync(w.stateDir).sort(), ['refresh.log', 'state.json'], 'no worktree or scratch is left');
@@ -177,7 +186,7 @@ test('a scratch folder whose random name ends in gh is not a call of gh', t => {
   const w = world({ data: onBranch() });
   assert.equal(w.run(), 0, w.text());
   assert.ok(w.calls.some(call => call.args.some(arg => arg.endsWith('run-abcdgh'))), 'the folder was used');
-  assert.equal(w.ran('gh'), 0);
+  assert.equal(w.ran('gh', 'pr', 'list'), 1);
 });
 
 test('off Windows and in a CI job the build is dotnet itself, with no slot', () => {
@@ -214,7 +223,7 @@ test('a changed count is pushed to the data branch and the page rebuilt, with no
   assert.equal(format(written), w.branch.at(-1));
   assert.ok(!w.branch.at(-1).includes(w.root), 'no local path is published');
   assert.equal(w.ran(...dispatch), 1);
-  assert.equal(w.ran('gh', 'pr'), 0);
+  assert.equal(w.ran('gh', 'pr', 'create'), 0);
   assert.equal(w.ran('git', 'commit'), 0);
   assert.equal(w.ran('git', '--force', remote), 0);
   assert.equal(w.ran('git', 'push', '--quiet', remote, `${'3'.repeat(40)}:refs/heads/status-data`), 1);
@@ -244,7 +253,7 @@ test('a change in the other decks alone is published at once, and an open pull r
     open: [{ number: 7, headRefName: 'chore/commander-progress-aaaaaaaaa' }] });
   assert.equal(w.run(['--timed']), 0, w.text());
   assert.equal(w.branch.length, 2);
-  assert.equal(w.ran('gh', 'pr'), 0);
+  assert.equal(w.ran('gh', 'pr', 'create'), 0);
 });
 
 test('a merge arriving during a measurement is measured next, and only one runs at a time', () => {
@@ -288,7 +297,9 @@ test('figures that fail the strict check are not pushed', () => {
   const w = world({ edit: rows => { rows.find(r => r.name === 'Temur Roar').distinctCards = 'Secret Card'; } });
   assert.equal(w.run(['--timed']), 2);
   assert.equal(w.ran('git', 'push'), 0);
-  assert.equal(w.ran('gh'), 0);
+  assert.equal(w.ran('gh', 'pr', 'list'), 1);
+  assert.equal(w.ran('gh', 'workflow'), 0);
+  assert.equal(w.ran('gh', 'pr', 'create'), 0);
   assert.ok(!w.text().includes('Secret'), w.text());
 });
 
@@ -610,7 +621,9 @@ test('--no-pr writes the figures to a file and leaves no state', () => {
   const out = path.join(w.root, 'out.json');
   assert.equal(w.run(['--no-pr', '--out', out]), 0, w.text());
   assert.equal(JSON.parse(fs.readFileSync(out, 'utf8')).priority.revision, head);
-  assert.equal(w.ran('gh'), 0);
+  assert.equal(w.ran('gh', 'pr', 'list'), 1);
+  assert.equal(w.ran('gh', 'workflow'), 0);
+  assert.equal(w.ran('gh', 'pr', 'create'), 0);
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'state.json')));
 });
 
@@ -661,4 +674,14 @@ test('a verified named report records only its selected deck', () => {
   acceptance.outcome = 'GameplayFailed';
   acceptance.gamesVerified = false;
   assert.equal(next().verifiedDecks, undefined);
+});
+
+test('a failed work reading clears the old list and publishes the deck figures', () => {
+  const w = world({ data: onBranch(), fail: { workReading: 1 } });
+  assert.equal(w.run(['--force']), 0, w.text());
+  assert.equal(w.branch.length, 2);
+  assert.match(w.text(), /Work being checked is unavailable/);
+  assert.equal(w.published().beingChecked, undefined);
+  assert.equal(w.published().focus.current.deck, w.published().focus.override.deck);
+  assert.equal(w.ran(...dispatch), 1);
 });

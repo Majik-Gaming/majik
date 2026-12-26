@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DoneRecords.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
@@ -170,6 +171,19 @@ internal static class SecondEffectReads
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
+                case QuantityDef.TriggeringCastTargetCount:
+                    Add("operand/cast target count", "target choices", ReadTime.Event);
+                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
+                    return;
+                case EnchantCreatureFamily.EnchantCreatureDef
+                {
+                    Allowed: EnchantCreatureFamily.Host.CreatureYouControl
+                        or EnchantCreatureFamily.Host.CreatureAnOpponentControls
+                        or EnchantCreatureFamily.Host.CreatureYouDontControl,
+                }:
+                    Add("target/enchant host", "Controller", ReadTime.Resolve);
+                    Add("operand/attachment", "Controller", ReadTime.PreCheck);
+                    return;
                 case RevealOrEntersTappedDef reveal:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     // CR 709.4, 712.8a, 715.4: the revealed card is read in the hand.
@@ -214,6 +228,10 @@ internal static class SecondEffectReads
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
+                case EffectDef.PutCounters { Who: Affected.ThisObject } put
+                    when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
+                    Add("source/named counter placement", "counter replacement", ReadTime.Resolve);
+                    break;
                 case SourceSelector:
                     role = "source/selector";
                     break;
@@ -225,6 +243,12 @@ internal static class SecondEffectReads
                 case ZoneSelector { Zone: not ZoneType.Battlefield } zone when ReadsCharacteristics(zone.Filter):
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
+                    return;
+                case CostDef.DiscardSelf:
+                    Add("source/discard", "zone identity", ReadTime.Pay);
+                    return;
+                case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
+                    Add("token recipient", "Controller", ReadTime.Resolve);
                     return;
                 case CostDef.Discard { Filter: { } filter } when ReadsCharacteristics(filter):
                     Add("resource/Discard", "other faces", ReadTime.Pay);
@@ -246,9 +270,20 @@ internal static class SecondEffectReads
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
                     return;
+                case QuantityDef.SourcePower when definition is TriggeredAbilityDef { Effect: EffectDef.Instructions }:
+                    Add("source/power damage", "Power", ReadTime.Resolve);
+                    Add("source/power damage", "counter replacement", ReadTime.Resolve);
+                    Add("source/power damage", "zone identity", ReadTime.Resolve);
+                    Add("source/power damage", "damage prevention", ReadTime.Resolve);
+                    return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;
+                case EffectDef.CreatePredefinedTokens { Creator: not null }:
+                    Add("operand/token creator", "copy targets", ReadTime.Resolve);
+                    Add("operand/token creator", "player hexproof", ReadTime.Offer);
+                    Add("operand/token creator", "departed player", ReadTime.Resolve);
+                    break;
                 case QuantityDef.Fixed or Quantity.Constant:
                     Exclude("CR 107.1, 608.2h (value fixed)");
                     return;
@@ -340,6 +375,9 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
+                case EffectDef.LookAndDistribute:
+                    Add("operand/private library look", "library order", ReadTime.Resolve);
+                    break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
                     Add("operand/unpriced play permission", "chosen face", ReadTime.Offer);

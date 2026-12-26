@@ -1,0 +1,7 @@
+card	line	proved by	text
+Aquitect's Defenses	hash	bc3c25b8b89e7659	
+Aquitect's Defenses	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Aquitect's Defenses	1	family:flash(this)	Flash
+Aquitect's Defenses	2	family:enchant-creature(creature you control)	Enchant creature you control
+Aquitect's Defenses	3	family:triggered(enters;When ~ enters^ enchanted creature gains hexproof until end of turn.)	When this Aura enters, enchanted creature gains hexproof until end of turn.
+Aquitect's Defenses	4	family:static-bonus(enchanted +1/+2)	Enchanted creature gets +1/+2.

@@ -1,0 +1,5 @@
+Majik.Core/Game/Casting/ResolvingCastOffer.cs	Majik.Core.Api.Tests	class	Families.ResolvingCastFromSetTests	-	U44 slice 1 scoped offers and two- and four-seat games
+Majik.Core/Game/Casting/ResolvingCasts.cs	Majik.Core.Api.Tests	class	Families.ResolvingCastFromSetTests	-	U44 slice 1 restrictions and visibility
+Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	Public selection, reorder and replay
+Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Exact exile object, costs and hand fallback
+Majik.Core.Api.Tests/Families/ResolvingCastFromSetTests*.cs	Majik.Core.Api.Tests	class	Families.ResolvingCastFromSetTests	-	Real games from a look or exile during resolution

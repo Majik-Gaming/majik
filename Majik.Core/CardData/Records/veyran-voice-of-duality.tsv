@@ -1,0 +1,5 @@
+card	line	proved by	text
+Veyran, Voice of Duality	hash	fd5144d9072b1abc	
+Veyran, Voice of Duality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Efreet Wizard 2/2
+Veyran, Voice of Duality	1	AdditionalTriggerFiringsInAGameTests.EveryPrintedLineWorksWithANonlegendaryCopy, family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ ~ gets +1/+1 until end of turn.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, Veyran gets +1/+1 until end of turn.
+Veyran, Voice of Duality	2	AdditionalTriggerFiringsInAGameTests.EveryPrintedLineWorksWithANonlegendaryCopy, family:additional-trigger-firings(your instant or sorcery cast or copy)	If you casting or copying an instant or sorcery spell causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.

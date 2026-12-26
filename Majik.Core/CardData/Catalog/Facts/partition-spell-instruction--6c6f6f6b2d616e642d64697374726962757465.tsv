@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	look-and-distribute	Baseline	passed	LookAndDistributeProofTests.ReadingAndRemovingTheInstruction	-
+spell-instruction	look-and-distribute	ControlChange	passed	LookAndDistributeProofTests.UsesTheCastersLibrary	-
+spell-instruction	look-and-distribute	LastKnownInformation	passed	LookAndDistributeProofTests.CounteredThenCastAgain	-
+spell-instruction	look-and-distribute	ThreeSeats	passed	LookAndDistributeProofTests.AtThreeSeats	-
+spell-instruction	look-and-distribute	Replacement	passed	LookAndDistributeProofTests.RestInPeaceReplacesTheGraveyardPlacement	-
+spell-instruction	look-and-distribute	Copy	passed	LookAndDistributeProofTests.CopyUsesItsControllersLibrary	-

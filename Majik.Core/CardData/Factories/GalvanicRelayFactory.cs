@@ -2,7 +2,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
-using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -21,9 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented
 /// - <b>Sorcery {2}{R}</b> (Red) card shape, owner / controller wired.
-/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
-///   each other spell cast before it this turn, by any player.
-///
+/// - Storm is bound from the card data (CR 702.40).
 /// ## Not implemented
 /// The first sentence. <see cref="BuildDefinition"/> exiles the top X cards,
 /// X given by its caller, which is not the printed text and which no game
@@ -35,7 +32,7 @@ public static class GalvanicRelayFactory
     public const string CardName = "Galvanic Relay";
     public const string PrintedManaCost = "{2}{R}";
 
-    /// <summary>Galvanic Relay as a Sorcery card with its storm trigger.</summary>
+    /// <summary>Galvanic Relay as a Sorcery card before printed keywords are bound.</summary>
     public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -43,7 +40,6 @@ public static class GalvanicRelayFactory
         var card = new Sorcery(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.AddAbility(StormHelper.Build(card, owner));
         return card;
     }
 

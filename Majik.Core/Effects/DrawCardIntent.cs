@@ -28,6 +28,10 @@ public interface ISavesFromEmptyLibrary
 
 public sealed record DrawCardIntent(Player Player) : IReplaceableEvent
 {
+    /// <summary>How many draws of the same instruction come before this one. Only a question asked before anything is
+    /// drawn sets it (CR 121.2b); a real draw follows the ones already counted.</summary>
+    public int Ahead { get; init; }
+
     Player? IReplaceableEvent.AffectedPlayer => Player;
 
     string IReplaceableEvent.Outcome => $"{Player.Name} draws a card";

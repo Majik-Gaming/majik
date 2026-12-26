@@ -58,7 +58,7 @@ public sealed record ZoneAbilityLine(ZoneType Zone, string Cost, string Effect, 
 /// carries the zone and the cost (<c>family:zone-ability(hand;{X};Discard this card)</c>); the label, the effect and the
 /// clauses are in <see cref="LineReading.Rest"/>, and the per-card game plays them.
 /// </summary>
-public sealed class ZoneAbilityFamily() : WholeLineFamily("zone-ability", "CR 113.6", "CR 602.2", "CR 702.57")
+public sealed partial class ZoneAbilityFamily() : WholeLineFamily("zone-ability", "CR 113.6", "CR 602.2", "CR 702.57"), IAbilitySourceWriter
 {
     private static readonly Regex Shape = new(
         "^(?:(?<label>Channel|Delirium|Metalcraft|Corrupted|Descend 8|Bloodrush|Renew|Dinosaur Formula|Forecast) — )?(?<cost>[^:\"•—]+): (?<effect>.+?)(?: Activate only (?<riders>[^.]+)\\.)?$",

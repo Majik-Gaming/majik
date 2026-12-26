@@ -3,11 +3,13 @@ using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -47,18 +49,53 @@ public readonly record struct TargetEffect(
     /// its instructions (#6388); a spell being cast from its card; any other
     /// request says it on its intent (#6290).
     /// </summary>
-    public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request) =>
-        OfSlot(request.Effect, request.RequirementIndex)
-        ?? (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
+    public static TargetEffect OfRequest(GameContext ctx, Player self, TargetRequest request)
+    {
+        if (OfSlot(request.Effect, request.RequirementIndex) is { } effect)
+            return effect.UnreadDamage && request.EstimatedDamage > 0
+                ? effect with { Damage = request.EstimatedDamage } : effect;
+        return ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, self)) is { } cast
             ? OfSpell(cast.Card, request, request.RequirementIndex, request.RequirementCount)
             : request.Intent.HasAny(BotIntent.BenefitsTarget)
                 ? new TargetEffect(TargetPolarity.Beneficial)
-                : Unknown);
+                : Unknown;
+    }
+
+    // For this joined instruction the public body and the printed counters give the agent a damage estimate.
+    // The source's future power and the counter or damage replacements are evaluated during resolution.
+    internal static int JoinedSourceDamage(EffectDef? effect, TargetChooser chooser) =>
+        effect is EffectDef.Instructions
+        {
+            Steps:
+            [
+                EffectDef.PutCounters { Who: Affected.ThisObject, Counter: var kind, Count: var counters },
+                EffectDef.DealDamage { Amount: QuantityDef.SourcePower, Dealer: null },
+            ],
+        }
+        && kind == CounterType.PlusOnePlusOne
+        && chooser.Source is Permanent { Zone: ZoneType.Battlefield } source
+        && chooser.SourceObject == source.Ref && source.IsEffectivelyCreature()
+            ? Math.Max(0, source.GetEffectivePower() + counters)
+            : 0;
 
     /// <summary>A defined spell's slot from its effect's data, any other from its text.</summary>
-    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount) =>
-        OfSlot(request.Effect ?? (card is Card { Definition.Faces: [{ Spell.Effect: var printed }] } ? printed : null), slot)
-            is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
+    public static TargetEffect OfSpell(ICard card, TargetRequest request, int slot, int slotCount)
+    {
+        var (effect, own) = InstructionOf(
+            request.Effect ?? (card is Card { Definition.Faces: [{ Spell.Effect: var printed }] } ? printed : null), request, slot);
+        return OfSlot(effect, own) is { Polarity: not TargetPolarity.Unknown } typed ? typed : Of(card, request, slot, slotCount);
+    }
+
+    /// <summary>The instruction a target request belongs to and its slot there: a mode's targets are the mode's own (CR 700.2c),
+    /// so nothing another mode does is read for them. The slot is -1, which no instruction names, in a mode of several
+    /// targets: the request does not say which of them it is.</summary>
+    public static (EffectDef? Effect, int Slot) InstructionOf(EffectDef? effect, TargetRequest request, int slot)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        return effect is EffectDef.Modal modal && request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count
+            ? (modal.Modes[mode].Effect, modal.Modes[mode].Targets.Count == 1 ? 0 : -1)
+            : (effect, slot);
+    }
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,

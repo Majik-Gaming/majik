@@ -1,39 +1,52 @@
 ﻿using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
-using Majik.Core.Counters;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>
-/// "It has five or more +1/+1 counters on it": the judged permanent has at least that many counters of the kind.
-/// </summary>
-public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfHasCounters>
+/// <summary>A lower or upper bound on the source's counters of one kind (CR 122.1, 603.4).</summary>
+public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfCounterThreshold>
 {
     [GeneratedRegex(@"^It has (?<count>[a-z]+) or more (?<kind>\+1/\+1|-1/-1) counters on it$")]
-    private static partial Regex Printed();
+    private static partial Regex AtLeast();
+
+    [GeneratedRegex(@"^(?<subject>It|This [a-z]+) has fewer than (?<count>[a-z]+) (?<kind>\S+) counters on it$")]
+    private static partial Regex FewerThan();
 
     public string Id => "condition.it-has-counters";
 
     public NodeKind Kind => NodeKind.Condition;
 
-    public Type NodeType => typeof(ConditionDef.SelfHasCounters);
+    public Type NodeType => typeof(ConditionDef.SelfCounterThreshold);
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 122.1"],
+        Rules = ["CR 122.1", "CR 603.4"],
         Item = ConditionPhrases.Item,
         Form = ProofForm.PerCardGames,
     };
 
-    public ConditionDef.SelfHasCounters? Read(Phrase phrase, IGrammar grammar)
+    public ConditionDef.SelfCounterThreshold? Read(Phrase phrase, IGrammar grammar)
     {
-        if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
-        var count = Array.IndexOf(KeywordActionLineFamily.Words, m.Groups["count"].Value);
-        if (count < 2) return null;
-        var kind = m.Groups["kind"].Value == "+1/+1" ? CounterType.PlusOnePlusOne : CounterType.MinusOneMinusOne;
-        return new ConditionDef.SelfHasCounters(kind, count);
+        var below = phrase.Text.Contains(" has fewer than ", StringComparison.Ordinal);
+        var match = (below ? FewerThan() : AtLeast()).Match(phrase.Text);
+        if (!match.Success) return null;
+        var count = Array.IndexOf(KeywordActionLineFamily.Words, match.Groups["count"].Value);
+        if (count < 2 || CounterWords.Of(match.Groups["kind"].Value) is not { } kind) return null;
+        if (!below) return new ConditionDef.SelfHasCounters(kind.Counter, count);
+        var subject = SliceInfo.Lower(match.Groups["subject"].Value);
+        return kind.Kind is CounterWordKind.Marker or CounterWordKind.Size
+            && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
+            ? new ConditionDef.SelfHasFewerCounters(kind.Counter, count, subject)
+            : null;
     }
 
-    public string Render(ConditionDef.SelfHasCounters node, IRenderer renderer) =>
-        $"It has {KeywordActionLineFamily.Words[node.AtLeast]} or more {node.Kind.Name} counters on it";
+    public string Render(ConditionDef.SelfCounterThreshold node, IRenderer renderer) => node switch
+    {
+        ConditionDef.SelfHasCounters atLeast =>
+            $"It has {KeywordActionLineFamily.Words[atLeast.AtLeast]} or more {atLeast.Kind.Name} counters on it",
+        ConditionDef.SelfHasFewerCounters fewer =>
+            $"{SliceInfo.Sentence(fewer.PrintedReference)} has fewer than {KeywordActionLineFamily.Words[fewer.Below]} "
+            + $"{CounterWords.Of(fewer.Kind)!.Word} counters on it",
+        _ => throw new InvalidOperationException($"Unknown counter threshold {node}."),
+    };
 }
