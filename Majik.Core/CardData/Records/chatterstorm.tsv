@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chatterstorm	hash	2ab2c8dc4148941a	
+Chatterstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Chatterstorm	1	family:fixed-creature-token-spell(Create a 1/1 green Squirrel creature token.)	Create a 1/1 green Squirrel creature token.
+Chatterstorm	2	family:storm(1)	Storm

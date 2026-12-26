@@ -5,6 +5,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.ValueObjects;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -65,6 +66,7 @@ public sealed class StormInAGameTests
     [Fact]
     [Validates("Brain Freeze", 1)]
     [Validates("Brain Freeze", 2)]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, "Brain Freeze", "Storm")]
     public async Task BrainFreeze_AfterTwoSpells_MillsNine()
     {
         // {1}{U}: one Island is enough beside the Mountains.
@@ -122,7 +124,8 @@ public sealed class StormInAGameTests
 
         t.Alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Where(c => c.HasSubtype(CardSubtype.Goblin)).Should().HaveCount(6)
-            .And.OnlyContain(c => c.IsToken && c.Power == 1 && c.Toughness == 1);
+            .And.OnlyContain(c => c.IsToken && c.Power == 1 && c.Toughness == 1
+                && CardColors.GetColors(c).SetEquals(new[] { ManaColor.Red }));
     }
 
     [Fact]

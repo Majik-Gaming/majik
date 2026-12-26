@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -46,6 +47,9 @@ public sealed class TargetCreatureGetsLinesInAGameTests
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("target-creature-gets");
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(
+        name => new TargetCreatureGetsLinesInAGameTests().EveryTargetCreatureGetsLine_ChangesPowerAndToughnessUntilEndOfTurn(name));
 
     public static TheoryData<string> Cards() => Family.Cards();
 

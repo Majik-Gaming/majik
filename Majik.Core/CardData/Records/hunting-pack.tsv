@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hunting Pack	hash	ad65a125fa4eedf5	
+Hunting Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Instant
+Hunting Pack	1	family:fixed-creature-token-spell(Create a 4/4 green Beast creature token.)	Create a 4/4 green Beast creature token.
+Hunting Pack	2	family:storm(1)	Storm

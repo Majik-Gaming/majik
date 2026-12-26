@@ -48,6 +48,8 @@ public class FlusterstormFactoryTests
     private readonly Player _alice = new("Alice", 20);
     private readonly Player _bob = new("Bob", 20);
 
+    private Instant BuildCard() => (Instant)new ScryfallCardFactory(EmbeddedCardRepository.Shared).Create("Flusterstorm", _alice);
+
     public FlusterstormFactoryTests()
     {
         _stack = new Majik.Core.Stack.Stack(_bus);
@@ -63,7 +65,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public void Create_HasInstantShape_Blue_AtCostU()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
 
         fs.Name.Should().Be("Flusterstorm");
         fs.ManaCost.Should().Be("{U}");
@@ -93,7 +95,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public void Card_HasStructuralStormTrigger()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
 
         var triggers = fs.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1, "Flusterstorm prints one triggered ability — Storm.");
@@ -113,7 +115,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public async Task CountersInstantSpell_WhenControllerCannotPayOne()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
         fs.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(fs);
 
@@ -141,7 +143,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public async Task CountersSorcerySpell_WhenControllerCannotPayOne()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
         fs.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(fs);
 
@@ -173,7 +175,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public async Task DoesNotCounter_WhenControllerAutoPaysOne()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
         fs.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(fs);
 
@@ -207,7 +209,7 @@ public class FlusterstormFactoryTests
     [Fact]
     public async Task DoesNotCounter_CreatureSpell()
     {
-        var fs = FlusterstormFactory.Create(_alice);
+        var fs = BuildCard();
         fs.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(fs);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reaping the Graves	hash	2423f1a1fbb69b3c	
+Reaping the Graves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Reaping the Graves	1	family:graveyard-return-spell(hand;target creature card)	Return target creature card from your graveyard to your hand.
+Reaping the Graves	2	family:storm(1)	Storm
