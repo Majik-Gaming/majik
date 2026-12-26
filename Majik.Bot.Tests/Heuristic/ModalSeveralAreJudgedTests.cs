@@ -68,6 +68,24 @@ public sealed class ModalSeveralAreJudgedTests
         Assert.Equal(ZoneType.Battlefield, own.Zone);
     }
 
+    [Fact]
+    public async Task AustereCommandValuesOnlyPermanentsItsDestructionCanTake()
+    {
+        using var game = Table(4);
+        var myrs = Enumerable.Range(0, 5).Select(_ => game.Place(game.Bob, "Darksteel Myr")).ToList();
+        var giant = game.Place(game.Carol!, "Hill Giant");
+        var anthem = game.Place(game.Players[^1], "Glorious Anthem");
+        var spell = game.Place(game.Alice, "Austere Command", ZoneType.Hand);
+        game.AddMana(game.Alice, "4WW");
+        game.SetAgent(game.Alice, Bot(game, client: true));
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Graveyard, ZoneType.Graveyard), (giant.Zone, anthem.Zone));
+        Assert.All(myrs, myr => Assert.Equal(ZoneType.Battlefield, myr.Zone));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
