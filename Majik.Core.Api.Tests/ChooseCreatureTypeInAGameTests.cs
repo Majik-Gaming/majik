@@ -152,10 +152,8 @@ public partial class FactorySpellsInAGameTests
     }
 }
 
-/// <summary>#4142 — CR 400.7: a flickered Plague Engineer is a new object and
-/// never keeps the old object's type. The return from Ephemerate cannot ask
-/// yet (#3860), so it has none: the Bears is 1/1 before the flicker and 2/2
-/// after.</summary>
+/// <summary>CR 400.7, 614.12: Ephemerate returns Plague Engineer as a new object.
+/// Its controller chooses another creature type as it enters.</summary>
 public sealed class PlagueEngineerFlickerInAGameTests
 {
     [Fact]
@@ -181,6 +179,8 @@ public sealed class PlagueEngineerFlickerInAGameTests
                 var pe = t.In(t.Alice, ZoneType.Battlefield, "Plague Engineer");
                 beforeFlicker = (bears.GetPower(), bears.GetToughness());
                 chosenBefore = CreatureTypes.ChosenFor(pe);
+                t.PreferNames.Clear();
+                t.PreferNames.Add("Elf");
                 t.PreferTargets.Add(pe.InstanceId);
                 return Majik.Core.Api.Tests.DeckCardBehaviour.LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Ephemerate"));
             }
@@ -190,9 +190,9 @@ public sealed class PlagueEngineerFlickerInAGameTests
         chosenBefore.Should().Be("Bear");
         beforeFlicker.Should().Be((1, 1), "Bear was chosen for the first object");
         var engineer = t.In(t.Alice, ZoneType.Battlefield, "Plague Engineer");
-        CreatureTypes.ChosenFor(engineer).Should().BeNull("the returned object is new (CR 400.7) and was not asked (#3860)");
+        CreatureTypes.ChosenFor(engineer).Should().Be("Elf", "the returned object asks for a fresh type");
         (bears.GetPower(), bears.GetToughness()).Should().Be((2, 2), "the old object's type does not carry over");
-        t.ChoiceSkips.Should().Contain("Plague Engineer: ChooseCreatureTypeReplacement", "the skipped choice is reported");
+        t.ChoiceSkips.Should().NotContain("Plague Engineer: ChooseCreatureTypeReplacement");
     }
 }
 

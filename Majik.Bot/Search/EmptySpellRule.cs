@@ -150,8 +150,10 @@ internal static class EmptySpellRule
     private static bool HasAnEntersAbility(object candidate)
     {
         if (candidate is not Permanent { IsToken: false } permanent) return false;
-        var name = permanent.Name;
-        foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
+        var row = SharedCardData.Repo.GetByName(permanent.Name);
+        // CR 712.11: a card of two faces comes back with its front face up, and its text is on that face.
+        var (name, text) = row?.Faces is [var front, ..] ? (front.Name, front.OracleText) : (permanent.Name, row?.OracleText);
+        foreach (Match line in EntersLine.Matches(text ?? ""))
         {
             var who = line.Groups["who"].Value;
             if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
@@ -241,8 +243,21 @@ internal static class EmptySpellRule
                 { Who: Affected.Target { JoinedSource: null } target } change =>
                     Target(target.Slot, TargetEffect.Of(change)),
                 { Who: Affected.Each each } change => Group(TargetEffect.Of(change), each),
+                { Who: Affected.TargetGroup group } change => RequiredOf(group, TargetEffect.Of(change)),
                 _ => Impact.CouldHelp,
             };
+        }
+
+        // CR 601.2c: an optional slot can stay empty, so only the targets the spell must have can force the bot's own.
+        private Impact RequiredOf(Affected.TargetGroup group, TargetEffect effect)
+        {
+            var impact = Impact.Empty;
+            foreach (var slot in group.Slots)
+            {
+                if (slot >= Definition.TargetRequests.Count) return Impact.CouldHelp;
+                if (Definition.TargetRequests[slot].MinTargets > 0) impact |= Target(slot, effect);
+            }
+            return impact;
         }
 
         private EffectDef? Selected(EffectDef.IfCastDuringOwnMain effect) =>

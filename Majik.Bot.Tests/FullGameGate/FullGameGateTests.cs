@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using FluentAssertions;
 using Majik.Bot.Tests.Invariants;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
@@ -19,11 +22,10 @@ namespace Majik.Bot.Tests.FullGameGate;
 ///
 /// <para>Known failures are allow-listed by signature, each with a reason and
 /// an issue. The gate fails on a signature that is NOT listed (a new bug). A
-/// listed signature that no longer occurs is stale, and fails, only when its
-/// item is closed; otherwise it warns, because which seeded games reach an open
-/// defect moves with bot play. Unreadable issues fail only the daily
-/// gate on main (#6206), and main pushes list every vanished entry in
-/// the gate summary and artifact (#4199,
+/// listed signature that no longer occurs warns, because which seeded games reach
+/// an open defect moves with bot play. It is stale once its item is closed. A
+/// closed or unreadable item fails only the daily gate on main (#6206), and main
+/// pushes list every vanished entry in the gate summary and artifact (#4199,
 /// <see cref="GateAllowListPolicy"/>). It holds for
 /// <see cref="NoChangeAllowList"/> too.</para>
 ///
@@ -93,6 +95,23 @@ public class FullGameGateTests
 
     private readonly ITestOutputHelper _out;
     public FullGameGateTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public async Task GuideOfSoulsPumpsItsControllersCreaturesAgainstEsperBlink()
+    {
+        var game = new GateGame("EsperBlink", "BorosEnergy", 0);
+        var choices = new List<(string? Target, bool ControlledByActivator)>();
+        var result = await FullGameGateRunner.RunAsync(game, MaxTurns, GameTimeout,
+            facade => facade.EventBus.Subscribe<AbilityActivatedEvent>(e =>
+            {
+                if (e.Ability is not ActivatedAbility { Source: ICard { Name: "Guide of Souls" } } guide) return;
+                var target = guide.ChosenTargets.SelectMany(group => group).OfType<ICard>().SingleOrDefault();
+                choices.Add((target?.Name, target is not null && target.Controller == guide.Controller));
+            }), shadow: IsShadowed(game) ? static () => new LayerShadow() : null);
+
+        choices.Should().NotBeEmpty().And.OnlyContain(choice => choice.ControlledByActivator);
+        result.NoChange.Should().NotContainKey("NoChange|Activation|Guide of Souls");
+    }
 
     [Fact]
     public async Task YawgmothMirrorSpymastersVaultResolvesWithAnEffect()
@@ -271,8 +290,8 @@ public class FullGameGateTests
         var (chaos, chaosWall) = await RunChaosGamesAsync();
         ReportInvariants(results, chaos, chaosWall);
 
-        // #4199, #5060: NEW fails; GONE warns while its item is open and fails
-        // once it is closed, locally and in CI alike (GateAllowListPolicy).
+        // #4199: NEW fails; GONE warns. A GONE entry whose item is closed or cannot
+        // be read fails the daily gate on main only (GateAllowListPolicy).
         var allGames = results.Concat(chaos).ToList();
         var gone = vanishedKeys.Select(k => new GoneEntry("signature", k, AllowList[k].Issue))
             .Concat(goneNoChange.Select(k => new GoneEntry("nochange", k, NoChangeAllowList.Entries[k].Issue)))
@@ -281,13 +300,11 @@ public class FullGameGateTests
                 .Where(r => r.SeenBy == LayerShadowBaseline.Gate
                             && !allGames.Any(g => g.Shadow?.Found.ContainsKey((r.EffectClass, r.Characteristic)) == true))
                 .Select(r => new GoneEntry("layer shadow", $"{r.EffectClass}|{r.Characteristic}", int.Parse(r.Issue[1..]))));
-        var unreadableFails = GitHubIssueState.Shared.ProjectPilotActive || GateAllowListPolicy.UnreadableFails(
-            Environment.GetEnvironmentVariable(GateAllowListPolicy.UnreadableModeVariable), GitHubIssueState.InCi);
         var verdict = GateAllowListPolicy.Judge(
             unlisted.Select(u => $"signature {u}").Concat(newNoChange.Select(n => $"nochange {n}"))
                 // #4587 — unlisted differences between the two layer systems in the shadowed games.
                 .Concat(FullGameGateRunner.LayerShadowProblems(allGames)),
-            gone, GitHubIssueState.Shared.IsOpen, unreadableFails, GitHubIssueState.Shared.ProblemWith);
+            gone, GitHubIssueState.Shared.IsOpen, GateAllowListPolicy.ItemStateFailsThisRun, GitHubIssueState.Shared.ProblemWith);
         _out.WriteLine($"GATE allow-list failures={verdict.Failures.Count} warnings={verdict.Warnings.Count}");
         foreach (var w in verdict.Warnings) _out.WriteLine($"GATE warning {w}");
         GateAllowListPolicy.WriteGone(gone, Environment.GetEnvironmentVariable(GateAllowListPolicy.GoneFileVariable));
@@ -297,7 +314,7 @@ public class FullGameGateTests
 
         verdict.Failures.Should().BeEmpty(
             "NEW (a signature or no-change card not on its allow-list) is a new engine bug; STALE (a listed one that no " +
-            "longer occurs and whose item is closed) requires removing the entry (#4199); UNREADABLE in the daily gate " +
-            "means staleness could not be checked: re-run the job (#6206)");
+            "longer occurs and whose item is closed, in the daily gate) requires removing the entry (#4199); UNREADABLE in " +
+            "the daily gate means staleness could not be checked: re-run the job (#6206)");
     }
 }

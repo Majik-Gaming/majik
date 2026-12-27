@@ -556,6 +556,11 @@ public class ManaCost : IEquatable<ManaCost>
             partners);
     }
 
+    // For an already validated fixed mana cost: no X, hybrid or Phyrexian symbols.
+    internal ManaCost TimesFixed(int count) => new(
+        checked(Generic * count), checked(White * count), checked(Blue * count), checked(Black * count),
+        checked(Red * count), checked(Green * count), xSymbols: 0, checked(Colorless * count), checked(Snow * count));
+
     /// <summary>#4094 — the mana in <paramref name="pool"/> as an amount, to
     /// spend with <see cref="RemainingAfterSpending"/>: each colour, its
     /// colorless mana as {C}.</summary>

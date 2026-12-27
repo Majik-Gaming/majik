@@ -163,6 +163,15 @@ public sealed class FrameBuildContext
         if (_host is null) _card.PrintedHarmonize = cost;
     }
 
+    // CR 702.157b, 707.2. Only the physical face contributes a cost to cast the card.
+    internal void PrintedSquad(ValueObjects.ManaCost price)
+    {
+        RefuseInASection();
+        if (_condition is not null || FaceOrdinal != 0)
+            throw new NotSupportedException("Printed squad requires an unconditional front-face ability.");
+        if (_host is null) _card.AddPrintedSquad(price, _card.PrintedSquad.Length);
+    }
+
     // CR 702.175, 707.2: the hosted entry trigger belongs to the copied definition.
     // Only a physical build contributes a cast choice for the card in hand.
     internal void PrintedOffspring(OffspringPayment payment)

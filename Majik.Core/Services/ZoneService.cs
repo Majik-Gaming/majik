@@ -350,6 +350,7 @@ public partial class ZoneService
             {
                 OnCommittedEntry = planned.OnCommittedEntry,
                 OnSettledEntry = planned.OnSettledEntry,
+                EntryAllowed = planned.EntryAllowed,
             };
             var ready = await PrepareAsync(move, ctx).ConfigureAwait(false);
             ctx.Ct.ThrowIfCancellationRequested();
@@ -851,7 +852,8 @@ public partial class ZoneService
     /// <summary>Rule 111.1. New objects created by one instruction enter as one event.</summary>
     internal ValueTask PutNewObjectsOntoBattlefieldAsync(IReadOnlyList<NewEntry> entries, ResolutionContext ctx, bool entersTapped,
         AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
-        Action<Permanent, ObjectRef>? onSettledEntry = null)
+        Action<Permanent, ObjectRef>? onSettledEntry = null,
+        Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null, Predicate<ICard>? entryAllowed = null)
     {
         var planned = new List<PlannedMove>(entries.Count);
         foreach (var (obj, controller) in entries)
@@ -860,8 +862,9 @@ public partial class ZoneService
                 {
                     OnCommittedEntry = onCommittedEntry,
                     OnSettledEntry = onSettledEntry,
+                    EntryAllowed = entryAllowed,
                 });
-        return MoveTogetherAsync(planned, ctx);
+        return MoveTogetherAsync(planned, ctx, chooseEntry: chooseEntry);
     }
 
     internal readonly record struct NewEntry(Card Object, Player Controller);

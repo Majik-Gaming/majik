@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/SpellInstructionRows/SecondRemovalTargetSpellRow.cs	Majik.Core.Api.Tests	class	Families.SecondRemovalTargetRowProofTests	-	The paired removal wording round-trips and plays in the family games
+Majik.Core/Definitions/Effects/Exile.cs	Majik.Core.Api.Tests	class	Families.SecondRemovalTargetInAGameTests	-	CR 608.2c–d: separate events and the resolution choice
+Majik.Core.Api.Tests/Families/SecondRemovalTarget*.cs	Majik.Core.Api.Tests	class	Families.SecondRemovalTargetInAGameTests	-	CR 115.7, 601.2c, 707.10: targeting, copies, bots and replay

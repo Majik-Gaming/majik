@@ -31,7 +31,13 @@ internal static class TapSpellBoard
         if (read.Untaps)
             foreach (var permanent in all) permanent.Tap();
         var named = all.Where(c => read.Nouns.Any(noun => noun == "permanent" || IsA(c, noun))
-            && !(read.Side == "without flying" && c.Name == "Storm Crow")).ToList();
+            && (read.Side switch
+            {
+                "you control" => c.Controller == casters[0],
+                "an opponent controls" or "your opponents control" or "you don't control" => c.Controller != casters[0],
+                "without flying" => c.Name != "Storm Crow",
+                _ => true,
+            })).ToList();
         var chosen = named.Take(read.Count).ToList();
         string State(Func<Permanent, bool> tapped) => string.Join(" ", all.Select(c => $"{c.Name}:{tapped(c)}"));
         return new(() => State(c => c.IsTapped), State(c => chosen.Contains(c) ? !read.Untaps : read.Untaps))

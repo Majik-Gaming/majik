@@ -143,6 +143,9 @@ public sealed record ChoiceRequest(
     /// </summary>
     public IReadOnlyList<object>? HarmonizeAnswer { get; init; }
 
+    /// <summary>What a bot reads about the creature entering as an attacker (CR 508.4).</summary>
+    public AttackEntryHint? AttackEntry { get; init; }
+
     /// <summary>What a bot reads of an attack it may move (CR 508.7, <see cref="AttackReselectionPolicy"/>). Not shown to
     /// a person; null for every other choice.</summary>
     public Majik.Core.Combat.AttackReselectionHint? Reselects { get; init; }

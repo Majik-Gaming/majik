@@ -1,0 +1,8 @@
+Majik.Core/Game/Casting/AnnounceSquad.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentInAGameTests	-	CR 601.2b and 702.157 independent numbers, refusal, rollback and replay
+Majik.Core/Game/Casting/AnnounceSquad.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentSearchTests	-	Ordered cast affordability beside an exhaustive oracle and large boards
+Majik.Core/Costs/SquadAdditionalCost.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentInAGameTests	-	CR 601.2f full cast cost and paid counts
+Majik.Core/Definitions/Frames/PrintedSquadDef.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentInAGameTests	-	Printed prices and strict admission
+Majik.Core/Players/Agents/CastJudge.Squad.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentInAGameTests	-	Both bot implementations leave mana for another play
+Majik.Core/ValueObjects/ManaCost.cs	Majik.Core.Api.Tests	class	Families.SquadPaymentSearchTests	-	Repeated fixed mana costs preserve colors and generic requirements
+Majik.Core.Tests/Definitions/Cases/Frames/PrintedSquadDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Squad definition frame registration
+Majik.Core.Tests/Simulation/FieldValues/SquadFieldValues.cs	Majik.Core.Tests	class	Simulation.EveryFieldInAGameCopyTests	-	Squad instance and committed-count witnesses for copy parity

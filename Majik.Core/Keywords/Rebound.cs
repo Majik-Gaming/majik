@@ -15,7 +15,7 @@ internal static class Rebound
 {
     internal const string Keyword = "Rebound";
 
-    // Only factories opt in until the generated keyword reader claims the whole line.
+    // Definitions, grants and factories supply typed markers. Printed metadata alone is a label.
     internal static bool Has(ICard card) => KeywordMarkers.HasFactoryMarker(card, Keyword);
 
     // CR 702.88a, 702.27a. Only a resolving spell that can rebound carries these choices.

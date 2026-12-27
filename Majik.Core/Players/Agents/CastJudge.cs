@@ -64,11 +64,24 @@ public static partial class CastJudge
             && CombatDeclarationRules.DefendersFor(creature, opponents, effects).Count > 0);
     }
 
+    /// <summary>For a paired removal, take an optional second target only when it can remove an opposing permanent.</summary>
+    public static IReadOnlyList<object>? ChooseSecondRemovalTarget(GameContext game, TargetRequest request)
+    {
+        if (request.CopyRetarget is not null || request is not { MinTargets: 0, MaxTargets: 1, DistinctFromRequest: not null }
+            || request.Effect?.DescribeRecipientChange() is not { Who: Affected.TargetGroup, Helps: false } change)
+            return null;
+        var self = game.Self;
+        if (request.Effect is EffectDef.Exile { MayExileSecondInOwnMain: true } && !game.IsOwnMainPhase(self)) return [];
+
+        return RequiredTargetsPolicy.BestOpposingPermanent(game, request, change);
+    }
+
     /// <summary>Save a worthwhile main-phase bonus during quiet priority. During combat or in response, the
     /// ordinary cast judgment can still use the off-main instruction (CR 117.1a, 505.1).</summary>
     public static bool WaitsForOwnMainBonus(GameContext game, ICard card, SpellDefinition definition)
     {
-        if (definition.Effect is not (EffectDef.IfCastDuringOwnMain or EffectDef.Sequence)
+        if (definition.Effect is not (EffectDef.IfCastDuringOwnMain or EffectDef.Sequence
+                or EffectDef.Exile { MayExileSecondInOwnMain: true })
             || game.IsOwnMainPhase(game.Self) || !game.Stack.IsEmpty
             || game.CurrentPhase is StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers
                 or StepStateType.DeclareBlockers or StepStateType.CombatDamage or StepStateType.EndOfCombat)
@@ -82,6 +95,12 @@ public static partial class CastJudge
         var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
         var chooser = new TargetChooser(self, card, SourceIsSpell: true);
         var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, game, chooser).ToList()).ToList();
+        // The bonus is a second permanent of an opponent's.
+        if (definition.Effect is EffectDef.Exile exile)
+            return exile.DescribeRecipientChange() is { } change
+                && RequiredTargetsPolicy.BestOpposingPermanent(game, definition.TargetRequests[0].WithCandidates(pools[0]), change) is [var best]
+                && RequiredTargetsPolicy.BestOpposingPermanent(game,
+                    definition.TargetRequests[1].WithCandidates([.. pools[1].Where(candidate => candidate != best)]), change).Count > 0;
         var view = new ModeJudge.View(game, self, specs, pools, trackRemoved: false);
         var probe = new LibraryTakeProbe(self, card, 0, game, [self], DrawsOnly: true);
         var guarded = definition.Effect is EffectDef.Sequence sequence
@@ -144,6 +163,17 @@ public static partial class CastJudge
     /// The offer itself is judged again in the upkeep position.</summary>
     public static int ReboundValue(GameContext game, ICard card) =>
         card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
+
+    /// <summary>Extra priority for a permanent whose recurring group grant can improve the current team.</summary>
+    internal static int SharedKeywordValue(ICard card, Player controller)
+    {
+        var benefit = 0;
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility { DefinedEffect: EffectDef.ShareKeywords share })
+                benefit = Math.Max(benefit, Math.Min(4, share.PotentialGroupGrants(controller)));
+        return benefit;
+    }
 
     // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
     // The real play will still be judged from exile with priority (CR 305.2, 601.3).
@@ -227,6 +257,7 @@ public static partial class CastJudge
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
+        && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
@@ -235,6 +266,18 @@ public static partial class CastJudge
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    private static bool WorthSacrificingForReturn(GameContext game, ICard card, EffectDef? effect)
+    {
+        if (effect is not EffectDef.MayPay
+            {
+                Price: CostDef.Sacrifice price,
+                Then: EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards, To: ReturnTo.Battlefield } returns,
+            }) return true;
+        var context = new EffectContext(ResolutionContext.For(game.Self, null, game, chosenTargets: null), card);
+        var cost = (SacrificeFilteredCost)price.Bind(new CostContext(card, game.Self) { Resolving = true });
+        return SacrificeGain.WorthResolutionPayment(returns, context, cost);
+    }
 
     private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition) =>
         definition.Effect?.DescribeBorrowedTarget() is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count

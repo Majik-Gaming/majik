@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/SpellInstructionRows/SacrificeReturnFromGraveyardSpellRow.cs	Majik.Core.Api.Tests	class	Families.SacrificeReturnFromGraveyardProofTests	-	CR 118.12, 400.7j, 603.6a: spell wording and scenario proofs
+Majik.Core/Definitions/Affected/YourGraveyardCards.cs	Majik.Core.Api.Tests	class	Families.SacrificeReturnFromGraveyardInAGameTests	-	CR 400.7j, 603.6a: receipt identity, selection and simultaneous entry
+Majik.Core/Players/Agents/SacrificeGain.cs	Majik.Core.Api.Tests	class	Families.SacrificeReturnFromGraveyardInAGameTests	-	Both bots make the same sacrifice trade at cast and resolution
+Majik.Core.Api.Tests/Families/SacrificeReturnFromGraveyardSpellGame.cs	Majik.Core.Api.Tests	class	Families.SacrificeReturnFromGraveyardProofTests	-	Spell row games and ownership scenarios
+Majik.Core.Api.Tests/Families/SecondEffects/Games/SacrificeReturnFromGraveyardSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Receipt identity evidence with a copy
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/YourGraveyardCardsReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The new group reports its resolution-time identity read
+Majik.Core.Tests/Definitions/Cases/AffectedYourGraveyardCardsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	The graveyard group participates in definition record checks
+Majik.Core.Tests/Definitions/Cases/AffectedYourGraveyardCardsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The graveyard group has a reflected record case

@@ -54,6 +54,9 @@ internal abstract class BoardSpellGame : SpellRowGame
     /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
     private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
 
+    // Mutants play on the original board and answer the original choices.
+    internal Board ArrangeFixture(Scene scene, string words) => Arrange(scene.Game, [scene.You], scene.Game.Bob, words);
+
     /// <summary>The row game of a paragraph a row reads and its board, for a card another class plays whole; null for any
     /// other paragraph.</summary>
     internal static Func<TestGame, IReadOnlyList<Player>, Player, Board>? Of(CardEntity row, string text)
@@ -78,8 +81,9 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal override async Task PlaySpell(SpellDef? spell, Scene scene)
     {
         var (game, you) = (scene.Game, scene.You);
-        var board = scene.Facts.TryGetValue(FixtureBoard, out var original) && original is Board arranged
-            ? arranged : Arrange(game, [you], game.Bob, scene.Facts.TryGetValue("words", out var words) ? (string)words! : Words);
+        var original = scene.Facts.GetValueOrDefault(FixtureBoard) as Board;
+        var words = (string?)scene.Facts.GetValueOrDefault("words") ?? Words;
+        var board = original ?? ArrangeFixture(scene, words);
         var definition = CardDefinition.Instant(Fixture, "{X}");
         if (spell is not null)
             definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
@@ -88,6 +92,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         game.Script(you).QueueX(FixtureX);
         if (spell is { Targets.Count: > 0 }) game.Script(you).QueueTargets(board.Chosen);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
+        if (original?.Named is { } named) CheckTargets(game.Script(you), named, words);
         await game.ResolveAsync();
         await board.Then();
         scene.Facts["seen"] = board.Observe();
@@ -98,6 +103,15 @@ internal abstract class BoardSpellGame : SpellRowGame
         throw new InvalidOperationException("A board game is checked against its scene.");
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
+
+    private static void CheckTargets(ScriptedAgent agent, IReadOnlyList<object> named, string words)
+    {
+        var offered = agent.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
+        // Compare object identity without traversing the referenced permanents.
+        offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
+        named.Should().OnlyContain(choice => offered.Any(candidate => Majik.Core.Stack.StackEntry.SameTarget(candidate, choice)),
+            $"\"{words}\" names them");
+    }
 
     // The paragraphs of one spell: what each may choose in the order printed, and everything each leaves behind.
     private static Board Together(IReadOnlyList<Board> boards) => boards is [var one] ? one : new(
@@ -212,14 +226,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
             (await Cast(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
-            if (board.Named is { } named)
-            {
-                var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
-                // The very objects: BeEquivalentTo compares every pair of permanents member by member.
-                offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
-                named.Should().OnlyContain(choice => offered.Any(candidate => Majik.Core.Stack.StackEntry.SameTarget(candidate, choice)),
-                    $"\"{words}\" names them");
-            }
+            if (board.Named is { } named) CheckTargets(game.Script(caster), named, words);
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);

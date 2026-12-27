@@ -61,7 +61,15 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
         // game holds nothing, and its snapshot says no seat changed.
         foreach (var option in options)
         {
-            using var game = new TestGame();
+            using var game = IsCounted(original.Parameters) ? new TestGame(carol: new()) : new TestGame();
+            if (IsCounted(original.Parameters))
+            {
+                // The named card plays the declarations. Seed the same history here so that this game
+                // can also measure the original reading against a mutant with no counted frame.
+                var attacker = game.Place(game.Alice, "Grizzly Bears");
+                foreach (var opponent in game.Players.Skip(1))
+                    game.Services.TurnState.RecordAttackerDeclared(game.Alice.Id, attacker.Ref, opponent.Id);
+            }
             played.Add(await Activate(game, option, node, omitLine));
         }
 
@@ -145,6 +153,12 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
+        if (IsCounted(node.Parameters))
+        {
+            yield return node with { Parameters = "any color" };
+            yield return node with { Parameters = "WW" };
+            yield break;
+        }
         if (Restricted(node.Parameters) is { } subtype)
         {
             yield return node with { Parameters = subtype == CardSubtype.Goblin ? "any color;Dragon" : "any color;Goblin" };
@@ -201,12 +215,16 @@ public sealed class TapForManaProof : WholeLineProof<TapForManaFamily>
     /// prints.</summary>
     private static IReadOnlyList<string> Expected(string parameters) =>
         parameters == "any color" || Restricted(parameters) is not null ? [.. Colours.Select(c => c.ToString())]
+        : IsCounted(parameters) ? [.. Colours.Select(c => new string(c, 2))]
         : AnyOneAmount(parameters) is { } amount ? [.. Colours.Select(c => new string(c, amount))]
         : parameters.Split(" or ");
 
     /// <summary>The number in "3 of any one color", or null for any other parameters.</summary>
     private static int? AnyOneAmount(string parameters) =>
         parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? int.Parse(parameters[..parameters.IndexOf(' ')]) : null;
+
+    private static bool IsCounted(string parameters) => parameters is "the number of opponents you attacked this turn"
+        or "the number of opponents you attacked this turn;Battlefront";
 
     private static string Of(IEnumerable<string> options) => string.Join(" or ", options);
 

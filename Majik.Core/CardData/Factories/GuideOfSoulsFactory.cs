@@ -226,7 +226,7 @@ public static class GuideOfSoulsFactory
             effects: new IEffect[] { pumpEffect },
             targetRequests: new[]
             {
-                TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff),
+                TargetRequest.For(TargetSpec.Creature(), BotIntent.Buff | BotIntent.BenefitsTarget),
             },
             rebindSafe: true);
 

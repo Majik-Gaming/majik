@@ -205,7 +205,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             case PromptMethod.ChooseX:
             {
                 var number = (ChooseNumber)d;
-                if (number.CanPayAmount is not null && Agent is INumberPromptScreen screen)
+                if ((number.UseGivenBounds || number.CanPayAmount is not null) && Agent is INumberPromptScreen screen)
                     return As<TAnswer, int>(screen.ShowNumberAsync(view, number, ct));
                 var suggested = number.Suggested is { } x && view is not null ? view.WithSuggestedX(() => x) : view;
                 return As<TAnswer, int>(Agent.ChooseXAsync(suggested!, cx.Source!, ct));

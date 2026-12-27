@@ -157,7 +157,7 @@ internal sealed record SpellProgram(
     }
 
     internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
-        OffspringPayment? Offspring = null)
+        OffspringPayment? Offspring = null, SquadPayment? Squad = null)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
@@ -167,6 +167,7 @@ internal sealed record SpellProgram(
                 BuybackAdditionalCost or SpliceOntoArcaneCost => null,
                 KickerAdditionalCost kicker => new(cost.GetType(), null, option, kicker.KickerCost, 1),
                 MultikickerAdditionalCost multi => new(cost.GetType(), null, option, multi.PerKickCost, multi.Times),
+                SquadAdditionalCost squad => new(cost.GetType(), null, option, null, 0, Squad: squad.Payment),
                 OffspringAdditionalCost offspring => new(cost.GetType(), printedIndex, option, null, 0, offspring.Payment),
                 EscalateManaAdditionalCost escalate => new(cost.GetType(), null, option, escalate.EscalateCost, 0),
                 EscalateDiscardAdditionalCost => new(cost.GetType(), null, option, null, 0),
@@ -185,6 +186,8 @@ internal sealed record SpellProgram(
                 cost = new KickerAdditionalCost(spell.Card, Mana!);
             else if (Kind == typeof(MultikickerAdditionalCost))
                 cost = new MultikickerAdditionalCost(spell.Card, Mana!, Times);
+            else if (Squad is { } squad)
+                cost = new SquadAdditionalCost(squad);
             else if (Offspring is { } offspring)
                 cost = new OffspringAdditionalCost(spell.Card, offspring);
             else if (Kind == typeof(EscalateManaAdditionalCost))

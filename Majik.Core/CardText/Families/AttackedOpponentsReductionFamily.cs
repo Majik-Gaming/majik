@@ -21,15 +21,14 @@ public sealed class AttackedOpponentsReductionFamily : WholeLineFamily, IAbility
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        var battlefront = text.StartsWith(Battlefront, StringComparison.Ordinal);
-        var clause = battlefront ? text[Battlefront.Length..] : text;
+        var clause = LineText.WithoutBattlefront(text, out var battlefront);
         return CostModifierFamily.ReadAttackedOpponentsReduction(clause) is { } amount
-            ? new(Name, DefinitionLiterals.Number(amount) + (battlefront ? ";Battlefront" : "")) : null;
+            ? new(Name, DefinitionLiterals.Number(amount) + (battlefront ? ";" + LineText.Battlefront : "")) : null;
     }
 
     protected override string? PrintLine(LineReading reading) =>
         PartsOf(reading) is { } parts
-            ? (parts.Battlefront ? Battlefront : "") + CostModifierFamily.PrintAttackedOpponentsReduction(parts.Amount)
+            ? (parts.Battlefront ? LineText.BattlefrontPrefix : "") + CostModifierFamily.PrintAttackedOpponentsReduction(parts.Amount)
             : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
@@ -39,7 +38,7 @@ public sealed class AttackedOpponentsReductionFamily : WholeLineFamily, IAbility
     {
         if (reading is not { Family: FamilyName, Self: null, Rest: null }) return null;
         var parts = reading.Parameters.Split(';');
-        return (parts is [_] or [_, "Battlefront"])
+        return (parts is [_] or [_, LineText.Battlefront])
             && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var amount) && amount > 0
             && parts[0] == DefinitionLiterals.Number(amount) ? (amount, parts.Length == 2) : null;
     }

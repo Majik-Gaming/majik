@@ -140,29 +140,6 @@ public class PrintedKeywordsInAGameTests
         creature.Abilities.OfType<TriggeredAbility>().Count(a => a.KeywordName == "Prowess").Should().Be(1);
     }
 
-    /// <summary>CR 702.88a — rebound is modelled only in part (the exile, not
-    /// the upkeep recast). Faithless Salvaging's rebound marker comes from the
-    /// card data, not a factory that opted into that partial behaviour, so it
-    /// goes to the graveyard as it did before #3839 instead of being exiled
-    /// and never cast again (#3871).</summary>
-    [Fact(Skip = "Not playable until #3936: its template drops \"Discard a card, then\" (#4156)")]
-    public async Task FaithlessSalvaging_ReboundFromTheCardData_GoesToTheGraveyard()
-    {
-        var t = LiveTable.Create(
-            new Seat(Hand: ["Faithless Salvaging", "Mountain"], Battlefield: ["Mountain", "Mountain"]),
-            new Seat());
-        var salvaging = t.In(t.Alice, ZoneType.Hand, "Faithless Salvaging");
-        var library = 0;
-
-        await t.RunAsync(t.InMain(
-            () => { library = t.Alice.Zones.Library.GetCards().Count(); return LiveTable.Cast(salvaging); }));
-
-        t.Problems.Should().BeEmpty();
-        salvaging.Abilities.OfType<KeywordAbility>().Should().Contain(k => k.Keyword == "Rebound" && k.FromCardData);
-        salvaging.Zone.Should().Be(ZoneType.Graveyard, "a partial rebound reader does not act on a marker from the card data");
-        t.Alice.Zones.Library.GetCards().Count().Should().Be(library - 1, "it resolved: Alice drew a card");
-    }
-
     /// <summary>CR 702.9, 702.43 (modular), 702.21 (ward), 702.16 — the
     /// printed keywords reach the client with their parameters: Phoenix of
     /// Ash's flying (its factory left it off), Arcbound Ravager's Modular 1,

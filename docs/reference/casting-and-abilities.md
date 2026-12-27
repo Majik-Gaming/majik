@@ -44,6 +44,8 @@ Filtered discard and sacrifice use the same selection in activation, additional 
 
 An activated ability pays all of its costs as it is activated (CR 602.2b applying 601.2h) and resolves on its own (CR 113.7a): what it does as it resolves never repeats a cost. The source may have come back as a new object (CR 400.7), may be under another player's control (CR 109.5), and a copy of the ability pays nothing (CR 707.10), so an effect reads "you" with `ResolutionContext.YouOf`, and a cost that moved the source is not moved again by a zone check or an incarnation check. `Definitions/Frames/ArtifactSacrificeDraw.cs` builds the fixed draw after any printed mana and tap costs and the sacrifice of that exact source. The ability draws for its controller when it resolves, and countering it leaves the costs paid (CR 109.5, 118.12, 121.1).
 
+A triggered ability that offers a sacrifice on resolution asks through the shared payment path. On payment, joined instructions run in printed order (CR 118.12, 608.2c). An instruction that draws and then modifies a group fixes the group after the draw, even when the draw cannot occur. Subtype-only groups include the permanents with either named subtype and grant the bonus once per object (CR 109.2, 611.2c).
+
 A permanent with the Treasure subtype can pay a printed “Sacrifice a Treasure” cost (CR 205.3g, 701.21a). The activation uses the payer's current control and the permanent's effective subtype. Once the ability resolves, the existing exile-play permission lets its controller play that exiled object at ordinary timing and cost until cleanup (CR 305.2, 400.7, 514.2, 611.2a).
 
 An activated instruction to copy the next instant or sorcery uses the same delayed trigger as the spell
@@ -74,7 +76,7 @@ A lesser shared-type cast uses the triggering spell's announced mana value and c
 
 `EffectDef.MayPutFromHand` is the one typed node for "you may put a (kind of card) from your hand onto the battlefield" while an ability resolves. The kind is a `CostSpellFilter` read from the card in the hand (`PermanentCard` for "a permanent card"), and the optional mana value bound is a `QuantityDef` read once as the instruction begins; a bound of 0 offers cards of mana value 0, lands included (CR 202.3). The card is put, not cast or played. A line that says more about the entry (how it enters, what it was put with, how many) adds a field to this node, never a second node. `MaximumCount` ("... for each") asks for any number up to the count, read once, in one `ChooseSome` pick from the hand, and puts them all onto the battlefield at the same time; it offers no card whose entry is prohibited, asks nothing for a count of 0 or an empty pool, and combines with neither `StampsEntry` nor `EntersTappedAndAttacking`. Both bots answer it with `HandEntryPolicy`: the highest mana values first, as many as allowed. `StampsEntry` records the ability (its source object and copy effect) on the entry's `CardMovedEvent`, for "... if it wasn't put onto the battlefield with this ability" (`TriggerDef.ObjectEnters.NotPutWithThisAbility`): the fact belongs to the one entry and is on no card. `EntersTappedAndAttacking` puts the card through `EntersAttacking.PutAsync` (CR 508.4): its controller chooses what it attacks, it was never declared, and with no combat it enters tapped only. A condition that asks the attack declaration (`ConditionDef.AsksTheAttack`, pack tactics) is read on an attack trigger only.
 
-**Rebound** (CR 702.88) competes with buyback and other effects replacing a hand-cast spell's move from the stack to the graveyard (CR 616.1). A move to exile that commits through rebound registers a one-shot typed delayed ability for the spell controller's next upkeep. It keeps the exact new exile object (CR 400.7, 603.7c) and uses the ordinary resolving cast offer and pipeline (CR 608.2g).
+**Rebound** (CR 702.88) is read as a whole line of an instant or sorcery. A generated definition installs the typed marker read at resolution. Rebound competes with buyback and other effects replacing a hand-cast spell's move from the stack to the graveyard (CR 616.1). A move to exile that commits through rebound registers a one-shot typed delayed ability for the spell controller's next upkeep. It keeps the exact new exile object (CR 400.7, 603.7c) and uses the ordinary resolving cast offer and pipeline (CR 608.2g).
 
 **Harmonize** (CR 702.180, #6835 follow-on): a graveyard alternative cost (`HarmonizeAlternativeCost`) with one optional creature tap (`HarmonizeTapCost`, `IReducesTotalCost`) that reduces generic mana by the creature's power, read as the cost is determined. `Game/Casting/HarmonizeChoice` asks for the creature at 601.2b and offers only creatures that leave the cost payable; the tapped creature is withheld from the mana search. The X asked after it reads the costs announced so far (`CastInProgress.Additional`), in the X prompt and in both bots. The card is exiled on every exit from the stack (`ExileWhenLeavesStack`), so an effect that takes a spell off the stack does so through `SpellStackExit` (`Return` for a bounce).
 
@@ -85,6 +87,8 @@ An attack trigger that exiles the top X cards using the number of opponents atta
 A flashback or escape an effect gives a card keeps no price: the card holds the grant (`RuntimeFlashbackChargesItsManaCost`, `RuntimeFreeFlashback`, `RuntimeEscapeExileCount`) and its cost is read from the spell being cast, a split half, an Adventure or a back face included (CR 709.3, 712.6, 716.3a). `CastOptions.Granted` is the one list of those casts, read by the offer and by the bot's probes; a face's cost (`SplitCardCastCost`, `AdventureAlternativeCost`, `RoomDoorCastCost`) carries the ability as its `PermissionCost`, so anything that asks what kind of cost a cast pays reads `PermissionCost`. A flashback casts only an instant or sorcery spell (CR 702.34a) and fuse stays with the hand. Temporary grants are kept on the card and priced when it is cast.
 
 A resolving group flashback instruction reads the controller's graveyard once (CR 611.2c). Each qualifying object gets its price for the current cleanup interval, so moving it ends the grant and copying the game carries its current expiry (CR 400.7, 514.2). Cleanup advances that interval after the active player's discard. The bot can dry-run a prospective grant with the cast stages and check that it has mana for both casts.
+
+A spell that offers a sacrifice on resolution uses the same `MayPay` and `ResolutionPayment` as a trigger (CR 118.12, 608.2c). A return of all other matching cards reads its controller's graveyard once, omits the resulting object identified by the payment receipt, and passes the remaining cards to one awaited zone move (CR 400.7j, 603.6a). Both bots use the same valuation for the cast and the offer.
 
 A static flashback grant registers with its battlefield ability. The continuous-effects service indexes the effective providers by their current controllers and refreshes that index when the board generation changes (CR 109.5, 611.3a, 613.1f). The offer and the cast both read this index and the selected spell face (CR 601.3e). Printed, temporary and static flashback offers carry their own cost origins even when the mana amounts match. The cast keeps the chosen flashback's exile replacement after its source leaves (CR 702.34a).
 
@@ -113,6 +117,11 @@ An added main phase is still a main phase (CR 505.1a). The stack may already hol
 `IfCastDuringOwnMain` reads that spell's cast when resolving and compares the caster with its resolving controller
 (CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
 meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
+
+Return to Dust announces one required target and one optional target linked by a distinctness rule (CR 115.3, 115.7, 601.2c).
+The cast stamp gates the resolution choice to exile the second target. The first exile is its own event, followed by the optional
+second exile if that target survives the legality check. Copies retain their target count and have no cast stamp (CR 608.2b–d,
+707.10). Relic Crush uses the same distinct target slots and destroys the legal picks in one simultaneous event (CR 701.8a).
 
 ### Adventures and Omens (CR 716, 721)
 
@@ -194,6 +203,23 @@ one frame for the full mana marker, the cast choice and its linked trigger
 (CR 702.175). A permanent copying the definition gets the trigger bound to
 the copied name for the life of the copy effect (CR 707.2). Its physical
 card keeps its own casting costs.
+
+Squad announces one count per printed instance (CR 601.2b, 702.157b). The
+number prompt checks the whole tentative bill, including earlier choices,
+before the cast locks its total (CR 601.2f). A fixed positive mana price
+gives an increasing bill, so the range is found by bracketing and bisecting
+the payable counts with the regular payment search. One search that stops
+at its limit ends the searching: a bot keeps the largest number it proved,
+and a person, who can pay by hand, is offered no more than the mana and
+other payments the board could give. Squad payments add
+their mana before global adjustments and work alongside convoke, improvise
+and alternative or free casts (CR 118.9d, 702.51a, 702.126a).
+
+Only the committed spell records the paid counts. A resolving permanent
+spell or spell copy takes those counts onto the battlefield (CR 400.7d,
+707.10). A copy of a permanent or a card that has left and returned has a
+new cast history (CR 400.7, 707.2). The squad entry trigger still needs its
+own proof before strict games can admit the cards.
 
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
@@ -805,6 +831,15 @@ with the printed characteristics, abilities and tapped state. Token replacements
 (CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
 the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
 
+### Life gain and an optional return after an equipped hit
+
+The Equipment's controller gains life and may return the announced creature card after a positive combat hit to a player
+(CR 301.5f, 510.2, 603.3a). At announcement that controller chooses zero or one creature card from their graveyard
+(CR 603.3d). Zero targets leaves the life gain intact. A sole target that left the graveyard makes the whole ability
+fail to resolve (CR 400.7, 608.2b). If the target remains legal, the life gain happens first and the return step asks
+whether to move that card to hand (CR 608.2c–d). Moving or losing the Equipment after announcement has no effect on
+the firing (CR 113.7a).
+
 ### Damage received by a permanent
 
 A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
@@ -878,6 +913,8 @@ A Vehicle's attack trigger can announce one target, create a cohort, then deal d
 
 A resolved Raging Ravine animation grants one attack trigger through `AbilityEffects.Gains` in layer 6 (CR 113.2c, 613.1f). Each grant applies to the animated object's incarnation. Cleanup ends the grants and the animation (CR 514.2). An already pending trigger keeps its source reference and resolves independently. The legacy quoted attack binder uses the same grant lifecycle.
 
+A resolving entry trigger can borrow one opposing creature, untap it, and grant keywords and a quoted trigger for the turn. The control change and the later instructions use the original legal target slot (CR 608.2b–c, 611.2c). The quote is read as an ability of that creature and registered through the same layer-6 grant. Its combat hit supplies the damage actually dealt to a player and the bearer’s controller at the time of the hit. That controller creates the tapped Treasure batch through the usual token replacements (CR 510.2, 603.3a, 614.16).
+
 The shared `Triggers` builders declare when a zone-change condition reads the game. After replacements and entry choices determine the actual moves, `TriggerManager` matches battlefield departures, graveyard departures, sacrifices and visible objects moving to a hand or library on the intact board (CR 603.10a). It checks the effective printed, copied and granted abilities in their functional zones and retains each matching occurrence, its captured values, source object and controller (CR 113.6, 603.3a, 613.1f, 707.2). Ordinary abilities and graveyard-from-anywhere abilities match after every object moves (CR 603.6a, 603.6c). A token retains its intrinsic text until state-based actions remove it (CR 111.7). A one-shot delayed ability's controller chooses among simultaneous matching occurrences (CR 603.7b). A move contributed by a replacement belongs to the same event on both move paths (CR 614.6). A “one or more” ability fires once for simultaneous qualifying moves and again for a separate event, even before anyone receives priority (CR 603.2c). Each move retains the players who could see the departing object, including public library reveals, private looks and hand reveals (CR 603.10a). Firings are published with the move and go on the stack at the usual priority boundary. An intervening condition is checked at trigger time using the new occurrence's source and controller. The resolution check uses those same captured values (CR 603.3a, 603.4).
 
 "Whenever [~ or] [a/another] [permanent] dies", "... is put into a graveyard from the battlefield", "... leaves the battlefield", "Whenever one or more [other] [permanents] die" (once for those that leave together, CR 603.2c) and "When[ever] enchanted/equipped creature dies" (`Host`, an `Affected.AttachedHost`) are `TriggerDef.ObjectLeaves` (CR 603.6c, 603.10a, 700.4). It matches on the intact board, so `What` is asked of the permanent as it was, and a source leaving in the same move sees the others and its host. It has no "it": the card in the new zone is a new object (CR 400.7). `PermanentPhrase` reads the noun with `departure: true`, which admits only words it can answer for a departing permanent (types, subtypes, "permanent", "with toughness N or greater", tokens, +1/+1 counters). "Your graveyard" asks the owner and is not read. Its lines are proved by `WatchedEventPartition`.
@@ -941,6 +978,8 @@ starts with its own history. A game fork maps the current incarnation to its own
 ledger once for its waiting firings.
 
 For a typed upkeep trigger such as Colossal Majesty's or a self-entry trigger such as Garruk's Uprising's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current creature types and power after continuous effects (CR 613.1d, 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
+
+The keyword-sharing instruction reads the first keyword and the continuation as one ordered list. Each upkeep and combat event includes every active player's step, including additional ones (CR 500.8–9, 503.1a, 507.2). The condition for each keyword is inside the instruction (CR 603.4, 608.2h). The firing's controller supplies the battlefield donors and the affected creatures as it resolves. A self grant affects the original permanent if it is still on the battlefield (CR 400.7). The resolved grants survive later changes to the source or donors until cleanup (CR 611.2c, 514.2).
 
 `TriggerDef.AttacksSelf.While` qualifies the attack declaration. It checks who controls the attacker and the permanents as they exist at that declaration (CR 508.3a, 109.5). A firing that already qualified resolves with its saved controller and source object. A stun counter placed on that source follows the normal counter replacement and untap rules (CR 400.7, 122.1d, 122.6).
 

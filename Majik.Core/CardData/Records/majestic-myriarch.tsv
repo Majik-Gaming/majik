@@ -1,0 +1,5 @@
+card	line	proved by	text
+Majestic Myriarch	hash	1593e89c042fdb0c	
+Majestic Myriarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Chimera */*
+Majestic Myriarch	1	family:counted-size(each twice the number of creatures you control)	Majestic Myriarch's power and toughness are each equal to twice the number of creatures you control.
+Majestic Myriarch	2	family:triggered(watched-event;At the beginning of each combat^ ~ gains flying until end of turn if you control a creature with flying. The same is true for first strike^ double strike^ deathtouch^ haste^ hexproof^ indestructible^ lifelink^ menace^ reach^ trample^ and vigilance.)	At the beginning of each combat, this creature gains flying until end of turn if you control a creature with flying. The same is true for first strike, double strike, deathtouch, haste, hexproof, indestructible, lifelink, menace, reach, trample, and vigilance.

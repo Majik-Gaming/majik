@@ -97,7 +97,7 @@ jobs:
           SLOT: ${{ matrix.slot }}
           RESULT_DIR: ${{ runner.temp }}/remote-result
           # As a local run: an item state GitHub does not give is a warning (#6206).
-          MAJIK_GATE_UNREADABLE: warn
+          MAJIK_GATE_ITEM_STATE: warn
         run: python3 scripts/remote-tests.py run
 
       - name: Upload the result

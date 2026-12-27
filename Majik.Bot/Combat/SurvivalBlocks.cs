@@ -49,7 +49,8 @@ internal static class SurvivalBlocks
     /// blockers: all of it unblocked, or with fewer blockers than may block it
     /// (menace, CR 702.111b); the excess over their toughness with trample
     /// (CR 702.19b); otherwise none (CR 509.1h).</summary>
-    public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks)
+    public static int Through(Permanent attacker, IReadOnlyList<BlockerDeclaration> blocks,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var blockers = 0;
         var soaked = 0;
@@ -60,7 +61,7 @@ internal static class SurvivalBlocks
             soaked += Math.Max(0, block.Blocker.GetEffectiveToughness());
         }
 
-        var damage = OpponentThreat.AttackDamage(attacker);
+        var damage = AttackerPumpForecast.UnblockedDamage(attacker, boosted);
         if (blockers < CombatDeclarationRules.MinBlockers(attacker)) return damage;
         return CombatAbilities.HasTrample(attacker) ? Math.Max(0, damage - soaked) : 0;
     }
@@ -68,10 +69,11 @@ internal static class SurvivalBlocks
     /// <summary>The life and poison counters <paramref name="attackers"/>
     /// cost the player they get through <paramref name="blocks"/> to.</summary>
     public static OpponentThreat.Harm Taken(
-        IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks)
+        IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var total = new OpponentThreat.Harm();
-        foreach (var attacker in attackers) total += OpponentThreat.HarmOf(attacker, Through(attacker, blocks));
+        foreach (var attacker in attackers) total += OpponentThreat.HarmOf(attacker, Through(attacker, blocks, boosted));
         return total;
     }
 
@@ -80,11 +82,13 @@ internal static class SurvivalBlocks
     /// (CR 704.5a, 704.5c, 704.6c).</summary>
     public static bool Kills(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
-        OpponentThreat.Harm alreadyTaken = default) =>
-        (alreadyTaken + Taken(attackers, blocks)).Kills(player)
-        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks)));
+        OpponentThreat.Harm alreadyTaken = default,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null) =>
+        (alreadyTaken + Taken(attackers, blocks, boosted)).Kills(player)
+        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks, boosted)));
 
-    public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan)
+    public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var harm = new OpponentThreat.Harm();
         var through = new Dictionary<Permanent, int>();
@@ -93,7 +97,7 @@ internal static class SurvivalBlocks
         {
             harm += OpponentThreat.HarmOf(attacker, damage);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
-        });
+        }, boosted: boosted);
         return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
 
@@ -108,12 +112,13 @@ internal static class SurvivalBlocks
     public static IReadOnlyList<BlockerDeclaration> Complete(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         IReadOnlyList<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken = default,
-        Dictionary<Permanent, int>? capacity = null)
+        Dictionary<Permanent, int>? capacity = null,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
-        if (!Kills(player, attackers, blocks, alreadyTaken)) return blocks;
+        if (!Kills(player, attackers, blocks, alreadyTaken, boosted)) return blocks;
 
-        return Saving(player, attackers, blocks, spare, memo, alreadyTaken, capacity)
-            ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare).Distinct(), memo, alreadyTaken, capacity)
+        return Saving(player, attackers, blocks, spare, memo, alreadyTaken, capacity, boosted)
+            ?? Saving(player, attackers, [], blocks.Select(b => b.Blocker).Concat(spare).Distinct(), memo, alreadyTaken, capacity, boosted)
             ?? blocks;
     }
 
@@ -123,7 +128,7 @@ internal static class SurvivalBlocks
     private static IReadOnlyList<BlockerDeclaration>? Saving(
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         IEnumerable<Permanent> spare, BlockLegalityMemo memo, OpponentThreat.Harm alreadyTaken,
-        Dictionary<Permanent, int>? capacity)
+        Dictionary<Permanent, int>? capacity, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         var completed = blocks.ToList();
         var left = spare
@@ -140,16 +145,16 @@ internal static class SurvivalBlocks
         {
             // The attacker to stop first: a lethal commander, then, while the
             // poison coming is lethal, the most counters, then the most damage.
-            var poisoned = (alreadyTaken + Taken(attackers, completed)).PoisonsOut(player);
+            var poisoned = (alreadyTaken + Taken(attackers, completed, boosted)).PoisonsOut(player);
             var attacker = open
-                .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed)))
-                .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed)).Poison : 0)
-                .ThenByDescending(a => Through(a, completed))
+                .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed, boosted)))
+                .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed, boosted)).Poison : 0)
+                .ThenByDescending(a => Through(a, completed, boosted))
                 .First();
             open.Remove(attacker);
-            if (Through(attacker, completed) == 0) continue;
+            if (Through(attacker, completed, boosted) == 0) continue;
             if (!TryBlock(attacker, completed, left, memo, remaining)) continue;
-            if (!Kills(player, attackers, completed, alreadyTaken)) return completed;
+            if (!Kills(player, attackers, completed, alreadyTaken, boosted)) return completed;
         }
 
         return null;

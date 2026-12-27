@@ -1,0 +1,4 @@
+card	line	proved by	text
+Concerted Effort	hash	cc8bd2691223d897	
+Concerted Effort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Concerted Effort	1	family:triggered(watched-event;At the beginning of each upkeep^ creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear^ first strike^ double strike^ landwalk^ protection^ trample^ and vigilance.)	At the beginning of each upkeep, creatures you control gain flying until end of turn if a creature you control has flying. The same is true for fear, first strike, double strike, landwalk, protection, trample, and vigilance.

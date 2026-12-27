@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ojutai's Summons	hash	632b889ad56a3229	
+Ojutai's Summons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Sorcery
+Ojutai's Summons	1	family:fixed-creature-token-spell(Create a 2/2 blue Djinn Monk creature token with flying.)	Create a 2/2 blue Djinn Monk creature token with flying.
+Ojutai's Summons	2	family:rebound(1)	Rebound

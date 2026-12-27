@@ -40,7 +40,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     }
 
     internal override bool RequiresCreatureFor(TriggeredAbilityDef frame) =>
-        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? frame.Effect is EffectDef.Goad { IsConditionalPair: true };
+        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? frame.Effect is EffectDef.Goad { IsConditionalPair: true } or EffectDef.ShareKeywords { Recipients: Affected.ThisObject };
 
     internal override bool Accepts(TriggeredAbilityDef frame) =>
         TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
@@ -54,6 +54,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && TriggerProduct.InstructionOf(frame.Effect) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
         && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })
         && (!JoinedRow.IsCounterThenTokens(frame.Effect) || frame is { If: null, When:
