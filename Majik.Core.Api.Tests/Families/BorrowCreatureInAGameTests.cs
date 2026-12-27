@@ -248,6 +248,26 @@ public sealed class BorrowCreatureInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePowerTheSpellGivesCountsForACreatureThatHasNone(bool client)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Ornithopter");
+        var spell = game.Place(game.Alice, "Traitorous Instinct", ZoneType.Hand);
+        for (var land = 0; land < 4; land++) game.Place(game.Alice, "Mountain");
+        IPlayerAgent bot = client
+            ? new Majik.Bot.BotPlayerAgent(game.Alice, new Majik.Bot.BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        using var scope = game.Game.EnterScope();
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        action.Should().BeOfType<PriorityAction.CastSpell>().Which.Card.Should().BeSameAs(spell);
+    }
+
     // CR 500.8: another combat is still to come after this second main phase, so the creature can attack in it.
     [Theory]
     [InlineData(false, false)]

@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -50,10 +51,6 @@ public static class BorrowedCreaturePolicy
         && !(creature.IsTapped && creature.Counters.Count(CounterType.Stun) > 0);
 
     // X is not announced yet, so it counts as nothing.
-    private static int PowerGiven(EffectDef effect) => effect switch
-    {
-        EffectDef.Sequence sequence => sequence.Steps.Sum(PowerGiven),
-        EffectDef.ModifyPt change => change.Power.Printed ?? 0,
-        _ => 0,
-    };
+    private static int PowerGiven(EffectDef effect) =>
+        effect is EffectDef.Sequence sequence ? sequence.Steps.Sum(step => TurnChangeRows.Of(step)?.Power ?? 0) : 0;
 }
