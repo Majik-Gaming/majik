@@ -165,6 +165,11 @@ public sealed class EntersTriggerLookBackInventoryTests
 
     private static async Task<(bool Cast, string Before, string After, string Problems)> Play(string name, bool leaveAtOnce)
     {
+        if (CounterThenCastInventoryGame.Applies(name))
+        {
+            var result = await CounterThenCastInventoryGame.Play(name, leaveAtOnce);
+            return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "");
+        }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var witness = PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);

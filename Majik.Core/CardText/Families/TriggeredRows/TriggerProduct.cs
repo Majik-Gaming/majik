@@ -80,6 +80,9 @@ internal enum TriggerOffer
 
     /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
     AttackDeclaration = 262144,
+
+    /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
+    CastSource = 524288,
 }
 
 internal enum TriggerAmountKind : byte

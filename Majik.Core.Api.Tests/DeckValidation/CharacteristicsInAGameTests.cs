@@ -776,6 +776,7 @@ public sealed partial class CharacteristicsInAGameTests
         // A Leyline is declined before the game (CR 103.6), to be cast from hand.
         if (text.Contains("in your opening hand, you may begin the game with", StringComparison.Ordinal))
             t.YesNoAnswer = false;
+        if (answer is { DeclineCast: true }) t.YesNoAnswer = false;
         ArrangeModalTargets(t, printed.Faces?[0].Name ?? printed.Name);
         return t;
     }
@@ -828,7 +829,7 @@ public sealed partial class CharacteristicsInAGameTests
         }
     }
 
-    private sealed record SpellAnswer(string Name, string[] Lands, ZoneType Destination);
+    private sealed record SpellAnswer(string Name, string[] Lands, ZoneType Destination, bool DeclineCast = false);
 
     // Supply the single stack target of a spell or of its own enters ability (CR 601.2c, 603.3d).
     private static SpellAnswer? SpellItAnswers(Printed printed)
@@ -851,6 +852,8 @@ public sealed partial class CharacteristicsInAGameTests
             if (spec.Filter is SpellSelector && StackTargetPhrase.Print(spec) is { } words)
             {
                 var (name, lands) = SampleSpell(words["target ".Length..]);
+                if (effect is EffectDef.CounterThenCast cast)
+                    return new SpellAnswer(name, lands, cast.Counter.Destination, DeclineCast: true);
                 var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
                     ? ZoneType.Hand : counterDestination;
                 return new SpellAnswer(name, lands, destination);
@@ -873,7 +876,8 @@ public sealed partial class CharacteristicsInAGameTests
         if (face is { HasFlash: true })
             foreach (var trigger in face.Abilities.OfType<TriggeredAbilityDef>())
                 if (trigger is { When: TriggerDef.EntersSelf, Targets: [var onEntry] }
-                    && trigger.Effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return))
+                    && (trigger.Effect is EffectDef.CounterThenCast
+                        || trigger.Effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)))
                     return (onEntry, trigger.Effect);
         return null;
     }

@@ -424,6 +424,11 @@ public sealed class TriggeredMayInventoryTests
         {
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
+            if (CounterThenCastInventoryGame.Applies(name))
+            {
+                var result = await CounterThenCastInventoryGame.Play(name, bounceSource: false);
+                return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
+            }
             var card = repo.GetByName(name)!;
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);
