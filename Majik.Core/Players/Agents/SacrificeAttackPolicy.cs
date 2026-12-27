@@ -1,4 +1,3 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -9,6 +8,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -123,26 +123,23 @@ public static class SacrificeAttackPolicy
     /// still go through the caller's attack policy and the engine's declaration judge.</summary>
     public static CombatPlan Improve(GameContext context, CombatPlan plan)
     {
-        if (context.AttackDeclaration is not { Unpaid: false, Eligible.Count: > 0 } request) return plan;
-        var you = context.Self;
-        var battlefield = you.Zones.Battlefield.CardsView;
-        for (var i = 0; i < battlefield.Count; i++)
+        if (context.AttackDeclaration is not { Unpaid: false, Eligible.Count: > 0 } request
+            || context.Self.Game is not { } game) return plan;
+        var candidates = game.Services.Triggers.CombatForecastTriggers;
+        for (var i = 0; i < candidates.Count; i++)
         {
-            if (battlefield[i] is not Permanent permanent) continue;
-            var abilities = permanent.EffectiveAbilities;
-            for (var j = 0; j < abilities.Count; j++)
-            {
-                if (abilities[j] is not TriggeredAbility
-                    {
-                        Definition: { If: null, Optional: false, Targets.Count: 0, When: var when,
-                            Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } } paid },
-                    }) continue;
-                var selfAttack = when is TriggerDef.AttacksSelf { While: null };
-                if (!selfAttack && when is not TriggerDef.PlayerAttacks
-                    { With: null, ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false }) continue;
+            var trigger = candidates[i];
+            if (trigger.Definition is not { If: null, When: var when,
+                    Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } } paid }
+                || trigger.Source is not Permanent { Zone: ZoneType.Battlefield } source
+                || !ReferenceEquals(source.Controller, context.Self)) continue;
 
-                if (WinningAttack(request, permanent, paid, selfAttack) is { } wins) return wins;
-            }
+            var selfAttack = when is TriggerDef.AttacksSelf { While: null };
+            if (!selfAttack && when is not TriggerDef.PlayerAttacks
+                { With: null, ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false }) continue;
+
+            if (trigger.IsActiveFace() && source.EffectiveAbilities.Contains(trigger)
+                && WinningAttack(request, source, paid, selfAttack) is { } wins) return wins;
         }
         return plan;
     }

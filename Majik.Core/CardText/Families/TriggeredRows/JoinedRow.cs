@@ -15,8 +15,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Instructions;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
-        && (IsCounterThenTokens(joined) || IsDrawThenGroupPump(joined) || joined.Steps.All(MayJoinIndependently));
+    internal override bool Matches(EffectDef effect) => IsDrawThenGroupPump(effect) || effect is EffectDef.Instructions joined
+        && (IsCounterThenTokens(joined) || joined.Steps.All(MayJoinIndependently));
 
     // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
     internal static bool IsCounterThenTokens(EffectDef effect) => effect is EffectDef.Instructions
@@ -27,7 +27,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
         && put.Counter == count.Counter;
 
     // CR 608.2c, 611.2c: take the group after the draw, even when that draw is replaced or prevented.
-    private static bool IsDrawThenGroupPump(EffectDef.Instructions joined) => joined is
+    private static bool IsDrawThenGroupPump(EffectDef effect) => effect is EffectDef.Instructions
     {
         Joins: [EffectDef.StepJoin.CommaThen],
         Steps: [EffectDef.Draw { Count: QuantityDef.Fixed }, var pump],
