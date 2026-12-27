@@ -73,7 +73,7 @@ public static class KeywordEnforcement
         [Timing] = ["Flash"],
         [KickerCostOffered] = ["Kicker"],
         [BinderTrigger] = ["Battle cry", "Prowess", "Undying", "Evoke", "Persist", "Modular", "Annihilator", "Cascade", "Melee", "Exalted", Dethrone.Keyword, Myriad.Keyword,
-            Bushido.Keyword, Soulshift.Keyword, Fabricate.Keyword, Hideaway.Keyword, Renown.Keyword, Keywords.StormHelper.Keyword, Keywords.Demonstrate.Keyword, EquipmentEntry.LivingWeapon, EquipmentEntry.ForMirrodin, EquipmentEntry.JobSelect],
+            Bushido.Keyword, Soulshift.Keyword, Fabricate.Keyword, Definitions.PrintedSquadDef.NameOfKeyword, Hideaway.Keyword, Renown.Keyword, Keywords.StormHelper.Keyword, Keywords.Demonstrate.Keyword, EquipmentEntry.LivingWeapon, EquipmentEntry.ForMirrodin, EquipmentEntry.JobSelect],
         [CostReduction] = ["Affinity"],
         [TotalCostPayment] = ["Convoke"],
         [ProtectionRule] = ["Protection"],

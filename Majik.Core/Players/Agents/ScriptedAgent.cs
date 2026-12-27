@@ -44,6 +44,9 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <summary>Opt-in answer for a recognized declarative yes/no prompt without a queued answer.</summary>
     internal Func<string, bool?>? OtherDeclarativeYesNoAnswer { get; set; }
 
+    /// <summary>Answer a recognized declarative pick, or return null to use the default answer.</summary>
+    internal Func<ChoiceRequest, IReadOnlyList<object>?>? OtherDeclarativeChoice { get; set; }
+
     private readonly Queue<PriorityAction> _priorityActions = new();
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<IReadOnlyList<object>> _targets = new();
@@ -468,6 +471,9 @@ public sealed class ScriptedAgent : IPlayerAgent
             var selector = _choiceSelectors.Dequeue();
             return Task.FromResult(selector(candidates));
         }
+        if (OtherDeclarativeChoice?.Invoke(req) is { } answer)
+            return Task.FromResult(answer);
+
         // PLAN 01 (Slice G) — the Bloomburrow Gift recipient prompt (CR 701.59)
         // is an optional PickOne over the opponent Player pool. It used to live
         // on the bespoke ChooseGiftRecipientAsync; now it flows here. Preserve

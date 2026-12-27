@@ -165,6 +165,7 @@ public static class SacrificeGain
     internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)
     {
         var self = context.Controller;
+        if (SacrificeAttackPolicy.ValueBeforeBlocks(effect, context, fodder) is { } combatGain) return combatGain;
         if (TurnChangeRows.Of(effect) is { } change && context.SourceCard is { } source)
         {
             if (context.SourceHasLeft && change.Who is Affected.ThisObject) return 0;
@@ -363,7 +364,7 @@ public static class SacrificeGain
 
     /// <summary>Whether <paramref name="falling"/> leaving the game is worth everything: it is the last opponent, or
     /// none of the others can then kill <paramref name="self"/> with the board they have.</summary>
-    private static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
+    internal static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
         opponents.All(o => ReferenceEquals(o, falling) || !OpponentThreat.CanWinSoon(self, o));
 
     internal static bool ShrinksToDeath(Permanent creature, int amount) =>

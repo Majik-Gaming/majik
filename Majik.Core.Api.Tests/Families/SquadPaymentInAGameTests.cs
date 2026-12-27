@@ -156,7 +156,7 @@ public sealed partial class SquadPaymentInAGameTests
         Assert.Equal(ZoneType.Graveyard, card.Zone);
         Assert.Empty(card.SquadPaid);
 
-        var entrant = Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Carol.Zones.Battlefield.CardsView));
+        var entrant = Assert.IsAssignableFrom<Permanent>(Assert.Single(game.Carol.Zones.Battlefield.CardsView.OfType<Card>(), candidate => !candidate.SquadPaid.IsEmpty));
         Assert.True(entrant.IsToken);
         Assert.False(entrant.WasCast);
         Assert.Equal(2, Assert.Single(entrant.SquadPaid).Times);
@@ -195,7 +195,7 @@ public sealed partial class SquadPaymentInAGameTests
     }
 
     [Fact]
-    public void ThePoolStaysRefusedAndTheNonmanaCostsNameTheMissingLine()
+    public void ThePoolHasFourteenFixedPricesAndTheNonmanaCostsNameTheMissingLine()
     {
         using var game = new TestGame(playersGame: true);
         var tally = (Mana: 0, Other: 0);
@@ -203,12 +203,12 @@ public sealed partial class SquadPaymentInAGameTests
             CardDataKeywords(row).Any(keyword => keyword.Name == PrintedSquadDef.NameOfKeyword)).DistinctBy(row => row.Name))
         {
             var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
-            Assert.False(CardImplementation.IsPlayable(card, out var reason), row.Name);
             foreach (var keyword in CardDataKeywords(row).Where(keyword => keyword.Name == PrintedSquadDef.NameOfKeyword))
             {
                 if (PrintedSquadDef.ReadPrice(keyword.Parameter) is not { } price)
                 {
                     Assert.Empty(card.PrintedSquad);
+                    Assert.False(CardImplementation.IsPlayable(card, out var reason), row.Name);
                     Assert.Contains(keyword.Printed, reason);
                     tally.Other++;
                 }

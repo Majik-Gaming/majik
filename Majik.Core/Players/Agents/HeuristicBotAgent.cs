@@ -511,7 +511,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static int SequencingBonus(ICard card, GameContext ctx, bool sorceryWindow, BotIntent intent)
     {
-        var bonus = 0;
+        var bonus = CastJudge.SharedKeywordValue(card, ctx.Self);
         var ourCreatures = ctx.Self.Zones.Battlefield.GetCards()
             .Creatures().Count();
         var ourLands = ctx.Self.Zones.Battlefield.GetCards()
@@ -1484,8 +1484,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
+        var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
         return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, new CombatPlan(attacks)))));
+            TollJudge.Attacks(declaring, paidReward))));
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)

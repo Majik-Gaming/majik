@@ -65,6 +65,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Ironroot Warlord"] = ((4, 5), (3, 5), (3, 5)),
             ["Kithkin Rabble"] = ((1, 1), (0, 0), (0, 0)),
             ["Krovikan Mist"] = ((1, 1), (0, 0), (0, 0)),
+            ["Majestic Myriarch"] = ((8, 8), (6, 6), (6, 6)),
             ["Magnivore"] = ((1, 1), (1, 1), (1, 1)),
             ["Mirkwood Pathmaker"] = ((5, 5), (5, 5), (5, 5)),
             ["Molimo, Maro-Sorcerer"] = ((5, 5), (5, 5), (5, 5)),
@@ -96,6 +97,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Karn, Legacy Reforged"] = ((6, 6), (6, 6), (6, 6)),
             // A Vehicle: no size on the battlefield until it is a creature (CR 208.3).
             ["Lumbering Worldwagon"] = (null, (5, 4), (5, 4)),
+            ["Lt. Arex, Ever-Adapting"] = ((5, 5), (5, 5), (5, 5)),
             ["Lumra, Bellow of the Woods"] = ((5, 5), (5, 5), (5, 5)),
             ["Master of Etherium"] = ((3, 3), (2, 2), (2, 2)),
             ["Mortivore"] = ((2, 2), (2, 2), (3, 3)),

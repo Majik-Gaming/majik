@@ -69,7 +69,7 @@ internal enum TriggerOffer
     /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
     Attack = 8192,
 
-    /// <summary>The source's own creature entry, where a goad may affect the entrant and one target.</summary>
+    /// <summary>The source's own creature entry, with its proved targeted instructions.</summary>
     SelfCreatureEntry = 1 << 30,
 
     /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
@@ -126,6 +126,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     internal virtual TriggerOffer RequiredInstructionOffers(EffectDef effect) => TriggerOffer.None;
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
+
+    /// <summary>Whether this event's row has proved the instruction.</summary>
+    internal virtual bool AcceptsInstruction(EffectDef effect) => true;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -360,7 +363,8 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets) || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
+        if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
@@ -414,7 +418,7 @@ internal static class TriggerProduct
         TriggerInstructionRow? found = null;
         foreach (var row in Instructions)
         {
-            if (!row.Matches(effect)) continue;
+            if (!row.Matches(effect) && !(row is JoinedRow && JoinedRow.IsDrawThenGroupPump(effect))) continue;
             if (found is not null)
                 throw new InvalidOperationException($"Instruction rows '{found.Id}' and '{row.Id}' match one effect.");
             found = row;

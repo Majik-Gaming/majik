@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kor, Cause of Vengeance	hash	8c84d41f3fd72bae	
+Kor, Cause of Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W}{B} Legendary Creature — Klingon Warrior Officer 4/4
+Kor, Cause of Vengeance	1	family:triggered(watched-event;Whenever you attack^ you may sacrifice another creature. If you do^ draw a card^ then Klingons and Warriors you control get +2/+2 until end of turn.)	Whenever you attack, you may sacrifice another creature. If you do, draw a card, then Klingons and Warriors you control get +2/+2 until end of turn.

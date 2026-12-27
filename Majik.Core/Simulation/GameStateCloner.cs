@@ -71,7 +71,7 @@ public static class GameStateCloner
         {
             foreach (var zoneType in AllZoneTypes)
             {
-                totalCards += p.Zones.GetZone(zoneType).Count;
+                totalCards += p.Zones.GetZone(zoneType).RetainedCardsView.Count;
             }
         }
 
@@ -88,15 +88,15 @@ public static class GameStateCloner
 
         // Pass 2a: clone cards into zones, preserving InstanceId and order.
         // Build originalById in parallel so Pass 2c can look up originals cheaply.
-        // CardsView (no-copy) instead of GetCards (defensive copy per zone per
-        // clone): safe here — nothing mutates the SOURCE zones during the walk
-        // (clones are added to the CLONE player's zones).
+        // CR 702.26d. Copy the retained order, including phased permanents.
+        // Placement rebuilds the copy's visible battlefield from its own cards;
+        // the stable seat ID and root ObjectRef carry over with each object's state.
         foreach (var p in players)
         {
             var clonePlayer = playerMap[p];
             foreach (var zoneType in AllZoneTypes)
             {
-                var zoneCards = p.Zones.GetZone(zoneType).CardsView;
+                var zoneCards = p.Zones.GetZone(zoneType).RetainedCardsView;
                 for (var i = 0; i < zoneCards.Count; i++)
                 {
                     var src = (Card)zoneCards[i];

@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPutFromHand>
 {
-    [GeneratedRegex(@"^you may put (?<article>an?) (?<noun>.+?) card(?<bound> with mana value (?<max>[1-9][0-9]*) or less| with equal or lesser mana value)? from your hand onto the battlefield(?<tapped> tapped(?<attacking> and attacking)?)?$")]
+    [GeneratedRegex(@"^you may put (?:(?<article>an?)|up to (?<count>one|two|three|four|five)) (?<noun>.+?) card(?<plural>s)?(?<bound> with mana value (?<max>[1-9][0-9]*) or less| with equal or lesser mana value)? from your hand onto the battlefield(?<tapped> tapped(?<attacking> and attacking)?)?$")]
     private static partial Regex Words();
 
     private const string EqualOrLesser = " with equal or lesser mana value";
@@ -37,8 +37,11 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
     {
         if (Words().Match(text) is not { Success: true } match) return null;
         var noun = match.Groups["noun"].Value;
-        if (CostModifierFamily.ReadCardWords(noun) is not { } what
-            || match.Groups["article"].Value != SliceInfo.Article(noun)) return null;
+        if (CostModifierFamily.ReadCardWords(noun) is not { } what) return null;
+        var counted = match.Groups["count"].Success;
+        var count = counted ? LineText.NumberOf(match.Groups["count"].Value) : 1;
+        if ((count != 1) != match.Groups["plural"].Success
+            || (!counted && match.Groups["article"].Value != SliceInfo.Article(noun))) return null;
 
         QuantityDef? bound = null;
         var stamped = match.Groups["bound"].Value == EqualOrLesser;
@@ -55,8 +58,10 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         var attacking = match.Groups["attacking"].Success;
         // Only the printed pairings: "equal or lesser" is measured from the entry that triggered, and records the ability.
         if (stamped && (tapped || what is not CostSpellFilter.PermanentCard)) return null;
+        if (counted && (bound is not null || attacking)) return null;
         return new EffectDef.MayPutFromHand(what, bound)
         {
+            MaximumCount = counted ? QuantityDef.Of(count) : null,
             StampsEntry = stamped,
             EntersTapped = tapped && !attacking,
             EntersTappedAndAttacking = attacking,
@@ -69,7 +74,7 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
     /// <summary>The words of <paramref name="node"/>, or null when this reader has none.</summary>
     internal static string? Words(EffectDef.MayPutFromHand node)
     {
-        if (node.MaximumCount is not null || (node.EntersTapped && node.EntersTappedAndAttacking)) return null;
+        if (node.EntersTapped && node.EntersTappedAndAttacking) return null;
         var most = node.MaximumManaValue;
         string bound;
         if (most is null && !node.StampsEntry)
@@ -86,6 +91,15 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         try { noun = CostModifierFamily.Print(node.What); }
         catch (InvalidOperationException) { return null; }
         var tapped = node.EntersTappedAndAttacking ? " tapped and attacking" : node.EntersTapped ? " tapped" : "";
-        return $"you may put {SliceInfo.Article(noun)} {noun} card{bound} from your hand onto the battlefield{tapped}";
+        var selection = $"{SliceInfo.Article(noun)} {noun} card";
+        if (node.MaximumCount is not null)
+        {
+            if (node is not { MaximumCount: QuantityDef.Fixed { Value: > 0 } count, MaximumManaValue: null,
+                StampsEntry: false, EntersTappedAndAttacking: false }
+                || LineText.NumberWord(count.Value) is not { } number) return null;
+            selection = $"up to {number} {noun} card{(count.Value == 1 ? "" : "s")}";
+        }
+
+        return $"you may put {selection}{bound} from your hand onto the battlefield{tapped}";
     }
 }

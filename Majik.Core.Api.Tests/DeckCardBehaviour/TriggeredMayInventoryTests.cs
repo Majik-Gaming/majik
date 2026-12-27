@@ -199,6 +199,9 @@ public sealed class TriggeredMayInventoryTests
             return Drive.BeholdDragonOnEntry;
         if (line == "When this creature enters, " + OwnedCommanderEntryPartition.Instruction + ".")
             return Drive.OwnedCommanderOnEntry;
+        const string selfEntry = "When this enters, ";
+        if (line.StartsWith(selfEntry, StringComparison.Ordinal)
+            && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;

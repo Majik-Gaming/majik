@@ -194,6 +194,7 @@ internal static class ConstructedTriggers
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
         var checkedOffspring = false;
+        var squadOrdinal = 0;
         for (var position = 1; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -366,6 +367,7 @@ internal static class ConstructedTriggers
                     }
                     else if (name == KickerAbilityDetector.KickerKeyword) KickerMana();
                     else if (name == OffspringAbility.Keyword) OffspringMana();
+                    else if (name == PrintedSquadDef.NameOfKeyword) SquadMana(PrintedKeywordLines.Parse(line.Text).SingleOrDefault(k => k.Name == name)?.Parameter);
                     else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
@@ -451,6 +453,32 @@ internal static class ConstructedTriggers
                         consumed.Add(live);
                         Count(found.Compared, "suspend trigger");
                     }
+                }
+            }
+
+            // CR 702.157b, 607.2i: check the marker, cast price and trigger of this instance.
+            void SquadMana(string? text)
+            {
+                var ordinal = squadOrdinal++;
+                if (card is not Permanent bearer || PrintedSquadDef.ReadPrice(text) is not { } cost
+                    || definitions.OfType<PrintedSquadDef>().SingleOrDefault()?.Price.Cost != text)
+                {
+                    Report("Squad has no supported typed cost to compare");
+                    return;
+                }
+
+                Marker(PrintedSquadDef.NameOfKeyword, null, text);
+                var expected = new SquadInstance(row.Name, ordinal, cost);
+                if (!card.PrintedSquad.Contains(expected))
+                    Report($"no installed squad cost for instance {ordinal} at {text}");
+                var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.SquadProgram program
+                    && program.Instance == expected && t.CarriesOnlyItsProgram && IsOwnTrigger(card, t)
+                    && LiveBinding.Difference(SquadAbility.Build(bearer, card.Owner!, expected, restored: null), t) is null);
+                if (live is null) Report($"no installed squad trigger for instance {ordinal} at {text}");
+                else
+                {
+                    consumed.Add(live);
+                    Count(found.Compared, "squad trigger");
                 }
             }
 
@@ -642,6 +670,14 @@ internal static class ConstructedTriggers
                 && (a.Definition is CyclingDef || ZoneKeywords.Of(a)?.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling)))
                 found.Problems.Add($"{row.Name}: unmatched cycling installation");
 
+        if (squadOrdinal > 0)
+        {
+            if (card.PrintedSquad.Length != squadOrdinal) found.Problems.Add($"{row.Name}: unmatched squad cost");
+            if (abilities.OfType<KeywordAbility>().Any(marker => !consumed.Contains(marker)
+                && ConstructedKeywordMarkers.IsOwn(marker, card, PrintedSquadDef.NameOfKeyword)))
+                found.Problems.Add($"{row.Name}: unmatched squad marker");
+        }
+
         if (checkedOffspring && abilities.OfType<KeywordAbility>().Any(marker => !consumed.Contains(marker)
             && ConstructedKeywordMarkers.IsOwn(marker, card, OffspringAbility.Keyword)))
             found.Problems.Add($"{row.Name}: unmatched Offspring marker");
@@ -666,6 +702,9 @@ internal static class ConstructedTriggers
                 if (IsOwnTrigger(card, extra) && checkedWard.Contains(ScopeOf(extra)))
                     found.Problems.Add($"{row.Name}: unmatched Ward installation: {extra.Program?.ToString() ?? extra.KeywordName}");
             }
+            else if (squadOrdinal > 0 && IsOwnTrigger(card, extra)
+                && (extra.Program is TriggerProgram.SquadProgram || extra.KeywordName == PrintedSquadDef.NameOfKeyword))
+                found.Problems.Add($"{row.Name}: unmatched squad installation");
             else if (checkedOffspring && IsOwnTrigger(card, extra)
                 && (extra.Program is TriggerProgram.OffspringProgram || extra.KeywordName == OffspringAbility.Keyword))
                 found.Problems.Add($"{row.Name}: unmatched Offspring installation");

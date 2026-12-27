@@ -95,6 +95,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // (TriggerProduct), which takes what this rule does not prove.
     internal static bool ProvedBefore(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.EachUpkeep) return false;
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
@@ -448,6 +449,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return Reread(reading) is not null ? reading : null;
     }
 
+    internal override string? Refusal(CardEntity card, PrintedLine line) =>
+        MayRead(line.RecordText) ? ShareKeywordsRow.Refusal(line.RecordText) : null;
+
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
 
     // A factory with other, hand-built lines uses the very frame that the printed line's games prove.
@@ -517,8 +521,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         // CR 707.9: the name a copy exception states is a value, not a second way of naming the source.
         var stated = printed.IndexOf("its name is ", StringComparison.Ordinal);
-        var line = stated < 0 ? SelfReference.Normalise(printed, card)
-            : SelfReference.Normalise(printed[..stated], card) + printed[stated..];
+        // CR 201.5a: a quote has its own bearer. Its self references are not the outer trigger's.
+        var quote = QuotedAbility.OpeningOf(printed);
+        var outside = stated < 0 ? quote : quote < 0 ? stated : Math.Min(stated, quote);
+        var line = outside < 0 ? SelfReference.Normalise(printed, card)
+            : SelfReference.Normalise(printed[..outside], card) + printed[outside..];
         var at = line.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
         if (at < 0) return line == printed ? (line, null) : null;
 

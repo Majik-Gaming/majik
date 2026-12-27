@@ -69,6 +69,7 @@ public sealed class CountedAmountsInAGameTests
         ["Nim Lasher"] = (3, 1),                 // two artifacts
         ["Regal Bunnicorn"] = (9, 9),            // eight nonland permanents and itself
         ["Salvage Slasher"] = (1, 1),            // no artifact card
+        ["Majestic Myriarch"] = (16, 16),       // twice seven creatures plus itself
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
@@ -93,6 +94,7 @@ public sealed class CountedAmountsInAGameTests
         ["Wintermoor Commander"] = (2, 1),          // itself
         ["Battle Squadron"] = (8, 8),               // Alice's seven creatures and itself
         ["Braulios of Pheres Band"] = (3, 3),       // Alice's three lands
+        ["Lt. Arex, Ever-Adapting"] = (3, 3),       // Alice's three differently named lands
         ["Cantivore"] = (2, 2),                     // a Pacifism in two graveyards
         ["Cognivore"] = (2, 2),                     // a Shock in two graveyards
         ["Coiling Woodworm"] = (3, 1),              // Alice's two Forests and Bob's one

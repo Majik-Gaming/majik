@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lt. Arex, Ever-Adapting	hash	fc7148ccd10fad96	
+Lt. Arex, Ever-Adapting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{U} Legendary Creature — Edosian Officer */*
+Lt. Arex, Ever-Adapting	1	DrawThenHandEntryInAGameTests.ArexDrawsBeforeOfferingTheLands, family:combat-keyword(trample)	Trample
+Lt. Arex, Ever-Adapting	2	DrawThenHandEntryInAGameTests.ArexDrawsBeforeOfferingTheLands, family:counted-size(each Strange new worlds the number of differently named lands you control)	Strange new worlds — Lt. Arex's power and toughness are each equal to the number of differently named lands you control.
+Lt. Arex, Ever-Adapting	3	DrawThenHandEntryInAGameTests.ArexDrawsBeforeOfferingTheLands, family:triggered(watched-event;When ~ enters^ draw three cards. You may put up to three land cards from your hand onto the battlefield tapped.)	When Lt. Arex enters, draw three cards. You may put up to three land cards from your hand onto the battlefield tapped.

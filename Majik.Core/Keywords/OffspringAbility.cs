@@ -1,12 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
-using Majik.Core.Tokens;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Keywords;
 
@@ -37,19 +35,8 @@ public static class OffspringAbility
 
     internal static TriggeredAbility Build(Permanent creature, Player controller,
         OffspringPayment payment, TriggerIdentity? restored) =>
-        new(restored, creature, controller, Triggers.OnEnterBattlefieldSelf(creature),
-            [new Effect($"{creature.Name}: Offspring — create a 1/1 token copy", async rc =>
-            {
-                var source = rc.Source ?? creature;
-                await TokenFactory.CreateCopiesAsync(source, rc.You(source), rc,
-                    except: new CopyExceptions(PowerToughness: (TokenPower, TokenToughness)),
-                    sourceObject: rc.SourceObject).ConfigureAwait(false);
-            })],
-            activeZones: [ZoneType.Battlefield],
-            // CR 603.4 and 702.175b. Both checks read the exact entrant, including its LKI.
-            interveningIfFor: firing => firing.Source is Card source && source.PaidOffspringOn(firing.SourceObject, payment))
-        {
-            KeywordName = Keyword,
-            Program = new TriggerProgram.OffspringProgram(payment),
-        };
+        LinkedEntryCopies.Build(creature, controller, Keyword, $"{creature.Name}: Offspring — create a 1/1 token copy",
+            new TriggerProgram.OffspringProgram(payment), restored,
+            (source, reference) => source.PaidOffspringOn(reference, payment) ? 1 : 0,
+            new CopyExceptions(PowerToughness: (TokenPower, TokenToughness)));
 }

@@ -40,6 +40,16 @@ internal sealed class JoinedRow : TriggerInstructionRow
     } && SourceCountersRow.IsMarkerPlacement(put) && CreatureTokensRow.CountsSourceCounters(tokens)
         && put.Counter == count.Counter;
 
+    // CR 608.2c, 611.2c: take the group after the draw, even when that draw is replaced or prevented.
+    internal static bool IsDrawThenGroupPump(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.CommaThen],
+        Steps: [EffectDef.Draw { Count: QuantityDef.Fixed }, var pump],
+    } && IsGroupPump(pump);
+
+    private static bool IsGroupPump(EffectDef effect) =>
+        effect is EffectDef.ModifyPt && TurnChangeRows.Of(effect) is { Who: Affected.Each, Power: >= 0, Toughness: >= 0 };
+
     // A joined effect is no step of another.
     private static bool MayJoinIndependently(EffectDef step) => step is not EffectDef.Instructions
         && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
@@ -85,7 +95,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var before = session.Targets.Count;
-        if (OrderedSteps.Read(phrase, session, Steps) is { } joined && Matches(joined)) return joined;
+        if (OrderedSteps.Read(phrase, session, Steps) is { } joined
+            && (Matches(joined) || IsDrawThenGroupPump(joined))) return joined;
         // A refused combination must leave the next reader's target slots alone.
         if (session.Targets.Count != before) session.UseTargets(session.Targets.Take(before).ToArray());
         return null;
@@ -111,6 +122,6 @@ internal sealed class JoinedRow : TriggerInstructionRow
             TriggerProduct.RenderOwnWords(step, renderer) ?? renderer.Render(NodeKind.Effect, step);
 
         public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => MayJoinIndependently(step)
-            || SourceCountersRow.IsMarkerPlacement(step) || CreatureTokensRow.CountsSourceCounters(step);
+            || IsGroupPump(step) || SourceCountersRow.IsMarkerPlacement(step) || CreatureTokensRow.CountsSourceCounters(step);
     }
 }

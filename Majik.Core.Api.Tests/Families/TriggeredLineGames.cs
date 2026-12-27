@@ -142,7 +142,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
     // a counter, a keyword grant or tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))")]
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
@@ -165,6 +165,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 {
                     Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
                 };
+                continue;
+            }
+            if (words is { Draws: > 0, Subject.Length: 0 } && Changes().Match(part) is { Success: true } pump
+                && pump.Groups["p"].Success && !pump.Groups["kw"].Success)
+            {
+                words = words with { Subject = pump.Groups["subject"].Value,
+                    Power = Signed(pump.Groups["p"]), Toughness = Signed(pump.Groups["t"]) };
                 continue;
             }
             if (Restricts().IsMatch(lower))
@@ -245,7 +252,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X )(?<subject>.+)$")]
@@ -496,12 +503,13 @@ internal static partial class TriggeredLineGames
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<Majik.Core.Events.PermanentSacrificedEvent>>
         SacrificePayments = [];
 
-    private static void FundSacrifice(TestGame game, Player you, string noun)
+    private static void FundSacrifice(TestGame game, Player you, string noun, bool keepGroupWitnesses = false)
     {
         for (var index = 0; index < 8; index++)
         {
-            TapNouns.Fodder(game, you, noun, index);
+            var fodder = TapNouns.Fodder(game, you, noun, index);
             game.Script(you).QueueYesNo(true);
+            if (keepGroupWitnesses) game.Script(you).QueueChoice(_ => [fodder]);
         }
         SacrificePayments.Add(game, game.Record<Majik.Core.Events.PermanentSacrificedEvent>());
     }
@@ -843,10 +851,11 @@ internal static partial class TriggeredLineGames
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
-        // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
+        // A line may change a player and permanents, such as a draw followed by a group pump.
         var stillPresent = permanentSource is not null && states.ContainsKey(permanentSource);
         IReadOnlyCollection<Permanent> named =
-            words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0
+            words.ChangesAPlayer && !words.Destroys && words.Power == 0 && words.Toughness == 0
+                && words.Counter is null && words.Keywords.Count == 0
                 && words.Restrictions.Count == 0 && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? stillPresent ? [permanentSource!] : []
@@ -908,7 +917,8 @@ internal static partial class TriggeredLineGames
         var board = Board.Of(game, you, foe);
         if (words.Pays is { } price) Fund(game, you, price);
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
-        if (words.SacrificesToPay is { } sacrifice) FundSacrifice(game, you, sacrifice);
+        if (words.SacrificesToPay is { } sacrifice)
+            FundSacrifice(game, you, sacrifice, keepGroupWitnesses: words.Draws > 0 && (words.Power != 0 || words.Toughness != 0));
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
@@ -995,10 +1005,10 @@ internal static partial class TriggeredLineGames
             default:
                 var step = words.Trigger switch
                 {
-                    "At the beginning of your upkeep" => StepStateType.Upkeep,
+                    "At the beginning of your upkeep" or EachStepEventGame.Upkeep => StepStateType.Upkeep,
                     "At the beginning of your draw step" => StepStateType.Draw,
                     "At the beginning of your end step" => StepStateType.End,
-                    "At the beginning of combat on your turn" => StepStateType.BeginningOfCombat,
+                    "At the beginning of combat on your turn" or EachStepEventGame.Combat => StepStateType.BeginningOfCombat,
                     _ => throw new NotSupportedException($"The games cannot fire '{words.Trigger}'."),
                 };
                 await Step(game, you, words, bearer, board, step, sourceLeaves);
@@ -1150,13 +1160,15 @@ internal static partial class TriggeredLineGames
     private static async Task Step(TestGame game, Player you, TriggeredWords words, Permanent source, Board board,
         StepStateType step, bool sourceLeaves)
     {
-        game.SetTurn(you);
+        var active = words.Trigger is EachStepEventGame.Upkeep or EachStepEventGame.Combat
+            ? game.Players.Last(player => player != you) : you;
+        game.SetTurn(active);
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional) game.Script(you).QueueYesNo(true);
         Moment? before = null;
         Snap? after = null;
-        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(active).QueuePriorityAt(step, _ =>
         {
             // CR 726.2: the monarch draws at this end step too. The line's ability is looked at once that has resolved.
             if (game.Services.Stack.GetAll().LastOrDefault() is TriggeredAbility { Source: "The monarch" })
@@ -1167,7 +1179,7 @@ internal static partial class TriggeredLineGames
 
             if (sourceLeaves) Leave(game, source);
             before = Look(game, words, source, you, targets, [], board);
-            game.Script(you).QueuePriorityAt(step, _ =>
+            game.Script(active).QueuePriorityAt(step, _ =>
             {
                 after = Capture(game, words);
                 return PriorityAction.Pass;
