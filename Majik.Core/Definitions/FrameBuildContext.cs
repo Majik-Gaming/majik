@@ -151,6 +151,12 @@ public sealed class FrameBuildContext
         if (_host is null) _card.SetPrintedFlashback(flashback);
     }
 
+    internal void PrintedSuspend(SuspendAlternativeCost suspend)
+    {
+        RefuseInASection();
+        if (_host is null) _card.SetPrintedSuspend(suspend);
+    }
+
     internal void PrintedHarmonize(ValueObjects.ManaCost cost)
     {
         RefuseInASection();

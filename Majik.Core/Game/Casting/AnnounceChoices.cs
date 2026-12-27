@@ -100,7 +100,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         if (inProgress is not null && inProgress.Additional.Count != additional.Count)
             inProgress.Additional = [.. additional];
         var x = proposal.FixedX
-            ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
+            ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, modes, ct);
 
         if (inProgress is not null)
         {
@@ -402,7 +402,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
     /// <summary>CR 601.2b. Choose X for the proposed spell.</summary>
     private static async Task<int?> PromptForXAsync(
         SpellDefinition definition, ICard card, Player caster, GameContext ctx, IPlayerAgent agent,
-        IAlternativeCost? alternativeCost, IReadOnlyList<IAdditionalCost> mergedAdditional, CancellationToken ct)
+        IAlternativeCost? alternativeCost, IReadOnlyList<IAdditionalCost> mergedAdditional, IReadOnlyList<int> modes, CancellationToken ct)
     {
         // CR 601.2b / 107.3b — asked when the cost being paid has {X} (or the
         // definition's X sizes a non-mana cost); a spell that reads X but is
@@ -411,10 +411,20 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             card, caster, ctx.AllPlayers, alternativeCost, mergedAdditional, activePlayer: ctx.ActivePlayer);
         if (!SpellX.IsAnnounced(definition, costBeingPaid)) return SpellX.Unannounced(definition, card, alternativeCost);
         var number = new ChooseNumber(caster, new DecisionContext(DecisionReason.X) { View = ctx.Casting(card, definition), Source = card });
-        if (definition.TargetRequests.FirstOrDefault(static request => request.CountIsX) is { } counted)
+        var largestTargetCount = int.MaxValue;
+        if (definition.TargetRequests.Any(static request => request.CountIsX))
         {
-            // CR 601.2c: the spell will need X targets, so X is at most the number there are.
-            var most = Targeting.TargetEvaluator.Candidates(counted.Spec, ctx, new Targeting.TargetChooser(caster, card, SourceIsSpell: true)).Count;
+            var (requests, _) = ModalTargetLayout.ChosenRequirements(definition.Modes.Count, definition.TargetRequests, modes);
+            var chooser = new Targeting.TargetChooser(caster, card, SourceIsSpell: true);
+            // CR 115.3, 601.2b–c: each counted slot needs X distinct legal targets.
+            foreach (var request in requests)
+                if (request is { CountIsX: true })
+                    largestTargetCount = Math.Min(largestTargetCount, Targeting.TargetEvaluator.Candidates(request.Spec, ctx, chooser)
+                        .Distinct(ReferenceEqualityComparer.Instance).Count());
+        }
+        if (largestTargetCount < int.MaxValue)
+        {
+            var most = largestTargetCount;
             var mana = new ManaAvailability(PaymentContext.For(caster));
             var spend = CastSpend.For(card, caster, alternativeCost, mergedAdditional);
             number = number with
@@ -423,7 +433,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
                 CanPayAmount = x => x <= most,
                 Suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers,
                     total => mana.CanPayWithAnySource(total, spend, card), upTo: most, alternativeCost, mergedAdditional,
-                    ctx.ActivePlayer) ?? 0,
+                    ctx.ActivePlayer, maximum: most) ?? 0,
             };
         }
         return await AgentDecisions.Of(agent).Ask(number, ct);

@@ -81,9 +81,13 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || SelfCyclesEventGame.HasTypedFrame(card)
+    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
+        || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line));
+
+    private static bool NoManaCostWithSuspend(CardEntity card) =>
+        string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
 
     public static TheoryData<string> Names() => new(Costs.Keys
         .Union(FamilyRegistry.Reader<FixedCreatureTokenSpellFamily>().PlayedCards()));
@@ -108,6 +112,15 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         LineText.Prints(family.TryRender(reading)!, printed.RecordText, row).Should().BeTrue();
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
         NamedCardFactory.DefinitionOf(name)!.Faces[face.IsInset ? 1 : 0].Spell.Should().Be(family.DefineSpell(reading));
+
+        if (NoManaCostWithSuspend(row))
+        {
+            var cohort = PrintedTokens(LineText.Bare(printed.Text));
+            await SuspendDefinitionsInAGameTests.Play(name, 4, table =>
+                cohort.Compare(table.Alice, table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken),
+                    cohort.Count));
+            return;
+        }
 
         using var game = new TestGame();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);

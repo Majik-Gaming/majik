@@ -1,0 +1,4 @@
+card	line	proved by	text
+Durkwood Baloth	hash	bcb581aa05c2237c	
+Durkwood Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 5/5
+Durkwood Baloth	1	family:suspend-keyword(5—{G})	Suspend 5—{G}

@@ -460,8 +460,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if (!CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not ICard source
             || (program.Frame.When is not Definitions.TriggerDef.SelfCycles
-                && (source is not Permanent || !HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount)))
-            throw new InvalidOperationException("This trigger does not have a supported announced copy.");
+                && (source is not Permanent || !HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
+                    && program.Frame.When is not Definitions.TriggerDef.PlayerAttacks { ByOpponent: true })))
+            throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
 
         lock (_firingStamps)
         {
@@ -1260,6 +1261,23 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             _readingSource = previous;
         }
 
+        // CR 400.7, 608.2h, 707.10. Bind only a matching, genuine cast. This firing keeps the
+        // exact spell even if its card leaves the stack and is cast again before resolution.
+        if (e is Domain.DomainEvents.SpellCastEvent castEvent
+            && Program is Simulation.TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })
+        {
+            if (castEvent.Spell is not Spells.Spell
+                { IsCopy: false, Card: Card { Zone: ZoneType.Stack, HasLeftTheGame: false } castCard, SourceObject: { } castObject } exact
+                || castCard.Ref != castObject)
+            {
+                occurrences = 0;
+                return false;
+            }
+
+            SpellCopier.RetainCast(exact);
+            SetTriggeringCastSpell(exact);
+        }
+
         // CR 508.1b, 802.2a — each firing keeps its own attack, so two creatures
         // attacking two players give two firings with two defending players.
         Firing = Firing with
@@ -1291,11 +1309,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool CanBePutOnStack() => CanBePutOnStack(null);
 
-    internal bool CanBePutOnStack(TriggerSourceAtMove? source)
+    // A preview supplies its own declaration for the first CR 603.4 check without installing the combat in the game.
+    internal GameEvent? EventForTriggerCheck { get; private set; }
+
+    internal bool CanBePutOnStack(TriggerSourceAtMove? source, GameEvent? occurrence = null)
     {
         if (InterveningIf is null) return true;
         var previous = _readingSource;
+        var previousEvent = EventForTriggerCheck;
         _readingSource = source;
+        EventForTriggerCheck = occurrence;
         try
         {
             return InterveningIf();
@@ -1303,6 +1326,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         finally
         {
             _readingSource = previous;
+            EventForTriggerCheck = previousEvent;
         }
     }
 

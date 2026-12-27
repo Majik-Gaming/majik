@@ -171,6 +171,10 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
+                case SuspendDef:
+                    Add("source/suspend cast", "cost increase", ReadTime.Pay);
+                    Add("source/suspend cast", "stack interaction", ReadTime.Resolve);
+                    return;
                 case StaticFlashbackGrantDef grant:
                     var grantRole = grant.DuringYourTurn ? "source/own-turn graveyard grant" : "source/graveyard grant";
                     Add(grantRole, "Controller", ReadTime.Offer);
@@ -238,6 +242,11 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    if (target.CountIsX)
+                    {
+                        Add("target/exact count", "cost increase", ReadTime.Offer);
+                        Add("target/exact count", "copy", ReadTime.Resolve);
+                    }
                     return;
                 case StackObjectSelector:
                     Add("target/stack entry", "copy", time);
@@ -386,8 +395,14 @@ internal static class SecondEffectReads
                 case TriggerDef:
                     slots.Add(Unknown(location, reader, "subject/" + type.Name, playable));
                     return;
-                case EffectDef.LookAndDistribute:
+                case EffectDef.LookAndDistribute distribution:
                     Add("operand/private library look", "library order", ReadTime.Resolve);
+                    if (distribution.Remainder == EffectDef.LookRemainder.ChosenBottom)
+                        Add("operand/private library look", "chosen bottom order", ReadTime.Resolve);
+                    if (distribution.Remainder == EffectDef.LookRemainder.RandomBottom)
+                        Add("operand/private library look", "random bottom order", ReadTime.Resolve);
+                    if (distribution.Destinations.Contains(EffectDef.LookDestination.ExileForPlay))
+                        Add("operand/play permission", "cast cost", ReadTime.Offer);
                     break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);

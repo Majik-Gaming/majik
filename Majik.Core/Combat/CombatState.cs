@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -223,6 +224,19 @@ public sealed class CombatState
     /// <summary>The attacking creatures, in the order they were declared or
     /// arrived, each with what it attacks.</summary>
     public IReadOnlyList<Attack> Attacks => LiveAttacks().Select(a => a.Record).ToList();
+
+    // The identities in the combat record, including any objects that have since left the battlefield.
+    internal ImmutableList<Attack> AttackRecords => _data.Attacks;
+
+    internal IReadOnlyList<TriggeringObject> DeclaredAttackerObjects()
+    {
+        var history = _data.EverAttacking;
+        var objects = ImmutableArray.CreateBuilder<TriggeringObject>(history.Count);
+        foreach (var card in AttackingPlayer.Zones.Battlefield.CardsView)
+            if (card is Permanent permanent && history.TryGetValue(permanent.Ref, out var attack) && attack.Declared)
+                objects.Add(new TriggeringObject(permanent, attack.Attacker));
+        return objects.ToImmutable();
+    }
 
     /// <summary>The blocks of the creatures that are blocking, in the order
     /// they were declared or arrived.</summary>

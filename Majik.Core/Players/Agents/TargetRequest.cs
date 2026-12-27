@@ -79,7 +79,8 @@ public sealed record TargetRequest(
     /// </summary>
     public Majik.Core.Targeting.Selector? Filter { get; init; }
 
-    // The prompt carries the evaluated pool. Keep whether it read X when WithCandidates replaces the filter.
+    // An exact count read from a definition uses the shared X policy. A prompt also
+    // keeps whether it reads X when WithCandidates replaces the filter.
     private bool BoundedPool { get; init; }
 
     internal Majik.Core.Definitions.QuantityDef? MaximumQuantity { get; init; }
@@ -97,6 +98,9 @@ public sealed record TargetRequest(
 
     internal TargetRequest BindMaximum(int maximum) =>
         this with { MaxTargets = maximum, MaximumQuantity = null, HasBoundCeiling = true, BoundedPool = ReadsAnnouncedX };
+
+    internal TargetRequest BindExact(int count) =>
+        BindMaximum(count) with { MinTargets = count, PrintedMinTargets = count };
 
     /// <summary>#6388 — everything the ability that asks does, as data, so an agent can tell whether this target
     /// is helped or harmed (CR 603.3d, 602.2b): the instruction's slot is <see cref="RequirementIndex"/>. A spell whose
@@ -209,6 +213,8 @@ public sealed record TargetRequest(
         {
             Filter = spec.Filter,
             MaximumQuantity = spec.MaximumQuantity,
+            CountIsX = spec.CountIsX,
+            BoundedPool = spec.CountIsX,
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
             SeatBinding = spec.SeatBinding,
@@ -252,7 +258,7 @@ public sealed record TargetRequest(
     /// </summary>
     public int EffectiveChosenMinTargets =>
         PrintedMinTargets
-        ?? (MinTargets == 0 && MaxTargets > 0 && MaximumQuantity is null && !OptionalTargetWording.IsMatch(Description) ? 1 : MinTargets);
+        ?? (MinTargets == 0 && MaxTargets > 0 && !CountIsX && MaximumQuantity is null && !OptionalTargetWording.IsMatch(Description) ? 1 : MinTargets);
 
     private static readonly System.Text.RegularExpressions.Regex OptionalTargetWording = new(
         @"\b(?:up\s+to|any\s+number)\b",

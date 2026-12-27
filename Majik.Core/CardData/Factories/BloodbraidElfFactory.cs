@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Cascade triggered ability (CR 702.85)</b> on
 ///   <see cref="SpellCastEvent"/> for this card — mirrors
 ///   <see cref="ShardlessAgentFactory"/> /
-///   <see cref="CrashingFootfallsFactory"/>'s shape. Mana value for the
+///   Crashing Footfalls's shape. Mana value for the
 ///   exile-until-less filter is 4 (the printed total of {2}{R}{G}).
 ///   Resolution invokes <see cref="CascadeAction.Cascade"/> with
 ///   <c>sourceManaValue: 4</c>; the optional <c>willCast</c> predicate

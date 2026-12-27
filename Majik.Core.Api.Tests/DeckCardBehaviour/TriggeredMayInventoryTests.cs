@@ -152,7 +152,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry,
+        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, Unmeasured,
     }
 
@@ -185,6 +185,9 @@ public sealed class TriggeredMayInventoryTests
             if (head is "When this enters" or "Whenever this enters or attacks") return Drive.Cast;
             if (head == "Whenever this attacks") return Drive.Battlefield;
         }
+        if (line.Contains("Whenever you cast your second spell each turn, ", StringComparison.Ordinal)
+            && line.EndsWith(CopyTriggeringCastRow.Words + ".", StringComparison.Ordinal))
+            return Drive.RetargetSecondCast;
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
         if (Regex.IsMatch(line, @"^When(?:ever)? this(?: [a-z]+)? enters, you may behold a Dragon\."))
@@ -345,6 +348,12 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
+                break;
+            case Drive.RetargetSecondCast:
+                // CR 707.10c: the second spell supplies a target slot for the copy's resolution choice.
+                t.PreferTargets.Add(t.Bob.Id);
+                steps.Add(() => LiveTable.Cast(H("Memnite")));
+                steps.Add(() => LiveTable.Cast(H("Lightning Bolt")));
                 break;
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });

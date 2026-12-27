@@ -61,7 +61,6 @@ public static partial class PartialTemplateBinds
         @"Needle Drop",
         @"Play with Fire",
         @"Reckless Rage",
-        @"Rift Bolt",
         @"Searing Blood",
         @"Slick Sequence",
         @"Surge of Salvation",

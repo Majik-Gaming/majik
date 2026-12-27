@@ -260,7 +260,8 @@ internal sealed partial class TargetChange
     /// Keeping is available at each position where a completion still exists;
     /// otherwise an empty answer discards the whole proposal.</summary>
     internal async ValueTask ChooseAsync(Player player, IDecisions decisions, bool isCopy, CancellationToken ct,
-        TargetChangeKind kind = TargetChangeKind.ChooseNew, IEventBus? events = null, Guid? entryId = null)
+        TargetChangeKind kind = TargetChangeKind.ChooseNew, IEventBus? events = null, Guid? entryId = null,
+        DepartureBoundary retryAt = default)
     {
         if (_game is null || _positions.Length == 0 || !CountsFit()) return;
         var proposal = new object?[_positions.Length];
@@ -320,8 +321,8 @@ internal sealed partial class TargetChange
                 CopyRetarget = bot,
             };
             var answer = await decisions.Ask(new ChooseTargets(player,
-                new DecisionContext(DecisionReason.Targets, description) { View = view, Intent = prompt.Intent }, prompt),
-                ct).ConfigureAwait(false);
+                new DecisionContext(DecisionReason.Targets, description) { View = view, Intent = prompt.Intent }, prompt)
+                { RetryAt = retryAt }, ct).ConfigureAwait(false);
 
             var selected = answer.SingleOrDefault();
             proposal[i] = selected is not null && !held.Names(selected) ? selected : null;
