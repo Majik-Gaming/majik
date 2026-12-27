@@ -141,26 +141,12 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
             if (effects[i] is not DefinedEffect { Layer: Layer.Copy } copy || !ReferenceEquals(copy.Anchor, permanent))
                 continue;
             // CR 614.12: the entering object's replacements participate in its move.
-            if (IsNewer(copy, latest, asEntering)) latest = copy;
+            if ((latest is null || copy.Timestamp > latest.Timestamp)
+                && (asEntering ? copy.IsActive() && !copy.TrackedObjectGone() : copy.IsLive()))
+                latest = copy;
         }
         return latest;
     }
-
-    // A bot looking at a whole copy offer can find the winning layer-1 effect of every candidate in one pass.
-    internal static Dictionary<Permanent, DefinedEffect> LatestByBearer(ContinuousEffectsService? service)
-    {
-        var latest = new Dictionary<Permanent, DefinedEffect>(ReferenceEqualityComparer.Instance);
-        if (service is not { HasRegisteredCopyEffect: true }) return latest;
-        foreach (var effect in service.RegisteredEffects)
-            if (effect is DefinedEffect { Layer: Layer.Copy, Anchor: { } bearer } copy
-                && IsNewer(copy, latest.GetValueOrDefault(bearer), asEntering: false))
-                latest[bearer] = copy;
-        return latest;
-    }
-
-    private static bool IsNewer(DefinedEffect copy, DefinedEffect? latest, bool asEntering) =>
-        (latest is null || copy.Timestamp > latest.Timestamp)
-        && (asEntering ? copy.IsActive() && !copy.TrackedObjectGone() : copy.IsLive());
 
     private static IEnumerable<DefinedEffect> On(ContinuousEffectsService service, Permanent permanent) =>
         service.RegisteredEffects.OfType<DefinedEffect>()

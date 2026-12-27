@@ -321,7 +321,7 @@ public static class CopyEffects
             ManaCost = source.UpBackFace is not null
                 || faces is { Selection: FaceSelection.Back, Definition.Layout: Layout.Transform } ? "" : source.ManaCost,
             Colors = CardColors.GetColors(source).ToImmutableHashSet(),
-            Types = PrintedTypes(source).ToImmutableHashSet(),
+            Types = source.PrintedCardTypes.ToImmutableHashSet(),
             Subtypes = source.PrintedSubtypes.ToImmutableHashSet(),
             Supertypes = source.Supertypes.ToImmutableHashSet(),
             Abilities = [.. keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Name!) { Value = k.Arg })),
@@ -375,9 +375,6 @@ public static class CopyEffects
             Faces = new SelectedFaces(print, FaceSelection.Front),
         };
     }
-
-    // CR 707.2: a change of type from a later layer is absent from the entrant's copy.
-    internal static IReadOnlyList<CardType> PrintedTypes(Permanent source) => source.PrintedCardTypes;
 
     private static ImmutableArray<AbilityInstance> Keywords(IEnumerable<string> names) =>
         names.Select(n => AbilityInstance.Printed(new AbilityDef.Keyword(n))).ToImmutableArray();

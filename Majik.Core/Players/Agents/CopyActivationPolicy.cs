@@ -7,7 +7,6 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
-using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
@@ -56,8 +55,8 @@ public static class CopyActivationPolicy
         return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
-    // The same combat judgment for a copy which is about to enter. Read the count once for the receiving
-    // player and rank the printed abilities, including entry triggers (CR 707.2, 707.5). Declining gives no copy.
+    // Rate each candidate as it stands (CR 613.1f), with the entrant's projected size.
+    // The replacement itself supplies the copiable values (CR 707.2, 707.5).
     internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
     {
         var you = choice.For;
@@ -65,39 +64,18 @@ public static class CopyActivationPolicy
         var count = LiveDefinition.Evaluate(candidates.Size, new LiveScope(candidates.Entrant, you, effects));
         var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
-        var copies = CopyGifts.LatestByBearer(effects);
-        HashSet<IAbility> added = new(ReferenceEqualityComparer.Instance);
-        foreach (var effect in effects?.RegisteredEffects ?? [])
-            if (DefinedEffects.GrantOf(effect) is { IsCopiedValue: false, IsUnderOwnSymbol: false } grant)
-                foreach (var bearer in grant.Bearers)
-                    added.UnionWith(grant.On(bearer));
-
         return options.OfType<Permanent>().MaxBy(Score);
 
         int Score(Permanent candidate)
         {
-            if (candidate.IsFaceDown) return Fighting(count, count, defender: false, attacking);
-            if (copies.GetValueOrDefault(candidate)?.Copy is { ActiveValues.Spec.Values: var values } copy)
-            {
-                var keywords = values.Abilities;
-                var defender = keywords.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
-                return Body(values.Types.Contains(CardType.Creature), defender) + keywords.Length
-                    + copy.Abilities.Count(ability => ability is not KeywordAbility);
-            }
-
-            var hidden = candidate.PrintedAbilitiesOnFace(1 - candidate.UpFaceOrdinal).ToHashSet(ReferenceEqualityComparer.Instance);
-            var worth = 0;
-            var hasDefender = false;
-            foreach (var ability in candidate.AbilitiesOfEveryFace)
-            {
-                if (added.Contains(ability) || hidden.Contains(ability)) continue;
-                if (ability is KeywordAbility { Keyword: "Defender" }) hasDefender = true;
-                worth++;
-            }
-            return Body(CopyEffects.PrintedTypes(candidate).Contains(CardType.Creature), hasDefender) + worth;
+            var abilities = candidate.Abilities;
+            var keywords = effects?.EffectiveKeywords(candidate);
+            var defender = keywords?.Contains("Defender") ?? CombatAbilities.HasKeyword(candidate, "Defender");
+            var body = candidate.IsEffectivelyCreature() ? Fighting(count, count, defender, attacking) : 0;
+            var abilityWorth = keywords is null ? abilities.Count
+                : keywords.Count + abilities.Count(ability => ability is not KeywordAbility);
+            return body + abilityWorth;
         }
-
-        int Body(bool creature, bool defender) => creature ? Fighting(count, count, defender, attacking) : 0;
     }
 
     /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:
