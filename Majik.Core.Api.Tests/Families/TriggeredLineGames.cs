@@ -274,6 +274,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         {
             var instruction = Of($"{trigger}, {paid.Groups["then"].Value}.");
             if (paid.Groups["mana"].Success) return instruction with { Pays = paid.Groups["mana"].Value };
+            if (paid.Groups["sacrifice"].Success) return instruction with { SacrificesToPay = paid.Groups["sacrifice"].Value };
             var amount = paid.Groups["amount"].Value;
             var count = amount is "an" or "another" ? 1 : Array.IndexOf(CostDef.TapPermanents.CountWords, amount) + 1;
             return instruction with { TapsToPay = (count, paid.Groups["noun"].Value, amount == "another" || paid.Groups["other"].Success) };
@@ -407,7 +408,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             null, 0, []) { WhileSource = effect.Contains(" for as long as ", StringComparison.Ordinal), Optional = mayHave };
     }
 
-    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control)\. If you do, (?<then>.+)$")]
+    [GeneratedRegex(@"^you may (?:pay (?<mana>(?:\{[^}]+\})+)|tap (?<amount>[a-z]+)(?<other> other)? untapped (?<noun>[^.]+) you control|sacrifice (?:another|an?) (?<sacrifice>[^.]+))\. If you do, (?<then>.+)$")]
     private static partial Regex Paid();
 
     /// <summary>The mana the words ask "you" to pay as the ability resolves, or null.</summary>
@@ -415,6 +416,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>The untapped permanents the printed line asks the payer to tap (CR 118.12).</summary>
     internal (int Count, string Noun, bool ExcludesSource)? TapsToPay { get; init; }
+
+    internal string? SacrificesToPay { get; init; }
 
     private static int Signed(Group group) =>
         group.Success ? int.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
@@ -480,6 +483,19 @@ internal static partial class TriggeredLineGames
         game.Script(you).QueueYesNo(true);
     }
 
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<Majik.Core.Events.PermanentSacrificedEvent>>
+        SacrificePayments = [];
+
+    private static void FundSacrifice(TestGame game, Player you, string noun)
+    {
+        for (var index = 0; index < 8; index++)
+        {
+            TapNouns.Fodder(game, you, noun, index);
+            game.Script(you).QueueYesNo(true);
+        }
+        SacrificePayments.Add(game, game.Record<Majik.Core.Events.PermanentSacrificedEvent>());
+    }
+
     private sealed record State(int Power, int Toughness, string Keywords, int Counters, string Restrictions, bool IgnoresDefender,
         int Marked, object Ref);
 
@@ -496,7 +512,7 @@ internal static partial class TriggeredLineGames
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
     private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage, int Looked,
-        IReadOnlyList<Permanent>? Tapped);
+        IReadOnlyList<Permanent>? Tapped, int Sacrifices);
 
     // The scries and surveils of a game, from the first time the game is looked at.
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<(Player Who, string Look)>> LooksOf = [];
@@ -520,7 +536,8 @@ internal static partial class TriggeredLineGames
         return new(states, Snapshot.Of(game),
             // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
             [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))], Looked(game).Count,
-            words.TapsToPay is null ? null : states.Keys.Where(p => p.IsTapped).ToArray());
+            words.TapsToPay is null ? null : states.Keys.Where(p => p.IsTapped).ToArray(),
+            SacrificePayments.TryGetValue(game, out var sacrifices) ? sacrifices.Count : 0);
     }
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
@@ -881,6 +898,7 @@ internal static partial class TriggeredLineGames
         var board = Board.Of(game, you, foe);
         if (words.Pays is { } price) Fund(game, you, price);
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
+        if (words.SacrificesToPay is { } sacrifice) FundSacrifice(game, you, sacrifice);
         if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
@@ -1277,6 +1295,12 @@ internal static partial class TriggeredLineGames
             var paid = snap.Tapped!.Except(moment.Snap.Tapped!).Where(moment.States.ContainsKey).ToArray();
             paid.Should().HaveCount(tap.Count * firings, "the trigger taps exactly its printed cost");
             paid.Should().OnlyContain(p => ReferenceEquals(p.Controller, you) && TapNouns.Names(tap.Noun, p));
+        }
+        if (words.SacrificesToPay is not null)
+        {
+            var paid = SacrificePayments.GetOrCreateValue(game).Skip(moment.Snap.Sacrifices).Take(snap.Sacrifices - moment.Snap.Sacrifices).ToArray();
+            paid.Should().HaveCount(firings);
+            paid.Should().OnlyContain(payment => payment.Cause.IsCost && payment.SacrificingPlayer == you);
         }
         if (words.Chooses > 0)
         {

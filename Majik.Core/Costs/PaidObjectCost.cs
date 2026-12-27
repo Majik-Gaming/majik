@@ -9,7 +9,11 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>CR 608.2h - what a cost paid with, at the instant before it moved.</summary>
-public sealed record PaidObject(ObjectRef Object, PaidObjectView View);
+public sealed record PaidObject(ObjectRef Object, PaidObjectView View)
+{
+    internal ObjectRef? Result { get; init; }
+    internal ZoneType? Destination { get; init; }
+}
 
 /// <summary>A paid component, indexed in the order of the action's cost parts.</summary>
 public sealed record PaidObjectCost(int PartIndex, ObjectCostAction Action, ImmutableArray<PaidObject> Objects);

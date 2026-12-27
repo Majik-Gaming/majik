@@ -103,8 +103,14 @@ internal sealed class ObjectCostSelection
         }
     }
 
+    internal bool SourceHasLeft { get; set; }
+
     private LiveScope Scope(Player payer) =>
-        new(Source as Permanent, payer, (Source as Permanent)?.ActiveEffects) { CostSource = Source };
+        new(Source as Permanent, payer, (Source as Permanent)?.ActiveEffects)
+        {
+            CostSource = Source,
+            SourceHasLeft = SourceHasLeft,
+        };
 
     private ICard? Source => _payment?.Cause.Source ?? _source;
 

@@ -142,6 +142,10 @@ public class EffectContext
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
     internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 
+    // CR 118.12, 608.2h: only the paid instruction sees this cost's receipt.
+    internal EffectContext WithPaidObjects(ImmutableArray<Costs.PaidObjectCost> paid) =>
+        With(_resolution with { PaidObjects = paid });
+
     internal EffectContext WithDiscoveredManaValue(int? value) =>
         Derive(_resolution, value, Votes, ChosenPlayer, RevealedTopCards);
 

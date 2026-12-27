@@ -76,7 +76,7 @@ public partial class ZoneService
     {
         ArgumentNullException.ThrowIfNull(card);
         if (!SacrificeChoice.CanSacrifice(payer ?? card.Controller ?? card.Owner, card, cause)) return;
-        ApplyMove(new ZoneMove(Revealed(card), ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause }, ZoneType.Battlefield);
+        ApplyMove(SacrificeMove(Revealed(card), cause), ZoneType.Battlefield);
     }
 
     /// <summary>CR 701.21a, 109.5 - the resolving ability's controller sacrifices <paramref name="cards"/>,
@@ -100,12 +100,21 @@ public partial class ZoneService
         var cause = new SacrificeCause(ctx.SourceCard ?? ctx.Source, IsCost: false);
         var moves = named
             .Where(n => SacrificeChoice.CanSacrifice(n.By, n.Card, cause))
-            .Select(n => new ZoneMove(n.Card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause })
+            .Select(n => SacrificeMove(n.Card, cause))
             .ToArray();
         if (moves.Length == 0) return false;
         await MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
         return true;
     }
+
+    // CR 118.12, 400.7h, 608.2h: the paid instruction may name the resulting object.
+    internal static ValueTask<IReadOnlyList<CommittedZoneMove>> SacrificeForPaymentAsync(SacrificePayment payment,
+        ICard card, ObjectRef expected, ResolutionContext ctx) =>
+        (payment.Payer.Game?.Services.Zones ?? ZoneServiceRegistry.Get(payment.Payer) ?? Game.GameBuilder.BuildDetached().Services.Zones)
+            .MoveCardsReportingAsync([SacrificeMove(card, payment.Cause) with { ExpectedObject = expected }], ctx);
+
+    private static ZoneMove SacrificeMove(ICard card, SacrificeCause cause) =>
+        new(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause };
 
     // CR 400.7, 704.3: the pass has already grouped every cause for this object.
     internal void MoveForStateCheck(ICard card, ZoneType from, ZoneType to, ObjectRef? expected, bool sacrificed = false)

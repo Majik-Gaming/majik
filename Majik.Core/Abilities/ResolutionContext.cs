@@ -294,8 +294,10 @@ public sealed record ResolutionContext(
     /// <summary>Objects this spell or ability paid with before they changed zones (CR 608.2h).</summary>
     public ImmutableArray<Majik.Core.Costs.PaidObjectCost> PaidObjects { get; init; } = [];
 
-    internal Majik.Core.Costs.PaidObjectView? FirstSacrificed =>
-        PaidObjects.FirstOrDefault(p => p.Action == Majik.Core.Costs.ObjectCostAction.Sacrifice)?.Objects[0].View;
+    internal Majik.Core.Costs.PaidObject? SacrificePaymentObject =>
+        PaidObjects.FirstOrDefault(p => p.Action == Majik.Core.Costs.ObjectCostAction.Sacrifice)?.Objects[0];
+
+    internal Majik.Core.Costs.PaidObjectView? FirstSacrificed => SacrificePaymentObject?.View;
 
     /// <summary>The attacking creature the resolving activated ability's cost
     /// returned to its owner's hand (ninjutsu, CR 702.49c); null for anything
