@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -8,33 +7,9 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardData;
 
 /// <summary>
-/// Helper that builds a <see cref="SpellDefinition"/> for an Aura's
-/// cast-time targeting + auto-attach-on-resolution flow (CR 303.4f / 601.2c).
-///
-/// ## Why
-///
-/// Auras differ from typical permanent spells: at cast they MUST declare
-/// a single legal target ("Enchant X"), and on resolution they enter the
-/// battlefield ALREADY attached to that target (CR 303.4f) rather than as
-/// a free-floating permanent. The generic <see cref="SpellCastFlow"/>
-/// already prompts for targets via <see cref="TargetRequest"/>, and the
-/// generic <see cref="Majik.Core.Services.StackResolver"/> moves a
-/// permanent spell to the battlefield post-resolve. The remaining wiring
-/// is the attach-on-resolve effect, which this builder produces.
-///
-/// ## What it does
-///
-/// Given an Aura permanent and a legality predicate for the target type
-/// ("target land", "target creature", etc.), returns a
-/// <see cref="SpellDefinition"/> with:
-///   - A single <see cref="TargetRequest"/> (cardinality 1) whose
-///     <see cref="TargetRequest.LegalCandidates"/> are the supplied list
-///     of legal candidates (typically "all permanents matching the
-///     predicate that are currently on the battlefield").
-///   - An <see cref="IEffect"/> that calls
-///     <see cref="Permanent.AttachTo"/> on the chosen target BEFORE the
-///     <see cref="Majik.Core.Services.StackResolver"/> moves the aura to
-///     the battlefield, so the Aura enters attached (CR 303.4f).
+/// Builds an Aura's single target request (CR 303.4a, 601.2c).
+/// The resulting spell enters the battlefield attached to that target
+/// through the zone service (CR 608.3c).
 /// </summary>
 public static class AuraSpellDefinitionBuilder
 {
@@ -68,34 +43,7 @@ public static class AuraSpellDefinitionBuilder
             Modes: Array.Empty<string>(),
             HasVariableX: false,
             TargetRequests: new[] { request },
-            EffectFactory: chosen =>
-            {
-                // CR 303.4f — on resolution, the Aura enters the
-                // battlefield attached to the chosen target. We do the
-                // attach as a spell effect (executed inside
-                // Spell.Resolve()) BEFORE StackResolver.HandleSpellResolution
-                // moves the card to the battlefield zone.
-                if (chosen.Targets.Count == 0 || chosen.Targets[0].Count == 0)
-                {
-                    // No legal target — nothing to do; CR 608.2b will
-                    // counter the spell. We still return an empty effect
-                    // list so resolution doesn't crash.
-                    return Array.Empty<IEffect>();
-                }
-
-                var raw = chosen.Targets[0][0];
-                if (raw is not Permanent target)
-                {
-                    return Array.Empty<IEffect>();
-                }
-
-                return new IEffect[]
-                {
-                    new Effect(
-                        $"{aura.Name} — attach to chosen target",
-                        () => aura.AttachTo(target)),
-                };
-            });
+            EffectFactory: static _ => Array.Empty<IEffect>());
     }
 
     /// <summary>
