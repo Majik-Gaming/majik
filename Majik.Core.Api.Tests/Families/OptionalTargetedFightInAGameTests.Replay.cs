@@ -6,6 +6,7 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -73,12 +74,33 @@ public sealed partial class OptionalTargetedFightInAGameTests
         Assert.Equal(0, fighter.MarkedDamage);
     }
 
-    private static GameFacade FightPosition(int seats)
+    [Fact]
+    public async Task ACreatureThatComesBackAsItsControllerConcedesCanStillFight()
+    {
+        // CR 608.2b judged both targets before the question; the change of controller comes after it (CR 800.4a, 701.14b).
+        using var live = FightPosition(4, borrowed: true);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await FightOffer(live, prompts);
+
+        await live.ConcedeAsync(live.Seats[^1].Id).WaitAsync(HangGuard.Bound);
+        var again = await Next(prompts);
+
+        Assert.Equal($"Have {Fighter} fight {OpposingFighter}?", again.YesNoView?.Question);
+        Assert.Contains(live.Alice.Zones.Battlefield.CardsView, card => card.Name == OpposingFighter);
+        await Answer(live, prompts, again, new ChooseYesNoCommand(true));
+        Assert.Contains(live.Alice.Zones.Graveyard.CardsView, card => card.Name == OpposingFighter);
+    }
+
+    private static GameFacade FightPosition(int seats, bool borrowed = false)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
-        var mine = new Seat(Battlefield: ["Forest", Fighter]);
-        var theirs = new Seat(Battlefield: [OpposingFighter]);
+        var mine = new Seat(Battlefield: borrowed ? ["Forest", Fighter, OpposingFighter] : ["Forest", Fighter]);
+        var theirs = borrowed ? new Seat() : new Seat(Battlefield: [OpposingFighter]);
         var table = (seats == 2 ? LiveTable.Create(mine, theirs) : LiveTable.Create(mine, new Seat(), new Seat(), theirs)).Facade;
+        if (borrowed)
+            table.Game.Services.Effects.Register(ControlEffects.Gain(
+                (Permanent)table.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == OpposingFighter), table.Seats[^1]));
         var source = DefinitionBuild.Build(CardDefinition.Creature(Fixture, "{G}", 1, 4).WithAbility(Frame()).Build(), table.Alice);
         StartingPosition.Put(table, table.Alice, source, ZoneType.Hand);
         return table;

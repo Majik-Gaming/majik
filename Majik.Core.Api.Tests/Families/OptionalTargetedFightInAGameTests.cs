@@ -299,6 +299,59 @@ public sealed partial class OptionalTargetedFightInAGameTests
         Assert.Equal(good ? 2 : 0, mine.MarkedDamage);
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ABotWithManyCreaturesAimsAnotherTargetCreatureAtAnOpponents(int seats, bool clientBot)
+    {
+        using var game = BotTurn(seats, clientBot);
+        var mine = new[] { "Llanowar Elves", "Wall of Stone", "Hill Giant", "Craw Wurm", "Grizzly Bears" }
+            .Select(name => (Permanent)game.Place(game.Alice, name)).ToArray();
+        var theirs = game.Place(game.Players[^1], "Grizzly Bears");
+        var fights = game.Record<KeywordActionEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        var fight = Assert.Single(fights, action => action.Action == KeywordActionFamilies.Fight);
+        Assert.Contains(fight.Objects[0], mine);
+        Assert.Same(theirs, fight.Objects[1]);
+        Assert.Equal(ZoneType.Graveyard, theirs.Zone);
+        Assert.All(mine, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
+    }
+
+    [Theory]
+    [InlineData(2, false, "Craw Wurm")]
+    [InlineData(2, true, "Craw Wurm")]
+    [InlineData(4, false, "Wall of Stone")]
+    [InlineData(4, true, "Wall of Stone")]
+    public async Task ABotKeepsAFightSpellWhileNoFightIsWorthIt(int seats, bool clientBot, string opposing)
+    {
+        using var game = BotTurn(seats, clientBot);
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Players[^1], opposing);
+        var fights = game.Record<KeywordActionEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.DoesNotContain(fights, action => action.Action == KeywordActionFamilies.Fight);
+        Assert.Contains(game.Alice.Zones.Hand.CardsView, card => card.Name == "Pit Fight");
+    }
+
+    private static TestGame BotTurn(int seats, bool clientBot)
+    {
+        string[] deck = [.. Enumerable.Repeat("Forest", 4)];
+        var game = seats == 2 ? new TestGame(new(Deck: deck), new(Deck: deck))
+            : new TestGame(new(Deck: deck), new(Deck: deck), new(Deck: deck), dave: new(Deck: deck));
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Pit Fight", ZoneType.Hand);
+        game.SetAgent(game.Alice, clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 3) : new HeuristicBotAgent());
+        return game;
+    }
+
     private static TestGame Table(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
 
     private static TriggeredAbilityDef Frame()

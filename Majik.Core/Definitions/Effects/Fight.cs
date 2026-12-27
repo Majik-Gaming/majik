@@ -1,11 +1,9 @@
 using System.Collections.Immutable;
 using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -45,13 +43,9 @@ public abstract partial record EffectDef
                 if (!await resolution.Decisions.Ask(Offer(), resolution.Ct).ConfigureAwait(false) || !StillPossible())
                     return [];
 
-                bool StillPossible()
-                {
-                    if (!you.IsInGame || pair.First.Current is null || pair.Second.Current is null) return false;
-                    var chooser = new TargetChooser(you, context.SourceCard) { SourceObject = resolution.SourceObject };
-                    return TargetEvaluator.StillLegal(TargetedFightEffectFamily.OtherOwnCreature, first, resolution.Game, chooser)
-                        && TargetEvaluator.StillLegal(TargetedFightEffectFamily.OpponentCreature, second, resolution.Game, chooser);
-                }
+                // CR 608.2b: the targets were judged once, as the ability began to resolve. After that only leaving the
+                // battlefield or no longer being a creature stops the fight (CR 701.14b), not a change of controller.
+                bool StillPossible() => you.IsInGame && pair.First.Current is not null && pair.Second.Current is not null;
 
                 YesNo Offer() => new(you, resolution.ForObject(new DecisionContext(
                     DecisionReason.May, $"Have {CardNames.Current(first).Display} fight {CardNames.Current(second).Display}?")

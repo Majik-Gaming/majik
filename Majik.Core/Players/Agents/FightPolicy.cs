@@ -1,6 +1,9 @@
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -14,13 +17,31 @@ public static class FightPolicy
         return (firstDies ? ValueLost(first, you) : 0) + (secondDies ? ValueLost(second, you) : 0);
     }
 
+    /// <summary>Whether some pair the two slots can name is worth <paramref name="fight"/> to the chooser's controller.
+    /// Announcing it stays legal; the bots only do not propose a fight that would cost them more than it takes.</summary>
+    internal static bool HasGoodPair(EffectDef.Fight fight, Func<int, TargetSpec> spec, TargetChooser chooser, GameContext game)
+    {
+        var you = chooser.Controller;
+        var firsts = TargetEvaluator.Candidates(spec(fight.First), game, chooser);
+        foreach (var candidate in TargetEvaluator.Candidates(spec(fight.Second), game, chooser))
+        {
+            if (candidate is not Permanent second || !Opposes(second, you)) continue;
+            foreach (var other in firsts)
+                if (other is Permanent first && first != second && Worth(first, second, you) > 0) return true;
+        }
+
+        return false;
+    }
+
     private static int ValueLost(Permanent creature, Player you)
     {
-        var controller = creature.Controller ?? creature.Owner;
         var value = PublicValue(creature);
-        return controller is not null && controller != you && you.Game?.AreOpponents(you.Id, controller.Id) != false
-            ? value : -value;
+        return Opposes(creature, you) ? value : -value;
     }
+
+    private static bool Opposes(Permanent creature, Player you) =>
+        (creature.Controller ?? creature.Owner) is { } controller && controller != you
+        && you.Game?.AreOpponents(you.Id, controller.Id) != false;
 
     private static int PublicValue(Permanent creature) => creature.IsFaceDown
         ? Math.Max(0, creature.GetEffectivePower()) + Math.Max(0, creature.GetEffectiveToughness())
@@ -39,28 +60,36 @@ public static class FightPolicy
     {
         if (request.CopyRetarget is not null || request is not FightTargetRequest { Partners: var partners }) return null;
 
+        // "Another target creature" lets the bot name its own on both sides: plan against an opponent's while there is one.
+        var creatures = partners.OfType<Permanent>().ToArray();
+        if (Array.Exists(creatures, creature => Opposes(creature, you)))
+            creatures = Array.FindAll(creatures, creature => Opposes(creature, you));
+
         // Before the first target there can be two large pools. Consider representative opponents rather than a
         // Cartesian product. The second prompt uses the actual first pick and evaluates every remaining candidate.
-        var candidates = partners.Count <= 4 ? partners.OfType<Permanent>()
+        var shortlist = creatures.Length <= 4 ? creatures
             : new[]
             {
-                partners.OfType<Permanent>().MinBy(p => p.GetEffectivePower()),
-                partners.OfType<Permanent>().MinBy(p => p.GetEffectiveToughness() - p.MarkedDamage),
-                partners.OfType<Permanent>().MaxBy(PublicValue),
-                partners.OfType<Permanent>().MaxBy(p => p.GetEffectivePower()),
-            }.OfType<Permanent>();
-        var shortlist = candidates.ToArray();
+                creatures.MinBy(p => p.GetEffectivePower()),
+                creatures.MinBy(p => p.GetEffectiveToughness() - p.MarkedDamage),
+                creatures.MaxBy(PublicValue),
+                creatures.MaxBy(p => p.GetEffectivePower()),
+            }.OfType<Permanent>().ToArray();
 
         Permanent? best = null;
         var value = int.MinValue;
+        var opposed = false;
         foreach (var creature in request.LegalCandidates.OfType<Permanent>())
             foreach (var partner in shortlist)
             {
                 if (creature == partner) continue;
                 var score = Worth(creature, partner, you);
-                if (score <= value) continue;
+                // Damage that kills nothing is still better dealt to an opponent's creature than to one's own.
+                var opposes = Opposes(creature, you);
+                if (score < value || score == value && (opposed || !opposes)) continue;
                 best = creature;
                 value = score;
+                opposed = opposes;
             }
 
         if (request.MinTargets == 0 && value <= 0) return [];

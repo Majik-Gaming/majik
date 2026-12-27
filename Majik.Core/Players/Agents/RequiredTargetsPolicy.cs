@@ -58,6 +58,8 @@ public static class RequiredTargetsPolicy
     {
         // The exact X and the value of each exchange are judged together by AimedByXPolicy.
         if (effect is EffectDef.TokensForExiledCreatures) return true;
+        // CR 701.14a: what a fight does to each of its two targets depends on the other.
+        if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
         var changes = Changes(effect);
         foreach (var change in changes)
         {
