@@ -124,7 +124,7 @@ public static class SpellCopyPolicy
         GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy,
         Func<object, TargetEffect, double> scoreFor, out IReadOnlyList<(object candidate, double score)> scored)
     {
-        var effect = TargetEffect.OfSpell(copy.Card, request, copy.Slot, copy.SlotCount);
+        var effect = TargetEffect.OfSpell(copy.Card, request, request.PrintedSlot ?? copy.Slot, copy.SlotCount);
         if (effect.Polarity == TargetPolarity.Unknown)
         {
             scored = [];

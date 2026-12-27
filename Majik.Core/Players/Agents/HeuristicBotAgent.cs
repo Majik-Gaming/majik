@@ -767,15 +767,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
-        if (request.CopyRetarget is { } retarget)
-        {
-            var foe = OpponentThreat.Top(ctx, ctx.Self);
-            return Task.FromResult(SpellCopyPolicy.Retarget(ctx, ctx.Self, request, retarget,
-                (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
-                    ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
-                        request.Description, request.Intent)
-                    : 0, out _));
-        }
         if (DividedDamagePolicy.Pick(ctx.Self, request) is { } recipients) return Task.FromResult(recipients);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
@@ -786,6 +777,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (request.CopyRetarget is { } retarget)
+        {
+            var foe = OpponentThreat.Top(ctx, ctx.Self);
+            return Task.FromResult(SpellCopyPolicy.Retarget(ctx, ctx.Self, request, retarget,
+                (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
+                    ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
+                        request.Description, request.Intent)
+                    : 0, out _));
+        }
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a
