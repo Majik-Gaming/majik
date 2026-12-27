@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
@@ -12,6 +13,8 @@ public abstract partial record EffectDef
     /// 608.2c, 701.9). The discard is a cost chosen during resolution.</summary>
     public sealed record OptionalDiscardDraw : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         public OptionalDiscardDraw(Draw then)
         {
             if (then is not { Count: QuantityDef.Fixed { Value: 1 or 2 } })

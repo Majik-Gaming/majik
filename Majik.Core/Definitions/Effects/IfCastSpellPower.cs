@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Targeting;
@@ -9,6 +10,8 @@ public abstract partial record EffectDef
     /// <summary>A resolution instruction conditioned on the triggering spell's power at this step (CR 608.2c, 608.2h).</summary>
     internal sealed record IfCastSpellPower(ObjectFilter.PowerCompared Bound, EffectDef Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         internal override bool ReadsCastSpellPower => true;
 
         internal override IEnumerable<LinkDef> Links => Then.Links;

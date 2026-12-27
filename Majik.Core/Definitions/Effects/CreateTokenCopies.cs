@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Tokens;
@@ -10,6 +11,9 @@ public abstract partial record EffectDef
     /// instruction's exceptions (CR 707.9). The tokens are created at once (CR 111.1, 614.16).</summary>
     internal sealed record CreateTokenCopies(CopiedObject Of, QuantityDef Count, CopyExceptionsDef? Except = null) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
+            ? TriggerOffer.NewToken | offer : TriggerOffer.None;
+
         internal override BotIntent Intent => BotIntent.Token;
 
         internal override string? SelfWords => Of.SelfWords;

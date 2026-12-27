@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Game;
 
@@ -8,6 +9,8 @@ public abstract partial record QuantityDef
     /// <summary>A resolution-time amount multiplied by a fixed number (CR 608.2h).</summary>
     public sealed record Scaled(QuantityDef Inner, int Multiplier) : QuantityDef
     {
+        internal override TriggerOffer EventAmountOffer => Inner.EventAmountOffer;
+
         internal override int Evaluate(EffectContext context) => Inner.Evaluate(context) * Multiplier;
 
         internal override int? Printed => Inner.Printed * Multiplier;

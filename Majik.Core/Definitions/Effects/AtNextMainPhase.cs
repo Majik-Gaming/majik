@@ -15,6 +15,10 @@ public abstract partial record EffectDef
     /// (CR 603.7a) that is gone at cleanup if no main phase followed (CR 505.1, 514.2).</summary>
     public sealed record AtNextMainPhase(EffectDef Effect) : EffectDef
     {
+        /// <summary>What the delayed ability does. Its firing carries no amount of the event that created it.</summary>
+        public EffectDef Effect { get; } = Effect.EventAmountNeeds == TriggerOffer.None ? Effect
+            : throw new ArgumentException("A delayed ability does not keep the amount of the event that created it.", nameof(Effect));
+
         internal override IEnumerable<LinkDef> Links => Effect.Links;
 
         internal override bool ContainsModalChoice => Effect.ContainsModalChoice;
@@ -83,6 +87,8 @@ public abstract partial record EffectDef
     /// <summary>A draw instruction with a condition checked when the instruction resolves (CR 608.2c).</summary>
     internal sealed record ConditionalDraw(ConditionDef Condition, Draw Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             writer.Condition(Condition) is { } test && Then.SourceIn(writer) is { } draw
                 ? $"new EffectDef.ConditionalDraw({test}, {draw})" : null;
