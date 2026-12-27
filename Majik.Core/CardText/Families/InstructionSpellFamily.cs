@@ -69,11 +69,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         return null;
     }
 
-    // A row must explicitly handle a reference to the casting or to another action in the paragraph.
+    // Only a row that takes the dependent clause together with its instruction may read it.
     private protected override bool ReadsLeaning(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)
-            if (row.ReadsLeaning && row.Candidate(paragraph)) return true;
+            if (row.ReadsLeaning(paragraph)) return true;
         return false;
     }
 

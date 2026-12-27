@@ -15,7 +15,7 @@ internal sealed class TokensForExiledCreaturesSpellRow : SpellInstructionRow
         Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, int.MaxValue, TargetRules.None).ExactlyX());
 
     internal override string Id => "tokens-for-exiled-creatures";
-    internal override bool ReadsLeaning => true;
+    internal override bool ReadsLeaning(string paragraph) => Candidate(paragraph);
 
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Exile " + Targets + Rider, StringComparison.Ordinal);
