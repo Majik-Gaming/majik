@@ -30,8 +30,14 @@ public abstract partial record CostDef
 
         public ObjectCostGroup? Group { get; }
 
+        internal override (bool Supported, ValueObjects.ManaCost? Mana) ResolutionPrice() => (Count == 1 && Group is null, null);
+
         internal override ICost Bind(CostContext context) =>
-            new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group);
+            new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group)
+            {
+                Resolving = context.Resolving,
+                SourceHasLeft = context.SourceHasLeft,
+            };
 
         internal override IAdditionalCost AsAdditionalCost() =>
             Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();

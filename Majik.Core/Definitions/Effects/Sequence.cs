@@ -2,6 +2,9 @@ using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -16,6 +19,9 @@ public abstract partial record EffectDef
                 ? new Sequence(new Seq<EffectDef>(Steps.Select(step => step.WithExileRecorded(recorded) ?? step))) : null;
         internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Steps.Sum(step => SacrificeGain.OfResolution(step, context, fodder));
 
         public Sequence(Seq<EffectDef> steps)
         {

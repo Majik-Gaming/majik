@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undercity Scavenger	hash	cf2931c1100d4dd5	
+Undercity Scavenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Ogre Warrior 3/3
+Undercity Scavenger	1	family:triggered(watched-event;When ~ enters^ you may sacrifice another creature. If you do^ put two +1/+1 counters on ~^ then scry 2.)	When this creature enters, you may sacrifice another creature. If you do, put two +1/+1 counters on this creature, then scry 2.

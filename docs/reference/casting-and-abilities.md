@@ -898,6 +898,12 @@ A hand-cast library reveal uses the spell mana value fixed when its face and X a
 
 An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
 
+An optional sacrifice followed by “If you do” uses the resolving ability's controller and the shared permanent
+picker (CR 109.5, 118.12, 608.2c, 701.21a). “Another” excludes the firing's source incarnation (CR 400.7).
+The completed move records the permanent's last-known characteristics and the exact resulting object for the
+paid instruction (CR 400.7j, 608.2h). A redirect to exile still counts as payment. Sacrifice triggers are collected
+with the move and wait for the enclosing ability to finish (CR 603.2, 603.3).
+
 An optional fixed tap paid during resolution uses the normal payment offer and permanent picker. The resolving ability's controller can tap eligible permanents they control, including creatures that entered this turn (CR 109.5, 118.3, 302.6, 603.3a). The payment receipt determines whether the follow-up instruction happens during that resolution (CR 118.12, 608.2c).
 
 `EffectDef.OptionalBehold` offers the firing's controller a resolution payment through `Behold.MayAsync`. A qualifying permanent they control or a qualifying card they reveal from hand pays for the typed follow-up instruction (CR 118.12, 603.5, 701.4). Other seats see the chosen hand card for the reveal window.

@@ -4,14 +4,15 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "You may pay {mana} / tap N untapped permanents. If you do, [instruction]" (CR 118.12): the payment in front of any instruction of another row. The
-/// instruction's targets are chosen as the ability is put on the stack (CR 603.3d). A variable tap price binds X
+/// "You may pay {mana} / tap N untapped permanents / sacrifice a permanent. If you do, [instruction]" (CR 118.12).
+/// The instruction's targets are chosen as the ability is put on the stack (CR 603.3d). A variable tap price binds X
 /// for the joined instructions (CR 107.3f). "When you do" is a reflexive trigger (CR 603.12).
 /// </summary>
 internal sealed class MayPayRow : TriggerInstructionRow
 {
     private const string Offer = "you may ";
     private const string Pay = "pay ";
+    private const string Sacrifice = "sacrifice ";
     private const string Tap = "tap ";
     private const string IfYouDo = ". If you do, ";
 
@@ -23,7 +24,8 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.MayPay paid
         && (paid.Price is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)
-            || paid.Price is CostDef.TapPermanents { PowerCounts: false })
+            || paid.Price is CostDef.TapPermanents { PowerCounts: false }
+            || paid.Price is CostDef.Sacrifice sacrifice && ReadsSacrifice(sacrifice))
         && (paid.ChoosesX ? BoundXSteps.IsAttackPayment(paid.Then) : Inner(paid.Then) is not null);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
@@ -52,7 +54,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return null;
         var cost = text[Offer.Length..at];
         var words = text[(at + IfYouDo.Length)..];
-        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase) is not { } price)
+        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase, session) is not { } price)
             return null;
         var rest = phrase with { Text = words };
         if (price is CostDef.TapPermanents { ChoosesX: true })
@@ -66,9 +68,10 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal static bool StartsOffer(string text) => text.StartsWith(Offer, StringComparison.Ordinal)
         && (text.AsSpan(Offer.Length).StartsWith(Pay, StringComparison.Ordinal)
-            || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal));
+            || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal)
+            || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
-    private static CostDef? ReadCost(string cost, Phrase phrase)
+    private static CostDef? ReadCost(string cost, Phrase phrase, Grammar.Session session)
     {
         if (cost.StartsWith(Pay, StringComparison.Ordinal))
         {
@@ -76,8 +79,18 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return ManaCostFamily.IsFixedCost(mana) ? new CostDef.Mana(mana) : null;
         }
 
-        return TapPermanentsCostFamily.Read(phrase with { Text = SliceInfo.Sentence(cost) }, resolving: true);
+        var words = phrase with { Text = SliceInfo.Sentence(cost) };
+        if (cost.StartsWith(Sacrifice, StringComparison.Ordinal))
+            return session.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
+                ? sacrifice : null;
+        return TapPermanentsCostFamily.Read(words, resolving: true);
     }
+
+    // This slice proves "another creature" and the choice between two simple nouns.
+    private static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
+        cost is { Count: 1, Group: null }
+        && (cost.Noun == "another creature" || cost is { Filter: ObjectFilter.Or }
+            && cost.Noun.Split(' ') is ["a" or "an", _, "or", _]);
 
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
