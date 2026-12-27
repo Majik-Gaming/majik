@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dirge of Dread	hash	e5887276df92b33e	
+Dirge of Dread	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Dirge of Dread	1	family:spell-instruction(turn-change;all creatures gain fear until end of turn)	All creatures gain fear until end of turn.
+Dirge of Dread	2	family:cycling({1}{B})	Cycling {1}{B}
+Dirge of Dread	3	family:triggered(watched-event;When you cycle this card^ you may have target creature gain fear until end of turn.)	When you cycle this card, you may have target creature gain fear until end of turn.

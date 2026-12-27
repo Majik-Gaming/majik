@@ -12,7 +12,7 @@ namespace Majik.Core.Events;
 /// </summary>
 public class CardCycledEvent : GameEvent
 {
-    /// <summary>The card that was cycled (now in its owner's graveyard).</summary>
+    /// <summary>The card that was cycled in the zone it reached after the discard (CR 702.29c).</summary>
     public ICard Card { get; }
 
     /// <summary>The player who cycled the card.</summary>

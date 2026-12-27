@@ -37,11 +37,16 @@ public static class RequiredTargetsPolicy
 
     /// <summary>The same for an activation that must have several targets. One target is judged by the policy of what the
     /// ability does (<see cref="TargetedRemovalActivationPolicy"/>, <see cref="ReturnToHandActivationPolicy"/>), and a cost
-    /// that sacrifices a chosen permanent by <see cref="CreatureSacrificeActivationPolicy"/>.</summary>
+    /// that sacrifices a chosen permanent by <see cref="CreatureSacrificeActivationPolicy"/>. A cycling
+    /// ability is judged by the trigger its cost sets off.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(ctx);
+        // CR 702.29c, 603.3d: the trigger of a paid cycling cost must have its targets too.
+        if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
+            return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
+                new TargetChooser(ctx.Self, (ICard)ability.Source), ctx);
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
             || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,

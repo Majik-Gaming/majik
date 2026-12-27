@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dismantling Wave	hash	23b9e4747dc6a1a0	
+Dismantling Wave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Dismantling Wave	1	family:spell-instruction(per-opponent-removal;for each opponent%2C destroy up to one target artifact or enchantment that player controls)	For each opponent, destroy up to one target artifact or enchantment that player controls.
+Dismantling Wave	2	family:cycling({6}{W}{W})	Cycling {6}{W}{W}
+Dismantling Wave	3	family:triggered(watched-event;When you cycle this card^ destroy all artifacts and enchantments.)	When you cycle this card, destroy all artifacts and enchantments.

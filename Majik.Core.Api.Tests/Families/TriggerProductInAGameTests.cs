@@ -19,7 +19,7 @@ public sealed class TriggerProductInAGameTests
 {
     // The events of the source itself, after which "it" is the source (CR 603.2).
     private static readonly string[] SelfEvents =
-        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death"];
+        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death", "self-cycles"];
 
     public static TheoryData<string, string, string, string> Pairs()
     {
@@ -49,7 +49,7 @@ public sealed class TriggerProductInAGameTests
                     select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
 
         // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
-        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death"];
+        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death", "self-cycles"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
@@ -184,6 +184,8 @@ public sealed class TriggerProductInAGameTests
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {
+        // CR 702.29a: only the owner of the card in hand can cycle it.
+        if (on == "self-cycles") return;
         for (var half = 0; half < Halves(on); half++)
         {
             using var game = Seats(4);

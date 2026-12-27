@@ -1,0 +1,6 @@
+card	line	proved by	text
+Solar Blast	hash	1265e5d32e69aa08	
+Solar Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Solar Blast	1	family:damage-to-any-target(3)	Solar Blast deals 3 damage to any target.
+Solar Blast	2	family:cycling({1}{R}{R})	Cycling {1}{R}{R}
+Solar Blast	3	family:triggered(watched-event;When you cycle this card^ you may have it deal 1 damage to any target.)	When you cycle this card, you may have it deal 1 damage to any target.

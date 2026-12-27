@@ -1,0 +1,6 @@
+card	line	proved by	text
+Death Pulse	hash	f2f483acf1c68713	
+Death Pulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Death Pulse	1	family:target-creature-gets(-4/-4)	Target creature gets -4/-4 until end of turn.
+Death Pulse	2	family:cycling({1}{B}{B})	Cycling {1}{B}{B}
+Death Pulse	3	family:triggered(watched-event;When you cycle this card^ you may have target creature get -1/-1 until end of turn.)	When you cycle this card, you may have target creature get -1/-1 until end of turn.

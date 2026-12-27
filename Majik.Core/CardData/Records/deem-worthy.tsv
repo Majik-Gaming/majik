@@ -1,0 +1,6 @@
+card	line	proved by	text
+Deem Worthy	hash	b77f1790900da8b4	
+Deem Worthy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Instant
+Deem Worthy	1	family:targeted-damage(spell;7;creature)	Deem Worthy deals 7 damage to target creature.
+Deem Worthy	2	family:cycling({3}{R})	Cycling {3}{R}
+Deem Worthy	3	family:triggered(watched-event;When you cycle this card^ you may have it deal 2 damage to target creature.)	When you cycle this card, you may have it deal 2 damage to target creature.
