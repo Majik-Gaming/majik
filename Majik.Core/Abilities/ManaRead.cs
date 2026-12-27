@@ -349,6 +349,11 @@ internal sealed record GreatestManaValueTapOutput(Permanent Source, Quantity.Gre
         return departures.Count == 0 || amount == LiveMaximum(controller, departures) ? Of(amount) : null;
     }
 
+    /// <summary>Whether no commander on the battlefield, whoever controls it, is greater than the ones counted now.</summary>
+    internal bool CountsTheGreatestCommander(Player controller) =>
+        LiveMaximum(controller) >= LiveDefinition.GreatestManaValue((ZoneSelector)Selector.Permanents(new ObjectFilter.IsCommander()),
+            new LiveScope(Source, controller, Source.ActiveEffects), null);
+
     private int LiveMaximum(Player controller, IReadOnlySet<ICard>? unavailable = null) =>
         LiveDefinition.GreatestManaValue((ZoneSelector)Amount.Selector,
             new LiveScope(Source, controller, Source.ActiveEffects), unavailable);
@@ -363,8 +368,11 @@ internal sealed record GreatestManaValueTapOutput(Permanent Source, Quantity.Gre
         foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
         {
             var matches = projected.Matches(Filter, scope, index);
+            // The projection leaves out an effect it can't follow. The live board still answers while the payment
+            // has not changed what that effect gives.
             if (matches is null || matches == true && !projected.IsKnown(index, CharacteristicSet.ManaCost))
-                return null;
+                return after.KeepsLiveCharacteristics(Source, Characteristics)
+                    ? Of(LiveMaximum(controller, after.Unavailable)) : null;
         }
         return Of(Amount.Evaluate(scope, Source.Ref));
     }

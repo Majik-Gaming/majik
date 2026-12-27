@@ -113,14 +113,13 @@ public sealed partial class ManaPaymentResolver
 
                 if (postCost is GreatestManaValueTapOutput greatest)
                 {
-                    // While no payment can change the surviving cards' control or mana value, a departure can only
-                    // lower the maximum, so the opening amount bounds it. A lower candidate, or a tied candidate
-                    // with a survivor, cannot change it at all.
-                    if (!PaymentCharacteristicStability.IsFixed(payer, greatest.Characteristics, changes, departures: departures,
-                            counterWrites: counterWrites)
-                        || greatest.In(ManaPaymentState.Start(payer).WithTap(source)) is null) continue;
+                    // While no payment can change a surviving commander's mana value or bring a greater one under this
+                    // player's control, the opening amount bounds the maximum. With control fixed too, the departure
+                    // of a lower candidate, or of one tied with a survivor, cannot change it at all.
+                    var stays = Stays(greatest.Characteristics);
+                    if (!stays && !(Stays(CharacteristicSet.ManaCost) && greatest.CountsTheGreatestCommander(payer))) continue;
                     proof._boundedPostCostOutputs.Add(postCost);
-                    if (greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
+                    if (stays && greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
                         proof._postCostAmounts.Add(postCost, countedAmount);
                     continue;
                 }
@@ -146,6 +145,9 @@ public sealed partial class ManaPaymentResolver
             bool GrantStays(ManaRead<bool> condition) => condition.Grant is not null && (condition.Inputs & changes) == 0
                 && (condition.Characteristics & ~(CharacteristicSet.Controller | CharacteristicSet.Types
                     | CharacteristicSet.Subtypes)) == CharacteristicSet.None;
+
+            bool Stays(CharacteristicSet reads) =>
+                PaymentCharacteristicStability.IsFixed(payer, reads, changes, departures: departures, counterWrites: counterWrites);
 
             bool FixedSelection(ViewSelector selection, Permanent source, bool payerPowerOnly = false) =>
                 PaymentCharacteristicStability.IsFixed(payer, selection.Reads | CharacteristicSet.Controller,

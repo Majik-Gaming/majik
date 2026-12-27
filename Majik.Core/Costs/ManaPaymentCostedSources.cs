@@ -427,6 +427,9 @@ public sealed partial class ManaPaymentResolver
         var orderedStates = 0;
         var work = 0;
         string? exhausted = null;
+        var undecided = false;
+        void LeaveUndecided() => undecided = true;
+        Action leaveUndecided = LeaveUndecided;
         stateLimit = Math.Min(stateLimit, StateCap.Value ?? int.MaxValue);
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
             return null;
@@ -730,7 +733,7 @@ public sealed partial class ManaPaymentResolver
             if (Stopped()) break;
             // Outside an offer, fewest plain sources first: a later start uses at least as many.
             if (best != null && (firstWitness || steps.Length > best.Count)) break;
-            if (After(initial, steps, spend, keepLastLife, reservedLife, openingReads) is not { } taken) continue;
+            if (After(initial, steps, spend, keepLastLife, reservedLife, openingReads, leaveUndecided) is not { } taken) continue;
             // #5903 — the steps decided ahead may be ordered around the search's
             // own (Ahead).
             // CR 605.4a. Moving later life payments ahead of ordinary taps
@@ -768,6 +771,14 @@ public sealed partial class ManaPaymentResolver
                 if (limitStatus is not null) limitStatus.Reached = true;
                 return null;
             }
+        }
+        else if (undecided && best is null)
+        {
+            // CR 601.2g. An order whose board can't be projected was left out, so this is no proof either.
+            stop = new("board not projected", orderedStates, work);
+            if (!availabilityShare.IsAvailability) ReportOrderedLimit(payer, cost, stop, hasWitness: false);
+            if (limitStatus is not null) limitStatus.Reached = true;
+            return null;
         }
         // Without a dependent characteristic read, place the life payments before damage.
         return best != null && plainGroups.Length > 0 && !preserveCostOrder && best.Exists(TakesResources)
@@ -904,7 +915,8 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 foreach (var (step, next) in state.Advance(ability, spend, keepLastLife: keepLastLife,
                              reservedLife: reservedLife, equivalent: costChoiceKey, demand: cost.MaximumManaPayment,
-                             anySource: anySource, openingReads: openingReads, canContinue: withinBudget))
+                             anySource: anySource, openingReads: openingReads, canContinue: withinBudget,
+                             undecided: leaveUndecided))
                 {
                     if (Stopped() || firstWitness && best != null) break;
                     if (!CanContinue()) break;

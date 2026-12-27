@@ -171,6 +171,100 @@ public sealed class GreatestManaValuePaymentTests(ITestOutputHelper output)
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
+    // CR 601.2g, 608.2h. A control effect that can't be projected leaves the maximum unknown after a sacrifice. The
+    // live board still answers for the seat tapped first. What only the other order could pay is unknown, not impossible.
+    [Theory]
+    [InlineData(false, 4, ManaAffordability.Payable)]
+    [InlineData(true, 0, ManaAffordability.Stopped)]
+    public async Task AMaximumThatCannotBeProjectedLeavesTheAnswerOpen(bool returnsLater, int now, ManaAffordability expected)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        using var faults = EngineDiagnostics.Collect();
+        var chair = Chair(game);
+        var tower = game.Place(game.Alice, "Phyrexian Tower");
+        var keeper = game.Place(game.Alice, new Creature("Keeper", "{G}", 1, 1));
+        var commander = Commander(game);
+        if (returnsLater) game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(commander, game.Bob, keeper));
+        game.Services.Effects.Register(new UnprojectedControl());
+        chair.Abilities.OfType<ManaAbility>().ElementAt(3).ManaGenerated.TotalValue.Should().Be(now);
+
+        var total = TotalCost.OfMana(ManaCost.Parse("{R}{R}{R}{R}{B}{B}"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var mana = new ManaAvailability(context);
+        mana.CanPayWithAnySource(total.Match, ManaSpendContext.None).Should().Be(expected);
+        Payment.IsPayable(total, context).Should().Be(!returnsLater, "a bot is offered only what is proved");
+        faults.Faults.Should().HaveCount(returnsLater ? 1 : 0);
+        game.Services.Decisions.Seat(game.Alice, new Majik.Core.Decisions.AgentDecider(new Majik.Core.Players.Agents.ScriptedAgent()),
+            Majik.Core.Decisions.SeatKind.Remote);
+        Payment.IsPayable(total, context).Should().BeTrue("the player can activate the abilities themselves");
+        if (returnsLater) return;
+
+        var request = new PaymentRequest(total, context, null);
+        var plan = request.PlanWith([ManaAbilityUse.Of(chair, 3), ManaAbilityUse.Of(tower, 1) with { CostObjects = [keeper] }]);
+        request.Check(PaymentAnswer.Of(plan)).Should().BeNull();
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    // Without the unknown effect the same boards keep their proofs.
+    [Theory]
+    [InlineData("{R}{R}{R}{R}{B}{B}", ManaAffordability.Payable)]
+    [InlineData("{R}{R}{R}{R}{R}{B}{B}", ManaAffordability.Impossible)]
+    public void AProjectedMaximumIsStillAProof(string cost, ManaAffordability expected)
+    {
+        using var game = new TestGame();
+        Chair(game);
+        game.Place(game.Alice, "Phyrexian Tower");
+        var keeper = game.Place(game.Alice, new Creature("Keeper", "{G}", 1, 1));
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(Commander(game), game.Bob, keeper));
+        new ManaAvailability(PaymentContext.For(game.Alice))
+            .CanPayWithAnySource(ManaCost.Parse(cost), ManaSpendContext.None).Should().Be(expected);
+    }
+
+    // CR 611.2b. "For as long as you control" the thief can't be projected as data. The live maximum stands until the
+    // thief leaves, and then the commander goes back.
+    [Theory]
+    [InlineData("{8}{B}{B}", ManaAffordability.Payable)]
+    [InlineData("{9}{B}{B}", ManaAffordability.Impossible)]
+    public async Task ACommanderHeldWhileYouControlTheThiefCountsForEachSeat(string text, ManaAffordability expected)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        using var faults = EngineDiagnostics.Collect();
+        Permanent[] chairs = [Chair(game), Chair(game)];
+        var tower = game.Place(game.Alice, "Phyrexian Tower");
+        var thief = game.Place(game.Alice, new Creature("Thief", "{G}", 1, 1));
+        var commander = Commander(game, owner: game.Bob);
+        game.Services.Effects.Register(ControlEffects.GainWhile(commander, game.Alice, thief, new DurationDef.Conditional(
+            Seq.Of(new DurationCondition(DurationObject.Source, DurationState.ControlledByYou)))));
+        chairs[0].Abilities.OfType<ManaAbility>().First().ManaGenerated.TotalValue.Should().Be(4);
+
+        var total = TotalCost.OfMana(ManaCost.Parse(text), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        new ManaAvailability(context).CanPayWithAnySource(total.Match, ManaSpendContext.None).Should().Be(expected);
+        faults.Faults.Should().BeEmpty();
+        if (expected != ManaAffordability.Payable) return;
+
+        var request = new PaymentRequest(total, context, null);
+        var plan = request.PlanWith([ManaAbilityUse.Of(chairs[0], 3), ManaAbilityUse.Of(chairs[1], 3),
+            ManaAbilityUse.Of(tower, 1) with { CostObjects = [thief] }]);
+        request.Check(PaymentAnswer.Of(plan)).Should().BeNull();
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        commander.Controller.Should().BeSameAs(game.Bob);
+    }
+
+    // Says that it can change who controls a commander, not when.
+    private sealed class UnprojectedControl : ContinuousEffect
+    {
+        internal override ContinuousEffectDef PaymentFootprint { get; } = new(Selector.Permanents(new ObjectFilter.IsCommander()),
+            [new LayerPart.Control(PlayerSelector.You)], DurationDef.Indefinite);
+        public override Layer Layer => Layer.Control;
+        public override bool AppliesTo(Creature creature) => false;
+        public override void Apply(CreatureCharacteristics chars) { }
+    }
+
     // CR 601.2g. While control and mana values stay fixed, the opening amount bounds a maximum that can fall.
     [Theory]
     [InlineData(4)]
