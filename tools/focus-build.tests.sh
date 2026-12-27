@@ -5,6 +5,33 @@ tools=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
+mkdir Standalone
+cp "$tools/../Directory.Build.targets" .
+cat >Standalone/Directory.Build.props <<'XML'
+<Project>
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <BaseIntermediateOutputPath>cache/</BaseIntermediateOutputPath>
+  </PropertyGroup>
+</Project>
+XML
+cat >Standalone/Standalone.csproj <<'XML'
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RunCommand>dotnet</RunCommand>
+    <RunArguments>--version</RunArguments>
+  </PropertyGroup>
+</Project>
+XML
+# Exercise dotnet run's evaluation of an out-of-solution project with its own
+# props. Its RunCommand makes this a pure evaluation check with no compilation.
+for project in '' Fixture.Tests Standalone; do
+    version=$(MAJIK_FOCUS_PROJECT=$project MAJIK_FOCUS_KEY=1234567890abcdef \
+        dotnet run --project Standalone --no-build --no-restore)
+    [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+ ]]
+done
+
 mkdir -p tools Fixture.Tests/{obj,bin/Debug/net10.0}
 python=python
 command -v "$python" >/dev/null || python=python3

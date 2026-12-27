@@ -5,7 +5,7 @@
        what it read beside its assembly, rewritten even when nothing was compiled: a
        listed file that is newer than the list was changed after the last build.
        scripts/covering-tests.py (stale_builds) reads it. -->
-  <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != '' And ('$(MAJIK_FOCUS_PROJECT)' != '$(MSBuildProjectName)' Or '$(MAJIK_FOCUS_KEY)' == '')">
+  <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != '' And '$(_MajikFocusManifest)' == ''">
     <ItemGroup>
       <_MajikInput Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(MSBuildThisFileFullPath);$(DirectoryPackagesPropsPath)" />
       <_MajikInput Include="@(Compile->'%(FullPath)');@(EmbeddedResource->'%(FullPath)');@(AdditionalFiles->'%(FullPath)')" />
@@ -18,10 +18,21 @@
     <WriteLinesToFile File="$(OutDir)$(MSBuildProjectName).build-inputs" Lines="$(TargetPath);@(_MajikInput)" Overwrite="true" />
   </Target>
 
-  <ItemGroup Condition="'$(MAJIK_FOCUS_PROJECT)' == '$(MSBuildProjectName)' And '$(MAJIK_FOCUS_KEY)' != ''">
+  <!-- Some SDK commands also evaluate items whose conditions are false. Gate
+       the actual file read during property evaluation. -->
+  <PropertyGroup Condition="'$(MAJIK_FOCUS_PROJECT)' != '' And '$(MAJIK_FOCUS_PROJECT)' == '$(MSBuildProjectName)' And '$(MAJIK_FOCUS_KEY)' != ''">
+    <_MajikFocusManifest>$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)compile.txt</_MajikFocusManifest>
+    <_MajikFocusInputs Condition="Exists('$(_MajikFocusManifest)')">$([MSBuild]::Unescape($([System.IO.File]::ReadAllText('$(_MajikFocusManifest)'))))</_MajikFocusInputs>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(_MajikFocusInputs)' != ''">
     <Compile Remove="@(Compile)" />
-    <Compile Include="$([MSBuild]::Unescape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)compile.txt'))))" />
+    <Compile Include="$(_MajikFocusInputs)" />
     <Compile Include="$(MSBuildThisFileDirectory)tools/focus-build-verify.cs" />
   </ItemGroup>
+
+  <Target Name="MajikRequireFocusManifest" BeforeTargets="PrepareForBuild;VSTest" Condition="'$(_MajikFocusManifest)' != '' And '$(_MajikFocusInputs)' == ''">
+    <Error Text="Focused source list '$(_MajikFocusManifest)' is missing or empty. Run tools/focus-build.sh again." />
+  </Target>
 
 </Project>
