@@ -1,9 +1,11 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -93,6 +95,30 @@ public sealed partial class EachPlayerExileInAGameTests
             replay.Game.ExiledWith(Source(replay).Ref).Select(card => ((Card)card).Ref));
     }
 
+    [Fact]
+    public async Task AChoiceFromAHiddenHandIsNotDisclosedToTheNextChooser()
+    {
+        using var live = LiveTable.Create(new Seat(), new Seat(Hand: ["Forest"]),
+            new Seat(Hand: ["Island"])).Facade;
+        var frame = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.TapSelf()), default,
+            new EffectDef.EachPlayerExiles(ZoneCardChoosers.EachOpponent, ZoneType.Hand), TimingDef.AnyTime);
+        StartingPosition.Put(live, live.Alice, BuildFixture(live.Alice, frame), ZoneType.Battlefield);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var first = await FirstChoice(live, prompts);
+        Assert.Equal(live.Bob.Id, first.PlayerId);
+        await Answer(live, first, Choose(first, "Forest"));
+        var second = await Next(prompts);
+        Assert.Equal(live.Seats[2].Id, second.PlayerId);
+        Assert.DoesNotContain("Forest", second.Label);
+        Assert.DoesNotContain(second.ChoiceOptions!, option => option.Label == "Forest");
+        Assert.Empty(live.Bob.Zones.Exile.CardsView);
+        await Answer(live, second, Choose(second, "Island"));
+        await Next(prompts);
+        Assert.Equal("Forest", Assert.Single(live.Bob.Zones.Exile.CardsView).Name);
+        Assert.Equal("Island", Assert.Single(live.Seats[2].Zones.Exile.CardsView).Name);
+    }
+
     private static GameFacade Position()
     {
         var facade = LiveTable.Create(new Seat(Graveyard: ["Grizzly Bears"]), new Seat(Graveyard: ["Forest"]),
@@ -163,7 +189,7 @@ public sealed partial class EachPlayerExileInAGameTests
     }
 
     private static bool IsExileChoice(PromptDto prompt) =>
-        prompt.ChoiceView is not null && prompt.Label?.StartsWith("Choose a card from your graveyard to exile", StringComparison.Ordinal) == true;
+        prompt.ChoiceView is not null && prompt.Label?.StartsWith("Choose a card from your ", StringComparison.Ordinal) == true;
 
     private static ChoiceCommand Choose(PromptDto prompt, string label) => new(prompt.ChoiceView!.Kind,
         [Assert.Single(prompt.ChoiceOptions!, option => option.Label == label).Id]);

@@ -17,6 +17,7 @@ public sealed class ActivatedEachPlayerExilesFamily : ActivatedLineFamily
         => Info = Info with
         {
             Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350973142",
+            Form = ProofForm.Scenarios,
             Wordings = ["each opponent", "each player"],
         };
 

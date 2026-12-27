@@ -53,7 +53,8 @@ public sealed partial class EachPlayerExileInAGameTests
         var proof = new ActivatedEachPlayerExilesProof();
         var runner = ProofRunner.For(proof);
         var reading = Assert.Single(proof.PoolReadings);
-        await runner.Baseline(reading);
+        Assert.Empty(await FamilyAudit.RegisteredReadings(FamilyId));
+        Assert.Empty(await FamilyAudit.RegisteredLineRemovals(FamilyId));
         foreach (var mutant in proof.Mutations(reading))
             Assert.True(await runner.Kills(reading, mutant), mutant.Parameters);
     }
