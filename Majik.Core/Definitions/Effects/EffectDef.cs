@@ -62,6 +62,12 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>Whether this instruction copies the exact spell whose cast caused its firing (CR 608.2h, 707.10).</summary>
+    internal virtual bool CopiesTriggeringCast => false;
+
+    /// <summary>The source form for an instruction whose frame supplies the triggering cast (CR 603.2).</summary>
+    internal virtual string? SourceInCastTrigger(DefinitionSourceWriter writer) => null;
+
     /// <summary>What the triggering event must supply when this instruction reads its amount (CR 608.2h).</summary>
     internal virtual TriggerOffer EventAmountNeeds => TriggerOffer.None;
 

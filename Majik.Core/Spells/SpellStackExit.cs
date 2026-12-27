@@ -101,21 +101,21 @@ public static class SpellStackExit
         ZoneType destination, ResolutionContext context, ObjectRef? original)
     {
         var card = spell.Card;
-        if (destination == ZoneType.Exile && stack.ZoneService is { } zones)
+        if (stack.ZoneService is not { } zones)
         {
-            if (Destination(spell, StackExitKind.Countered, destination) is not { } to
-                || original is not { } expected || card.Zone != ZoneType.Stack) return null;
-            var moves = await zones.MoveCardsReportingAsync(
-                [new ZoneMove(card, to, card.Owner) { ExpectedObject = expected }], context).ConfigureAwait(false);
-            if (!moves.Contains(new CommittedZoneMove(expected, ZoneType.Stack, ZoneType.Exile))) return null;
+            Leave(stack, spell, StackExitKind.Countered, destination);
+            return null;
         }
-        else if (Leave(stack, spell, StackExitKind.Countered, destination) is null) return null;
+        if (Destination(spell, StackExitKind.Countered, destination) is not { } to
+            || original is not { } expected || card.Zone != ZoneType.Stack) return null;
+        var moves = await zones.MoveCardsReportingAsync(
+            [new ZoneMove(card, to, card.Owner) { ExpectedObject = expected }], context).ConfigureAwait(false);
+        if (moves is not [{ From: ZoneType.Stack, To: ZoneType.Exile, Original: var from, Result: { } arrival }]
+            || from != expected) return null;
 
-        // CR 400.7j, 712.6a. Name the whole card created by this move. An event handler can already have moved it again.
-        if (original is not { } from) return null;
+        // CR 400.7j, 712.6a. The move reports the whole card. Its notifications may already have moved it again.
         var physical = ZoneService.StandsFor(card) ?? card as Card;
         if (physical is not { Zone: ZoneType.Exile, Owner: { } owner }) return null;
-        var arrival = new ObjectRef(physical.InstanceId, from.Incarnation + 1);
         return TrackedObject.StillNames(physical, arrival) && owner.Zones.Exile.ContainsCard(physical) ? arrival : null;
     }
 

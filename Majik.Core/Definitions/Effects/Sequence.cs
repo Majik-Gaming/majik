@@ -71,6 +71,16 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
 
+        internal override bool CopiesTriggeringCast
+        {
+            get
+            {
+                for (var index = 0; index < Steps.Count; index++)
+                    if (Steps[index].CopiesTriggeringCast) return true;
+                return false;
+            }
+        }
+
         internal override TriggerOffer EventAmountNeeds =>
             Steps.Aggregate(TriggerOffer.None, (needs, step) => needs | step.EventAmountNeeds);
 

@@ -30,7 +30,8 @@ public sealed class CastPermissionGuardTests
     /// never inferred from how the cast is paid, and only cascade, suspend, the
     /// cast of a copy (CR 707.12), a free cast from hand or from revealed or exiled cards,
     /// and a play from a linked exile ability (CR 607.2a) make one. The player's own proposed cast
-    /// never can. Every cast, by whoever, is the driver's one call.</summary>
+    /// never can. Every cast, by whoever, is the driver's one call.
+    /// <c>CastJudge</c> names one only to ask whether a card a bot is looking at could be cast. It casts nothing.</summary>
     [Fact]
     public void OnlyTheListedEffects_CastWithoutPriority()
     {
@@ -39,12 +40,14 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
             "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
-            "Majik.Core/Primitives/CardCopies.cs",
+            "Majik.Core/Players/Agents/CastJudge.cs", "Majik.Core/Primitives/CardCopies.cs",
             "Majik.Core/Primitives/FreeCast.cs");
 
         var driver = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Game", "TurnDriver.cs"));
         Regex.Matches(driver, @"\.CastAsync\(").Should().HaveCount(1);
         Regex.Matches(driver, @"\bEffectCast\.").Should().BeEmpty();
+        var judge = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Players", "Agents", "CastJudge.cs"));
+        Regex.Matches(judge, @"\.CastAsync\(|(?<!WhyNot)(?:Cast|PlayLand)WhileResolving|\bResolvingCastOffer\b").Should().BeEmpty("it only asks");
     }
 
     [Fact]

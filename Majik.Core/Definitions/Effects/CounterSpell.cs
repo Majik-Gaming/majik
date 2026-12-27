@@ -23,8 +23,18 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.Counter(Slot);
 
-        internal override async ValueTask Resolve(EffectContext context) =>
-            await ResolveCounter(context).ConfigureAwait(false);
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            if (Destination != ZoneType.Graveyard)
+            {
+                await ResolveCounter(context).ConfigureAwait(false);
+                return;
+            }
+
+            if (context.Target(Slot) is IStackObject entry
+                && OracleSpellBinder.LiveStack(null, context.Resolution, "counter a stack target") is { } stack)
+                OracleSpellBinder.CounterSpell(stack, entry);
+        }
 
         // A follow-up that says "countered this way" can read this instruction's result directly.
         internal ValueTask<CounterSpellResult> ResolveCounter(EffectContext context) =>
