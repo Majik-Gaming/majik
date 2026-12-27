@@ -133,7 +133,7 @@ public sealed partial class TurnScopedTriggerInAGameTests
         Assert.Equal(2, originals.Length);
         var bobLibrary = game.Bob.Zones.Library.Count;
         using (game.Game.EnterScope())
-            OntoTheStack.CopyTriggeredMode(stack, originals[0], game.Bob, game.Services.EventBus);
+            OntoTheStack.CopyDelayed(stack, originals[0], game.Bob, game.Services.EventBus);
         await ScenarioKit.Cast(game, game.Bob, "Disallow", "1UU", originals[0]);
 
         var onStack = Fork(game);
