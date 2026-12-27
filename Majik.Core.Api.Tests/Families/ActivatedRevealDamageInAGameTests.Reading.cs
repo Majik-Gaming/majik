@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.CardText;
@@ -26,12 +27,13 @@ public sealed partial class ActivatedRevealDamageInAGameTests
         var source = (Permanent)await ScenarioKit.Cast(game, game.Alice, name, "3RW");
         await game.ResolveAsync();
         var hits = game.Record<DamageDealtEvent>();
+        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(1));
 
         // The creature entered this turn. Haste lets it pay the tap immediately (CR 302.6, 702.10).
         Assert.True(await Activate(game, game.Alice, source));
         await game.ResolveAsync();
 
-        Assert.Equal(5, Assert.Single(hits).Amount);
+        Assert.Equal(4, Assert.Single(hits).Amount);
         Assert.All(game.Players, seat => Assert.Single(seat.Zones.Hand.CardsView));
     }
 

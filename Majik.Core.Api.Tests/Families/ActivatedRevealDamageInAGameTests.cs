@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -8,7 +9,6 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
-using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Random;
 using Majik.Core.Stack;
@@ -16,6 +16,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using WholeCardGames = Majik.Core.Api.Tests.WholeCards.WholeCards;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -225,11 +226,18 @@ public sealed partial class ActivatedRevealDamageInAGameTests
     public void TheCompleteCardPassesProductionAdmission(int seats) =>
         Assert.Empty(CardPlayability.RefusedIn([Alexander], EmbeddedCardRepository.Shared, seats));
 
-    [Fact]
-    public async Task HasteAndVigilanceWorkInCombat()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EveryPrintedLinePlaysWithTheCompleteCard(int seats)
     {
-        await CombatKeywordLinesInAGameTests.Plays(Alexander, "haste");
-        await CombatKeywordLinesInAGameTests.Plays(Alexander, "vigilance");
+        if (seats == 4)
+            await WholeCardGames.PlayAtFourSeats(Alexander);
+        else
+        {
+            await new CharacteristicsInAGameTests().EveryCard_HasItsPrintedCharacteristics_AndCost(Alexander);
+            Assert.Equal(2, (await WholeCardGames.Play(Alexander)).ByFamily);
+        }
     }
 
     private static Task<bool> Activate(TestGame game, Player controller, Permanent source)
