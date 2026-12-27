@@ -21,6 +21,9 @@ public sealed class ActivatedEachPlayerExilesFamily : ActivatedLineFamily
             Wordings = ["each opponent", "each player"],
         };
 
+    // The printed cohort is incomplete until its linked return line can be played.
+    public override bool ClaimsNoCardYet => true;
+
     protected override IReadOnlyList<string> RequiredWords { get; } = [" exiles a card from their graveyard. "];
 
     private protected override bool Candidate(string line) => line.StartsWith("{T}: Each ", StringComparison.Ordinal);
