@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "265f5781788bc32783315dde5587ec0883bbdac1",
-    "measured": "2026-12-27T08:57Z",
+    "revision": "3fbde3b6710a5040f11eeef46bcfc5b8978a2cea",
+    "measured": "2026-12-27T09:06Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1337,
+  "missingCards": 1336,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"265f5781788bc32783315dde5587ec0883bbdac1","measured":"2026-12-27T08:57Z","count":7,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Baral and Kari Zev","Double Vision","K'Vort-Class Raider","Selvala's Enforcer","Transcendent Dragon"],"currentDeckCount":3}
+  "beingChecked": {"revision":"3fbde3b6710a5040f11eeef46bcfc5b8978a2cea","measured":"2026-12-27T09:06Z","count":5,"names":["Adaptive Training Post","Ambassador K'Ehleyr","K'Vort-Class Raider","Selvala's Enforcer","Transcendent Dragon"],"currentDeckCount":2}
 }
