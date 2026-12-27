@@ -374,6 +374,60 @@ public sealed partial class StandingZonePlaysInAGameTests
         Assert.Equal(before, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
     }
 
+    // CR 702.26b. A phased-out source gives neither the look nor a play, and gives both again as it phases in.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APhasedOutSourceGivesNoLookAndNoPlay(int seats)
+    {
+        using var game = seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+        var augur = (Permanent)game.Place(game.Alice, Augur);
+        var courser = (Permanent)game.Place(game.Alice, "Courser of Kruphix");
+        var crucible = (Permanent)game.Place(game.Alice, "Crucible of Worlds");
+        // Coven holds without the Augur (powers 0, 1 and 3), so only its phased status refuses the cast.
+        foreach (var creature in new[] { "Ornithopter", "Llanowar Elves", "Hill Giant" }) game.Place(game.Alice, creature);
+        game.AddMana(game.Alice, "G");
+        var elves = game.Place(game.Alice, "Llanowar Elves", ZoneType.Library);
+        var land = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var buried = game.Place(game.Alice, "Island", ZoneType.Graveyard);
+        Sees(true, true, elves);
+        Assert.Contains(elves.InstanceId, Legal(game, game.Alice).CastableCardIds);
+        Assert.Contains(buried.InstanceId, Legal(game, game.Alice).PlayableLandIds);
+
+        var gone = new PhasedStatus(game.Alice.Id);
+        courser.SetPhasedStatus(gone);
+        Sees(true, false, elves);
+        augur.SetPhasedStatus(gone);
+        crucible.SetPhasedStatus(gone);
+        Sees(false, false, elves);
+        Assert.DoesNotContain(elves.InstanceId, Legal(game, game.Alice).CastableCardIds);
+        Assert.DoesNotContain(buried.InstanceId, Legal(game, game.Alice).PlayableLandIds);
+        Assert.False(await game.CastAsync(game.Alice, elves));
+        Assert.False(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(buried)));
+
+        augur.SetPhasedStatus(null);
+        Sees(true, false, elves);
+        Assert.True(await game.CastAsync(game.Alice, elves));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, elves.Zone);
+
+        Assert.Contains(land.InstanceId, Legal(game, game.Alice).PlayableLandIds);
+        augur.SetPhasedStatus(gone);
+        Assert.DoesNotContain(land.InstanceId, Legal(game, game.Alice).PlayableLandIds);
+        Assert.False(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land)));
+        courser.SetPhasedStatus(null);
+        Sees(true, true, land);
+        crucible.SetPhasedStatus(null);
+        Assert.Contains(land.InstanceId, Legal(game, game.Alice).PlayableLandIds);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.PlayLand(buried)));
+
+        void Sees(bool own, bool others, Card top)
+        {
+            foreach (var player in game.Players)
+                Assert.Equal(player == game.Alice ? own : others, SeatCardView.Of(player, top).MayKnowFace);
+        }
+    }
+
     private static Majik.Core.Api.Dtos.LegalActionsDto Legal(TestGame game, Player player) =>
         PriorityLegalActions.Build(game.Context(player));
 }
