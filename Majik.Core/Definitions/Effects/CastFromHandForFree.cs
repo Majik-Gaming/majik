@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
@@ -10,6 +11,8 @@ public abstract partial record EffectDef
     /// during resolution, with a limit on the mana value of the resulting spell.</summary>
     public sealed record CastFromHandForFree(QuantityDef Maximum) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Maximum.EventAmountOffer;
+
         public CastFromHandForFree(int maximumManaValue) : this(QuantityDef.Of(maximumManaValue)) { }
 
         internal override bool ReadsAnnouncedX => Maximum == QuantityDef.AnnouncedX;

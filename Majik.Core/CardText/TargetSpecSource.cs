@@ -22,6 +22,8 @@ internal static class TargetSpecSource
             return "TargetSpec.OpposingNonlandPermanentWithinCastManaValue";
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
+        if (spec.Min == 0 && spec.Max > 0 && spec == (TargetSpec.AnyTarget() with { Min = 0, Max = spec.Max }))
+            return $"TargetSpec.AnyTarget() with {{ Min = 0, Max = {DefinitionLiterals.Number(spec.Max)} }}";
         if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
         if (spec == TargetSpec.Opponent()) return "TargetSpec.Opponent()";
         if (spec == TargetSpec.PlayerOrPlaneswalker()) return "TargetSpec.PlayerOrPlaneswalker()";
@@ -31,6 +33,9 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)
             return "TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl";
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
+        if (spec.EachOpponent)
+            return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
+                && TryWrite(spec with { SeatBinding = null }, filters) is { } basis ? $"{basis}.ForEachOpponent()" : null;
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
                 ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;

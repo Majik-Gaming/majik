@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
@@ -30,6 +31,8 @@ public abstract partial record EffectDef
     /// The number is read once, before anything moves (CR 608.2h), and one below zero is zero (CR 107.1b).</summary>
     public sealed record ExileTopForPlay(QuantityDef Count) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         public ExileTopForPlay(int count) : this(new QuantityDef.Fixed(count)) { }
 
         public ExilePlayExpiry Expiry { get; init; } = ExilePlayExpiry.EndOfTurn;

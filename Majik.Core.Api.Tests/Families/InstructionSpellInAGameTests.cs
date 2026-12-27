@@ -1,8 +1,10 @@
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Game;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -22,6 +24,9 @@ public sealed class InstructionSpellInAGameTests
     public static TheoryData<string> Cards() => Family.Cards();
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(Plays);
+
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !SplitCards.IsOrdinarySpellPair(card) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

@@ -24,6 +24,9 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
     /// <summary>The public amount a pending trigger received from its event.</summary>
     public int? TriggeringAmount { get; init; }
 
+    /// <summary>The publicly committed mana total of the cast that fired the ability.</summary>
+    public int? TriggeringCastManaSpent { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 
@@ -33,6 +36,7 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
         {
             SourceIsEntering = Entering,
             TriggeringAmount = TriggeringAmount,
+            TriggeringCastManaSpent = TriggeringCastManaSpent,
             TriggeringPlayer = TriggeringPlayer,
         }, Source);
 }

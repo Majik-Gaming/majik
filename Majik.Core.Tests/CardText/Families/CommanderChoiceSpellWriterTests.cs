@@ -19,6 +19,8 @@ public sealed class CommanderChoiceSpellWriterTests
     private const string Header = "Choose one. If you control a commander as you cast this spell, you may choose both instead.";
     private const string Copy = "\n• Create a token that's a copy of target permanent, except it's a 4/4 Dragon creature with flying in addition to its other types.";
     private const string Draw = "\n• Target player draws cards equal to the greatest mana value among permanents you control.";
+    private const string Redraw = "\n• Each player may discard their hand and draw five cards.";
+    private const string Flashback = "\n• Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.";
 
     private static EffectDef.Modal Printed => (EffectDef.Modal)WillOfTheTemur.Definition.Faces[0].Spell!.Effect;
 
@@ -34,20 +36,38 @@ public sealed class CommanderChoiceSpellWriterTests
 
     [Theory]
     [InlineData(Header + Draw + Copy)]
+    [InlineData(Header + Copy + "\n• Draw a card.")]
+    [InlineData(Header + Redraw + Flashback)]
+    [InlineData(Header + Flashback + Redraw)]
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it's an 8/8 Bear creature in addition to its other types." + Draw)]
-    public void TheSameModesInAnotherOrderOrSizeAreData(string text) => Written(Sorcery(text)).Lines.Should().ContainSingle();
+    public void TheHeaderReadsBothSpecializedAndSharedModes(string text) => Written(Sorcery(text)).Lines.Should().ContainSingle();
 
     [Theory]
     [InlineData("Choose one." + Copy + Draw)]
     [InlineData("Choose one. If you control your commander as you cast this spell, you may choose both instead." + Copy + Draw)]
-    [InlineData(Header + Copy + "\n• Draw a card.")]
     [InlineData(Header + Copy + Copy)]
+    [InlineData(Header + Redraw + Redraw)]
+    [InlineData(Header + Redraw + "\n• Each instant and sorcery card in your graveyard gains flashback until end of turn.")]
     [InlineData(Header + Copy + Draw + "\n• Draw a card.")]
     [InlineData(Header + Copy + Draw + "\nDraw a card.")]
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except its name is Fixture Will." + Draw)]
     [InlineData(Header + "\n• Create a token that's a copy of target permanent, except it has haste and dethrone." + Draw)]
     [InlineData(Header + Copy + "\n• Target player draws cards equal to the greatest toughness among creatures you control.")]
     public void AnyOtherHeaderOrModeRefusesTheWholeLine(string text) => Refused(Sorcery(text)).Should().NotBeEmpty();
+
+    [Fact]
+    public void ThePoolHeaderReadsOnlyWhenBothModesCanBeWritten()
+    {
+        var family = new CommanderChoiceSpellFamily();
+        var ordinary = new ModalSpellFamily();
+        var headers = EmbeddedCardRepository.Shared.Search(null, false, int.MaxValue)
+            .SelectMany(card => PrintedLines.Of(card).Where(line => line.IsModal && line.Parts[0].Text == Header)
+                .Select(line => (Card: card, Line: line))).ToArray();
+        headers.Should().HaveCount(14);
+        headers.Should().OnlyContain(pair => ordinary.Read(pair.Card, pair.Line) == null);
+        headers.Where(pair => family.Read(pair.Card, pair.Line) != null).Select(pair => pair.Card.Name)
+            .Should().BeEquivalentTo(["Will of the Jeskai", "Will of the Temur"]);
+    }
 
     [Fact]
     [Trait("ReleaseCohort", "check")]

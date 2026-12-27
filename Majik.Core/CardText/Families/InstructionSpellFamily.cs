@@ -30,6 +30,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
             new PumpUntilEndOfTurnFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
@@ -85,8 +86,12 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell)!.Id;
 
+    private protected override string? SelfIn(SpellDef spell, string words) =>
+        spell.Effect is EffectDef.DivideDamage
+            ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words) : base.SelfIn(spell, words);
+
     private protected override string? Render(SpellDef spell, string self) =>
-        RowOf(spell) is { } row ? row.Render(spell) ?? base.Render(spell, self) : null;
+        RowOf(spell) is { } row ? row.Render(spell, self) ?? base.Render(spell, self) : null;
 
     private protected override bool Says(SpellDef spell, string self, string words) =>
         spell.Kicked is not null || base.Says(spell, self, RowOf(spell) is { } row ? row.Canonical(words) : words);

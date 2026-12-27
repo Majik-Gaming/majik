@@ -1,6 +1,8 @@
 ﻿using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -60,15 +62,18 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: 2);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
-        var words = InstructionSpellInAGameTests.Family.LinesOf(name).Single().Reading.Parameters["counter;".Length..];
+        var family = InstructionSpellInAGameTests.Family;
+        var reading = family.LinesOf(name).Single(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row).Reading;
+        var words = reading.Parameters["counter;".Length..];
         var board = Arrange(game, [you], foe, words);
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
         game.Script(you).QueueX(X);
-        game.Script(you).QueueTargets(board.Chosen);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost).Replace("X", new string('C', X), StringComparison.Ordinal));
-        (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast");
+        var mana = face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost);
+        game.AddMana(you, mana.Replace("X", new string('C', X), StringComparison.Ordinal));
+        (await face.CastAsync(game, you, spell, [.. board.Chosen])).Should().BeTrue($"{face.Name} is cast");
         if (board.Chosen[0] is Majik.Core.Stack.StackEntry)
             await ScenarioKit.Cast(game, foe, "Stifle", "U", board.Chosen[0]);
         else

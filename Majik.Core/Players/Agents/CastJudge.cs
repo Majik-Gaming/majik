@@ -54,7 +54,8 @@ public static class CastJudge
             && !AimedByXPolicy.Applies(definition)
             && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
-        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, alternative: alternative, fixedX: free ? 0 : null);
+        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, alternative: alternative,
+            fixedX: free ? 0 : null, free: free);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
@@ -102,7 +103,7 @@ public static class CastJudge
             foreach (var way in CastOptions.Granted(card, self, game, forecastOwnManaGrant: true))
             {
                 if (dry.Inspect(way, forecastPermission: true) is not { Total: { } cost } future
-                    || future.Definition.Effect is EffectDef.GrantGraveyardFlashback
+                    || GrantsOwnManaFlashback(future.Definition.Effect)
                     || !CanFund(cost)) continue;
                 if (CastOptions.FromGraveyard(card, self, game).Any(existing => existing.SelectedFace == way.SelectedFace
                     && dry.Inspect(existing) is not null)) continue;
@@ -118,14 +119,24 @@ public static class CastJudge
         // A shared mana source can pay only once. Forecast an automatic payment for the combined
         // bill with unrestricted mana, since the two spells need not accept the same restricted units.
         bool CanFund(Payments.TotalCost cost) => reserved.IsZero
-            || payment.CanAutoPay(self, reserved.Combine(cost.Match), spend: Mana.ManaSpendContext.None);
+            || CanFundBoth(payment, self, reserved, cost.Match);
     }
 
+    internal static bool CanFundBoth(ManaPaymentResolver payment, Player payer, ManaCost reserved, ManaCost followUp) =>
+        payment.CanAutoPay(payer, reserved.Combine(followUp), spend: Mana.ManaSpendContext.None);
+
+    // The forecast needs a spell to use the grant, not one that would start another forecast for the same cards.
+    private static bool GrantsOwnManaFlashback(EffectDef? effect) =>
+        effect is EffectDef.GrantGraveyardFlashback || effect is EffectDef.Modal modal
+            && modal.Modes.Any(mode => GrantsOwnManaFlashback(mode.Effect));
+
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
-    /// instruction a spell worth copying (CR 707.10c), and an exile-for-play spell cards to exile (CR 406).</summary>
+    /// instruction a spell worth copying (CR 707.10c), an exile-for-play spell cards to exile (CR 406), and a spell that only
+    /// divides damage something of the other side's to deal it to (CR 115.6).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
@@ -212,8 +223,10 @@ public static class CastJudge
     }
 
     /// <summary>What <paramref name="judge"/> says of a proposed cast: with the card read as the face the cast announces (an
-    /// adventure, a half, a back face: CR 709.3, 712.3, 716.3) and that face's definition, or as the card itself.</summary>
-    public static bool AsAnnounced(GameContext game, PriorityAction.CastSpell cast, Func<GameContext, bool> judge)
+    /// adventure, a half, a back face: CR 709.3, 712.3, 716.3) and that face's definition, or as the card itself.
+    /// A back-face land play returns the default result without calling the judge.</summary>
+    public static TResult AsAnnounced<TResult>(GameContext game, PriorityAction.CastSpell cast,
+        Func<GameContext, TResult> judge) where TResult : struct
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(cast);
@@ -227,14 +240,18 @@ public static class CastJudge
     public static bool CastsAFace(PriorityAction.CastSpell cast)
     {
         ArgumentNullException.ThrowIfNull(cast);
-        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost;
+        return cast.MdfcBackFace == true || cast.AlternativeCost is IFaceCastCost
+            || HasSplitSpellFaces(cast.Card);
     }
 
-    private static bool As(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
-        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, bool> judge)
+    /// <summary>Whether the card has a paired spell definition that can be scored one half at a time.</summary>
+    public static bool HasSplitSpellFaces(ICard card) => card is Card { Definition.HasSplitSpellFaces: true };
+
+    private static TResult As<TResult>(GameContext game, ICard card, IAlternativeCost? alternative, bool backFace,
+        IReadOnlyList<IAdditionalCost>? additional, Func<GameContext, TResult> judge) where TResult : struct
     {
         var back = backFace ? (card as Card)?.MdfcState?.CastableBackFace : null;
-        if (back is { IsLand: true }) return false;
+        if (back is { IsLand: true }) return default;
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
         using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
         var definition = CastDefinitions.Of(card, game.Self, alternative, back, game)?.AsAnnounced(additional);

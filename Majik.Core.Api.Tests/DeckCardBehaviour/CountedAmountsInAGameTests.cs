@@ -49,6 +49,7 @@ public sealed class CountedAmountsInAGameTests
         ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Awakened Amalgam"] = (3, 3),
         ["The Traveler"] = (3, 3),
+        ["Benalish Honor Guard"] = (2, 2),     // no legendary creature
         ["Beast of Burden"] = (12, 12),            // all creatures: seven, four and itself
         ["Boneclub Berserker"] = (4, 4),         // the Goblin Guide
         ["Boneyard Wurm"] = (1, 1),              // one creature card in Alice's graveyard
@@ -70,6 +71,7 @@ public sealed class CountedAmountsInAGameTests
         ["Scion of the Wild"] = (8, 8),          // seven creatures and itself
         ["Slag Fiend"] = (0, 0),                 // no artifact card in a graveyard
         ["Squelching Leeches"] = (1, 1),         // the Snow-Covered Swamp
+        ["Squirrel Mob"] = (2, 2),             // no other Squirrel
         ["Swarm of Rats"] = (2, 1),              // Typhoid Rats and itself
         ["Yavimaya Enchantress"] = (2, 2),       // no enchantment on the battlefield
         ["Zendikar Incarnate"] = (3, 4),         // three lands

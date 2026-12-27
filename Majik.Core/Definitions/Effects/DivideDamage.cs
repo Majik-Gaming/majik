@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -12,6 +13,8 @@ public abstract partial record EffectDef
     /// At resolution the recorded position keeps its assigned amount even when other targets are illegal.</summary>
     internal sealed record DivideDamage : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, amount, new(amount.Value, targetSlot)) { }
 
         internal DivideDamage(int targetSlot, QuantityDef.InView amount)
@@ -27,6 +30,20 @@ public abstract partial record EffectDef
         internal int TargetSlot { get; }
         internal QuantityDef Amount { get; }
         internal DamageDivisionSpec Division { get; }
+
+        // The cast holds one announcement. An independent instruction can have other target slots (CR 601.2c–d).
+        internal static DivideDamage? In(EffectDef? effect)
+        {
+            if (effect is not Sequence sequence) return effect as DivideDamage;
+            DivideDamage? division = null;
+            for (var i = 0; i < sequence.Steps.Count; i++)
+            {
+                if (In(sequence.Steps[i]) is not { } found) continue;
+                if (division is not null) throw new ArgumentException("A spell can record one division.", nameof(effect));
+                division = found;
+            }
+            return division;
+        }
 
         internal override BotIntent Intent => BotIntent.Burn;
 

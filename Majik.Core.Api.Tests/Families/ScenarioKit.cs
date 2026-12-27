@@ -86,6 +86,11 @@ public static class ScenarioKit
     public static async Task CastAndCopy(TestGame game, Player caster, Player copier, string name, string mana, params object[] targets)
     {
         await Cast(game, caster, name, mana, targets);
+        await CopyAndResolve(game, copier, targets);
+    }
+
+    internal static async Task CopyAndResolve(TestGame game, Player copier, object[] targets)
+    {
         var spell = game.Services.Stack.GetAll().Single();
         var reverberate = game.Place(copier, SpellCopier, ZoneType.Hand);
         game.AddMana(copier, "RR");
