@@ -379,7 +379,8 @@ public abstract partial record TriggerDef : IDefinitionData
     }
 
     /// <summary>"Whenever a [noun] you control deals combat damage to a player" or "whenever a creature deals
-    /// combat damage to you" (CR 510.2, 603.2c). Each hit supplies its creature and the damaged player to its firing.</summary>
+    /// combat damage to you" (CR 510.2, 603.2c). Each hit supplies its creature and, where the words introduce one,
+    /// the damaged player to its firing (CR 109.5, 608.2c).</summary>
     public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
     {
         public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
@@ -404,7 +405,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? hit.Source.ActiveEffects);
                 if (!Effects.LiveDefinition.Matches(What, scope, hit.Source)) return false;
                 firing.SetTriggeringObject(hit.Source);
-                firing.SetTriggeringPlayer(damaged);
+                if (To != TriggerPlayer.You) firing.SetTriggeringPlayer(damaged);
                 firing.SetTriggeringAmount(hit.Amount);
                 return true;
             });

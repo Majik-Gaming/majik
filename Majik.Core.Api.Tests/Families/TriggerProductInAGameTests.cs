@@ -71,7 +71,12 @@ public sealed class TriggerProductInAGameTests
             // The separate cast-entry game includes the required intervening condition.
             || pair.Then == "counter-then-cast"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
-            || pair.Then == "destroy-that-creature" && pair.Head != CombatDealerInAGameTests.Head
+            // CR 109.5, 608.2c: "you" is the controller. This head only introduces the creature as a new referent.
+            || pair.Head == WatchedCombatDamageEventGame.HitsYou
+                && (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
+                    || pair.Words.StartsWith("they lose", StringComparison.Ordinal)
+                    || pair.Words.EndsWith("that player", StringComparison.Ordinal))
+            || pair.Then == "destroy-that-creature" && pair.Head != WatchedCombatDamageEventGame.HitsYou
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Then == "copy-cast" && pair.On != "your-cast"
@@ -102,6 +107,19 @@ public sealed class TriggerProductInAGameTests
             left.Count(pair => changesTheSource.Contains(pair.Then) && noChangeableSource.Contains(pair.On)));
         Assert.DoesNotContain(left, pair => pair.On == "attached-attack"
             && pair.Words.EndsWith("defending player", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("this creature deals 1 damage to that player")]
+    [InlineData("that player loses 1 life and you gain 2 life")]
+    [InlineData("that player loses 1 life")]
+    [InlineData("they lose 2 life")]
+    public void WatchedCombatDamageToYouIntroducesOnlyTheCreature(string words)
+    {
+        var head = WatchedCombatDamageEventGame.HitsYou;
+        Assert.False(TriggerProductGame.Allowed(head, words));
+        if (TriggerProductGame.TryFrame(head, words) is { } syntax)
+            Assert.Null(TriggeredLineFamily.ProofOf(syntax));
     }
 
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.

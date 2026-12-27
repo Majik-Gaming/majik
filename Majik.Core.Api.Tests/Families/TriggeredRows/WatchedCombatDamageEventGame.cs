@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -29,6 +30,14 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
         var first = CombatDamageHits.Attacker(game, attacker, head);
         var second = CombatDamageHits.Attacker(game, attacker, head);
         Permanent[] attackers = narrow ? [first, second, CombatDamageHits.Attacker(game, you, "")] : [first, second];
-        return CombatDamageHits.Attack(game, attacker, attackers, 2, watch, defender: toYou ? you : null);
+        if (!toYou) return CombatDamageHits.Attack(game, attacker, attackers, 2, watch);
+
+        var lifeBeforeCombat = you.LifeTotal;
+        return CombatDamageHits.Attack(game, attacker, attackers, 2, () =>
+        {
+            // CR 510.2–3: watch the instruction from the board after both hits and before either firing resolves.
+            Assert.Equal(lifeBeforeCombat - 2, you.LifeTotal);
+            return watch();
+        }, defender: you);
     }
 }
