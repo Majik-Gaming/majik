@@ -53,9 +53,6 @@ public sealed class TriggerProductInAGameTests
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
-            || pair.Then == "copy-cast" && pair.On != "your-cast"
-            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
-                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
@@ -70,6 +67,9 @@ public sealed class TriggerProductInAGameTests
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
+            || pair.Then == "copy-cast" && pair.On != "your-cast"
+            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
+                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
