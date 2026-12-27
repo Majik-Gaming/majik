@@ -6,7 +6,9 @@ internal sealed class TriggerDefPlayerAttacksReads : SecondEffectRead<TriggerDef
 {
     internal override ReadFlow Read(TriggerDef.PlayerAttacks node, ref ReadContext read)
     {
-        if (node.ByOpponent)
+        if (node.AgainstEnchantedPlayer)
+            read.Add("subject/declaration", "enchanted player", ReadTime.Event);
+        else if (node.ByOpponent)
             read.Add("subject/declaration", "opponent", ReadTime.Event);
         else
             read.Uncovered("subject/" + read.RecordName);
