@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -285,7 +284,7 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
     [InlineData(20)]
     public void StableCountsHaveTheSameSearchStatesAndPlansAsFixedOutput(int sources)
     {
-        ((bool Pays, bool Impossible, long States, string Plan) Result, string Position, long Bytes, double Milliseconds)
+        ((bool Pays, bool Impossible, long States, string Plan) Result, string Position, long Bytes)
             Measure(bool counted)
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(49));
@@ -316,13 +315,11 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
             var opening = Position();
             var result = Sample();
             for (var i = 0; i < 8; i++) Sample();
-            var time = Stopwatch.StartNew();
             var bytes = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 24; i++) Sample();
             var allocated = (GC.GetAllocatedBytesForCurrentThread() - bytes) / 24;
-            var milliseconds = time.Elapsed.TotalMilliseconds / 24;
             Assert.Equal(opening, Position());
-            return (result, opening, allocated, milliseconds);
+            return (result, opening, allocated);
         }
 
         var fixedResult = Measure(counted: false);
@@ -333,8 +330,7 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(fixedResult.Result, countedResult.Result);
         Assert.InRange(countedResult.Result.States, 0, 1024);
         output.WriteLine($"{sources} sources, {countedResult.Result.States} states. Fixed and counted: "
-            + $"{fixedResult.Bytes} / {countedResult.Bytes} B per sample, "
-            + $"{fixedResult.Milliseconds:F2} / {countedResult.Milliseconds:F2} ms per sample.");
+            + $"{fixedResult.Bytes} / {countedResult.Bytes} B per sample.");
     }
 
     private static bool CanPay(Player player, string symbols) =>
