@@ -30,6 +30,7 @@ internal static class SimpleInstructionRows
     internal const string HandEntry = "hand-entry";
     internal const string BecomeCopy = "become-copy";
     internal const string CreatureToken = "creature-token";
+    internal const string NextCastCopy = "copy-next-instant-or-sorcery";
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
@@ -88,6 +89,9 @@ internal static class SimpleInstructionRows
         // ability in quotes, a tapped or attacking token and another player's token are not read.
         Untargeted(CreatureToken, ": Create ", static effect => effect is EffectDef.CreateCreatureTokens
             { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens && CreatureTokenEffectFamily.CanWrite(tokens)),
+        // CR 603.7, 707.10c: resolving the activation registers a one-shot copy of the next qualifying cast.
+        Untargeted(NextCastCopy, ": When you next cast an instant or sorcery spell this turn, copy ",
+            static effect => effect is EffectDef.CopyNextInstantOrSorcery),
         // CR 707.2, 514.2, 608.2b: the source takes the copiable values of the chosen permanent until end of turn.
         new(BecomeCopy, BecomeCopyPhrase.Verb, static frame => frame is
         {

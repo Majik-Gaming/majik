@@ -45,10 +45,10 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
 
     private static StaticBonusProof Proof() => new();
 
-    public static TheoryData<string> Readings()
+    public static TheoryData<string, string?> Readings()
     {
-        var data = new TheoryData<string>();
-        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters);
+        var data = new TheoryData<string, string?>();
+        foreach (var reading in ProofRunner.For(Proof()).Cases.Cast<LineReading>()) data.Add(reading.Parameters, reading.Self);
         return data;
     }
 
@@ -66,8 +66,9 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfLowers)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfKeywords)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfPtKeywords)]
-    public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters) =>
-        await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters));
+    [ProvesFamily(F, Scenario.Baseline, Partition = StaticBonusFamily.TurnHexproof)]
+    public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters, string? self) =>
+        await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters, Self: self));
 
     [Fact]
     public async Task AnInclusiveBonusFailsTheSourceExclusionProof()

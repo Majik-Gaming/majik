@@ -1331,6 +1331,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool CanBePutOnStack() => CanBePutOnStack(null);
 
+    /// <summary>Whether the printed "if" (CR 603.4) already fails for the source as it is, before any event. Only a condition
+    /// on the source itself can say so: one about the event, the players or the battlefield may come true with the event.</summary>
+    public bool SourceAlreadyFailsItsIf =>
+        Definition?.If is { AsksTheSource: true } condition && Source is Permanent source && !condition.Holds(source, Controller);
+
     // A preview supplies its own declaration for the first CR 603.4 check without installing the combat in the game.
     internal GameEvent? EventForTriggerCheck { get; private set; }
 

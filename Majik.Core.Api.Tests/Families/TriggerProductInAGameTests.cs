@@ -40,7 +40,7 @@ public sealed class TriggerProductInAGameTests
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
-        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords", "reveal-top-counters"];
         var left = (from at in TriggerEventGame.All
                     from then in TriggerInstructionGame.All
                     from words in then.Words
@@ -77,6 +77,7 @@ public sealed class TriggerProductInAGameTests
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
+            || pair.On == "player-draws" && pair.Then == "reveal-top-counters"
             || (pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
                 || pair.Then is "creature-tokens" or "predefined-tokens"
                     && pair.Words.StartsWith("create that many ", StringComparison.Ordinal))

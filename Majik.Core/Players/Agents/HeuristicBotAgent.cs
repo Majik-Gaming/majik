@@ -124,6 +124,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult<PriorityAction>(landDrop);
         }
 
+        // CR 603.7: this activation has to resolve before the cast it is meant to copy.
+        if (PickNextCastCopy(ctx) is { } setup)
+        {
+            var action = new PriorityAction.ActivateAbility(setup, []);
+            if (!BotLifePolicy.Refuses(action, ctx.Self))
+            {
+                _lastAbilityProposed = setup.Id;
+                return Task.FromResult<PriorityAction>(action);
+            }
+        }
+
         // 2. Highest-priority affordable spell across hand+graveyard.
         if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
@@ -533,6 +544,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private readonly StationRepeat _station = new();
 
+    private IActivatedAbility? PickNextCastCopy(GameContext ctx)
+    {
+        if (ctx.Self.Zones.Hand.Count == 0) return null;
+        var cards = ctx.Self.Zones.Battlefield.CardsView;
+        for (var cardIndex = 0; cardIndex < cards.Count; cardIndex++)
+        {
+            if (cards[cardIndex] is not Permanent permanent) continue;
+            var abilities = permanent.EffectiveAbilities;
+            for (var abilityIndex = 0; abilityIndex < abilities.Count; abilityIndex++)
+                if (abilities[abilityIndex] is IActivatedAbility ability && SpellCopyPolicy.IsNextCastCopyActivation(ability)
+                    && !_abilityFiredThisTurn.Contains(ability.Id) && CastJudge.WorthActivatingNextCastCopy(ability, ctx))
+                    return ability;
+        }
+        return null;
+    }
+
     private IActivatedAbility? PickActivatedAbility(GameContext ctx)
     {
         var self = ctx.Self;
@@ -540,7 +567,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility)
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a))
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
