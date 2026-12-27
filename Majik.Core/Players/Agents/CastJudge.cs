@@ -5,8 +5,11 @@ using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -121,8 +124,9 @@ public static class CastJudge
 
     // A shared mana source can pay only once. Forecast an automatic payment for the combined
     // bill with unrestricted mana, since the two spells need not accept the same restricted units.
-    internal static bool CanFundBoth(ManaPaymentResolver payment, Player payer, ManaCost reserved, ManaCost followUp) =>
-        payment.CanAutoPay(payer, reserved.Combine(followUp), spend: Mana.ManaSpendContext.None);
+    internal static bool CanFundBoth(ManaPaymentResolver payment, Player payer, ManaCost reserved, ManaCost followUp,
+        ICard? excluded = null) =>
+        payment.CanAutoPay(payer, reserved.Combine(followUp), excluded, ManaSpendContext.None);
 
     // A spell that only prepares a later cast is no use to another such spell. Each is judged by its follow-up,
     // so counting one as the other's would also never end.
@@ -153,22 +157,48 @@ public static class CastJudge
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
         bool withoutPayingManaCost)
     {
+        var reserved = withoutPayingManaCost ? ManaCost.Zero
+            : CostReduction.GetEffectiveCost(source, game.Self, game.AllPlayers, alternative?.AlternativeManaCost,
+                activePlayer: game.ActivePlayer);
+        return CanFollowWithCopyableCast(game, source, reserved);
+    }
+
+    /// <summary>CR 602.2, 603.7: set up a copy when a worthwhile cast from hand can follow the activation.</summary>
+    /// <param name="followUp">Only this card's cast counts; null: any in hand.</param>
+    public static bool WorthActivatingNextCastCopy(IActivatedAbility ability, GameContext game, ICard? followUp = null)
+    {
+        var self = game.Self;
+        if (SpellCopyPolicy.HasOwnSetup(game)
+            || new OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is not null
+            || self.Game?.Services.Triggers.WaitingOrDelayed.Any(trigger =>
+                trigger is DelayedTriggeredAbility { Program: TriggerProgram.NextInstantOrSorceryCopyProgram }
+                && ReferenceEquals(trigger.Controller, self)) == true)
+            return false;
+        var what = Activatable.Of(ability);
+        var total = ActivationTotal.Of(what, what.Costs, self, []);
+        var excluded = TotalCost.SourceSpentBy(what.Costs, what.Source as ICard);
+        return CanFollowWithCopyableCast(game, null, total.Mana, ownHandOnly: true, excluded, followUp);
+    }
+
+    private static bool CanFollowWithCopyableCast(GameContext game, ICard? source, ManaCost reserved,
+        bool ownHandOnly = false, ICard? excluded = null, ICard? followUp = null)
+    {
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
-        var reserved = withoutPayingManaCost ? ManaCost.Zero
-            : CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
-                activePlayer: game.ActivePlayer);
         var dry = new OfferDryRun(game, self.Game?.Services.Effects);
-        var payment = Payments.PaymentContext.For(self).Search;
+        var payment = PaymentContext.For(self).Search;
         foreach (var way in CastOptions.Candidates(self, game))
         {
-            if (way.Card == source || way.Kind == CastOptions.SuspendKind
+            if (way.Card == source || way.Kind == CastOptions.SuspendKind || ownHandOnly && way.Zone != ZoneType.Hand
+                || followUp is not null && way.Card != followUp
                 || dry.Inspect(way) is not { Total: { } total } cast
                 || OnlyPreparesACast(cast.Definition.Effect)
-                || !reserved.IsZero && !CanFundBoth(payment, self, reserved, total.Match))
+                || (!reserved.IsZero || excluded is not null)
+                    && !CanFundBoth(payment, self, reserved, total.Match, excluded))
                 continue;
             if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
                 view => Triggers.CastMatches(way.Card, EffectDef.CopyNextInstantOrSorcery.CastFilter)
+                    && !way.Card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncopiable)
                     && WorthMaking(view, way.Card, way.Alternative, free: false)
                     && (cast.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, way.Card, cast.X ?? 0, view, [self]), self) ?? 0)
                         <= self.Zones.Library.Count / 2))

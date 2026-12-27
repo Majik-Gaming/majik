@@ -22,6 +22,15 @@ internal sealed class CopyNextInstantOrSorceryRow : SpellInstructionRow
             "that spell" + Separate or "it" + Separate or "that spell" + Joined or "it" + Joined
             ? new() : null;
 
+    internal static EffectDef.CopyNextInstantOrSorcery? ReadActivated(string words) =>
+        Read(words) is { } effect
+            ? effect with
+            {
+                UsesIt = words.AsSpan(Head.Length).StartsWith("it", StringComparison.Ordinal),
+                Joined = words.EndsWith(Joined, StringComparison.Ordinal),
+            }
+            : null;
+
     internal override EffectDef? Read(Phrase words, IGrammar grammar) => Read(words.Text);
 
     internal override bool Accepts(SpellDef spell) =>

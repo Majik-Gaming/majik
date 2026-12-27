@@ -42,6 +42,12 @@ Filtered discard and sacrifice use the same selection in activation, additional 
 
 An activated ability pays all of its costs as it is activated (CR 602.2b applying 601.2h) and resolves on its own (CR 113.7a): what it does as it resolves never repeats a cost. The source may have come back as a new object (CR 400.7), may be under another player's control (CR 109.5), and a copy of the ability pays nothing (CR 707.10), so an effect reads "you" with `ResolutionContext.YouOf`, and a cost that moved the source is not moved again by a zone check or an incarnation check. `Definitions/Frames/ArtifactSacrificeDraw.cs` builds the fixed draw after any printed mana and tap costs and the sacrifice of that exact source. The ability draws for its controller when it resolves, and countering it leaves the costs paid (CR 109.5, 118.12, 121.1).
 
+An activated instruction to copy the next instant or sorcery uses the same delayed trigger as the spell
+instruction (CR 603.7, 707.10c). The activation pays through its cost rows, then resolution registers the
+trigger for the activation's controller. The first qualifying cast after registration consumes it. Any unused
+registration expires at cleanup (CR 514.2). A copied activation can register its own trigger through the same
+resolution path (CR 707.10).
+
 A fixed marker placed on the source as an activation cost binds to `AddCounterCost` on that permanent. The offer checks prohibitions for the payer, kind and amount. Payment places the markers in one event through `CountersService` with `ByEffect` false. A replacement may change the amount to zero and still pay the cost (CR 118.3, 118.11, 614.16). The simple activation family admits the placement alongside {T} and optional fixed mana for draw and scry.
 
 Each occurrence in the locked total has its own nomination, even when two occurrences share a cost definition. Mana abilities use their own objects at CR 601.2g. The payer chooses the remaining objects at CR 601.2h. After each mana ability resolves, the remaining mana sources must still be the same objects (CR 400.7, 605.3a). A tapped mana source can still be sacrificed, and cannot pay a second tap. The return-a-permanent and discard-X costs use the same reservations. An announced X fixes the discard count. When the choice of cards defines X, the caster may choose any subset left after the required payments.
