@@ -64,9 +64,11 @@ public sealed class ConditionalGoadPairInAGameTests
     [InlineData(2, "target")]
     [InlineData(2, "source")]
     [InlineData(2, "control")]
+    [InlineData(2, "regained")]
     [InlineData(4, "target")]
     [InlineData(4, "source")]
     [InlineData(4, "control")]
+    [InlineData(4, "regained")]
     public async Task NoGoadStartsWhenTheTargetOrDurationFails(int seats, string interrupted)
     {
         using var game = Table(seats);
@@ -84,6 +86,11 @@ public sealed class ConditionalGoadPairInAGameTests
                 break;
             case "control":
                 source.ChangeController(game.Bob);
+                break;
+            case "regained":
+                // CR 611.2b: the duration ended before it was first applied and did not begin again in the resolution.
+                source.ChangeController(game.Bob);
+                source.ChangeController(game.Alice);
                 break;
         }
 
@@ -127,9 +134,11 @@ public sealed class ConditionalGoadPairInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task TheCopiedModeUsesItsControllerAndTheForkUsesItsOwnSource(int seats)
+    [InlineData(2, "after")]
+    [InlineData(2, "before")]
+    [InlineData(4, "after")]
+    [InlineData(4, "before")]
+    public async Task TheCopiedModeUsesItsControllerAndTheForkUsesItsOwnSource(int seats, string gains)
     {
         using var game = Table(seats);
         var newController = game.Players[^1];
@@ -146,10 +155,12 @@ public sealed class ConditionalGoadPairInAGameTests
         var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
         var agent = new ScriptedAgent();
         agent.QueueTargets([replacement]);
+        // CR 611.2b, 707.10: the copy's "you" has a period of control of their own, begun before or after the copy was made.
+        if (gains == "before") source.ChangeController(newController);
         using (game.Game.EnterScope())
             await OntoTheStack.CopyTriggeredModeAsync(stack, entry, newController, game.Services.EventBus,
                 game.Context(newController), Majik.Core.Decisions.AgentDecisions.Of(agent));
-        source.ChangeController(newController);
+        if (gains == "after") source.ChangeController(newController);
         await game.ResolveAsync();
 
         Assert.Equal([newController.Id], game.Game.GoaderIdsInTurnOrder(source));
@@ -165,6 +176,112 @@ public sealed class ConditionalGoadPairInAGameTests
         Assert.Null(fork.Game.GoaderIdsInTurnOrder(forkSource));
         Assert.Null(fork.Game.GoaderIdsInTurnOrder(forkTarget));
         Assert.Equal([newController.Id], game.Game.GoaderIdsInTurnOrder(replacement));
+    }
+
+    // CR 701.15c-d, 508.1d: one designation for each player, however many durations keep it, and each player's own two requirements.
+    [Theory]
+    [InlineData("static", "pair")]
+    [InlineData("pair", "static")]
+    [InlineData("ordinary", "pair")]
+    public async Task OnePlayersDurationsAddNoRequirementAndTheLastOneEndsTheGoad(string first, string second)
+    {
+        using var game = Table(4);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        target.ClearSummoningSickness();
+        Assert.True(game.Game.Goad(game.Carol, target));
+        Permanent? source = null, group = null;
+        foreach (var goad in new[] { first, second }) await Begin(goad);
+        CheckGoaded(game.Alice, game.Carol);
+
+        End(first);
+        CheckGoaded(game.Alice, game.Carol);
+        End(second);
+        CheckGoaded(game.Carol);
+
+        async Task Begin(string goad)
+        {
+            switch (goad)
+            {
+                case "pair":
+                    source = await Announce(game, game.Alice, game.Alice, target);
+                    await game.ResolveAsync();
+                    break;
+                case "static":
+                    group = StaticGoadInAGameTests.Source(game, "Creatures are goaded.");
+                    break;
+                default:
+                    Assert.True(game.Game.Goad(game.Alice, target));
+                    break;
+            }
+        }
+
+        void End(string goad)
+        {
+            if (goad == "ordinary") game.Game.ExpireGoads(game.Alice);
+            else game.Leave(goad == "pair" ? source! : group!, ZoneType.Exile);
+        }
+
+        void CheckGoaded(params Player[] goaders)
+        {
+            Assert.Equal(goaders.Select(player => player.Id).Order(), game.Game.GoaderIdsInTurnOrder(target)!.Order());
+            var request = new AttackRequest(game.Bob, [target], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+            foreach (var defender in game.Players.Where(player => player != game.Bob))
+                Assert.Equal(2 * goaders.Length - (goaders.Contains(defender) ? 1 : 0), request.RequirementsObeyed(target, defender));
+        }
+    }
+
+    [Fact]
+    public async Task GoadingAgainWhileTheConditionLastsHasNoEffect()
+    {
+        using var game = Table(4);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var source = await Announce(game, game.Alice, game.Alice, target);
+        await game.ResolveAsync();
+
+        // CR 701.15d: the player has goaded it already, so "goad" gives it no second duration.
+        Assert.False(game.Game.Goad(game.Alice, target));
+        game.Leave(source, ZoneType.Exile);
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(target));
+    }
+
+    [Fact]
+    public async Task ASourceThatIsNoCreatureIsGoadedAndMustAttackOnceItIsOneAgain()
+    {
+        using var game = Table(4);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var source = await Announce(game, game.Alice, game.Alice, target);
+        source.ClearSummoningSickness();
+        var stripped = TypeEffects.NotACreature(source);
+        game.Services.Effects.Register(stripped);
+        Assert.False(source.IsEffectivelyCreature());
+        await game.ResolveAsync();
+        game.Services.Effects.Unregister(stripped);
+
+        // CR 701.15b: goaded is a designation of a permanent.
+        Assert.True(game.Game.IsGoadedBy(game.Alice, source));
+        Assert.True(game.Game.IsGoadedBy(game.Alice, target));
+        var request = new AttackRequest(game.Alice, [source], game.Players, game.Services.Effects, game.Services.AttackRestrictions);
+        Assert.NotNull(request.Check(new CombatPlan([])));
+    }
+
+    [Fact]
+    public async Task ACopyOfTheSourceIsNotGoadedAndItsOwnEntryStartsItsOwnPair()
+    {
+        using var game = Table(4);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var other = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var source = await Announce(game, game.Alice, game.Alice, target);
+        await game.ResolveAsync();
+        game.Script(game.Bob).QueueTargets([other]);
+        var copy = Majik.Core.Tokens.TokenFactory.CreateCopies(source, game.Bob, 1, game.Services.Zones).Single();
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(copy)); // CR 701.15b: not a copiable value.
+        await game.ResolveAsync();
+
+        Assert.Equal([game.Bob.Id], game.Game.GoaderIdsInTurnOrder(copy));
+        Assert.Equal([game.Bob.Id], game.Game.GoaderIdsInTurnOrder(other));
+        game.Leave(source, ZoneType.Exile);
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(target));
+        Assert.Equal([game.Bob.Id], game.Game.GoaderIdsInTurnOrder(other));
     }
 
     [Fact]

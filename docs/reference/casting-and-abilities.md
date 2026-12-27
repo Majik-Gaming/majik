@@ -828,7 +828,9 @@ A self-entry or declared-attack goad trigger announces one unrestricted creature
 
 A creature's entry trigger can goad the entrant and one creature an opponent controls for as long as the resolving
 controller controls the entrant (CR 603.3d, 608.2b, 611.2b). The target must still be legal for either designation to
-start. The game tracks each conditional duration in its existing goad state. A seat still contributes only one set of
+start. Control of the entrant that was lost and regained while the ability waited on the stack starts neither (CR 611.2b).
+In a copy another player controls (CR 707.10), only that player's own period of control counts (`DurationHistory.ForCopy`).
+The game tracks each conditional duration in its existing goad state. A seat still contributes only one set of
 combat requirements when multiple durations apply (CR 701.15).
 
 "Whenever a goaded creature attacks" is `TriggerDef.ObjectAttacks` for any player's creature that is goaded as it is declared: one firing for each, never re-asked at resolution (CR 508.3a, 603.2c, 701.15). "It deals N damage to its controller" uses that creature as the dealer and reads its controller as the ability resolves, or its last known controller (`Affected.TriggeringPermanentController`, CR 608.2h).

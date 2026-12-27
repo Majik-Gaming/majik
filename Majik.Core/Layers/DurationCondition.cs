@@ -23,9 +23,22 @@ public readonly record struct DurationCondition(DurationObject Object, DurationS
 // while it waits on the stack. A new period during its own resolution counts.
 internal readonly record struct DurationHistory(bool Tapped, int Untaps, int ControlChanges)
 {
+    // CR 707.10: "you" in a copy another player controls is that player, whose control has its own period. The count of
+    // control changes as the copy was made, or -1 where that player did not control the source then.
+    private int? CopyControlChanges { get; init; }
+
     internal static DurationHistory? Of(object? source) => source is Cards.Permanent permanent
         ? new(permanent.IsTapped, permanent.LiveState.UntapCount, permanent.LiveState.ControlChangeCount)
         : null;
+
+    /// <summary>The history a copy starts with: the original's, but for another player's own control of the source.</summary>
+    internal static DurationHistory? ForCopy(DurationHistory? original, object? source, Players.Player? from, Players.Player to) =>
+        original is { } history && !ReferenceEquals(from, to) && source is Cards.Permanent permanent
+            ? history with
+            {
+                CopyControlChanges = ReferenceEquals(permanent.Controller, to) ? permanent.LiveState.ControlChangeCount : -1,
+            }
+            : original;
 
     internal bool Allows(DurationDef.Conditional duration, DurationHistory atResolution, DurationHistory now)
     {
@@ -42,7 +55,9 @@ internal readonly record struct DurationHistory(bool Tapped, int Untaps, int Con
                 case DurationState.ControlledByYou:
                 case DurationState.ControlledByNamedPlayer:
                     if (atResolution.ControlChanges != now.ControlChanges) return true;
-                    continuous &= ControlChanges == now.ControlChanges;
+                    var since = term.State == DurationState.ControlledByYou ? CopyControlChanges ?? ControlChanges : ControlChanges;
+                    // A period that begins after the copy was made has not ended before the live check below.
+                    continuous &= since == -1 || since == now.ControlChanges;
                     break;
             }
         }

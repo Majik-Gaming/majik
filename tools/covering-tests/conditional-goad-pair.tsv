@@ -5,3 +5,4 @@ Majik.Core.Api.Tests/Families/TriggeredEffects/ConditionalGoadPairEffectGame.cs	
 Majik.Core/Game/Game.Goad.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Project 352985194: ordinary and conditional designations
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairInAGameTests	-	Project 352985194: retain both bindings when only one ends
 Majik.Core/Players/Agents/GoadTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairInAGameTests	-	Project 352985194: both bots choose the mandatory target
+Majik.Core/Layers/DurationCondition.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Project 352985194: control lost on the stack, and the period of a copy under another player

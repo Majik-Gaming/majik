@@ -25,11 +25,9 @@ internal sealed record GoadEffect(DurationDef Duration, bool IncludesSource = fa
         if (Duration is DurationDef.Conditional && context.Source is { } permanent
             && context.SourceIsStillThatPermanent(permanent)) source = permanent;
         List<Permanent>? affected = null;
-        // CR 611.2b, 707.10: the pair's duration starts as its own controller resolves the ability.
-        var durationHistory = IncludesSource ? null : context;
         foreach (var item in selected)
             if (item is Permanent creature && game.Goad(context.Controller, creature, Duration, source, namedPlayer,
-                durationHistory, includeNoncreatureSource: IncludesSource))
+                context, includeNoncreatureSource: IncludesSource))
                 (affected ??= []).Add(creature);
         return affected is null ? [] : affected;
     }
