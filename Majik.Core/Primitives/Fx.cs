@@ -687,6 +687,10 @@ public static class Fx
     public static ValueTask MoveToExileAsync(IReadOnlyList<ICard> cards, ResolutionContext ctx) =>
         OracleSpellBinder.MoveToExileAsync(cards, ctx);
 
+    /// <summary>CR 701.13a, 614.6. The moves this exile instruction committed, including redirected moves.</summary>
+    internal static ValueTask<IReadOnlyList<CommittedZoneMove>> ExileAndReportAsync(IReadOnlyList<ICard> cards,
+        ResolutionContext ctx) => OracleSpellBinder.ExileAndReportAsync(cards, ctx);
+
     /// <summary><see cref="BounceToHand"/>, awaited.</summary>
     public static ValueTask BounceToHandAsync(ICard permanent, ResolutionContext ctx, ZoneService? zones = null)
     {

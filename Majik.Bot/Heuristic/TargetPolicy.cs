@@ -29,6 +29,7 @@ public static class TargetPolicy
         if (request.CopyRetarget is { } copy)
             return PickNewTargets(ctx, self, request, copy, sink);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
+        if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;
@@ -352,6 +353,7 @@ public static class TargetPolicy
     internal static double ScoreForEffect(object candidate, Player self, TargetEffect effect)
     {
         var target = candidate is StackEntry entry ? entry.Object : candidate;
+        if (effect.ExchangeWorth(target, self) is { } exchange) return exchange;
         var controller = ControllerOf(target);
         var harmful = effect.Polarity == TargetPolarity.Harmful;
         // Exiled and returned: who has it afterwards says whom that helps. A token is gone (CR 111.7).

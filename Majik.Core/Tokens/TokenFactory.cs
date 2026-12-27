@@ -164,21 +164,38 @@ public static class TokenFactory
     }
 
     // CR 101.4, 614.16. Each player has a creation intent; all surviving entrants share one awaited move.
-    internal static async ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count,
-        ResolutionContext ctx)
+    internal static ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count, ResolutionContext ctx) =>
+        count <= 0 ? ValueTask.CompletedTask : CreateForPlayersAsync(spec,
+            EachPlayer.Of(ctx, [controller]).Select(player => (player, count)), ctx, onCommittedEntry: null);
+
+    internal static async ValueTask<TokenBatchResult> CreateForPlayersAsync(TokenSpec spec,
+        IReadOnlyDictionary<Player, int> counts, ResolutionContext ctx)
     {
-        if (count <= 0) return;
+        List<TokenEntrant>? entrants = null;
+        var players = EachPlayer.Of(ctx, ctx.Game is null ? [.. counts.Keys] : null);
+        await CreateForPlayersAsync(spec, players.Select(player => (player, counts.GetValueOrDefault(player))), ctx,
+            (card, entered) => (entrants ??= []).Add(new TokenEntrant(card, entered))).ConfigureAwait(false);
+        return new(entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>());
+    }
+
+    private static async ValueTask CreateForPlayersAsync(TokenSpec spec, IEnumerable<(Player Creator, int Count)> batches,
+        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry)
+    {
         List<ZoneService.NewEntry> entries = [];
-        foreach (var player in EachPlayer.Of(ctx, [controller]))
+        foreach (var (player, count) in batches)
         {
-            if (player.IsInGame && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
+            if (count > 0 && player.IsInGame
+                && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
                 && intent.Controller.IsInGame)
                 entries.AddRange(NewEntries(intent));
         }
         if (entries.Count == 0) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(entries[0].Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null).ConfigureAwait(false);
+        if (onCommittedEntry is not null && zones.IsMovingSimultaneously)
+            throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null,
+            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 
     private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenSpec spec, Player controller, int count,

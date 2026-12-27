@@ -131,10 +131,12 @@ public static class CastJudge
             && modal.Modes.Any(mode => GrantsOwnManaFlashback(mode.Effect));
 
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
-    /// instruction a spell worth copying (CR 707.10c), and an exile-for-play spell cards to exile (CR 406).</summary>
+    /// instruction a spell worth copying (CR 707.10c), an exile-for-play spell cards to exile (CR 406), and a spell that only
+    /// divides damage something of the other side's to deal it to (CR 115.6).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
