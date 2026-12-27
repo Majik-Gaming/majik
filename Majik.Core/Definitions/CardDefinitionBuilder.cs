@@ -65,6 +65,23 @@ public sealed partial record CardDefinition
             throw new ArgumentException($"{name}: each face is a one-face card, and the inset has a spell ability.", nameof(inset));
         return new CardDefinition(name, Layout.Adventure, Seq.Of(front.Faces[0], inset.Faces[0]));
     }
+
+    /// <summary>CR 709.3. An ordinary split card has one spell program for each of its two halves.</summary>
+    public static CardDefinition Split(string name, CardDefinition left, CardDefinition right)
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+        if (left is not { Layout: Layout.Normal, Faces: [var first] } || !IsSpellHalf(first)
+            || right is not { Layout: Layout.Normal, Faces: [var second] } || !IsSpellHalf(second))
+            throw new ArgumentException($"{name}: both halves must define a spell.");
+        return new CardDefinition(name, Layout.Split, Seq.Of(first, second));
+    }
+
+    internal bool HasSplitSpellFaces => Layout == Layout.Split && Faces is [var left, var right]
+        && IsSpellHalf(left) && IsSpellHalf(right);
+
+    private static bool IsSpellHalf(FaceDef face) =>
+        face.Spell is not null && face.Printed.Types is [CardType.Instant or CardType.Sorcery];
 }
 
 /// <summary>

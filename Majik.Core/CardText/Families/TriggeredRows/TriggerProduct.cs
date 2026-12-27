@@ -81,8 +81,11 @@ internal enum TriggerOffer
     /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
     AttackDeclaration = 262144,
 
+    /// <summary>The mana actually paid for a spell cast (CR 106.1, 601.2h–i), independent of <see cref="Amount"/>.</summary>
+    CastManaSpent = 524288,
+
     /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
-    CastSource = 524288,
+    CastSource = 1048576,
 }
 
 internal enum TriggerAmountKind : byte
@@ -329,7 +332,8 @@ internal static class TriggerProduct
         var needs = AmountNeeds(frame.Effect, frame.Targets);
         if (needs == TriggerOffer.None) return true;
         var offers = OffersOf(frame.When);
-        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If);
+        // A row that holds the whole frame proves its own amount.
+        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If) || OwnEventRowOf(frame)?.Accepts(frame) == true;
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,

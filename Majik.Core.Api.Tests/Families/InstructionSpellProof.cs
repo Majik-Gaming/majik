@@ -14,20 +14,27 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
 
     private SpellRowGame Game(LineReading node) => SpellRowGame.For(PartitionOf(node));
 
-    protected override CardEntity Host(LineReading node) => new()
+    protected override CardEntity Host(LineReading node)
     {
-        Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{X}",
-        OracleText = Family.TryRender(node) ?? "",
-    };
+        var printed = Family.TryRender(node) ?? "";
+        if (node.Rest is not { } label)
+            return new() { Name = node.Self ?? "Instruction Fixture", TypeLine = "Instant", Layout = "normal",
+                ManaCost = "{X}", OracleText = printed };
+        return new() { Name = $"{label} // Other Half", TypeLine = "Instant // Sorcery", Layout = "split",
+            Faces = [new(label, "{X}", "Instant", printed[(label.Length + 2)..]), new("Other Half", "{R}", "Sorcery", "")] };
+    }
 
     public override void Arrange(LineReading node, Scene scene)
     {
+        scene.Facts["printed face"] = node.Rest;
         if (Game(node) is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
     }
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        if (!Equals(scene.Facts["printed face"], node.Rest))
+            throw new NotSupportedException("The reading must identify the face played by this game.");
         // A board is arranged for the words of the reading played.
         scene.Facts["words"] = node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
         scene.Facts["self"] = node.Self;

@@ -1,0 +1,8 @@
+Majik.Core/CardText/DefinitionGenerator.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OrdinarySplitSpellsInAGameTests	-	Both ordinary split spell faces generate and play as one physical card
+Majik.Core/CardData/SpellDefinitionResolverFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OrdinarySplitSpellsInAGameTests	709.3	The cast half and its copies retain the selected spell program
+Majik.Core/Costs/CastFaces.cs	Majik.Core.Api.Tests	class	Families.SplitCastOffersGuardTests	709.3	Cast and permission offers use the admitted pair
+Majik.Core/Players/Agents/CastJudge.cs	Majik.Bot.Tests	class	BotCastJudgeTests	-	Bots judge split cast options as the chosen face
+Majik.Core/Players/Agents/HeuristicBotAgent.cs	Majik.Bot.Tests	class	BotCastJudgeTests	-	The heuristic bot considers the right half before rejecting the physical card
+Majik.Bot/Heuristic/PriorityPolicy.cs	Majik.Bot.Tests	class	BotCastJudgeTests	-	The desktop bot scores each offered half using its own characteristics
+Majik.Core/Definitions/FaceSelection.cs	Majik.Core.Api.Tests	class	DeckValidation.CharacteristicsInAGameTests	709.4	The combined card displays both printed costs in order
+Majik.Core.Api.Tests/DeckCardBehaviour/OrdinarySplitSpellsInAGameTests*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OrdinarySplitSpellsInAGameTests	-	The release games cover each face and replay payment independently

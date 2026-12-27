@@ -209,6 +209,7 @@ public static class TargetCollection
         LiveTargets? current = null;
         Dictionary<Card, ObjectRef>? fixedCards = null;
         IReadOnlyList<IReadOnlyList<HeldTarget>>? retained = null;
+        Dictionary<TargetSpec, ILookup<Guid, object>>? partitions = null;
         var promptIndex = requirementOffset;
         var correctionSlot = -1;
         var possible = true;
@@ -233,6 +234,7 @@ public static class TargetCollection
                 if (changed)
                 {
                     current = new LiveTargets(game, fixedCards);
+                    partitions = null;
                     pricing?.Invalidate();
                     retained = held;
                     collected = new(count);
@@ -293,7 +295,20 @@ public static class TargetCollection
                 req = req with { MaxTargets = Math.Min(req.MaxTargets, divisionSpec!.TotalFor(controller)) };
 
             var spec = req.Spec;
-            var live = Candidates(spec, ctx, who, current);
+            var live = spec.OpponentSeat is { } seat
+                ? CandidatesForSeat(spec, seat, ctx, who, ref partitions)
+                : Candidates(spec, ctx, who, current);
+
+            // Empty seats retain their position. In particular a departure must not discard the
+            // choices already retained for later surviving seats (CR 800.4a).
+            if (spec.OpponentSeat is not null && live.Count == 0 && req.MinTargets == 0)
+            {
+                collected.Add([]);
+                legalCounts?.Add(0);
+                promptIndex++;
+                onSlotChosen?.Invoke(collected.ToArray());
+                continue;
+            }
             var ownPoolEmpty = OwnPoolEmpty(req);
 
             // CR 601.2c — "any other target": the earlier request's picks are
@@ -340,6 +355,13 @@ public static class TargetCollection
                     $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
             var promptReq = Prompted(req, live, ownPoolEmpty, labelSource);
+            if (spec.OpponentSeat is { } opponent)
+                foreach (var player in ctx.AllPlayers)
+                    if (player.Id == opponent)
+                    {
+                        promptReq = promptReq with { Description = $"{promptReq.Description} ({player.Name})" };
+                        break;
+                    }
             promptReq = promptReq with
             {
                 RequirementIndex = promptIndex,
@@ -419,6 +441,19 @@ public static class TargetCollection
             if (requirementTotal is null || req.MaxTargets > 0) promptIndex++;
             onSlotChosen?.Invoke(collected.ToArray());
         }
+    }
+
+    private static IReadOnlyList<object> CandidatesForSeat(TargetSpec spec, Guid seat, GameContext ctx, TargetChooser who,
+        ref Dictionary<TargetSpec, ILookup<Guid, object>>? partitions)
+    {
+        var unbound = spec with { SeatBinding = null };
+        partitions ??= [];
+        if (!partitions.TryGetValue(unbound, out var bySeat))
+        {
+            bySeat = TargetEvaluator.ByController(unbound, ctx, who);
+            partitions.Add(unbound, bySeat);
+        }
+        return [.. bySeat[seat]];
     }
 
     // CR 724.5, 800.4g-h. A cached route through a different chooser needs

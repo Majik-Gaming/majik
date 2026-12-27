@@ -4,6 +4,7 @@ using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Xunit;
 using Xunit.Abstractions;
@@ -250,8 +251,9 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
     /// <summary>#4212, #3840 — colours (CR 105.2, 202.2c), card types,
     /// supertypes and subtypes (CR 205), numeric power and toughness (CR 208)
     /// and starting loyalty (CR 306.5b) are the card data's for every
-    /// implemented card as a deck builds it. Composite rows ("Front // Back")
-    /// are skipped: the data does not carry their faces (#3869). A runtime
+    /// implemented card as a deck builds it. A split spell pair has both halves'
+    /// characteristics off the stack (CR 709.4). Other composite rows are checked
+    /// against the front where the data carries it (#3869). A runtime
     /// class's own type is allowed beside the printed ones (a Vehicle built as
     /// a runtime Creature, CR 301.7), as are a Changeling's stamped creature
     /// types (CR 702.73a).</summary>
@@ -271,12 +273,14 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
             // A row whose faces the card data does not carry is listed in
             // Unchecked with its reason (#3869).
             if (Unchecked.ContainsKey(e.Name)) continue;
-            // A composite row ("Front // Back") is checked on its front face's
-            // type line; the data carries no face power, toughness or loyalty (#3869).
             var composite = PrintedCharacteristics.IsComposite(e);
-            var typeLines = (e.TypeLine ?? "").Split(" // ");
+            var split = SplitCards.IsOrdinarySpellPair(e);
+            var typeLine = e.TypeLine ?? "";
             var diffs = new List<string>();
-            var line = TypeLineParser.Parse(composite ? typeLines[0] : e.TypeLine ?? "");
+            // Both types of an ordinary split spell pair apply in the library (CR 709.4).
+            var line = TypeLineParser.Parse(split ? string.Join(" ", e.Faces.Select(face => face.TypeLine))
+                : composite ? typeLine.Split(" // ")[0] : typeLine);
+            if (split) CheckSplitPrint(c, e, diffs);
 
             var extraTypes = c.PrintedCardTypes.Except(line.Types).ToList();
             var missingTypes = line.Types.Except(c.PrintedCardTypes).ToList();
@@ -309,6 +313,21 @@ public sealed class PrintedCostsGuardTests(ITestOutputHelper output)
             "a card's printed characteristics are the card data's (CR 105.2, 205, 208, 306.5b)");
         KnownCharacteristicMismatches.Keys.Except(wrong.Keys).Should().BeEmpty(
             "a fixed card leaves the known list (shrink-only)");
+    }
+
+    private static void CheckSplitPrint(Card card, CardEntity row, List<string> differences)
+    {
+        var names = row.Faces.Select(face => face.Name);
+        if (card.Name != row.Name || !CardNames.Of(card).SequenceEqual(names, StringComparer.Ordinal))
+            differences.Add($"names [{string.Join(" // ", CardNames.Of(card))}] vs [{row.Name}]");
+
+        var costs = row.Faces.Select(face => face.ManaCost).ToArray();
+        var displayed = card.DisplayManaCost.Split(" // ");
+        if (!displayed.Select(Canonical).SequenceEqual(costs.Select(Canonical))
+            || Canonical(card.ManaCost) != Canonical(string.Concat(costs)))
+            differences.Add($"costs [{card.DisplayManaCost}] ({card.ManaCost} combined) vs [{string.Join(" // ", costs)}]");
+        if (row.Cmc is { } expectedValue && card.ManaCostValue.TotalValue != expectedValue)
+            differences.Add($"mana value {card.ManaCostValue.TotalValue} vs {expectedValue}");
     }
 
     private static CardType? RuntimeType(ICard card) => card switch

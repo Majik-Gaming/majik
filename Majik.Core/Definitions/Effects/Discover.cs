@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// follow-up instruction can read that discovery's result.</summary>
     public sealed record Discover(QuantityDef Amount) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         public QuantityDef Amount { get; } = CheckAmount(Amount);
 
         internal EffectDef? Then { get; }

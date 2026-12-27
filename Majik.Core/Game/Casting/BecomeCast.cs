@@ -50,7 +50,9 @@ internal sealed class BecomeCast : ICastStage
         var spell = new Spells.Spell(card, caster)
         {
             ChosenX = proposal.X,
-            DamageDivisionSlot = definition.DamageDivision?.TargetSlotIndex,
+            TargetSeats = proposal.TargetSeats,
+            DamageDivisionSlot = definition.DamageDivision is { } division
+                ? proposal.TargetSeats?.PositionOf(division.TargetSlotIndex) ?? division.TargetSlotIndex : null,
             ChosenDamageDivision = proposal.Division,
             PaidObjects = proposal.PaidObjects,
         };
@@ -66,7 +68,8 @@ internal sealed class BecomeCast : ICastStage
         }
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes, proposal.TargetCeilings);
+            spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes, proposal.TargetCeilings,
+                proposal.TargetSeats);
 
         spell.Program = SpellProgram.Capture(proposal);
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
