@@ -34,15 +34,19 @@ public sealed partial class Game
         Goad(goader, creature, DurationDef.UntilYourNextTurn);
 
     internal bool Goad(Player goader, Permanent creature, DurationDef duration, ICard? source = null,
-        Player? namedPlayer = null, ResolutionContext? resolution = null)
+        Player? namedPlayer = null, ResolutionContext? resolution = null, bool includeNoncreatureSource = false)
     {
         var seat = GoadSeatIndex(goader);
         if (seat < 0 || goader.HasLost || creature.Controller?.Game != this
-            || creature.Zone != ZoneType.Battlefield || !creature.IsEffectivelyCreature())
+            || creature.Zone != ZoneType.Battlefield
+            || !(includeNoncreatureSource && ReferenceEquals(creature, source)) && !creature.IsEffectivelyCreature())
             return false;
 
         var bit = 1u << seat;
-        if ((GoadersOf(creature) & bit) != 0) return false;
+        var alreadyGoaded = (GoadersOf(creature) & bit) != 0;
+        // CR 701.15d: another ordinary goad adds nothing. An explicit duration (CR 611.2b)
+        // can keep the same designation after the ordinary one ends, without adding requirements.
+        if (alreadyGoaded && duration is not DurationDef.Conditional) return false;
 
         var status = creature.LiveState;
         var tracked = TrackedObject.Of(creature)!;
@@ -54,6 +58,10 @@ public sealed partial class Game
         }
         if (duration is DurationDef.Conditional condition)
         {
+            if ((status.LastingGoaders & bit) != 0 && !status.ConditionalGoads.Any(g => g.Seat == seat))
+                return false; // This seat's existing designation already lasts indefinitely.
+            if (status.ConditionalGoads.Any(g => g.Seat == seat
+                && g.Duration.SameCondition(condition, source, namedPlayer))) return false;
             var binding = new BoundDuration(condition, source, creature, goader, namedPlayer);
             if (!binding.CanStart(Services.Effects, resolution)) return false;
             status.ConditionalGoads = status.ConditionalGoads.Add(new(seat, binding));
@@ -64,7 +72,7 @@ public sealed partial class Game
         status.LastingGoaders |= bit;
         (EnsureResolvedGoadSeat(seat).Lasting ??= []).Add(tracked.Ref);
         if (duration is DurationDef.Conditional) TrackConditionalGoad(tracked);
-        return true;
+        return !alreadyGoaded;
     }
 
     internal static uint GoadersOf(Permanent creature) =>
@@ -260,12 +268,25 @@ public sealed partial class Game
             // view. The move event removes its registrations.
             if (tracked.Current is not Permanent { Zone: ZoneType.Battlefield } creature) continue;
             var status = creature.LiveState;
+            uint expired = 0;
+            uint stillActive = 0;
             for (var i = status.ConditionalGoads.Length - 1; i >= 0; i--)
             {
                 var (seat, duration) = status.ConditionalGoads[i];
-                if (duration.Holds(Services.Effects)) continue;
+                if (duration.Holds(Services.Effects))
+                {
+                    stillActive |= 1u << seat;
+                    continue;
+                }
                 status.ConditionalGoads = status.ConditionalGoads.RemoveAt(i);
-                status.LastingGoaders &= ~(1u << seat);
+                expired |= 1u << seat;
+            }
+            expired &= ~stillActive;
+            if (expired != 0) status.LastingGoaders &= ~expired;
+            while (expired != 0)
+            {
+                var seat = BitOperations.TrailingZeroCount(expired);
+                expired &= expired - 1;
                 var registered = GoadSeats![seat]!;
                 registered.Lasting!.Remove(tracked.Ref);
                 DropEmptyGoadSeat(seat, registered);
