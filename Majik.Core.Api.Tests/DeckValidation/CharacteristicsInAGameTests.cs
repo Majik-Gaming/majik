@@ -833,6 +833,10 @@ public sealed partial class CharacteristicsInAGameTests
     // Supply the single stack target of a spell or of its own enters ability (CR 601.2c, 603.3d).
     private static SpellAnswer? SpellItAnswers(Printed printed)
     {
+        var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var counterDestination = text.Contains(
+            ". If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+            StringComparison.Ordinal) ? ZoneType.Exile : ZoneType.Graveyard;
         var face = NamedCardFactory.DefinitionOf(printed.Name)?.Faces[0];
         if (DeclaredStackTarget(face) is { } declaration)
         {
@@ -848,13 +852,13 @@ public sealed partial class CharacteristicsInAGameTests
             {
                 var (name, lands) = SampleSpell(words["target ".Length..]);
                 var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
-                    ? ZoneType.Hand : ZoneType.Graveyard;
+                    ? ZoneType.Hand : counterDestination;
                 return new SpellAnswer(name, lands, destination);
             }
         }
 
-        return LegacySpellTarget(Repo.GetByName(printed.Name)?.OracleText ?? "") is { } legacy
-            ? new SpellAnswer(legacy.Name, legacy.Lands, ZoneType.Graveyard)
+        return LegacySpellTarget(text) is { } legacy
+            ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;
     }
 

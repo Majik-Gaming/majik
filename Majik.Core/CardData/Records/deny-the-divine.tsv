@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deny the Divine	hash	59acedba079da27b	
+Deny the Divine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Deny the Divine	1	family:spell-instruction(counter;counter target creature or enchantment spell. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target creature or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.

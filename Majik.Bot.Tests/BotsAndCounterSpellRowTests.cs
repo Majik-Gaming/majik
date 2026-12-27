@@ -26,6 +26,8 @@ public sealed class BotsAndCounterSpellRowTests
     [InlineData("Launch Mishap", "Grizzly Bears", ZoneType.Graveyard)]
     [InlineData("Mystic Denial", "Carnage Tyrant", ZoneType.Battlefield)]
     [InlineData("Counterspell", "Carnage Tyrant", ZoneType.Battlefield)]
+    [InlineData("Dissipate", "Grizzly Bears", ZoneType.Exile)]
+    [InlineData("Dissipate", "Carnage Tyrant", ZoneType.Battlefield)]
     public async Task ABot_CountersAnOpponentsSpellThatCanBeCountered(string card, string theirs, ZoneType ends)
     {
         using var game = Table(out var counter, card);
@@ -38,7 +40,7 @@ public sealed class BotsAndCounterSpellRowTests
         await game.ResolveAsync();
 
         creature.Zone.Should().Be(ends);
-        counter.Zone.Should().Be(ends == ZoneType.Graveyard ? ZoneType.Graveyard : ZoneType.Hand);
+        counter.Zone.Should().Be(ends is ZoneType.Graveyard or ZoneType.Exile ? ZoneType.Graveyard : ZoneType.Hand);
     }
 
     // CR 107.3a, 202.3: the X that names a spell there is; a kicker only where the spell needs it; the mode that names it.
@@ -56,6 +58,7 @@ public sealed class BotsAndCounterSpellRowTests
     [InlineData("Mystic Denial")]
     [InlineData("Launch Mishap")]
     [InlineData("Counterspell")]
+    [InlineData("Dissipate")]
     public async Task ABot_DoesNotCounterItsOwnSpell(string card)
     {
         using var game = Table(out var counter, card);
