@@ -113,6 +113,7 @@ public readonly record struct TargetEffect(
         // CR 701.6a: countering is harm, and does nothing to a spell that can't be countered.
         if (effect is EffectDef.CounterSpell counter)
             return counter.Slot == slot ? new TargetEffect(TargetPolarity.Harmful, Counters: true) : null;
+        if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

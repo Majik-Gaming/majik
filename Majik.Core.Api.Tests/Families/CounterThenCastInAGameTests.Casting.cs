@@ -175,22 +175,51 @@ public sealed partial class CounterThenCastInAGameTests
         var opponent = useful ? await ScenarioKit.Cast(game, foe, "Shock", "R", you)
             : await ScenarioKit.Cast(game, foe, "Murder", "1BB", bear);
         await ScenarioKit.Cast(game, you, "Dark Ritual", "B");
+        var casts = game.Record<SpellCastEvent>();
+        var countered = await EntryByABot(game, shippedBot);
+
+        Assert.Same(opponent, countered);
+        Assert.Equal(useful, casts.Any(cast => cast.Spell.Card == opponent && cast.Spell.Controller == you));
+        Assert.Equal(useful ? ZoneType.Stack : ZoneType.Exile, opponent.Zone);
+    }
+
+    // The worse candidate is the older spell, so the first legal target is the wrong one.
+    [Theory]
+    [InlineData(false, "their own", 2), InlineData(false, "uncounterable", 2), InlineData(false, "cheaper", 4)]
+    [InlineData(true, "their own", 2), InlineData(true, "uncounterable", 2), InlineData(true, "cheaper", 4)]
+    public async Task BothBotsTakeTheBestOpposingSpellTheyCanCounter(bool shippedBot, string worse, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var foe = game.Players[^1];
+        game.SetTurn(foe);
+        var giant = game.Place(you, "Hill Giant");
+        await (worse switch
+        {
+            "their own" => ScenarioKit.Cast(game, you, "Dark Ritual", "B"),
+            "uncounterable" => ScenarioKit.Cast(game, foe, "Carnage Tyrant", "4GG"),
+            _ => ScenarioKit.Cast(game, foe, "Shock", "R", you),
+        });
+        var best = await ScenarioKit.Cast(game, foe, "Murder", "1BB", giant);
+
+        Assert.Same(best, await EntryByABot(game, shippedBot));
+    }
+
+    private static async Task<ICard> EntryByABot(TestGame game, bool shippedBot)
+    {
+        var you = game.Alice;
         await ScenarioKit.Cast(game, you, Dragon, "4UU");
         await CounterAbilityGame.ResolveTop(game);
-
         var bot = shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", 1)) : (IPlayerAgent)new HeuristicBotAgent();
         game.SetAgent(you, bot);
         var counters = game.Record<SpellCounteredEvent>();
-        var casts = game.Record<SpellCastEvent>();
         using var scope = game.Game.EnterScope();
         var agents = game.Players.ToDictionary(player => player, player => player == you ? bot : game.Script(player));
         var context = game.Context(you);
         await game.Services.Triggers.PutPendingTriggersOnStackAsync(context.ActivePlayer, agents, context);
         await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, player => agents[player], context);
-
-        Assert.Same(opponent, Assert.Single(counters).CounteredSpell.Card);
-        Assert.Equal(useful, casts.Any(cast => cast.Spell.Card == opponent && cast.Spell.Controller == you));
-        Assert.Equal(useful ? ZoneType.Stack : ZoneType.Exile, opponent.Zone);
+        return Assert.Single(counters).CounteredSpell.Card;
     }
 
     private static CastOption FindWay(TestGame game, Card card, string way)
