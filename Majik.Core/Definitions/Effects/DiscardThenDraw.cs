@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// (<see cref="OptionalDiscardDraw"/>), and the draw happens only if a card was discarded, wherever that card went.</summary>
     public sealed record DiscardThenDraw : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         public DiscardThenDraw(Draw then)
         {
             if (then is not { Count: QuantityDef.Fixed { Value: 1 or 2 } })

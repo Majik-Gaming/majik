@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
@@ -9,6 +10,8 @@ public abstract partial record EffectDef
     /// <summary>CR 106.3, 106.4, 608.2h. Add the resolved amount of one mana type to the controller's pool.</summary>
     public sealed record AddMana(ManaColor Type, QuantityDef Amount) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
         internal override ValueTask Resolve(EffectContext context)

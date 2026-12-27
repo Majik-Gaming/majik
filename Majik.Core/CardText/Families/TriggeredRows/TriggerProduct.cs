@@ -329,7 +329,8 @@ internal static class TriggerProduct
         var needs = AmountNeeds(frame.Effect, frame.Targets);
         if (needs == TriggerOffer.None) return true;
         var offers = OffersOf(frame.When);
-        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If);
+        // A row that holds the whole frame proves its own amount.
+        return (offers & needs) == needs && AllowsAmountCondition(needs, frame.If) || OwnEventRowOf(frame)?.Accepts(frame) == true;
     }
 
     internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,

@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Primitives;
 
@@ -9,6 +10,8 @@ public abstract partial record EffectDef
     /// during resolution. The following instruction runs only when the payment succeeds.</summary>
     public sealed record OptionalBehold(BeholdQuality Quality, string Benefit, BotIntent BenefitIntent, EffectDef Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         internal override IEnumerable<LinkDef> Links => Then.Links;
         internal override BotIntent Intent => BenefitIntent | Then.Intent;
         internal override string? SelfWords => Then.SelfWords;

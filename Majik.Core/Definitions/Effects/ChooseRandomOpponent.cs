@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Players;
 
@@ -35,6 +36,8 @@ public abstract partial record EffectDef
     /// offer, a preview or an evaluation never moves it. With no candidate, only <see cref="Otherwise"/> runs.</summary>
     public sealed record ChooseRandomOpponent : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds | (Otherwise?.EventAmountNeeds ?? TriggerOffer.None);
+
         public ChooseRandomOpponent(EffectDef then)
         {
             ArgumentNullException.ThrowIfNull(then);

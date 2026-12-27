@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -23,6 +24,8 @@ public abstract partial record EffectDef
     /// (CR 514.2).</summary>
     public sealed record ModifyPt : EffectDef, IChangesAGroup, IPrintsDurationFirst
     {
+        internal override TriggerOffer EventAmountNeeds => Power.EventAmountOffer | Toughness.EventAmountOffer;
+
         private static readonly Affected.Each CreaturesYouControl =
             new(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
 
