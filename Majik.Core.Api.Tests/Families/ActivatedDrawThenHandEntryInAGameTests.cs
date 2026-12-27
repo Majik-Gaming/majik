@@ -308,9 +308,6 @@ public sealed partial class ActivatedDrawThenHandEntryInAGameTests
         return game.ActivateAsync(you, Ability(source, effect => effect is EffectDef.Instructions));
     }
 
-    private static TestGame Table(int seats)
-    {
-        var seat = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 12)]);
-        return new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null);
-    }
+    private static TestGame Table(int seats) =>
+        NodePilot.Table.New(atLeast: seats, deck: [.. Enumerable.Repeat("Forest", 12)]);
 }
