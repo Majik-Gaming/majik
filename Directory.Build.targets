@@ -1,5 +1,28 @@
 <Project>
 
+  <!-- A new compiler-owned output forces CoreCompile, even after a fast build
+       of the same inputs. An after-target alone can also run on a skipped compile. -->
+  <Target Name="MajikFullCheckCompile" BeforeTargets="CoreCompile" DependsOnTargets="_ComputeSkipAnalyzers"
+          Condition="'$(_MajikFullCheck)' == 'true'">
+    <Error Condition="'$(_SkipAnalyzers)' == 'true' Or '$(EnforceCodeStyleInBuild)' != 'true' Or '$(SkipCompilerExecution)' == 'true'"
+           Text="Full-check requires the compiler and analyzers for $(MSBuildProjectName)." />
+    <PropertyGroup>
+      <!-- Relative to the project: the compiler's option splits at a comma or a
+           semicolon, which the path of a checkout may hold. -->
+      <ErrorLog>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/', '$(MAJIK_FULL_CHECK_DIR)/$(MSBuildProjectName).sarif'))</ErrorLog>
+    </PropertyGroup>
+    <Error Condition="Exists('$(ErrorLog)')" Text="Full-check scheduled $(MSBuildProjectName) more than once." />
+    <ItemGroup>
+      <CustomAdditionalCompileOutputs Include="$(ErrorLog)" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="MajikFullCheckGuardOutput" AfterTargets="Build"
+          Condition="'$(MSBuildProjectFullPath)' == '$(_MajikFullCheckGuard)'">
+    <Error Condition="!Exists('$(TargetPath)')" Text="Full-check guard output is missing: $(TargetPath)." />
+    <WriteLinesToFile File="$(MAJIK_FULL_CHECK_DIR)/guards-built" Lines="$(TargetPath)" Overwrite="true" />
+  </Target>
+
   <!-- tools/card-guards.sh runs the tests without a build (no-build), so it has to know that
        the assemblies are current. Each successful build of a project leaves the list of
        what it read beside its assembly, rewritten even when nothing was compiled: a

@@ -27,6 +27,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     // so the product owns a frame only where the rows allow it and nothing older proves it.
     internal override bool Owns(TriggeredAbilityDef frame)
     {
+        if (KickedEntryTokenFamily.Owns(frame)) return false;
         if (TriggerProduct.OwnEventRowOf(frame) is not null) return true;
         if (TriggerProduct.EventOf(frame.When) is not { } on) return false;
         var mine = on.ReservesRecords
@@ -47,6 +48,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     /// <summary>The rows hold the frame and their games play it.</summary>
     internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { RequiredAnchor: null }
+        && !KickedEntryTokenFamily.Owns(frame)
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionOf(frame.Effect) is { } then

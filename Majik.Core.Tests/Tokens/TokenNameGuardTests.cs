@@ -30,7 +30,8 @@ public sealed class TokenNameGuardTests
         // The builder's caller states the name it passes.
         ("Majik.Core/CardData/Definitions/CardDefRuntime.cs", "Named: blueprint.Name", "", ""),
         // A definition that carries a printed name.
-        ("Majik.Core/Definitions/Effects/CreateNamedLegendaryFlyingToken.cs", "Named: Name", "", ""),
+        ("Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs", "Named = name", "", ""),
+        ("Majik.Core/Definitions/Effects/CreatureEffects.cs", "Named: named", "", ""),
         // A dungeon room prints it (CR 309.4b).
         ("Majik.Core/Dungeons/DungeonCatalog.cs", "Named: \"The Atropal\"", "", ""),
         // The method itself.
@@ -57,6 +58,9 @@ public sealed class TokenNameGuardTests
             .SelectMany(file => Names.Matches(file.Text).Select(m => (file.Path, m.Value)))
             // A field or constant called Named is no token name.
             .Where(found => !(found.Path.EndsWith("EntersTappedFamily.cs", StringComparison.Ordinal)))
+            // GeneratedSourceReviewGuardTests checks these names against the exact printed creation.
+            .Where(found => !found.Path.StartsWith("Majik.Core/CardData/Defined/Generated/", StringComparison.Ordinal)
+                || !found.Value.StartsWith("Named = \"", StringComparison.Ordinal))
             .Distinct().ToList();
 
         written.Except(Listed.Select(l => (l.File, l.Written))).Should().BeEmpty(

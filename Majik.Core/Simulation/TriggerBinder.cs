@@ -284,7 +284,7 @@ internal struct TriggerBinder(
         if (firing.CastSpell is { } spell)
         {
             if (original.Program is not (TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.Demonstrate.Keyword }
-                or TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })) return false;
+                or { CopiesTriggeringCast: true })) return false;
             var present = false;
             cast = entries?.Find(spell, out present) as Spell;
             if (cast is Spell { Program: null }) return false;
@@ -347,12 +347,24 @@ internal struct TriggerBinder(
 
         object Remap(object raw) => raw switch
         {
-            IStackObject onStack => entries?.Find(onStack, out _) ?? Missing(onStack.Id),
+            IStackObject onStack => RemapStackTarget(onStack),
             Player player => binder.Seat(player) is { } mapped ? mapped : Missing(null),
             ICard card => binder.CopyCard(card) is { } mapped ? mapped : Missing(null),
+            UnmappedStackOperand { Departed: true } departed => departed,
             UnmappedStackOperand missing => Missing(missing.StackObject),
             _ => Missing(null),
         };
+
+        object RemapStackTarget(IStackObject target)
+        {
+            var present = false;
+            if (entries?.Find(target, out present) is { } mapped) return mapped;
+            // CR 115.7, 608.2b, 707.10c: an expired target can still be kept or replaced.
+            // An entry that was present and could not be mapped still makes the fork incomplete.
+            return !present && spell.Controller.Game?.Services.Stack.Contains(target) == false
+                ? new UnmappedStackOperand(target.Id, Departed: true)
+                : Missing(target.Id);
+        }
     }
 
     private TriggeringObject? Named(TriggeringObject original) =>

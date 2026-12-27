@@ -68,11 +68,11 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
 
     // What the printed words say is made, read from the words and not from the frame.
     private sealed partial record Expected(Event When, int Count, int Power, int Toughness, ManaColor[] Colors,
-        CardSubtype[] Subtypes, CardType? Extra, string[] Keywords)
+        CardSubtype[] Subtypes, CardType? Extra, string[] Keywords, string? Name)
     {
         private static readonly string[] Counts = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
 
-        [GeneratedRegex(@"(?<when>enters or attacks|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?<count>an|a|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
+        [GeneratedRegex(@"(?<when>enters or attacks|enters|dies|is put into a graveyard from the battlefield|attacks|deals combat damage to a player), create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>an|a|two|three|four|five|six|seven|eight|nine|ten)) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z]+(?:(?:, and |, | and )[a-z]+)*) (?<types>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z][a-z, ]*))?\.")]
         private static partial Regex Printed();
 
         internal static Expected Of(string line)
@@ -80,6 +80,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             var match = Printed().Match(line.Replace('^', ','));
             Assert.True(match.Success, line);
             var number = match.Groups["count"].Value;
+            var name = match.Groups["name"] is { Success: true } named ? named.Value : null;
             return new(match.Groups["when"].Value switch
                 {
                     "enters or attacks" => Event.EntersOrAttacks,
@@ -88,14 +89,14 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                     "attacks" => Event.Attacks,
                     _ => Event.CombatDamage,
                 },
-                number == "an" ? 1 : Array.IndexOf(Counts, number) + 1,
+                name is not null || number == "an" ? 1 : Array.IndexOf(Counts, number) + 1,
                 Number("p"), Number("t"),
                 match.Groups["colors"].Value == "colorless" ? []
                     : [.. Words(match.Groups["colors"].Value).Select(word => Enum.Parse<ManaColor>(word, ignoreCase: true))],
                 [.. match.Groups["types"].Value.Replace("Time Lord", "TimeLord", StringComparison.Ordinal).Split(' ')
                     .Select(Enum.Parse<CardSubtype>)],
                 match.Groups["type"].Success ? Enum.Parse<CardType>(match.Groups["type"].Value, ignoreCase: true) : null,
-                match.Groups["keywords"].Success ? Words(match.Groups["keywords"].Value) : []);
+                match.Groups["keywords"].Success ? Words(match.Groups["keywords"].Value) : [], name);
 
             int Number(string group) => int.Parse(match.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture);
         }
@@ -218,10 +219,15 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
                 ? Once(" with " + Regex.Match(text, " with ([a-z, ]+)\\.").Groups[1].Value, "")
                 : Once("creature token" + (expected.Count > 1 ? "s" : ""),
                     "creature token" + (expected.Count > 1 ? "s" : "") + " with vigilance");
-            var count = Regex.Match(text, "create (an|a|two|three|four|five|six|seven|eight|nine|ten) ").Groups[1].Value;
-            yield return expected.Count == 1
-                ? Once("create " + count + " ", "create two ").Replace("creature token", "creature tokens", StringComparison.Ordinal)
-                : Once("create " + count + " ", "create a ").Replace("creature tokens", "creature token", StringComparison.Ordinal);
+            if (expected.Name is { } name)
+                yield return Once($"create {name}, a legendary ", $"create {name} Twin, a legendary ");
+            else
+            {
+                var count = Regex.Match(text, "create (an|a|two|three|four|five|six|seven|eight|nine|ten) ").Groups[1].Value;
+                yield return expected.Count == 1
+                    ? Once("create " + count + " ", "create two ").Replace("creature token", "creature tokens", StringComparison.Ordinal)
+                    : Once("create " + count + " ", "create a ").Replace("creature tokens", "creature token", StringComparison.Ordinal);
+            }
 
             string Once(string found, string put)
             {
@@ -237,7 +243,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     private static void Matches(Permanent token, Player you, Expected expected, bool alone)
     {
         Assert.Same(you, token.Controller);
-        Assert.Equal(string.Join(' ', expected.Subtypes.Select(SubtypeNames.Printed)) + " Token", token.Name);
+        Assert.Equal(expected.Name ?? string.Join(' ', expected.Subtypes.Select(SubtypeNames.Printed)) + " Token", token.Name);
+        Assert.Equal(expected.Name is not null, token.HasEffectiveSupertype(CardSupertype.Legendary));
         var made = Assert.IsType<Creature>(token);
         Assert.Equal((expected.Power, expected.Toughness), alone
             ? (token.GetEffectivePower(), token.GetEffectiveToughness()) : (made.BasePower, made.BaseToughness));

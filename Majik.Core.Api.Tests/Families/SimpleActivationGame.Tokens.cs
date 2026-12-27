@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -10,11 +11,11 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>"Create [count] [P/T] [colours] [subtypes] [type] creature token(s) [with keywords]", read from the words.</summary>
-internal sealed partial record TokenWords(int Count, int Power, int Toughness, IReadOnlyList<ManaColor> Colors,
+/// <summary>What a creature token instruction prints, including the name of a named legendary token.</summary>
+internal sealed partial record TokenWords(string? Name, int Count, int Power, int Toughness, IReadOnlyList<ManaColor> Colors,
     IReadOnlyList<CardSubtype> Subtypes, CardType? Extra, IReadOnlyList<string> Keywords)
 {
-    [GeneratedRegex(@"^Create (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z, ]+?) (?<subtypes>[A-Z][A-Za-z' -]*?) (?:(?<extra>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z, ]+))?$")]
+    [GeneratedRegex(@"^Create (?:(?<name>[A-Z][^.!?]*?), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten)) (?<p>[0-9]+)/(?<t>[0-9]+) (?<colors>colorless|[a-z, ]+?) (?<subtypes>[A-Z][A-Za-z' -]*?) (?:(?<extra>artifact|enchantment) )?creature tokens?(?: with (?<keywords>[a-z, ]+))?$")]
     private static partial Regex Printed();
 
     private static readonly string[] Numbers = ["a", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
@@ -24,9 +25,10 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
     internal static TokenWords? Of(string instruction)
     {
         if (Printed().Match(instruction) is not { Success: true } m) return null;
+        var name = m.Groups["name"] is { Success: true } named ? named.Value : null;
         var count = m.Groups["count"].Value;
         var colors = m.Groups["colors"].Value;
-        return new TokenWords(count == "an" ? 1 : Array.IndexOf(Numbers, count) + 1,
+        return new TokenWords(name, name is not null || count == "an" ? 1 : Array.IndexOf(Numbers, count) + 1,
             int.Parse(m.Groups["p"].Value, System.Globalization.CultureInfo.InvariantCulture),
             int.Parse(m.Groups["t"].Value, System.Globalization.CultureInfo.InvariantCulture),
             colors == "colorless" ? [] : [.. Listed(colors).Select(c => Enum.Parse<ManaColor>(c, ignoreCase: true))],
@@ -41,7 +43,8 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
     {
         token.IsToken.Should().BeTrue(line);
         token.IsTapped.Should().BeFalse(line);
-        token.Name.Should().Be(string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token", line);
+        token.Name.Should().Be(Name ?? string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token", line);
+        token.Supertypes.Contains(CardSupertype.Legendary).Should().Be(Name is not null, line);
         ((Creature)token).BasePower.Should().Be(Power, line);
         ((Creature)token).BaseToughness.Should().Be(Toughness, line);
         CardColors.GetColors(token).Should().BeEquivalentTo(Colors, line);
@@ -63,22 +66,34 @@ internal sealed partial record TokenWords(int Count, int Power, int Toughness, I
 internal sealed partial class SimpleActivationGame
 {
     private readonly HashSet<Permanent> _permanentsBefore = [];
+    private List<CardMovedEvent> _namedTokenMoves = [];
 
     private void RememberPermanents()
     {
         foreach (var seat in _game.Players)
             _permanentsBefore.UnionWith(seat.Zones.Battlefield.CardsView.OfType<Permanent>());
+        if (_printed.Tokens?.Name is not null) _namedTokenMoves = _game.Record<CardMovedEvent>();
     }
 
     // CR 111.2, 111.3: the tokens are under the player who activated the ability, and under no one else.
     private void CheckTokens(int times = 1)
     {
         if (_printed.Tokens is not { } words) return;
+        if (words.Name is not null)
+        {
+            // CR 704.5j: doubling creates both tokens before the legend rule leaves one in play.
+            var arrivals = _namedTokenMoves.Where(move => move.ToZone == ZoneType.Battlefield
+                && move.Card is Permanent { IsToken: true } token && !_permanentsBefore.Contains(token)).ToArray();
+            arrivals.Should().HaveCount(words.Count * times, _line);
+            arrivals.Should().OnlyContain(move => move.LkiController == _you, _line);
+        }
+
         foreach (var seat in _game.Players)
         {
             var made = seat.Zones.Battlefield.CardsView.OfType<Permanent>()
                 .Where(p => p.IsToken && !_permanentsBefore.Contains(p)).ToArray();
-            made.Should().HaveCount(ReferenceEquals(seat, _you) ? words.Count * times : 0, $"{seat.Name}: {_line}");
+            var survivors = words.Name is null ? words.Count * times : 1;
+            made.Should().HaveCount(ReferenceEquals(seat, _you) ? survivors : 0, $"{seat.Name}: {_line}");
             foreach (var token in made)
             {
                 token.Owner.Should().BeSameAs(_you, _line);
