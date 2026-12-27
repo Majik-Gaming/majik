@@ -58,6 +58,7 @@ internal static class TableAttacks
             free.Remove(company);
         }
 
+        var rewards = AttackRewardPolicy.ByDefender(ctx, self);
         var top = ranked[0].Score;
         var open = ranked.Where(r => !finished.Contains(r.Opponent)).ToList();
         while (free.Count > 0 && open.Count > 0)
@@ -70,7 +71,9 @@ internal static class TableAttacks
                     self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
                     accompanied: declared.Count > 0);
                 if (plan.Attackers.Count == 0) continue;
-                var value = score * open[i].Score / top;
+                var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
+                // Combat pressure is relative to the defender. The token's value is to the attacker.
+                var value = score * open[i].Score / top + reward;
                 if (best is null || value > best.Value.Value) best = (i, plan, value);
             }
 

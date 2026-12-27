@@ -150,8 +150,18 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
-        var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
+        var line = TriggeredLineProof.Line(printed);
         var you = game.Alice;
+        if (TriggeredLineFamily.Frame(printed)?.Effect is EffectDef.AttackedPlayerRewards reward)
+        {
+            var aura = CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player));
+            if (frame is not null) aura.WithAbility(frame);
+            var source = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(aura.Build(), you));
+            return AttackedPlayerRewardsInAGameTests.PlayReading(game, you, game.Bob, source, reward,
+                doubled ? 2 : 1, sourceLeaves);
+        }
+        var words = TriggeredWords.Of(line);
         // CR 603.4: the reading asks its words' condition and no looser or stricter one.
         if (doubled) words = words with { Doubler = you };
         if (words.If == TriggeredIfWitness.Kicked)
@@ -248,7 +258,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
-                var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.AttackedPlayerRewards reward)
+                {
+                    game.Script(at.You).QueueChoice(_ => [at.You]);
+                    await AttackedPlayerRewardsInAGameTests.PlayReading(game, at.You, at.Foe, at.Put(card), reward);
+                    continue;
+                }
+                var words = TriggeredWords.Of(line);
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
