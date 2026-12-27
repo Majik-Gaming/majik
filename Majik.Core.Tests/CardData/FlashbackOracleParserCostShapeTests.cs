@@ -24,6 +24,20 @@ public class FlashbackOracleParserCostShapeTests
         fb.UnsupportedCost.Should().BeNull();
     }
 
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void AGrantAboveTheKeywordDoesNotSupplyItsCost(string newline)
+    {
+        const string grant = "Each instant and sorcery card in your graveyard gains flashback until end of turn.";
+        var fb = FlashbackOracleParser.TryParse(grant + newline + "Flashback {4}{R} (Reminder text.)");
+
+        fb.Should().NotBeNull();
+        fb!.ManaCost.Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{4}{R}"));
+        fb.UnsupportedCost.Should().BeNull();
+        FlashbackOracleParser.TryParse(grant).Should().BeNull();
+    }
+
     [Fact]
     public void BattleScreech_TapThreeUntappedWhiteCreatures_IsParsed()
     {

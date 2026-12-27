@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -235,6 +236,8 @@ internal sealed class CastPermissions
 {
     public bool RuntimeFlashbackChargesItsManaCost;
     public bool RuntimeFreeFlashback;
+    public CleanupLifetime? OwnManaFlashbackUntilCleanup;
+    public CleanupLifetime? FreeFlashbackUntilCleanup;
     public ManaCost? RuntimeMiracleCost;
     public ManaCost? RuntimeGraveyardCastCost;
     public Player? RuntimeExileCastAllowedCaster;

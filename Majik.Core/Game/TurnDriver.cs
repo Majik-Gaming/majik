@@ -1733,6 +1733,7 @@ public sealed class TurnDriver
         // 3. Mana pools empty as the step ends (CR 500.4, EndStep).
 
         // 4. "Until end of turn" continuous effects expire (CR 514.2).
+        TurnState.ExpireAtCleanup();
         _game?.ExpireMonarchRestrictions();
         _continuousEffects?.ExpireEndOfTurn();
         _landDropTracker.ExpireTurnCaps();

@@ -52,7 +52,7 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(originalSpell);
 
         if (TryBuildCopy(originalSpell, copyController) is { } copy)
-            OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+            OntoTheStack.PutSpellCopy(stack, copy, originalSpell, EventsOf(copy));
     }
 
     /// <summary>
@@ -77,11 +77,11 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(originalSpell);
 
         if (TryBuildCopy(originalSpell, copyController) is { } copy)
-            await ChooseAndPlaceAsync(stack, copy, decisions, game, ct).ConfigureAwait(false);
+            await ChooseAndPlaceAsync(stack, copy, originalSpell, decisions, game, ct).ConfigureAwait(false);
     }
 
     private static async ValueTask<bool> ChooseAndPlaceAsync(
-        Majik.Core.Stack.Stack stack, Spell copy, IDecisions? decisions, GameContext? game, CancellationToken ct)
+        Majik.Core.Stack.Stack stack, Spell copy, IStackObject original, IDecisions? decisions, GameContext? game, CancellationToken ct)
     {
         // CR 707.10c — "you may choose new targets for the copy". Only when the
         // original retained its per-slot requests and we have a live decision
@@ -94,7 +94,7 @@ public static class SpellCopier
         // become the copy's targets, kept or new (CR 601.2c). A player who left
         // during the choice cannot control a newly placed copy (CR 800.4a).
         if (!copy.Controller.IsInGame) return false;
-        OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+        OntoTheStack.PutSpellCopy(stack, copy, original, EventsOf(copy));
         return true;
     }
 
@@ -229,7 +229,7 @@ public static class SpellCopier
         if (TryBuildCopy(originalSpell, copyController) is not { } copy) return ValueTask.FromResult(false);
 
         var decisions = targetPolicy == SpellCopyTargetPolicy.MayChooseNew ? rc.DecisionsOf(copy.Controller) : null;
-        return ChooseAndPlaceAsync(stack, copy, decisions, rc.Game, rc.Ct);
+        return ChooseAndPlaceAsync(stack, copy, originalSpell, decisions, rc.Game, rc.Ct);
     }
 
 }
