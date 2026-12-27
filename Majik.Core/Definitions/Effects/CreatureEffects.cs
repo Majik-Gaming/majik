@@ -49,12 +49,7 @@ public abstract partial record EffectDef
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
             OpponentMultiplier is not null ? view.TokensPerOpponent(Count) : 1;
 
-        internal int? OpponentMultiplier => Count switch
-        {
-            QuantityDef.Opponents => 1,
-            QuantityDef.Scaled { Inner: QuantityDef.Opponents, Multiplier: var multiplier } => multiplier,
-            _ => null,
-        };
+        internal int? OpponentMultiplier => Count.OpponentMultiplier;
 
         private readonly Seq<FrameDef> _abilities;
 

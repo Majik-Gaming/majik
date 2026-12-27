@@ -61,15 +61,21 @@ public sealed partial class OpponentTokenBatchInAGameTests
     }
 
     [Theory]
-    [InlineData(2, false)]
-    [InlineData(4, false)]
-    [InlineData(2, true)]
-    [InlineData(4, true)]
-    public async Task ChapterTwoCreatesOneReplaceableBatchAndOneWatcherFiring(int seats, bool artifacts)
+    [InlineData(2, false, false)]
+    [InlineData(4, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(4, true, false)]
+    [InlineData(4, false, true)]
+    public async Task ChapterTwoCreatesOneReplaceableBatchAndOneWatcherFiring(int seats, bool artifacts, bool limited)
     {
         using var game = Table(seats);
         var words = artifacts ? Robots : Klingons;
-        await ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives");
+        if (limited)
+            game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+                (intent, _) => ReferenceEquals(intent.Controller, game.Alice),
+                (intent, _) => intent with { Count = Math.Min(intent.Count, 2) }));
+        else
+            await ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives");
         var watch = CardDefinition.Enchantment("Batch Watcher", "{0}")
             .WithAbility(new TriggeredAbilityDef(
                 new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), OneOrMore: true),
@@ -90,9 +96,8 @@ public sealed partial class OpponentTokenBatchInAGameTests
         ChapterSagaGame.Change(game, saga, 1);
         await game.ResolveAsync();
 
-        // Doubling can make the limit apply to the same event; only one group enters (CR 614.16, 616.1).
         var tokens = Tokens(game.Alice).ToArray();
-        Assert.Equal(Math.Min(2 * (seats - 1), 4), tokens.Length);
+        Assert.Equal(limited ? 2 : 2 * (seats - 1), tokens.Length);
         var entry = Assert.Single(moves.Where(move => move.Card is Permanent { IsToken: true })
             .Select(move => move.Simultaneous).Distinct());
         Assert.NotNull(entry);
@@ -127,6 +132,26 @@ public sealed partial class OpponentTokenBatchInAGameTests
         Assert.Equal(ZoneType.Graveyard, saga.Zone);
         Assert.Equal(seats - 1, Tokens(game.Bob).Count());
         Assert.Empty(Tokens(game.Alice));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ATokenCopyOfTheSagaStartsItsOwnChapterAndCreatesForItsController(int seats)
+    {
+        using var game = Table(seats);
+        var original = await ChapterSagaGame.Enter(game, game.Alice, Saga);
+        Permanent copy;
+        using (game.Game.EnterScope())
+            copy = TokenFactory.CreateCopies(original, game.Bob, 1, game.Services.Zones).Single();
+
+        Assert.Equal(1, ChapterSagaGame.Lore(copy));
+        ChapterSagaGame.Change(game, copy, 1);
+        await game.ResolveAsync();
+
+        Assert.Equal(seats - 1, Tokens(game.Bob).Count(card => card.Name == "Klingon Warrior Token"));
+        Assert.Empty(Tokens(game.Alice));
+        Assert.Equal(1, ChapterSagaGame.Lore(original));
     }
 
     [Fact]
@@ -229,12 +254,11 @@ public sealed partial class OpponentTokenBatchInAGameTests
         var counted = Assert.Single(firings, firing => TokenTriggerValue.Of(firing) == seats - 1);
         var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
 
-        IPlayerAgent[] bots = [new HeuristicBotAgent(), new BotPlayerAgent(game.Alice, new BotConfig("Midrange"))];
-        foreach (var bot in bots)
-        {
-            var order = await bot.OrderTriggersAsync(game.Context(game.Alice), firings);
-            Assert.Same(counted, seats == 4 ? order[0] : order[1]);
-        }
+        var context = game.Context(game.Alice);
+        var engineOrder = await new HeuristicBotAgent().OrderTriggersAsync(context, firings);
+        var clientOrder = await new BotPlayerAgent(game.Alice, new BotConfig("Midrange")).OrderTriggersAsync(context, firings);
+        Assert.Same(counted, seats == 4 ? engineOrder[0] : engineOrder[1]);
+        Assert.Same(counted, seats == 4 ? clientOrder[1] : clientOrder[0]);
         Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
     }
 

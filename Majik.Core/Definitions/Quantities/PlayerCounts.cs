@@ -20,6 +20,8 @@ public abstract partial record QuantityDef
     /// (CR 800.4a) as the instruction resolves (CR 608.2h).</summary>
     public sealed record Opponents : QuantityDef
     {
+        internal override int? OpponentMultiplier => 1;
+
         internal override int Evaluate(EffectContext context) => For(context.Controller);
 
         internal override int For(Player you) =>

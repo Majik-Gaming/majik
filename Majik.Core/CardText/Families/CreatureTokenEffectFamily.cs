@@ -382,19 +382,14 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
-        if (!CanWrite(node))
+        if (!CanWrite(node) || node.OpponentMultiplier is null
+            && node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters))
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        var printedCount = node.OpponentMultiplier ?? (node.Count switch
-        {
-            QuantityDef.Fixed fixedCount => fixedCount.Value,
-            QuantityDef.SourceCounters => 1,
-            QuantityDef.TriggeringCombatDamage => 0,
-            _ => throw new InvalidOperationException($"{Id} does not write {node.Count}."),
-        });
-        var singular = printedCount == 1;
+        var printedCount = node.OpponentMultiplier ?? node.Count.Printed;
+        var singular = printedCount == 1 || node.Count is QuantityDef.SourceCounters;
         var number = node.Named is { } name ? $"{name}, a legendary"
             : singular ? node.BodySize is null ? Article(node.Power) : "an"
-            : printedCount > 1 ? Counts[printedCount - 1] : "that many";
+            : printedCount is > 1 ? Counts[printedCount.Value - 1] : "that many";
         var quantity = node.Count is QuantityDef.SourceCounters counted
             ? $"{PerCounter}{CounterWords.Of(counted.Counter)!.Word} counter on {counted.PrintedReference}"
             : "";

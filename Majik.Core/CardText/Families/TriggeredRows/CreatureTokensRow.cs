@@ -12,10 +12,9 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
         {
-            EachPlayer: false, Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
-                or QuantityDef.Opponents or QuantityDef.Scaled { Inner: QuantityDef.Opponents },
-            Abilities.Count: 0,
-        } tokens
+            EachPlayer: false, Abilities.Count: 0,
+        } tokens && (tokens.OpponentMultiplier is not null
+            || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage)
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     // Only JoinedRow can supply the preceding marker placement that this count follows.
