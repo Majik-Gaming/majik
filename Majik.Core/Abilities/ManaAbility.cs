@@ -81,6 +81,7 @@ public class ManaAbility : IManaAbility
     internal ManaRead<ManaCost>? OutputRead => _manaGenerator.Target as ManaRead<ManaCost>;
     internal PostCostManaOutput? PostCostOutput { get; }
     internal ManaDuration Lasts { get; }
+    internal bool HasCountedTapOutput => _countedTapOutput is not null;
     internal bool HasOpaqueCondition => ConditionRead == null && !ManaRead.IsCost(_canActivateCheck);
     internal bool OpaqueConditionHolds() => _canActivateCheck?.Invoke() ?? true;
     internal bool HasOpaqueOutput => IsDynamic && OutputRead == null && PostCostOutput == null;

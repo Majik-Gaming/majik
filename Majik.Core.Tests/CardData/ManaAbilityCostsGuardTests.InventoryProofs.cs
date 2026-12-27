@@ -192,6 +192,24 @@ public sealed partial class ManaAbilityCostsGuardTests
             "WUBRG".Select(pip => new ManaAbility(source, game.Alice, ManaCost.Parse($"{{{pip}}}")))));
     }
 
+    [Fact]
+    public void InventoryRequiresAllFiveCountedChoicesAndRejectsFixedManaOfTheSameAmount()
+    {
+        using var game = new TestGame(carol: new());
+        GiveManaInventoryAttackHistory(game);
+        var printed = new PrintedLine(1, "Battlefront — {T}: " + CountedAttackOutput, LineSection.None, [], null);
+        var mode = ReadPrintedMode(printed, ["Example"])!;
+        Assert.Null(mode.Unknown);
+
+        var frame = new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn()));
+        var definition = CardDefinition.Artifact("Counted tap fixture", "{2}").WithAbility(frame).Build();
+        var source = DefinitionBuild.Build(definition, game.Alice);
+        var abilities = source.Abilities.OfType<ManaAbility>().ToArray();
+        Assert.Empty(CollectMissing([mode], abilities));
+        Assert.Single(CollectMissing([mode], abilities.Skip(1)));
+        Assert.Single(CollectMissing([mode], mode.Outputs.Select(mana => new ManaAbility(source, game.Alice, mana))));
+    }
+
     [Theory]
     [InlineData("{T}: Add one mana of any color that a Gate you control could produce.")]
     [InlineData("{T}: Add one mana of any type that a Gate you control could produce.")]

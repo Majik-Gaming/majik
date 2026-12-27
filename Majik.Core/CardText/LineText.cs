@@ -19,6 +19,16 @@ public static class LineText
         return cache.Bare[text] = WithoutReminder(text);
     }
 
+    internal const string Battlefront = "Battlefront";
+    internal const string BattlefrontPrefix = Battlefront + " — ";
+
+    // CR 207.2c: the ability word belongs to the printing, not to the ability's rules.
+    internal static string WithoutBattlefront(string text, out bool battlefront)
+    {
+        battlefront = text.StartsWith(BattlefrontPrefix, StringComparison.Ordinal);
+        return battlefront ? text[BattlefrontPrefix.Length..] : text;
+    }
+
     private static string WithoutReminder(string text) =>
         (text.Contains('(') ? Reminder.Replace(text, "") : text).Trim();
 

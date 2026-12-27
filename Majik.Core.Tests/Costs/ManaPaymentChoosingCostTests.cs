@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -144,8 +145,10 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
 
     /// <summary>The grouped search against every order of every activation over the exact cards and mana, with
     /// no grouping, bound or preference (CR 601.2g, 605.3a).</summary>
-    [Fact]
-    public void ChoosingCostsAgreeWithEveryOrderOfActivations()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ChoosingCostsAgreeWithEveryOrderOfActivations(bool counted)
     {
         string[] outlets = ["Phyrexian Altar", "Skirk Prospector", "Springleaf Drum", "Phyrexian Tower", "Heritage Druid",
             "Holdout Settlement", "Arena of Glory"];
@@ -155,15 +158,29 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         var random = new System.Random(358591098);
         var paid = 0;
         var problems = new List<string>();
-        const int cases = 400;
+        var cases = counted ? 2_400 : 400;
         for (var i = 0; i < cases; i++)
         {
-            using var game = new TestGame(seed: i);
-            List<string> names = [outlets[i % outlets.Length]];
-            if (random.Next(3) == 0) names.Add(outlets[random.Next(outlets.Length)]);
-            for (var n = random.Next(4); n > 0; n--) names.Add(others[random.Next(others.Length)]);
+            using var game = counted ? new TestGame(carol: new(), dave: new(), seed: i) : new TestGame(seed: i);
+            if (counted)
+            {
+                var attacker = CreatureAt(game, 4);
+                foreach (var opponent in game.Players.Skip(1).Take(i % 4))
+                    game.Services.TurnState.RecordAttackerDeclared(game.Alice.Id, attacker.Ref, opponent.Id);
+                var source = CardDefinition.Artifact("Two tap abilities", "{2}{R}")
+                    .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}")))
+                    .WithAbility(new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn())))
+                    .Build();
+                game.Place(game.Alice, DefinitionBuild.Build(source, game.Alice));
+            }
+            // Sample each attack count beside both ordinary sources and costs that choose objects.
+            // Keep the boards small enough to enumerate every order in the independent search.
+            List<string> names = !counted || i / 4 % 4 == 0 ? [outlets[i % outlets.Length]] : [];
+            if (!counted && random.Next(3) == 0) names.Add(outlets[random.Next(outlets.Length)]);
+            for (var n = counted ? random.Next(1, 3) : random.Next(4); n > 0; n--)
+                names.Add(others[random.Next(others.Length)]);
             foreach (var name in names) Ready(game, name);
-            for (var j = random.Next(1, 4); j > 0; j--)
+            for (var j = random.Next(1, counted ? 3 : 4); j > 0; j--)
             {
                 var creature = CreatureAt(game, j);
                 if (random.Next(3) == 0) creature.AddSubtype(CardSubtype.Goblin);

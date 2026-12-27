@@ -37,6 +37,17 @@ public sealed class OracleLinesTests
         lines[1].Text.Should().EndWith("• You gain 2 life.");
     }
 
+    [Theory]
+    [InlineData("", "Add an amount of mana of that color equal to the number of opponents you attacked this turn.", LineKind.Mana)]
+    [InlineData("Battlefront — ", "Add an amount of mana of that color equal to the number of opponents you attacked this turn.", LineKind.Mana)]
+    [InlineData("", "Target creature gains protection from that color until end of turn.", LineKind.Activated)]
+    public void ChoosingAColorAloneDoesNotDecideWhetherAnActivationIsMana(string prefix, string effect, LineKind expected)
+    {
+        var line = Assert.Single(OracleLines.Classify(prefix + "{T}: Choose a color. " + effect, isInstantOrSorcery: false));
+        line.Kind.Should().Be(expected);
+        line.Cost.Should().Be("{T}");
+    }
+
     [Fact] // Regression guard: a spell's modes are judged by the cast, a line each.
     public void AModalSpell_KeepsOneSpellTextLinePerParagraph()
     {
