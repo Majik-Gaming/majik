@@ -1052,11 +1052,13 @@ if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
 $suiteNames = 'Core.Tests', 'Core.Api.Tests', 'Bot.Tests', 'Bot.Tests.Integration', 'Server.Tests'
 function Get-Category {
     if ($light) { return 'light' }
-    if ($build) { return 'build' }
+    $focused = $env:MAJIK_FOCUS_PROJECT -and $env:MAJIK_FOCUS_KEY
+    if ($build) { if ($focused) { return 'focused-build' }; return 'build' }
     if ($rest -contains '--guards-held') { return 'guards' }
     if ([IO.Path]::GetFileNameWithoutExtension($name) -ne 'dotnet') { return 'other' }
     $at = Get-DotnetVerbIndex $rest
     if ($at -lt 0 -or $rest[$at] -notin 'test', 'vstest') { return 'other' }
+    if ($focused) { return 'focused-test' }
     $targets = @()
     for ($i = $at + 1; $i -lt $rest.Count -and $rest[$i] -ne '--'; $i++) {
         if ($rest[$i] -in $valueOptions) { $i++; continue }

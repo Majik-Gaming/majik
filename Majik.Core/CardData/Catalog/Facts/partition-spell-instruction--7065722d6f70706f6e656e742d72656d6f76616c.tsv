@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	per-opponent-removal	Baseline	passed	PerOpponentRemovalRowProofTests.Baseline	-
+spell-instruction	per-opponent-removal	ControlChange	passed	PerOpponentRemovalInAGameTests.ChangingControllerToAnotherOpponentMakesOnlyThatTargetIllegal	-
+spell-instruction	per-opponent-removal	LastKnownInformation	passed	PerOpponentRemovalInAGameTests.TheSpellFizzlesIfItsOnlyTargetBlinks	-
+spell-instruction	per-opponent-removal	ThreeSeats	passed	PerOpponentRemovalInAGameTests.TeammatesAreExcludedAndTwoTypesDoNotDuplicateOnePermanent	-
+spell-instruction	per-opponent-removal	Replacement	passed	PerOpponentRemovalInAGameTests.EachAffectedControllerChoosesAReplacementInTheSameBatch	-
+spell-instruction	per-opponent-removal	Copy	passed	PerOpponentRemovalInAGameTests.ACopyCanRetargetOnlyTheSeatsThatChoseATarget	-

@@ -97,6 +97,7 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     public IReadOnlyList<IReadOnlyList<object>> Targets { get; init; } = Array.Empty<IReadOnlyList<object>>();
 
     public Targeting.TargetCeilings? TargetCeilings { get; init; }
+    public Targeting.TargetSeatLayout? TargetSeats { get; init; }
 
     public IReadOnlyList<DamageAllocation>? Division { get; init; }
 

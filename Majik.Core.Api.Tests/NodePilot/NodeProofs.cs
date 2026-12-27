@@ -256,6 +256,9 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         if (!HasTerm(filter, f => f is ObjectFilter.BlocksSource or ObjectFilter.ControlledByAnOpponent))
             yield return node with { Rules = node.Rules with { NotItsSource = !node.Rules.NotItsSource } };
         yield return node with { Description = player.Description };
+        // An opponent's partition cannot name the creature its caster controls (CR 601.2c).
+        if (node.Description == "target untapped creature you control")
+            yield return node with { SeatBinding = TargetSeatLayout.Binding.Declared };
     }
 }
 

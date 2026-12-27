@@ -86,10 +86,16 @@ public static class GuardClasses
     public static bool IsMarked(Type type) => HasTrait(type, "Category", "Guard");
 
     /// <summary>Why the rule takes the class for a guard; null when it does not.</summary>
-    public static string? Why(Type type)
+    public static string? Why(Type type) => Why(type, focused: false);
+
+    /// <summary>Why this class requires its whole test project.</summary>
+    public static string? WhyNotFocused(Type type) =>
+        IsMarked(type) ? "has the Guard trait" : Why(type, focused: true);
+
+    private static string? Why(Type type, bool focused)
     {
         if (GuardName.IsMatch(type.Name)) return "its name";
-        if (ExceptionList(type) is { } list) return $"keeps the exception list {list}";
+        if (!focused && ExceptionList(type) is { } list) return $"keeps the exception list {list}";
 
         var seen = new HashSet<MethodBase>();
         var open = new Queue<MethodBase>();
@@ -100,6 +106,8 @@ public static class GuardClasses
 
         for (var t = type; t is not null && t.Assembly == type.Assembly; t = t.BaseType)
             foreach (var method in MethodsOf(t)) Add(method);
+        if (focused)
+            foreach (var method in ReachedByReflection(type)) Add(method);
 
         while (open.TryDequeue(out var method))
         {
@@ -112,16 +120,25 @@ public static class GuardClasses
                 var (op, token) = code[i];
                 if (op == OpCodes.Ldstr)
                 {
-                    if (method.Module.ResolveString(token) == "Majik.sln")
+                    var literal = method.Module.ResolveString(token);
+                    if (literal == "Majik.sln" || (focused && literal.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
                         return $"{Name(method)} looks for the repository";
                 }
                 else if (op.OperandType == OperandType.InlineMethod)
                 {
                     var target = Resolve(method, token);
                     if (target?.DeclaringType is not { } owner) continue;
-                    if (Sweep(target, owner, method, code, i) is { } sweep)
+                    var sweep = focused ? FocusedSweep(target.Name, owner) : Sweep(target, owner, method, code, i);
+                    if (focused && HandsOnItsAssembly(method, code, i, target, type.Assembly))
+                        sweep = "takes its own assembly";
+                    if (sweep is not null)
                         return $"{Name(method)} {sweep}";
-                    if (Follows(owner, type)) Add(Definition(target));
+                    if (!Follows(owner, type)) continue;
+                    Add(Definition(target));
+                    // An object made here is called through its interfaces and overrides,
+                    // which the calls do not name.
+                    if (focused && op == OpCodes.Newobj && !owner.IsAssignableTo(typeof(Delegate)))
+                        foreach (var member in MethodsOf(owner.IsGenericType ? owner.GetGenericTypeDefinition() : owner)) Add(member);
                 }
                 else if (op == OpCodes.Ldsfld && Resolve(method.Module, token)?.DeclaringType is { } holder
                     && Follows(holder, type) && holder.TypeInitializer is { } initializer)
@@ -131,6 +148,115 @@ public static class GuardClasses
             }
         }
 
+        return null;
+    }
+
+    /// <summary>What xUnit calls for <paramref name="type"/> without the class calling it:
+    /// the sources of its theories' rows and its fixtures. A focused assembly holds only
+    /// part of the project, so a source that reads its own assembly would give fewer rows.</summary>
+    private static IEnumerable<MethodBase> ReachedByReflection(Type type)
+    {
+        var types = new HashSet<Type>();
+        var found = new List<MethodBase>();
+        for (var t = type; t is not null && t != typeof(object); t = t.BaseType)
+        {
+            Fixtures(t, "IClassFixture`1");
+            foreach (var name in Attributes(t.CustomAttributes, "Xunit.CollectionAttribute")
+                         .Select(a => a.ConstructorArguments[0].Value as string))
+            {
+                foreach (var definition in type.Assembly.GetTypes()
+                             .Where(d => Attributes(d.CustomAttributes, "Xunit.CollectionDefinitionAttribute")
+                                 .Any(a => a.ConstructorArguments[0].Value as string == name)))
+                    Fixtures(definition, "ICollectionFixture`1");
+            }
+        }
+
+        foreach (var method in type.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public))
+            foreach (var attribute in method.CustomAttributes)
+            {
+                switch (attribute.AttributeType.FullName)
+                {
+                    case "Xunit.MemberDataAttribute":
+                        var member = (string)attribute.ConstructorArguments[0].Value!;
+                        var holder = attribute.NamedArguments.Where(a => a.MemberName == "MemberType")
+                            .Select(a => (Type?)a.TypedValue.Value).SingleOrDefault() ?? type;
+                        for (var t = holder; t is not null && t != typeof(object); t = t.BaseType)
+                        {
+                            found.AddRange(t.GetMethods(Declared).Where(m => m.Name == member || m.Name == "get_" + member));
+                            if (t.GetField(member, Declared) is not null && t.TypeInitializer is { } initializer)
+                                found.Add(initializer);
+                        }
+                        break;
+                    case "Xunit.ClassDataAttribute":
+                        types.Add((Type)attribute.ConstructorArguments[0].Value!);
+                        break;
+                    default:
+                        // A data attribute of the project's own gives the rows itself.
+                        if (Inherits(attribute.AttributeType, "Xunit.Sdk.DataAttribute"))
+                            types.Add(attribute.AttributeType);
+                        break;
+                }
+            }
+
+        return found.Concat(types
+            .Where(t => t.Assembly == type.Assembly || t.Assembly == typeof(GuardClasses).Assembly)
+            .SelectMany(MethodsOf));
+
+        void Fixtures(Type holder, string of)
+        {
+            foreach (var one in holder.GetInterfaces().Where(i => i.Name == of))
+                types.Add(one.GetGenericArguments()[0]);
+        }
+
+        static IEnumerable<CustomAttributeData> Attributes(IEnumerable<CustomAttributeData> all, string name) =>
+            all.Where(a => a.AttributeType.FullName == name);
+
+        static bool Inherits(Type? attribute, string name) =>
+            attribute is not null && (attribute.FullName == name || Inherits(attribute.BaseType, name));
+    }
+
+    /// <summary>Whether the instruction takes the test assembly as a value: <c>typeof(T).Assembly</c>
+    /// for a <c>T</c> of it, or <c>GetType().Assembly</c>. Code this walk does not enter (the engine's
+    /// registries) could then search it. Reading its resources, name or attributes, and comparing it,
+    /// give the same in part of the project.</summary>
+    private static bool HandsOnItsAssembly(
+        MethodBase caller, List<(OpCode Op, int Token)> code, int at, MethodBase target, Assembly tests)
+    {
+        if (target.Name != "get_Assembly" || at == 0) return false;
+        var (before, token) = code[at - 1];
+        if (before.OperandType != OperandType.InlineMethod) return false;
+        var source = Resolve(caller, token)?.Name;
+        if (source == "GetTypeFromHandle")
+        {
+            if (at < 2 || code[at - 2].Op != OpCodes.Ldtoken || TypeAt(caller, code[at - 2].Token)?.Assembly != tests)
+                return false;
+        }
+        else if (source != "GetType") return false;
+
+        var next = code.Skip(at + 1).Take(2)
+            .Where(c => c.Op.OperandType == OperandType.InlineMethod)
+            .Select(c => Resolve(caller, c.Token)?.Name)
+            .FirstOrDefault();
+        return next is not ("GetManifestResourceStream" or "GetManifestResourceNames" or "GetName"
+            or "GetCustomAttribute" or "op_Equality" or "op_Inequality");
+    }
+
+    private static Type? TypeAt(MethodBase caller, int token) =>
+        caller.Module.ResolveType(
+            token,
+            caller.DeclaringType?.GetGenericArguments(),
+            caller is MethodInfo { IsGenericMethod: true } m ? m.GetGenericArguments() : null);
+
+    private static string? FocusedSweep(string name, Type owner)
+    {
+        if ((owner == typeof(Assembly) || owner == typeof(Module))
+            && name is "GetTypes" or "GetExportedTypes" or "get_DefinedTypes" or "get_ExportedTypes"
+                or "GetType" or "GetExecutingAssembly" or "GetCallingAssembly")
+            return "searches an assembly";
+        if ((owner == typeof(Directory) || owner == typeof(DirectoryInfo))
+            && (name.StartsWith("Enumerate", StringComparison.Ordinal)
+                || name is "GetFiles" or "GetDirectories" or "GetFileSystemEntries"))
+            return "searches a directory";
         return null;
     }
 
