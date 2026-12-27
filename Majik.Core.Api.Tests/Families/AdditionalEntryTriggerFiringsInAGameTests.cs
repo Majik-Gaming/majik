@@ -164,7 +164,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Panharmonicon, 0), Validates(Panharmonicon, 1)]
+    [Validates(Panharmonicon, 1)]
     public async Task PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
@@ -195,7 +195,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Yarok, 0), Validates(Yarok, 1), Validates(Yarok, 2)]
+    [Validates(Yarok, 1), Validates(Yarok, 2)]
     public async Task YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);

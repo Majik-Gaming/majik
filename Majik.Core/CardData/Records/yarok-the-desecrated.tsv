@@ -1,5 +1,5 @@
 card	line	proved by	text
 Yarok, the Desecrated	hash	06f28e56a61cc806	
-Yarok, the Desecrated	0	AdditionalEntryTriggerFiringsInAGameTests.YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink, CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G}{U} Legendary Creature — Elemental Horror 3/5
+Yarok, the Desecrated	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G}{U} Legendary Creature — Elemental Horror 3/5
 Yarok, the Desecrated	1	AdditionalEntryTriggerFiringsInAGameTests.YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink, family:combat-keyword(deathtouch;lifelink)	Deathtouch, lifelink
 Yarok, the Desecrated	2	AdditionalEntryTriggerFiringsInAGameTests.YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink, family:additional-trigger-firings(a permanent entering)	If a permanent entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
