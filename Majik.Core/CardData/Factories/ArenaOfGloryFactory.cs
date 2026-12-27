@@ -116,7 +116,6 @@ public static class ArenaOfGloryFactory
 
         // Non-basic land, no supertype, no printed subtype.
         var land = new Land(CardName);
-        Permanent abilitySource = land;
         land.SetOwner(owner);
         land.SetController(owner);
 
@@ -159,13 +158,7 @@ public static class ArenaOfGloryFactory
             controller: owner,
             manaGenerated: ManaCost.Parse("RR"),
             canActivateCheck: null,
-            additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: ManaCost.Parse("R"), Other: "Costs {R} from your mana pool; exerts it") { SpendsOnlyItsSource = true }, controller =>
-            {
-                // The printed {R} is the declared mana, paid by the ability.
-                // CR 701.43a — "Exert this land": it won't untap during its
-                // controller's next untap step. The one exert (ExertAction).
-                Majik.Core.Keywords.ExertAction.Exert(abilitySource, controller, eventBus);
-            }));
+            additionalCostPayer: ManaAbilityCosts.ExertsSource(land, ManaCost.Parse("R"), eventBus));
 
         // CR 702.10 — "If that mana is spent on a creature spell, it gains
         // haste until end of turn." Fired by the payment resolver for each

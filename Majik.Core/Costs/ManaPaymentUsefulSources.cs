@@ -27,8 +27,10 @@ public sealed partial class ManaPaymentResolver
 
     private List<ManaSourceOption> CostedSources(Player payer, ManaCost cost, ManaSpendContext? spend,
         IReadOnlyList<ICard> cards, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
-        IReadOnlyList<IReadOnlyList<IManaAbility>> helpful, ManaCounts pool)
+        IReadOnlyList<IReadOnlyList<IManaAbility>> helpful, ManaCounts pool, out bool searchLimitReached)
     {
+        searchLimitReached = false;
+        var limit = new SearchLimitStatus();
         var listed = new ManaSourceOption?[cards.Count];
         // CR 107.4f — a split the floating mana pays needs no source.
         var splits = cost.PhyrexianSplits()
@@ -71,7 +73,7 @@ public sealed partial class ManaPaymentResolver
                 (found = Pays(atOnce.Where(group => group.Count != 0).ToArray()) ?? Pays(useful)) is not null;
             List<IManaAbility>? Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.Count == 0 ? null
                 : FindPayment(payer.ManaPool, from, mana, spend, everySource: false, manual: false,
-                    reservedLife: life, anyWitness: true);
+                    reservedLife: life, anyWitness: true, limitStatus: limit);
 
             void Keep(int i, ManaSourceOption? option)
             {
@@ -81,6 +83,7 @@ public sealed partial class ManaPaymentResolver
 
             for (var i = 0; i < cards.Count; i++)
             {
+                if (limit.Reached) break;
                 if (listed[i] is not null) continue;
                 if (proof is not null)
                 {
@@ -119,7 +122,7 @@ public sealed partial class ManaPaymentResolver
             {
                 LastSearchStates = 0;
                 return FindPayment(payer.ManaPool, from, mana, spend, everySource: false, required: source,
-                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue);
+                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue, limitStatus: limit);
             }
 
             // CR 601.2g — a payment from some of the sources is one from all of
@@ -138,6 +141,7 @@ public sealed partial class ManaPaymentResolver
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>
                 helpful[i].Count == 0 ? [witness.First(a => ReferenceEquals(a.Source, cards[i]))] : helpful[i];
         }
+        searchLimitReached = limit.Reached;
         return listed.OfType<ManaSourceOption>().ToList();
 
         // CR 602.5b: nor is an ability whose condition is false and stays so.

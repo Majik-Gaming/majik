@@ -186,7 +186,7 @@ internal static class ManaUnitSelection
     // them (and whether it was a Treasure) are one choice, for a search that
     // does not ask whose mana it spent.
     internal static IEnumerable<IReadOnlyList<ManaUnit>> Payments(ManaPool pool, ManaCost cost, ManaSpendContext spend,
-        bool anySource = false)
+        bool anySource = false, Func<bool>? canContinue = null)
     {
         if (Select(pool, cost, spend) is not { } preferred) yield break;
         yield return preferred;
@@ -208,6 +208,7 @@ internal static class ManaUnitSelection
             var seen = new HashSet<ManaUnit>();
             for (var i = start; i <= units.Length - left; i++)
             {
+                if (canContinue?.Invoke() == false) yield break;
                 if (!seen.Add(anySource && units[i].Restriction is null ? units[i] with { Source = default, Treasure = false } : units[i])) continue;
                 picked.Add(units[i]);
                 foreach (var found in Pick(plain, i + 1)) yield return found;

@@ -457,7 +457,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
         IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
-        ManaPaymentResolver.OpeningReads? openingReads = null)
+        ManaPaymentResolver.OpeningReads? openingReads = null, Func<bool>? canContinue = null)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -529,14 +529,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             projected = ProjectedManaAbility.WithoutTriggersOf(projected, paid.Unavailable);
             return (rereads ? MarkedAs(projected, paid) : projected) is { } made
-                ? Payment.ActivateFrom(Pool, made, mana, anySource) : [];
+                ? Payment.ActivateFrom(Pool, made, mana, anySource, canContinue) : [];
         }
 
         var production = postCost is not null ? null
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand) : (IEnumerable<IManaAbility>)[ability];
-        foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
+        foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix, canContinue))
         {
             var paid = selected.Count == 0 ? next
                 : tap ? next with { Tapped = next.Tapped.Union(selected) }
@@ -707,7 +707,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     }
 
     private IEnumerable<(IReadOnlyList<ICard> Selected, bool Tap)> Choices(IManaAbility ability,
-        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix)
+        ManaSpendContext? spend, IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, IReadOnlyList<ICard>? prefix, Func<bool>? canContinue)
     {
         if (CardChoiceOf(ability, Payer) is { } choice)
         {
@@ -726,8 +726,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
             var selection = choice.GroupSelection;
             var groups = selection is { HasGroupConditions: true }
-                ? selection.Groups(Payer, eligible.Cast<Card>().ToArray(), prefix.Cast<Card>().ToArray())
-                : Select(eligible.Where(card => !prefix.Contains(card)), choice.Count - prefix.Count, null, equivalent)
+                ? selection.Groups(Payer, eligible.Cast<Card>().ToArray(), prefix.Cast<Card>().ToArray(), canContinue)
+                : Select(eligible.Where(card => !prefix.Contains(card)), choice.Count - prefix.Count, null, equivalent, canContinue)
                     .Select(rest => (IReadOnlyList<ICard>)[.. prefix, .. rest]);
             foreach (var group in groups) yield return (group, tap);
         }
@@ -741,7 +741,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         cards?.Contains(card, ReferenceEqualityComparer.Instance) == true;
 
     internal static IEnumerable<IReadOnlyList<ICard>> Select(IEnumerable<ICard> cards, int count,
-        IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent)
+        IReadOnlyList<ICard>? named, Func<ICard, object>? equivalent, Func<bool>? canContinue = null)
     {
         var eligible = cards.ToArray();
         if (count < 0 || count > eligible.Length) yield break;
@@ -753,21 +753,44 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             yield break;
         }
         var chosen = new ICard[count];
+        int[]? previous = null;
+        bool[]? picked = null;
+        if (equivalent is not null && count > 1)
+        {
+            previous = new int[eligible.Length];
+            picked = new bool[eligible.Length];
+            var last = new Dictionary<object, int>();
+            for (var i = 0; i < eligible.Length; i++)
+            {
+                if (canContinue?.Invoke() == false) yield break;
+                var key = equivalent(eligible[i]);
+                previous[i] = last.GetValueOrDefault(key, -1);
+                last[key] = i;
+            }
+        }
         foreach (var group in Pick(0, 0)) yield return group;
 
         IEnumerable<IReadOnlyList<ICard>> Pick(int depth, int start)
         {
+            if (canContinue?.Invoke() == false) yield break;
             if (depth == count)
             {
                 yield return (ICard[])chosen.Clone();
                 yield break;
             }
-            var seen = equivalent == null ? null : new HashSet<object>();
+            var seen = equivalent is not null && previous is null ? new HashSet<object>() : null;
             for (var i = start; i <= eligible.Length - (count - depth); i++)
             {
+                if (canContinue?.Invoke() == false) yield break;
                 if (seen != null && !seen.Add(equivalent!(eligible[i]))) continue;
+                // For a count of this class, take its first eligible
+                // members. Skipping one and taking a later one would visit
+                // the same counts again with a less preferred combination.
+                if (previous is not null && previous[i] is var earlier and >= 0 && !picked![earlier]) continue;
                 chosen[depth] = eligible[i];
+                if (picked is not null) picked[i] = true;
                 foreach (var group in Pick(depth + 1, i + 1)) yield return group;
+                if (picked is not null) picked[i] = false;
             }
         }
     }

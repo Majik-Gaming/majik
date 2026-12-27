@@ -16,12 +16,12 @@ absolute() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -m "$path"; else printf '%s\n' "$path"; fi
 }
 
-play() { # <test method>
+play() { # <test class and method>
   local slot=()
   # The slot wrapper keeps a shared PC to a few test runs; a hosted runner has one job.
   [[ ${GITHUB_ACTIONS:-} == true ]] || slot=("$here/test-slot.sh" --)
   "${slot[@]}" dotnet test "$root/Majik.Bot.Tests" --no-build ${BOTPLAY_CONFIGURATION:+-c "$BOTPLAY_CONFIGURATION"} \
-    --filter "FullyQualifiedName~BotPlayTests.$1" --logger "console;verbosity=detailed"
+    --filter "FullyQualifiedName~$1" --logger "console;verbosity=detailed"
 }
 
 case ${1:-} in
@@ -29,8 +29,15 @@ case ${1:-} in
     out=${3:-bot-play}
     mkdir -p "$out"
     rm -f "$out/report.md"
-    MAJIK_BOTPLAY=1 MAJIK_BOTPLAY_SEED=${2:-1} MAJIK_BOTPLAY_OUT=$(absolute "$out") play ACycle
-    [[ -s $out/report.md ]] || { echo "bot-play: no report was written, so no cycle ran" >&2; exit 1; }
+    cycle=0
+    MAJIK_BOTPLAY=1 MAJIK_BOTPLAY_SEED=${2:-1} MAJIK_BOTPLAY_OUT=$(absolute "$out") play BotPlayTests.ACycle || cycle=$?
+    if [[ ! -s $out/report.md ]]; then
+      echo "bot-play: no report was written, so no cycle ran" >&2
+      cycle=1
+    fi
+    scan=0
+    MAJIK_MANA_PAYMENT_SCAN=1 play ManaPaymentPoolScanTests.TheSearchStaysBoundedBesideEveryPlayablePermanent || scan=$?
+    ((cycle == 0 && scan == 0))
     ;;
   replay)
     if [[ $# -eq 3 ]]; then
@@ -41,7 +48,7 @@ case ${1:-} in
       file=${2:?usage: tools/bot-play.sh replay <case file> | replay <run id> <n>}
     fi
     [[ -f $file ]] || { echo "bot-play: no case file $file" >&2; exit 2; }
-    MAJIK_BOTPLAY_CASE=$(absolute "$file") play ACaseFile
+    MAJIK_BOTPLAY_CASE=$(absolute "$file") play BotPlayTests.ACaseFile
     ;;
   *)
     echo "usage: tools/bot-play.sh run [seed] [out dir] | replay <case file> | replay <run id> <n>" >&2
