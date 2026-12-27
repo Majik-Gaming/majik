@@ -278,7 +278,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     || dry.Offer(way) is null) continue;
                 var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
                 if (ownCombat && !CastJudge.AsAnnounced(ctx, cast, view => TurnChangePolicy.IsForCombat(way.Card, view))) continue;
-                bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.TotalValue));
+                bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
             }
         }
 
