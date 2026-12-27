@@ -261,7 +261,7 @@ internal sealed class BecomeCast : ICastStage
         // ZoneService on battlefield exit).
         if (card is Card concreteForCast)
         {
-            concreteForCast.SetWasCast(true);
+            concreteForCast.StampCast(caster.Id);
         }
 
         // CR 601.2 / CR 113.5 — strict "cast from hand" sentinel for ETB
