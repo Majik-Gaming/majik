@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests;
 public partial class FactorySpellsInAGameTests
 {
     // #4216 — the wordings whose only cards are not implemented in full
-    // (Rite of Oblivion, Devour in Flames, Titan's Presence, Betrayer's
+    // (Devour in Flames, Titan's Presence, Betrayer's
     // Bargain, Kinsbaile Aspirant) are proved at engine level, without a cast:
     // Majik.Core.Tests/Costs/PrintedAdditionalCostWordingsTests.
 

@@ -129,7 +129,14 @@ public sealed partial class SpellBesideLinesInAGameTests
             // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
             else if (new SelfCostReductionFamily().Read(row, line.Text) is not null) continue;
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
+            else if (FamilyRegistry.Reader<PrintedSacrificeCostFamily>().Read(row, line) is not null)
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                await PrintedSacrificeProofTests.PlayByName(name);
+            }
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
+            else if (DamageToAnyTargetLinesInAGameTests.Family.Read(row, line) is { } damage)
+                await Damages(row, damage, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);
             else if (Harmonize().Match(line.Text) is { Success: true } harmonize) await Harmonizes(row, harmonize.Groups["cost"].Value, seats);
             else if (CostsLess().Match(line.Text) is { Success: true } less)
@@ -239,6 +246,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         game.Place(you, card, ZoneType.Hand);
         game.SetTurn(you);
         await TargetedRemovalSpellGame.Board(game, you, LineText.IsA(row, "Instant"));
+        var payment = ScenarioKit.SupplyPrintedSacrifice(game, you, row);
         var words = TargetedRemovalSpellGame.Parts(reading).Words;
         var named = TargetedRemovalSpellGame.Named(game, you, words);
         // The attack comes from one seat: what only an attacker is may be no one else's.
@@ -257,8 +265,24 @@ public sealed partial class SpellBesideLinesInAGameTests
         foreach (var target in targets)
             ((Card)target).Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(reading) == TargetedRemovalSpellFamily.Exiles
                 ? ZoneType.Exile : ZoneType.Graveyard);
-        others.Where(p => p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
+        if (payment is not null) payment.Zone.Should().Be(ZoneType.Graveyard);
+        others.Where(p => p != payment && p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
         card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static async Task Damages(CardEntity row, LineReading reading, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name);
+        var foe = game.Players[^1];
+        var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
+        game.Place(game.Alice, card, ZoneType.Hand);
+        var payment = ScenarioKit.SupplyPrintedSacrifice(game, game.Alice, row);
+        game.AddMana(game.Alice, SpellLines.Mana(row.ManaCost));
+        (await game.CastAsync(game.Alice, card, foe)).Should().BeTrue();
+        await game.ResolveAsync();
+        var damage = int.Parse(reading.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+        foe.LifeTotal.Should().Be(20 - damage);
+        if (payment is not null) payment.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     // CR 608.2b: of several targets, one that left is not returned and the others are.

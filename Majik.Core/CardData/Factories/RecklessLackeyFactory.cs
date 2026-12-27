@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// "{2}{R}, Sacrifice this:" cost shape of
 /// <see cref="ExperimentalSynthesizerFactory"/>
 /// (<see cref="ManaCostCost"/> + <see cref="SacrificeSelfCost"/>) with the
-/// draw-a-card + Treasure-mint resolve of <see cref="DeadlyDisputeFactory"/>
+/// draw-a-card + Treasure-mint resolve of Deadly Dispute
 /// (<see cref="Fx.DrawCards"/> + <see cref="TokenFactory.CreateTreasure"/>).
 /// All three primitives already ship — no new engine mechanic is required.
 ///

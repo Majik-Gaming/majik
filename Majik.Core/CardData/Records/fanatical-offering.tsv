@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fanatical Offering	hash	cffad3e768feccd9	
+Fanatical Offering	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Fanatical Offering	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Fanatical Offering	2	family:ordered-steps-spell(draw two cards and create a Map token)	Draw two cards and create a Map token.

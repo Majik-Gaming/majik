@@ -37,8 +37,7 @@ namespace Majik.Core.CardData.Factories;
 ///   embedded JSON (<c>smallpox.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 ///   <see cref="CardDefinitionFactory.Build(CardDefinition, Player)"/> —
-///   same JSON-backed posture as <see cref="DeadlyDisputeFactory"/> /
-///   <see cref="PlaguecrafterFactory"/>.
+///   same JSON-backed posture as <see cref="PlaguecrafterFactory"/>.
 /// - <b>Resolve</b> (no targets — CR 115.1a; the spell affects "each player").
 ///   For every player in the resolver's list, IN ORDER (CR 608.2):
 ///     1. <b>Loses 1 life</b> (CR 119 — life loss, not damage; routed through
@@ -70,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Discard / sacrifice prompt UI</b>: each affected player's agent
 ///   receives the full hand / eligible list; surfacing the choice to the
 ///   portal decision panel is deferred — same queue as
-///   <see cref="PlaguecrafterFactory"/> / <see cref="DeadlyDisputeFactory"/>.
+///   <see cref="PlaguecrafterFactory"/> / Deadly Dispute.
 /// - none for the order of choices: for each of the three choices the
 ///   players choose in APNAP order (CR 101.4, <see cref="EachPlayer"/>), then
 ///   act together.

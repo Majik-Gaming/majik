@@ -114,7 +114,9 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
         var moves = game.Record<CardMovedEvent>();
         var sacrifices = game.Record<PermanentSacrificedEvent>();
 
+        var payment = activation ? null : ScenarioKit.SupplyPrintedSacrifice(game, you, EmbeddedCardRepository.Shared.GetByName(name)!);
         (await DestroyTargetProof.Use(game, you, source, victim, activation)).Should().BeTrue(name);
+        if (payment is not null) payment.Zone.Should().Be(replacement ? ZoneType.Exile : ZoneType.Graveyard);
         victim.Zone.Should().Be(ZoneType.Battlefield);
         switch (scenario)
         {

@@ -716,8 +716,10 @@ public sealed partial class CharacteristicsInAGameTests
         // The reminder text of Equip ("Attach to target creature you control") is no target of the spell: a Convoke Equipment
         // given a creature to tap would be cast a mana short (CR 702.51a).
         var rulesText = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", "");
+        var printedSacrifice = NamedCardFactory.DeclaredDefinitionOf(printed.Name)?.Faces[0].Abilities
+            .OfType<PrintedSacrificeDef>().Any() == true;
         var fodder = rulesText.Contains("target creature you control", StringComparison.OrdinalIgnoreCase)
-            || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
+            || printedSacrifice || text.Contains("additional cost to cast this spell, sacrifice an artifact or creature", StringComparison.Ordinal)
             || text.Contains("Enchant creature you control", StringComparison.Ordinal) || combat
             ? new[] { "Memnite" }
             : text.StartsWith("Two target creatures you control ", StringComparison.Ordinal) ? ["Memnite", "Memnite"] : [];
