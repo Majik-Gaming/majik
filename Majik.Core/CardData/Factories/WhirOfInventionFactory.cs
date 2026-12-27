@@ -33,8 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// Name / Instant / {X}{U}{U}{U} are materialised from the embedded JSON
 /// definition (<c>whir-of-invention.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
-/// <see cref="CardDefinitionFactory.Build"/> — same JSON-backed posture as
-/// <see cref="StaggershockFactory"/>. The resolve-time tutor lives in
+/// <see cref="CardDefinitionFactory.Build"/>. The resolve-time tutor lives in
 /// <see cref="BuildSpellDefinition"/> because a <see cref="SpellDefinition"/>
 /// needs the live caster reference + an optional
 /// <see cref="Majik.Core.Services.ZoneService"/> that the data-only JSON

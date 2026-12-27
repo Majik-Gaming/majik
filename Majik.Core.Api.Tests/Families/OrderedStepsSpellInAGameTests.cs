@@ -172,7 +172,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             events.Should().Equal(Expected(text, game), "{0}: {1}", name, text);
             if (!text.Contains(" damage ", StringComparison.Ordinal))
                 damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
-            card.Zone.Should().Be(ZoneType.Graveyard);
+            card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(EmbeddedCardRepository.Shared.GetByName(name)!));
             countered.Should().HaveCount(text.StartsWith("Counter target ", StringComparison.Ordinal) ? 1 : 0, text);
             AssertChanges(game, text);
         }

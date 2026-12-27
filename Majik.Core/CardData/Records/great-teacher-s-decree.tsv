@@ -1,0 +1,5 @@
+card	line	proved by	text
+Great Teacher's Decree	hash	15e2bde24863c9e5	
+Great Teacher's Decree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Great Teacher's Decree	1	family:pump-until-end-of-turn(spell-team;2;1)	Creatures you control get +2/+1 until end of turn.
+Great Teacher's Decree	2	family:rebound(1)	Rebound

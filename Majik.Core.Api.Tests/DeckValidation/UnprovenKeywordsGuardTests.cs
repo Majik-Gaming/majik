@@ -197,12 +197,10 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// <summary>
     /// Keywords the reviewer found listed as enforced without a proven
     /// mechanism (#4020 review): each is listed as unproven.
-    /// Fertile Ground is an unproved Aura, no reader claims Ephemerate's rebound line yet, and Amalia's
-    /// ward does not trigger (#3967).
+    /// Fertile Ground is an unproved Aura, and Amalia's ward does not trigger (#3967).
     /// </summary>
     [Theory]
     [InlineData("Fertile Ground", "Enchant")]
-    [InlineData("Ephemerate", "Rebound")]
     [InlineData("Amalia Benavides Aguirre", "Ward")]
     public void AKeywordNoProvenMechanismEnforces_IsListedAsUnproven(string card, string keyword)
     {
@@ -220,6 +218,14 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
         var (enforced, unproven) = Split(card);
         enforced.Should().Contain(keyword);
         unproven.Should().NotContain(keyword);
+    }
+
+    [Fact]
+    public void DefinedReboundIsListedAsEnforced()
+    {
+        var (enforced, unproven) = Split("Faithless Salvaging");
+        enforced.Should().Contain("Rebound");
+        unproven.Should().NotContain("Rebound");
     }
 
     [Fact]

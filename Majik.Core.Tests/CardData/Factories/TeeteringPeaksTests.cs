@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// (<see cref="AkoumRefugeFactory"/>); the ETB targeted +2/+0 pump mirrors
 /// the hand-rolled targeted ETB trigger of <see cref="AbolethSpawnFactory"/>
 /// composed with the <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> primitive used by
-/// the pump-template family (e.g. <see cref="DistortionStrikeFactory"/>).
+/// the pump-template family (e.g. Distortion Strike).
 ///
 /// Covers:
 /// - Card identity (name, Land type, nonbasic, owner/controller).

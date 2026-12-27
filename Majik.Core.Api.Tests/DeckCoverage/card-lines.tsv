@@ -177,7 +177,7 @@ Endurance	4	Keyword:Evoke	present	evoke cast option	Evoke—Exile a green card f
 Engineered Explosives	1	Keyword:Sunburst	cannot tell	marker from the card data only; the factory's wiring is not judged here	Sunburst
 Engineered Explosives	2	Activated	present	activated: resolved and changed the game	{2}, Sacrifice this artifact: Destroy each nonland permanent with mana value equal to the number of charge counters on this artifact.
 Ephemerate	1	SpellText	judged by the cast	spell text: judged by the cast	Exile target creature you control, then return it to the battlefield under its owner's control.
-Ephemerate	2	Keyword:Rebound	cannot tell	keyword marker the factory typed; no proven mechanism enforces it	Rebound
+Ephemerate	2	Keyword:Rebound	present	keyword enforced by rebound replacement	Rebound
 Expedition Map	1	Activated	present	activated: resolved and changed the game	{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.
 Expressive Iteration	1	SpellText	judged by the cast	spell text: judged by the cast	Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.
 Fable of the Mirror-Breaker	1	Static	cannot tell	multi-faced card: the card data has no oracle text for its faces	(no oracle text in the card data)

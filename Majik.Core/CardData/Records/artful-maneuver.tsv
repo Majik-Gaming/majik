@@ -1,0 +1,5 @@
+card	line	proved by	text
+Artful Maneuver	hash	a5bc2d0c9a74ed2e	
+Artful Maneuver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Artful Maneuver	1	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.
+Artful Maneuver	2	family:rebound(1)	Rebound
