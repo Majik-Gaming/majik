@@ -16,6 +16,8 @@ A Discover follow-up receives the discovered card's mana value after the cast or
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
 
+A spell that costs less per opponent attacked reads the caster's turn history as its cost is determined (CR 508.6, 601.2f, 800.4i). Attacking one player in several combats earns one reduction, and that player still counts after leaving the game. An attack on a planeswalker or battle contributes zero.
+
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
 
 A spell that names exactly X targets uses `TargetSpec.ExactlyX()` for the slot. The cast caps the X choice by the number of distinct legal candidates and freezes both target bounds before collecting the picks (CR 115.3, 601.2b–c). X = 0 leaves the slot empty without asking for targets. Copies retain the frozen count when choosing new targets (CR 707.10c). The resolver rechecks each chosen target and applies the instruction to the legal ones together (CR 608.2b, 701.8a).

@@ -128,6 +128,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
             else if (new SelfCostReductionFamily().Read(row, line.Text) is not null) continue;
+            else if (new AttackedOpponentsReductionFamily().Read(row, line) is not null)
+                await AttackedOpponentsReductionLineGames.Play(name, seats);
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);

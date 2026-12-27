@@ -90,6 +90,7 @@ internal static class LegalActionEnumerator
                     break;
                 case PriorityAction.CastSpell cast:
                     if (!CastJudge.WorthKicking(ctx, cast.Card, cast.AdditionalCosts)) continue;
+                    if (CastJudge.WaitsForAttackedOpponentDiscount(ctx, cast.Card, cast.AlternativeCost, cast.AdditionalCosts)) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;

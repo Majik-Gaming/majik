@@ -1119,7 +1119,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
+        CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
+        || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
