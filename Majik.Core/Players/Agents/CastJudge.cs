@@ -377,8 +377,10 @@ public static class CastJudge
         {
             case ChooseOne<ICard> pick:
                 // The question is a cast whatever zone it shows (a look says Tutor, a reveal nothing).
-                said = HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
-                    (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
+                said = effect.TokenFallback is { } token
+                    ? CastOverToken(game, pick.Options, effect, token, wouldCast)
+                    : HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
+                        (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
                 break;
             case YesNo { Context.CastCard: { } card }:
                 said = WouldCastSomeWay(game, card, effect, wouldCast);
@@ -404,17 +406,73 @@ public static class CastJudge
         var game = view.AsSeenBy(question.For);
         int? best = null;
         var (rank, any) = ((0, 0), false);
+        var bestWorth = double.NegativeInfinity;
         for (var i = 0; i < ways.Count; i++)
         {
             any |= ways[i].Kind != ways[0].Kind || ways[i].Label != ways[0].Label && ways[i].Additional is null;
             if (!Worth(game, ways[i], wouldCast)) continue;
+            var worth = question.Context.Casting?.TokenFallback is null ? 0 : ResolvingWorth(game, ways[i]);
             var here = Rank(ways[i]);
-            if (best is null || here.CompareTo(rank) > 0) (best, rank) = (i, here);
+            if (worth > bestWorth || worth == bestWorth && here.CompareTo(rank) > 0)
+                (best, rank, bestWorth) = (i, here, worth);
         }
         if (!any) return null;
         if (best is { } chosen) return [chosen];
         // The option after the ways is not to cast it.
         return question.Options.Count > ways.Count ? [ways.Count] : null;
+    }
+
+    // Compare the promised token with a spell read as its legal way, using the same effect values as modal choices.
+    private static ICard? CastOverToken(GameContext game, IReadOnlyList<ICard> cards, EffectCast effect,
+        EffectDef.CreateCreatureTokens token, Func<GameContext, ICard, bool> wouldCast)
+    {
+        var self = game.Self;
+        var hasLegend = token.Legendary && self.Zones.Battlefield.CardsView.Any(card => card.Name == token.Named
+            && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary));
+        var bestWorth = hasLegend ? 0 : token.ModeWorth(new ModeJudge.View(game, self, default, [], false));
+        ICard? best = null;
+        foreach (var card in cards)
+            foreach (var way in ResolvingCasts.Ways(card, self, effect, game, self.Game?.Services.Effects, out _))
+            {
+                if (!Worth(game, way, wouldCast)) continue;
+                var worth = ResolvingWorth(game, way);
+                if (worth <= bestWorth) continue;
+                (best, bestWorth) = (card, worth);
+            }
+        return best;
+    }
+
+    private static double ResolvingWorth(GameContext game, CastOption way)
+    {
+        var worth = 0.0;
+        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view =>
+        {
+            var card = way.Card;
+            var definition = view.SpellDefinitions?.Invoke(card, view.Self)?.AsAnnounced(way.Additional);
+            // A spell whose effect the bots do not read is worth what its size says.
+            var bySize = 1 + CurrentCharacteristics.ManaValue(card) * 0.2;
+            if (definition?.Effect is not { } effect)
+            {
+                worth = bySize;
+                return true;
+            }
+
+            if (effect is EffectDef.Modal modal)
+            {
+                worth = ModeJudge.ForecastWorth(view, view.Self, card, definition, modal, holds: null,
+                    way.Alternative, way.Additional, fixedX: 0, free: true);
+                return true;
+            }
+
+            var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
+            var chooser = new TargetChooser(view.Self, card, SourceIsSpell: true, X: 0);
+            var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, view, chooser).ToList()).ToList();
+            var read = new ModeJudge.View(view, view.Self, specs, pools, false);
+            worth = effect.ModeWorth(read);
+            if (worth == read.Unread) worth = bySize;
+            return true;
+        });
+        return worth;
     }
 
     // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 716.3d), before the

@@ -86,6 +86,9 @@ internal enum TriggerOffer
 
     /// <summary>The firing names a directly attacked player, so resolution can find their current attackers' controllers (CR 508.6).</summary>
     OpponentsAttackingThatPlayer = 1048576,
+
+    /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
+    CastSpellTypes = 2097152,
 }
 
 internal enum TriggerAmountKind : byte
@@ -304,6 +307,8 @@ internal static class TriggerProduct
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
             HasExactCast = trigger is TriggerDef.SpellCast,
+            HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
+                { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
         };
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand

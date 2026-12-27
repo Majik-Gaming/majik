@@ -1,0 +1,4 @@
+card	line	proved by	text
+Double Vision	hash	0dac92a65f2370d6	
+Double Vision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Double Vision	1	family:triggered(watched-event;Whenever you cast your first instant or sorcery spell each turn^ copy that spell. You may choose new targets for the copy.)	Whenever you cast your first instant or sorcery spell each turn, copy that spell. You may choose new targets for the copy.
