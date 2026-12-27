@@ -88,7 +88,7 @@ internal static class TargetedRemovalSpellGame
 
     // "two target creatures", "any number of target creatures": each permanent picked is one the singular words name.
     private static string Singular(string words) =>
-        Regex.Match(words, @"^(two |three |six |up to two |up to three |any number of )target (?<nouns>[a-z/ ]+)$") is { Success: true } m
+        Regex.Match(words, @"^(X |two |three |six |up to two |up to three |any number of )target (?<nouns>[a-z/ ]+)$") is { Success: true } m
             ? "target " + Regex.Replace(m.Groups["nouns"].Value.Replace(" and/or ", " or ", StringComparison.Ordinal),
                 @"\b([a-z]+)s\b", "$1")
             : words;
@@ -213,7 +213,18 @@ internal static class TargetedRemovalSpellGame
     private static LineReading ReadingOf(string name) =>
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
 
-    private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost);
+    internal static bool AnnouncesExactCount(string words) => words.StartsWith("X target ", StringComparison.Ordinal);
+
+    private static void Pay(TestGame game, Player caster, CardEntity row, string words, int count, string additional = "")
+    {
+        var cost = row.ManaCost;
+        if (AnnouncesExactCount(words))
+        {
+            game.Script(caster).QueueX(count);
+            cost = ManaCost.Parse(cost ?? "").WithX(count).ToString();
+        }
+        game.AddMana(caster, SpellLines.Mana(cost) + additional);
+    }
 
     // "sacrifice a creature or pay {3}{B}": the mana that pays instead.
     private static string OtherMana(CardEntity row) =>
@@ -253,7 +264,7 @@ internal static class TargetedRemovalSpellGame
             // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
             spell = game.Place(owner, name, ZoneType.Exile);
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
-            game.AddMana(you, ManaOf(row));
+            Pay(game, you, row, words, targets.Count);
             var way = PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
             game.Script(you).QueueTargets([.. targets]);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
@@ -261,7 +272,7 @@ internal static class TargetedRemovalSpellGame
         else
         {
             spell = game.Place(caster, name, ZoneType.Hand);
-            game.AddMana(caster, ManaOf(row));
+            Pay(game, caster, row, words, targets.Count);
             game.Script(caster).QueueTargets([.. targets]);
             (await game.CastAsync(caster, spell)).Should()
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
@@ -332,7 +343,7 @@ internal static class TargetedRemovalSpellGame
         if (!row.OracleText!.Contains("can't be countered", StringComparison.Ordinal))
         {
             // What a cost sacrifices, the caster pays in mana instead here.
-            game.AddMana(you, ManaOf(row) + OtherMana(row));
+            Pay(game, you, row, words, targets.Count, OtherMana(row));
             game.Script(you).QueueTargets([.. targets]);
             (await game.CastAsync(you, spell)).Should().BeTrue();
             await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
@@ -345,7 +356,7 @@ internal static class TargetedRemovalSpellGame
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         }
 
-        game.AddMana(you, ManaOf(row) + OtherMana(row));
+        Pay(game, you, row, words, targets.Count, OtherMana(row));
         game.Script(you).QueueTargets([.. targets]);
         (await game.CastAsync(you, spell)).Should().BeTrue();
         var card = (Card)picked;

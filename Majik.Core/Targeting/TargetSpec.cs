@@ -28,6 +28,9 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     /// A spell or ability having this bound does not by itself announce an X.</summary>
     public QuantityDef? MaximumQuantity { get; init; }
 
+    /// <summary>Both bounds are the X announced for the spell (CR 601.2b–c).</summary>
+    public bool CountIsX { get; private init; }
+
     /// <summary>The printed target phrase ("target creature an opponent controls").</summary>
     public string Description { get; init; } = string.Empty;
 
@@ -145,14 +148,25 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec NoncreatureSpell() => Target("target noncreature spell");
 
     /// <summary>"up to <paramref name="n"/>" of this spec (CR 115.1d, 601.2c): a minimum of 0.</summary>
-    public TargetSpec UpTo(int n) => this with { Min = 0, Max = n, MaximumQuantity = null };
+    public TargetSpec UpTo(int n) => this with { Min = 0, Max = n, MaximumQuantity = null, CountIsX = false };
 
     /// <summary>Zero or more targets up to a quantity at announcement (CR 601.2c, 603.3d).</summary>
     public TargetSpec UpTo(QuantityDef maximum) =>
-        this with { Min = 0, Max = int.MaxValue, MaximumQuantity = maximum ?? throw new ArgumentNullException(nameof(maximum)) };
+        this with
+        {
+            Min = 0, Max = int.MaxValue, CountIsX = false,
+            MaximumQuantity = maximum ?? throw new ArgumentNullException(nameof(maximum)),
+        };
 
     /// <summary>Exactly <paramref name="n"/> targets ("two target creatures").</summary>
-    public TargetSpec Exactly(int n) => this with { Min = n, Max = n, MaximumQuantity = null };
+    public TargetSpec Exactly(int n) => this with { Min = n, Max = n, MaximumQuantity = null, CountIsX = false };
+
+    /// <summary>Exactly X distinct targets in this slot (CR 115.3, 601.2b–c).</summary>
+    public TargetSpec ExactlyX() =>
+        this with { Min = 0, Max = int.MaxValue, MaximumQuantity = null, CountIsX = true };
+
+    internal bool HasConflictingExactCount =>
+        CountIsX && (Min != 0 || Max != int.MaxValue || MaximumQuantity is not null);
 
     /// <summary>"another …" (CR 115.1): the source is not a candidate.</summary>
     public TargetSpec Another() => this with { Rules = Rules with { NotItsSource = true } };

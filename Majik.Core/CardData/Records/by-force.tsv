@@ -1,4 +1,4 @@
 card	line	proved by	text
 By Force	hash	f02586be29f945bb	
-By Force	0	-	{X}{R} Sorcery
-By Force	1	-	Destroy X target artifacts.
+By Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Sorcery
+By Force	1	family:targeted-removal-spell(destroy;X target artifacts)	Destroy X target artifacts.
