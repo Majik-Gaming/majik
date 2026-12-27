@@ -103,7 +103,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
         // Draw events and casts with an ordinal or an announced target test use the trigger product.
-        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SpellCast { Nth: not null }
+        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SelfCycles or TriggerDef.SpellCast { Nth: not null }
             or TriggerDef.SpellCast { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.None }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
@@ -613,6 +613,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // Only the product's row claims a copied spell; no other effect of one is proved.
         TriggerDef.SpellCastOrCopied => "cast-or-copy",
         TriggerDef.PlayerDraws => "player-draws",
+        TriggerDef.SelfCycles => "self-cycles",
         TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };

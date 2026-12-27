@@ -1,0 +1,6 @@
+card	line	proved by	text
+Resounding Wave	hash	5c4d2c932f7cad74	
+Resounding Wave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Resounding Wave	1	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.
+Resounding Wave	2	family:cycling({5}{W}{U}{B})	Cycling {5}{W}{U}{B}
+Resounding Wave	3	family:triggered(watched-event;When you cycle this card^ return two target permanents to their owners' hands.)	When you cycle this card, return two target permanents to their owners' hands.

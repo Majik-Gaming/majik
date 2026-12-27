@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>One batch of creature tokens, fixed or sized by a combat hit (CR 111.2–4, 510.2, 701.7a).
+/// <summary>One batch of creature tokens with a fixed or event-derived count or body (CR 111.2–4, 608.2h).
 /// A replacement applies as the ability's controller creates the batch (CR 603.3a, 614.16).</summary>
 internal sealed class CreatureTokensRow : TriggerInstructionRow
 {
@@ -22,9 +22,14 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.SourceCounters } tokens
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
+    internal override bool Joins(EffectDef effect) =>
+        effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: null } && base.Joins(effect);
+
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
-        phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
+        (phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
+            || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
+                && phrase.Text.Contains(CreatureTokenEffectFamily.EndStepExile, StringComparison.Ordinal))
             ? session.Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, phrase) : null;
 }

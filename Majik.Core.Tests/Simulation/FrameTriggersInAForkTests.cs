@@ -251,6 +251,10 @@ public sealed class FrameTriggersInAForkTests
         [nameof(TriggerDef.PlayerDraws)] = new(new TriggerDef.PlayerDraws(TriggerPlayer.APlayer),
             new EffectDef.GainLife(new QuantityDef.Fixed(1)),
             (game, _) => Evaluate(game, new CardDrawnEvent(game.Place(game.Carol, "Grizzly Bears", ZoneType.Hand), game.Carol, 1))),
+        // CR 702.29c: the cycle event binds the exact destination object.
+        [nameof(TriggerDef.SelfCycles)] = new(new TriggerDef.SelfCycles(),
+            new EffectDef.GainLife(new QuantityDef.Fixed(1)),
+            (game, bearer) => Evaluate(game, new CardCycledEvent(bearer, game.Alice))),
         // CR 707.10, 603.3a: the firing of a copied spell is carried as that of a cast one.
         [nameof(TriggerDef.SpellCastOrCopied)] = new(new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>

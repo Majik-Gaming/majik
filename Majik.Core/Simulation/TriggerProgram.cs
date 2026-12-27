@@ -217,6 +217,11 @@ internal abstract record TriggerProgram
         protected sealed override StepStateType Step => StepStateType.End;
     }
 
+    internal sealed record NextEndStepExileProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
+    {
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+    }
+
     internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : NextEndStepProgram(Created, Text)
     {
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);

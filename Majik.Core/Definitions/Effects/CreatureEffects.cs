@@ -15,6 +15,9 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>The printed object reference in a token batch's next-end-step exile (CR 603.7c).</summary>
+public enum TokenExileReference { It, ThatToken, TheToken, Them, ThoseTokens, TheTokens }
+
 /// <summary>The printed reference to the entrant of a creation instruction (CR 608.2c).</summary>
 public enum CreatedTokenHasteReference { It, ThatToken }
 
@@ -35,8 +38,9 @@ public abstract partial record EffectDef
         internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
             TokenFactory.CreateForPlayersAsync(TokenSpec(), creators, 1, resolution);
 
-        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
-            ? TriggerOffer.NewToken | offer : TriggerOffer.None;
+        internal override TriggerOffer EventAmountNeeds =>
+            (Count.EventAmountOffer | (BodySize?.EventAmountOffer ?? TriggerOffer.None)) is var offer
+                && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
 
@@ -48,6 +52,12 @@ public abstract partial record EffectDef
             : this(count, power, toughness, Seq.Of(color), subtypes, keywords)
         {
         }
+
+        /// <summary>The common power and toughness determined as the tokens are created (CR 111.3, 608.2h).</summary>
+        public QuantityDef? BodySize { get; init; }
+
+        /// <summary>Exile this instruction's entrants at the beginning of the next end step (CR 513.1, 603.7).</summary>
+        public TokenExileReference? ExileAtNextEndStep { get; init; }
 
         /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
         public Seq<CardType> ExtraTypes { get; init; }
@@ -95,6 +105,13 @@ public abstract partial record EffectDef
             var properties = new List<string>();
             if (ExtraTypes.Count > 0)
                 properties.Add($"ExtraTypes = Seq.Of({string.Join(", ", ExtraTypes.Select(type => $"CardType.{type}"))})");
+            if (BodySize is { } body)
+            {
+                if (body.SourceIn(writer) is not { } size) return null;
+                properties.Add($"BodySize = {size}");
+            }
+            if (ExileAtNextEndStep is { } exile)
+                properties.Add($"ExileAtNextEndStep = TokenExileReference.{exile}");
             if (Named is { } named) properties.Add($"Named = {DefinitionLiterals.Literal(named)}");
             if (Legendary) properties.Add("Legendary = true");
             if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
@@ -120,21 +137,22 @@ public abstract partial record EffectDef
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var spec = TokenSpec();
-            if (HasteUntilEndOfTurn is not null)
+            // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
+            var spec = TokenSpec(BodySize?.Evaluate(context));
+            if (HasteUntilEndOfTurn is not null || ExileAtNextEndStep is not null)
             {
+                var source = ExileAtNextEndStep is null ? null : context.SourceCard
+                    ?? throw new InvalidOperationException("A delayed token exile requires the creating spell or ability's source.");
                 var batch = EachPlayer
                     ? await TokenFactory.CreateForPlayersAsync(spec, Primitives.EachPlayer.Of(context.Resolution, [context.Controller])
                         .ToDictionary(player => player, _ => count), context.Resolution).ConfigureAwait(false)
                     : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
-                // CR 400.7, 614.6, 704.4: use the entire replacement-adjusted batch, during resolution.
-                using var change = Fx.ChangeTogether(context.Controller);
-                foreach (var entrant in batch.Entrants)
-                    if (entrant.Card is { Zone: ZoneType.Battlefield, ActiveEffects: not null } card
-                        && TrackedObject.StillNames(card, entrant.Object))
-                        GrantKeywords.GrantTo(card, "Haste");
+                // CR 400.7, 614.6, 704.4: both instructions use the entire replacement-adjusted batch, during resolution.
+                if (HasteUntilEndOfTurn is not null) GrantHaste(batch, context.Controller);
+                if (source is not null) NextEndStep.Exile(context.Resolution, source, context.Controller, batch);
                 return;
             }
+
             if (!EachPlayer)
             {
                 await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
@@ -145,10 +163,20 @@ public abstract partial record EffectDef
             await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
 
-        internal TokenFactory.TokenSpec TokenSpec()
+        private static void GrantHaste(TokenFactory.TokenBatchResult batch, Players.Player controller)
+        {
+            using var change = Fx.ChangeTogether(controller);
+            foreach (var entrant in batch.Entrants)
+                if (entrant.Card is { Zone: ZoneType.Battlefield, ActiveEffects: not null } card
+                    && TrackedObject.StillNames(card, entrant.Object))
+                    GrantKeywords.GrantTo(card, "Haste");
+        }
+
+        internal TokenFactory.TokenSpec TokenSpec(int? size = null)
         {
             var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
-            return CreatureTokenSpec(Power, Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes, Named, Legendary);
+            return CreatureTokenSpec(size ?? Power, size ?? Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes,
+                Named, Legendary);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.

@@ -203,7 +203,8 @@ internal static class EmptySpellRule
                 // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)
                     if ((step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage
-                            || sequence is EffectDef.Instructions && ActsOnATarget(step))
+                            || sequence is EffectDef.Instructions && ActsOnATarget(step)
+                                && !TapsTheirsBesideDamage(sequence, step))
                         && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
@@ -330,6 +331,16 @@ internal static class EmptySpellRule
         private static bool ActsOnATarget(EffectDef step) => step is EffectDef.Sequence sequence
             ? sequence.Steps.Any(ActsOnATarget)
             : step is not EffectDef.ReturnToOwnersHand && step.DescribeRecipientChange() is { Who: Affected.Target };
+
+        // Only tapped ones to name: the damage beside the tap is still worth the cast.
+        private bool TapsTheirsBesideDamage(EffectDef whole, EffectDef step)
+        {
+            if (step.DescribeRecipientChange() is not { Who: Affected.Target aimed }
+                || !Majik.Core.Players.Agents.RequiredTargetsPolicy.IsTapBesideDividedDamage(whole, aimed.Slot)) return false;
+            foreach (var candidate in Admitted(aimed.Slot))
+                if (!IsMine(candidate)) return true;
+            return false;
+        }
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;

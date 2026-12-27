@@ -42,7 +42,7 @@ public static class TurnChangePolicy
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
         && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
-        && TurnChangeRows.Of(frame.Effect) is not null;
+        && (TurnChangeRows.Of(frame.Effect) is not null || BriefTokenPolicy.Judges(frame.Effect));
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -51,6 +51,7 @@ public static class TurnChangePolicy
         if (!Judges(ability)) return true;
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
+        if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game);
         var source = (Permanent)activation.Source;
         var change = TurnChangeRows.Of(frame.Effect)!;
         var shrinks = Shrinks(change);
@@ -72,14 +73,16 @@ public static class TurnChangePolicy
     }
 
     /// <summary>Whether <paramref name="self"/> holds the spell of <paramref name="definition"/>, whose whole effect is a
-    /// change until end of turn: it lacks a target it must have, kills nothing worth it, or its moment has not come. False
-    /// for any other spell.</summary>
+    /// change until end of turn, or tokens for one turn (<see cref="BriefTokenPolicy"/>): it lacks a target it must have,
+    /// kills nothing worth it, or its moment has not come. False for any other spell.</summary>
     public static bool HoldsSpell(SpellDefinition? definition, ICard card, Player self, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(game);
-        if (definition is not { Effect: { } effect } || definition.Modes.Count > 0
-            || TurnChangeRows.Of(effect) is not { } change) return false;
+        if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
+        // A card cast from exile may not be there later.
+        if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game);
+        if (TurnChangeRows.Of(effect) is not { } change) return false;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.
         if (card.Abilities.Any(ability => ability is ITriggeredAbility { Condition.EventType: var type }
             && (type == typeof(SpellCastEvent) || type == typeof(SpellCastOrCopiedEvent)))) return false;
