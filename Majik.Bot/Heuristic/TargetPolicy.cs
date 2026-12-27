@@ -354,6 +354,7 @@ public static class TargetPolicy
     internal static double ScoreForEffect(object candidate, Player self, TargetEffect effect)
     {
         var target = candidate is StackEntry entry ? entry.Object : candidate;
+        if (effect.ExchangeWorth(target, self) is { } exchange) return exchange;
         var controller = ControllerOf(target);
         var harmful = effect.Polarity == TargetPolarity.Harmful;
         // Exiled and returned: who has it afterwards says whom that helps. A token is gone (CR 111.7).

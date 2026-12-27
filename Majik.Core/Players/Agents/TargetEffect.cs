@@ -39,7 +39,7 @@ public enum TargetPolarity
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
-    bool Holds = false)
+    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null)
 {
     public static TargetEffect Unknown => default;
 
@@ -128,9 +128,50 @@ public readonly record struct TargetEffect(
         }
         if (effect?.DescribeRecipientChange() is { } read)
             return read.Who is Affected.Target { Slot: var index } && index == slot
-                ? Of(read) with { Returns = effect as EffectDef.ExileThenReturn }
+                ? Of(read) with
+                {
+                    Returns = effect as EffectDef.ExileThenReturn,
+                    ExchangeToken = (effect as EffectDef.TokensForExiledCreatures)?.Token,
+                }
                 : null;
         return null;
+    }
+
+    /// <summary>The value of an exile that gives its target's controller a token, from the visible battlefield.</summary>
+    public int? ExchangeWorth(object candidate, Player self)
+    {
+        if (ExchangeToken is not { } token || candidate is not Permanent { Controller: { } creator } creature)
+            return null;
+        var count = 1;
+        if (creator.Replacements is { } replacements && replacements.Has<TokenCreationIntent>())
+        {
+            var intent = new TokenCreationIntent(creator, token.TokenSpec(), count);
+            foreach (var effect in replacements.Registered<TokenCreationIntent>())
+            {
+                // A known public doubler can be forecast without applying replacements or asking for a choice.
+                if (effect is TokenDoublerReplacement { Source: Permanent { Zone: ZoneType.Battlefield, IsFaceDown: false } source }
+                    && !ReferenceEquals(source, creature) && !replacements.IsGatedByItsSource(effect)
+                    && effect.Applies(intent, []))
+                    count = (int)Math.Min(2L * count, int.MaxValue);
+            }
+        }
+        var tokenValue = (long)token.Power + token.Toughness + 2 * token.Keywords.Count;
+        var opposed = !ReferenceEquals(creator, self) && self.Game?.AreOpponents(self.Id, creator.Id) != false;
+        // The token stays where the creature was, so an opposing creature that is only its body is worth its body: what
+        // it cost is spent, and a 2/2 exiled for a 2/2 takes nothing. A creature of one's own is still what giving it up costs.
+        var creatureValue = creature.IsFaceDown || opposed && !DoesMoreThanFight(creature)
+            ? Math.Max(0, creature.GetEffectivePower()) + Math.Max(0, creature.GetEffectiveToughness())
+            : SacrificeTradePolicy.GiveUpValue(creature);
+        var taken = creatureValue - count * tokenValue;
+        return (int)Math.Clamp(opposed ? taken : -taken, int.MinValue, int.MaxValue);
+    }
+
+    // An enters ability of a creature that is already there is spent.
+    private static bool DoesMoreThanFight(Permanent creature)
+    {
+        foreach (var ability in creature.EffectiveAbilities)
+            if (ability is not Abilities.ITriggeredAbility { Condition.FiresOnlyOnOwnEntry: true }) return true;
+        return false;
     }
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;

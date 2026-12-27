@@ -350,8 +350,7 @@ public static class OracleSpellBinder
     {
         if (GameZones(cards, ctx) is { } zones)
         {
-            await zones.MoveCardsToAsync(cards.Select(card => new Services.ZoneMove(card, ZoneType.Exile)).ToArray(), ctx)
-                .ConfigureAwait(false);
+            await zones.MoveCardsToAsync(ExileMoves(cards), ctx).ConfigureAwait(false);
             return;
         }
         foreach (var card in cards) MoveToExile(card);
@@ -359,6 +358,18 @@ public static class OracleSpellBinder
 
     /// <summary>The same for one card.</summary>
     internal static ValueTask MoveToExileAsync(ICard card, ResolutionContext ctx) => MoveToExileAsync([card], ctx);
+
+    internal static ValueTask<IReadOnlyList<Services.CommittedZoneMove>> ExileAndReportAsync(
+        IReadOnlyList<ICard> cards, ResolutionContext ctx)
+    {
+        if (cards.Count == 0) return ValueTask.FromResult<IReadOnlyList<Services.CommittedZoneMove>>([]);
+        var zones = GameZones(cards, ctx) ?? ctx.Controller?.Game?.Services.Zones
+            ?? GameBuilder.BuildDetached().Services.Zones;
+        return zones.MoveCardsReportingAsync(ExileMoves(cards), ctx);
+    }
+
+    private static Services.ZoneMove[] ExileMoves(IReadOnlyList<ICard> cards) =>
+        cards.Select(card => new Services.ZoneMove(card, ZoneType.Exile)).ToArray();
 
     // The zone service of the game the cards are in; null for cards made outside one.
     private static Services.ZoneService? GameZones(IReadOnlyList<ICard> cards, ResolutionContext ctx)
