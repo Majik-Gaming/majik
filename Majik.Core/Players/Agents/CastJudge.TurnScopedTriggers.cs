@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Spell = Majik.Core.Spells.Spell;
@@ -36,14 +37,8 @@ public static partial class CastJudge
         IAlternativeCost? alternative, bool withoutPayingManaCost, ICard? followUp = null)
     {
         if (!withoutPayingManaCost && WaitsForTurnWatcher(game, card)) return false;
-        if (effect is EffectDef.RepeatThisTurn
-            {
-                Trigger.When: TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You },
-                Trigger.Effect: EffectDef.Instructions
-                {
-                    Steps: [EffectDef.Destroy { Who: Affected.TriggeringPermanent }, EffectDef.CreateCreatureTokens],
-                },
-            }) return IncomingCombatIsWorthWatching(game);
+        if (effect is EffectDef.RepeatThisTurn { Trigger: var frame } && DestroysIncomingDealers(frame))
+            return (withoutPayingManaCost || !DestroysIncomingDealersAlready(game)) && IncomingCombatIsWorthWatching(game);
         if (OwnCastWatcher(effect) is not { } watch || effect is not EffectDef.RepeatThisTurn setup) return true;
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
@@ -73,12 +68,34 @@ public static partial class CastJudge
         return false;
     }
 
+    private static bool DestroysIncomingDealers(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You },
+        Effect: EffectDef.Instructions
+        {
+            Steps: [EffectDef.Destroy { Who: Affected.TriggeringPermanent }, EffectDef.CreateCreatureTokens],
+        },
+    };
+
+    // One watcher answers every hit until the turn ends (CR 603.7b), so a second would only add tokens.
+    private static bool DestroysIncomingDealersAlready(GameContext game)
+    {
+        foreach (var waiting in game.Stack.ObjectsTopFirst)
+            if (ReferenceEquals(waiting.Controller, game.Self)
+                && waiting is Spell { Program: { } program }
+                && program.Origin.Face?.Spell?.Effect is EffectDef.RepeatThisTurn { Trigger: var frame }
+                && DestroysIncomingDealers(frame)) return true;
+        return game.Self.Game?.Services.Triggers.WaitingOrDelayed.Any(trigger => ReferenceEquals(trigger.Controller, game.Self)
+            && trigger is DelayedTriggeredAbility { Program: TriggerProgram.TurnScopedProgram { Frame: var watching } }
+            && DestroysIncomingDealers(watching)) == true;
+    }
+
     // CR 510.4, 603.7b. A first-strike firing can kill a double striker before it deals normal damage.
-    // Estimate from the declared combat. Before blocks assume the damage gets through and reconsider after blocks.
+    // The bot has declared its blocks by now, so it knows which damage comes through (CR 509.1h, 510.1c).
+    // Cast any earlier, the spell is wasted when the bot then blocks every attacker.
     private static bool IncomingCombatIsWorthWatching(GameContext game)
     {
-        if (game.CurrentPhase is not (StepStateType.DeclareAttackers or StepStateType.DeclareBlockers)
-            || game.Combat is not { } combat) return false;
+        if (game.CurrentPhase is not StepStateType.DeclareBlockers || game.Combat is not { } combat) return false;
         var harm = new OpponentThreat.Harm();
         var hitExpected = false;
         var battlefield = game.AllPlayers.SelectMany(seat => seat.Zones.Battlefield.CardsView)
