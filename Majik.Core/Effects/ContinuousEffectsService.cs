@@ -40,6 +40,7 @@ public sealed partial class ContinuousEffectsService
 {
     private readonly List<ContinuousEffect> _effects = new();
     private readonly List<ContinuousEffect> _grantEffects = new();
+    private List<ContinuousEffect>? _sacrificeRestrictions;
     private List<DefinedStaticEffect>? _staticGoads;
     internal IReadOnlyList<DefinedStaticEffect>? StaticGoads => _staticGoads;
     internal Game.Game? SeatedGame { get; set; }
@@ -55,6 +56,12 @@ public sealed partial class ContinuousEffectsService
     private void ForgetStaticGoad(ContinuousEffect effect)
     {
         if (effect is DefinedStaticEffect source) _staticGoads?.Remove(source);
+    }
+
+    private void NoteSacrificeRestriction(ContinuousEffect effect)
+    {
+        if (effect.Layer == Layer.Rules && DefinedEffects.RuleOf(effect) is RuleChange.CantBeSacrificed)
+            (_sacrificeRestrictions ??= []).Add(effect);
     }
 
     // CR 509.1b — the restrictions between an attacker and a blocker, kept apart so that the block legality check, which
@@ -854,6 +861,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
@@ -919,6 +927,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(effect);
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
+            _sacrificeRestrictions?.Remove(effect);
             _untapRules?.Remove(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1795,6 +1804,7 @@ public sealed partial class ContinuousEffectsService
         NoteBlockRule(effect);
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
+        NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
@@ -1831,6 +1841,7 @@ public sealed partial class ContinuousEffectsService
             ForgetBlockRule(e);
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
+            _sacrificeRestrictions?.Remove(e);
             _untapRules?.Remove(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -2384,6 +2395,14 @@ public sealed partial class ContinuousEffectsService
     internal bool ForbidsEnchanting(Permanent host, bool entering) =>
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && IsInForce(effect) && effect.AppliesTo(host));
+
+    internal bool ForbidsSacrificing(Permanent permanent)
+    {
+        if (_sacrificeRestrictions is not { } restrictions) return false;
+        foreach (var effect in restrictions)
+            if (IsInForce(effect) && effect.AppliesTo(permanent)) return true;
+        return false;
+    }
 
     /// <summary>CR 101.2 — true while a live <see cref="RuleEffects.StaticVentureLimit"/> of an
     /// opponent of <paramref name="player"/> applies.</summary>

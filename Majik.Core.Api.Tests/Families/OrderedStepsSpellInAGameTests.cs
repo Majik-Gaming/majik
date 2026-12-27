@@ -53,7 +53,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
-            "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fateful End",
+            "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glimmerburst", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",

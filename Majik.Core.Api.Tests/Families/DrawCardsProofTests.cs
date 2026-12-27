@@ -132,8 +132,8 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     internal static readonly string[] Unlocked =
     [
         "Afflict", "Aggressive Urge", "Befuddle", "Bewilder", "Defiant Strike", "Fleeting Distraction", "Rebellious Strike",
-        "Shocking Grasp", "Sugar Rush", "Boon of the Wish-Giver", "Hieroglyphic Illumination", "Lórien Revealed", "Mental Journey",
-        "Thoughtcast", "Contentious Plan", "Steady Progress", "Moment of Defiance", "Wildsize", "Explore",
+        "Shocking Grasp", "Sugar Rush", "Boon of the Wish-Giver", "Hieroglyphic Illumination", "Lórien Revealed", "Mental Journey", "Eviscerator's Insight",
+        "Costly Plunder", "Thoughtcast", "Contentious Plan", "Steady Progress", "Moment of Defiance", "Wildsize", "Explore",
         "Arcane Epiphany", "Draconic Lore", "Unending Whisper", "Travel the Overworld",
     ];
 

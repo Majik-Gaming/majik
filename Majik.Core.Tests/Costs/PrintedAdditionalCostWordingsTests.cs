@@ -16,15 +16,11 @@ namespace Majik.Core.Tests.Costs;
 
 /// <summary>
 /// #4216 — five printed additional-cost wordings (#4014) proved at engine
-/// level, CR 601.2f-h. Their only cards (Rite of Oblivion, Devour in Flames,
-/// Titan's Presence, Betrayer's Bargain, Kinsbaile Aspirant) are not
-/// implemented in full, so a real game refuses to cast them (#4156). Each test
-/// takes the card's cost from the binding path a cast uses
+/// level, CR 601.2f-h. The binding tests take the card's cost from the text binder
 /// (<see cref="PrintedAdditionalCost.Attach"/> for an instant or sorcery,
 /// <see cref="PrintedAdditionalCost.ForPermanentSpell"/> for a permanent
 /// spell, on the card's own entity) and checks the cost is payable exactly
-/// when the rules say and pays what it says. Nothing here casts a refused
-/// card; the spells' effects are proved when #4156 lets them be cast.
+/// when the rules say and pays what it says. Whole-card games prove the effects.
 /// </summary>
 public sealed class PrintedAdditionalCostWordingsTests
 {

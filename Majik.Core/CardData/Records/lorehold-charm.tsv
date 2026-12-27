@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lorehold Charm	hash	338b8259d3e1e874	
+Lorehold Charm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Instant
+Lorehold Charm	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Each opponent sacrifices a nontoken artifact of their choice|graveyard-return-spell~Return target artifact or creature card with mana value 2 or less from your graveyard to the battlefield|spell-instruction~Creatures you control get +1/+1 and gain trample until end of turn)	Choose one — • Each opponent sacrifices a nontoken artifact of their choice. • Return target artifact or creature card with mana value 2 or less from your graveyard to the battlefield. • Creatures you control get +1/+1 and gain trample until end of turn.

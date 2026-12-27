@@ -23,6 +23,7 @@ public sealed class PermanentCardTypesGuardTests
     [
         "AjaniNacatlPariahFactory.cs", // "chooses an artifact, a creature, an enchantment, and a planeswalker"
         "MercilessEviction.cs", // one mode each: "Exile all artifacts", "creatures", "enchantments", "planeswalkers"
+        "OpponentsSacrificeNontokenEffectFamily.cs", // one printed noun a row: "a nontoken creature", "artifact", ...; "permanent" is any type
         "ScryfallCardFactory.cs", // an order of preference, which falls back to the printed type
     ];
 

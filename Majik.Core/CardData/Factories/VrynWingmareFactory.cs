@@ -30,8 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// The 2/1 Pegasus {2}{W} body is declared declaratively in
 /// <c>Majik.Core/CardData/Cards/vryn-wingmare.json</c> and materialized via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
-/// <see cref="CardDefinitionFactory"/> — the same posture as
-/// <see cref="DeadlyDisputeFactory"/>. The JSON ability union only models
+/// <see cref="CardDefinitionFactory"/>. The JSON ability union only models
 /// mana / activated / triggered abilities, so the two abilities below (a
 /// keyword marker and a static cost-increase rider) are attached in C# after
 /// the shell is built, exactly as Thalia does.
@@ -74,7 +73,7 @@ public static class VrynWingmareFactory
     /// noncreature-spell cost-increase rider attached. The card shape comes
     /// from the embedded JSON definition; the two abilities the JSON schema
     /// cannot carry are attached in C# (the same split as
-    /// <see cref="DeadlyDisputeFactory"/> / <see cref="ThaliaGuardianOfThrabenFactory"/>).
+    /// Deadly Dispute / <see cref="ThaliaGuardianOfThrabenFactory"/>).
     /// Suitable for shape / dispatcher tests and for production use (no live
     /// continuous-effects registration is needed for the cost rider —
     /// <see cref="CostReduction.GetEffectiveCost"/> picks it up by scanning

@@ -215,6 +215,13 @@ public static class RuleEffects
     public static DefinedStaticEffect CantBeEnchanted(Permanent source, Func<Permanent, bool> which, bool keepsExisting = false) =>
         Static(source, new RuleChange.CantBeEnchanted(keepsExisting), new RuleBinding(which));
 
+    /// <summary>CR 101.2, 701.21a — the selected permanents cannot be sacrificed.</summary>
+    internal static DefinedStaticEffect CantBeSacrificed(Permanent source, Selector which)
+    {
+        ValidateStaticSelector(which);
+        return Static(source, new RuleChange.CantBeSacrificed(), SelectorBinding, which);
+    }
+
     /// <summary>
     /// CR 509.1b — "[the selected creatures] can't be blocked by <paramref name="blockers"/>", a static ability
     /// of the source. One rule as data (<see cref="RuleChange.ForbidsBlock"/>): the block legality check reads it once
