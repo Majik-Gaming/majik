@@ -12,3 +12,5 @@ Majik.Core.Api.Tests/Families/RevealToMatchSpellGame.cs	Majik.Core.Api.Tests	cla
 Majik.Core.Api.Tests/Families/TriggeredRows/AttackRevealFirstLandInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	the discovered attack instruction has a product game
 Majik.Core.Tests/Definitions/Cases/RevealToMatchCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the immutable reveal-until record has a registry case
 Majik.Core/Players/Agents/ModeJudge.cs	Majik.Core.Tests	class	Rules.LifePaymentGateGuardTests	-	bot mode scoring preserves life payment checks
+Majik.Core.Analyzers/awaited-entry-sites.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.SagaEntryRouteGuardTests	-	synchronous entry inventory cannot keep a removed card factory
+Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Tests	class	CardText.Families.DragonstormEntryReaderTests	-	the unsupported Dragon-entry reveal stays reserved and refused

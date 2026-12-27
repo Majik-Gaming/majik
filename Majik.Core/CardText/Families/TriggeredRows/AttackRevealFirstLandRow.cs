@@ -12,5 +12,8 @@ internal sealed class AttackRevealFirstLandRow : TriggerInstructionRow
     internal override bool Joins(EffectDef effect) => false;
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        ReadsEvent(trigger, condition);
+
+    internal static bool ReadsEvent(TriggerDef trigger, ConditionDef? condition) =>
         trigger is TriggerDef.AttacksSelf { While: null } && condition is null;
 }

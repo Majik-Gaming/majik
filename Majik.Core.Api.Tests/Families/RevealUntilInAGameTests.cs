@@ -23,7 +23,7 @@ public sealed class RevealUntilInAGameTests
     public async Task HarvestOffersTheKindThenHonorsAReplacementOfTheFoundCard(int seats)
     {
         using var game = new TestGame(new(Deck: ["Hill Giant", "Forest", "Island"]),
-            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null, playersGame: true);
         var player = game.Alice;
         var library = player.Zones.Library.CardsView.ToArray();
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
