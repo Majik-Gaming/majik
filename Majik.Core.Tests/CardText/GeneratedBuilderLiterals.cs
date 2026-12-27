@@ -78,7 +78,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.BecomeCreatureForm),
             (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
             (nameof(EffectDef.BecomeCreatureForm.Keyword), Rule.PlainKeyword)),
-    }.SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
+    }.Concat(TriggerProduct.Events.OfType<WatchedTriggerEventRow>()
+        .Where(row => row.SourceReferenceParameter is not null)
+        .Select(row => Constructor(row.TriggerType, row.SourceReferenceParameter!, Rule.Source)))
+        .SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
     private static readonly Call[] WithKeyword = Methods(typeof(CardDefinitionBuilder), nameof(CardDefinitionBuilder.WithKeyword), "keyword", Rule.Marker);

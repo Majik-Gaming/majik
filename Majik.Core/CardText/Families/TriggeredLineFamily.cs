@@ -103,8 +103,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.ObjectAttacks attack) return attack.Host is null && IsAttackingSubtypeToken(frame);
         // CR 707.10: only the trigger product's pairs play a copy.
         if (frame.When is TriggerDef.SpellCastOrCopied) return false;
-        // Draw events and casts with an ordinal or an announced target test use the trigger product.
-        if (frame.When is TriggerDef.PlayerDraws or TriggerDef.SelfCycles or TriggerDef.SpellCast { Nth: not null }
+        // Rows with their own routing and casts with an ordinal or announced target test use the trigger product.
+        if (TriggerProduct.WatchedOnly(frame.When) is not null || frame.When is TriggerDef.SpellCast { Nth: not null }
             or TriggerDef.SpellCast { TargetsAtCast: not TriggerDef.SpellCast.AnnouncedTargetTest.None }) return false;
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
@@ -588,7 +588,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         };
     }
 
-    private static string PartitionOf(TriggerDef when) => when switch
+    private static string PartitionOf(TriggerDef when) => TriggerProduct.WatchedOnly(when)?.Id ?? when switch
     {
         TriggerDef.EntersSelf => Enters,
         TriggerDef.DiesSelf => Dies,
@@ -619,8 +619,6 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.SpellCast => SpellCastDraw,
         // Only the product's row claims a copied spell; no other effect of one is proved.
         TriggerDef.SpellCastOrCopied => "cast-or-copy",
-        TriggerDef.PlayerDraws => "player-draws",
-        TriggerDef.SelfCycles => "self-cycles",
         TriggerDef.BecomesTarget => BecomesTargetDamage,
         _ => throw new InvalidOperationException($"{FamilyName} has no partition for {when}."),
     };
