@@ -10,9 +10,9 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>CR 702.144a. Copies go onto the stack in order, each with its own controller and target choices.</summary>
-internal static class Demonstrate
+public static class Demonstrate
 {
-    internal const string Keyword = "Demonstrate";
+    public const string Keyword = "Demonstrate";
 
     internal static TriggeredAbility Build(ICard card, Player controller, TriggerIdentity? restored = null) =>
         new(restored, source: card, controller: controller, condition: new ThisSpellCast(retainCopiableValues: true),

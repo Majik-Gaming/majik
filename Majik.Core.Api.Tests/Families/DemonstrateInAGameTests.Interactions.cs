@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
@@ -165,5 +166,92 @@ public sealed partial class DemonstrateInAGameTests
         Assert.NotEqual(old, otherTarget.Ref);
         Assert.Empty(Tokens(bob));
         Assert.Equal(["Grizzly Bears", "Hill Giant"], Tokens(alice).Order(StringComparer.Ordinal));
+    }
+
+    /// <summary>CR 601.2i, 707.10. A copy is not cast: "cast or copy" sees each copy for its own controller, "cast" does not.</summary>
+    [Fact]
+    public async Task CastOrCopySeesEachControllersCopyAndCastSeesOnlyTheOriginal()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var (alice, bob) = (game.Alice, game.Bob);
+        game.SetTurn(alice);
+        foreach (var seat in game.Players)
+        {
+            game.Place(seat, "Archmage Emeritus");
+            game.Place(seat, "Young Pyromancer");
+            for (var i = 0; i < 3; i++) game.Place(seat, "Forest", ZoneType.Library);
+        }
+        var target = game.Place(alice, "Mountain");
+        var opponentTarget = game.Place(bob, "Mountain");
+        await ScenarioKit.Cast(game, alice, Technique, "4U", target);
+        game.Script(alice).QueueYesNo(true);
+        game.Script(alice).QueueTargets([]);
+        game.Script(alice).QueueChoice(_ => [bob]);
+        game.Script(bob).QueueTargets([opponentTarget]);
+
+        await game.ResolveAsync();
+
+        Assert.Equal([2, 1, 0, 0], game.Players.Select(seat => seat.Zones.Hand.GetCards().Count()));
+        Assert.Equal(["Elemental Token", "Mountain", "Mountain"], Tokens(alice).Order(StringComparer.Ordinal));
+        Assert.Equal(["Mountain"], Tokens(bob));
+    }
+
+    /// <summary>CR 101.2, 707.10. A spell that can't be copied is not offered for copying, and no opponent is chosen.</summary>
+    [Fact]
+    public async Task ASpellThatCannotBeCopiedAsksNothing()
+    {
+        using var game = new TestGame(carol: new());
+        var alice = game.Alice;
+        game.SetTurn(alice);
+        var target = game.Place(alice, "Grizzly Bears");
+        var card = game.Place(alice, Technique, ZoneType.Hand);
+        card.AddAbility(new KeywordAbility(KeywordMarkers.Uncopiable, card, alice));
+        game.AddMana(alice, "4U");
+        Assert.True(await game.CastAsync(alice, card, target));
+        PutDemonstrateOnStack(game);
+        var copies = game.Record<SpellCopiedEvent>();
+        var asked = Asked(game);
+
+        await game.ResolveAsync();
+
+        Assert.Empty(copies);
+        Assert.Empty(asked);
+        Assert.Equal(["Grizzly Bears"], Tokens(alice));
+    }
+
+    /// <summary>CR 702.144a. The trigger repeats the spell's own effect, so it does not pay for one that can only hit the
+    /// bot's own creature.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotDoesNotCastADemonstrateRemovalAtItsOwnCreature(bool desktopBot)
+    {
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat);
+        var alice = game.Alice;
+        game.SetTurn(alice);
+        game.Place(alice, "Hill Giant");
+        var card = game.Place(alice, "Infernal Grasp", ZoneType.Hand);
+        card.AddAbility(Demonstrate.Build(card, alice));
+        for (var i = 0; i < 3; i++) game.Place(alice, "Swamp");
+        game.SetAgent(alice, desktopBot ? Majik.Bot.BotSeat.Create(alice, "Burn", seed: 1) : new HeuristicBotAgent());
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.ResolveAsync();
+        Assert.Empty(casts);
+
+        game.Place(game.Bob, "Craw Wurm");
+        await game.ResolveAsync();
+        Assert.Same(card, Assert.Single(casts).Spell.Card);
+    }
+
+    private static List<Decision> Asked(TestGame game)
+    {
+        var asked = new List<Decision>();
+        game.Services.Decisions.Decided += entry =>
+        {
+            if (entry.Decision is YesNo or ChooseOne<Player>) asked.Add(entry.Decision);
+        };
+        return asked;
     }
 }
