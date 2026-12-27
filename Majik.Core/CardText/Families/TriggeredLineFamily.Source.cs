@@ -213,6 +213,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
+        TriggerDef.SelfCycles => "new TriggerDef.SelfCycles()",
         TriggerDef.PlayerDraws draws => draws.Nth is { } nth
             ? $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who}, {nth})" : $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who})",
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",

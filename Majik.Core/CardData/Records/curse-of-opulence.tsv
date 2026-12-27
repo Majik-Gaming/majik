@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Opulence	hash	f94a386563f51e4c	
+Curse of Opulence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura Curse
+Curse of Opulence	1	family:enchant-creature(player)	Enchant player
+Curse of Opulence	2	family:triggered(watched-event;Whenever enchanted player is attacked^ create a Gold token. Each opponent attacking that player does the same.)	Whenever enchanted player is attacked, create a Gold token. Each opponent attacking that player does the same.

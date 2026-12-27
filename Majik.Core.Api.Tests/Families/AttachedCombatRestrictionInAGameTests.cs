@@ -34,6 +34,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (AttackedPlayerRewardsInAGameTests.Selects(row)) return AttackedPlayerRewardsInAGameTests.PlayEnchantLine(name);
         if (ControllerAuraCardsInAGameTests.Selects(row)) return ControllerAuraCardsInAGameTests.Play(name);
         if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
         if (GroupAttackRequirementCase.Enchants(row)) return GroupAttackRequirementCase.CastAura(row);
@@ -58,6 +59,7 @@ public sealed class AttachedCombatRestrictionInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+        || AttackedPlayerRewardsInAGameTests.Selects(card)
         || ControllerAuraCardsInAGameTests.Selects(card)
         || GroupAttackRequirementCase.Enchants(card)
         || StaticCombatPairCase.ReadsAura(card)

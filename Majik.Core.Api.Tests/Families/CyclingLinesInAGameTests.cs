@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Events;
+using Majik.Core.Definitions;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -93,7 +94,10 @@ public sealed class CyclingLinesInAGameTests
                 var top = game.Alice.Zones.Library.GetCards().First();
                 KeywordLines.Give(game, game.Alice, mana + extra);
                 if (hasX) game.Script(game.Alice).QueueX(2);
-                // A card's own "when you cycle this card, you may" is another line's: declined.
+                // The typed sibling's own games answer its targets and choices separately (CR 603.3d).
+                game.Services.Triggers.AddAbilitySuppression(card, ability => ReferenceEquals(ability.Source, card)
+                    && ability is TriggeredAbility { Definition.When: TriggerDef.SelfCycles });
+                // A legacy card's optional cycling trigger is declined.
                 game.Script(game.Alice).QueueYesNo(false);
                 var cycled = game.Record<CardCycledEvent>();
                 var discarded = game.Record<DiscardedEvent>();

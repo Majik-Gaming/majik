@@ -33,6 +33,11 @@ public abstract partial record EffectDef
     {
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
 
+        internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
+
+        internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
+            TokenFactory.CreateForPlayersAsync(TokenSpec(), creators, 1, resolution);
+
         internal override TriggerOffer EventAmountNeeds =>
             (Count.EventAmountOffer | (BodySize?.EventAmountOffer ?? TriggerOffer.None)) is var offer
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;

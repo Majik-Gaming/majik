@@ -178,8 +178,18 @@ public static class TokenFactory
         return new(entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>());
     }
 
+    internal static ValueTask CreateForPlayersAsync(TokenSpec spec, IEnumerable<Player> creators, int count,
+        ResolutionContext ctx) =>
+        CreateForPlayersAsync(spec, creators.Select(player => (player, count)), ctx, onCommittedEntry: null);
+
+    internal static ValueTask CreatePredefinedAsync(PredefinedToken token, IEnumerable<Player> creators, int count,
+        ResolutionContext ctx, bool entersTapped) =>
+        CreateForPlayersAsync(PredefinedSpec(token), creators.Select(player => (player, count)), ctx,
+            onCommittedEntry: null, entersTapped, token);
+
     private static async ValueTask CreateForPlayersAsync(TokenSpec spec, IEnumerable<(Player Creator, int Count)> batches,
-        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry)
+        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry, bool entersTapped = false,
+        PredefinedToken? predefined = null)
     {
         List<ZoneService.NewEntry> entries = [];
         foreach (var (player, count) in batches)
@@ -187,14 +197,14 @@ public static class TokenFactory
             if (count > 0 && player.IsInGame
                 && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
                 && intent.Controller.IsInGame)
-                entries.AddRange(NewEntries(intent));
+                entries.AddRange(NewEntries(intent, spec, predefined));
         }
         if (entries.Count == 0) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(entries[0].Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
         if (onCommittedEntry is not null && zones.IsMovingSimultaneously)
             throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null,
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped, auraEntry: null,
             onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 

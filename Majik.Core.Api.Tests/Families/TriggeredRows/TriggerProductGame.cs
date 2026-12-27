@@ -30,6 +30,8 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <see cref="Cause"/> then makes under "you".</summary>
     internal virtual ZoneType SourceStartsIn => ZoneType.Battlefield;
 
+    internal virtual void Prepare(CardDefinitionBuilder fixture) { }
+
     /// <summary>Makes the events happen for the ability of <paramref name="you"/> on <paramref name="source"/> and resolves
     /// it. It calls <paramref name="watch"/> before the first instruction resolves, and what that returns once the last has,
     /// with how often the ability triggered: an event inside a turn looks before the turn's own changes and before
@@ -155,6 +157,7 @@ internal static class TriggerProductGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
+        on.Prepare(card);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))

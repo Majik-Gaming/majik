@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
@@ -70,6 +71,12 @@ public abstract partial record EffectDef
                 : ExplicitYou ? " { ExplicitYou = true }" : "";
             return writer.Using("Majik.Core.Tokens", $"new EffectDef.CreatePredefinedTokens({count}, PredefinedToken.{Token.Name}{tapped}{investigate}){wording}");
         }
+
+        internal override bool CanRepeatForAttackers => Count is QuantityDef.Fixed { Value: 1 }
+            && Creator is null && !ExplicitYou && !Investigate;
+
+        internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
+            CreatePredefinedTokenEffect.CreateBatchAsync(Token, 1, Tapped, resolution, creators);
 
         internal override ValueTask Resolve(EffectContext context)
         {

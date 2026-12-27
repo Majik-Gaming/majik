@@ -1,0 +1,6 @@
+card	line	proved by	text
+Resounding Thunder	hash	a984d712ebd52572	
+Resounding Thunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Resounding Thunder	1	family:damage-to-any-target(3)	Resounding Thunder deals 3 damage to any target.
+Resounding Thunder	2	family:cycling({5}{B}{R}{G})	Cycling {5}{B}{R}{G}
+Resounding Thunder	3	family:triggered(watched-event;When you cycle this card^ it deals 6 damage to any target.)	When you cycle this card, it deals 6 damage to any target.

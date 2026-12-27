@@ -1,0 +1,3 @@
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.SelfCyclingInAGameTests	-	CR 702.29c and 702.29e: match the paid card in its destination and keep its trigger separate
+Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	Families.SelfCyclingInAGameTests	-	CR 113.7a and 707.10: carry cycling and its pending or announced trigger independently
+Majik.Core/Players/Agents/GroupRemovalPolicy.cs	Majik.Core.Api.Tests	class	Families.SelfCyclingInAGameTests	-	Project 348769603: both bots price the simultaneous sweep from the visible battlefield
