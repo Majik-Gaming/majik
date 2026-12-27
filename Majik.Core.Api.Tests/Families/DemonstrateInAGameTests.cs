@@ -82,6 +82,12 @@ public sealed partial class DemonstrateInAGameTests
 
     internal static async Task PlayBothCopies(string name, int seats, bool doubleTokens = false)
     {
+        if (name == DestroyThenExileUntilInAGameTests.Flourish)
+        {
+            await DestroyThenExileUntilInAGameTests.PlayDemonstrate(seats);
+            return;
+        }
+
         using var floor = seats > 2 ? TestGame.AtLeastSeats(seats) : null;
         using var game = new TestGame(playersGame: true);
         var (alice, bob) = (game.Alice, game.Bob);
