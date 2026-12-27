@@ -114,7 +114,7 @@ public abstract class CounterAmountReplacement<TIntent> : IReplacementEffect<TIn
     public bool IsProhibition => Change == CounterAmountChange.None;
 
     public bool Applies(TIntent intent, IReadOnlyList<object> history) =>
-        intent.Amount > 0 && _source.Zone == ZoneType.Battlefield && Covers(intent);
+        intent.Amount > 0 && _source is Card { IsPresentOnBattlefield: true } && Covers(intent);
 
     public TIntent? Replace(TIntent intent, IReadOnlyList<object> history) =>
         // CR 614.16, 616.1f: the replacement effect puts the counters in the modified event.

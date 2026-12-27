@@ -246,7 +246,7 @@ public sealed class FrameBuildContext
             var restriction = permission.While;
             var active = permission with
             {
-                While = player => ReferenceEquals(player, source.Controller)
+                While = player => source.IsPresentOnBattlefield && ReferenceEquals(player, source.Controller)
                     && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
             };
             return () =>

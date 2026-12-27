@@ -129,5 +129,5 @@ internal sealed class BoundDuration(
     }
 
     private static Card? OnBattlefield(TrackedObject? tracked) =>
-        tracked?.Current is { Zone: ZoneType.Battlefield } card ? card : null;
+        tracked?.Current is { IsPresentOnBattlefield: true } card ? card : null;
 }

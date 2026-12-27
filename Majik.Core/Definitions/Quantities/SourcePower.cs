@@ -14,9 +14,10 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context)
         {
             if (context.Source is not { } source) return 0;
-            if (context.Resolution.SourceObject is { } named && source.Ref != named)
-                return source.Memory?.Of(named) is { Zone: ZoneType.Battlefield } last ? last.Status.Power ?? 0 : 0;
-            return source.Zone == ZoneType.Battlefield ? source.CurrentCreatureBody().Power ?? 0 : 0;
+            var named = context.Resolution.SourceObject ?? source.Ref;
+            if (named == source.Ref && source.IsPresentOnBattlefield) return source.CurrentCreatureBody().Power ?? 0;
+            return Cards.ObjectViews.LastSeen(source, named) is { Zone: ZoneType.Battlefield } last
+                ? last.Status.Power ?? 0 : 0;
         }
 
         internal override string SourceIn(DefinitionSourceWriter writer) =>

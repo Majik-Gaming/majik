@@ -47,7 +47,7 @@ public sealed partial class ContinuousEffectsService
     internal bool HasLostStandingAbilities(Permanent permanent)
     {
         if (permanent.IsFaceDown) return true;
-        if (!CanTakeAbilities || permanent.Zone != ZoneType.Battlefield) return false;
+        if (!CanTakeAbilities || !permanent.IsPresentOnBattlefield) return false;
         if (_lostCache is { } known && known.TryGetValue(permanent, out var entry) && entry.gen == _generation)
             return entry.lost;
         var generation = _generation;
@@ -66,6 +66,7 @@ public sealed partial class ContinuousEffectsService
     /// </summary>
     internal bool IsInForce(ContinuousEffect effect) =>
         effect.IsLive()
+        && effect.StandingSource is not { IsPresentOnBattlefield: false }
         && !(CanTakeAbilities && effect.RequiredAbility is null
             && (effect.StaticAbilityOf ?? effect.StandingSource) is { } bearer && HasLostStandingAbilities(bearer));
 
@@ -73,7 +74,7 @@ public sealed partial class ContinuousEffectsService
     internal AbilityLoss? LossOf(Permanent permanent)
     {
         var removed = LatestRemovalOf(permanent);
-        var retyped = CanTakeAbilities && permanent.Zone == ZoneType.Battlefield && LosesRulesTextAbilities(permanent);
+        var retyped = CanTakeAbilities && permanent.IsPresentOnBattlefield && LosesRulesTextAbilities(permanent);
         if (removed is null && !retyped && !permanent.IsFaceDown) return null;
 
         var kept = permanent.FaceDownAbilitiesKept(removed is not null);
@@ -113,7 +114,7 @@ public sealed partial class ContinuousEffectsService
     /// <summary>When the latest "loses all abilities" that applies to <paramref name="permanent"/> began.</summary>
     private Timestamp? LatestRemovalOf(Permanent permanent)
     {
-        if (!CanTakeAbilities || permanent.Zone != ZoneType.Battlefield) return null;
+        if (!CanTakeAbilities || !permanent.IsPresentOnBattlefield) return null;
         Timestamp? latest = null;
         foreach (var effect in _abilityTakers)
         {

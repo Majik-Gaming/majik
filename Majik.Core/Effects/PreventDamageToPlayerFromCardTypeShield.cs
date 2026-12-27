@@ -42,7 +42,7 @@ public sealed class PreventDamageToPlayerFromCardTypeShield : IDamagePrevention
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history)
     {
-        if (_source.Zone != ZoneType.Battlefield) return false;
+        if (!_source.IsPresentOnBattlefield) return false;
         if (intent.Amount <= 0) return false;
         var controller = _source.Controller;
         if (controller == null || !ReferenceEquals(intent.TargetPlayer, controller)) return false;

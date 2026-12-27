@@ -357,7 +357,7 @@ internal static class LegacyBoard
                 if (effect.StaticAbilityOf is { } staticSource
                     && (payment.Unavailable.Contains(staticSource)
                         || staticSource.Zone is ZoneType.Hand or ZoneType.Library
-                        || staticSource.Zone != ZoneType.Battlefield && !effect.IsLive())
+                        || !staticSource.IsPresentOnBattlefield && !effect.IsLive())
                     || !payment.Unavailable.IsEmpty && effect.TrackedCards.Any(payment.Unavailable.Contains)) continue;
                 if (effect is DefinedEffect { Condition: { } duration })
                 {
@@ -403,7 +403,7 @@ internal static class LegacyBoard
             }
             if (payment is not null && effect is not IDefinedEffect)
             {
-                if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive())
+                if (effect.StaticAbilityOf is { IsPresentOnBattlefield: true } || effect.IsLive())
                     NoteUncertain(effect);
                 continue;
             }
@@ -540,7 +540,7 @@ internal static class LegacyBoard
                     || !WritesThrough(effect, through)
                     || ((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
                     || !AffectsCapturedZone(definition)
-                    || source is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
+                    || source is not { IsPresentOnBattlefield: true } && !effect.IsLive()) continue;
                 if (source is not null) zones |= 1 << (int)source.Zone;
                 Include(definition);
             }

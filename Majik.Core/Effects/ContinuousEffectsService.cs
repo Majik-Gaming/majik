@@ -804,6 +804,7 @@ public sealed partial class ContinuousEffectsService
     internal void Register(ContinuousEffect effect, ResolutionContext? resolution)
     {
         if (effect == null) throw new ArgumentNullException(nameof(effect));
+        if (effect is not StaticAbilityEffect && effect.ChangesCharacteristics && effect.TracksPhasedObject()) return;
         if (effect is DefinedEffect { Condition: { } duration } defined)
         {
             if (_simultaneousDepth != 0)
@@ -1581,7 +1582,7 @@ public sealed partial class ContinuousEffectsService
 
         public static KeywordCounters On(Permanent permanent)
         {
-            if (permanent.Zone != Majik.Core.Zones.ZoneType.Battlefield) return None;
+            if (!permanent.IsPresentOnBattlefield) return None;
             List<(Majik.Core.Layers.Timestamp Since, string Keyword)>? found = null;
             foreach (var (type, count) in permanent.Counters.All)
             {
@@ -1673,7 +1674,7 @@ public sealed partial class ContinuousEffectsService
         // CR 113.6 — a static ability that is not characteristic-defining
         // functions only on the battlefield.
         if (chars is not CreatureCharacteristics { PowerToughnessModifier: { } ability } cc) return;
-        if (permanent.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         if (Majik.Core.Cards.CharacteristicContext.For(permanent, this) is not { } ctx) return;
         cc.Power += ability.Power(ctx);
         cc.Toughness += ability.Toughness(ctx);
@@ -1981,7 +1982,7 @@ public sealed partial class ContinuousEffectsService
         // CR 613.8 — the effect of a static ability its permanent has lost does not exist.
         if (!effect.IsLive() || IsLost(effect))
         {
-            grant.RevokeAll();
+            grant.RevokeAll(keepPhasedBearers: true);
             return;
         }
 
@@ -2021,7 +2022,8 @@ public sealed partial class ContinuousEffectsService
         void Consider(Permanent? permanent)
         {
             if (permanent is null) return;
-            if (permanent.Zone != ZoneType.Battlefield && effect is not DefinedStaticEffect { SelfGrant: not null }) return;
+            if (!permanent.IsPresentOnBattlefield
+                && (permanent.IsPhasedOut || effect is not DefinedStaticEffect { SelfGrant: not null })) return;
             if (layered is null)
             {
                 if (!effect.AppliesTo(permanent)) return;
@@ -2800,7 +2802,7 @@ public sealed partial class ContinuousEffectsService
     // forward or adding a creature subtype to a group that can change in layer 4 (CR 613.6, 613.8).
     private Majik.Core.Layers.Legacy.LiveTypeLayer? TypeLayerAt(Permanent permanent)
     {
-        if (_readingTypeLayer || permanent.Zone != ZoneType.Battlefield
+        if (_readingTypeLayer || !permanent.IsPresentOnBattlefield
             || (_orderedTypeEffects == 0 || SoleSubtypeEffect) && !TypeEffectsMayDepend()
             || (permanent.Controller ?? permanent.Owner)?.Game is not { } game
             || !ReferenceEquals(game.Services.Effects, this)) return null;
@@ -2840,7 +2842,8 @@ public sealed partial class ContinuousEffectsService
             var definition = data?.Def ?? effect.PaymentDefinition;
             if (definition is null)
             {
-                if (effect.Layer != Layer.Type || !effect.IsActive()) continue;
+                if (effect.Layer != Layer.Type || !effect.IsActive()
+                    || effect is StaticAbilityEffect { StaticSource.IsPhasedOut: true }) continue;
                 collides = false;
                 break;
             }
@@ -2885,6 +2888,7 @@ public sealed partial class ContinuousEffectsService
     private List<ContinuousEffect> CharacteristicEffectsOn(Permanent permanent,
         Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer, Layer through)
     {
+        if (permanent.IsPhasedOut) return [];
         var applicable = new List<ContinuousEffect>();
         foreach (var effect in _effects)
         {
@@ -2906,7 +2910,7 @@ public sealed partial class ContinuousEffectsService
     private PermanentCharacteristics CharacteristicsThrough(Permanent perm, Layer last)
     {
         var chars = SeedPrintedCharacteristics(perm);
-        if (_effects.Count == 0) return chars;
+        if (_effects.Count == 0 || perm.IsPhasedOut) return chars;
 
         var layers = _effects
             .Where(e => e.ChangesCharacteristics && e.Layer <= last)

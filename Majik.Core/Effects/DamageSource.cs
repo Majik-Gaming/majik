@@ -117,7 +117,7 @@ public sealed record DamageSourceInfo(
 
     private static ObjectSnapshot? Departed(object? source, object? resolving) =>
         source is Card card && DamageSourceScope.ObjectOf(resolving) is { } named
-        && named.CardId == card.Ref.CardId && named != card.Ref ? card.Memory?.Of(named) : null;
+        && named.CardId == card.Ref.CardId ? ObjectViews.LastSeen(card, named) : null;
 
     public static DamageSourceInfo Of(object source)
     {
@@ -131,12 +131,12 @@ public sealed record DamageSourceInfo(
     /// even if its card has returned as a different object. It does not read the stack bearer.</summary>
     internal static DamageSourceInfo? Of(Card card, ObjectRef named)
     {
-        if (card is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent && permanent.Ref == named)
+        if (card is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } permanent && permanent.Ref == named)
             return Current(permanent);
-        if (card.Memory?.Of(named) is { Zone: ZoneType.Battlefield } departed)
+        if (ObjectViews.LastSeen(card, named) is { Zone: ZoneType.Battlefield } departed)
             return From(card, departed.Controller, departed.DamageKeywords, named, departed);
         // Turning a manifested object face up can give the same object another card representation (CR 708.8).
-        return card.Owner?.Game?.TryGet(named) is Permanent { Zone: ZoneType.Battlefield } revealed ? Current(revealed) : null;
+        return card.Owner?.Game?.TryGet(named) is Permanent { IsPresentOnBattlefield: true } revealed ? Current(revealed) : null;
 
         DamageSourceInfo Current(Permanent permanent) =>
             From(permanent, permanent.Controller, DamageKeywords.Of(permanent), named);
