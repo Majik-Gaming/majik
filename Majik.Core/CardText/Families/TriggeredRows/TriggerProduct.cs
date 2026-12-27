@@ -123,7 +123,7 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     internal abstract TriggerOffer Offers(TriggerDef trigger);
 
     /// <summary>Which event inputs the instruction must actually use when the event has a narrower proof.</summary>
-    internal virtual TriggerOffer RequiredInstructionOffers => TriggerOffer.None;
+    internal virtual TriggerOffer RequiredInstructionOffers(EffectDef effect) => TriggerOffer.None;
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
@@ -169,6 +169,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect may be one step of a joined instruction (<see cref="JoinedRow"/>): it reads nothing an
     /// earlier step did, and a game joins it.</summary>
     internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
+
+    /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
+    internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
@@ -357,7 +360,7 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
+        if (!then.Takes(effect, targets) || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
@@ -369,9 +372,10 @@ internal static class TriggerProduct
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
+        var required = on.RequiredInstructionOffers(effect);
         var amount = AmountNeeds(effect, targets);
         return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
-            && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+            && (needs & required) == required
             && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
 

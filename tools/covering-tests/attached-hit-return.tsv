@@ -1,0 +1,4 @@
+Majik.Core.Api.Tests/Families/AttachedHitReturnInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.AttachedHitReturnInAGameTests	-	Equipped combat damage, ordered targets and choices, bots and replay
+Majik.Core/CardText/Families/TriggeredRows/AttachedCombatDamageRow.cs	Majik.Core.Api.Tests	class	Families.AttachedHitReturnInAGameTests	-	One positive hit to a player, whose trigger belongs to the Equipment controller
+Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.AttachedHitReturnInAGameTests	-	Resolve a return choice after the rest of the effect has started
+Majik.Core/Players/Agents/GraveyardReturnPolicy.cs	Majik.Core.Api.Tests	class	Families.AttachedHitReturnInAGameTests	-	Both bots rank the creature cards for the joined trigger

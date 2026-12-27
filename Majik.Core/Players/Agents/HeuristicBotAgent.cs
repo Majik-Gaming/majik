@@ -891,7 +891,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     }
                 }
             }
-            if (request.Effect is Definitions.EffectDef.ReturnFromGraveyard back)
+            if (GraveyardReturnPolicy.ForTarget(request) is { } back)
                 return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)

@@ -8,6 +8,7 @@ internal sealed class EffectDefReturnFromGraveyardCase : RecordCase<EffectDef.Re
 
     internal override IEnumerable<object> Different() =>
     [
+        new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Hand()) { MayReturn = true },
         new EffectDef.ReturnFromGraveyard(new Affected.Target(1), new ReturnTo.Hand()),
         new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
     ];

@@ -827,6 +827,15 @@ with the printed characteristics, abilities and tapped state. Token replacements
 (CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
 the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
 
+### Life gain and an optional return after an equipped hit
+
+The Equipment's controller gains life and may return the announced creature card after a positive combat hit to a player
+(CR 301.5f, 510.2, 603.3a). At announcement that controller chooses zero or one creature card from their graveyard
+(CR 603.3d). Zero targets leaves the life gain intact. A sole target that left the graveyard makes the whole ability
+fail to resolve (CR 400.7, 608.2b). If the target remains legal, the life gain happens first and the return step asks
+whether to move that card to hand (CR 608.2c–d). Moving or losing the Equipment after announcement has no effect on
+the firing (CR 113.7a).
+
 ### Damage received by a permanent
 
 A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
