@@ -200,10 +200,10 @@ public static class DefinitionBuild
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
-                // CR 702.40. A spell of any type can have storm.
-                case AbilityDef.Keyword { Name: StormHelper.Keyword, Value: null }:
-                    if (markers) frames.Add(new KeywordAbility(StormHelper.Keyword, card, owner));
-                    frames.Add(StormHelper.Build(card, owner));
+                // CR 702.40, 702.144. These triggers function while the card is a spell.
+                case AbilityDef.Keyword { Name: StormHelper.Keyword or Demonstrate.Keyword, Value: null } spellKeyword:
+                    if (markers) frames.Add(new KeywordAbility(spellKeyword.Name, card, owner));
+                    frames.Add(spellKeyword.Name == StormHelper.Keyword ? StormHelper.Build(card, owner) : Demonstrate.Build(card, owner));
                     break;
                 // A keyword that is a triggered ability built from its bearer: the marker on a card being
                 // built, and the trigger on it or on a copy of it (CR 707.2).

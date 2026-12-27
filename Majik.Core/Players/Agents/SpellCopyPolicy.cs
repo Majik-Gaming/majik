@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -22,7 +25,10 @@ public static class SpellCopyPolicy
     /// <summary>Rank a spell through the same forecast that judged the cast's aim.</summary>
     public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || Of(request.Effect, request.RequirementIndex) is not { } operation)
+        if (request.CopyRetarget is { } retarget)
+            return Demonstrating(game) is { } original && TokenCopySlot(original, retarget.Slot)
+                ? NewTokenTarget(request, retarget) : null;
+        if (Of(request.Effect, request.RequirementIndex) is not { } operation)
             return null;
         return request.LegalCandidates.MaxBy(candidate =>
         {
@@ -95,6 +101,58 @@ public static class SpellCopyPolicy
         }
         return !targets;
     }
+
+    // The two demonstrate questions are asked while the same public trigger is resolving. The
+    // original cast named by that firing is also available when it was countered (CR 608.2h).
+    private static Spell? Demonstrating(GameContext? game) =>
+        game?.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Demonstrate.Keyword, Firing.CastSpell: Spell spell }
+            ? spell : null;
+
+    /// <summary>Whether the free copy is worth the best reply of the least advantaged opponent.</summary>
+    public static bool? AcceptDemonstrate(GameContext? game)
+    {
+        if (game is null || Demonstrating(game) is not { } spell) return null;
+        return game.Opponents.Count > 0
+            && BestToken(game, spell, game.Self) > game.Opponents.Min(player => BestToken(game, spell, player));
+    }
+
+    /// <summary>Give the copy to the opponent who can gain least from it.</summary>
+    public static IReadOnlyList<object>? ChooseDemonstrateOpponent(GameContext game, ChoiceRequest request)
+    {
+        if (request is not { Kind: ChoiceKind.PickOne, Candidates: { Count: > 0 } candidates }
+            || candidates[0] is not Player || Demonstrating(game) is not { } spell)
+            return null;
+        var opponent = candidates.OfType<Player>().MinBy(player => BestToken(game, spell, player));
+        return opponent is null ? null : [opponent];
+    }
+
+    // Read the spell instruction, not its name. Only forecast a payoff we can see on the public battlefield.
+    private static bool TokenCopySlot(Spell spell, int slot) =>
+        spell.Card is Card { PrintedDefinition.Faces: [{ Spell.Effect: EffectDef.CreateTokenCopies
+            { Of: CopiedObject.Target target, Except: null } }] } && target.Slot == slot;
+
+    private static int BestToken(GameContext game, Spell spell, Player controller)
+    {
+        if (spell.RetargetRequests is not [{ } request] || !TokenCopySlot(spell, 0)) return 0;
+        var chooser = new TargetChooser(controller, spell.Card, SourceIsSpell: true, X: spell.ChosenX)
+            { Self = NotYetMade, SourceObject = spell.SourceObject };
+        var best = 0;
+        foreach (var candidate in TargetEvaluator.Candidates(request.Spec, game, chooser))
+            best = Math.Max(best, TokenValue(candidate));
+        return best;
+    }
+
+    private static IReadOnlyList<object> NewTokenTarget(TargetRequest request, SpellCopyRetarget retarget)
+    {
+        var current = retarget.CurrentTargets.FirstOrDefault();
+        var best = request.LegalCandidates.MaxBy(TokenValue);
+        return best is not null && TokenValue(best) > TokenValue(current) ? [best] : [];
+    }
+
+    private static int TokenValue(object? target) => target is Permanent permanent
+        ? Math.Max(Math.Max(1, CurrentCharacteristics.ManaValue(permanent)),
+            CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() : 0)
+        : 0;
 
     private static bool IsOurs(object target, GameContext game) => target switch
     {

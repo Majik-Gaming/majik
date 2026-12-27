@@ -26,9 +26,9 @@ public static class TargetPolicy
         GameContext ctx, Player self, TargetRequest request,
         IBotDecisionSink? sink = null)
     {
+        if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (request.CopyRetarget is { } copy)
             return PickNewTargets(ctx, self, request, copy, sink);
-        if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;

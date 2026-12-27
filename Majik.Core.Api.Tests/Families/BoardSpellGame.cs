@@ -129,6 +129,10 @@ internal abstract class BoardSpellGame : SpellRowGame
         var foe = game.Players.First(p => !ReferenceEquals(p, caster));
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printed = PrintedLines.Of(row);
+        // CR 702.144a. The spell-body proof keeps the original spell and the copy it arranges.
+        if (printed.Any(line => DemonstrateInAGameTests.ReadsDemonstrate(row, line)))
+            game.Script(caster).OtherDeclarativeYesNoAnswer = prompt =>
+                prompt.StartsWith(Majik.Core.Keywords.Demonstrate.Keyword, StringComparison.Ordinal) ? false : null;
         var castsAgain = countered && !printed.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
         // The first cast and Counterspell are both in the recast's turn history (CR 702.40).
         var stormCopies = castsAgain ? 2 * printed.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;

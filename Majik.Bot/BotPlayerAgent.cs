@@ -419,7 +419,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         string question,
         string? sourceCardName,
         CancellationToken ct = default)
-        => WrapAsync(() => YesNoPolicy.Accepts(_self, ctx, question, BotIntent.None, sourceCardName), ct);
+        => WrapAsync(() => SpellCopyPolicy.AcceptDemonstrate(ctx)
+            ?? YesNoPolicy.Accepts(_self, ctx, question, BotIntent.None, sourceCardName), ct);
 
     /// <summary>
     /// CR 118.3, 605.3a — a cost asked while a spell or ability resolves
@@ -441,6 +442,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync<IReadOnlyList<object>>(() =>
         {
             var candidates = req.Candidates ?? Array.Empty<object>();
+            if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return recipient;
 
             // CR 603.12 / 701.21 — a reflexive "you may" trade and a choice of
             // which permanent to sacrifice: the shared policy both bot agents
