@@ -1,11 +1,16 @@
 using FluentAssertions;
+using Majik.Bot.Search;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Bot.Tests.Search;
@@ -87,5 +92,49 @@ public sealed class SuspendBotTests
         var (casts, _) = await PlayAsync(Deck(("Plains", 24), ("Lotus Bloom", 16)), "Default", 10);
 
         casts.Should().Contain(c => c.Name == "Lotus Bloom" && c.FromSuspend);
+    }
+
+    [Theory]
+    [InlineData("Plunder", "Forest", true, false)]
+    [InlineData("Plunder", "Forest", false, false)]
+    [InlineData("Shivan Meteor", "Grizzly Bears", true, false)]
+    [InlineData("Shivan Meteor", "Grizzly Bears", false, false)]
+    [InlineData("Plunder", "Forest", true, true)]
+    [InlineData("Plunder", "Forest", false, true)]
+    [InlineData("Shivan Meteor", "Grizzly Bears", true, true)]
+    [InlineData("Shivan Meteor", "Grizzly Bears", false, true)]
+    public async Task TheBotsCastFromSuspendOnlyWhenTheOpponentHasATarget(
+        string name, string targetName, bool engineBot, bool opposingTarget)
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        game.SetTurn(alice);
+        var spell = (Card)game.Place(alice, name, ZoneType.Hand);
+        var target = game.Place(opposingTarget ? game.Bob : alice, targetName);
+        game.AddMana(alice, "{5}{R}{R}");
+
+        var offers = LegalActionEnumerator.ForPriority(game.Context(alice), alice).OfType<PriorityAction.CastSpell>()
+            .Where(cast => ReferenceEquals(cast.Card, spell)).ToArray();
+        var suspend = offers.Single(cast => cast.AlternativeCost is SuspendAlternativeCost);
+        if (!opposingTarget) offers.Should().ContainSingle("the special action does not need a worthwhile target");
+
+        (await game.ActAsync(alice, suspend)).Should().BeTrue();
+        spell.Zone.Should().Be(ZoneType.Exile);
+        var turns = spell.SuspendTimeCounters!.Value;
+        game.SetAgent(alice, engineBot ? new HeuristicBotAgent()
+            : new BotPlayerAgent(alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 1)));
+        var drains = game.Record<SuspendCounterDrainedEvent>();
+        var casts = game.Record<SpellCastEvent>();
+
+        for (var upkeep = 1; upkeep <= turns; upkeep++)
+        {
+            game.SetTurn(alice, turn: upkeep * 2 + 1);
+            await game.BeginStepAsync(StepStateType.Upkeep);
+        }
+
+        drains.Should().ContainSingle(e => ReferenceEquals(e.Card, spell));
+        casts.Count(e => ReferenceEquals(e.Spell.Card, spell)).Should().Be(opposingTarget ? 1 : 0);
+        spell.Zone.Should().Be(opposingTarget ? ZoneType.Graveyard : ZoneType.Exile);
+        target.Zone.Should().Be(opposingTarget ? ZoneType.Graveyard : ZoneType.Battlefield);
     }
 }

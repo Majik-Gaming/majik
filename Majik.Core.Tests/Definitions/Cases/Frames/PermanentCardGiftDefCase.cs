@@ -24,7 +24,7 @@ internal sealed class PermanentCardGiftDefCase : FrameCase<PermanentCardGiftDef>
 
     protected override Shown<CopySighting> OnACopy(PermanentCardGiftDef frame) =>
         Shown<CopySighting>.Of(new CopySighting(GiftMarker, Gift),
-            new CopySighting(TriggeredAbilityDefCases.TriggeredAbilityDefCase.OwnTriggeredAbilities, PermanentCardGiftDef.Delivery));
+            new CopySighting(CopyReadings.OwnTriggeredAbilities, PermanentCardGiftDef.Delivery));
 }
 
 internal sealed class GivePromisedCardGiftCase : RecordCase<EffectDef.GivePromisedCardGift>
