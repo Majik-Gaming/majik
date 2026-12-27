@@ -181,7 +181,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
                      })
             {
                 bool Ask() => new ManaAvailability(new PaymentContext(game.Alice, game.Services.Effects))
-                    .CanPayWithAnySource(ManaCost.Parse(cost), spend, card);
+                    .CanPayWithAnySource(ManaCost.Parse(cost), spend, card) == ManaAffordability.Payable;
                 var grouped = Ask();
                 bool alone;
                 using (ManaPaymentResolver.WithoutGrouping()) alone = Ask();
@@ -412,7 +412,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
             var spend = ManaSpendContext.ForProspectiveCast(card, game.Alice);
 
             CostReduction.LargestAffordableX(card, game.Alice, game.Players,
-                total => mana.CanPayWithAnySource(total, spend, card), upTo: mana.Potential,
+                total => mana.CanPayWithAnySource(total, spend, card) == ManaAffordability.Payable, upTo: mana.Potential,
                 activePlayer: game.Alice).Should().Be(largest);
             game.Script(game.Alice).QueueX(x);
             (await game.CastAsync(game.Alice, card)).Should().Be(x == largest, $"X = {x}");
@@ -444,7 +444,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
         {
             ManaPaymentResolver.ResetSearchStates();
             mana.CanPayWithAnySource(ManaCost.Parse(cost), ManaSpendContext.ForProspectiveCast(card, game.Alice), card)
-                .Should().Be(payable, cost);
+                .Should().Be(payable ? ManaAffordability.Payable : ManaAffordability.Impossible, cost);
             measured.Add($"{cost}: {ManaPaymentResolver.SearchStatesTotal}");
             ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(2_000, string.Join("; ", measured));
         }

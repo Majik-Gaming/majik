@@ -42,8 +42,8 @@ internal static class SuspendFromHand
             return $"Cannot suspend {card.Name}: {now}";
         }
         if (Rules.ActionValidator.WhyCantBeginToCast(card, caster, alternative: suspend) is { } why) return why;
-        return mana.CanPayWithAnySource(suspend.AlternativeManaCost, ManaSpendContext.None, card)
-            ? null
-            : $"{card.Name} can't be suspended: its suspend cost {suspend.AlternativeManaCost} cannot be paid.";
+        return mana.CanPayWithAnySource(suspend.AlternativeManaCost, ManaSpendContext.None, card) == ManaAffordability.Impossible
+            ? $"{card.Name} can't be suspended: its suspend cost {suspend.AlternativeManaCost} cannot be paid."
+            : null;
     }
 }
