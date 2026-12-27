@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 /// "Whenever [an object does something], [effect]" (CR 603.2): the product of the event rows and instruction rows
 /// (<see cref="TriggerProduct"/>, the files of <c>TriggeredRows</c>). A new event or instruction is one row with its game.
 /// An intervening "if" is a third side (<see cref="TriggerConditionRow"/>), asked as the ability triggers and as it
-/// resolves (CR 603.4). No event row offers the object the event happened to yet. A pair the older frame proof
+/// resolves (CR 603.4). A pair the older frame proof
 /// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. A row says what targets it takes.
 /// </summary>
 internal sealed class WatchedEventPartition : TriggeredLinePartition

@@ -202,7 +202,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
         TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
-            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
+            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : $", TriggerPlayer.{t.To}")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
         TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",

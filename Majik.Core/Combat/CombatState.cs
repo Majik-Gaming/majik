@@ -242,6 +242,8 @@ public sealed class CombatState
     /// they were declared or arrived.</summary>
     public IReadOnlyList<Block> Blocks => LiveBlocks().Select(b => b.Record).ToList();
 
+    internal ImmutableList<Block> BlockRecords => _data.Blocks;
+
     /// <summary>CR 509.1h — the attacking creatures that are blocked. One stays
     /// blocked when every creature blocking it has gone.</summary>
     public IReadOnlyList<ObjectRef> Blocked
@@ -350,7 +352,9 @@ public sealed class CombatState
     /// onto the battlefield blocking it. It stays blocked whatever happens to
     /// its blockers.</summary>
     public bool IsBlocked(Permanent? creature) =>
-        AttackOf(creature) is { } attack && _data.Blocked.Contains(attack.Attacker);
+        AttackOf(creature) is { } attack && WasBlocked(attack.Attacker);
+
+    internal bool WasBlocked(ObjectRef attacker) => _data.Blocked.Contains(attacker);
 
     /// <summary>CR 509.3a,c — membership in the most recent declaration, by object identity.</summary>
     internal bool BlockedOrBecameBlockedInDeclaration(ObjectRef creature)

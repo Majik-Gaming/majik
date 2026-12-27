@@ -378,15 +378,15 @@ public abstract partial record TriggerDef : IDefinitionData
             });
     }
 
-    /// <summary>"Whenever a [noun] you control deals combat damage to a player" or "to an opponent" (CR 510.2,
-    /// 603.2c): each creature that matches as it deals the damage gives its own firing. The creature is this firing's
-    /// "it", the damaged player its "that player".</summary>
+    /// <summary>"Whenever a [noun] you control deals combat damage to a player" or "whenever a creature deals
+    /// combat damage to you" (CR 510.2, 603.2c). Each hit supplies its creature and the damaged player to its firing.</summary>
     public sealed record ObjectHitsAPlayer(ObjectFilter What, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
     {
         public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
+            || To == TriggerPlayer.You && What is ObjectFilter.HasCardType { Type: CardType.Creature }
             ? To : throw new ArgumentOutOfRangeException(nameof(To));
 
-        internal override string Words => CardText.Families.ObjectHitsAPlayerTriggerFamily.Subject(What)
+        internal override string Words => CardText.Families.ObjectHitsAPlayerTriggerFamily.Subject(What, To)
             + CardText.Families.ObjectHitsAPlayerTriggerFamily.DamageTo(To);
 
         internal override Referent Referent => Referent.TriggeringPermanent;
@@ -397,7 +397,8 @@ public abstract partial record TriggerDef : IDefinitionData
                 if (hit.Amount <= 0 || hit.TargetPlayer is not { } damaged || ability is not TriggeredAbility firing)
                     return false;
                 var you = Triggers.You(ability, builtFor);
-                if (!ReferenceEquals(hit.Source.Controller, you) || !Triggers.IsDamagedSeat(To, you, damaged)
+                if (!Triggers.IsDamagedSeat(To, you, damaged)
+                    || To != TriggerPlayer.You && !ReferenceEquals(hit.Source.Controller, you)
                     || !hit.Source.IsEffectivelyCreature()) return false;
                 var bearer = ability.Source as Permanent;
                 var scope = new Effects.LiveScope(bearer, you, bearer?.ActiveEffects ?? hit.Source.ActiveEffects);

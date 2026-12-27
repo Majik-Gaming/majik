@@ -70,6 +70,7 @@ public sealed class TriggerProductInAGameTests
             // The separate cast-entry game includes the required intervening condition.
             || pair.Then == "counter-then-cast"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
+            || pair.Then == "destroy-that-creature" && pair.Head != CombatDealerInAGameTests.Head
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Then == "copy-cast" && pair.On != "your-cast"

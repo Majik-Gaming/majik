@@ -23,8 +23,11 @@ internal static partial class TriggeredLineGames
         Board board, bool sourceLeaves)
     {
         var named = 0;
+        var incoming = words.Trigger == WatchedCombatDamageEventGame.HitsYou;
+        var active = incoming ? foe : you;
+        var defender = incoming ? you : foe;
         var said = Hits().Match(words.Trigger);
-        var (before_, kind, with) = (said.Groups["before"].Value, said.Groups["kind"].Value, said.Groups["with"].Value);
+        var (before_, kind, with) = (said.Groups["before"].Value, incoming ? "creature" : said.Groups["kind"].Value, said.Groups["with"].Value);
         var narrow = before_.Length > 0 || kind is not "creature" || with.Length > 0;
         var attackers = new List<Permanent> { Raider(before_, kind, with, true), Raider(before_, kind, with, true) };
         if (narrow) attackers.Add(Raider(before_, kind, with, false));
@@ -32,19 +35,19 @@ internal static partial class TriggeredLineGames
 
         // "target artifact token you control": the board holds one, which does not attack.
         if (words.Subject.Contains("artifact token", StringComparison.Ordinal))
-            board = board with { Yours = [.. board.Yours, Raider("artifact", "token", "", true)] };
-        game.SetTurn(you);
+            board = board with { Yours = [.. board.Yours, Raider("artifact", "token", "", true, you)] };
+        game.SetTurn(active);
         var targets = Chosen(words, board, source, you);
         Target(game, you, words, targets, () => source);
         if (words.Optional)
             for (var i = 0; i < firings; i++) game.Script(you).QueueYesNo(true);
-        game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
+        game.Script(active).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, defender))]));
         const StepStateType step = StepStateType.CombatDamage;
         Moment? before = null;
         Snap? after = null;
         // The board is read with the first ability on the stack, and again once combat is over, so a firing of a creature
         // the noun does not name is counted whichever damage step it came in (CR 510.4).
-        void Watch() => game.Script(you).QueuePriorityAt(step, _ =>
+        void Watch() => game.Script(active).QueuePriorityAt(step, _ =>
         {
             if (game.Services.Stack.Count == 0) Watch();
             else
@@ -56,18 +59,18 @@ internal static partial class TriggeredLineGames
             return PriorityAction.Pass;
         });
         Watch();
-        game.Script(you).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
+        game.Script(active).QueuePriorityAt(StepStateType.EndOfCombat, _ =>
         {
             after = Capture(game, words);
             return PriorityAction.Pass;
         });
-        await game.RunTurnAsync(you);
+        await game.RunTurnAsync(active);
         before.Should().NotBeNull($"'{words.Trigger}' triggers on the damage");
         after.Should().NotBeNull("priority comes back once the abilities have resolved");
         Compare(game, you, words, before!, after!, firings);
 
         // A creature the noun names, or one it lacks a word of.
-        Permanent Raider(string adjective, string noun, string rider, bool counted)
+        Permanent Raider(string adjective, string noun, string rider, bool counted, Player? owner = null)
         {
             // Each has a name of its own, so two legendary ones both stay (CR 704.5j).
             var definition = CardDefinition.Creature($"Fixture Raider {++named}", "", 1, 4);
@@ -116,7 +119,8 @@ internal static partial class TriggeredLineGames
                 default: throw new NotSupportedException($"The games have no attacker for '{words.Trigger}'.");
             }
 
-            var raider = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you));
+            owner ??= active;
+            var raider = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
             raider.ClearSummoningSickness();
             raider.IsToken = token;
             return raider;

@@ -62,7 +62,18 @@ public sealed class RepeatThisTurnFamily : INodeFamily<EffectDef.RepeatThisTurn>
         Targets.Count: 0,
         If: null,
         Optional: false,
-    };
+    } || frame is
+    {
+        When: TriggerDef.ObjectHitsAPlayer { To: TriggerPlayer.You },
+        Effect: EffectDef.Instructions
+        {
+            Steps: [EffectDef.Destroy { Who: Affected.TriggeringPermanent, CantBeRegenerated: false },
+                EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed } tokens],
+        },
+        Targets.Count: 0,
+        If: null,
+        Optional: false,
+    } && CreatureTokensRow.MatchesBatch(tokens);
 
     public string Render(EffectDef.RepeatThisTurn node, IRenderer renderer)
     {

@@ -6,12 +6,15 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
 {
+    internal const string HitsYou = "Whenever a creature deals combat damage to you";
+
     internal override string Id => "watched-combat-damage";
 
     internal override IReadOnlyList<string> Heads =>
     [
         "Whenever an artifact creature you control deals combat damage to a player",
         "Whenever a creature you control deals combat damage to an opponent",
+        HitsYou,
         "Whenever a creature you control with flying deals combat damage to a player",
         "Whenever a Saproling you control deals combat damage to a player",
     ];
@@ -20,10 +23,12 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
     // of a narrower head do not name, gives none.
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        var narrow = !head.Contains("a creature you control deals", StringComparison.Ordinal);
-        var first = CombatDamageHits.Attacker(game, you, head);
-        var second = CombatDamageHits.Attacker(game, you, head);
+        var toYou = head == HitsYou;
+        var attacker = toYou ? game.Players.Last(seat => seat != you) : you;
+        var narrow = !toYou && !head.Contains("a creature you control deals", StringComparison.Ordinal);
+        var first = CombatDamageHits.Attacker(game, attacker, head);
+        var second = CombatDamageHits.Attacker(game, attacker, head);
         Permanent[] attackers = narrow ? [first, second, CombatDamageHits.Attacker(game, you, "")] : [first, second];
-        return CombatDamageHits.Attack(game, you, attackers, 2, watch);
+        return CombatDamageHits.Attack(game, attacker, attackers, 2, watch, defender: toYou ? you : null);
     }
 }
