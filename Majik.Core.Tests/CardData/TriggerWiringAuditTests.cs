@@ -5,7 +5,9 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -19,7 +21,8 @@ namespace Majik.Core.Tests.CardData;
 /// Scans every implemented card in the embedded Modern pool for oracle text
 /// that implies a triggered ability ("When", "Whenever", "At the beginning
 /// of") and flags any card that builds through the production card-build path
-/// without binding at least one <see cref="ITriggeredAbility"/>.
+/// without binding at least one <see cref="ITriggeredAbility"/> or, for a
+/// turn-scoped delayed spell trigger, without defining the registration.
 ///
 /// BUILD PATH:
 /// The audit mirrors the prod path faithfully:
@@ -52,9 +55,8 @@ namespace Majik.Core.Tests.CardData;
 ///   gap) and removed the 10 already-fixed stale entries (Baral, Asmoran,
 ///   Bloodthirsty Adversary, Festival Crasher, Kiln Fiend, Leyline Binding,
 ///   Leyline of Combustion, Leyline of Lightning, Mirari's Wake,
-///   Necrodominance). Every implemented card with trigger text now binds an
-///   ITriggeredAbility through its prod build path; the real-pool audit
-///   verifies them all directly with no allowlist.
+///   Necrodominance). The real-pool audit checks resident abilities and
+///   turn-scoped spell registrations through their production build paths.
 /// </summary>
 [Trait("Category", "Guard")]
 public class TriggerWiringAuditTests
@@ -81,6 +83,25 @@ public class TriggerWiringAuditTests
 
     private static bool HasTriggerAbility(Majik.Core.Cards.ICard card) =>
         PrintedAbilities.IncludingStationSymbols(card).OfType<ITriggeredAbility>().Any();
+
+    private static bool HasTurnScopedSpellText(CardEntity card) =>
+        card.OracleText is { } oracle && Regex.IsMatch(oracle,
+            @"^\s*(Until end of turn, whenever |Whenever [^,\r\n]+ this turn, )",
+            RegexOptions.IgnoreCase | RegexOptions.Multiline)
+        && TypeLineParser.Parse(card.TypeLine).Types.Any(type =>
+            type is CardType.Instant or CardType.Sorcery);
+
+    private static bool RegistersTurnScopedTrigger(Majik.Core.Cards.ICard? card) =>
+        card is Majik.Core.Cards.Card { Definition: { } definition }
+        && definition.Faces.Any(face => RegistersTurnScopedTrigger(face.Spell?.Effect));
+
+    private static bool RegistersTurnScopedTrigger(EffectDef? effect) => effect switch
+    {
+        EffectDef.RepeatThisTurn => true,
+        EffectDef.Sequence sequence => sequence.Steps.Any(RegistersTurnScopedTrigger),
+        EffectDef.Modal modal => modal.Modes.Any(mode => RegistersTurnScopedTrigger(mode.Effect)),
+        _ => false,
+    };
 
     /// <summary>
     /// Build a card through the same path as GameFacade.BuildDeckCard:
@@ -332,7 +353,8 @@ public class TriggerWiringAuditTests
         var gaps = new List<string>();
         foreach (var entity in implemented)
         {
-            if (!HasTriggerText(entity.OracleText) && (StationSections.Of(entity, out _) is not { } sections
+            var turnScopedSpell = HasTurnScopedSpellText(entity);
+            if (!turnScopedSpell && !HasTriggerText(entity.OracleText) && (StationSections.Of(entity, out _) is not { } sections
                 || !sections.Lines.Any(line => HasTriggerText(line.Body)))) continue;
             withTriggerText++;
 
@@ -348,13 +370,12 @@ public class TriggerWiringAuditTests
             if (ImplementedCardNames.HasRealFactory(entity.Name)) factoryBacked++;
             else binderOnly++;
 
-            if (KnownNonTriggerCards.ContainsKey(entity.Name)) continue;
-            if (KnownMissingTriggerBugs.ContainsKey(entity.Name)) continue;
+            if (!turnScopedSpell
+                && (KnownNonTriggerCards.ContainsKey(entity.Name) || KnownMissingTriggerBugs.ContainsKey(entity.Name)))
+                continue;
 
             var card = BuildCard(entity.Name, alice, repo, effects);
-            if (card is null) continue;
-
-            if (!HasTriggerAbility(card))
+            if (turnScopedSpell ? !RegistersTurnScopedTrigger(card) : card is not null && !HasTriggerAbility(card))
                 gaps.Add($"{entity.Name} :: {Truncate(entity.OracleText)}");
         }
 
@@ -366,7 +387,7 @@ public class TriggerWiringAuditTests
             $"KnownMissingBugs={KnownMissingTriggerBugs.Count}.";
 
         gaps.Should().BeEmpty(
-            "implemented cards with trigger text must bind a triggered ability " +
+            "implemented cards with trigger text must bind a triggered ability or define its delayed registration " +
             "via their prod build path.\n" +
             statsLine + "\n" +
             "For each card below, either:\n" +
