@@ -14,14 +14,14 @@
     }
   },
   "other": {
-    "revision": "a7f386e817d86a8272e25d45afc5542dcb6f1118",
-    "measured": "2026-12-27T09:28Z",
+    "revision": "99cbf944fc04fcaf8d9611a7a8073e2a5a977bf8",
+    "measured": "2026-12-27T09:32Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":24,"deckProblems":0},"fourSeats":{"refusedCards":24,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":23,"deckProblems":0},"fourSeats":{"refusedCards":23,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
-      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
+      {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":38,"deckProblems":0},"fourSeats":{"refusedCards":38,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1333,
+  "missingCards": 1332,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118","measured":"2026-12-27T09:28Z","count":4,"names":["Brazen Collector","Fast Forward","Qo'noS Quartermaster","Savage Ventmaw"],"currentDeckCount":0}
+  "beingChecked": {"revision":"99cbf944fc04fcaf8d9611a7a8073e2a5a977bf8","measured":"2026-12-27T09:32Z","count":4,"names":["Brazen Collector","Fast Forward","Qo'noS Quartermaster","Savage Ventmaw"],"currentDeckCount":0}
 }
