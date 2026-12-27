@@ -61,8 +61,7 @@ namespace Majik.Core.CardData.Factories;
 ///   copier's per-slot retarget prompt when a live agent + game context are
 ///   available; with no live decision surface the copy keeps the original's
 ///   target verbatim. Same on-cast attachment point as
-///   <see cref="LeylineOfLightningFactory"/>; same copy primitive as
-///   <see cref="GalvanicIterationFactory"/>.
+///   <see cref="LeylineOfLightningFactory"/>.
 /// </summary>
 [CardName("Leyline of Resonance")]
 public static class LeylineOfResonanceFactory

@@ -27,7 +27,9 @@ public static partial class SpellCopyPolicy
     {
         if (request.CopyRetarget is { } retarget)
         {
-            if (Demonstrating(game) is not { } original) return null;
+            // The copy's card may be a bare print. A trigger that copies its own cast still names that cast (CR 608.2h).
+            if (game.Stack.CurrentlyResolving is not TriggeredAbility { Firing.CastSpell: Spell original }
+                || original.Card.Name != retarget.Card.Name) return null;
             if (TokenCopySlot(original, retarget.Slot)) return NewTokenTarget(request, retarget);
             if (retarget.Slot != 0 || RemovalRequest(original) is not { } removal) return null;
             var reserved = ReservedRemoval(game, original, removal);
@@ -111,6 +113,100 @@ public static partial class SpellCopyPolicy
                         || !taken.Any(earlier => earlier.Names(target))))) return true;
         }
         return !targets;
+    }
+
+    /// <summary>
+    /// CR 603.7a, 608.2: the bot's own "when you next cast" sees no cast made while its spell is still on the stack.
+    /// The instant or sorcery it is for waits until then, unless another player has answered above it.
+    /// </summary>
+    internal static bool WaitsForOwnSetup(GameContext game, ICard card)
+    {
+        if (game.Stack.IsEmpty || !Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter)) return false;
+        var waiting = game.Stack.GetAll();
+        for (var i = waiting.Count - 1; i >= 0 && ReferenceEquals(waiting[i].Controller, game.Self); i--)
+            if (waiting[i] is Spell spell
+                && game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// CR 707.10c / 115.7 — new targets for a spell copy's slot, or none to
+    /// keep the ones it has. A current target is replaced only by an offered
+    /// candidate that scores strictly higher; a current target no longer
+    /// offered is worth nothing. Nothing changes when the spell's text does not
+    /// say whether it helps or harms.
+    /// </summary>
+    public static IReadOnlyList<object> Retarget(
+        GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy,
+        Func<object, TargetEffect, double> scoreFor, out IReadOnlyList<(object candidate, double score)> scored)
+    {
+        var effect = TargetEffect.OfSpell(copy.Card, request, request.PrintedSlot ?? copy.Slot, copy.SlotCount);
+        if (effect.Polarity == TargetPolarity.Unknown)
+        {
+            scored = [];
+            return [];
+        }
+
+        bool Offered(object o) => request.LegalCandidates.Any(c => ReferenceEquals(c, o));
+        var onTheStack = ctx.Stack.GetAll().OfType<Spell>()
+            .Where(spell => ReferenceEquals(spell.Controller, self) && spell.Card.Name == copy.Card.Name).ToArray();
+        double Value(object o)
+        {
+            var score = scoreFor(o, effect);
+            return score > 0 && IsDealtWith(o, effect, onTheStack) ? 0 : score;
+        }
+        double Worth(object o)
+        {
+            if (!Offered(o)) return 0;
+            var score = Value(o);
+            // Damage of an unknown amount: no creature is known to be a better
+            // target than the opponent's face (it may survive, X may be lethal).
+            return effect.UnreadDamage && o is Player && score > 0 ? double.MaxValue : score;
+        }
+
+        scored = request.LegalCandidates
+            .Select(c => (candidate: c, score: Value(c)))
+            .OrderByDescending(s => s.score)
+            .ToList();
+        if (copy.SinglePosition)
+        {
+            var current = copy.CurrentTargets.FirstOrDefault();
+            var retainedScore = current is null ? 0 : Value(current);
+            if (effect.UnreadDamage && current is Player && retainedScore > 0) retainedScore = double.MaxValue;
+            if (scored.Count == 0 || scored[0].score <= retainedScore) return Array.Empty<object>();
+            return [scored[0].candidate];
+        }
+
+        var picks = copy.CurrentTargets.ToList();
+        var changed = false;
+        foreach (var (candidate, score) in scored)
+        {
+            if (picks.Count == 0) break;
+            if (picks.Any(p => ReferenceEquals(p, candidate))) continue;
+            var worst = Enumerable.Range(0, picks.Count).MinBy(i => Worth(picks[i]));
+            if (score <= Worth(picks[worst])) break;
+            picks[worst] = candidate;
+            changed = true;
+        }
+
+        // The answer names the whole slot, so every target in it must be offered.
+        if (!changed || !picks.All(Offered)) return Array.Empty<object>();
+        return picks;
+    }
+
+    // The bot's own copies of the same spell waiting on the stack already do to the object all that this one would: a second
+    // destruction, return or block restriction adds nothing, and damage adds nothing past what kills (CR 608.2b, 704.5g).
+    // Another boost for a creature, more damage to a player and a second counter with a payment do add something.
+    private static bool IsDealtWith(object candidate, TargetEffect effect, IReadOnlyList<Spell> onTheStack)
+    {
+        if (effect.Counters || effect.UnreadDamage || candidate is not ICard card
+            || effect.Polarity == TargetPolarity.Beneficial && card is Permanent { Zone: ZoneType.Battlefield })
+            return false;
+        var aimed = onTheStack.Count(spell => spell.ChosenTargets.Any(target => ReferenceEquals(target, candidate)));
+        var each = Math.Max(effect.Damage, effect.Shrink);
+        return aimed > 0 && (each == 0
+            || card is Permanent creature && creature.IsEffectivelyCreature()
+                && aimed * each >= creature.GetEffectiveToughness() - creature.MarkedDamage);
     }
 
     // The two demonstrate questions are asked while the same public trigger is resolving. The

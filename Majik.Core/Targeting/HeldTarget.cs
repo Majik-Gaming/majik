@@ -99,8 +99,8 @@ public sealed class HeldTarget
         new(copied, _object is not null && copied is Card card ? _object.CopyFor(card) : null);
 }
 
-// An inspection-only fork keeps the identity of an unavailable stack target (CR 115.1).
-internal sealed record UnmappedStackOperand(Guid? StackObject);
+// A fork keeps the identity of an unavailable stack target. One already gone is still a chosen target (CR 608.2b).
+internal sealed record UnmappedStackOperand(Guid? StackObject, bool Departed = false);
 
 /// <summary>
 /// The targets of an activated or triggered ability (CR 602.2b, 603.3d), one

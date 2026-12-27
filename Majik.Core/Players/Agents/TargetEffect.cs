@@ -281,7 +281,27 @@ public readonly record struct TargetEffect(
         return new TargetEffect(TargetPolarity.Harmful, dealt, counters, deals && damage.Count == 0);
     }
 
-    private static readonly ConcurrentDictionary<string, TargetPolarity> AuraCache = new();
+    private static readonly ConcurrentDictionary<(string Name, bool PlayerHost), TargetPolarity> AuraCache = new();
+
+    // Read the enchanted player's role. Rewarding an attack against them makes them a worse choice for the caster.
+    private static readonly Regex PlayerAuraHarm = Rx(
+        @"\b(?:enchanted (?:player|opponent)|that player|they) (?:loses?|discards?|mills?|sacrifices?|can't)\b"
+        + @"|\benchanted (?:player|opponent) (?:is attacked|is dealt damage)\b"
+        + @"|\battack(?:s|ing)? enchanted (?:player|opponent)\b"
+        + @"|\bdamage to (?:enchanted (?:player|opponent)|that player|them)\b"
+        + @"|\b(?:creatures?|permanents?) enchanted (?:player|opponent) controls [^.]*\b(?:enter tapped|lose all abilities)\b");
+
+    private static readonly Regex PlayerAuraHelp = Rx(
+        @"\b(?:enchanted (?:player|opponent)|that player|they) (?:draws?|gains?|gets?)\b"
+        + @"|\bthere is an additional (?:beginning phase|upkeep step)\b");
+
+    internal static TargetPolarity PlayerAuraPolarity(ICard card) =>
+        AuraCache.GetOrAdd((SplitCards.PrintedName(card), true), static key =>
+        {
+            var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
+            if (PlayerAuraHarm.IsMatch(oracle)) return TargetPolarity.Harmful;
+            return PlayerAuraHelp.IsMatch(oracle) ? TargetPolarity.Beneficial : TargetPolarity.Unknown;
+        });
 
     private static readonly Regex EnchantedSentence = Rx(@"\benchanted (?:creature|permanent|land|artifact|planeswalker|enchantment|\w+)\b");
 
@@ -309,11 +329,12 @@ public readonly record struct TargetEffect(
     /// in a graveyard returns it, whoever's it is, so it has no side.
     /// </summary>
     private static TargetEffect OfAura(ICard card, TargetRequest request) =>
-        request.Spec.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
-        : new(AuraCache.GetOrAdd(card.Name, static (name, card) =>
+        request.Description is "target player" or "target opponent" ? new(PlayerAuraPolarity(card))
+        : request.Description.Contains("graveyard", StringComparison.OrdinalIgnoreCase) ? Unknown
+        : new(AuraCache.GetOrAdd((card.Name, false), static (key, card) =>
         {
             if (card is Card { Definition.Faces: [var face, ..] } && OfStatics(face) is { } defined) return defined;
-            var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "", "");
+            var oracle = Reminder.Replace(EmbeddedCardRepository.Shared.GetByName(key.Name)?.OracleText ?? "", "");
             var harm = false;
             foreach (var sentence in oracle.Split('\n').SelectMany(l => SentenceBreak.Split(l)).Where(s => EnchantedSentence.IsMatch(s)))
             {

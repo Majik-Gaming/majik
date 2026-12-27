@@ -16,15 +16,14 @@ namespace Majik.Core.CardData;
 
 /// <summary>
 /// #4191 — an Aura's enchant ability (CR 702.5a), read from its printed
-/// "Enchant [object]" line into the engine's one description of a set of
-/// objects (<see cref="TargetSpec"/>). The one reading answers both
+/// "Enchant" line into the engine's description of legal objects or
+/// players (<see cref="TargetSpec"/>). The same reading answers both
 /// questions the rules ask of it:
 /// <list type="bullet">
 ///   <item>what an Aura spell targets as it is cast (CR 303.4a, 601.2c) and
 ///   whether that target is still legal as it resolves (CR 608.2b), through
 ///   <see cref="TargetEvaluator"/> like every other target;</item>
-///   <item>whether the object an Aura on the battlefield is attached to is
-///   still one it can enchant (CR 303.4c, 704.5m):
+///   <item>whether the Aura's host on the battlefield is still legal (CR 303.4c, 704.5m):
 ///   <see cref="CanEnchant"/>.</item>
 /// </list>
 /// A resolving Aura spell enters the battlefield attached to its target
@@ -148,7 +147,7 @@ public static class AuraEnchant
             return host is Card card && TargetCandidateService.MatchesGraveyardCard(card, phrase);
         if (Protection.IsProtectedFrom(host, source)) return false;
         if (host is Player seat)
-            return !seat.HasLost && (phrase == "target player" || (phrase == "target opponent" && seat != you));
+            return seat.IsInGame && TargetCandidateService.MatchesPhrase(seat, phrase, you);
         if (host is not Permanent { Zone: ZoneType.Battlefield } permanent) return false;
         if (permanent.ActiveEffects?.ForbidsEnchanting(permanent, entering) == true) return false;
         if (phrase.Contains("with another Aura attached to it", StringComparison.OrdinalIgnoreCase)

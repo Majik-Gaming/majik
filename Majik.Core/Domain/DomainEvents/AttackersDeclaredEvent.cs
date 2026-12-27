@@ -18,10 +18,32 @@ public class AttackersDeclaredEvent : GameEvent
     /// resolution it answers for then, not for the declaration.</summary>
     public CombatState Combat { get; }
 
-    private IReadOnlyList<TriggeringObject>? _declaredObjects;
+    // Most declarations need neither projection. Keep the same storage for games that use just one.
+    private object? _captured;
+
+    private sealed record Operands(IReadOnlyList<TriggeringObject> Objects, HashSet<Guid> Players);
 
     // Only declaration listeners that need the cohort (CR 603.4) capture it.
-    internal IReadOnlyList<TriggeringObject> DeclaredObjects => _declaredObjects ??= Combat.DeclaredAttackerObjects();
+    internal IReadOnlyList<TriggeringObject> DeclaredObjects
+    {
+        get
+        {
+            if (_captured is Operands both) return both.Objects;
+            if (_captured is IReadOnlyList<TriggeringObject> known) return known;
+            var objects = Combat.DeclaredAttackerObjects();
+            _captured = _captured is HashSet<Guid> players ? new Operands(objects, players) : objects;
+            return objects;
+        }
+    }
+
+    internal bool AttackedPlayer(Guid player)
+    {
+        if (_captured is Operands both) return both.Players.Contains(player);
+        if (_captured is HashSet<Guid> known) return known.Contains(player);
+        var players = Combat.DeclaredPlayerTargets();
+        _captured = _captured is IReadOnlyList<TriggeringObject> objects ? new Operands(objects, players) : players;
+        return players.Contains(player);
+    }
 
     public AttackersDeclaredEvent(CombatState combat)
         : base()

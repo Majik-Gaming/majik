@@ -781,6 +781,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (request.CopyRetarget is { } retarget)
+        {
+            var foe = OpponentThreat.Top(ctx, ctx.Self);
+            return Task.FromResult(SpellCopyPolicy.Retarget(ctx, ctx.Self, request, retarget,
+                (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
+                    ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
+                        request.Description, request.Intent)
+                    : 0, out _));
+        }
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a
@@ -803,8 +812,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
             && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
-            preferSelf = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity
-                != TargetPolarity.Harmful;
+        {
+            var polarity = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity;
+            preferSelf = request.Description is "target player" or "target opponent"
+                ? polarity == TargetPolarity.Beneficial : polarity != TargetPolarity.Harmful;
+        }
 
         // Engine-supplied candidate list takes precedence. Rank them so the
         // "first N" pick is actually the most-impactful N, not the first N
@@ -1960,7 +1972,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public bool RepromptsAfterReversal => false;
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
+        ctx is not null && intent.HasAny(BotIntent.BenefitsTarget | BotIntent.Removal)
+            ? Task.FromResult(OpponentThreat.PickPlayer(ctx.Self, candidates, intent))
+            : BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
 
     public Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default) =>
         BaselineAnswers.ChooseDamageDivisionAsync(this, ctx, source, totalDamage, targets, ct);

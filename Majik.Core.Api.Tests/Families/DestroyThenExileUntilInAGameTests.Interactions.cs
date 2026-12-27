@@ -220,4 +220,34 @@ public sealed partial class DestroyThenExileUntilInAGameTests
         }
     }
 
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimTheDoublecastCopyAtASecondOpposingPermanent(bool desktop)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Carol);
+        game.SetTurn(alice);
+        var first = game.Place(bob, "Grizzly Bears");
+        var second = game.Place(carol, "Hill Giant");
+        var exposed = game.Place(alice, "Craw Wurm");
+        OnTop(game, alice, "Forest");
+
+        await ScenarioKit.Cast(game, alice, "Doublecast", "RR");
+        await game.ResolveAsync();
+        await ScenarioKit.Cast(game, alice, Flourish, "2R", first);
+        var copies = game.Record<SpellCopiedEvent>();
+        game.SetAgent(alice, desktop ? Majik.Bot.BotSeat.Create(alice, "Burn", seed: 1) : new HeuristicBotAgent());
+
+        await game.ResolveAsync();
+
+        var copy = Assert.IsType<Spell>(Assert.Single(copies).Spell);
+        copy.Controller.Should().BeSameAs(alice);
+        Assert.Single(copy.ChosenTargets).Should().BeSameAs(second);
+        first.Zone.Should().Be(ZoneType.Graveyard);
+        second.Zone.Should().Be(ZoneType.Graveyard);
+        exposed.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
 }

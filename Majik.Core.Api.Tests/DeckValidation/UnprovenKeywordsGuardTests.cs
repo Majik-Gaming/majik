@@ -122,7 +122,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string> CastOptionOnASpellWithNoDefinition = new(StringComparer.Ordinal)
     {
         ["Cabal Therapy"] = "#4795",
-        ["Galvanic Iteration"] = "#4076",
         ["Light Up the Stage"] = "#3836",
         ["Memory Deluge"] = "#4076",
     };
@@ -175,7 +174,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// keyword as unproven in the snapshot, not as a keyword.</summary>
     [Theory]
     [InlineData("Light Up the Stage", "Spectacle")]
-    [InlineData("Galvanic Iteration", "Flashback")]
     [InlineData("Memory Deluge", "Flashback")]
     public void ACastOptionOnASpellTheGameCannotCast_IsListedUnproven(string name, string keyword)
     {

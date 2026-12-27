@@ -10,5 +10,6 @@ internal sealed class OpponentAttackRow : TriggerEventRow
     internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent
         | TriggerOffer.Once | TriggerOffer.NewToken | TriggerOffer.Player | TriggerOffer.AttackDeclaration;
 
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerAttacks { ByOpponent: true };
+    internal override bool Matches(TriggerDef trigger) =>
+        trigger is TriggerDef.PlayerAttacks { ByOpponent: true, AgainstEnchantedPlayer: false };
 }
