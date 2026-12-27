@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Assault	hash	41c8d322c66e9e2a	
+Goblin Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Goblin Assault	1	family:triggered(watched-event;At the beginning of your upkeep^ create a 1/1 red Goblin creature token with haste.)	At the beginning of your upkeep, create a 1/1 red Goblin creature token with haste.
+Goblin Assault	2	family:static-combat-restriction(Goblin creatures;each combat if able)	Goblin creatures attack each combat if able.

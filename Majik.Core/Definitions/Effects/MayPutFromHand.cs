@@ -24,6 +24,8 @@ public abstract partial record EffectDef
     /// line states no bound.</param>
     public sealed record MayPutFromHand(CostSpellFilter What, QuantityDef? MaximumManaValue = null) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => MaximumManaValue?.EventAmountOffer ?? TriggerOffer.None;
+
         /// <summary>The entry records the ability that made it, for a trigger that says "unless it was put onto the
         /// battlefield with this ability".</summary>
         public bool StampsEntry { get; init; }

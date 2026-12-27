@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -26,6 +27,8 @@ public abstract partial record EffectDef
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
     public sealed record LoseLife : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0, bool They = false)
         {
             this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target or LifeLosers.ThatPlayer

@@ -119,6 +119,15 @@ public sealed record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringAmount"/>; else null.</summary>
     public int? TriggeringAmount { get; init; }
 
+    /// <summary>CR 601.2h, 603.2 — the paid mana captured when the triggering spell was cast.</summary>
+    internal int? TriggeringCastManaSpent
+    {
+        get => _encodedCastManaSpent == 0 ? null : ~_encodedCastManaSpent;
+        init => _encodedCastManaSpent = value is { } paid ? ~paid : 0;
+    }
+
+    private readonly int _encodedCastManaSpent;
+
     /// <summary>CR 508.1b, 802.2a — the attack the resolving TRIGGERED
     /// ability's event named, from
     /// <see cref="TriggeredAbility.TriggeringAttack"/>; else null.</summary>

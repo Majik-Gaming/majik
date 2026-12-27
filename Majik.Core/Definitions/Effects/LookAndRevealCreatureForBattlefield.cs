@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
@@ -14,6 +15,8 @@ public abstract partial record EffectDef
     /// battlefield, then randomize the unchosen cards onto the bottom (CR 701.20, 401.4, 608.2c).</summary>
     public sealed record LookAndRevealCreatureForBattlefield(int Count, QuantityDef MaximumManaValue) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => MaximumManaValue.EventAmountOffer;
+
         internal override BotIntent Intent => BotIntent.Tutor;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

@@ -84,8 +84,16 @@ public abstract partial record EffectDef
             }
         }
 
-        internal override TriggerOffer EventAmountNeeds =>
-            Steps.Aggregate(TriggerOffer.None, (needs, step) => needs | step.EventAmountNeeds);
+        internal override TriggerOffer EventAmountNeeds
+        {
+            get
+            {
+                var needs = TriggerOffer.None;
+                for (var index = 0; index < Steps.Count; index++)
+                    needs |= Steps[index].EventAmountNeeds;
+                return needs;
+            }
+        }
 
         internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 
