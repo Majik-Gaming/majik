@@ -1,8 +1,12 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Spells;
+
+/// <summary>CR 701.6a, 400.7j. A successful counter can leave no object in exile.</summary>
+internal readonly record struct CounterSpellResult(bool WasCountered, ObjectRef? ExiledObject);
 
 /// <summary>How a spell left the stack.</summary>
 public enum StackExitKind
@@ -91,6 +95,28 @@ public static class SpellStackExit
         else
             MoveWithoutEvents(card, zone);
         return zone;
+    }
+
+    internal static async ValueTask<ObjectRef?> LeaveCounteredAsync(Majik.Core.Stack.Stack stack, ISpell spell,
+        ZoneType destination, ResolutionContext context, ObjectRef? original)
+    {
+        var card = spell.Card;
+        if (destination == ZoneType.Exile && stack.ZoneService is { } zones)
+        {
+            if (Destination(spell, StackExitKind.Countered, destination) is not { } to
+                || original is not { } expected || card.Zone != ZoneType.Stack) return null;
+            var moves = await zones.MoveCardsReportingAsync(
+                [new ZoneMove(card, to, card.Owner) { ExpectedObject = expected }], context).ConfigureAwait(false);
+            if (!moves.Contains(new CommittedZoneMove(expected, ZoneType.Stack, ZoneType.Exile))) return null;
+        }
+        else if (Leave(stack, spell, StackExitKind.Countered, destination) is null) return null;
+
+        // CR 400.7j, 712.6a. Name the whole card created by this move. An event handler can already have moved it again.
+        if (original is not { } from) return null;
+        var physical = ZoneService.StandsFor(card) ?? card as Card;
+        if (physical is not { Zone: ZoneType.Exile, Owner: { } owner }) return null;
+        var arrival = new ObjectRef(physical.InstanceId, from.Incarnation + 1);
+        return TrackedObject.StillNames(physical, arrival) && owner.Zones.Exile.ContainsCard(physical) ? arrival : null;
     }
 
     /// <summary>Owner's zone lists + the card's zone, with no event (the

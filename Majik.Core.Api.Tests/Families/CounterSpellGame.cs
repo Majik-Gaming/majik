@@ -29,7 +29,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var noun = words["counter target ".Length..];
+        var noun = words["counter target ".Length..].Split('.', 2)[0];
+        var exiles = words.Contains("exile it instead", StringComparison.Ordinal);
         if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
         game.SetTurn(foe);
@@ -44,12 +45,14 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         var legal = spells.Where(spell => Is(spell.Card.Name, noun)).ToList();
         legal.Should().NotBeEmpty($"no sample spell is one that \"{words}\" names");
         var countered = game.Record<SpellCounteredEvent>();
-        return new(() => string.Join(", ", countered
-            .Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal).Select(e => ((Spell)e.CounteredSpell).Card.Name)), legal[0].Card.Name)
+        return new(() => string.Join(", ", countered.Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal)
+            .Select(e => Label((Spell)e.CounteredSpell, exiles))), exiles ? $"{legal[0].Card.Name}: Exile" : legal[0].Card.Name)
         {
             Chosen = [legal[0]], Named = [.. legal],
         };
     }
+
+    private static string Label(Spell spell, bool exiles) => exiles ? $"{spell.Card.Name}: {spell.Card.Zone}" : spell.Card.Name;
 
     // CR 608.2b: the chosen spell is countered before this one resolves, so this one does nothing.
     internal override async Task CounteredThenCastAgain(string name, Variant variant)
@@ -72,7 +75,10 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
             await ScenarioKit.Cast(game, foe, "Counterspell", "UU", board.Chosen[0]);
         await game.ResolveAsync();
 
-        board.Observe().Should().Be(board.Expected, $"only the Counterspell countered it; {name} did not resolve");
+        if (words.Contains("exile it instead", StringComparison.Ordinal))
+            board.Observe().Should().Be($"{((Spell)board.Chosen[0]).Card.Name}: Graveyard");
+        else
+            board.Observe().Should().Be(board.Expected, $"only the Counterspell countered it; {name} did not resolve");
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 

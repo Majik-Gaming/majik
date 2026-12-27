@@ -1,0 +1,4 @@
+card	line	proved by	text
+Liquify	hash	cba2b630c8a93d34	
+Liquify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Liquify	1	family:spell-instruction(counter;counter target spell with mana value 3 or less. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target spell with mana value 3 or less. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
