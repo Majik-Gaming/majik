@@ -249,6 +249,33 @@ public sealed class OpponentNontokenSacrificeInAGameTests
         bear.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsCastLoreholdCharmForAnArtifactCardAndNotForTokens(bool search)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        ICastJudgingAgent caster = search ? new SearchAgent(game.Alice) : new BotPlayerAgent(game.Alice, new BotConfig("Default"));
+        var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
+        using (game.Game.EnterScope()) TokenFactory.CreateCopies(stone, game.Bob, 1, game.Services.Zones);
+        var charm = game.Place(game.Alice, Lorehold, ZoneType.Hand);
+        caster.WouldCast(game.Context(game.Alice), charm).Should().BeFalse();
+
+        var victim = game.Place(game.Bob, "Mind Stone");
+        caster.WouldCast(game.Context(game.Alice), charm).Should().BeTrue();
+        game.AddMana(game.Alice, "RW");
+        var definition = game.Context(game.Alice).SpellDefinitions!(charm, game.Alice)!;
+        var modes = ModeJudge.Choose(game.Context(game.Alice), game.Alice, charm, definition, [0, 1, 2], 1)!;
+        modes.Should().Equal(0);
+        game.Script(game.Alice).QueueMode(modes[0]);
+        game.Script(game.Bob).QueueChoice(options => [options.Single()]);
+        (await game.CastAsync(game.Alice, charm)).Should().BeTrue();
+        await game.ResolveAsync();
+        victim.Zone.Should().Be(ZoneType.Graveyard);
+        stone.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     private sealed class SacrificeChooser(ICastJudgingAgent bot) : StubAgent, IPlayerAgent
     {
         public Task<PriorityAction> ChoosePriorityActionAsync(GameContext context, CancellationToken ct) =>

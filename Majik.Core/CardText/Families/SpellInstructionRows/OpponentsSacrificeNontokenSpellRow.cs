@@ -15,5 +15,6 @@ internal sealed class OpponentsSacrificeNontokenSpellRow : SpellInstructionRow
         OpponentsSacrificeNontokenEffectFamily.ReadWords(words.Text);
 
     internal override bool Accepts(SpellDef spell) =>
-        spell is { Targets.Count: 0, Effect: EffectDef.OpponentsSacrificeNontoken };
+        spell is { Targets.Count: 0, Effect: EffectDef.OpponentsSacrifice sacrifice }
+        && OpponentsSacrificeNontokenEffectFamily.Noun(sacrifice.What) is not null;
 }

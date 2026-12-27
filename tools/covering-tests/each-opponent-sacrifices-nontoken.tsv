@@ -1,7 +1,7 @@
-Majik.Core/Definitions/Effects/OpponentsSacrificeNontoken.cs	Majik.Core.Api.Tests	class	Families.OpponentNontokenSacrificeInAGameTests	-	CR 101.4 and 701.21a: simultaneous sacrifice, eligibility, copies and bot choices
-Majik.Core/Definitions/Effects/OpponentsSacrificeNontoken.cs	Majik.Core.Api.Tests	class	Families.OpponentNontokenSacrificeReplayTests	-	CR 101.4 and 800.4a: choices survive save, fork and departures
-Majik.Core/Definitions/Effects/OpponentsSacrificeNontoken.cs	Majik.Core.Tests	class	Multiplayer.OpponentNontokenSacrificeThreeSeatTests	-	CR 102.2: strict multiplayer admission for the released mode
-Majik.Core/Definitions/Effects/OpponentsSacrificeNontoken.cs	Majik.Core.Tests	class	CardData.SacrificeChoiceEffectGuardTests	-	Typed sacrifice definitions reach the shared choice
+Majik.Core/Definitions/Effects/OpponentsSacrifice.cs	Majik.Core.Api.Tests	class	Families.OpponentNontokenSacrificeInAGameTests	-	CR 101.4 and 701.21a: simultaneous sacrifice, eligibility, copies and bot choices
+Majik.Core/Definitions/Effects/OpponentsSacrifice.cs	Majik.Core.Api.Tests	class	Families.OpponentNontokenSacrificeReplayTests	-	CR 101.4 and 800.4a: choices survive save, fork and departures
+Majik.Core/Definitions/Effects/OpponentsSacrifice.cs	Majik.Core.Tests	class	Multiplayer.OpponentNontokenSacrificeThreeSeatTests	-	CR 102.2: strict multiplayer admission for the released mode
+Majik.Core/Definitions/Effects/OpponentsSacrifice.cs	Majik.Core.Tests	class	CardData.SacrificeChoiceEffectGuardTests	-	Typed sacrifice definitions reach the shared choice
 Majik.Core/CardText/Families/OpponentsSacrificeNontokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	Read and play the observed chapters of the sacrifice family
 Majik.Core/CardText/Families/SpellInstructionRows/OpponentsSacrificeNontokenSpellRow.cs	Majik.Core.Api.Tests	class	Families.OpponentNontokenSacrificeRowProofTests	-	Spell and chapter wording round trips and baseline
 Majik.Core.Api.Tests/Families/PrintedModeOutcome.OpponentSacrifice.cs	Majik.Core.Api.Tests	class	Families.ModalSpellInAGameTests	-	Check the sacrifice mode independently from engine definitions

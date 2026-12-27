@@ -731,6 +731,7 @@ public abstract record RuleChange
     /// <summary>CR 702.122a — the permanent can't be tapped to pay a crew cost. Saddling is not crewing.</summary>
     internal sealed record CantCrew : RuleChange;
 
+    /// <summary>CR 101.2, 701.21a — the permanent can't be sacrificed, as a cost or by an instruction.</summary>
     internal sealed record CantBeSacrificed : RuleChange;
 
     /// <summary>CR 702.171b — the permanent is saddled.</summary>

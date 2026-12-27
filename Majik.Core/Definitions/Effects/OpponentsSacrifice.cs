@@ -1,44 +1,32 @@
-using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    public enum NontokenSacrificeKind
+    /// <summary>Each opponent chooses one permanent they control that <paramref name="What"/> matches as it is now, and the chosen
+    /// permanents are sacrificed together (CR 101.4, 110.2, 701.21a). "Nontoken" is a term of the filter (CR 111.1).</summary>
+    public sealed record OpponentsSacrifice(ObjectFilter What) : EffectDef
     {
-        Permanent,
-        Creature,
-        Artifact,
-        Enchantment,
-        ArtifactOrEnchantment,
-        CreatureOrPlaneswalker,
-    }
+        // The filter names no source and no "you", so it reads the same for every opponent.
+        public ObjectFilter What { get; } = LiveDefinition.Supports(What) && LiveDefinition.NeedsNoSource(What)
+            ? What : throw new ArgumentException("The filter must describe the permanent alone.", nameof(What));
 
-    /// <summary>Each opponent chooses one eligible permanent they control (CR 101.4, 110.2, 111.1, 701.21a).</summary>
-    public sealed record OpponentsSacrificeNontoken(NontokenSacrificeKind Kind) : EffectDef
-    {
         internal override bool HasChapterGame => true;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) =>
-            $"new EffectDef.OpponentsSacrificeNontoken(EffectDef.NontokenSacrificeKind.{Kind})";
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            writer.Filter(What) is { } what ? $"new EffectDef.OpponentsSacrifice({what})" : null;
 
-        internal bool Matches(Permanent permanent) => !permanent.IsToken && Kind switch
-        {
-            NontokenSacrificeKind.Permanent => true,
-            NontokenSacrificeKind.Creature => SacrificeChoice.IsCreature(permanent),
-            NontokenSacrificeKind.Artifact => CurrentCharacteristics.HasType(permanent, CardType.Artifact),
-            NontokenSacrificeKind.Enchantment => CurrentCharacteristics.HasType(permanent, CardType.Enchantment),
-            NontokenSacrificeKind.ArtifactOrEnchantment => CurrentCharacteristics.HasType(permanent, CardType.Artifact)
-                || CurrentCharacteristics.HasType(permanent, CardType.Enchantment),
-            NontokenSacrificeKind.CreatureOrPlaneswalker => SacrificeChoice.IsCreatureOrPlaneswalker(permanent),
-            _ => false,
-        };
+        internal bool Matches(Permanent permanent) =>
+            LiveDefinition.Matches(What, new LiveScope(null, null, permanent.ActiveEffects), permanent);
 
         internal bool HasVictim(SpellEmptinessProbe probe) =>
             ApnapOrdering.Opponents(probe.Ctx, probe.Caster).Any(player => SacrificeChoice.Controlled(player)
@@ -53,7 +41,7 @@ public abstract partial record EffectDef
         {
             var resolution = context.Resolution;
             var opponents = EachPlayer.OpponentsOf(resolution, context.Controller);
-            var question = $"Choose a nontoken {CardText.Families.OpponentsSacrificeNontokenEffectFamily.Noun(Kind)} to sacrifice";
+            var question = $"Choose {OpponentsSacrificeNontokenEffectFamily.Noun(What) ?? "a permanent"} to sacrifice";
             var chosen = await EachPlayer.ChooseAsync<ICard?>(resolution, opponents, (player, earlier) =>
             {
                 // CR 101.4b. These choices are all of public objects on the battlefield.

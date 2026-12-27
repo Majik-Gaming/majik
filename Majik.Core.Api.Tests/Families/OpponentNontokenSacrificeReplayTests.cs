@@ -59,17 +59,25 @@ public sealed class OpponentNontokenSacrificeReplayTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AnOpponentWhoLeavesBeforeOrDuringTheirChoiceDoesNotStopTheNextSeat(bool during)
+    [InlineData("before")]
+    [InlineData("during")]
+    [InlineData("after")]
+    public async Task AnOpponentWhoLeavesAroundTheirChoiceDoesNotStopTheNextSeat(string when)
     {
         using var live = Position();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
-        if (!during) await live.ConcedeAsync(live.Bob.Id).WaitAsync(HangGuard.Bound);
+        if (when == "before") await live.ConcedeAsync(live.Bob.Id).WaitAsync(HangGuard.Bound);
 
         var prompt = await Start(live, prompts);
-        if (during)
+        if (when == "after")
+        {
+            prompt = await Answer(live, prompts, prompt, Pick(prompt, "Hill Giant"));
+            await live.ConcedeAsync(live.Bob.Id).WaitAsync(HangGuard.Bound);
+            // The next seat's prompt is put again without the choice of a player who has left (CR 800.4a).
+            while (prompt.Label!.Contains("Hill Giant", StringComparison.Ordinal)) prompt = await Next(prompts);
+        }
+        if (when == "during")
         {
             prompt.PlayerId.Should().Be(live.Bob.Id);
             await live.ConcedeAsync(live.Bob.Id).WaitAsync(HangGuard.Bound);

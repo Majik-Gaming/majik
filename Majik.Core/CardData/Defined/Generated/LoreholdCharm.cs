@@ -15,7 +15,7 @@ public static partial class LoreholdCharm
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{R}{W}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 1, Seq.Of(
-                EffectDef.Modal.CreateMode(default, new EffectDef.OpponentsSacrificeNontoken(EffectDef.NontokenSacrificeKind.Artifact)),
+                EffectDef.Modal.CreateMode(default, new EffectDef.OpponentsSacrifice((!ObjectFilter.Token & ObjectFilter.Is(CardType.Artifact)))),
                 EffectDef.Modal.CreateMode(Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ((ObjectFilter.Is(CardType.Artifact) | ObjectFilter.Is(CardType.Creature)) & ObjectFilter.CardManaValueAtMost(2)))), 1, 1, new TargetRules()))), new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield())),
                 EffectDef.Modal.CreateMode(default, new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.ModifyPt(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn),
                 new EffectDef.GrantKeywords(new Affected.Each(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))), Seq.Of(new AbilityDef.Keyword("Trample")), DurationDef.UntilEndOfTurn)))))));

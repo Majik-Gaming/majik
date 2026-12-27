@@ -1,4 +1,6 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Api.Tests.Families.SecondEffects.Games;
 
@@ -12,7 +14,7 @@ internal sealed class OpponentsSacrificeNontokenSecondEffects : ISecondEffectGam
     [
         new(new("modal-spell", "operand/sacrifice", "opponents' nontoken permanents", ReadTime.Resolve),
             OpponentNontokenSacrificeInAGameTests.Lorehold, Citation, "spell.Effect.Modes[0].Effect",
-            new EffectDef.OpponentsSacrificeNontoken(EffectDef.NontokenSacrificeKind.Artifact),
+            new EffectDef.OpponentsSacrifice(!ObjectFilter.Token & ObjectFilter.Is(CardType.Artifact)),
             typeof(OpponentNontokenSacrificeInAGameTests),
             nameof(OpponentNontokenSacrificeInAGameTests.LoreholdCharmAndItsCopySacrificeDistinctArtifactsThroughRestInPeace),
             [4], ["Darksteel Ingot", "Mind Stone", "Rest in Peace", ScenarioKit.SpellCopier]),

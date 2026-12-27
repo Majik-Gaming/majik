@@ -28,7 +28,7 @@ internal abstract class ChapterEffectProof
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
-        EffectDef.OpponentsSacrificeNontoken sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
+        EffectDef.OpponentsSacrifice sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
 
@@ -93,9 +93,9 @@ internal abstract class ChapterEffectProof
         private readonly Card _otherKind;
         private readonly int _opponents;
 
-        internal OpponentSacrifices(EffectDef.OpponentsSacrificeNontoken effect, int chapters, Scene scene)
+        internal OpponentSacrifices(EffectDef.OpponentsSacrifice effect, int chapters, Scene scene)
         {
-            var card = OpponentNontokenSacrificeSpellGame.PermanentOfKind(effect.Kind);
+            var card = OpponentNontokenSacrificeSpellGame.PermanentThat(effect);
             _own = scene.Game.Place(scene.You, card);
             _otherKind = scene.Game.Place(scene.Game.Bob, "Forest");
             var opponents = scene.Game.Players.Where(player => player != scene.You).ToList();
@@ -115,7 +115,7 @@ internal abstract class ChapterEffectProof
         internal override void Check(EffectDef expected, int turns)
         {
             _own.Zone.Should().Be(ZoneType.Battlefield);
-            if (expected is EffectDef.OpponentsSacrificeNontoken { Kind: not EffectDef.NontokenSacrificeKind.Permanent })
+            if (expected is EffectDef.OpponentsSacrifice sacrifice && !sacrifice.Matches((Permanent)_otherKind))
                 _otherKind.Zone.Should().Be(ZoneType.Battlefield);
             _picks.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
         }
