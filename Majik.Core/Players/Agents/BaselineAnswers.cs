@@ -97,7 +97,10 @@ public static class BaselineAnswers
     public static Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(
         IPlayerAgent agent, GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default)
     {
-        return Task.FromResult(DamageDivisionDefaults.EvenSplit(totalDamage, targets.Count));
+        return Task.FromResult(source is Card { Definition.Faces: [{ Spell.Effect: var effect }] }
+            && Definitions.EffectDef.DivideDamage.In(effect) is { Amount: Definitions.QuantityDef.Fixed }
+                ? DividedDamagePolicy.Split(totalDamage, targets)
+                : DamageDivisionDefaults.EvenSplit(totalDamage, targets.Count));
     }
 
     public static Task<IReadOnlyList<int>> ChooseCombatDamageAssignmentAsync(

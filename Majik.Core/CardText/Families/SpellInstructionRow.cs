@@ -38,6 +38,9 @@ internal abstract class SpellInstructionRow
     /// <summary>The words of a spell the row accepts, written from its records, or null for the grammar to write them.</summary>
     internal virtual string? Render(SpellDef spell) => null;
 
+    /// <summary>The instruction's words when they name the spell itself (CR 201.5).</summary>
+    internal virtual string? Render(SpellDef spell, string self) => Render(spell);
+
     /// <summary><paramref name="words"/> as <see cref="Render"/> writes them, when the row reads a second printed wording of
     /// the same instruction.</summary>
     internal virtual string Canonical(string words) => words;

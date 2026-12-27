@@ -81,6 +81,12 @@ internal interface INumberPromptScreen
     Task<int> ShowNumberAsync(Game.GameContext view, ChooseNumber number, CancellationToken ct);
 }
 
+/// <summary>An announced division whose prompt uses the decision's validation before accepting an answer.</summary>
+internal interface IDamageDivisionPromptScreen
+{
+    Task<IReadOnlyList<int>> ShowDivisionAsync(Distribute division, CancellationToken ct);
+}
+
 /// <summary>A pick of a card from the hand on a person's screen, in the asking instruction's own words:
 /// <see cref="IPlayerAgent.ChooseFromHandAsync"/> has no place for them, so the player was not told what the card is for or
 /// what declining means.</summary>
@@ -213,6 +219,8 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             case PromptMethod.ChooseDamageDivision:
             {
                 var x = (Distribute)d;
+                if (Agent is IDamageDivisionPromptScreen screen)
+                    return As<TAnswer, IReadOnlyList<int>>(screen.ShowDivisionAsync(x, ct));
                 return As<TAnswer, IReadOnlyList<int>>(
                     Agent.ChooseDamageDivisionAsync(view, cx.Source!, x.Total, x.Recipients, ct));
             }

@@ -109,6 +109,8 @@ public readonly record struct TargetEffect(
         // CR 701.6a: countering is harm, and does nothing to a spell that can't be countered.
         if (effect is EffectDef.CounterSpell counter)
             return counter.Slot == slot ? new TargetEffect(TargetPolarity.Harmful, Counters: true) : null;
+        if (effect is EffectDef.DivideDamage divided)
+            return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

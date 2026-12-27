@@ -29,6 +29,7 @@ internal static class SpellParagraphs
         if (paragraphs.Count < 2) return null;
         var session = Grammar.Engine.Start(face);
         var steps = new List<EffectDef>(paragraphs.Count);
+        var divides = false;
         foreach (var (reading, spell) in paragraphs)
         {
             var family = families.FirstOrDefault(f => f.Name == reading.Family)
@@ -43,6 +44,12 @@ internal static class SpellParagraphs
                 || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;
             var step = spell.Targets.Count == 0 ? spell.Effect : (family as ISpellParagraph)?.ReadIn(reading, face, session);
             if (step is null) return null;
+            if (step is EffectDef.DivideDamage)
+            {
+                // The cast can store one division (CR 601.2d).
+                if (divides) return null;
+                divides = true;
+            }
             steps.Add(step);
         }
 

@@ -765,7 +765,7 @@ public partial class Card : ICard
         var names = asItLeaves?.Names ?? (previousZone == ZoneType.Stack || copiable is not null
             ? CardNames.Current(this) : default);
         var damageKeywords = asItLeaves?.DamageKeywords ?? ((previousZone == ZoneType.Stack && value != previousZone) || copiable is not null
-            ? Effects.DamageKeywords.Of(this as Permanent) : default);
+            ? Effects.DamageKeywords.Of(this) : default);
         var castSpellPower = previousZone == ZoneType.Stack && value != previousZone && !_keepsIdentity
             ? (stackPower ?? CaptureStackPower())?.Power : null;
         _zone = value;

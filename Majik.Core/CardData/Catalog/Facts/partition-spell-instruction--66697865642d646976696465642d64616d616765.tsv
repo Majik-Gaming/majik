@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	fixed-divided-damage	Baseline	passed	FixedDividedDamageProofTests.Baseline	-
+spell-instruction	fixed-divided-damage	ControlChange	passed	FixedDividedDamageProofTests.FromAnotherPlayersExile	-
+spell-instruction	fixed-divided-damage	LastKnownInformation	passed	FixedDividedDamageProofTests.CounteredThenCastAgain	-
+spell-instruction	fixed-divided-damage	ThreeSeats	passed	FixedDividedDamageProofTests.AtThreeSeats	-
+spell-instruction	fixed-divided-damage	Replacement	passed	FixedDividedDamageProofTests.ExiledAsItResolves	-
+spell-instruction	fixed-divided-damage	Copy	passed	FixedDividedDamageProofTests.CopyKeepsItsDivision	-

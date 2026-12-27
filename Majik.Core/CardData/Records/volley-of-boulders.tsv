@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volley of Boulders	hash	2a00fc82a8d6502b	
+Volley of Boulders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{R} Sorcery
+Volley of Boulders	1	family:spell-instruction(fixed-divided-damage;Volley of Boulders deals 6 damage divided as you choose among any number of targets)	Volley of Boulders deals 6 damage divided as you choose among any number of targets.
+Volley of Boulders	2	family:flashback-keyword({R}{R}{R}{R}{R}{R})	Flashback {R}{R}{R}{R}{R}{R}
