@@ -349,14 +349,14 @@ public class TriggerWiringAuditTests
     [InlineData("Whenever you cast a creature spell this turn, draw a card.\nWhen you cycle this card, draw a card.", true, true)]
     public void Synthetic_ATurnScopedSpell_IsFlaggedUnlessEveryTriggerIsWired(string text, bool registers, bool flagged)
     {
-        using var game = new TestGame();
+        var alice = new Player("Alice", 20);
         var draw = new EffectDef.Draw(QuantityDef.Of(1));
         EffectDef effect = registers
             ? new EffectDef.RepeatThisTurn(new TriggeredAbilityDef(
                 new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)), draw))
             : draw;
         var built = DefinitionBuild.Build(CardDefinition.Sorcery("Fixture watcher", "{G}").Spell(_ => { }, effect).Build(),
-            game.Alice);
+            alice);
         var entity = new CardEntity { Name = "Fixture watcher", ManaCost = "{G}", TypeLine = "Sorcery", OracleText = text };
 
         IsMissingATrigger(entity, built, ordinaryIsExcused: false).Should().Be(flagged);
