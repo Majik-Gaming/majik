@@ -156,11 +156,13 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
     [InlineData("of other_green_creatures_you_control +1/+1")]
     [InlineData("of other_green_creatures_you_control trample")]
     [InlineData("of creatures_you_control_with_counters_on_them +1/+1")]
+    [InlineData("turn-hexproof creatures_you_control")]
     public void ManySourcesForAnyGroup_GrowLinearlyOverManyCreatures(string parameters)
     {
         (double Ms, long Bytes) Run(int sources)
         {
             using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
+            var keyword = parameters.StartsWith("turn-hexproof ", StringComparison.Ordinal) ? "Hexproof" : "Trample";
             var creatures = Enumerable.Range(0, 2 * Creatures)
                 .Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToList();
             for (var i = 0; i < sources; i++)
@@ -178,7 +180,7 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
                 CountersService.Add(creatures[0], CounterType.PlusOnePlusOne, 1);
                 var sum = 0;
                 foreach (var creature in creatures)
-                    sum += creature.GetEffectivePower() + creature.GetEffectiveToughness() + (creature.HasEffectiveKeyword("Trample") ? 1 : 0);
+                    sum += creature.GetEffectivePower() + creature.GetEffectiveToughness() + (creature.HasEffectiveKeyword(keyword) ? 1 : 0);
                 GC.KeepAlive(sum);
                 return GC.GetAllocatedBytesForCurrentThread() - before;
             }
