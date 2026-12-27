@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -172,7 +173,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
 
     internal static async Task PlayPanharmonicon()
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         game.SetTurn(game.Alice);
         var card = game.Place(game.Alice, Panharmonicon, ZoneType.Hand);
         Assert.Equal("{4}", card.ManaCost);
@@ -203,7 +204,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
 
     internal static async Task PlayYarok()
     {
-        using var game = new TestGame();
+        using var game = Table.New();
         game.SetTurn(game.Alice);
         var card = game.Place(game.Alice, Yarok, ZoneType.Hand);
         Assert.Equal("{2}{B}{G}{U}", card.ManaCost);

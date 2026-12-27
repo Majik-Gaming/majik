@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -50,7 +51,7 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
             return;
         }
 
-        using var game = new TestGame();
+        using var game = Table.New();
         game.SetTurn(game.Alice);
         game.Place(game.Alice, name);
         var prowess = (Creature)game.Place(game.Alice, "Monastery Swiftspear");
