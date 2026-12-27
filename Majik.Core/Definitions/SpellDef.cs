@@ -101,7 +101,8 @@ public sealed record SpellDef : IDefinitionData
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent || SpellCopyPolicy.Of(effect, slot) is not null
+                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue
+                        || SpellCopyPolicy.Of(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }

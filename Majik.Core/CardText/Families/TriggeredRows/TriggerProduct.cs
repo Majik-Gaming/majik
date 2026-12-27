@@ -96,6 +96,9 @@ internal enum TriggerOffer
     /// <summary>The firing names a directly attacked player, so resolution can find their current attackers' controllers (CR 508.6).</summary>
     OpponentsAttackingThatPlayer = 1048576,
 
+    /// <summary>The controller declared an attack (CR 508.3, 508.6).</summary>
+    ControllerAttacks = 16777216,
+
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,
 }
@@ -120,7 +123,7 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     internal abstract TriggerOffer Offers(TriggerDef trigger);
 
     /// <summary>Which event inputs the instruction must actually use when the event has a narrower proof.</summary>
-    internal virtual TriggerOffer RequiredInstructionOffers => TriggerOffer.None;
+    internal virtual TriggerOffer RequiredInstructionOffers(EffectDef effect) => TriggerOffer.None;
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
@@ -158,9 +161,6 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
 
-    /// <summary>Whether this instruction's printed form is proved for the event.</summary>
-    internal virtual bool AcceptsEvent(EffectDef effect, TriggerDef trigger) => true;
-
     /// <summary>Whether the effect is one the row's games play. A target's slot is not asked: <see cref="Takes"/> says how
     /// many targets there are.</summary>
     internal abstract bool Matches(EffectDef effect);
@@ -172,6 +172,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect may be one step of a joined instruction (<see cref="JoinedRow"/>): it reads nothing an
     /// earlier step did, and a game joins it.</summary>
     internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
+
+    /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
+    internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
@@ -360,8 +363,8 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!on.AcceptsInstruction(effect) || !then.AcceptsEvent(effect, trigger)
-            || !then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
+        if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
@@ -373,9 +376,10 @@ internal static class TriggerProduct
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
+        var required = on.RequiredInstructionOffers(effect);
         var amount = AmountNeeds(effect, targets);
         return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
-            && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+            && (needs & required) == required
             && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
 

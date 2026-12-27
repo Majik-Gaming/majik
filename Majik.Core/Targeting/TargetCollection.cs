@@ -318,7 +318,7 @@ public static class TargetCollection
             if (req.DistinctFromRequest is { } other && other >= 0 && other < collected.Count)
             {
                 earlier = collected[other];
-                if (live.Count == 0 && requests[other] is { } previousRequest)
+                if (live.Count == 0 && req.ReadsItsPhrase && requests[other] is { } previousRequest)
                     live = Candidates(spec with { Filter = previousRequest.Spec.Filter }, ctx, who, current);
                 live = live.Where(c => !earlier.Contains(c)).ToList();
             }
@@ -355,6 +355,11 @@ public static class TargetCollection
                     $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
             var promptReq = Prompted(req, live, ownPoolEmpty, labelSource);
+            if (req.Effect is Definitions.EffectDef.Exile { MayExileSecondInOwnMain: true } && req.DistinctFromRequest.HasValue)
+            {
+                var note = ctx.IsOwnMainPhase(controller) ? "optional" : "optional, won't be exiled outside your main phase";
+                promptReq = promptReq with { Description = $"{promptReq.Description} ({note})" };
+            }
             if (spec.OpponentSeat is { } opponent)
                 foreach (var player in ctx.AllPlayers)
                     if (player.Id == opponent)

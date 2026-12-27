@@ -17,7 +17,7 @@ internal sealed class ShareKeywordsRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.ShareKeywords { Families.Count: >= 2 } share && share.Donors == EffectDef.ShareKeywords.CreatureTeam
         && (share.Recipients == share.Donors || share.Recipients is Affected.ThisObject { PrintedReference: "this creature" or "it" });
-    internal override bool AcceptsEvent(EffectDef effect, TriggerDef trigger)
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition)
     {
         var recipients = ((EffectDef.ShareKeywords)effect).Recipients;
         if (recipients == EffectDef.ShareKeywords.CreatureTeam)

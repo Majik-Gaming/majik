@@ -6,7 +6,7 @@ public abstract partial record Affected
 {
     /// <summary>The legal objects of several printed target occurrences, acting on each
     /// object once as a group (CR 115.3, 608.2b, 608.2f).</summary>
-    internal sealed record TargetGroup : Affected
+    public sealed record TargetGroup : Affected
     {
         public TargetGroup(Seq<int> slots)
         {

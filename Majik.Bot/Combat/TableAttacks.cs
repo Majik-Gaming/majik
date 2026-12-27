@@ -32,7 +32,8 @@ internal static class TableAttacks
         if (ranked.Count == 0) return CombatPlan.None;
 
         var memo = new BlockLegalityMemo();
-        var free = eligible.Where(c => OpponentThreat.AttackDamage(c) > 0).ToList();
+        var pump = AttackerPumpForecast.For(self);
+        var free = eligible.Where(c => pump is not null || OpponentThreat.AttackDamage(c) > 0).ToList();
         var declared = new List<(Permanent Attacker, Player Defender)>();
         var finished = new HashSet<Player>(ReferenceEqualityComparer.Instance);
 
@@ -44,7 +45,7 @@ internal static class TableAttacks
 
         foreach (var (opponent, _) in ranked)
         {
-            if (KillingAttack(opponent, free.Where(a => MayAttack(a, opponent)), memo) is not { } killers) continue;
+            if (KillingAttack(opponent, free.Where(a => MayAttack(a, opponent)), memo, pump) is not { } killers) continue;
             declared.AddRange(killers.Select(a => (a, opponent)));
             free.RemoveAll(killers.Contains);
             finished.Add(opponent);
@@ -98,14 +99,14 @@ internal static class TableAttacks
     /// when they cannot.
     /// </summary>
     private static List<Permanent>? KillingAttack(
-        Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo)
+        Player defender, IEnumerable<Permanent> attackers, BlockLegalityMemo memo, AttackerPumpForecast? pump)
     {
         var blockers = UntappedCreatures(defender);
         var attack = new List<Permanent>();
         foreach (var attacker in attackers.OrderByDescending(OpponentThreat.AttackDamage))
         {
             attack.Add(attacker);
-            if (KillsThroughBlocks(defender, attack, blockers, memo)) return attack;
+            if (KillsThroughBlocks(defender, attack, blockers, memo, pump?.Project(attack))) return attack;
         }
         return null;
     }
@@ -113,29 +114,30 @@ internal static class TableAttacks
     /// <summary>Whether <paramref name="attack"/> still kills when each blocker
     /// is put in front of the most damage it can stop.</summary>
     private static bool KillsThroughBlocks(
-        Player defender, IReadOnlyList<Permanent> attack, IReadOnlyList<Permanent> blockers, BlockLegalityMemo memo)
+        Player defender, IReadOnlyList<Permanent> attack, IReadOnlyList<Permanent> blockers, BlockLegalityMemo memo,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         if (SurvivalBlocks.ExtraCapacity(attack.Count, blockers) is not null)
             return BlockCombatEval.ForecastPlans(defender, attack, blockers)
-                .All(plan => SurvivalBlocks.KillsWithSharedBlocks(defender, attack, plan));
+                .All(plan => SurvivalBlocks.KillsWithSharedBlocks(defender, attack, plan, boosted));
 
         var blocks = new List<BlockerDeclaration>();
         // The blockers that can block fewest are used first, so a flyer's only
         // blocker is not spent on a ground creature.
         var left = blockers.OrderBy(b => attack.Count(a => memo.CanBlock(b, a))).ToList();
-        var order = attack.OrderByDescending(OpponentThreat.AttackDamage).ToList();
+        var order = attack.OrderByDescending(a => AttackerPumpForecast.UnblockedDamage(a, boosted)).ToList();
         foreach (var attacker in order) SurvivalBlocks.TryBlock(attacker, blocks, left, memo);
         // The blockers still free soak up trample damage (CR 702.19b).
         foreach (var attacker in order.Where(CombatAbilities.HasTrample))
         {
-            while (SurvivalBlocks.Through(attacker, blocks) > 0
+            while (SurvivalBlocks.Through(attacker, blocks, boosted) > 0
                 && SurvivalBlocks.TryBlock(attacker, blocks, left, memo)) { }
         }
         // The defender may do better by stopping what kills rather than what
         // hits hardest: the one poison attacker, or a lethal commander.
-        return SurvivalBlocks.Kills(defender, attack, blocks)
+        return SurvivalBlocks.Kills(defender, attack, blocks, boosted: boosted)
             && SurvivalBlocks.Kills(defender, attack,
-                SurvivalBlocks.Complete(defender, attack, [], blockers, memo));
+                SurvivalBlocks.Complete(defender, attack, [], blockers, memo, boosted: boosted), boosted: boosted);
     }
 
     /// <summary>Removes attackers from <paramref name="declared"/> until the
@@ -186,14 +188,17 @@ internal static class TableAttacks
             .Where(c => CombatAbilities.HasVigilance(c) || !declared.Any(d => ReferenceEquals(d.Attacker, c)))
             .ToList();
         var taken = new OpponentThreat.Harm();
+        var sent = AttackerPumpForecast.For(self)?.Project([.. declared.Select(d => d.Attacker)]);
         foreach (var opponent in OpponentThreat.Others(ctx, self))
         {
             var mine = declared.Where(d => ReferenceEquals(d.Defender, opponent)).Select(d => d.Attacker).ToList();
-            if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, UntappedCreatures(opponent), memo)) continue;
+            if (mine.Count > 0 && KillsThroughBlocks(opponent, mine, UntappedCreatures(opponent), memo, sent)) continue;
 
-            var attackers = opponent.Zones.Battlefield.GetCards().Creatures()
-                .Where(c => !BlockLegality.DefenderStopsAttack(c) && OpponentThreat.AttackDamage(c) > 0)
-                .OrderByDescending(OpponentThreat.AttackDamage)
+            var able = opponent.Zones.Battlefield.GetCards().Creatures()
+                .Where(c => !BlockLegality.DefenderStopsAttack(c)).ToList();
+            var returned = AttackerPumpForecast.For(opponent)?.Project(able);
+            var attackers = able.Where(c => AttackerPumpForecast.UnblockedDamage(c, returned) > 0)
+                .OrderByDescending(c => AttackerPumpForecast.UnblockedDamage(c, returned))
                 .ToList();
 
             // Blocks that keep the blocker first.
@@ -204,20 +209,22 @@ internal static class TableAttacks
                 // One creature does not block a menace attacker (CR 702.111b).
                 if (CombatDeclarationRules.MinBlockers(attacker) > 1) continue;
                 if (spare.FirstOrDefault(b => memo.CanBlock(b, attacker)
-                        && b.GetEffectiveToughness() > attacker.CombatDamagePower()) is not { } blocker) continue;
+                        && b.GetEffectiveToughness() > Strike(attacker)) is not { } blocker) continue;
                 blocks.Add(new BlockerDeclaration(blocker, attacker));
                 spare.Remove(blocker);
             }
 
-            var full = SurvivalBlocks.Complete(self, attackers, blocks, spare, memo, taken);
-            if (SurvivalBlocks.Kills(self, attackers, full, taken)) return true;
+            var full = SurvivalBlocks.Complete(self, attackers, blocks, spare, memo, taken, boosted: returned);
+            if (SurvivalBlocks.Kills(self, attackers, full, taken, returned)) return true;
 
-            taken += SurvivalBlocks.Taken(attackers, full);
+            taken += SurvivalBlocks.Taken(attackers, full, returned);
             // The creatures given up are gone for the next opponent's turn.
             foreach (var block in full)
             {
-                if (block.Blocker.GetEffectiveToughness() <= block.Attacker.CombatDamagePower()) home.Remove(block.Blocker);
+                if (block.Blocker.GetEffectiveToughness() <= Strike(block.Attacker)) home.Remove(block.Blocker);
             }
+
+            int Strike(Permanent attacker) => returned is null ? attacker.CombatDamagePower() : returned[attacker].Damage;
         }
         return false;
     }

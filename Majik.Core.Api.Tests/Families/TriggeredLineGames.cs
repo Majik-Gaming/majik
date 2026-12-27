@@ -238,6 +238,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
+        + @"|Whenever one or more goaded creatures attack"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
         + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
@@ -1209,7 +1210,8 @@ internal static partial class TriggeredLineGames
     private static void Attach(Permanent source, TriggeredWords words, Board board)
     {
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
-        if (!IsHost(words.Subject) && !aura) return;
+        if (!IsHost(words.Subject) && !aura
+            && words.Trigger is not (AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted)) return;
         // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
         var host = aura && words.Own is TapHostEffectGame
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))

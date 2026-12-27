@@ -95,10 +95,12 @@ public static class OpponentThreat
         ArgumentNullException.ThrowIfNull(opponent);
 
         var harm = new Harm();
+        var boosted = AttackerPumpForecast.For(opponent)?.Project([.. opponent.Zones.Battlefield.GetCards().Creatures()
+            .Where(creature => !BlockLegality.DefenderStopsAttack(creature))]);
         foreach (var creature in opponent.Zones.Battlefield.GetCards().Creatures())
         {
             if (BlockLegality.DefenderStopsAttack(creature)) continue;
-            var dealt = AttackDamage(creature);
+            var dealt = AttackerPumpForecast.UnblockedDamage(creature, boosted);
             if (dealt <= 0) continue;
             harm += HarmOf(creature, dealt);
             if (CommanderKills(self, creature, dealt)) return true;

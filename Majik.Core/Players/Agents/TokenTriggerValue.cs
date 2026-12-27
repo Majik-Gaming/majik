@@ -12,7 +12,8 @@ public static class TokenTriggerValue
         if (trigger is not TriggeredAbility firing) return null;
         var effect = firing.DefinedEffect ?? (firing.Program as TriggerProgram.ChapterProgram)?.Chapter.Effect;
         if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
-        if (tokens.OpponentMultiplier is not null) return tokens.Count.For(firing.Controller);
+        if (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn)
+            return tokens.Count.For(firing.Controller);
         if (tokens is not { ExileAtNextEndStep: not null, Count: QuantityDef.Fixed count }) return null;
 
         var size = tokens.BodySize is QuantityDef.TriggeringCastManaSpent ? firing.TriggeringCastManaSpent ?? 0 : (int?)null;

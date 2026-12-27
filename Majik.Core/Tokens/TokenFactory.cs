@@ -230,6 +230,13 @@ public static class TokenFactory
         return entries;
     }
 
+    // CR 111.2, 614.16: the replacing effect sees the whole creation before the entrants are built.
+    internal static async ValueTask<ZoneService.NewEntry[]> PrepareNewEntriesAsync(TokenSpec spec, Player controller,
+        int count, ResolutionContext ctx) =>
+        count > 0 && controller.IsInGame &&
+        await PrepareCreationAsync(spec, controller, count, ctx).ConfigureAwait(false) is { Controller.IsInGame: true } intent
+            ? NewEntries(intent) : [];
+
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
     internal static ZoneService.NewEntry[] PrepareNewEntries(TokenSpec spec, Player controller)
     {
@@ -486,7 +493,8 @@ public static class TokenFactory
         var cleanup = spell.Program?.Alternative.Cleanup;
         var evoked = cleanup == Spells.SpellProgram.StackCleanup.Evoke;
         var blitzed = cleanup == Spells.SpellProgram.StackCleanup.Blitz;
-        if (spell.WasKicked || evoked || blitzed || paid.Any(static choice => choice.Offspring is not null))
+        if (spell.WasKicked || evoked || blitzed || !spell.SquadPaid.IsEmpty
+            || paid.Any(static choice => choice.Offspring is not null))
         {
             var gift = stamp;
             var kicked = spell.WasKicked;
@@ -510,6 +518,7 @@ public static class TokenFactory
                     if (evoked) permanent.EvokeWasPaid = true;
                     if (blitzed) permanent.BlitzWasPaid = true;
                 }
+                entrant.RecordSquadPayments(spell.SquadPaid);
                 foreach (var choice in paid)
                     if (choice.Offspring is { } offspring) entrant.RecordOffspringPayment(offspring);
                 gift?.Invoke(entrant, reference);

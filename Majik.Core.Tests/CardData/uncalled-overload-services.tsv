@@ -714,8 +714,6 @@ Sword of Forge and Frontier	LandDropTracker	Factory:owner/name/args	-	effect:Def
 Sword of Forge and Frontier	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Sword of Hearth and Home	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Sword of Hearth and Home	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
-Sword of Light and Shadow	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
-Sword of Light and Shadow	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Sword of Sinew and Steel	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Sword of Sinew and Steel	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx3
 Sword of Truth and Justice	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx3

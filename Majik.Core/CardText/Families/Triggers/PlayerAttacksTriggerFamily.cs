@@ -8,6 +8,9 @@ namespace Majik.Core.CardText.Families;
 public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAttacks>
 {
     private const string YouAttack = "Whenever you attack";
+    private const string GoadedAttack = "Whenever one or more goaded creatures attack";
+
+    internal static TriggerDef.PlayerAttacks GoadedDeclaration { get; } = new() { ByAnyPlayer = true, Goaded = true };
     private const string OpponentAttacks = "Whenever an opponent attacks with creatures";
     private const string EnchantedPlayerAttacked = "Whenever enchanted player is attacked";
     private const string With = "Whenever you attack with ";
@@ -26,6 +29,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
     {
         var text = phrase.Text;
         if (text == YouAttack) return new();
+        if (text == GoadedAttack) return GoadedDeclaration;
         if (text == OpponentAttacks) return new() { ByOpponent = true };
         if (text == EnchantedPlayerAttacked) return new() { AgainstEnchantedPlayer = true };
         if (text.StartsWith(With, StringComparison.Ordinal))
@@ -47,6 +51,8 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
 
     public string Render(TriggerDef.PlayerAttacks node, IRenderer renderer)
     {
+        if (node == GoadedDeclaration) return GoadedAttack;
+        if (node.Goaded) throw new InvalidOperationException($"{Id} does not write {node}.");
         if (node is { AgainstEnchantedPlayer: true, ByOpponent: false, ByAnyPlayer: false, With: null, AtLeast: 1, ByCreatures: false })
             return EnchantedPlayerAttacked;
         if (node.AgainstEnchantedPlayer) throw new InvalidOperationException($"{Id} does not write {node}.");
