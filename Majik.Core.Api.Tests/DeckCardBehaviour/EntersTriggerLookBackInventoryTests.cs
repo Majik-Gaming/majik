@@ -36,9 +36,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// The verdicts that are not "kept" are checked in as <c>enters-trigger-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
 /// (the same both times), "no-effect" (the ability changed nothing beyond the
-/// permanent here), "duration" (an "until ... leaves the battlefield" effect,
-/// which does nothing once its source is gone, CR 610.3c: measured, the board
-/// is unchanged; "duration-exiled" fails, #4120), "unmeasured" (the
+/// permanent here), "duration" (the source left before its linked duration
+/// could start, CR 610.3c, 611.2b), "duration-exiled" (fails, #4120), "unmeasured" (the
 /// card was not cast, or Boomerang could not return it), "differs" and "lost". "lost" fails unless listed (shrink-only).
 /// </para>
 /// </summary>
@@ -127,15 +126,20 @@ public sealed class EntersTriggerLookBackInventoryTests
         return text.Replace(name, "~").Replace(shortName, "~");
     }
 
+    private static bool GoadsWhileControlled(string name, string text) =>
+        text.Contains(" goaded for as long as you control ", StringComparison.Ordinal)
+        && Regex.IsMatch(SelfAsTilde(name, text), @" goaded for as long as you control (?:~|this creature)\.");
+
     private static bool IsDuration(string name)
     {
         var text = new EmbeddedCardRepository().GetByName(name)?.OracleText ?? "";
-        return Regex.IsMatch(SelfAsTilde(name, text), @"until\s+(?:~|this\s+[a-z]+)\s+leaves\s+the\s+battlefield", RegexOptions.IgnoreCase);
+        return GoadsWhileControlled(name, text)
+            || Regex.IsMatch(SelfAsTilde(name, text), @"until\s+(?:~|this\s+[a-z]+)\s+leaves\s+the\s+battlefield", RegexOptions.IgnoreCase);
     }
 
     /// <summary>Everything a resolving ability can change, except the
     /// permanent itself.</summary>
-    private static string Snapshot(LiveTable t, ICard self, bool kicked)
+    private static string Snapshot(LiveTable t, ICard self, bool kicked, bool trackGoad)
     {
         static string KickedChanges(Permanent permanent)
         {
@@ -147,12 +151,21 @@ public sealed class EntersTriggerLookBackInventoryTests
             return $"{tapped}:{permanent.GetEffectivePower()}/{permanent.GetEffectiveToughness()}:{permanent.MarkedDamage}:{abilities}";
         }
 
+        string PermanentState(Permanent permanent)
+        {
+            var counters = string.Concat(permanent.Counters.All.Where(pair => pair.Value > 0)
+                .Select(pair => $"[{pair.Key}{pair.Value}]"));
+            var changes = kicked ? KickedChanges(permanent) : "";
+            var goad = trackGoad ? $":goad={Game.Game.GoadersOf(permanent)}" : "";
+            return $"{permanent.Name}{counters}{changes}{goad}";
+        }
+
         string Side(Player p)
         {
             string Names(ZoneType z) => string.Join(",", p.Zones.GetZone(z).GetCards()
                 .Where(c => !ReferenceEquals(c, self) && c.Name != Bounce)
                 .Select(c => c is Permanent perm && z == ZoneType.Battlefield
-                    ? $"{c.Name}{string.Concat(perm.Counters.All.Where(kv => kv.Value > 0).Select(kv => $"[{kv.Key}{kv.Value}]"))}{(kicked ? KickedChanges(perm) : "")}"
+                    ? PermanentState(perm)
                     : c.Name)
                 .OrderBy(n => n, StringComparer.Ordinal));
             var hand = p.Zones.Hand.GetCards().Count(c => !ReferenceEquals(c, self) && c.Name != Bounce);
@@ -172,6 +185,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
+        var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
         var witness = PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
@@ -199,8 +213,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var moved = false;
 
         var steps = t.InMain(
-            () => { before = Snapshot(t, card, kicked); return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null }; },
-            () => { after = Snapshot(t, card, kicked); return null; });
+            () => { before = Snapshot(t, card, kicked, trackGoad); return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null }; },
+            () => { after = Snapshot(t, card, kicked, trackGoad); return null; });
         GameCommand? Alice(PromptDto p)
         {
             if (leaveAtOnce && !moved && t.StackCount > 0
@@ -250,8 +264,7 @@ public sealed class EntersTriggerLookBackInventoryTests
                 !stays.Cast || !leaves.Cast ? "unmeasured"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"
-                // CR 610.3c — an "until this leaves" exile whose source has
-                // left exiles nothing: the board is as it was (#4120).
+                // A duration can fail to start after the source leaves (CR 610.3c, 611.2b).
                 : IsDuration(name) ? (leaves.After == leaves.Before ? "duration" : "duration-exiled")
                 : leaves.After == leaves.Before ? "lost"
                 : "differs";
