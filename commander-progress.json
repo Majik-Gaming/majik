@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "a85d3545058e3308adc29a05bb27783adbd80b72",
-    "measured": "2026-12-27T10:31Z",
+    "revision": "60ce913df004378086d0a55660392bd1cf82b352",
+    "measured": "2026-12-27T10:58Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -61,5 +61,5 @@
   ],
   "missingCards": 1331,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"a85d3545058e3308adc29a05bb27783adbd80b72","measured":"2026-12-27T10:31Z","count":17,"names":["Angelic Purge","Artillerize","Brazen Collector","Costly Plunder","Embrace Oblivion","Eviscerator's Insight","Fanatical Offering","Galvanizing Tenor","Glimpse of Nature","Improvised Club","Korok, Liberated Rage","Lorehold Charm","Powerstone Fracture","Qo'noS Quartermaster","Rite of Oblivion","Savage Ventmaw","Worf, Defiant Commander"],"currentDeckCount":5}
+  "beingChecked": {"revision":"60ce913df004378086d0a55660392bd1cf82b352","measured":"2026-12-27T10:58Z","count":18,"names":["Alexander, Ship's Fool","Angelic Purge","Artillerize","Brazen Collector","Costly Plunder","Embrace Oblivion","Eviscerator's Insight","Fanatical Offering","Galvanizing Tenor","Glimpse of Nature","Improvised Club","Korok, Liberated Rage","Lorehold Charm","Powerstone Fracture","Qo'noS Quartermaster","Rite of Oblivion","Savage Ventmaw","Worf, Defiant Commander"],"currentDeckCount":6}
 }
