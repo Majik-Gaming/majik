@@ -34,11 +34,17 @@ public sealed partial class ThundermaneInAGameTests
     private const string WithHaste = "normal-library-haste";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Dragon || StandingZonePlayFamilyGames.Selects(card);
-    public static WholeCards.IPlaysLine LineGame => WholeCards.CardLineGame.OfCard(name =>
-        name == Dragon
-            ? new ThundermaneInAGameTests().ItsControllerCastsTheFourPowerCreatureWithHasteInAStrictGame(2)
-            : StandingZonePlaysInAGameTests.PlayPrintedPermissions(name));
+    public static bool Selects(CardEntity card) => card.Name == Dragon || StandingZonePlayFamilyGames.Selects(card)
+        || StandingZonePlayFamilyGames.SelectsRevealOnly(card);
+    public static WholeCards.IPlaysLine LineGame => WholeCards.CardLineGame.OfCard(PlayLibraryTop);
+
+    private static Task PlayLibraryTop(string name)
+    {
+        if (name == Dragon) return new ThundermaneInAGameTests().ItsControllerCastsTheFourPowerCreatureWithHasteInAStrictGame(2);
+        if (EmbeddedCardRepository.Shared.GetByName(name) is { } card && StandingZonePlayFamilyGames.SelectsRevealOnly(card))
+            return StandingZonePlayFamilyGames.PlayPublicReveal(name);
+        return StandingZonePlaysInAGameTests.PlayPrintedPermissions(name);
+    }
 
     [Theory]
     [InlineData("power 4", "power 3")]
