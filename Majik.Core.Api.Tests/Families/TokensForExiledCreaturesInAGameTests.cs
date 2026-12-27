@@ -270,6 +270,71 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
         Assert.Equal(2, Boars(game.Carol).Count());
     }
 
+    // The Boar replaces the creature: a body no better than it, or whose enters ability is spent, is not worth the card.
+    [Theory]
+    [InlineData("Grizzly Bears", false, false)]
+    [InlineData("Savannah Lions", false, false)]
+    [InlineData("Elvish Visionary", false, false)]
+    [InlineData("Craw Wurm", false, true)]
+    [InlineData("Llanowar Elves", false, true)]
+    [InlineData("Savannah Lions", true, false)]
+    [InlineData("Craw Wurm", true, false)]
+    public async Task BothBotsCastItOnlyForACreatureBetterThanTheBoar(string creature, bool own, bool casts)
+    {
+        foreach (var client in new[] { false, true })
+            foreach (var seats in new[] { 2, 4 })
+            {
+                using var floor = TestGame.AtLeastSeats(seats);
+                using var game = new TestGame(alice: new(Deck: [.. Enumerable.Repeat("Island", 12)]), bob: new(Deck: ScenarioKit.Library));
+                for (var i = 0; i < 5; i++) game.Place(game.Alice, "Island");
+                var spell = game.Place(game.Alice, Name, ZoneType.Hand);
+                var target = game.Place(own ? game.Alice : game.Bob, creature);
+                game.SetAgent(game.Alice, client ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+                await game.PlayOnAsync(game.Alice, turn: 3, lastTurn: 3);
+                Assert.Equal(casts ? ZoneType.Graveyard : ZoneType.Hand, spell.Zone);
+                Assert.Equal(casts ? ZoneType.Exile : ZoneType.Battlefield, target.Zone);
+            }
+    }
+
+    [Theory]
+    [InlineData("Island")]
+    [InlineData("Craw Wurm")]
+    public async Task AFaceDownPermanentWasACreature(string print)
+    {
+        using var game = Table(2);
+        var card = game.Place(game.Bob, print, ZoneType.Hand);
+        using (game.Game.EnterScope()) ManifestEffect.ManifestCard(game.Bob, card, game.Services.Zones);
+        await Cast(game, Assert.Single(game.Bob.Zones.Battlefield.CardsView));
+        await game.ResolveAsync();
+        Assert.Equal(print, Assert.Single(game.Bob.Zones.Exile.CardsView).Name);
+        Assert.Single(Boars(game.Bob));
+    }
+
+    [Fact]
+    public async Task ACreatorWhoLeavesWhileALaterOneChoosesGetsNothing()
+    {
+        using var game = Table(4);
+        var bob = game.Place(game.Bob, "Grizzly Bears");
+        var carol = game.Place(game.Carol, "Ornithopter");
+        CompetingReplacements(game);
+        await Cast(game, bob, carol);
+        var choice = new DeferredReplacementChoice();
+        game.SetAgent(game.Carol, choice);
+        var resolving = game.ResolveAsync();
+        try
+        {
+            Assert.Same(choice.Asked.Task, await Task.WhenAny(resolving, choice.Asked.Task).WaitAsync(HangGuard.Bound));
+            _ = game.Game.ConcedeWhenNextChecked(game.Bob);
+        }
+        finally
+        {
+            choice.Answer.TrySetResult(0);
+        }
+        await resolving.WaitAsync(HangGuard.Bound);
+        Assert.Empty(Boars(game.Bob));
+        Assert.Equal(4, Boars(game.Carol).Count());
+    }
+
     [Fact]
     public async Task AOneHundredTargetCastCreatesOneBatchAcrossThreeControllers()
     {

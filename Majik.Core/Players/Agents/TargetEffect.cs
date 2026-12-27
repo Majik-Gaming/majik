@@ -150,12 +150,22 @@ public readonly record struct TargetEffect(
             }
         }
         var tokenValue = (long)token.Power + token.Toughness + 2 * token.Keywords.Count;
-        var creatureValue = creature.IsFaceDown
+        var opposed = !ReferenceEquals(creator, self) && self.Game?.AreOpponents(self.Id, creator.Id) != false;
+        // The token stays where the creature was, so an opposing creature that is only its body is worth its body: what
+        // it cost is spent, and a 2/2 exiled for a 2/2 takes nothing. A creature of one's own is still what giving it up costs.
+        var creatureValue = creature.IsFaceDown || opposed && !DoesMoreThanFight(creature)
             ? Math.Max(0, creature.GetEffectivePower()) + Math.Max(0, creature.GetEffectiveToughness())
             : SacrificeTradePolicy.GiveUpValue(creature);
         var taken = creatureValue - count * tokenValue;
-        var opposed = !ReferenceEquals(creator, self) && self.Game?.AreOpponents(self.Id, creator.Id) != false;
         return (int)Math.Clamp(opposed ? taken : -taken, int.MinValue, int.MaxValue);
+    }
+
+    // An enters ability of a creature that is already there is spent.
+    private static bool DoesMoreThanFight(Permanent creature)
+    {
+        foreach (var ability in creature.EffectiveAbilities)
+            if (ability is not Abilities.ITriggeredAbility { Condition.FiresOnlyOnOwnEntry: true }) return true;
+        return false;
     }
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
