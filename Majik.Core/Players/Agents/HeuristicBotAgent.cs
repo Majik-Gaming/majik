@@ -1409,14 +1409,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // 1) Lethal this turn? Total unblocked damage vs defender life. If we
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
-        var unblockedDamage = eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
-            + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        var pump = AttackerPumpForecast.For(ctx.Self);
+        var unblockedDamage = pump?.UnblockedDamage([.. eligibleAttackers, .. animatedLandAttackers])
+            ?? eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
+                + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var reach = unblockedDamage >= defender.LifeTotal;
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
         //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
-        var oppThreat = defender.Zones.Battlefield.GetCards()
-            .Creatures().Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        var theirs = defender.Zones.Battlefield.GetCards().Creatures();
+        var oppThreat = AttackerPumpForecast.For(defender)?.UnblockedDamage([.. theirs])
+            ?? theirs.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
 
         // 2a) Two-ply race lookahead. We can deal `unblockedDamage` this
@@ -1468,7 +1471,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (!reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
+            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }
@@ -1486,12 +1489,39 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        if (pump is not null && !reach && !raceWonLookahead) PruneLosingAttacks(attacks, pump, request);
+
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
         return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
             TollJudge.Attacks(declaring, paidReward))));
+    }
+
+    private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
+    {
+        // A removed attacker can take away the bonus that would have made another attack safe.
+        int removed;
+        do
+        {
+            var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)]);
+            removed = attacks.RemoveAll(attack =>
+            {
+                var defender = Domain.DomainEvents.CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker);
+                if (defender is null) return false;
+                var (damage, toughness) = stats[attack.Attacker];
+                // As in IsSuicidalAttack: one creature that wins doesn't keep a whole attack at home.
+                var losing = false;
+                foreach (var blocker in defender.Zones.Battlefield.CardsView.Creatures())
+                {
+                    if (!BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects)) continue;
+                    if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)) return false;
+                    losing = true;
+                }
+                return losing;
+            });
+        } while (removed != 0 && attacks.Count != 0);
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1513,15 +1543,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return defenders.All(b => DefenderWinsTrade(atk, b));
     }
 
-    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker)
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker) =>
+        DefenderWinsTrade(atk, blocker, atk.CombatDamagePower(), atk.GetEffectiveToughness());
+
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var attackDamage = atk.CombatDamagePower();
         var blockDamage = blocker.CombatDamagePower();
         var atkKillsBlocker = attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk)
             || attackDamage >= blocker.GetEffectiveToughness());
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= atk.GetEffectiveToughness());
+            || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
     }
 
