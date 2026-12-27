@@ -15,6 +15,7 @@ namespace Majik.Core.CardText.Families;
 /// +1/+1 counters and declare no target either: the group is picked as the effect resolves (CR 608.2c, 301.5, 303.4).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
+    private const string FamilyId = "effect.put-counters";
     private const string Put = "put ";
     private const string On = " on ";
     private const string EachOf = "each of ";
@@ -22,7 +23,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     private const string StunSelf = "put a stun counter on it";
     private const int Largest = 5;
 
-    public string Id => "effect.put-counters";
+    public string Id => FamilyId;
 
     public NodeKind Kind => NodeKind.Effect;
 
@@ -138,16 +139,21 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             { Distributive: true, ManaValue: null, Filter: Targeting.ZoneSelector { Zone: Zones.ZoneType.Battlefield } } group ? group : null;
     }
 
-    public string Render(EffectDef.PutCounters node, IRenderer renderer)
+    public string Render(EffectDef.PutCounters node, IRenderer renderer) => Render(node, renderer, namedTargets: false);
+
+    internal static string RenderActivation(EffectDef.PutCounters node, IRenderer renderer) =>
+        Render(node, renderer, namedTargets: true);
+
+    private static string Render(EffectDef.PutCounters node, IRenderer renderer, bool namedTargets)
     {
         if (node is { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } && node.Counter == CounterType.Stun)
             return StunSelf;
         var namedRecipient = node.Who is Affected.ThisObject { PrintedReference: not null }
-            || node.Who is Affected.Target { JoinedSource: null, Distributive: false } target
+            || namedTargets && node.Who is Affected.Target { JoinedSource: null, Distributive: false } target
                 && CounterWords.Of(node.Counter) is { Kind: CounterWordKind.Marker }
                 && IsNamedCounterTarget(renderer.Target(target.Slot));
         if (PrintCounter(node.Counter, node.Count, onSource: namedRecipient) is not { } counters)
-            throw new InvalidOperationException($"{Id} does not write {node}.");
+            throw new InvalidOperationException($"{FamilyId} does not write {node}.");
         string subject;
         if (node.Who is Affected.ThisObject { PrintedReference: not null } self && NamesSource(node.Counter))
             subject = renderer.Render(NodeKind.Filter, self);
@@ -160,15 +166,15 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         else if (node.Who is Affected.Target { JoinedSource: null } who)
             subject = RenderTarget(who, renderer);
         else
-            throw new InvalidOperationException($"{Id} does not write {node}.");
+            throw new InvalidOperationException($"{FamilyId} does not write {node}.");
         return $"{Put}{counters}{On}{subject}";
     }
 
-    private string RenderTarget(Affected.Target who, IRenderer renderer)
+    private static string RenderTarget(Affected.Target who, IRenderer renderer)
     {
         var target = renderer.Target(who.Slot);
         if (who.Distributive != (target.Max > 1))
-            throw new InvalidOperationException($"{Id} cannot distribute counters over {target}.");
+            throw new InvalidOperationException($"{FamilyId} cannot distribute counters over {target}.");
         return (who.Distributive ? EachOf : "") + renderer.Render(NodeKind.Filter, target);
     }
 }

@@ -54,7 +54,9 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
             ? new LineReading(Name, shape.Parameters, shape.PrintedSelf) : null;
     }
 
-    private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+    private static string Render(ActivatedAbilityDef frame) =>
+        ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(),
+            static (effect, renderer) => PutCountersEffectFamily.RenderActivation((EffectDef.PutCounters)effect, renderer));
 
     protected override string? PrintLine(LineReading reading) =>
         reading.Rest is null && FrameOf(reading) is { } frame ? Render(frame) : null;
@@ -174,7 +176,7 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([.. frame.Targets]);
         if (PutCountersEffectFamily.PrintCounter(put.Counter, put.Count, onSource: self is not null || marker is not null) is null) return null;
-        var effect = renderer.Render(NodeKind.Effect, put);
+        var effect = PutCountersEffectFamily.RenderActivation(put, renderer);
         var recipient = self is null ? effect[(effect.IndexOf(On, StringComparison.Ordinal) + On.Length)..] : Self;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var rider = ActivationRestrictionText.Print(frame.Timing, renderer);
