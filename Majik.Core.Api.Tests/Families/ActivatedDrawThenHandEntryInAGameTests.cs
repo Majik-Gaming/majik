@@ -25,12 +25,14 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "Guard")]
 [PlaysFamily(ActivatedDrawThenHandEntryFamily.FamilyName)]
-public sealed class ActivatedDrawThenHandEntryInAGameTests
+public sealed partial class ActivatedDrawThenHandEntryInAGameTests
 {
     private const string Tube = "Jefferies Tube";
     private const string Gretchen = "Gretchen Titchwillow";
     private const string Single = "You may put a land card from your hand onto the battlefield tapped, or choose none";
     private const string Draw = "{4}, {T}: Draw a card. You may put a land card from your hand onto the battlefield tapped.";
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayDrawLine(name, 2));
 
@@ -53,11 +55,11 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
         Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(played)));
         var land = Assert.IsAssignableFrom<Permanent>(you.Zones.Library.GetCards().First());
         var draws = game.Record<CardDrawnEvent>();
-        game.Script(you).QueueChoice(options =>
+        game.Script(you).QueueFromHand(options =>
         {
             Assert.Same(land, Assert.Single(options));
             Assert.Same(land, Assert.Single(draws).Card);
-            return [land];
+            return land;
         });
 
         Assert.True(await ActivateDraw(game, you, source, name == Tube ? "4" : "2GU"));
@@ -103,7 +105,7 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
         });
         game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>
         {
-            Assert.True(CombatAbilities.CantBeBlocked(attacker));
+            Assert.False(BlockLegality.CanBlock(blocker, attacker, game.Services.Effects));
             Assert.Equal(alreadyBlocked, game.Game.Combat!.IsBlocked(attacker));
             return PriorityAction.Pass;
         });
@@ -115,7 +117,7 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
         await game.RunTurnAsync(you, turn: 3);
         game.SetTurn(you, turn: 3);
         var land = (Permanent)you.Zones.Library.CardsView[0];
-        game.Script(you).QueueChoice(_ => [land]);
+        game.Script(you).QueueFromHand(land);
         Assert.True(await ActivateDraw(game, you, tube));
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Battlefield, land.Zone);
@@ -144,10 +146,10 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
             (draw, _) => draw.Player == you, (_, _) => null, oneShot: true));
         if (land is not null)
         {
-            game.Script(you).QueueChoice(options =>
+            game.Script(you).QueueFromHand(options =>
             {
                 Assert.Same(land, Assert.Single(options));
-                return decline ? [] : [land];
+                return decline ? null : land;
             });
         }
         Assert.True(await ActivateDraw(game, you, tube));
@@ -178,8 +180,8 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
         var tube = (Permanent)game.Place(you, Tube);
         var yours = you.Zones.Library.CardsView[0];
         var theirs = other.Zones.Library.CardsView[0];
-        game.Script(you).QueueChoice(_ => [yours]);
-        game.Script(other).QueueChoice(_ => [theirs]);
+        game.Script(you).QueueFromHand(yours);
+        game.Script(other).QueueFromHand(theirs);
         var draws = game.Record<CardDrawnEvent>();
         Assert.True(await ActivateDraw(game, you, tube));
         using (game.Game.EnterScope())
@@ -238,6 +240,37 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
     }
 
     [Theory]
+    [InlineData(2, 1)]
+    [InlineData(4, 100)]
+    public async Task TheSingleEntryOffersAllCurrentLandsInOnePrivateChoice(int seats, int count)
+    {
+        using var game = Table(seats);
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, Tube);
+        var lands = Enumerable.Range(0, count - 1).Select(_ => game.Place(you, "Forest", ZoneType.Hand)).ToArray();
+        var drawn = you.Zones.Library.CardsView[0];
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        game.Script(you).QueueFromHand(options =>
+        {
+            Assert.Equal(count, options.Count);
+            Assert.Contains(drawn, options);
+            Assert.All(lands, land => Assert.Contains(land, options));
+            return drawn;
+        });
+
+        Assert.True(await ActivateDraw(game, you, source));
+        await game.ResolveAsync();
+
+        var choice = Assert.Single(log.Entries.Select(entry => entry.Decision).OfType<ChooseOne<ICard>>(),
+            decision => decision.Context.Reason == DecisionReason.FromHand);
+        Assert.Same(you, choice.For);
+        Assert.Equal(Single, choice.Context.Prompt);
+        Assert.Equal(ZoneType.Battlefield, drawn.Zone);
+        Assert.All(lands, land => Assert.Equal(ZoneType.Hand, land.Zone));
+    }
+
+    [Theory]
     [InlineData(Draw, true)]
     [InlineData("{4}, {T}: Draw a card, then you may put a land card from your hand onto the battlefield tapped.", true)]
     [InlineData("{4}, {T}: Draw a card, then you may put a land card from your hand onto the battlefield tapped. Draw a card.", false)]
@@ -258,7 +291,7 @@ public sealed class ActivatedDrawThenHandEntryInAGameTests
         var definition = CardDefinition.Artifact(card.Name, "{1}").WithAbility(family.Define(reading)!.Value[0]).Build();
         var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
         var land = (Permanent)game.Alice.Zones.Library.CardsView[0];
-        game.Script(game.Alice).QueueChoice(options => [Assert.Single(options)]);
+        game.Script(game.Alice).QueueFromHand(options => Assert.Single(options));
         Assert.True(await ActivateDraw(game, game.Alice, source));
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Battlefield, land.Zone);

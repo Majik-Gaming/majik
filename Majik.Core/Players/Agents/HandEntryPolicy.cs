@@ -22,26 +22,30 @@ public static class HandEntryPolicy
     /// valuable where one must be chosen (CR 609.3).</summary>
     public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true)
     {
-        var missing = ManaTypes.None;
-        ICard? best = null;
-        var bestScore = (Fixes: false, Value: int.MinValue);
+        ManaTypes? missing = null;
+        ICard? best = null, bestFixingLand = null;
+        var bestValue = int.MinValue;
+        var bestFixingValue = int.MinValue;
         foreach (var card in candidates)
         {
             if (!Worth(card)) continue;
-            if (best is null && card is { Zone: ZoneType.Hand, Owner: { } chooser }
-                && CurrentCharacteristics.HasType(card, CardType.Land))
-                missing = ManaTypes.Colors & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true);
+            var value = SacrificeTradePolicy.Value(card);
+            if (value > bestValue) (best, bestValue) = (card, value);
+            if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
+                || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
 
-            var score = (Fixes: AddsColor(card, missing), Value: SacrificeTradePolicy.Value(card));
-            if (score.CompareTo(bestScore) <= 0) continue;
-            (best, bestScore) = (card, score);
+            missing ??= ManaTypes.Colors & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true);
+            if (value > bestFixingValue && AddsColor(card, missing.Value))
+                (bestFixingLand, bestFixingValue) = (card, value);
         }
+        if (bestFixingLand is not null && best is not null && CurrentCharacteristics.HasType(best, CardType.Land))
+            return bestFixingLand;
         return best ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
     }
 
     private static bool AddsColor(ICard card, ManaTypes missing)
     {
-        if (missing == ManaTypes.None || !CurrentCharacteristics.HasType(card, CardType.Land)) return false;
+        if (missing == ManaTypes.None) return false;
         foreach (var ability in card.Abilities)
             if (ability is IManaAbility mana && (ManaCouldProduce.TypesOf(mana.ManaGenerated) & missing) != 0) return true;
         return false;
