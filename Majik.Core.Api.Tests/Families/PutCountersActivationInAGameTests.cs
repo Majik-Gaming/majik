@@ -223,11 +223,8 @@ public sealed class PutCountersActivationInAGameTests
         source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef held
             && held.Costs == frame.Costs && held.Effect == frame.Effect && held.Timing == frame.Timing);
 
-    private static TestGame NewGame(int seats)
-    {
-        var seat = new TestSeat(Deck: ["Plains", "Plains", "Plains", "Plains"]);
-        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
-    }
+    private static TestGame NewGame(int seats) =>
+        Table.New(deck: ["Plains", "Plains", "Plains", "Plains"], atLeast: seats);
 
     private static Permanent Changeling(TestGame game, Majik.Core.Players.Player player) =>
         (Permanent)game.Place(player, "Woodland Changeling");
