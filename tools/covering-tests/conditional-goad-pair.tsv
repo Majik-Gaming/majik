@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/TriggeredRows/ConditionalGoadPairRow.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairInAGameTests	-	Project 352985194: mandatory target, source control and separate expiries
+Majik.Core/CardText/Families/TriggeredRows/ConditionalGoadPairRow.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairReplayTests	-	Project 352985194: rebuild the bound pair and attack offer
+Majik.Core.Api.Tests/Families/TriggeredRows/ConditionalGoadPairInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352985194: instruction row registered with its game
+Majik.Core.Api.Tests/Families/TriggeredEffects/ConditionalGoadPairEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Project 352985194: the family audit plays the paired effect
+Majik.Core/Game/Game.Goad.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Project 352985194: ordinary and conditional designations
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairInAGameTests	-	Project 352985194: retain both bindings when only one ends
+Majik.Core/Players/Agents/GoadTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.ConditionalGoadPairInAGameTests	-	Project 352985194: both bots choose the mandatory target
+Majik.Core/Layers/DurationCondition.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Project 352985194: control lost on the stack, and the period of a copy under another player

@@ -11,6 +11,10 @@ namespace Majik.Core.Definitions;
 /// pays for a creature spell of a named creature type only; with it, a card type or subtype describes each half.</summary>
 public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? AbilitiesOf = null);
 
+/// <summary>CR 106.1b, 605.3b, 608.2h. Add the counted amount of one printed type, or of one chosen color
+/// when <paramref name="Type"/> is null. The amount must be stable during payment.</summary>
+public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = null, ManaDuration Lasts = ManaDuration.Step) : IDefinitionData;
+
 /// <summary>
 /// CR 605.1a, 106.1, 602.1. A printed mana ability whose cost is {T}, or mana and {T}: one entry of
 /// <paramref name="Outputs"/> is all the mana one activation makes ("{C}{G}" is made together), and more than one entry is a
@@ -21,8 +25,9 @@ public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? Abili
 /// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price,
 /// damage rider or spending restriction.
 /// A <paramref name="Rider"/> is what happens when the mana the line adds is spent (CR 106.6a): each unit it makes
-/// carries it. <paramref name="SpendOnly"/> restricts what the fixed outputs may be spent on
+/// carries it. <paramref name="SpendOnly"/> restricts what the produced mana may be spent on
 /// (<see cref="SpendOnlyDef"/>, CR 106.4).
+/// <paramref name="Counted"/> has its own output and reads the amount as the ability resolves.
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
 /// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// <paramref name="HoldsSource"/> is "this land doesn't untap during your next untap step", after the mana (CR 502.3).
@@ -31,12 +36,12 @@ public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? Abili
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
-    bool SacrificeSelf = false, bool HoldsSource = false) : FrameDef
+    bool SacrificeSelf = false, bool HoldsSource = false, CountedTapManaDef? Counted = null) : FrameDef
 {
     /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
     /// static ability can grant to other permanents.</summary>
     internal bool IsPlainTap => Outputs.Count > 0 && Price is null && DamageToController == 0 && Set is null
-        && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && !HoldsSource;
+        && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null && Counted is null && !HoldsSource;
 
     /// <summary>One ability per output of a plain tap, sourced on <paramref name="bearer"/>.</summary>
     internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
@@ -60,6 +65,25 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         if (SacrificeSelf && (!IsPlainTap || context.Card is not Permanent))
             throw new InvalidOperationException("A tap and sacrifice mana frame makes plain mana on a permanent.");
 
+        if (Counted is { } counted)
+        {
+            if (Outputs.Count != 0 || Set is not null || DoubleOutputIf is not null || ActivationCondition is not null
+                || Price is not null || DamageToController != 0 || context.Card is not Permanent source)
+                throw new InvalidOperationException("Counted tap mana requires a permanent, a tap cost and no other output or activation condition.");
+
+            ManaRead.ValidateTapCount(counted.Amount);
+            if (counted.Type is < ManaColor.White or > ManaColor.Colorless || !Enum.IsDefined(counted.Lasts))
+                throw new InvalidOperationException("Counted tap mana requires a printed mana type or one chosen color, and a supported duration.");
+
+            ManaColor[] types = counted.Type is { } type
+                ? [type] : [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
+            var restriction = SpendOnly is { } only ? SpendRestriction.For(only) : null;
+            var rider = Rider?.Build(source);
+            foreach (var color in types)
+                context.Add(BuildCounted(source, context.Owner, counted, color, restriction, rider));
+            return;
+        }
+
         if (Set is not null)
         {
             if (Outputs.Count > 0 || Price is not null || DamageToController != 0 || SpendOnly is not null
@@ -71,6 +95,14 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
         foreach (var ability in FixedAbilities(context.Card, context.Owner)) context.Add(ability);
     }
+
+    private ManaAbility BuildCounted(Permanent source, Player owner, CountedTapManaDef counted,
+        ManaColor type, SpendRestriction? restriction, ManaRider? rider) =>
+        new(source, owner, ManaRead.CountedTapOutput(counted.Amount, type), restriction, counted.Lasts)
+        {
+            Rider = rider,
+            RebuildFor = (copy, you) => BuildCounted(copy, you, counted, type, restriction, Rider?.Build(copy)),
+        };
 
     internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller)
     {
