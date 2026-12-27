@@ -129,7 +129,7 @@ public sealed class NamedPlayerCountersInAGameTests
 
         Assert.Single(firings, firing => ReferenceEquals(firing.Ability.Source, source));
         Assert.Equal(blink ? 0 : 2 * lands, source.Counters.Count(CounterType.PlusOnePlusOne));
-        if (blink || lands == 0) Assert.Empty(batches.Where(batch => batch.Target == source));
+        if (blink || lands == 0) Assert.DoesNotContain(batches, batch => batch.Target == source);
         else Assert.Equal(2 * lands, Assert.Single(batches, batch => batch.Target == source).Amount);
         if (blink) Assert.NotEqual(original, source.Ref);
         Assert.Equal(18, game.Bob.LifeTotal);
