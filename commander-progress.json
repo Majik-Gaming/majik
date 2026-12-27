@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "42cac85866e9a2660c91f3cd08ec93a8b5b1a3ac",
-    "measured": "2026-12-27T06:11Z",
+    "revision": "320034f0102f81152a0cca3fec7f0bdf2c527f5c",
+    "measured": "2026-12-27T07:01Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}},
@@ -60,5 +60,5 @@
   ],
   "missingCards": 1344,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"42cac85866e9a2660c91f3cd08ec93a8b5b1a3ac","measured":"2026-12-27T06:11Z","count":29,"names":["Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":3}
+  "beingChecked": {"revision":"320034f0102f81152a0cca3fec7f0bdf2c527f5c","measured":"2026-12-27T07:01Z","count":33,"names":["Baral and Kari Zev","Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Double Vision","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Magma Opus","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Transforming Flourish","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":6}
 }
