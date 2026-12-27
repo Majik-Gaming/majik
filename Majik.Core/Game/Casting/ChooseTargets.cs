@@ -88,9 +88,9 @@ internal sealed class ChooseTargets : ICastStage
             || proposal.Definition.TargetRequests[0].MaxTargets != 1) return default;
         var mana = new ManaAvailability(proposal.Payment!.Context);
         var spend = CastSpend.For(card, proposal.Caster, proposal.Alternative, proposal.Additional, chosenX: proposal.X);
-        return (target => TargetPricedCost.With(card, [target], () => mana.CanPayWithAnySource(
+        return (target => TargetPricedCost.With(card, [target], () => mana.CanPayOrAnnounceManually(
             CostReduction.TotalCost(card, proposal.Caster, context.Game.AllPlayers, proposal.Alternative,
                 proposal.Additional, xValue: proposal.X, activePlayer: context.Game.ActivePlayer),
-            spend, card)), mana);
+            spend)), mana);
     }
 }

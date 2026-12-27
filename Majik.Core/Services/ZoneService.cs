@@ -198,6 +198,24 @@ public partial class ZoneService
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
             destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null);
 
+    // CR 608.2n, 616.1, 702.88a. Offer the ordinary graveyard move to all replacements.
+    internal async ValueTask MoveReboundingSpellAsync(Spells.Spell spell, ResolutionContext ctx)
+    {
+        RequireReportableMove();
+        var card = Revealed(spell.Card);
+        var physical = (Card)MoveIdentity(card);
+        if (physical.HeldBy?.Type != ZoneType.Stack) return;
+        var original = physical.Ref;
+        var transforms = physical.MdfcState?.TransformCount;
+        if (IntentFor(new ZoneMove(card, ZoneType.Graveyard), ZoneType.Stack) is not { } initial) return;
+        var intent = new Keywords.Rebound.Move(initial, spell.Controller, spell.ReturnToHandOnResolution);
+        var moves = await CommitReportingAsync([new(intent)], ctx).ConfigureAwait(false);
+
+        if (moves is [{ From: ZoneType.Stack, To: ZoneType.Exile, Original: var departed, Rebounded: true, Result: { } exiled }]
+            && departed == original)
+            Keywords.Rebound.Register(spell.Controller, physical, original, transforms, exiled);
+    }
+
     private ValueTask MoveCardAsync(
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
         Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
@@ -1277,7 +1295,9 @@ public partial class ZoneService
             // Cards placed in detached player zones can lack an assigned owner.
             // CR 110.2 — it enters the battlefield on its controller's side.
             var side = finalToZone == ZoneType.Battlefield ? card.Controller ?? owner : owner;
-            owner.Zones.MoveCard(card, fromZone, finalToZone, side.Zones);
+            // A spell can be in a different seat's stack list than its owner's.
+            var from = card is Card { HeldBy: Zone held } && held.Type == fromZone ? held.Player ?? owner : owner;
+            from.Zones.MoveCard(card, fromZone, finalToZone, side.Zones);
         }
     }
 

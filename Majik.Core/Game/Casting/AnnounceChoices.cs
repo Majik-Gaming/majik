@@ -390,7 +390,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         // pool, else untapped sources), not by the floating pool alone.
         if (!escalateMana.IsZero
             && !new ManaAvailability(PaymentContext.For(caster))
-                .CanPayWithAnySource(baseManaCost.Combine(escalateMana), spend, card))
+                .CanPayOrAnnounceManually(baseManaCost.Combine(escalateMana), spend))
         {
             throw new InvalidOperationException(
                 $"Cannot pay Escalate cost ({escalate.Description}) for {card.Name}: " +

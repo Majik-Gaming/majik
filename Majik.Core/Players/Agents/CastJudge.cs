@@ -109,7 +109,7 @@ public static partial class CastJudge
         return false;
     }
 
-    private static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
+    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
@@ -139,6 +139,11 @@ public static partial class CastJudge
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
+
+    /// <summary>CR 702.88a. Credit the chance of one more useful cast when comparing hand casts.
+    /// The offer itself is judged again in the upkeep position.</summary>
+    public static int ReboundValue(GameContext game, ICard card) =>
+        card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
 
     // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
     // The real play will still be judged from exile with priority (CR 305.2, 601.3).
@@ -226,9 +231,14 @@ public static partial class CastJudge
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
+        && BorrowingHasAim(game, card, definition)
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition) =>
+        definition.Effect?.DescribeBorrowedTarget() is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count
+        || BorrowedCreaturePolicy.HasAim(game, card, definition.TargetRequests[slot].Spec, definition.Effect);
 
     // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
@@ -436,6 +446,7 @@ public static partial class CastJudge
     // What the spell's data says of the slot: harmful, not, or nothing.
     private static bool? Harms(EffectDef? effect, int slot)
     {
+        if (effect?.DescribeBorrowedTarget() == slot) return true;
         if (effect is EffectDef.Sequence sequence)
         {
             foreach (var step in sequence.Steps)

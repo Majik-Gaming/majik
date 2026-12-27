@@ -25,6 +25,7 @@ public static class TargetPolicy
         GameContext ctx, Player self, TargetRequest request,
         IBotDecisionSink? sink = null)
     {
+        if (GraveyardExileTargetPolicy.Pick(self, request) is { } graveyard) return graveyard;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
@@ -286,6 +287,7 @@ public static class TargetPolicy
     {
         var target = candidate is StackEntry entry ? entry.Object : candidate;
         if (effect.ExchangeWorth(target, self) is { } exchange) return exchange;
+        if (effect.Borrowing is { } borrowing) return BorrowedCreaturePolicy.Worth(target, self, borrowing);
         var controller = ControllerOf(target);
         var harmful = effect.Polarity == TargetPolarity.Harmful;
         // Exiled and returned: who has it afterwards says whom that helps. A token is gone (CR 111.7).

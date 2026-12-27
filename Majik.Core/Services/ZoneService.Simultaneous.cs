@@ -41,7 +41,10 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
 
 /// <summary>A committed move of an original object named by an awaited instruction (CR 400.7, 614.6).</summary>
 internal readonly record struct CommittedZoneMove(ObjectRef Original, ZoneType From, ZoneType To,
-    ObjectRef? Result, Player? ControllerBeforeDeparture = null, bool WasCreature = false);
+    ObjectRef? Result, Player? ControllerBeforeDeparture = null, bool WasCreature = false)
+{
+    internal bool Rebounded { get; init; }
+}
 
 /// <summary>
 /// #5293 — cards that the rules move at the same time move as one event (CR
@@ -216,12 +219,22 @@ public partial class ZoneService
 
     /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
     /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
-    internal async ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
+    internal ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
         ResolutionContext ctx, Action? prepared = null)
+    {
+        RequireReportableMove();
+        return CommitReportingAsync(Plan(moves), ctx, prepared);
+    }
+
+    private void RequireReportableMove()
     {
         if (_simultaneous is not null)
             throw new InvalidOperationException("A replacement contribution cannot read committed moves while its event is preparing.");
-        var plan = Plan(moves);
+    }
+
+    private async ValueTask<IReadOnlyList<CommittedZoneMove>> CommitReportingAsync(IReadOnlyList<PlannedMove> plan,
+        ResolutionContext ctx, Action? prepared = null)
+    {
         if (plan.Count == 0 && prepared is null) return [];
         var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
         await MoveTogetherAsync(plan, ctx, beforeCommit: prepared, reports: reports).ConfigureAwait(false);
@@ -1370,7 +1383,10 @@ public partial class ZoneService
                 || !ReferenceEquals(MoveIdentity(entry.Move.Card), MoveIdentity(entry.Move.Intent.Card))) return;
             report.Committed.Add(new CommittedZoneMove(original, moved.FromZone, moved.ToZone, committed.Result,
                 moved.LeavesBattlefield ? moved.LkiController : null,
-                moved.LeavesBattlefield && moved.LkiCardTypes?.Contains(CardType.Creature) == true));
+                moved.LeavesBattlefield && moved.LkiCardTypes?.Contains(CardType.Creature) == true)
+            {
+                Rebounded = entry.Move.Intent is Keywords.Rebound.Move { Rebounded: true },
+            });
         }
     }
 

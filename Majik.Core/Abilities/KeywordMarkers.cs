@@ -13,10 +13,8 @@ namespace Majik.Core.Abilities;
 /// factory, or the binder's own triggered ability for prowess, undying and
 /// evoke). A marker that is neither is a label.
 /// <para>
-/// A reader that models only part of a keyword (rebound's exile without its
-/// upkeep recast) must not act on a marker the binder added from the card
-/// data: it reads <see cref="HasFactoryMarker"/>, so only a card whose factory
-/// chose that partial behaviour gets it.
+/// A reader wired by a card factory can use <see cref="HasFactoryMarker"/> to distinguish its
+/// own marker from a label the binder added from the card data.
 /// </para>
 /// </summary>
 public static class KeywordMarkers
@@ -127,13 +125,16 @@ public static class KeywordMarkers
 
     /// <summary>
     /// True when <paramref name="card"/> carries a <paramref name="keyword"/>
-    /// marker that a factory typed (not one bound from the card data). For a
-    /// reader that models only part of the keyword.
+    /// marker that a factory typed (not one bound from the card data).
     /// </summary>
     public static bool HasFactoryMarker(ICard card, string keyword)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return card.Abilities.OfType<KeywordAbility>().Any(k =>
-            !k.FromCardData && string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is KeywordAbility { FromCardData: false } marker
+                && string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase))
+                return true;
+        return false;
     }
 }

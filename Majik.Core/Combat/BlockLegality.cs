@@ -30,7 +30,7 @@ public static class BlockLegality
     }
 
     internal static bool CanAttack(Permanent creature, out string reason, ContinuousEffectsService? effects,
-        ref DeclarationAnswers answers, bool afterUntap = false)
+        ref DeclarationAnswers answers, bool afterUntap = false, bool withHaste = false)
     {
         if (creature.IsBattle)
         {
@@ -57,7 +57,7 @@ public static class BlockLegality
             reason = "creature is tapped";
             return false;
         }
-        if (creature.HasSummoningSickness && !CombatAbilities.HasHaste(creature))
+        if (!withHaste && creature.HasSummoningSickness && !CombatAbilities.HasHaste(creature))
         {
             reason = "creature has summoning sickness";
             return false;
@@ -66,11 +66,11 @@ public static class BlockLegality
         return true;
     }
 
-    // Use the same declaration rules when the bot considers a spell that untaps the attacker.
-    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects)
+    // Use the same declaration rules when the bot considers a spell that untaps the attacker, and may give it haste.
+    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects, bool withHaste = false)
     {
         var answers = default(DeclarationAnswers);
-        return CanAttack(creature, out _, effects, ref answers, afterUntap: true);
+        return CanAttack(creature, out _, effects, ref answers, afterUntap: true, withHaste);
     }
 
     /// <summary>

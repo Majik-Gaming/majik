@@ -12,6 +12,8 @@ internal sealed class ReturnSelfInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "return-self";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
+
     internal override IReadOnlyList<string> Words =>
         ["return this creature to its owner's hand", "you may return this creature to its owner's hand"];
 

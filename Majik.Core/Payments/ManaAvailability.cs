@@ -246,7 +246,12 @@ internal sealed class ManaAvailability
     /// wrong colour; a Phyrexian symbol is its colour or 2 life (CR 107.4f).
     /// </summary>
     public bool CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
-        ICard? excludedSource = null)
+        ICard? excludedSource = null) => SearchAvailableMana(cost, spend, excludedSource, allowManualOnSearchLimit: false);
+
+    internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend) =>
+        SearchAvailableMana(cost, spend, excludedSource: null, allowManualOnSearchLimit: true);
+
+    private bool SearchAvailableMana(ManaCost cost, ManaSpendContext spend, ICard? excludedSource, bool allowManualOnSearchLimit)
     {
         ArgumentNullException.ThrowIfNull(cost);
         cost = cost.ForPaymentBy(_payer);
@@ -281,13 +286,21 @@ internal sealed class ManaAvailability
 
         // CR 107.4f, 119.4: life for a Phyrexian pip is reserved before
         // spending any life on mana abilities.
-        if (cost.PhyrexianPips.Count == 0)
-            return ManaPaymentResolver.FindPayment(_payer.ManaPool, options, cost, spend,
-                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, anyWitness: true) != null;
-        return cost.PhyrexianSplits().Any(split =>
-            Rules.LifePayment.CanPay(_payer, 2 * split.Count)
-            && ManaPaymentResolver.FindPayment(_payer.ManaPool, options, cost.PayPhyrexian(split), spend,
-                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: 2 * split.Count,
-                anyWitness: true) != null);
+        var manual = allowManualOnSearchLimit && _payer.Game?.Services.Decisions.KindOf(_payer) == Decisions.SeatKind.Remote;
+        var limit = manual || cost.PhyrexianPips.Count != 0 ? new ManaPaymentResolver.SearchLimitStatus() : null;
+        if (cost.PhyrexianPips.Count == 0) return Search(cost, 0, limit) || manual && limit!.Reached;
+        foreach (var split in cost.PhyrexianSplits())
+        {
+            var life = 2 * split.Count;
+            if (!Rules.LifePayment.CanPay(_payer, life)) continue;
+            if (Search(cost.PayPhyrexian(split), life, limit)) return true;
+            if (limit!.Reached) return manual;
+        }
+        return false;
+
+        bool Search(ManaCost match, int life, ManaPaymentResolver.SearchLimitStatus? status) =>
+            ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend,
+                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: life, anyWitness: true,
+                limitStatus: status) is not null;
     }
 }

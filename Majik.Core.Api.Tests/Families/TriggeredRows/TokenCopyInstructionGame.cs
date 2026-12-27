@@ -15,6 +15,18 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
 
     internal override string Id => "token-copy";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (at.CopyEntersAgain(head) is { } repeats) return repeats;
+        if (words.EndsWith("of it", StringComparison.Ordinal) && at is not WatchedEntryEventGame)
+        {
+            if (!at.ItNamesSource) return "CR 603.2, 707.2: the event does not name the object to copy as 'it'.";
+            if (at is SelfDeathEventGame) return "CR 400.7, 707.2: the departed-source 'it' wording has no copy proof.";
+        }
+        return words.EndsWith("of that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
+            ? "CR 603.2, 707.2: the object to copy must be a single entrant." : null;
+    }
+
     internal override IReadOnlyList<string> Words =>
     [
         "create a token that's a copy of this creature", "you may create a token that's a copy of this creature",

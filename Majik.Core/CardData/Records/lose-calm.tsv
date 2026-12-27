@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lose Calm	hash	8addbdf16b54ca4b	
+Lose Calm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Lose Calm	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gains haste and menace until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gains haste and menace until end of turn.

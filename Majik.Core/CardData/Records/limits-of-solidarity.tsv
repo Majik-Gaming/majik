@@ -1,0 +1,5 @@
+card	line	proved by	text
+Limits of Solidarity	hash	d4152d747ef42279	
+Limits of Solidarity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Limits of Solidarity	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.
+Limits of Solidarity	2	family:cycling({2})	Cycling {2}

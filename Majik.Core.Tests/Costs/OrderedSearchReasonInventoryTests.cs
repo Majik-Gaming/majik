@@ -38,7 +38,7 @@ public sealed class OrderedSearchReasonInventoryTests
         [OrderedReason.CostComponent] = Bounded(nameof(ManaPaymentPlainPhaseTests.ADrumCostsACreature_BesideTwelveLands)),
         [OrderedReason.Counter] = Bounded(nameof(ManaPaymentPlainPhaseTests.GemstoneMinesCounters_BesideTwelveLands)),
         [OrderedReason.SacrificeOrDiscard] = Bounded(nameof(ManaPaymentPlainPhaseTests.PhyrexianTowersSacrifice_BesideTwelveLands)),
-        [OrderedReason.Opaque] = Bounded(nameof(ManaPaymentPlainPhaseTests.ArenaOfGloryExerts_BesideTwelveLands)),
+        [OrderedReason.Opaque] = Bounded(nameof(ManaPaymentPlainPhaseTests.SimianSpiritGuidesOpaqueCost_BesideTwelveLands)),
         [OrderedReason.Repeatable] = Bounded(nameof(ManaPaymentPlainPhaseTests.HeritageDruidAndElves_BesideTwelveLands)),
         [OrderedReason.ReadsPaymentState] = Bounded(nameof(ManaPaymentPlainPhaseTests.ReflectingPool_BesideAConfluenceAndTwelveLands)),
     };

@@ -24,6 +24,7 @@ namespace Majik.Core.Dungeons;
 /// the card pool does not hold them: each is defined here, as data. A room's effect is shared by
 /// every game and copy of a game, so it reads only the resolution context.
 /// </summary>
+[CastsWhileResolving]
 internal static class DungeonCatalog
 {
     // Lost Mine of Phandelver (tafr 21).

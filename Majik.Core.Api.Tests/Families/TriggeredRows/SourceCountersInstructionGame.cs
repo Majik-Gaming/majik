@@ -9,6 +9,8 @@ internal sealed class SourceCountersInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "source-counters";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
+
     internal override IReadOnlyList<string> Words => ["put a +1/+1 counter on this creature"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

@@ -26,6 +26,9 @@ internal sealed class WhereXInstructionGame : TriggerInstructionGame
 
     internal override string Id => "where-x";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is PlayerDrawsEventGame && Wordings[words].Draws > 0 ? PlayerDrawsEventGame.DrawAgain(head) : null;
+
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

@@ -1,10 +1,12 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -98,16 +100,40 @@ public sealed class RepeatableManaPaymentProbes
     }
 
     [Fact]
-    public void ExertReservesTheLandButLeavesItOnTheBattlefield()
+    public async Task AnExertedLandCannotTapAgainButCanBeSacrificed()
     {
         using var game = new TestGame();
-        var arena = (Permanent)game.Place(game.Alice, "Arena of Glory");
-        game.AddMana(game.Alice, "R");
-        var exert = arena.Abilities.OfType<ManaAbility>().Single(a => a.ExtraCost?.Mana != null);
-        var after = ManaPaymentState.Start(game.Alice).Advance(exert, ManaSpendContext.None).Single().After;
-        after.IsUnavailable(arena).Should().BeTrue();
+        var payer = game.Alice;
+        var arena = (Permanent)game.Place(payer, "Arena of Glory");
+        var outlet = game.Place(payer, new Land("Land outlet"));
+        var tapLand = new TapUntappedPermanentsCost(1, PermanentNoun.Parse("land")!, alreadyTapping: outlet);
+        var tap = new ManaAbility(outlet, payer, ManaCost.Parse("G"), null, ManaAbilityCosts.Pays(tapLand));
+        var sacrificeLand = new SacrificeFilteredCost(ObjectFilter.Is(CardType.Land), 1, "Sacrifice a land", outlet);
+        outlet.AddAbility(new ManaAbility(outlet, payer, ManaCost.Parse("G"), null, ManaAbilityCosts.Pays(sacrificeLand)));
+        outlet.AddAbility(tap);
+        game.AddMana(payer, "R");
+
+        var abilities = arena.Abilities.OfType<ManaAbility>().ToList();
+        var exertAt = abilities.FindIndex(a => a.ExtraCost?.Mana is not null);
+        var after = ManaPaymentState.Start(payer).Advance(abilities[exertAt], ManaSpendContext.None).Single().After;
+        after.IsUnavailable(arena).Should().BeFalse();
+        after.Tapped.Should().Contain(arena);
+        after.Advance(abilities.Single(a => a.ExtraCost is null), ManaSpendContext.None).Should().BeEmpty();
+        after.Advance(tap, ManaSpendContext.None, objects: [arena]).Should().BeEmpty();
         var present = ManaRead.Battlefield(arena, cards => cards.Contains(arena));
         ((ManaRead<bool>)present.Target!).In(after).Should().BeTrue();
+
+        var cost = TotalCost.OfMana(ManaCost.Parse("{R}{R}{G}"), ManaSpendContext.None);
+        var context = PaymentContext.For(payer);
+        var exert = ManaAbilityUse.Of(arena, exertAt);
+        var tapAgain = ManaAbilityUse.Of(outlet, 1) with { CostObjects = [arena] };
+        Payment.Validate(cost, Payment.PlanWith(cost, context, [exert, tapAgain]), context).IsValid.Should().BeFalse();
+
+        var sacrifice = ManaAbilityUse.Of(outlet, 0) with { CostObjects = [arena] };
+        var plan = Payment.PlanWith(cost, context, [exert, sacrifice]);
+        (await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid.Should().BeTrue();
+        arena.Zone.Should().Be(ZoneType.Graveyard);
+        outlet.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Fact]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Act of Aggression	hash	dae47b4150953bcc	
+Act of Aggression	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R/P}{R/P} Instant
+Act of Aggression	1	family:spell-instruction(borrow-creature;gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature an opponent controls until end of turn. Untap that creature. It gains haste until end of turn.
