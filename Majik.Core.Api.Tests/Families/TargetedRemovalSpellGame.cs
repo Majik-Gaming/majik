@@ -32,7 +32,7 @@ internal static class TargetedRemovalSpellGame
     [
         "Grizzly Bears", "Hill Giant", "Serra Angel", "Walking Corpse", "Air Elemental", "Watchwolf", "Ornithopter",
         "Llanowar Elves", "Merfolk of the Pearl Trident", "Isamaru, Hound of Konda", "Wall of Stone", "Selfless Spirit",
-        "Glorious Anthem", "Mind Stone", "Forest", "Seat of the Synod", "Smuggler's Copter", "Jace Beleren", "Youthful Knight",
+        "Glorious Anthem", "Mind Stone", "Forest", "Seat of the Synod", "Smuggler's Copter", "Jace Beleren", "Borg Scout Sphere", "Youthful Knight",
     ];
 
     internal static readonly string[] Deck = ScenarioKit.Library;
@@ -247,6 +247,7 @@ internal static class TargetedRemovalSpellGame
         await Board(game, variant == Variant.Copy ? owner : you, instant);
 
         var caster = variant == Variant.Copy ? owner : you;
+        var payment = ScenarioKit.SupplyPrintedSacrifice(game, caster, row);
         var words = Parts(reading).Words;
         var named = Named(game, caster, words);
         named.Should().NotBeEmpty($"the board has something \"{words}\" names");
@@ -278,6 +279,7 @@ internal static class TargetedRemovalSpellGame
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         }
 
+        if (payment is not null) payment.Zone.Should().Be(ZoneType.Graveyard);
         var asked = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Subject;
         asked.LegalCandidates.OfType<Permanent>().Select(Id).Should()
             .BeEquivalentTo(named.Select(Id), $"these are what \"{words}\" names");
@@ -317,7 +319,7 @@ internal static class TargetedRemovalSpellGame
         spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
         // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does, but what another line of the
         // card sacrificed to pay for it (CR 118.8).
-        var gone = untouched.Where(p => p.Zone != ZoneType.Battlefield && !p.HasSubtype(CardSubtype.Aura)).ToList();
+        var gone = untouched.Where(p => p != payment && p.Zone != ZoneType.Battlefield && !p.HasSubtype(CardSubtype.Aura)).ToList();
         gone.Should().HaveCount(row.OracleText!.Contains("sacrifice a creature", StringComparison.Ordinal) ? 1 : 0);
     }
 
@@ -343,6 +345,7 @@ internal static class TargetedRemovalSpellGame
         if (!row.OracleText!.Contains("can't be countered", StringComparison.Ordinal))
         {
             // What a cost sacrifices, the caster pays in mana instead here.
+            ScenarioKit.SupplyPrintedSacrifice(game, you, row);
             Pay(game, you, row, words, targets.Count, OtherMana(row));
             game.Script(you).QueueTargets([.. targets]);
             (await game.CastAsync(you, spell)).Should().BeTrue();
@@ -356,6 +359,7 @@ internal static class TargetedRemovalSpellGame
             using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         }
 
+        ScenarioKit.SupplyPrintedSacrifice(game, you, row);
         Pay(game, you, row, words, targets.Count, OtherMana(row));
         game.Script(you).QueueTargets([.. targets]);
         (await game.CastAsync(you, spell)).Should().BeTrue();

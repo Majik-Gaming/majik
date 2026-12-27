@@ -1,0 +1,5 @@
+card	line	proved by	text
+Powerstone Fracture	hash	b2832aaf25bba413	
+Powerstone Fracture	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Powerstone Fracture	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Powerstone Fracture	2	family:destroy-target(creature or planeswalker)	Destroy target creature or planeswalker.

@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   2. The "If you can't" clause (CR 608.2 — an instruction the player is
 ///      unable to follow is skipped) mints a Treasure token (CR 111.10) as the
 ///      else-branch — the same Treasure mint as
-///      <see cref="DeadlyDisputeFactory"/> (<see cref="TokenFactory.CreateTreasure"/>).
+///      Deadly Dispute (<see cref="TokenFactory.CreateTreasure"/>).
 /// So it composes <see cref="Fx.Mill"/> (returns the milled cards, now in the
 /// graveyard) with a graveyard→hand land pull and the Treasure fallback. All
 /// three primitives already ship — no new engine mechanic is required.

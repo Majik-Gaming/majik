@@ -463,6 +463,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var supportsCopy = program switch
         {
             Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
+            Simulation.TriggerProgram.FrameProgram
+            {
+                Frame.Effect: Definitions.EffectDef.WhereX
+                {
+                    Amount: Definitions.QuantityDef.OpponentsAttackedThisTurn,
+                    Then: Definitions.EffectDef.ModifyPt { Who: Definitions.Affected.Each },
+                },
+            } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount

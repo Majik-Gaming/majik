@@ -1,0 +1,5 @@
+card	line	proved by	text
+Improvised Club	hash	00bb10ff4514429f	
+Improvised Club	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Improvised Club	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Improvised Club	2	family:damage-to-any-target(4)	Improvised Club deals 4 damage to any target.

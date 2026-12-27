@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -28,6 +29,7 @@ internal abstract class ChapterEffectProof
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
+        EffectDef.OpponentsSacrifice sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
 
@@ -42,7 +44,8 @@ internal abstract class ChapterEffectProof
             yield return Sized(token.Power + 1, token.Toughness);
             yield return Sized(token.Power, token.Toughness + 1);
             yield return words.Replace("creature token", "artifact creature token", StringComparison.Ordinal);
-            yield return token.Keywords.Count == 0 ? $"{words} with flying" : words.Replace(" with flying", "", StringComparison.Ordinal);
+            yield return token.Keywords.Count == 0 ? $"{words} with flying"
+                : words.Replace(" with " + token.Keywords[0].ToLowerInvariant(), "", StringComparison.Ordinal);
             yield return words.Replace("create ", "Create ", StringComparison.Ordinal);
         }
         else if (effect is EffectDef.DiscardThenDrawThatMany)
@@ -67,8 +70,12 @@ internal abstract class ChapterEffectProof
     {
         private List<Permanent> Made => ChapterSagaGame.Tokens(scene.You, token.Subtypes[0].ToString());
 
-        internal override int EachTime(EffectDef expected) =>
-            ((QuantityDef.Fixed)((EffectDef.CreateCreatureTokens)expected).Count).Value;
+        internal override int EachTime(EffectDef expected) => (EffectDef.CreateCreatureTokens)expected switch
+        {
+            { Count: QuantityDef.Fixed count } => count.Value,
+            { OpponentMultiplier: { } each } => each * (scene.Game.Players.Count - 1),
+            _ => throw new NotSupportedException("The chapter proof needs the printed token count."),
+        };
 
         internal override int Done() => Made.Count;
 
@@ -80,8 +87,47 @@ internal abstract class ChapterEffectProof
                 made.GetEffectivePower().Should().Be(wanted.Power);
                 made.GetEffectiveToughness().Should().Be(wanted.Toughness);
                 CardColors.GetColors(made).Should().Equal(wanted.Colors);
-                made.HasEffectiveKeyword("Flying").Should().Be(wanted.Keywords.Contains("Flying"));
+                made.GetEffectiveSubtypes().Should().Equal(wanted.Subtypes);
+                CurrentCharacteristics.Types(made).Should().BeEquivalentTo(wanted.ExtraTypes.Prepend(CardType.Creature));
+                made.TokenDefinition!.Keywords.Should().BeEquivalentTo(wanted.Keywords);
+                made.Owner.Should().BeSameAs(scene.You);
+                made.Controller.Should().BeSameAs(scene.You);
             }
+        }
+    }
+
+    private sealed class OpponentSacrifices : ChapterEffectProof
+    {
+        private readonly List<Card> _picks = [];
+        private readonly Card _own;
+        private readonly Card _otherKind;
+        private readonly int _opponents;
+
+        internal OpponentSacrifices(EffectDef.OpponentsSacrifice effect, int chapters, Scene scene)
+        {
+            var card = OpponentNontokenSacrificeSpellGame.PermanentThat(effect);
+            _own = scene.Game.Place(scene.You, card);
+            _otherKind = scene.Game.Place(scene.Game.Bob, "Forest");
+            var opponents = scene.Game.Players.Where(player => player != scene.You).ToList();
+            _opponents = opponents.Count;
+            foreach (var player in opponents)
+                for (var chapter = 0; chapter < chapters; chapter++)
+                {
+                    var pick = scene.Game.Place(player, card);
+                    _picks.Add(pick);
+                    scene.Game.Script(player).QueueChoice(options => options.Contains(pick) ? [pick] : []);
+                }
+        }
+
+        internal override int EachTime(EffectDef expected) => _opponents;
+        internal override int Done() => _picks.Count(card => card.Zone == ZoneType.Graveyard);
+
+        internal override void Check(EffectDef expected, int turns)
+        {
+            _own.Zone.Should().Be(ZoneType.Battlefield);
+            if (expected is EffectDef.OpponentsSacrifice sacrifice && !sacrifice.Matches((Permanent)_otherKind))
+                _otherKind.Zone.Should().Be(ZoneType.Battlefield);
+            _picks.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
         }
     }
 

@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Why it gets its own factory
 /// Seize the Spoils is the red loot-plus-ramp sorcery: pitch a card, draw
 /// two, and mint a Treasure. It is the sorcery-speed sibling of
-/// <see cref="DeadlyDisputeFactory"/> — same "draw two + create a Treasure"
+/// Deadly Dispute — same "draw two + create a Treasure"
 /// resolve, but the additional cost is the plain single-card discard of
 /// <see cref="DemandAnswersFactory"/>. It composes three already-shipped
 /// primitives:

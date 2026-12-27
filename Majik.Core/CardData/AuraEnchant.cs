@@ -27,8 +27,7 @@ namespace Majik.Core.CardData;
 ///   <see cref="CanEnchant"/>.</item>
 /// </list>
 /// A resolving Aura spell enters the battlefield attached to its target
-/// (CR 608.3c): the definition's one effect attaches it before the
-/// card moves.
+/// (CR 608.3c). The zone move carries the host into the entry.
 /// <para>
 /// Rule 303.4f uses the same reading for a nontargeting entry choice.
 /// </para>
@@ -92,24 +91,8 @@ public static class AuraEnchant
                 Modes: Array.Empty<string>(),
                 HasVariableX: false,
                 TargetRequests: new[] { TargetRequest.For(spec, intent) },
-                EffectFactory: static _ => AttachOnResolution)
+                EffectFactory: static _ => Array.Empty<IEffect>())
             : null;
-
-    private static readonly IReadOnlyList<IEffect> AttachOnResolution = new IEffect[]
-    {
-        // CR 608.3 — runs as the spell resolves, before the card
-        // moves, so the Aura enters attached. The target is the one that
-        // passed the CR 608.2b recheck.
-        Effect.WithContext("the Aura enters attached to its target", static rc =>
-        {
-            if (rc.SourceCard is Permanent aura
-                && rc.ChosenTargets.Count > 0 && rc.ChosenTargets[0].Count > 0
-                && rc.ChosenTargets[0][0] is { } host)
-            {
-                aura.AttachAura(host);
-            }
-        }),
-    };
 
     // Rule 707.2. Take the enchant ability from the face being copied, including
     // an in-memory definition or a Role with no printed card in the repository.

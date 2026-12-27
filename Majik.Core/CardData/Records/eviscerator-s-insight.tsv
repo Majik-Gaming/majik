@@ -1,0 +1,6 @@
+card	line	proved by	text
+Eviscerator's Insight	hash	d0d7f725d539a000	
+Eviscerator's Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Eviscerator's Insight	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Eviscerator's Insight	2	family:draw-cards(2)	Draw two cards.
+Eviscerator's Insight	3	family:flashback-keyword({4}{B})	Flashback {4}{B}

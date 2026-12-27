@@ -20,7 +20,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Corrupted Conviction is the leaner, mono-cost cousin of
-/// <see cref="CostlyPlunderFactory"/>: instead of "sacrifice an artifact OR
+/// Costly Plunder: instead of "sacrifice an artifact OR
 /// creature" it requires sacrificing a creature specifically, and the mana
 /// cost is just {B} rather than {1}{B}. It reuses the "additional cost to
 /// cast" sacrifice shape (CR 601.2f) via

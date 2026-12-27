@@ -94,7 +94,6 @@ public static class OpponentThreat
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(opponent);
 
-        var commanders = self.Game?.Commanders;
         var harm = new Harm();
         foreach (var creature in opponent.Zones.Battlefield.GetCards().Creatures())
         {
@@ -102,15 +101,19 @@ public static class OpponentThreat
             var dealt = AttackDamage(creature);
             if (dealt <= 0) continue;
             harm += HarmOf(creature, dealt);
-            if (commanders?.Of(creature) is { } commander
-                && commanders.CombatDamageDealt(commander.Card, self.Id) + dealt >= CommanderState.LethalCombatDamage)
-            {
-                return true;
-            }
+            if (CommanderKills(self, creature, dealt)) return true;
         }
 
         return harm.Kills(self);
     }
+
+    /// <summary>CR 704.6c — whether <paramref name="through"/> more combat damage from
+    /// <paramref name="attacker"/>, a commander, is lethal to <paramref name="player"/>.</summary>
+    public static bool CommanderKills(Player player, Permanent attacker, int through) =>
+        through > 0
+        && player.Game?.Commanders is { } commanders
+        && commanders.Of(attacker) is { } commander
+        && commanders.CombatDamageDealt(commander.Card, player.Id) + through >= CommanderState.LethalCombatDamage;
 
     /// <summary>The combat damage <paramref name="attacker"/> deals unblocked
     /// (CR 702.4b: twice with double strike).</summary>
