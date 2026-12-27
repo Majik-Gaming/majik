@@ -119,6 +119,9 @@ public sealed record ResolutionContext(
     /// <see cref="TriggeredAbility.TriggeringAmount"/>; else null.</summary>
     public int? TriggeringAmount { get; init; }
 
+    /// <summary>CR 205.2a, 601.2i — the types of the spell captured with its triggering mana value.</summary>
+    internal Game.ResolvingSpellKinds TriggeringCastTypes { get; init; }
+
     /// <summary>CR 601.2h, 603.2 — the paid mana captured when the triggering spell was cast.</summary>
     internal int? TriggeringCastManaSpent
     {

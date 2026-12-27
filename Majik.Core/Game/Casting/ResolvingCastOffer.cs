@@ -73,7 +73,8 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
         // CastWhileResolving lists the legal ways again, then uses the normal cast pipeline (CR 601.2).
         return !caster.HasLost && choice is Card chosen && offered.TryGetValue(chosen, out var offer)
             && StillCurrent(chosen, offer.Object, showing, pool, offer.Cast)
-            && await cast(caster, chosen, offer.Cast, ct).ConfigureAwait(false);
+            && await cast(caster, chosen, pool == Pool.Hand ? offer.Cast.ForHandObject(offer.Object) : offer.Cast, ct)
+                .ConfigureAwait(false);
     }
 
     private bool StillCurrent(Card card, ObjectRef reference, HiddenZoneReveals.Scope? showing, Pool pool, EffectCast price) =>

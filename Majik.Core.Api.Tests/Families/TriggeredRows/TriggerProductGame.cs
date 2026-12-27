@@ -76,6 +76,9 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
     /// <summary>Queues the refusal of an instruction whose "you may" is its own choice and no yes or no (CR 603.5).</summary>
     internal virtual void Decline(TestGame game, Player you) { }
 
+    /// <summary>The printed continuation still happens when the optional action is declined (CR 608.2c).</summary>
+    internal virtual bool DecliningRunsFallback => false;
+
     /// <summary>Reads the board now; the returned check asserts that the instruction happened this many times since, and
     /// reached no other player.</summary>
     internal abstract Action<int> Watch(TestGame game, Player you, Permanent source, string words);
@@ -172,7 +175,7 @@ internal static class TriggerProductGame
             return times =>
             {
                 Assert.True(times > 0);
-                check(accepts ? times : 0);
+                check(accepts || then.DecliningRunsFallback ? times : 0);
                 looked++;
             };
         });
