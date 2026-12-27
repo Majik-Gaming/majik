@@ -17,11 +17,17 @@ public enum ShuffleSources
 
 public abstract partial record EffectDef
 {
+    /// <summary>The shuffle the player in <paramref name="slot"/> is told to make; null when there is none.</summary>
+    internal virtual ShuffleRedraw? ShuffleOfTarget(int slot) => null;
+
     /// <summary>Shuffle the named zones into the library, then draw. Null draws one card per card
     /// actually moved to the library and zero specifies a shuffle alone (CR 614.6, 701.24).</summary>
     public sealed record ShuffleRedraw(Drawers? Who, ShuffleSources From, int? Count) : EffectDef
     {
         public int? Count { get; } = Count is < 0 ? throw new ArgumentOutOfRangeException(nameof(Count)) : Count;
+
+        internal override ShuffleRedraw? ShuffleOfTarget(int slot) =>
+            Who is Drawers.Target target && target.Slot == slot ? this : null;
 
         internal override BotIntent Intent => Count == 0 ? BotIntent.None : BotIntent.Draw;
 
@@ -32,10 +38,11 @@ public abstract partial record EffectDef
                 : $"new EffectDef.ShuffleRedraw({who}, ShuffleSources.{From}, {(Count is int n ? DefinitionLiterals.Number(n) : "null")})";
         }
 
+        /// <summary>The cards shuffled in are drawn from too (CR 608.2c), so only a draw beyond them shortens the library.</summary>
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player)
         {
-            if (Count == 0 || !Players(probe.Context()).Contains(player)) return 0;
-            return Count ?? CardsAdded(player, probe.Source);
+            if (Count is null or 0 || !Players(probe.Context()).Contains(player)) return 0;
+            return Math.Max(0, Count.Value - CardsAdded(player, probe.Source));
         }
 
         internal int CardsAdded(Player player, ICard spell)

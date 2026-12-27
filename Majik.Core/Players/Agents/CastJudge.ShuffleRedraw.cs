@@ -9,6 +9,7 @@ public static partial class CastJudge
 {
     private static bool ShuffleRedrawHasAim(GameContext game, ICard card, EffectDef? effect)
     {
+        if (effect is EffectDef.ShuffleRedraw { Count: 0 } shuffle) return ShuffleTargetPolicy.WorthCasting(game, shuffle);
         if (effect is not EffectDef.ShuffleRedraw { Count: > 0 and var count, Who: null or Drawers.Each
                 { Group: DamagedPlayers.Each }, From: not ShuffleSources.Graveyard } wheel) return true;
 

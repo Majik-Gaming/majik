@@ -5,3 +5,4 @@ Majik.Core/Players/Agents/CastJudge.ShuffleRedraw.cs	Majik.Core.Api.Tests	class	
 Majik.Core.Api.Tests/Families/ShuffleRedraw*.cs	Majik.Core.Api.Tests	class	Families.ShuffleRedrawInAGameTests	-	Play the new reading, its cast ways and departure boundaries
 Majik.Core.Api.Tests/Families/ShuffleRedrawScaleTests.cs	Majik.Core.Api.Tests	class	Families.ShuffleRedrawScaleTests	-	Resolve zero, one and a hundred graveyard cards per seat
 Majik.Core.Tests/Multiplayer/ThreeSeatShuffleRedrawTests.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatShuffleRedrawTests	-	Prove strict-table admission for the each-player readings
+Majik.Core/Players/Agents/ShuffleTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.ShuffleRedrawInAGameTests	-	Both bots shuffle a graveyard only to deny a usable card or refill a short library
