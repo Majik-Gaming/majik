@@ -242,6 +242,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
+        + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|Whenever one or more creatures attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
@@ -321,6 +322,8 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             {
                 Dealt = (0, power.Groups["to"].Value), DealsSourcePower = true,
             };
+        if (trigger == WatchedCombatDamageEventGame.HitsYou
+            && TriggeredEffectGame.Reading(trigger, effect) is { } incoming) return incoming;
         if (Joined(trigger, effect) is { } joined) return joined;
         if (Dealing().Match(effect) is { Success: true } dealing)
             return new(trigger, "", 0, 0, [], null, 0, [])
@@ -979,7 +982,7 @@ internal static partial class TriggeredLineGames
                 await Cast(game, you, cast.StartsWith("Whenever you cast ", StringComparison.Ordinal) ? you : foe,
                     words, bearer, board, sourceLeaves);
                 return;
-            case var hit when Hits().IsMatch(hit):
+            case var hit when hit == WatchedCombatDamageEventGame.HitsYou || Hits().IsMatch(hit):
                 await Hit(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case OpponentAttackThresholdInAGameTests.Head:

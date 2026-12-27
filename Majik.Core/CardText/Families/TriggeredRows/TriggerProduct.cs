@@ -29,6 +29,9 @@ internal enum TriggerOffer
     /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
     Object = 8,
 
+    /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
+    CombatDealer = 8388608,
+
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
 
