@@ -22,11 +22,15 @@ EXTENSION = re.compile(r"\b(" + IDENTIFIER + r")(?:<[^>()]*>)?\s*\(\s*this\s")
 MEMBER = re.compile(r"\.\s*(" + IDENTIFIER + r")")
 TEST = re.compile(r"\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)(?:Attribute)?\b")
 TRAIT = re.compile(r'\b(?:Trait|TraitAttribute)\s*\(\s*"Category"\s*,\s*"Guard"\s*\)')
-COLLECTION = re.compile(r"\b(Collection(?:Definition)?)(?:Attribute)?\s*\(\s*([^,)\n]+)")
+COLLECTION = re.compile(r"[\[,]\s*(?:Xunit\.)?(Collection(?:Definition)?)(?:Attribute)?\s*\(\s*([^,)\n]+)")
 XUNIT_TYPE = re.compile(
     r'\b(?:TestFramework|TestCaseOrderer|TestCollectionOrderer|XunitTestCaseDiscoverer|'
     r'DataDiscoverer|TraitDiscoverer)(?:Attribute)?\s*\(\s*"([\w.+]+)"'
 )
+# A C# 14 extension block: `extension(T value) { public int Member => ...; }`.
+EXTENSION_BLOCK = re.compile(r"\bextension\s*(?:<[^>()]*>)?\s*\(")
+MEMBER_HEADER = re.compile(r"\b(?:public|internal)\b(.*?)(?=\{|=>|;)", re.S)
+DECLARED = re.compile(r"\b(" + IDENTIFIER + r")\s*(?:<[^()]*>)?\s*(?=\(|$)")
 ALWAYS = re.compile(r"\[\s*assembly\s*:|\bModuleInitializer(?:Attribute)?\b|\bglobal\s+using\b")
 # The corresponding name rule lives in Majik.TestSupport/GuardClasses.cs.
 GUARD_NAME = re.compile(
@@ -182,6 +186,25 @@ def test_declarations(code):
     return groups
 
 
+def extension_block_members(code):
+    """The names the extension blocks declare, and whether one declares an operator."""
+    names, operator = set(), False
+    for found in EXTENSION_BLOCK.finditer(code):
+        start = code.find("{", found.end())
+        if start < 0:
+            continue
+        depth, end = 0, start
+        for brace in re.finditer(r"[{}]", code[start:]):
+            depth += 1 if brace[0] == "{" else -1
+            if not depth:
+                end = start + brace.start()
+                break
+        for header in MEMBER_HEADER.findall(code[start + 1:end]):
+            names.update(DECLARED.findall(header.rstrip()))
+            operator = operator or "operator" in header.split()
+    return names, operator
+
+
 class Index:
     def __init__(self, project):
         self.declarations = collections.defaultdict(set)
@@ -211,7 +234,10 @@ class Index:
                     self.classes[qualified].add(path)
             for name in names + DELEGATE.findall(code):
                 self.declarations[name].add(path)
-            for name in EXTENSION.findall(code):
+            members, operator = extension_block_members(code)
+            if operator:
+                self.always.add(path)  # An operator is used without naming it.
+            for name in members.union(EXTENSION.findall(code)):
                 self.extensions[name].add(path)
             used_collections = set()
             for kind, value in (m.groups() for m in matching_source(COLLECTION, code, source)):
@@ -243,6 +269,17 @@ class Index:
                 raise Problem(f"{name} is a guard; use the whole build")
         return sorted(classes), seeds
 
+    def collection_files(self, key):
+        """The definition a [Collection] names. A name that leads to none, such as a
+        constant kept elsewhere, takes every definition: a collection left out runs
+        without its fixtures and its serialization, and nothing says so."""
+        if found := self.collections.get(key):
+            return found
+        definitions = set().union(*self.collections.values())
+        if any(self.declarations.get(word, set()) & definitions for word in re.findall(IDENTIFIER, key)):
+            return set()  # Its type is named, so its file is followed as any other.
+        return definitions
+
     def closure(self, seeds):
         included = set(seeds) | self.always
         pending = list(included)
@@ -254,7 +291,7 @@ class Index:
             for name in members:
                 dependencies.update(self.extensions.get(name, ()))
             for key in collections_used:
-                dependencies.update(self.collections.get(key, ()))
+                dependencies.update(self.collection_files(key))
             pending.extend(dependencies - included)
             included.update(dependencies)
         return included

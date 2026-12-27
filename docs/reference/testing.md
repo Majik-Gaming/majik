@@ -127,8 +127,9 @@ The smallest build for each purpose (a project builds everything it references):
 
 ### Focused test builds
 
-During development, build and run only the test classes you are working on.
-Pass class names, qualified names or quoted globs to the command.
+While you build a change, this is the default: build and run only the test
+classes you are working on. Pass class names, qualified names or quoted globs to
+the command, from Git Bash.
 
 ```bash
 tools/focus-build.sh Majik.Core.Api.Tests LookAndDistributeInAGameTests 'LookAndDistribute*Game'
@@ -138,9 +139,16 @@ The command includes dependencies and project-wide setup, builds referenced
 projects as usual, then runs the selected classes through the slot wrapper.
 Its test assembly lives under `bin/focus/` with its own `obj/focus/` state.
 It reports omitted test declarations and rejects guards, repository or assembly
-sweeps, and selections without results. Before pushing, use the whole build,
-the checks required for your change, and `tools/full-check.sh`. Use those
-results as pull request evidence.
+sweeps, and selections without results.
+
+A focused run does not prove that the whole project compiles, that any other
+class passes, or that a guard passes. A class that reads its own assembly, or
+that only inherits its tests, needs the whole build. Before pushing, use the
+whole build, the checks required for your change, and `tools/full-check.sh`.
+Use those results as pull request evidence.
+
+Each list of files keeps its own folder under the project's `bin/focus/` and
+`obj/focus/` (65 MB or more). Removing the worktree removes them.
 
 ## The slot wrapper
 

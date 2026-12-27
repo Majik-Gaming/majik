@@ -77,10 +77,6 @@ is_build() {
 direct=
 [[ ! $guards ]] && is_build "$@" &&
     [[ ${GITHUB_ACTIONS-} == true || ($OSTYPE != msys* && $OSTYPE != cygwin*) ]] && direct=1
-if [[ ! $guards && ! $light && $OSTYPE != msys* && $OSTYPE != cygwin* &&
-      ${MAJIK_FOCUS_KEY-} && ${1-} == -- && ${2-} == dotnet && ${3-} == test ]]; then
-    direct=1
-fi
 
 unslotted=
 [[ ($guards || $light) && ${GITHUB_ACTIONS-} == true && $OSTYPE == linux* ]] && unslotted=1

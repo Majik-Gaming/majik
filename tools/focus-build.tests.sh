@@ -45,10 +45,14 @@ namespace Fixture.Tests;
 [FixtureTag, Collection("fixture")]
 public partial class SelectedTests
 {
-    [Fact] public void One() => new Helper().Extension($"// \" {new Interpolated()}");
+    [Fact] public void One() => new Helper().Extension($"// \" {new Interpolated()} {"ab".Half}");
 }
 CS
-printf 'namespace Fixture.Tests; partial class SelectedTests { private class Nested { } }\n' >Fixture.Tests/Partial.cs
+printf 'namespace Fixture.Tests; partial class SelectedTests { [Collection(Names.Serial)] private class Nested { } }\n' >Fixture.Tests/Partial.cs
+# A collection named through a constant, and a C# 14 extension block: neither is named by its user.
+printf 'static class Names { public const string Serial = "by-constant"; }\n' >Fixture.Tests/Names.cs
+printf '[CollectionDefinition("by-constant")] class NamedElsewhere { }\n' >Fixture.Tests/NamedElsewhere.cs
+printf 'static class Blocks { extension(string text) { public int Half => text.Length / 2; } }\n' >Fixture.Tests/Blocks.cs
 printf 'class Helper { }\n' >Fixture.Tests/Helper.cs
 printf 'class Interpolated { }\n' >Fixture.Tests/Interpolated.cs
 printf 'class FixtureTagAttribute { }\n' >Fixture.Tests/Tag.cs
@@ -113,7 +117,7 @@ snapshot() {
 whole=$(snapshot)
 run SelectedTests >output
 grep -q 'focused run' output
-for file in Always.cs Collection.cs Ext.cs Framework.cs FrameworkRegistration.cs Helper.cs Interpolated.cs Partial.cs Selected.cs State.cs Tag.cs; do
+for file in Always.cs Blocks.cs NamedElsewhere.cs Names.cs Collection.cs Ext.cs Framework.cs FrameworkRegistration.cs Helper.cs Interpolated.cs Partial.cs Selected.cs State.cs Tag.cs; do
     grep -Fxq "$file" last-compile
 done
 ! grep -Eq 'Other.cs|Guard.cs' last-compile
