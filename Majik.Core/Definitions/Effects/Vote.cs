@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// instruction reads the counts (<see cref="QuantityDef.VotesFor"/>).</summary>
     public sealed record Vote(Seq<string> Options, EffectDef Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         public Seq<string> Options { get; } = CheckOptions(Options);
 
         public EffectDef Then { get; } = Then ?? throw new ArgumentNullException(nameof(Then));

@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
@@ -14,6 +15,8 @@ public abstract partial record EffectDef
     /// </summary>
     public sealed record ThenForTargetController(int Slot, EffectDef First, EffectDef Rider) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => First.EventAmountNeeds | Rider.EventAmountNeeds;
+
         internal override BotIntent Intent => First.Intent | Rider.Intent;
         internal override IEnumerable<LinkDef> Links => First.Links.Concat(Rider.Links);
         internal override string? SelfWords => First.SelfWords ?? Rider.SelfWords;

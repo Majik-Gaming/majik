@@ -68,8 +68,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>The source form for an instruction whose frame supplies the triggering cast (CR 603.2).</summary>
     internal virtual string? SourceInCastTrigger(DefinitionSourceWriter writer) => null;
 
-    /// <summary>What the triggering event must supply when this instruction reads its amount (CR 608.2h).</summary>
-    internal virtual TriggerOffer EventAmountNeeds => TriggerOffer.None;
+    /// <summary>What the triggering event must supply when this instruction reads its amount (CR 608.2h). An instruction
+    /// that holds a number or another instruction says what that part needs (<c>EventAmountNeedsGuardTests</c>).</summary>
+    internal virtual TriggerOffer EventAmountNeeds => Removes?.ManaValue?.Value.EventAmountOffer ?? TriggerOffer.None;
 
     /// <summary>The number of cards or life this instruction gives to or takes from its controller or each of their
     /// opponents; null for any other instruction.</summary>

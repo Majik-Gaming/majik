@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -35,6 +36,8 @@ public abstract partial record EffectDef
     /// <summary>Put an amount of counters measured once at resolution (CR 107.1b, 122.6, 608.2h).</summary>
     internal sealed record PutCountedCounters(Affected Who, CounterType Counter, QuantityDef Count) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         internal override string? SelfWords => Who.SelfWords;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;

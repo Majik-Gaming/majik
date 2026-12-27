@@ -75,10 +75,11 @@ internal interface IRememberableQuestionScreen
     Task<bool> ShowRememberableAsync(YesNo question, CancellationToken ct);
 }
 
-/// <summary>A number prompt that keeps the decision's exact validation while a player enters it.</summary>
+/// <summary>Numeric input that uses the decision's exact validation while a player enters an answer.</summary>
 internal interface INumberPromptScreen
 {
     Task<int> ShowNumberAsync(Game.GameContext view, ChooseNumber number, CancellationToken ct);
+    Task<IReadOnlyList<int>> ShowDivisionAsync(Distribute division, CancellationToken ct);
 }
 
 /// <summary>A pick of a card from the hand on a person's screen, in the asking instruction's own words:
@@ -213,6 +214,8 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             case PromptMethod.ChooseDamageDivision:
             {
                 var x = (Distribute)d;
+                if (x.ValidateOnSubmit && Agent is INumberPromptScreen screen)
+                    return As<TAnswer, IReadOnlyList<int>>(screen.ShowDivisionAsync(x, ct));
                 return As<TAnswer, IReadOnlyList<int>>(
                     Agent.ChooseDamageDivisionAsync(view, cx.Source!, x.Total, x.Recipients, ct));
             }

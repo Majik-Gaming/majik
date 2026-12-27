@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 
 namespace Majik.Core.Definitions;
@@ -7,6 +8,8 @@ public abstract partial record QuantityDef
     /// <summary>"-X": the number below it, negated.</summary>
     public sealed record Negated(QuantityDef Inner) : QuantityDef
     {
+        internal override TriggerOffer EventAmountOffer => Inner.EventAmountOffer;
+
         internal override int Evaluate(EffectContext context) => -Inner.Evaluate(context);
 
         internal override int? Printed => -Inner.Printed;

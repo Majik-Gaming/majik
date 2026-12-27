@@ -52,6 +52,17 @@ public abstract partial record EffectDef
 
         public Seq<ModeDef> Modes { get; }
 
+        internal override TriggerOffer EventAmountNeeds
+        {
+            get
+            {
+                var needs = TriggerOffer.None;
+                for (var index = 0; index < Modes.Count; index++)
+                    needs |= Modes[index].Effect.EventAmountNeeds;
+                return needs;
+            }
+        }
+
         internal override bool CopiesTriggeringCast
         {
             get

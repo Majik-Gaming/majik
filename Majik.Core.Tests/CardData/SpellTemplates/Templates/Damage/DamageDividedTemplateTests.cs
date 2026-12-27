@@ -47,6 +47,14 @@ public class DamageDividedTemplateTests
     }
 
     [Fact]
+    public void LeavesTheFixedAnyNumberWordingToTheInstructionRow()
+    {
+        var template = new DamageDividedTemplate();
+        template.TryBind(Ctx("Pyrotechnics",
+            "Pyrotechnics deals 4 damage divided as you choose among any number of targets.")).Should().BeNull();
+    }
+
+    [Fact]
     public void RejectsWhenNumericValueCannotBeExtracted()
     {
         // If the unfolded body uses "X" instead of a literal digit, the
