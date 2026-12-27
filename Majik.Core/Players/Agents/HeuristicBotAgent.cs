@@ -561,6 +561,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
+    // Equip for the protection grant when untapped sources can pay it (CR 602.2b, 702.6a).
     private static bool IsUnequippedProtectionGrant(IActivatedAbility ability)
     {
         if (ability is not EquipActivatedAbility { Source: Permanent { AttachedTo: null, Definition.Faces: [var face] } })
@@ -586,8 +587,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
             // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
-            // The same creature cannot both make mana and pay a counted tap (CR 601.2g-h).
-            // Equip for the protection grant when untapped sources can pay it (CR 602.2b, 702.6a).
+            // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a) || IsUnequippedProtectionGrant(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
                     && TapCostPolicy.WorthActivating(a, ctx)
