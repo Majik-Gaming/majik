@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -22,12 +23,20 @@ internal sealed class DrawThenHandEntryEffectGame : TriggeredEffectGame
     internal override TriggeredWords? Read(string trigger, string effect) =>
         effect == Words ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, Draws = 3 } : null;
 
-    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
+    internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source) =>
+        Held.GetOrCreateValue(game).AddRange(ArrangeLands(game, you));
+
+    internal static IReadOnlyList<Permanent> ArrangeLands(TestGame game, Player you)
     {
-        var held = Held.GetOrCreateValue(game);
+        var held = new List<Permanent>();
         for (var i = 0; i < 12; i++) held.Add((Permanent)game.Place(you, "Forest", ZoneType.Hand));
-        for (var i = 0; i < 4; i++)
-            game.Script(you).QueueChoice(options => options.OfType<Permanent>().Where(held.Contains).Take(3).ToArray());
+        game.Script(you).OtherDeclarativeChoice = request =>
+            request is { Kind: ChoiceKind.PickN, Intent: BotIntent.CheatIntoPlay, Optional: true }
+                && request.Description.StartsWith("Choose up to ", StringComparison.Ordinal)
+                && request.Description.EndsWith(" in your hand to put onto the battlefield.", StringComparison.Ordinal)
+                ? request.Candidates.OfType<Permanent>().Where(held.Contains).Take(request.Max).ToArray()
+                : null;
+        return held;
     }
 
     internal override bool ChangesUnnamed(Permanent permanent)

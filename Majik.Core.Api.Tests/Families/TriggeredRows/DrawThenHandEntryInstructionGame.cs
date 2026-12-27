@@ -18,12 +18,8 @@ internal sealed class DrawThenHandEntryInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words) =>
         at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head) : null;
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
-    {
-        for (var i = 0; i < 12; i++) game.Place(you, "Forest", ZoneType.Hand);
-        for (var i = 0; i < 4; i++)
-            game.Script(you).QueueChoice(options => options.OfType<Permanent>().Take(3).ToArray());
-    }
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+        DrawThenHandEntryEffectGame.ArrangeLands(game, you);
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
