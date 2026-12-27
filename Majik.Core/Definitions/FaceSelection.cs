@@ -43,9 +43,9 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
         : Selection == FaceSelection.Both
         ? Game.SplitCardCast.FuseCost(Definition.Faces[0].Printed.ManaCost, Definition.Faces[1].Printed.ManaCost).ToBraceString()
         : Printed.FirstOrDefault()?.ManaCost ?? "";
-    public string DisplayCost => Selection == FaceSelection.Both
-        ? string.Join(" // ", Printed.Select(p => string.IsNullOrEmpty(p.ManaCost) ? "" : ValueObjects.ManaCost.Parse(p.ManaCost).ToBraceString()))
-        : Cost;
+    public string DisplayCost => Selection != FaceSelection.Both ? Cost
+        : Definition.HasSplitSpellFaces ? $"{Definition.Faces[0].Printed.ManaCost} // {Definition.Faces[1].Printed.ManaCost}"
+        : string.Join(" // ", Printed.Select(p => string.IsNullOrEmpty(p.ManaCost) ? "" : ValueObjects.ManaCost.Parse(p.ManaCost).ToBraceString()));
     public string ManaValueBasis => Selection == FaceSelection.Back && Definition.Layout is Layout.Transform or Layout.Flip
         ? Definition.Faces[0].Printed.ManaCost : Cost;
     public IEnumerable<PrintedFace> TypeLine => IsRoom ? [Definition.Faces[0].Printed] : Printed;

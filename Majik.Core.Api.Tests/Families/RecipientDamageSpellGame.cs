@@ -110,12 +110,13 @@ internal static class RecipientDamageSpellGame
     /// <summary>What was dealt: once for each spell that still had its target, and nothing elsewhere.</summary>
     internal static void Dealt(
         TestGame game, List<DamageDealtEvent> hits, ICard spell, object target, string victim, int amount, int spells,
-        Dictionary<(Player, string), Permanent> placed)
+        Dictionary<(Player, string), Permanent> placed, ICard? splitCopy = null)
     {
         var toughness = Survives(victim);
         var expected = Enumerable.Range(1, spells).TakeWhile(n => (n - 1) * amount < toughness).Count();
         hits.Should().HaveCount(expected, "the damage is dealt once for each spell that still has its target");
-        hits.Should().OnlyContain(h => h.Amount == amount && h.DamageType == DamageType.Spell && ReferenceEquals(h.SourceCard, spell));
+        hits.Should().OnlyContain(h => h.Amount == amount && h.DamageType == DamageType.Spell);
+        for (var i = 0; i < hits.Count; i++) hits[i].SourceCard.Should().BeSameAs(i == 0 ? splitCopy ?? spell : spell);
         var total = expected * amount;
         if (target is Player player)
         {
@@ -163,6 +164,7 @@ internal static class RecipientDamageSpellGame
         var victimSeat = game.Players.First(p => !ReferenceEquals(p, caster));
         object target = victim == APlayer ? victimSeat : placed[(victimSeat, victim)];
         var hits = game.Record<DamageDealtEvent>();
+        var copies = variant == Variant.Copy && face.Half is not null ? game.Record<SpellCopiedEvent>() : null;
         if (IsX(reading)) game.Script(caster).QueueX(ChosenX);
 
         Card spell;
@@ -221,7 +223,15 @@ internal static class RecipientDamageSpellGame
             await game.ResolveAsync();
         }
 
-        Dealt(game, hits, spell, target, victim, amount, variant == Variant.Copy && !copyFizzles ? 2 : 1, placed);
+        // CR 707.10. A copied split half deals damage as the copied spell, with only that half's characteristics.
+        var splitCopy = copies?.Should().ContainSingle().Which.Spell.Card;
+        if (splitCopy is not null)
+        {
+            splitCopy.Should().NotBeSameAs(spell);
+            splitCopy.Name.Should().Be(face.Name);
+        }
+        Dealt(game, hits, spell, target, victim, amount, variant == Variant.Copy && !copyFizzles ? 2 : 1, placed,
+            copyFizzles ? null : splitCopy);
         spell.Zone.Should().Be(ZoneType.Graveyard);
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
