@@ -18,8 +18,26 @@ internal static class ActivationCostRows
         new("tap", static cost => cost is CostDef.TapSelf),
         new("sacrifice-source", static cost => cost is CostDef.SacrificeSelf),
         // One permanent of a printed noun: "a creature" may be the source, "another creature" may not (CR 701.21a).
-        new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null }),
+        new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null } sacrifice
+            && !IsAnotherNontokenCreature(sacrifice)),
     ];
+
+    // CR 111.1, 701.21a. The return frame pays this noun in its games.
+    internal static readonly ActivationCostRow AnotherNontokenCreature = new("sacrifice-another-nontoken-creature", IsAnotherNontokenCreature);
+
+    private static bool IsAnotherNontokenCreature(CostDef cost) => cost is CostDef.Sacrifice
+        {
+            Count: 1, Group: null,
+            Filter: ObjectFilter.And
+            {
+                A: ObjectFilter.And
+                {
+                    A: ObjectFilter.HasCardType { Type: CardType.Creature },
+                    B: ObjectFilter.Not { A: ObjectFilter.IsAToken },
+                },
+                B: ObjectFilter.NotTheSource,
+            },
+        };
 
     // CR 205.3g, 701.21a. The subtype is enough, including on a nontoken artifact.
     internal static readonly ActivationCostRow Treasure = new("sacrifice-treasure", static cost =>

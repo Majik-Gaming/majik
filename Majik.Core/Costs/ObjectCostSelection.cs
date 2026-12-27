@@ -31,7 +31,7 @@ public sealed record ObjectCostGroup(
 
 /// <summary>The offer, choice and payment use the same eligible set and group
 /// rules. A selected object is identified by its zone-change reference (CR 400.7).</summary>
-internal sealed class ObjectCostSelection
+internal class ObjectCostSelection
 {
     private readonly ObjectFilter _filter;
     private readonly Func<Permanent, bool>? _legacy;
@@ -104,6 +104,13 @@ internal sealed class ObjectCostSelection
     }
 
     internal bool SourceHasLeft { get; set; }
+    internal virtual Definitions.ReturnedUnder? ReturnSacrificedUnder => null;
+
+    internal sealed class ForDelayedReturn(ObjectFilter filter, int count, ICard? source, ObjectCostGroup? group,
+        Definitions.ReturnedUnder under) : ObjectCostSelection(ObjectCostAction.Sacrifice, filter, count, source, group)
+    {
+        internal override Definitions.ReturnedUnder? ReturnSacrificedUnder => under;
+    }
 
     private LiveScope Scope(Player payer) =>
         new(Source as Permanent, payer, (Source as Permanent)?.ActiveEffects)
@@ -153,9 +160,11 @@ internal sealed class ObjectCostSelection
     public IReadOnlyList<Card> Candidates(Player payer, Func<ICard, bool>? exclude = null)
     {
         var matches = Matching(payer, exclude);
-        return Action == ObjectCostAction.Sacrifice
-            ? SacrificeTradePolicy.LeastValuableFirst(matches.Cast<Permanent>(), Source)
-            : matches.ToList();
+        if (Action != ObjectCostAction.Sacrifice) return matches.ToList();
+        var ordered = SacrificeTradePolicy.LeastValuableFirst(matches.Cast<Permanent>(), Source);
+        if (ReturnSacrificedUnder is { } under)
+            ReturnCostCardPolicy.PreferBest(ordered, payer, under);
+        return ordered;
     }
 
     public bool CanPay(Player payer, Func<ICard, bool>? exclude = null) =>
@@ -190,8 +199,12 @@ internal sealed class ObjectCostSelection
         }
         var permanents = eligible.Cast<Permanent>().ToList();
         var kind = SacrificeCostPrompt.What(description, count, permanents);
-        return await SacrificeChoice.ChooseForCostAsync(decisions, game, payer, permanents,
-            count, $"Choose {kind} to sacrifice ({description})", promptSource ?? Source, ct, mayFinish).ConfigureAwait(false);
+        var question = $"Choose {kind} to sacrifice ({description})";
+        return ReturnSacrificedUnder is not null
+            ? await SacrificeChoice.ChooseFromOrderedCostAsync(decisions, game, payer, permanents, count, question, ct, mayFinish)
+                .ConfigureAwait(false)
+            : await SacrificeChoice.ChooseForCostAsync(decisions, game, payer, permanents, count, question,
+                promptSource ?? Source, ct, mayFinish).ConfigureAwait(false);
     }
 
     internal bool AllowsGroup(Player payer, IReadOnlyList<ICard> cards) =>

@@ -108,6 +108,9 @@ public static class SacrificeGain
                 return CreatureSacrificeActivationPolicy.PointsPerCard * (draws - discards);
             }
 
+            if (definition.Effect is EffectDef.ReturnCostCard returned)
+                return SacrificeTradePolicy.CostOfGivingUp(fodder) + ReturnCostCardPolicy.Net(fodder, self, returned.Under);
+
             // CR 400.3, 400.7: the source in its owner's hand is kept; the bots' return rule says when that is wanted.
             if (definition.Effect is EffectDef.ReturnSelfToOwnersHand) return SacrificeTradePolicy.Value(source);
 
