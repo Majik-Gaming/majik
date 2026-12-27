@@ -694,7 +694,8 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
 
-    /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
+    /// <summary>The standing registration zone (CR 113.6, 113.6m). Self-cycling matches its discard's destination
+    /// directly (CR 702.29c).</summary>
     public ZoneType FunctionsIn { get; init; } = ZoneType.Battlefield;
 
     /// <summary>The ability word or flavor word printed before a dash, kept only to print the line back: it has no rules
@@ -839,7 +840,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
-            activeZones: [FunctionsIn],
+            activeZones: When is TriggerDef.SelfCycles ? [] : [FunctionsIn],
             targetRequests: targetRequests,
             activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),

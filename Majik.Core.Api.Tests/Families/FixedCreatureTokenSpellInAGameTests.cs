@@ -81,7 +81,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name)
+    public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
         && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line));
 

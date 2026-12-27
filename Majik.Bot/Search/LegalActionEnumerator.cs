@@ -125,6 +125,10 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
                     when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
                     continue;
+                // The trigger on a cycling cost has a visible trade of its own (CR 702.29c).
+                case PriorityAction.ActivateAbility { Ability: var cycling }
+                    when GroupRemovalPolicy.IsCyclingSweep(cycling) && !GroupRemovalPolicy.WorthActivating(cycling, ctx):
+                    continue;
                 // Nor a removal that could only take its own permanents, or nothing.
                 case PriorityAction.ActivateAbility { Ability: var removing }
                     when !TargetedRemovalActivationPolicy.WorthActivating(removing, ctx):

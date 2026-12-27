@@ -201,6 +201,17 @@ public partial class Card
         }
     }
 
+    // Paying a card's own cycling cost has already materialized its abilities (CR 702.29c).
+    internal bool HasRawSelfCycleTrigger
+    {
+        get
+        {
+            foreach (var ability in _abilities)
+                if (ability is TriggeredAbility { Definition.When: Definitions.TriggerDef.SelfCycles }) return true;
+            return false;
+        }
+    }
+
     internal bool HasRawAscendMarker
     {
         get

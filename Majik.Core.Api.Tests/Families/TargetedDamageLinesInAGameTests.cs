@@ -43,6 +43,7 @@ public sealed class TargetedDamageLinesInAGameTests
         card.Layout == "normal" && card.Faces.Count == 0
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
             || SiblingCycling(card, line) is not null
+            || SelfCyclesEventGame.HasTypedFrame(card)
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
                 || UncounterableSibling.Is(card, sibling)
@@ -152,7 +153,8 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(WithTypecycling().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)OtherRecipients()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
-            .Concat(CombatInstants().Select(row => (string)row[0])));
+            .Concat(CombatInstants().Select(row => (string)row[0]))
+            .Concat(WithSelfCycleTrigger().Select(row => (string)row[0])));
 
     public static TheoryData<string, int, string> CombatInstants() => new()
     {
@@ -222,8 +224,26 @@ public sealed class TargetedDamageLinesInAGameTests
         }
     }
 
+    public static TheoryData<string, int, string, bool> WithSelfCycleTrigger()
+    {
+        var data = new TheoryData<string, int, string, bool>();
+        foreach (var (card, lines) in FamilyCards.PoolLines())
+        {
+            if (!SelfCyclesEventGame.HasTypedFrame(card)) continue;
+            foreach (var line in lines)
+            {
+                if (Family.Read(card, line) is not { } reading
+                    || Family.DefineSpell(reading)?.Effect is not EffectDef.DealDamage { Amount: QuantityDef.Fixed damage })
+                    continue;
+                data.Add(card.Name, damage.Value, card.ManaCost!, LineText.IsA(card, "Instant"));
+            }
+        }
+        return data;
+    }
+
     [Theory]
     [MemberData(nameof(WithoutCycling))]
+    [MemberData(nameof(WithSelfCycleTrigger))]
     public async Task TheSpellPaysItsPrintedCostAndDamagesOnlyItsCreature(string name, int amount, string cost, bool instant)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;

@@ -1,0 +1,129 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class SelfCyclingInAGameTests
+{
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AStoredGameReplaysThePaidCostAndItsStackEntries(bool waiting)
+    {
+        const int seed = 20261226;
+        var name = waiting ? "Choking Tethers" : "Dismantling Wave";
+        LiveTable Position() => LiveTable.Create(
+            new Seat(Hand: [name], Battlefield: ["Plains", "Plains", "Island",
+                "Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"]),
+            new Seat(Battlefield: ["Short Sword", "Ornithopter"]), new Seat(), new Seat());
+
+        static string Fingerprint(GameFacade facade) =>
+            StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var table = Position();
+        table.Seed = seed;
+        table.KeepOpeningHands = true;
+        using var live = table.Facade;
+        var wave = (Card)table.In(table.Alice, ZoneType.Hand, name);
+        GameSnapshot? saved = null;
+        string? expected = null;
+        Guid[]? entries = null;
+        table.Observe = prompt =>
+        {
+            var boundary = waiting
+                ? live.LiveStack.Count == 1 && live.LiveStack.Top is StackActivation && prompt.TargetsView is not null
+                : live.LiveStack.Count == 2 && live.LiveStack.Top is TriggeredAbility
+                    && prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand));
+            if (saved is not null || !boundary) return;
+            Assert.Equal(ZoneType.Graveyard, wave.Zone);
+            entries = [.. live.LiveStack.GetEntryIds()];
+            expected = Fingerprint(live);
+            saved = live.SaveSnapshot();
+        };
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(wave.InstanceId, Cycling(wave).Id)));
+        Assert.Empty(table.Problems);
+        Assert.NotNull(saved);
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
+            facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        Assert.Equal(expected, Fingerprint(replay));
+        Assert.Equal(entries!, replay.LiveStack.GetEntryIds());
+        var source = waiting ? Assert.IsType<StackActivation>(replay.LiveStack.Top).Source
+            : Assert.IsType<TriggeredAbility>(replay.LiveStack.Top).Source;
+        Assert.Equal(wave.InstanceId, Assert.IsAssignableFrom<ICard>(source).InstanceId);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ForksKeepThePaidCostAndCanResolveDifferentBoards(bool stacked)
+    {
+        using var game = CyclingGame();
+        var wave = game.Place(game.Alice, "Dismantling Wave", ZoneType.Hand);
+        var victim = DestroyTargetInstructionGame.Trinket(game, game.Bob);
+        game.AddMana(game.Alice, "6WW");
+        Assert.True(await game.ActivateAsync(game.Alice, Cycling(wave)));
+        if (stacked) await DefendingPlayerDamageInAGameTests.Announce(game, game.Alice);
+        var original = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+
+        var fork = SandboxGame.From(game.Game.Players, new GameRandom(59),
+            _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState,
+            EmbeddedCardRepository.Shared);
+        Assert.Equal(original, StateFingerprint.Of(fork.Game.Players, fork.Game.Services.Stack, fork.Game.Services.Triggers.PendingCount));
+        var bob = fork.State.PlayerFor(game.Bob);
+        var moved = Assert.Single(bob.Zones.Battlefield.GetCards(), card => card.InstanceId == victim.InstanceId);
+        using (fork.Driver.Open())
+        {
+            fork.Game.Services.Zones.MoveCard(moved, ZoneType.Battlefield, ZoneType.Exile, bob);
+            await fork.Driver.PriorityRoundAsync();
+        }
+
+        Assert.Equal(ZoneType.Exile, moved.Zone);
+        Assert.Equal(original, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, victim.Zone);
+    }
+
+    [Theory]
+    [InlineData("heuristic", false)]
+    [InlineData("heuristic", true)]
+    [InlineData("mcts", false)]
+    [InlineData("mcts", true)]
+    public async Task BotsCycleForTheVisibleTrade(string strategy, bool favourable)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 16)]);
+        using var game = new TestGame(deck, deck);
+        var you = game.Alice;
+        var wave = game.Place(you, "Dismantling Wave", ZoneType.Hand);
+        var losingSeat = favourable ? game.Bob : you;
+        for (var i = 0; i < 4; i++)
+            game.Place(losingSeat, "Juggernaut");
+        game.AddMana(you, "6WW");
+        game.SetTurn(game.Bob, Majik.Core.StateMachine.StepStateType.End);
+        var bot = new BotPlayerAgent(you, new BotConfig("Default", Strategy: strategy, RandomSeed: 19, MaxMctsIterations: 24));
+        using var scope = game.Game.EnterScope();
+        var choice = await bot.ChoosePriorityActionAsync(game.Context(you));
+        if (favourable)
+            Assert.Same(Cycling(wave), Assert.IsType<PriorityAction.ActivateAbility>(choice).Ability);
+        else
+            Assert.Equal(PriorityAction.Pass, choice);
+    }
+}

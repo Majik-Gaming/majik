@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gempalm Sorcerer	hash	dae2824f21e9bc54	
+Gempalm Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard Sorcerer 2/2
+Gempalm Sorcerer	1	family:cycling({2}{U})	Cycling {2}{U}
+Gempalm Sorcerer	2	family:triggered(watched-event;When you cycle this card^ Wizard creatures gain flying until end of turn.)	When you cycle this card, Wizard creatures gain flying until end of turn.

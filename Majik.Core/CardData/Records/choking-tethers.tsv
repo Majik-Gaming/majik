@@ -1,0 +1,6 @@
+card	line	proved by	text
+Choking Tethers	hash	fbd6d0b9cf0bf2f5	
+Choking Tethers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Choking Tethers	1	family:spell-instruction(tap;tap up to four target creatures)	Tap up to four target creatures.
+Choking Tethers	2	family:cycling({1}{U})	Cycling {1}{U}
+Choking Tethers	3	family:triggered(watched-event;When you cycle this card^ you may tap target creature.)	When you cycle this card, you may tap target creature.

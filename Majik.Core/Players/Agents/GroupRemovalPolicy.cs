@@ -19,14 +19,36 @@ public static class GroupRemovalPolicy
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
-        && GroupOf(frame.Effect) is not null && !ability.Costs.OfType<ISacrificeChoiceCost>().Any();
+        && GroupOf(frame.Effect) is not null && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+        || IsCyclingSweep(ability);
+
+    /// <summary>CR 702.29c: the discard pays for a separate group-removal trigger.</summary>
+    public static bool IsCyclingSweep(IActivatedAbility ability) =>
+        ability is ActivatedAbility activation && CycleSweep(activation) is not null;
+
+    private static EffectDef.Destroy? CycleSweep(ActivatedAbility activation)
+    {
+        if (activation is not { Definition: CyclingDef, Source: ICard { Zone: Zones.ZoneType.Hand } card })
+            return null;
+        foreach (var ability in card.Abilities)
+            if (ability is TriggeredAbility
+                {
+                    Definition: { When: TriggerDef.SelfCycles, Optional: false, If: null,
+                        Effect: EffectDef.Destroy { Who: Affected.Each } sweep },
+                } && GroupOf(sweep) is not null)
+                return sweep;
+        return null;
+    }
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(game);
-        if (!Judges(ability)) return true;
-        var activation = (ActivatedAbility)ability;
+        if (ability is not ActivatedAbility activation) return true;
+        if (CycleSweep(activation) is { Who: Affected.Each sweep })
+            return (activation.Definition is CyclingDef { Quality.Count: > 0 } || game.Self.Zones.Library.Count > 0)
+                && Favourable(sweep.Foreseen(activation, game).Where(static p => !CombatAbilities.HasIndestructible(p)), game);
+        if (!Judges(activation)) return true;
         var frame = (ActivatedAbilityDef)activation.Definition!;
         var source = (Permanent)activation.Source;
         var group = GroupOf(frame.Effect)!;
@@ -37,10 +59,17 @@ public static class GroupRemovalPolicy
             .ToHashSet();
         if (frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) leaving.Add(source);
 
-        var theirs = leaving.Where(p => p.Controller != game.Self).Sum(SacrificeTradePolicy.Value);
         // The source is counted once, among what leaves, however it goes.
         var paid = frame.Costs.Where(cost => cost is not CostDef.SacrificeSelf).Sum(cost => cost.PointsGivenUp(source));
-        return theirs > paid + leaving.Where(p => p.Controller == game.Self).Sum(SacrificeTradePolicy.GiveUpValue);
+        return Favourable(leaving, game, paid);
+    }
+
+    private static bool Favourable(IEnumerable<Permanent> leaving, GameContext game, double paid = 0)
+    {
+        foreach (var permanent in leaving)
+            paid += permanent.Controller == game.Self ? SacrificeTradePolicy.GiveUpValue(permanent)
+                : -SacrificeTradePolicy.Value(permanent);
+        return paid < 0;
     }
 
     // The record says which group it removes; a sequence that only holds a removal is not judged here, nor a group the

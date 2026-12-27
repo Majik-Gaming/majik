@@ -564,12 +564,12 @@ public class Stack
         };
 
     private static bool CanCarryHandDiscard(StackActivation activation) =>
-        activation is
-        {
-            IsResolving: false, Source: ICard, Targets.Count: 0, DamageDivision: null,
-            Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
-            Effects: [ActivatedAbilityDef.BoundEffect],
-        };
+        activation is { IsResolving: false, Source: ICard, Targets.Count: 0, DamageDivision: null }
+        && activation is
+            { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
+                Effects: [ActivatedAbilityDef.BoundEffect] }
+            or { Definition: CyclingDef,
+                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };
 
     internal static Spell RestoreSpell(Spell original, ICard card, Player controller,
         IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder) =>

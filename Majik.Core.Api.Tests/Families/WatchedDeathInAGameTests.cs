@@ -169,6 +169,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 castEntry: () => KickedConditionGame.Enter(game, you, game.Place(you, kicked, ZoneType.Hand)));
         }
 
+        if (words.Trigger == SelfCyclingInAGameTests.Head)
+        {
+            var fixture = CardDefinition.Creature("Fixture Cycler", "{1}", 2, 8)
+                .WithAbility(new CyclingDef(new CostDef.Mana("{0}")));
+            if (frame is not null) fixture.WithAbility(frame);
+            var cycler = (Card)game.Place(you, DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand);
+            return TriggeredLineGames.PlayCycling(game, you, game.Bob, words, cycler, sourceLeaves);
+        }
+
         if (words.If is { } condition && frame is not null) TriggeredIfWitness.Check(frame, condition);
         var card = SourceCard(you, words, frame);
         return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
@@ -249,6 +258,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
                 var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                if (words.Trigger == SelfCyclingInAGameTests.Head)
+                {
+                    var cycler = game.Place(at.You, card, ZoneType.Hand);
+                    // CR 702.29a, 707.10: the owner cycles from hand. A copy is made on the stack.
+                    await TriggeredLineGames.PlayCycling(game, at.You, at.Foe, words, cycler,
+                        copyTrigger: at.Variant == Variant.Copy);
+                    continue;
+                }
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
@@ -314,6 +331,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
                 line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),
                 line.Replace("you may destroy ", "destroy ", StringComparison.Ordinal),
+                line.Replace("destroy all artifacts and enchantments", "destroy all artifacts", StringComparison.Ordinal),
+                line.Replace("destroy all artifacts and enchantments", "destroy all enchantments", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target artifact", StringComparison.Ordinal),
                 line.Replace("target artifact or enchantment", "target enchantment", StringComparison.Ordinal),
                 line.Replace("target permanent", "target creature", StringComparison.Ordinal),

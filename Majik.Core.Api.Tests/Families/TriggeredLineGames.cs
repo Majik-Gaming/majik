@@ -203,7 +203,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static partial Regex JoinedPowerDamage();
 
     [GeneratedRegex(@"^(?<may>you may )?(?<verb>destroy|exile) "
-        + @"(?<subject>(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
+        + @"(?<subject>all [a-z]+(?: and [a-z]+)*|(?:another |up to (?:one|two|three) (?:other )?|one or two |two |three )?target .+?)(?:\. (?:It|They) can't be regenerated)?$")]
     private static partial Regex Destroy();
 
     [GeneratedRegex(@"^(?<may>you may )?exile (?<subject>(?:another |up to one (?:other )?)?target .+?)(?:, then return|\. Return) "
@@ -223,6 +223,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
+        + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
@@ -526,7 +527,9 @@ internal static partial class TriggeredLineGames
         var rest = Regex.Replace(words, @"\b(non\w+), (?=non)", "$1 ");
         // "A and/or B" of several targets: each one is one of the two.
         rest = Regex.Replace(rest.Replace(" and/or ", " or ", StringComparison.Ordinal),
-            @"\b(artifact|enchantment|creature|planeswalker)s\b", "$1");
+            @"\b(artifact|enchantment|creature|land|planeswalker)s\b", "$1");
+        if (rest.StartsWith("all ", StringComparison.Ordinal))
+            rest = rest[4..].Replace(" and ", " or ", StringComparison.Ordinal);
         bool Take(string pattern)
         {
             var found = Regex.IsMatch(rest, pattern);
@@ -707,7 +710,9 @@ internal static partial class TriggeredLineGames
         game.Script(you).OtherTargets = request =>
         {
             var board = game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>()).ToList();
-            var expected = board.Where(p => Picks(filter, p, source(), you, board)).ToList();
+            var attackers = filter.Contains("attacking", StringComparison.Ordinal)
+                ? board.Where(permanent => permanent.IsAttacking()).ToArray() : [];
+            var expected = board.Where(p => Picks(filter, p, source(), you, attackers)).ToList();
             var offered = request.LegalCandidates.OfType<Permanent>().ToList();
             if (request.LegalCandidates.Count != offered.Count || !offered.ToHashSet().SetEquals(expected))
                 wrong.Add($"'{words.Subject}' offered {Names(offered)} and can target exactly {Names(expected)}");
@@ -791,33 +796,35 @@ internal static partial class TriggeredLineGames
         public Dictionary<Permanent, State> States => Snap.States;
     }
 
-    private static Moment Look(TestGame game, TriggeredWords words, Permanent source, Player you, Permanent[]? targets,
+    private static Moment Look(TestGame game, TriggeredWords words, Card source, Player you, Permanent[]? targets,
         IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var snap = Capture(game, words);
         // CR 702.15b, 113.7a: the source's lifelink, as it is or last was.
-        var lifelink = CombatAbilities.HasKeyword(source, "Lifelink");
+        var permanentSource = source as Permanent;
+        var lifelink = permanentSource is not null && CombatAbilities.HasKeyword(permanentSource, "Lifelink");
         // A choice is made as the ability resolves: Compare reads what was picked.
         // A counter printed beside a token is on the source all the same.
         if (words.Token is not null && words.Counter is null || words.Made is not null || words.Chooses > 0) return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
-            return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : source));
+            return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : permanentSource));
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
         // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
+        var stillPresent = permanentSource is not null && states.ContainsKey(permanentSource);
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0
                 && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
-            : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
-            : IsHost(words.Subject) ? [Hosts.TryGetValue(source, out var host) ? host : board.Yours[0]]
-            : [.. states.Keys.Where(p => Picks(words.Subject, p, source, you, attackers))];
+            : IsSource(words.Subject) ? stillPresent ? [permanentSource!] : []
+            : IsHost(words.Subject) ? [permanentSource is not null && Hosts.TryGetValue(permanentSource, out var host) ? host : board.Yours[0]]
+            : [.. states.Keys.Where(p => Picks(words.Subject, p, permanentSource, you, attackers))];
         // CR 611.2b: "for as long as you control it" never starts once the source is gone.
-        if (words.WhileSource && !states.ContainsKey(source)) return new(snap, [], lifelink);
+        if (words.WhileSource && !stillPresent) return new(snap, [], lifelink);
         // A source that has died is no permanent to change (CR 400.7); every other line names something on this board.
-        if (!words.ChangesAPlayer && (states.ContainsKey(source) || !IsSource(words.Subject)))
+        if (!words.ChangesAPlayer && (stillPresent || !IsSource(words.Subject)))
             named.Should().NotBeEmpty($"'{words.Subject}' names something on this board");
         words.Own?.Prepare(game, words, named);
         return new(snap, named, lifelink);
