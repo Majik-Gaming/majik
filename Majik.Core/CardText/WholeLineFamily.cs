@@ -71,6 +71,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     internal bool ReadsFacesAlone => ReadsInsetFaces;
 
+    // CR 709.3: opt in only when the family's games play its split spell readings.
+    internal virtual bool ReadsOrdinarySplitSpells => false;
+
     /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
     protected virtual bool ClaimsOnInsetFace(LineReading reading) => true;
 
