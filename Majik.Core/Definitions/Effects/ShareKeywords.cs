@@ -56,7 +56,7 @@ public abstract partial record EffectDef
             var protections = new Dictionary<ProtectionQuality, string>();
             HashSet<string>? qualifiedHexproof = null;
             var sharesLandwalk = requested.Remove("Landwalk");
-            var sharesHexproof = requested.Contains("Hexproof");
+            var sharesHexproof = requested.Contains(Targetability.Hexproof);
             var sharesProtection = requested.Remove("Protection");
 
             foreach (var candidate in donors)
@@ -71,10 +71,8 @@ public abstract partial record EffectDef
                 }
 
                 if (!sharesProtection) continue;
-                foreach (var ability in donor.Abilities)
-                    if (ability is ProtectionAbility { IsCurrentlyActive: true } protection)
-                        foreach (var (quality, text) in protection.IndividualQualities())
-                            protections.TryAdd(quality, text);
+                foreach (var (quality, text) in Protection.IndividualQualities(donor))
+                    protections.TryAdd(quality, text);
             }
 
             // CR 702.11f. Deduplicate individual qualities even if one marker encoded several.
@@ -84,7 +82,7 @@ public abstract partial record EffectDef
                 foreach (var phrase in qualifiedHexproof)
                     foreach (var (quality, text) in ProtectionQuality.IndividualLabels(phrase))
                         foreach (var (individual, label) in ProtectionQuality.IndividualColors(quality, text))
-                            if (seen.Add(individual)) keywords.Add($"Hexproof from {label}");
+                            if (seen.Add(individual)) keywords.Add(Targetability.QualifiedHexproof(label));
             }
 
             if (keywords.Count == 0 && protections.Count == 0) return ValueTask.CompletedTask;

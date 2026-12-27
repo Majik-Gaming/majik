@@ -39,7 +39,7 @@ namespace Majik.Core.Rules;
 public static class Targetability
 {
     private const string Shroud = "Shroud";
-    private const string Hexproof = "Hexproof";
+    internal const string Hexproof = "Hexproof";
     private const string HexproofFromPrefix = "Hexproof from ";
 
     /// <summary>Why a target can't be chosen: the rule and a short reason.</summary>
@@ -122,6 +122,8 @@ public static class Targetability
 
     internal static string? HexproofQualityText(string keyword) =>
         keyword.StartsWith(HexproofFromPrefix, StringComparison.OrdinalIgnoreCase) ? keyword[HexproofFromPrefix.Length..] : null;
+
+    internal static string QualifiedHexproof(string quality) => HexproofFromPrefix + quality;
 
     /// <summary>CR 613 — the permanent's keywords after the layers; its printed
     /// ones when it has no layer service (a shape-only object).</summary>
