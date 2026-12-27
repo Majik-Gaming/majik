@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yoshimaru, Scrappy Stray	hash	bb102f3211d6b44f	
+Yoshimaru, Scrappy Stray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Dog 1/1
+Yoshimaru, Scrappy Stray	1	family:triggered(watched-event;When ~ enters^ another target creature you control fights up to one target creature an opponent controls.)	When Yoshimaru enters, another target creature you control fights up to one target creature an opponent controls.
+Yoshimaru, Scrappy Stray	2	family:put-counters-activation({6};1;target nonlegendary creature)	{6}: Put a +1/+1 counter on target nonlegendary creature.

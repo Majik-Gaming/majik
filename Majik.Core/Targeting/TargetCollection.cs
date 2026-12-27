@@ -344,6 +344,12 @@ public static class TargetCollection
             if (collected.Count == 0)
                 live = Affordable(live, payable);
 
+            var fightPartners = req.Effect is Definitions.EffectDef.Fight fight
+                ? FightPartners(fight, index, requests, collected, ctx, who, current) : null;
+            // CR 603.3d. A resolution choice still requires a complete pair when its trigger is announced.
+            if (req.Effect is Definitions.EffectDef.Fight { MayFight: true } && fightPartners is { Count: 0 })
+                live = [];
+
             var poolUnknown = live.Count == 0 && ownPoolEmpty
                 && TargetCandidateService.Classify(req.Description) == TargetCategory.None;
             var legalCount = poolUnknown ? -1 : req.MinTargets > 1
@@ -373,6 +379,7 @@ public static class TargetCollection
                 RequirementCount = requirementTotal ?? count,
                 EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
             };
+            if (fightPartners is not null) promptReq = new FightTargetRequest(promptReq, fightPartners);
             var question = new ChooseTargets(controller,
                 new DecisionContext(DecisionReason.Targets, promptReq.Description)
                 {
@@ -543,6 +550,25 @@ public static class TargetCollection
         return pool.All(o => TargetCandidateService.IsTargetableBy(o, controller, source))
             ? pool
             : pool.Where(o => TargetCandidateService.IsTargetableBy(o, controller, source)).ToList();
+    }
+
+    private static IReadOnlyList<object>? FightPartners(Definitions.EffectDef.Fight fight, int slot,
+        IReadOnlyList<TargetRequest?> requests, IReadOnlyList<IReadOnlyList<object>> chosen, GameContext context,
+        TargetChooser chooser, LiveTargets? current)
+    {
+        var offset = 0;
+        if (requests[slot]?.ModeIndex is { } mode)
+        {
+            offset = slot;
+            while (offset > 0 && requests[offset - 1]?.ModeIndex == mode) offset--;
+        }
+
+        var first = offset + fight.First;
+        var second = offset + fight.Second;
+        if (slot == second && first < chosen.Count) return chosen[first];
+        if (slot == first && second >= 0 && second < requests.Count && requests[second] is { } partner)
+            return Candidates(partner.Spec, context, chooser, current);
+        return null;
     }
 
     private static string SourceName(ICard? card, object? labelSource) =>

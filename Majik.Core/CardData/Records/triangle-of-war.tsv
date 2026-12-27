@@ -1,0 +1,4 @@
+card	line	proved by	text
+Triangle of War	hash	aa61f6cd436a59ad	
+Triangle of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Triangle of War	1	family:simple-activation(targeted-fight;{2}%2C Sacrifice this artifact: Target creature you control fights target creature an opponent controls.)	{2}, Sacrifice this artifact: Target creature you control fights target creature an opponent controls.
