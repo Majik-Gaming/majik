@@ -10,6 +10,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(StandingZonePlayFamily.FamilyName)]
 public sealed class StandingZonePlayFamilyGames
 {
