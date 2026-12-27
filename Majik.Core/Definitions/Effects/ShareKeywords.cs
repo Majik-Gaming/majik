@@ -83,7 +83,8 @@ public abstract partial record EffectDef
                 var seen = new HashSet<ProtectionQuality>();
                 foreach (var phrase in qualifiedHexproof)
                     foreach (var (quality, text) in ProtectionQuality.IndividualLabels(phrase))
-                        if (seen.Add(quality)) keywords.Add($"Hexproof from {text}");
+                        foreach (var (individual, label) in ProtectionQuality.IndividualColors(quality, text))
+                            if (seen.Add(individual)) keywords.Add($"Hexproof from {label}");
             }
 
             if (keywords.Count == 0 && protections.Count == 0) return ValueTask.CompletedTask;

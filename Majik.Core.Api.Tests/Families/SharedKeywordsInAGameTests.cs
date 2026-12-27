@@ -253,20 +253,24 @@ public sealed partial class SharedKeywordsInAGameTests
         recipient.HasEffectiveKeyword("Haste").Should().BeFalse();
     }
 
-    [Fact]
-    public async Task QualifiedHexproofKeepsOnlyDistinctIndividualQualities()
+    [Theory]
+    [InlineData("Hexproof from white and from black", false)]
+    [InlineData("Hexproof from each color", true)]
+    public async Task QualifiedHexproofKeepsOnlyDistinctIndividualQualities(string compound, bool eachColor)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var recipient = Put(game, game.Alice, "Recipient");
         var pair = Put(game, game.Alice, "Donor with paired hexproof");
         var white = Put(game, game.Alice, "Donor with white hexproof");
-        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(pair, "Hexproof from white and from black"));
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(pair, compound));
         game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(white, "Hexproof from white"));
 
         await Share(game, "Hexproof");
 
-        game.Services.Effects.EffectiveKeywords(recipient).Should()
-            .BeEquivalentTo(new[] { "Hexproof from white", "Hexproof from black" });
+        string[] expected = eachColor
+            ? ["Hexproof from white", "Hexproof from blue", "Hexproof from black", "Hexproof from red", "Hexproof from green"]
+            : ["Hexproof from white", "Hexproof from black"];
+        game.Services.Effects.EffectiveKeywords(recipient).Should().BeEquivalentTo(expected);
     }
 
     [Fact]

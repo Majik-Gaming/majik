@@ -194,6 +194,17 @@ public abstract record ProtectionQuality
         return labels;
     }
 
+    // CR 702.11g, 702.16h. A shortcut that means one ability for each color.
+    internal static IEnumerable<(ProtectionQuality Quality, string Text)> IndividualColors(ProtectionQuality quality, string text)
+    {
+        if (quality is AnyColor && text.Equals("each color", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var color in new[] { ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green })
+                yield return (new OfColor(color), color.ToString().ToLowerInvariant());
+        }
+        else yield return (quality, text);
+    }
+
     /// <summary>#5299 — one "from" phrase that lists several qualities with one
     /// "from" ("hexproof from artifacts, creatures, and enchantments"): each
     /// item is a quality. A phrase that reads as one quality stays whole, as
