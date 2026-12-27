@@ -1,5 +1,5 @@
 card	line	proved by	text
 The Guardian of Forever	hash	88fa4171534c264e	
-The Guardian of Forever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, ReturnCostCardInAGameTests.CastDefenderAndReturnThePaidCreature	{3} Legendary Artifact Creature — Construct 0/6
+The Guardian of Forever	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact Creature — Construct 0/6
 The Guardian of Forever	1	ReturnCostCardInAGameTests.CastDefenderAndReturnThePaidCreature, family:combat-keyword(defender)	Defender
 The Guardian of Forever	2	ReturnCostCardInAGameTests.CastDefenderAndReturnThePaidCreature, family:return-cost-card-activation(next-end-step;{4}%2C Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step.)	{4}, Sacrifice another nontoken creature: Return that card to the battlefield under its owner's control at the beginning of the next end step.

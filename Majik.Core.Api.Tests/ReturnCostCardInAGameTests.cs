@@ -54,7 +54,6 @@ public sealed partial class ReturnCostCardInAGameTests
     [InlineData(2)]
     [InlineData(4)]
     [ProvesFamily(Family, Scenario.Baseline)]
-    [Validates(Guardian, 0)]
     [Validates(Guardian, 1)]
     [Validates(Guardian, 2)]
     public Task CastDefenderAndReturnThePaidCreature(int seats) => PlayWhole(Guardian, seats);
