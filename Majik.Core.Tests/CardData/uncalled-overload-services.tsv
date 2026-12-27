@@ -134,7 +134,6 @@ Conversion	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect |
 Coruscation Mage	TriggerManager	Factory:owner/name/args	-	-
 Counterbalance	Stack	Factory:owner/name/args	-	-
 Counterbalance	TriggerManager	Factory:owner/name/args	-	-
-Courser of Kruphix	TriggerManager	Factory:owner/name/args	-	-
 Craterhoof Behemoth	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	TriggerManager	Factory:owner/name/args	-	-
 Creeping Chill	ZoneService	Factory:owner/name/args	-	-

@@ -56,8 +56,8 @@ internal static class LandPlay
 
         // CR 305.1 / 116.2a — from their hand, unless an effect lets them play
         // the chosen face from where it is (CR 712.9).
-        if (!Holds(player.Zones.Hand.GetCards(), card)
-            && !Holds(PlayPermissions.Lands(player, game.AllPlayers, game.ActivePlayer, backFace), card))
+        if (!(card.Zone == ZoneType.Hand && Holds(player.Zones.Hand.CardsView, card))
+            && !PlayPermissions.AllowsLand(player, card, game.AllPlayers, game.ActivePlayer, backFace))
         {
             return $"Cannot play {card.Name}: it is not in your hand and no effect lets you play it from where it is (CR 305.1).";
         }

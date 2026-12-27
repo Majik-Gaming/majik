@@ -605,6 +605,10 @@ A spell can increase the resolving controller's land-play allowance for the curr
 
 `StaticAdditionalLandPlayDef` contributes one to its current controller's allowance while the source is on the battlefield and has the ability (CR 305.2a, 611.3a). `LandDropTracker` compares the current allowance with the plays already used. A copy gets its own contribution, and a control change transfers the contribution without changing either player's tally.
 
+`StandingZonePlayDef` names the source zone, action, optional type of the proposed face and live condition separately. It registers with `ZonePlayPermissions` while its static ability applies. `PlayPermissions` offers the chosen face through the existing land and spell actions. Land plays spend the turn's allowance (CR 305.2–3, 601.3, 712.9). Coven is checked as the proposal starts using three distinct effective powers (CR 107.1b, 207.2c, 613.4).
+
+`LibraryTopLookDef` grants the visibility that the text specifies. The priority offer covers the acting player and the seat view exposes a private look to that player alone. During a proposal, the next library top waits for the existing visibility scope to close (CR 401.5).
+
 ## Choosing cards to exile from graveyards
 
 `EffectDef.EachPlayerExiles` describes who chooses, which of their zones supplies the card, whether they may decline, and whether to record the exile. `EachPlayer` collects the opponents' choices in APNAP order and shows each chooser the earlier public picks (CR 101.4). One zone move commits their choices together. A separate instruction then offers the ability's controller their own choice (CR 109.5, 608.2c–d).
