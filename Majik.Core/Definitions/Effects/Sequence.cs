@@ -43,6 +43,9 @@ public abstract partial record EffectDef
 
         public override int? DescribeBorrowedTarget() => Steps[0].DescribeBorrowedTarget();
 
+        internal override ShuffleRedraw? ShuffleOfTarget(int slot) =>
+            Steps.Select(step => step.ShuffleOfTarget(slot)).FirstOrDefault(shuffle => shuffle is not null);
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 

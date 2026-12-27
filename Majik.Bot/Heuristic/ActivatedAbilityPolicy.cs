@@ -108,6 +108,10 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        // A named marker put on a target: judged whole by the shared policy, costs included.
+        if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } marked)
+            return marked ? weights.Tempo : 0;
+
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.

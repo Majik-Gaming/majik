@@ -404,8 +404,16 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
-        if (probe == null) return altBids;
-        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
+        var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        // CR 702.34a — a printed flashback is itself a cast way; optional probes offer granted ways.
+        // The dry run also asks for its costs beside mana (three creatures to sacrifice).
+        if (card.Zone == ZoneType.Graveyard && PrintedCastCosts.Flashback(card) is not null)
+        {
+            var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
+            candidates = candidates.Concat(CastOptions.FromGraveyard(card, ctx.Self, ctx)
+                .Where(way => way.Id == CastOptions.FlashbackId && dry.Offer(way) is not null).Select(way => way.Alternative!));
+        }
+        foreach (var alt in candidates)
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
@@ -828,12 +836,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             _aim = null;
             return Task.FromResult(aimed);
         }
+        if (NamedCounterTargetPolicy.Pick(ctx.Self, request) is { } marker) return Task.FromResult(marker);
         // CR 508.7: whose attack to move, the policy shared by both bots.
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
         if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
+        if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);

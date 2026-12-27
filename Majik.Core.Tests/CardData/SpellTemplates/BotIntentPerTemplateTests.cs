@@ -324,10 +324,6 @@ public class BotIntentPerTemplateTests
             IntentOf(new LookAtTopPutKInHandTemplate()).Should().Be(BotIntent.Cantrip);
 
         [Fact]
-        public void Wheel_DrawDiscard() =>
-            IntentOf(new WheelTemplate()).Should().Be(BotIntent.Draw | BotIntent.Discard);
-
-        [Fact]
         public void ImpulseMayRevealFilter_TutorCantrip() =>
             IntentOf(new ImpulseMayRevealFilterTemplate()).Should().Be(BotIntent.Tutor | BotIntent.Cantrip);
 

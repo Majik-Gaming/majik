@@ -21,14 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// hand (CR 701.16 — cards move from hand to graveyard), and then every
 /// player draws seven cards (CR 121.1 — top-of-library draws). The "then"
 /// between the two halves is read as a sequencing barrier — all discards
-/// resolve before any draws, mirroring how the existing
-/// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Library.WheelTemplate"/>
-/// handles its hand → library → draw ordering for shuffle-wheel variants.
-///
-/// Wheel of Fortune's printed text is "discards their hand, then draws"
-/// — distinct from the shuffle-wheel template's "shuffles their hand and
-/// graveyard into their library, then draws", so it does NOT bind through
-/// <c>WheelTemplate</c>. This factory is the integration point.
+/// resolve before any draws. The printed action is a discard (CR 701.9).
 ///
 /// ## v1 simplifications
 /// - Player order is taken from <see cref="BuildResolveEffect"/>'s
