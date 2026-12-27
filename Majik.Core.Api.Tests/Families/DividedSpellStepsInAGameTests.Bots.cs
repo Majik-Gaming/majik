@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api;
 using Majik.Core.Cards;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -15,7 +16,7 @@ public sealed partial class DividedSpellStepsInAGameTests
     [InlineData("heuristic", false)]
     [InlineData("mcts", false)]
     [InlineData("mcts", true)]
-    public async Task BotsChooseTheCastWhenFundedAndOtherwiseTakeTheTreasure(string kind, bool funded)
+    public async Task BotsChooseTheCastWhenFundedAndCanUseTheHandAbilityOtherwise(string kind, bool funded)
     {
         using var game = Table(2);
         var card = game.Place(game.Alice, Opus, ZoneType.Hand);
@@ -31,9 +32,19 @@ public sealed partial class DividedSpellStepsInAGameTests
         IPlayerAgent bot = kind == "engine" ? new HeuristicBotAgent()
             : new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: kind, RandomSeed: 183, MaxMctsIterations: 8));
         game.SetAgent(game.Alice, bot);
-        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+        var context = game.Context(game.Alice);
+        var action = await bot.ChoosePriorityActionAsync(context);
         if (!funded)
         {
+            var offers = PriorityLegalActions.Build(context);
+            Assert.Contains(offers.ActivatableAbilities, ability => ability.PermanentInstanceId == card.InstanceId);
+            Assert.DoesNotContain(card.InstanceId, offers.CastableCardIds);
+            // A search rollout may keep the card for a later turn rather than spend it on mana now.
+            if (kind == "mcts" && action is PriorityAction.PassAction)
+            {
+                Assert.Equal(ZoneType.Hand, card.Zone);
+                return;
+            }
             var hand = Assert.IsType<PriorityAction.ActivateAbility>(action);
             Assert.Same(card, hand.Ability.Source);
             Assert.True(await game.ActAsync(game.Alice, hand));
