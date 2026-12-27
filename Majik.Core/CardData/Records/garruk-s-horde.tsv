@@ -1,0 +1,6 @@
+card	line	proved by	text
+Garruk's Horde	hash	829f4df9301d7c8b	
+Garruk's Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 7/7
+Garruk's Horde	1	family:combat-keyword(trample)	Trample
+Garruk's Horde	2	family:library-top-look(public)	Play with the top card of your library revealed.
+Garruk's Horde	3	family:standing-zone-play(top-creature)	You may cast creature spells from the top of your library.

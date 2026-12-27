@@ -1859,7 +1859,7 @@ public partial class Card : ICard
     /// gate on the live presence of a permission source (Crucible on
     /// the battlefield) so a lingering flag after the source leaves
     /// doesn't enable a phantom play. v1 doesn't model the LTB clear
-    /// — see <see cref="Majik.Core.CardData.Factories.CrucibleOfWorldsFactory"/>
+    /// — see <see cref="Majik.Core.Definitions.StandingZonePlayDef"/>
     /// xmldoc.
     /// </para>
     /// </summary>

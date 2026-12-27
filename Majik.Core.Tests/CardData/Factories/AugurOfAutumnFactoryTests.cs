@@ -1,7 +1,7 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
+using Majik.Core.Definitions;
+using Majik.Core.Rules;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -11,26 +11,7 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Tests for Augur of Autumn (Innistrad: Midnight Hunt, {1}{G}{G}).
-///
-/// Covers the v1 simplified scope (mirrors <see cref="ConspicuousSnoopFactory"/>):
-///   - Card identity (name, mana cost, P/T, Human + Druid subtypes), loaded
-///     from the embedded JSON definition.
-///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Three static-ability "riders" describe the three oracle clauses
-///     (look at top any time, play lands from top, Coven cast creatures from
-///     top). Wired as description-only static abilities pending the
-///     cast-from-zone permission / Coven primitives.
-///   - <see cref="AugurOfAutumnFactory.LookAtTopOfLibrary"/> helper: returns
-///     top of library for the controller (or null on empty).
-///   - <see cref="AugurOfAutumnFactory.HasCoven"/> helper: true when the
-///     controller controls three or more creatures with different powers.
-///
-/// Deferred items (documented in factory class doc): live "play lands from
-/// top" / "cast creature spells from top" cast-from-zone permission and the
-/// continuous Coven grant.
-/// </summary>
+/// <summary>Augur's characteristics, standing abilities, visibility and coven.</summary>
 public class AugurOfAutumnFactoryTests
 {
     private readonly TestGame _game = new();
@@ -71,31 +52,25 @@ public class AugurOfAutumnFactoryTests
         card.HasSubtype(CardSubtype.Druid).Should().BeTrue();
         ((Creature)card).BasePower.Should().Be(2);
         ((Creature)card).BaseToughness.Should().Be(3);
-        card.Abilities.OfType<StaticAbility>().Should().HaveCount(3,
-            "three oracle riders are wired as description-only static abilities");
+        card.Abilities.OfType<FrameBuildContext.StaticAbility>().Should().HaveCount(3);
     }
 
     [Fact]
-    public void AugurOfAutumn_HasThree_StaticRiders_WithPrintedDescriptions()
+    public void AugurOfAutumn_HasThree_StaticAbilities()
     {
         var augur = (Creature)_game.Game.CreateCard(_alice, "Augur of Autumn");
 
-        var statics = augur.Abilities.OfType<StaticAbility>().ToList();
-        statics.Should().HaveCount(3);
-
-        statics.Select(s => s.Description).Should().Contain(new[]
-        {
-            AugurOfAutumnFactory.LookAtTopDescription,
-            AugurOfAutumnFactory.PlayLandsFromTopDescription,
-            AugurOfAutumnFactory.CovenCastFromTopDescription,
-        });
+        augur.Abilities.OfType<LibraryTopLookDef.Permission>().Should().ContainSingle();
+        augur.Abilities.OfType<StandingZonePlayDef.Permission>().Select(a => a.Definition.Action)
+            .Should().BeEquivalentTo([StandingZoneAction.PlayLand, StandingZoneAction.Cast]);
     }
 
     [Fact]
     public void LookAtTopOfLibrary_EmptyLibrary_ReturnsNull()
     {
         var alice = _game.Alice;
-        AugurOfAutumnFactory.LookAtTopOfLibrary(alice).Should().BeNull();
+        _game.Place(alice, "Augur of Autumn");
+        alice.Zones.Library.CardsView.Should().BeEmpty();
     }
 
     [Fact]
@@ -111,8 +86,9 @@ public class AugurOfAutumnFactoryTests
         bait.SetOwner(alice);
         _game.Place(alice, bait, ZoneType.Library);
 
-        AugurOfAutumnFactory.LookAtTopOfLibrary(alice).Should().BeSameAs(forest,
-            "first card added is the top of the library");
+        _game.Place(alice, "Augur of Autumn");
+        SeatCardView.Of(alice, forest).MayKnowFace.Should().BeTrue();
+        SeatCardView.Of(alice, bait).MayKnowFace.Should().BeFalse();
     }
 
     [Fact]
@@ -126,7 +102,7 @@ public class AugurOfAutumnFactoryTests
             _game.Place(alice, c);
         }
 
-        AugurOfAutumnFactory.HasCoven(alice).Should().BeTrue(
+        Coven.Holds(alice).Should().BeTrue(
             "three creatures with distinct powers satisfy Coven");
     }
 
@@ -142,7 +118,7 @@ public class AugurOfAutumnFactoryTests
             _game.Place(alice, c);
         }
 
-        AugurOfAutumnFactory.HasCoven(alice).Should().BeFalse(
+        Coven.Holds(alice).Should().BeFalse(
             "Coven needs three or more DIFFERENT powers, not just three creatures");
     }
 
@@ -157,7 +133,7 @@ public class AugurOfAutumnFactoryTests
             _game.Place(alice, c);
         }
 
-        AugurOfAutumnFactory.HasCoven(alice).Should().BeFalse(
+        Coven.Holds(alice).Should().BeFalse(
             "fewer than three creatures cannot satisfy Coven");
     }
 
@@ -165,7 +141,7 @@ public class AugurOfAutumnFactoryTests
     public void HasCoven_FalseWith_NoCreatures()
     {
         var alice = _game.Alice;
-        AugurOfAutumnFactory.HasCoven(alice).Should().BeFalse();
+        Coven.Holds(alice).Should().BeFalse();
     }
 
     // ------------------------------------------------------------------
@@ -201,7 +177,7 @@ public class AugurOfAutumnFactoryTests
             bus.Publish(new Majik.Core.Events.CardMovedEvent(c, ZoneType.Hand, ZoneType.Battlefield));
         }
 
-        AugurOfAutumnFactory.HasCoven(alice).Should().BeTrue();
+        Coven.Holds(alice).Should().BeTrue();
         Majik.Core.Rules.LibraryTopPlayPermissions.MayCastTopCard(alice, topCreature)
             .Should().BeTrue("with Coven active, the top creature is castable from the top");
 

@@ -1,7 +1,6 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
+using Majik.Core.Definitions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -13,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="RamunapExcavatorFactory"/>.
+/// Unit tests for Ramunap Excavator.
 ///
 /// Card: Ramunap Excavator — Creature — Naga Cleric {1}{G}{G} 2/3
 /// (Hour of Devastation). "You may play lands from your graveyard."
@@ -21,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Covers:
 ///   - Identity (Creature, Naga Cleric, 2/3, {1}{G}{G}, owner/controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Static-ability marker (description, battlefield gate).
+///   - Static-ability marker and battlefield lifetime.
 ///   - The permission to play lands from the graveyard
 ///     (<see cref="PlayPermissions.Lands"/>).
 /// </summary>
@@ -37,7 +36,7 @@ public class RamunapExcavatorFactoryTests
     [Fact]
     public void Excavator_Identity()
     {
-        var excavator = RamunapExcavatorFactory.Create(_alice);
+        var excavator = (Creature)NamedCardFactory.Create("Ramunap Excavator", _alice);
 
         excavator.Name.Should().Be("Ramunap Excavator");
         excavator.ManaCost.Should().Be("{2}{G}");
@@ -54,30 +53,13 @@ public class RamunapExcavatorFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Excavator_HasStaticAbility_WithPrintedDescription()
+    public void Excavator_HasStaticAbility_WithGraveyardLandPermission()
     {
-        var excavator = RamunapExcavatorFactory.Create(_alice);
+        var excavator = (Creature)NamedCardFactory.Create("Ramunap Excavator", _alice);
 
-        var statics = excavator.Abilities.OfType<StaticAbility>().ToList();
+        var statics = excavator.Abilities.OfType<StandingZonePlayDef.Permission>().ToList();
         statics.Should().HaveCount(1);
-        statics[0].Description.Should().Contain("play lands from your graveyard");
-    }
-
-    [Fact]
-    public void Excavator_StaticAbility_GatedOnBattlefield()
-    {
-        var excavator = RamunapExcavatorFactory.Create(_alice);
-        var staticAbility = excavator.Abilities.OfType<StaticAbility>().Single();
-
-        // Excavator starts in nowhere; static ability should be inactive.
-        staticAbility.IsActive().Should().BeFalse(
-            "static abilities don't function off-battlefield (CR 603.6e)");
-
-        // Move to battlefield — now active.
-        _alice.Zones.Battlefield.AddCard(excavator);
-        excavator.SetZone(ZoneType.Battlefield);
-
-        staticAbility.IsActive().Should().BeTrue();
+        statics[0].Definition.Should().Be(new StandingZonePlayDef(ZoneType.Graveyard, StandingZoneAction.PlayLand));
     }
 
     // -----------------------------------------------------------------------

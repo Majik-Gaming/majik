@@ -177,7 +177,7 @@ public class PriorityPolicy
         }
 
         // CR 603.7: each action is scored alone, but a copy of the next cast has to be set up before the cast it is for.
-        if (best is PriorityAction.CastSpell { Card: var copyFollowUp })
+        if (best is PriorityAction.CastSpell { Card: var copyFollowUp } && LandPlayPreference.CardIn(best) is null)
         {
             foreach (var (action, _, _) in candidates)
             {
@@ -189,7 +189,7 @@ public class PriorityPolicy
             }
         }
 
-        if (best is PriorityAction.CastSpell followUp)
+        if (best is PriorityAction.CastSpell followUp && LandPlayPreference.CardIn(best) is null)
         {
             foreach (var (action, projected, _) in candidates)
             {
@@ -205,7 +205,7 @@ public class PriorityPolicy
             _lastAbilityProposed = act.Ability.Id;
             _station.Proposed(act.Ability, self);
         }
-        else if (best is PriorityAction.PlayLand)
+        else if (LandPlayPreference.CardIn(best) is not null)
         {
             _lastWasLandProposal = true;
         }
@@ -316,7 +316,7 @@ public class PriorityPolicy
 
             // Policy-level anti-spin: suppress re-proposal of a land drop,
             // activated ability, or spell cast that was already proposed this turn.
-            if (action is PriorityAction.PlayLand && _landProposedThisTurn)
+            if (_landProposedThisTurn && LandPlayPreference.CardIn(action) is not null)
                 continue;
             if (action is PriorityAction.ActivateAbility aa
                 && _abilityFiredThisTurn.Contains(aa.Ability.Id)
@@ -354,7 +354,7 @@ public class PriorityPolicy
         PriorityAction action, GameContext ctx, Player self, double current)
         => action switch
         {
-            PriorityAction.PlayLand =>
+            _ when LandPlayPreference.CardIn(action) is not null =>
                 // CR 305.2 — playing a land is a free special action. Credit
                 // the mana-source gain without deducting hand size since the
                 // card converts into a long-term battlefield asset.

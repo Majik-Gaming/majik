@@ -63,36 +63,65 @@ public static class PlayPermissions
     {
         ArgumentNullException.ThrowIfNull(player);
         var onTheirTurn = ReferenceEquals(player, activePlayer);
+        var effects = player.Game?.Services.Effects;
 
-        if (TopOfLibrary(player) is { } top && IsLand(top, backFace)
-            && AllowsLand(Holding(player, ZoneType.Library, onTheirTurn), top, player, backFace))
+        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Library) != true
+            && TopOfLibrary(player) is { } top && IsLand(top, backFace)
+            && AllowsLand(LandGrants(player, ZoneType.Library, onTheirTurn), top, player, backFace))
         {
             yield return top;
         }
 
-        var fromGraveyard = Holding(player, ZoneType.Graveyard, onTheirTurn);
-        foreach (var card in player.Zones.Graveyard.GetCards().ToList())
+        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Graveyard) != true)
         {
-            if (!IsLand(card, backFace)) continue;
-            if (card is Card { MayPlayFromGraveyard: true } || AllowsLand(fromGraveyard, card, player, backFace))
+            var fromGraveyard = LandGrants(player, ZoneType.Graveyard, onTheirTurn);
+            foreach (var card in player.Zones.Graveyard.CardsView)
             {
-                yield return card;
+                if (IsLand(card, backFace)
+                    && (card is Card { MayPlayFromGraveyard: true } || AllowsLand(fromGraveyard, card, player, backFace)))
+                    yield return card;
             }
         }
 
-        foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players, backFace))
-            yield return land;
+        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Exile) != true)
+            foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players, backFace))
+                yield return land;
     }
+
+    /// <summary>Check one proposed land without re-enumerating every other land in the same zone.</summary>
+    internal static bool AllowsLand(Player player, ICard card, IReadOnlyList<Player> players, Player activePlayer, bool backFace)
+    {
+        var onTheirTurn = ReferenceEquals(player, activePlayer);
+        return card.Zone switch
+        {
+            ZoneType.Library => ReferenceEquals(TopOfLibrary(player), card)
+                && AllowsLand(LandGrants(player, ZoneType.Library, onTheirTurn), card, player, backFace),
+            ZoneType.Graveyard => (card is Card concrete
+                    ? ReferenceEquals(concrete.HeldBy, player.Zones.Graveyard)
+                    : player.Zones.Graveyard.ContainsCard(card))
+                && (card is Card { MayPlayFromGraveyard: true }
+                    || AllowsLand(LandGrants(player, ZoneType.Graveyard, onTheirTurn), card, player, backFace)),
+            ZoneType.Exile => ExilePlayPermission.PlayableLandsFromExile(player, players, backFace)
+                .Any(land => ReferenceEquals(land, card)),
+            _ => false,
+        };
+    }
+
+    private static IReadOnlyList<ZonePlayPermissions.Grant> LandGrants(Player player, ZoneType zone, bool onTheirTurn) =>
+        ZonePlayPermissions.Holding(player, zone, landOnTheirTurn: onTheirTurn);
 
     internal static bool IsLand(ICard card, bool backFace) => backFace
         ? card is Card { MdfcState: { CanCastEitherFace: true, CastableBackFace.IsLand: true } }
         : IsLand(card);
 
     // CR 712.9 — any restriction on the land is read on the face being played.
-    private static bool AllowsLand(IEnumerable<ZonePlayPermissions.Grant> grants, ICard card, Player player, bool backFace)
+    private static bool AllowsLand(IReadOnlyList<ZonePlayPermissions.Grant> grants, ICard card, Player player, bool backFace)
     {
+        if (grants.Count == 0) return false;
         using var chosen = backFace && card is Card modal ? modal.ReadAsFace(CastFaces.BackFace(card, player)) : null;
-        return grants.Any(g => g.Permission.Lands?.Invoke(card) == true);
+        for (var i = 0; i < grants.Count; i++)
+            if (grants[i].Permission.Lands?.Invoke(card) == true) return true;
+        return false;
     }
 
     /// <summary>CR 601.3 — each way a permission lets <paramref name="player"/>
@@ -264,7 +293,8 @@ public static class PlayPermissions
     private static IEnumerable<ZonePlayPermissions.Grant> Holding(Player player, ZoneType zone, bool onTheirTurn) =>
         ZonePlayPermissions.Holding(player, zone).Where(g => onTheirTurn || !g.Permission.DuringYourTurnOnly);
 
-    private static ICard? TopOfLibrary(Player player) => player.Zones.Library.GetCards().FirstOrDefault();
+    private static ICard? TopOfLibrary(Player player) =>
+        player.Zones.Library.CardsView is { Count: > 0 } cards ? cards[0] : null;
 
     private static bool IsLand(ICard card) => CurrentCharacteristics.HasType(card, CardType.Land);
 

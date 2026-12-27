@@ -49,7 +49,7 @@ internal static class LegalActionEnumerator
         var offered = Majik.Core.Api.OfferedPriorityActions.For(ctx, LayersOf(ctx));
         var result = new List<PriorityAction>(offered.Count);
         EmptySpellRule.TargetPools? pools = null;
-        var landOffered = false;
+        var landIndex = -1;
         // One alternative cost per card and kind that gives up a card (an
         // evoke or pitch that exiles a card from hand): the cheapest card to
         // give up, which keeps the search from branching on every candidate.
@@ -69,19 +69,26 @@ internal static class LegalActionEnumerator
             if (Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Refuses(action, ctx)) continue;
             switch (action)
             {
-                case PriorityAction.PlayLand:
-                    // One land play: the search does not branch on which land.
-                    if (landOffered) continue;
-                    landOffered = true;
+                case var _ when LandPlayPreference.CardIn(action) is { } land:
+                    if (!SeatCardView.Of(self, land).MayKnowFace) continue;
+                    // Keep one land candidate for search, with the same preference as the engine bot.
+                    if (landIndex >= 0)
+                    {
+                        var prior = LandPlayPreference.CardIn(result[landIndex])!;
+                        if (LandPlayPreference.Order(land).CompareTo(LandPlayPreference.Order(prior)) < 0)
+                            result[landIndex] = action;
+                        continue;
+                    }
+                    landIndex = result.Count;
                     break;
+                case PriorityAction.CastSpell { Card.Zone: Majik.Core.Zones.ZoneType.Library } hidden
+                    when !SeatCardView.Of(self, hidden.Card).MayKnowFace:
+                    continue;
                 case PriorityAction.CastSpell cast when GivenUp(cast) is not null:
                     if (!cheapestGiveUp.Contains(cast)) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
-                    break;
-                // A land on the back is played, not cast (CR 305.1): nothing to judge.
-                case PriorityAction.CastSpell { MdfcBackFace: true, Card: Majik.Core.Cards.Card { MdfcState.CastableBackFace.IsLand: true } }:
                     break;
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):

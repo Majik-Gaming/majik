@@ -39,6 +39,8 @@ internal static class LandPlay
         // CR 305.1 — only a land is played, a double-faced card by the face
         // chosen.
         if (!PlayPermissions.IsLand(card, backFace)) return $"Cannot play {card.Name}: it is not a land (CR 305.1).";
+        if (player.Game?.Services.Effects.ProhibitsLandPlayFrom(player, card.Zone) == true)
+            return $"Cannot play {card.Name} from {card.Zone} (CR 101.2).";
 
         // CR 305.3 — never when it isn't their turn, and CR 305.2b never past their land plays: all an effect's land play asks.
         if (byEffect)
@@ -56,8 +58,8 @@ internal static class LandPlay
 
         // CR 305.1 / 116.2a — from their hand, unless an effect lets them play
         // the chosen face from where it is (CR 712.9).
-        if (!Holds(player.Zones.Hand.GetCards(), card)
-            && !Holds(PlayPermissions.Lands(player, game.AllPlayers, game.ActivePlayer, backFace), card))
+        if (!(card.Zone == ZoneType.Hand && Holds(player.Zones.Hand.CardsView, card))
+            && !PlayPermissions.AllowsLand(player, card, game.AllPlayers, game.ActivePlayer, backFace))
         {
             return $"Cannot play {card.Name}: it is not in your hand and no effect lets you play it from where it is (CR 305.1).";
         }

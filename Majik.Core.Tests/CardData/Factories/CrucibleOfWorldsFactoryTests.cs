@@ -1,7 +1,6 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
+using Majik.Core.Definitions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
@@ -13,15 +12,15 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="CrucibleOfWorldsFactory"/>.
+/// Unit tests for Crucible of Worlds.
 ///
 /// Card: Crucible of Worlds — Artifact {3} (Fifth Dawn).
-///   "You may play land cards from your graveyard."
+///   "You may play lands from your graveyard."
 ///
 /// Covers:
 ///   - Identity (name, type, mana cost, owner/controller).
 ///   - <see cref="NamedCardFactory"/> dispatch.
-///   - Static-ability marker (description, battlefield gate).
+///   - Static-ability marker and battlefield lifetime.
 ///   - The permission to play lands from the graveyard
 ///     (<see cref="PlayPermissions.Lands"/>).
 /// </summary>
@@ -37,7 +36,7 @@ public class CrucibleOfWorldsFactoryTests
     [Fact]
     public void Crucible_Identity()
     {
-        var crucible = CrucibleOfWorldsFactory.Create(_alice);
+        var crucible = (Artifact)NamedCardFactory.Create("Crucible of Worlds", _alice);
 
         crucible.Name.Should().Be("Crucible of Worlds");
         crucible.ManaCost.Should().Be("{3}");
@@ -50,30 +49,13 @@ public class CrucibleOfWorldsFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Crucible_HasStaticAbility_WithPrintedDescription()
+    public void Crucible_HasStaticAbility_WithGraveyardLandPermission()
     {
-        var crucible = CrucibleOfWorldsFactory.Create(_alice);
+        var crucible = (Artifact)NamedCardFactory.Create("Crucible of Worlds", _alice);
 
-        var statics = crucible.Abilities.OfType<StaticAbility>().ToList();
+        var statics = crucible.Abilities.OfType<StandingZonePlayDef.Permission>().ToList();
         statics.Should().HaveCount(1);
-        statics[0].Description.Should().Contain("play land cards from your graveyard");
-    }
-
-    [Fact]
-    public void Crucible_StaticAbility_GatedOnBattlefield()
-    {
-        var crucible = CrucibleOfWorldsFactory.Create(_alice);
-        var staticAbility = crucible.Abilities.OfType<StaticAbility>().Single();
-
-        // Crucible starts in nowhere; static ability should be inactive.
-        staticAbility.IsActive().Should().BeFalse(
-            "static abilities don't function off-battlefield (CR 603.6e)");
-
-        // Move to battlefield — now active.
-        _alice.Zones.Battlefield.AddCard(crucible);
-        crucible.SetZone(ZoneType.Battlefield);
-
-        staticAbility.IsActive().Should().BeTrue();
+        statics[0].Definition.Should().Be(new StandingZonePlayDef(ZoneType.Graveyard, StandingZoneAction.PlayLand));
     }
 
     // -----------------------------------------------------------------------

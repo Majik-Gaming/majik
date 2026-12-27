@@ -34,7 +34,11 @@ public sealed partial class ThundermaneInAGameTests
     private const string WithHaste = "normal-library-haste";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Dragon;
+    public static bool Selects(CardEntity card) => card.Name == Dragon || StandingZonePlayFamilyGames.Selects(card);
+    public static WholeCards.IPlaysLine LineGame => WholeCards.CardLineGame.OfCard(name =>
+        name == Dragon
+            ? new ThundermaneInAGameTests().ItsControllerCastsTheFourPowerCreatureWithHasteInAStrictGame(2)
+            : StandingZonePlaysInAGameTests.PlayPrintedPermissions(name));
 
     [Theory]
     [InlineData("power 4", "power 3")]

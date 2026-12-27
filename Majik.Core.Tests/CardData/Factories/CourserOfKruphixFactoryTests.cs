@@ -1,20 +1,19 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
+using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Rules;
-using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="CourserOfKruphixFactory"/> (Born of the Gods, {1}{G}{G}).
+/// Tests for Courser of Kruphix (Born of the Gods, {1}{G}{G}).
 ///
 /// Card: Courser of Kruphix — Enchantment Creature — Centaur 2/4.
 ///   "Play with the top card of your library revealed.
@@ -28,22 +27,9 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// non-playability.
 /// </summary>
 [Trait("Color", "G")]
-public class CourserOfKruphixFactoryTests : IDisposable
+public class CourserOfKruphixFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
-
-    public void Dispose() => LibraryTopPlayPermissions.Clear();
-
-    private static (ZoneService zones, Majik.Core.Stack.Stack stack, TriggerManager triggers, EventBus bus) BuildEngine()
-    {
-        var bus = new EventBus();
-        var zones = new ZoneService(bus);
-        var stack = new Majik.Core.Stack.Stack(bus);
-        var triggers = new TriggerManager(stack, bus);
-        return (zones, stack, triggers, bus);
-    }
-
     private static Land NewLand(Player owner, string name = "Forest")
     {
         var land = new Land(name, subtypes: new[] { CardSubtype.Forest });
@@ -51,24 +37,10 @@ public class CourserOfKruphixFactoryTests : IDisposable
         return land;
     }
 
-    /// <summary>Put <paramref name="card"/> in <paramref name="owner"/>'s hand,
-    /// then move it to the battlefield via the bus so the lifecycle re-syncs
-    /// (mirrors a real ETB; the source-move event registers the grant).</summary>
-    private static void EnterBattlefield(ZoneService zones, Player owner, ICard card)
-    {
-        owner.Zones.Hand.AddCard(card);
-        card.SetZone(ZoneType.Hand);
-        zones.MoveCardTo(card, ZoneType.Battlefield, controller: owner);
-    }
-
-    // -----------------------------------------------------------------------
-    // Identity + dispatch
-    // -----------------------------------------------------------------------
-
     [Fact]
     public void Courser_Identity_EnchantmentCreatureCentaur_2_4_At1GG()
     {
-        var courser = CourserOfKruphixFactory.Create(_alice);
+        var courser = (Creature)NamedCardFactory.Create("Courser of Kruphix", _alice);
 
         courser.Name.Should().Be("Courser of Kruphix");
         courser.ManaCost.Should().Be("{1}{G}{G}");
@@ -95,11 +67,10 @@ public class CourserOfKruphixFactoryTests : IDisposable
     [Fact]
     public void Courser_HasRiders_RevealTop_PlayLands_Landfall()
     {
-        var courser = CourserOfKruphixFactory.Create(_alice);
+        var courser = (Creature)NamedCardFactory.Create("Courser of Kruphix", _alice);
 
-        var statics = courser.Abilities.OfType<StaticAbility>().Select(s => s.Description).ToList();
-        statics.Should().Contain(CourserOfKruphixFactory.RevealTopDescription);
-        statics.Should().Contain(CourserOfKruphixFactory.PlayLandsFromTopDescription);
+        courser.Abilities.OfType<LibraryTopLookDef.Permission>().Should().ContainSingle(a => a.Public);
+        courser.Abilities.OfType<StandingZonePlayDef.Permission>().Should().ContainSingle();
 
         courser.Abilities.OfType<TriggeredAbility>().Should().ContainSingle(
             "the landfall lifegain is the single triggered ability");
@@ -112,66 +83,72 @@ public class CourserOfKruphixFactoryTests : IDisposable
     [Fact]
     public void Courser_OnBattlefield_TopLand_IsPlayableAndRevealed()
     {
-        var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var zones = game.Services.Zones;
+        var courser = game.Place(alice, "Courser of Kruphix", ZoneType.Hand);
 
         // Top of Alice's library is a land.
-        var forest = NewLand(_alice);
-        _alice.Zones.Library.AddCard(forest);
+        var forest = NewLand(alice);
+        alice.Zones.Library.AddCard(forest);
         forest.SetZone(ZoneType.Library);
 
         // Before Courser is on the battlefield: no permission.
-        LibraryTopPlayPermissions.MayPlayTopCard(_alice, forest).Should().BeFalse();
+        LibraryTopPlayPermissions.MayPlayTopCard(alice, forest).Should().BeFalse();
 
         // Courser enters the battlefield (via the bus so the lifecycle re-syncs).
-        EnterBattlefield(zones, _alice, courser);
+        zones.MoveCardTo(courser, ZoneType.Battlefield);
 
-        LibraryTopPlayPermissions.MayPlayTopCard(_alice, forest).Should().BeTrue(
+        LibraryTopPlayPermissions.MayPlayTopCard(alice, forest).Should().BeTrue(
             "Courser grants 'may play lands from the top of your library'");
-        LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeTrue(
+        LibraryTopPlayPermissions.IsTopRevealed(alice).Should().BeTrue(
             "Courser plays with the top card revealed (CR 401.5)");
-        LibraryTopPlayPermissions.PlayableLandFromTop(_alice).Should().BeSameAs(forest);
+        LibraryTopPlayPermissions.PlayableLandFromTop(alice).Should().BeSameAs(forest);
     }
 
     [Fact]
     public void Courser_OnBattlefield_TopNonLand_NotPlayable()
     {
-        var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var zones = game.Services.Zones;
+        var courser = game.Place(alice, "Courser of Kruphix", ZoneType.Hand);
 
         var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(bolt);
+        bolt.SetOwner(alice);
+        alice.Zones.Library.AddCard(bolt);
         bolt.SetZone(ZoneType.Library);
 
-        EnterBattlefield(zones, _alice, courser);
+        zones.MoveCardTo(courser, ZoneType.Battlefield);
 
-        LibraryTopPlayPermissions.MayPlayTopCard(_alice, bolt).Should().BeFalse(
+        LibraryTopPlayPermissions.MayPlayTopCard(alice, bolt).Should().BeFalse(
             "Courser only lets you play LANDS from the top, not a nonland");
-        LibraryTopPlayPermissions.PlayableLandFromTop(_alice).Should().BeNull();
+        LibraryTopPlayPermissions.PlayableLandFromTop(alice).Should().BeNull();
         // But the top is still revealed.
-        LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeTrue();
+        LibraryTopPlayPermissions.IsTopRevealed(alice).Should().BeTrue();
     }
 
     [Fact]
     public void Courser_LeavesBattlefield_PermissionRevoked()
     {
-        var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var zones = game.Services.Zones;
+        var courser = game.Place(alice, "Courser of Kruphix", ZoneType.Hand);
 
-        var forest = NewLand(_alice);
-        _alice.Zones.Library.AddCard(forest);
+        var forest = NewLand(alice);
+        alice.Zones.Library.AddCard(forest);
         forest.SetZone(ZoneType.Library);
 
-        EnterBattlefield(zones, _alice, courser);
-        LibraryTopPlayPermissions.MayPlayTopCard(_alice, forest).Should().BeTrue();
+        zones.MoveCardTo(courser, ZoneType.Battlefield);
+        LibraryTopPlayPermissions.MayPlayTopCard(alice, forest).Should().BeTrue();
 
         // Courser dies / leaves — grant revoked (CR 603.6e).
-        zones.MoveCardTo(courser, ZoneType.Graveyard, controller: _alice);
+        zones.MoveCardTo(courser, ZoneType.Graveyard, controller: alice);
 
-        LibraryTopPlayPermissions.MayPlayTopCard(_alice, forest).Should().BeFalse(
+        LibraryTopPlayPermissions.MayPlayTopCard(alice, forest).Should().BeFalse(
             "the grant ends when Courser leaves the battlefield");
-        LibraryTopPlayPermissions.IsTopRevealed(_alice).Should().BeFalse();
+        LibraryTopPlayPermissions.IsTopRevealed(alice).Should().BeFalse();
     }
 
     // -----------------------------------------------------------------------
@@ -179,60 +156,59 @@ public class CourserOfKruphixFactoryTests : IDisposable
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Courser_PlayTopLand_AdvancesRevealedTop_AndGainsOneLife()
+    public async Task Courser_PlayTopLand_AdvancesRevealedTop_AndGainsOneLife()
     {
-        var (zones, stack, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
-        EnterBattlefield(zones, _alice, courser);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var zones = game.Services.Zones;
+        var triggers = game.Services.Triggers;
+        var courser = game.Place(alice, "Courser of Kruphix", ZoneType.Hand);
+        zones.MoveCardTo(courser, ZoneType.Battlefield);
 
         // Library top is a land; a second card sits beneath it.
-        var topForest = NewLand(_alice, "Forest");
+        var topForest = NewLand(alice, "Forest");
         var nextCard = new Instant("Opt", "{U}");
-        nextCard.SetOwner(_alice);
-        _alice.Zones.Library.AddCard(topForest);   // top
+        nextCard.SetOwner(alice);
+        alice.Zones.Library.AddCard(topForest);   // top
         topForest.SetZone(ZoneType.Library);
-        _alice.Zones.Library.AddCard(nextCard);    // second
+        alice.Zones.Library.AddCard(nextCard);    // second
         nextCard.SetZone(ZoneType.Library);
 
         // The top land is the legal land-from-top play this turn.
-        LibraryTopPlayPermissions.PlayableLandFromTop(_alice).Should().BeSameAs(topForest);
+        LibraryTopPlayPermissions.PlayableLandFromTop(alice).Should().BeSameAs(topForest);
 
-        var lifeBefore = _alice.LifeTotal;
+        var lifeBefore = alice.LifeTotal;
 
         // Play the top land — it is played from the library (the land-play path
         // moves a land from whatever zone it occupies). CR 601.3e.
-        zones.MoveCardTo(topForest, ZoneType.Battlefield, controller: _alice);
+        zones.MoveCardTo(topForest, ZoneType.Battlefield, controller: alice);
 
         // Landfall queued — resolve it for +1 life (CR 614).
         triggers.PendingCount.Should().Be(1, "landfall fires when the land enters");
-        triggers.PutPendingTriggersOnStack(_alice);
-        stack.Pop()!.Resolve();
+        await game.ResolveAsync();
 
-        _alice.LifeTotal.Should().Be(lifeBefore + CourserOfKruphixFactory.LifeGainPerLandfall,
+        alice.LifeTotal.Should().Be(lifeBefore + 1,
             "Courser's landfall gains 1 life");
 
         // The played land left the library; the next card is now the revealed top.
-        _alice.Zones.Library.GetCards().Should().NotContain(topForest);
-        CourserOfKruphixFactory.RevealedTopCard(_alice).Should().BeSameAs(nextCard,
-            "after playing the top land the next card becomes the revealed top");
+        alice.Zones.Library.GetCards().Should().NotContain(topForest);
+        SeatCardView.Of(game.Bob, nextCard).MayKnowFace.Should().BeTrue();
         topForest.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Fact]
     public void Courser_Landfall_DoesNotFireForOpponentLand()
     {
-        var (zones, _, triggers, bus) = BuildEngine();
-        var courser = CourserOfKruphixFactory.Create(_alice, triggers);
-        EnterBattlefield(zones, _alice, courser);
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var zones = game.Services.Zones;
+        var courser = game.Place(alice, "Courser of Kruphix", ZoneType.Hand);
+        zones.MoveCardTo(courser, ZoneType.Battlefield);
 
-        var swamp = new Land("Swamp");
-        swamp.SetOwner(_bob);
-        swamp.SetZone(ZoneType.Hand);
-        _bob.Zones.Hand.AddCard(swamp);
+        var swamp = game.Place(game.Bob, "Swamp", ZoneType.Hand);
+        zones.MoveCardTo(swamp, ZoneType.Battlefield);
 
-        zones.MoveCardTo(swamp, ZoneType.Battlefield, controller: _bob);
-
-        triggers.PendingCount.Should().Be(0,
+        game.Services.Triggers.PendingCount.Should().Be(0,
             "Courser's landfall only triggers on a land YOU control entering");
     }
 }
