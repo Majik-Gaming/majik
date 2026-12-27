@@ -176,13 +176,19 @@ public sealed partial class GraveyardExileCountInAGameTests
     }
 
     [Fact]
-    public async Task TheTargetMayLeaveWhileChoosingAnExileReplacement()
+    public async Task ADepartureRequestedDuringReplacementLeavesAtTheNextCheckpoint()
     {
         using var game = Table(4);
         var bob = game.Place(game.Bob, "Ornithopter", ZoneType.Graveyard);
         var other = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
         var moves = game.Record<CardMovedEvent>();
         var loss = game.Record<LifeChangedEvent>();
+        var lostLifeAtDeparture = 0;
+        game.Services.EventBus.Subscribe<PlayerLostEvent>(left =>
+        {
+            if (left.Player == game.Bob)
+                lostLifeAtDeparture = loss.Sum(change => change.PreviousLife - change.NewLife);
+        });
         foreach (var destination in new[] { ZoneType.Hand, ZoneType.Library })
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (move, _) => move.Card == bob && move.ToZone == ZoneType.Exile,
@@ -207,8 +213,9 @@ public sealed partial class GraveyardExileCountInAGameTests
         await departure.WaitAsync(HangGuard.Bound);
 
         Assert.True(game.Bob.HasLost);
-        Assert.DoesNotContain(moves, move => (move.Card == bob || move.Card == other) && move.ToZone == ZoneType.Exile);
-        Assert.Empty(loss);
+        Assert.DoesNotContain(moves, move => move.Card == bob && move.ToZone == ZoneType.Exile);
+        Assert.Contains(moves, move => move.Card == other && move.ToZone == ZoneType.Exile);
+        Assert.Equal(3, lostLifeAtDeparture);
     }
 
     private sealed class ExileReplacementAnswer : StubAgent, IPlayerAgent
