@@ -27,7 +27,7 @@ public static class TargetPolicy
         IBotDecisionSink? sink = null)
     {
         if (request.CopyRetarget is { } copy)
-            return PickNewTargets(ctx, self, request, copy, sink);
+            return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (AttackRewardPolicy.HostForCast(ctx, self, request) is { } curseHost) return [curseHost];

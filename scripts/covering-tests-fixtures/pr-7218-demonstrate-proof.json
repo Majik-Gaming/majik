@@ -1,0 +1,64 @@
+{
+ "name": "pr-7218-demonstrate-proof",
+ "pr": 7218,
+ "base": "47d7bc3d57c835c5b5ac7bda74dcf52d8a1b0eb2",
+ "head": "1620d7a2e987d7cd8d7756753c4095cfe51c3fa5",
+ "digest": "52e2c44de2e4c0a0e687909d3e8ab82382cc7a5640cfd327dc93c46858c8f306",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckCardBehaviour.SagaEntryRouteGuardTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.DemonstrateInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.SpellBesideLinesInAGameTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckValidation.UnprovenKeywordsGuardTests",
+   "methods": [
+    "EveryKeywordInEveryRow_HasARealGameTest_OnACardItEnforces"
+   ],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Bot/BotPlayerAgent.cs",
+  "Majik.Bot/Heuristic/TargetPolicy.cs",
+  "Majik.Core.Api.Tests/DeckCardBehaviour/SagaEntryRouteGuardTests.cs",
+  "Majik.Core.Api.Tests/Definitions/released-cards/replication-technique.txt",
+  "Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs",
+  "Majik.Core.Api.Tests/Families/BoardSpellGame.cs",
+  "Majik.Core.Api.Tests/Families/DemonstrateInAGameTests.Interactions.cs",
+  "Majik.Core.Api.Tests/Families/DemonstrateInAGameTests.Replay.cs",
+  "Majik.Core.Api.Tests/Families/DemonstrateInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/SecondEffects/Games/DemonstrateSecondEffects.cs",
+  "Majik.Core.Api.Tests/Families/SpellBesideLinesInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/keywords-unread.tsv",
+  "Majik.Core.Tests/Definitions/Cases/FrameExpectations.cs",
+  "Majik.Core/Abilities/KeywordEnforcement.cs",
+  "Majik.Core/Abilities/TriggeredAbility.cs",
+  "Majik.Core/CardData/Catalog/Facts/family-demonstrate.tsv",
+  "Majik.Core/CardData/Defined/Generated/ReplicationTechnique.cs",
+  "Majik.Core/CardData/KeywordBinder.cs",
+  "Majik.Core/CardData/Records/replication-technique.tsv",
+  "Majik.Core/CardText/Families/DemonstrateKeywordFamily.cs",
+  "Majik.Core/Definitions/DefinitionBuild.cs",
+  "Majik.Core/Keywords/Demonstrate.cs",
+  "Majik.Core/Keywords/StormHelper.cs",
+  "Majik.Core/Keywords/ThisSpellCast.cs",
+  "Majik.Core/Players/Agents/HeuristicBotAgent.cs",
+  "Majik.Core/Players/Agents/SpellCopyPolicy.cs",
+  "Majik.Core/Simulation/TriggerBinder.cs",
+  "Majik.Core/Simulation/TriggerProgram.cs",
+  "docs/reference/casting-and-abilities.md"
+ ],
+ "run": 52052801090
+}
