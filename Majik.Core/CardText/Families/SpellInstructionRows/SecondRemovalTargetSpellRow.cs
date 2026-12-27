@@ -14,6 +14,7 @@ internal sealed class SecondRemovalTargetSpellRow : SpellInstructionRow
     private const string MainPhase = ". If you cast this spell during your main phase, you may exile ";
     private const string Together = " and ";
     private const string Other = "up to one other target ";
+    private static readonly Affected.TargetGroup FirstTwoSlots = new(Seq.Of(0, 1));
 
     internal override string Id => Partition;
 
@@ -39,9 +40,11 @@ internal sealed class SecondRemovalTargetSpellRow : SpellInstructionRow
         var firstSlot = grammar.DeclareTarget(first);
         // In this sentence "other" compares two targets. The source is a spell on the stack.
         var secondSlot = grammar.DeclareTarget(second with { Rules = new TargetRules(DistinctFromRequest: firstSlot) });
-        var who = new Affected.TargetGroup(Seq.Of(firstSlot, secondSlot));
-        return exile ? new EffectDef.Exile(who) { MayExileSecondInOwnMain = true } : new EffectDef.Destroy(who);
+        return Removal(new Affected.TargetGroup(Seq.Of(firstSlot, secondSlot)), exile);
     }
+
+    private static EffectDef Removal(Affected.TargetGroup who, bool exile) =>
+        exile ? new EffectDef.Exile(who) { MayExileSecondInOwnMain = true } : new EffectDef.Destroy(who);
 
     internal override bool Accepts(SpellDef spell) => Render(spell) is not null;
 
@@ -58,13 +61,10 @@ internal sealed class SecondRemovalTargetSpellRow : SpellInstructionRow
                 ],
             }) return null;
 
-        return spell.Effect switch
-        {
-            EffectDef.Exile { Who: Affected.TargetGroup { Slots: [0, 1] }, MayExileSecondInOwnMain: true, ForLinked: false }
-                => Exile + TargetPhraseFamily.Print(first) + MainPhase + TargetPhraseFamily.Print(second),
-            EffectDef.Destroy { Who: Affected.TargetGroup { Slots: [0, 1] }, CantBeRegenerated: false }
-                => Destroy + TargetPhraseFamily.Print(first) + Together + TargetPhraseFamily.Print(second),
-            _ => null,
-        };
+        var exile = spell.Effect.DescribeRecipientChange() is { Destroys: false };
+        if (spell.Effect != Removal(FirstTwoSlots, exile)) return null;
+        var verb = exile ? Exile : Destroy;
+        var join = exile ? MainPhase : Together;
+        return verb + TargetPhraseFamily.Print(first) + join + TargetPhraseFamily.Print(second);
     }
 }
