@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fantastic Elasticity	hash	f12a82ff1830b8fd	
+Fantastic Elasticity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Fantastic Elasticity	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Return target nonland permanent to its owner's hand|graveyard-return-spell~Return target instant or sorcery card from your graveyard to your hand)	Choose one — • Return target nonland permanent to its owner's hand. • Return target instant or sorcery card from your graveyard to your hand.
+Fantastic Elasticity	2	family:rebound(1)	Rebound

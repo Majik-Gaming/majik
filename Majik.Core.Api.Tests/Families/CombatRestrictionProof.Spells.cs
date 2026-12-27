@@ -120,6 +120,34 @@ public sealed partial class CombatRestrictionProofTests
     private const string Spell = CombatRestrictionThisTurnFamily.SpellPartition;
     private const string Beside = CombatRestrictionThisTurnFamily.BesidePartition;
 
+    private static bool PlaysReboundPump(string name) =>
+        EmbeddedCardRepository.Shared.GetByName(name) is { } row
+        && ReboundKeywordProofTests.HasPrintedRebound(row)
+        && Family.LinesOf(name).Any(line => line.Parameters.StartsWith("beside;spell;Target creature gets +", StringComparison.Ordinal));
+
+    private static Task ReboundPump(string name, IReadOnlyList<FoundLine> lines)
+    {
+        var text = Assert.Single(lines).Text;
+        var amount = Regex.Match(text, @"^Target creature gets \+(\d+)/\+0 until end of turn and can't be blocked this turn\.$");
+        Assert.True(amount.Success, text);
+        return ReboundKeywordInAGameTests.PlayPump(name,
+            int.Parse(amount.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    public static TheoryData<string> ReboundPumps() => [.. Family.PlayedCards().Where(PlaysReboundPump)];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(ReboundPumps))]
+    public async Task ReboundPumpsChooseAFreshTargetAtUpkeep(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var table = TestGame.AtLeastSeats(seats);
+            await ReboundPump(name, Family.LinesOf(name));
+        }
+    }
+
     private static readonly string[] SpellRows =
     [
         "row:f438deb8a737", "row:11919ef17019", "row:fe2c52049fed", "row:703bf5360ea9", "row:c3b625f83dff",

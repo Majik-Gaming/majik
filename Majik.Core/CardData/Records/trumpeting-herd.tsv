@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trumpeting Herd	hash	77502fbcee6258e0	
+Trumpeting Herd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Trumpeting Herd	1	family:fixed-creature-token-spell(Create a 3/3 green Elephant creature token.)	Create a 3/3 green Elephant creature token.
+Trumpeting Herd	2	family:rebound(1)	Rebound

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Quantum Misalignment	hash	7eea05be25282e7d	
+Quantum Misalignment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Quantum Misalignment	1	family:spell-instruction(token-copy;create a token that's a copy of target creature you control%2C except it isn't legendary)	Create a token that's a copy of target creature you control, except it isn't legendary.
+Quantum Misalignment	2	family:rebound(1)	Rebound

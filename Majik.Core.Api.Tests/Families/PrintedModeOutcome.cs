@@ -41,6 +41,7 @@ internal sealed partial class PrintedModeOutcome
         ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
+        ["Divination"] = new(["sorcery"], "blue", 0, 0, 3),
         ["Forest"] = new(["land", "basic"], "", 0, 0, 0),
         ["Soldier Token"] = new(["creature", "Soldier"], "", 2, 2, 0),
         ["Shock"] = new(["instant"], "red", 0, 0, 1),
@@ -473,7 +474,7 @@ internal sealed partial class PrintedModeOutcome
     // Every word before the noun must hold as well: "nonartifact, nonblack creature", "Zombie creature".
     private static bool IsA(string noun, Row row) => noun.Split(' ').All(word => word.TrimEnd(',') switch
     {
-        "permanent" or "permanents" => !row.Is("instant"),
+        "permanent" or "permanents" => !row.Is("instant") && !row.Is("sorcery"),
         "nonblack" => row.Facts.Color != "black",
         "nonartifact" => !row.Is("artifact"),
         "noncreature" => !row.Is("creature"),
@@ -489,7 +490,7 @@ internal sealed partial class PrintedModeOutcome
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
-            or "planeswalkers" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "land" or "Equipment" => false,
+            or "planeswalkers" or "instant" or "sorcery" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "land" or "Equipment" => false,
         var unknown => throw new InvalidOperationException($"This check does not know the word \"{unknown}\". Teach it that."),
     });
 

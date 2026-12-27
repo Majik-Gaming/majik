@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// off the battlefield and then does something else (CR 610.3).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("The ordering of return and removal instructions and simultaneous departures under different controllers.")]
 public sealed class EntryConcessionStagesInAGameTests
 {
     private static string[] Lands(string name, int count) => Enumerable.Repeat(name, count).ToArray();

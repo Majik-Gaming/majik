@@ -357,11 +357,9 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         string.Join("|", PrintedKeywordLines.Parse(oracle).Select(k => k.Printed)).Should().Be(expected);
     }
 
-    /// <summary>#3871 — a reader that models only part of a keyword (rebound:
-    /// the exile without the upkeep recast, CR 702.88a) acts only on a marker
-    /// a factory typed, never on one bound from the card data.</summary>
+    /// <summary>CR 702.88a. Rebound reads a typed marker. Card data labels carry no rules.</summary>
     [Fact]
-    public void APartialKeywordReader_IgnoresAMarkerFromTheCardData()
+    public void ReboundRequiresATypedMarker()
     {
         using var game = new TestGame();
         var owner = game.Alice;
@@ -370,8 +368,8 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
         var typed = NamedCardFactory.Create("Lightning Bolt", owner);
         typed.AddAbility(new KeywordAbility("Rebound", typed, owner));
 
-        KeywordMarkers.HasFactoryMarker(fromData, "Rebound").Should().BeFalse();
-        KeywordMarkers.HasFactoryMarker(typed, "Rebound").Should().BeTrue();
+        Majik.Core.Keywords.Rebound.Has(fromData).Should().BeFalse();
+        Majik.Core.Keywords.Rebound.Has(typed).Should().BeTrue();
         KeywordMarkers.IsLabelOnly(fromData, fromData.Abilities.OfType<KeywordAbility>().Single()).Should().BeTrue(
             "nothing reads or builds rebound from a marker bound from the card data");
         var flying = new KeywordAbility("Flying", fromData, owner) { FromCardData = true };

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Virulent Swipe	hash	b4e2304c28559ebe	
+Virulent Swipe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Virulent Swipe	1	family:pump-until-end-of-turn(spell-grant;2;0;Deathtouch)	Target creature gets +2/+0 and gains deathtouch until end of turn.
+Virulent Swipe	2	family:rebound(1)	Rebound

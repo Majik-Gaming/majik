@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Get a Leg Up composes two shapes the engine already supports onto a single
 /// "target creature" request (CR 601 — one 1..1 target):
-/// - The <b>count-scaled pump</b> mirrors <see cref="DistortionStrikeFactory"/>'s
+/// - The <b>count-scaled pump</b> mirrors Distortion Strike's
 ///   single-target <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>, except the magnitude
 ///   is "+1/+1 for each creature you control" — a count snapshotted once at
 ///   resolution (CR 608.2 — the spell's effect is locked in when it resolves;
@@ -36,9 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 /// <see cref="CardDefinitionFactory"/>. The resolve-time body lives in
 /// <see cref="BuildSpellDefinition"/> because a <see cref="SpellDefinition"/>
-/// needs a target resolver supplied by the caller's <see cref="GameContext"/>
-/// (not expressible in the data-only JSON schema) — same posture as
-/// <see cref="DistortionStrikeFactory"/>.
+/// needs a target resolver supplied by the caller's <see cref="GameContext"/>.
 ///
 /// On resolution both clauses share a single resolution effect (CR 608.2e) and
 /// both no-op when the target is no longer a creature on the battlefield

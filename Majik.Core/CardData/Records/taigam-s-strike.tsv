@@ -1,0 +1,5 @@
+card	line	proved by	text
+Taigam's Strike	hash	0de07b93ecb89821	
+Taigam's Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Taigam's Strike	1	family:combat-restriction-this-turn(beside;spell;Target creature gets +2/+0 until end of turn and can't be blocked this turn.)	Target creature gets +2/+0 until end of turn and can't be blocked this turn.
+Taigam's Strike	2	family:rebound(1)	Rebound

@@ -42,6 +42,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
     [
         "another target creature gets +2/+2 until end of turn",
+        "up to four target permanents you control gain indestructible until end of turn",
         "creatures your opponents control get -1/-1 until end of turn",
         "target creature has base power and toughness 1/1 until end of turn",
     ];
@@ -58,10 +59,11 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         var theirs = who.EndsWith(" you don't control", StringComparison.Ordinal);
         if (theirs) who = who[..^" you don't control".Length];
         var targeted = who.Contains("target ", StringComparison.Ordinal);
-        var count = who.StartsWith("two ", StringComparison.Ordinal) || who.StartsWith("up to two ", StringComparison.Ordinal)
-            || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
+        var count = who.StartsWith("up to four ", StringComparison.Ordinal) ? 4
+            : who.StartsWith("two ", StringComparison.Ordinal) || who.StartsWith("up to two ", StringComparison.Ordinal)
+                || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
         // "all white creatures" and "target attacking creatures" are what is left once the choosing words are gone.
-        var nouns = who.Split(' ').Where(word => word is not ("all" or "target" or "up" or "to" or "two" or "one" or "or"))
+        var nouns = who.Split(' ').Where(word => word is not ("all" or "target" or "up" or "to" or "four" or "two" or "one" or "or"))
             .Select(word => word.TrimEnd('s')).ToArray();
 
         var subjects = new List<Subject>();
@@ -95,7 +97,9 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
 
         var named = subjects.Where(s => Named(s) && (!mine || !targeted || s.Holder == casters[0])
             && (!theirs || s.Holder != casters[0])).ToList();
-        var chosen = targeted ? named.Take(count).ToList() : [];
+        // A permanent target includes lands and other noncreatures (CR 110.1).
+        var choices = nouns.Contains("permanent") ? named.OrderBy(subject => subject.Power.HasValue) : (IEnumerable<Subject>)named;
+        var chosen = targeted ? choices.Take(count).ToList() : [];
         // Each spell that resolves changes what it names, or the chosen target that is still legal for it (CR 608.2b).
         int Times(Subject subject) => casters.Count(caster => (!mine || subject.Holder == caster) && (!theirs || subject.Holder != caster)
             && (targeted ? chosen.Contains(subject) : Named(subject)));

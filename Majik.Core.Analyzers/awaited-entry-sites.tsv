@@ -59,7 +59,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 1872427C1260405434129FC461120FE19764A12DB6DCEFCD5348F663A3B517E1.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/MutavaultFactory.cs)
 18D8418BC0FB7A5C6AFFD1EEE1062C5AA6A6E57E681959558C16486E00F6CAC0.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/Keywords/ScryAction.cs)
 18F641A78D14706ADD84AE95F1C917A3740424B3817AE007C8237945F22DEC28.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SpringbloomDruidFactory.cs)
-194099121A616AAA0019BDEC44007E58952BAF093B05B0C69A08542C75EB039C.1	#5517	Playable route awaiting its entry-choice conversion (Majik.Core/CardData/Factories/EphemerateFactory.cs)
 1961369A6B8C60C844ABD48F4C162AD6FD3A3512D217C913467C288A194AB7E6.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Tokens/TokenFactory.cs)
 19B0F522F80FA0F143BA94D85CE84A339FC82118761758813DE067B193A3BC91.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/HeapedHarvestFactory.cs)
 1B47CBB13C20D3BC814370DE39242045704381B22710C9BD2052E79A6729D5A5.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/CastleArdenvaleFactory.cs)

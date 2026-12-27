@@ -49,10 +49,13 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     private static readonly CombatRestrictionProof Proof = new();
 
     public static IPlaysLine LineGame => new CardLineGame(
-        (name, lines) => lines.Any(IsGroundBlockRestriction)
-            ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
-            : Plays(name, Variant.Plain),
-        canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction));
+        (name, lines) => PlaysReboundPump(name)
+            ? ReboundPump(name, lines)
+            : lines.Any(IsGroundBlockRestriction)
+                ? StormResolutionInAGameTests.PlaysGroundBlockRestriction(name)
+                : Plays(name, Variant.Plain),
+        canPlay: name => Proof.CardsIn(Partition).Contains(name) || Family.LinesOf(name).Any(IsGroundBlockRestriction)
+            || PlaysReboundPump(name));
 
     private static bool IsGroundBlockRestriction(FoundLine line) =>
         line.Parameters == "spell;Target creature without flying can't block this turn.";

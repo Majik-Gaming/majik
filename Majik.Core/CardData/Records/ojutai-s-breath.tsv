@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ojutai's Breath	hash	d5d5df1f9dbeb9ac	
+Ojutai's Breath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Ojutai's Breath	1	family:spell-instruction(hold-untap;tap target creature. It doesn't untap during its controller's next untap step)	Tap target creature. It doesn't untap during its controller's next untap step.
+Ojutai's Breath	2	family:rebound(1)	Rebound

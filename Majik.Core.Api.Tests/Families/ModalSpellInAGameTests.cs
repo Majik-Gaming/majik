@@ -47,7 +47,7 @@ public sealed class ModalSpellInAGameTests
         ["Grizzly Bears", "Wind Drake", "Craw Wurm", "Shivan Dragon", "Walking Corpse", "Ornithopter",
          "Glorious Anthem", "Jace Beleren",
          "Child of Night", "Sky Skiff", "Wall of Wood", "Swab Goblin"];
-    private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest"];
+    private static readonly string[] Graveyard = ["Hill Giant", "Walking Corpse", "Lightning Bolt", "Forest", "Divination"];
     private static readonly string[] Hand = ["Forest", "Lightning Bolt", "Grizzly Bears"];
 
     private static TestGame Game(int seats, string card, CardDefinition? definition, bool several)
