@@ -111,6 +111,7 @@ internal static class OntoTheStack
     {
         if (!IsLiveEntry(stack, entry, controller) || !TryReadTriggerCopy(entry, controller, out var occurrence, out var bearer))
             return null;
+        // CR 700.2g, 707.10, 707.10b: the copy keeps the modes, targets, division and event of this exact entry, and its source.
         var trigger = (TriggeredAbility)entry.Object;
         return trigger.Program!.Materialize(bearer!, controller, occurrence with
         {
