@@ -14,12 +14,12 @@
     }
   },
   "other": {
-    "revision": "205b6182ec24a31422412bd1b2bb8061f4389e2a",
-    "measured": "2026-12-27T18:44Z",
+    "revision": "6ec9b3529ea8f526182756dc9b6997271e43537f",
+    "measured": "2026-12-27T18:57Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1306,
+  "missingCards": 1305,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"205b6182ec24a31422412bd1b2bb8061f4389e2a","measured":"2026-12-27T18:44Z","count":9,"names":["Galadhrim Brigade","Grilka, Widowed Warrior","Imperial Hullbreachers","Lt. Arex, Ever-Adapting","Powder Ganger","Sicarian Infiltrator","Space Marine Devastator","Ultramarines Honour Guard","Vanguard Suppressor"],"currentDeckCount":2}
+  "beingChecked": {"revision":"6ec9b3529ea8f526182756dc9b6997271e43537f","measured":"2026-12-27T18:57Z","count":9,"names":["Galadhrim Brigade","Imperial Hullbreachers","Lt. Arex, Ever-Adapting","Powder Ganger","Sicarian Infiltrator","Space Marine Devastator","Ultramarines Honour Guard","Vanguard Suppressor","World at War"],"currentDeckCount":2}
 }
