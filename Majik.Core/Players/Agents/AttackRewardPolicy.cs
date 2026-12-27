@@ -40,10 +40,21 @@ public static class AttackRewardPolicy
         return PickHost(caster, request.LegalCandidates.OfType<Player>());
     }
 
-    private static Player? PickHost(Player caster, IEnumerable<Player> candidates) =>
-        candidates.Where(player => caster.Game?.AreOpponents(caster.Id, player.Id) == true)
-            .MinBy(player => (player.Zones.Battlefield.CardsView.Creatures().Count(card => !card.IsTapped),
-                -OpponentThreat.Score(caster, player)));
+    private static Player? PickHost(Player caster, IEnumerable<Player> candidates)
+    {
+        Player? bestHost = null;
+        var bestRank = (Blockers: int.MaxValue, Threat: double.PositiveInfinity);
+        foreach (var candidate in candidates)
+        {
+            if (caster.Game?.AreOpponents(caster.Id, candidate.Id) != true) continue;
+            var rank = (candidate.Zones.Battlefield.CardsView.Creatures().Count(card => !card.IsTapped),
+                -OpponentThreat.Score(caster, candidate));
+            if (bestHost is not null && bestRank.CompareTo(rank) <= 0) continue;
+            bestHost = candidate;
+            bestRank = rank;
+        }
+        return bestHost;
+    }
 
     private static double Worth(Permanent aura)
     {
