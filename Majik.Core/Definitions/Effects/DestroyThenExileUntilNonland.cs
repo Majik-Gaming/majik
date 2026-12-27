@@ -30,7 +30,7 @@ public abstract partial record EffectDef
             var original = target.Ref;
             var resolution = context.Resolution;
             var moves = await Fx.DestroyAndReportAsync([target], resolution).ConfigureAwait(false);
-            if (moves is not [{ From: ZoneType.Battlefield, Original: var departed, ControllerBeforeMove: { } controller }]
+            if (moves is not [{ From: ZoneType.Battlefield, Original: var departed, ControllerBeforeDeparture: { } controller }]
                 || departed != original) return;
 
             await ExileFromLibraryUntil.RunAsync(controller, resolution, ExileFromLibraryUntil.Nonland, async (found, _) =>

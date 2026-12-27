@@ -117,18 +117,20 @@ public static class TokenFactory
 
     internal readonly record struct TokenEntrant(Permanent Card, ObjectRef Object);
 
-    internal static ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+    internal readonly record struct TokenBatchResult(IReadOnlyList<TokenEntrant> Entrants);
+
+    internal static ValueTask<TokenBatchResult> CreateEntrantsAsync(
         TokenSpec spec, Player controller, ResolutionContext ctx) => CreateEntrantsAsync(spec, controller, 1, ctx);
 
     // CR 111.1, 400.7. These are the tokens that entered in this instruction, with
     // their battlefield identities even if a notification has since moved them.
-    internal static async ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+    internal static async ValueTask<TokenBatchResult> CreateEntrantsAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false)
     {
         List<TokenEntrant>? entrants = null;
         await CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped,
             (card, entered) => (entrants ??= []).Add(new TokenEntrant(card, entered))).ConfigureAwait(false);
-        return entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>();
+        return new(entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>());
     }
 
     internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>
@@ -162,21 +164,38 @@ public static class TokenFactory
     }
 
     // CR 101.4, 614.16. Each player has a creation intent; all surviving entrants share one awaited move.
-    internal static async ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count,
-        ResolutionContext ctx)
+    internal static ValueTask CreateForPlayersAsync(TokenSpec spec, Player controller, int count, ResolutionContext ctx) =>
+        count <= 0 ? ValueTask.CompletedTask : CreateForPlayersAsync(spec,
+            EachPlayer.Of(ctx, [controller]).Select(player => (player, count)), ctx, onCommittedEntry: null);
+
+    internal static async ValueTask<TokenBatchResult> CreateForPlayersAsync(TokenSpec spec,
+        IReadOnlyDictionary<Player, int> counts, ResolutionContext ctx)
     {
-        if (count <= 0) return;
+        List<TokenEntrant>? entrants = null;
+        var players = EachPlayer.Of(ctx, ctx.Game is null ? [.. counts.Keys] : null);
+        await CreateForPlayersAsync(spec, players.Select(player => (player, counts.GetValueOrDefault(player))), ctx,
+            (card, entered) => (entrants ??= []).Add(new TokenEntrant(card, entered))).ConfigureAwait(false);
+        return new(entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>());
+    }
+
+    private static async ValueTask CreateForPlayersAsync(TokenSpec spec, IEnumerable<(Player Creator, int Count)> batches,
+        ResolutionContext ctx, Action<Permanent, ObjectRef>? onCommittedEntry)
+    {
         List<ZoneService.NewEntry> entries = [];
-        foreach (var player in EachPlayer.Of(ctx, [controller]))
+        foreach (var (player, count) in batches)
         {
-            if (player.IsInGame && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
+            if (count > 0 && player.IsInGame
+                && await PrepareCreationAsync(spec, player, count, ctx).ConfigureAwait(false) is { } intent
                 && intent.Controller.IsInGame)
                 entries.AddRange(NewEntries(intent));
         }
         if (entries.Count == 0) return;
         var zones = ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(entries[0].Controller)
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null).ConfigureAwait(false);
+        if (onCommittedEntry is not null && zones.IsMovingSimultaneously)
+            throw new InvalidOperationException("Token entry receipts require an independently awaited entry batch.");
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, entersTapped: false, auraEntry: null,
+            onCommittedEntry: onCommittedEntry).ConfigureAwait(false);
     }
 
     private static async ValueTask<TokenCreationIntent?> PrepareCreationAsync(TokenSpec spec, Player controller, int count,

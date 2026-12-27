@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	tokens-for-exiled-creatures	Baseline	passed	TokensForExiledCreaturesInAGameTests.WholeSpellBesideRestInPeace	-
+spell-instruction	tokens-for-exiled-creatures	ControlChange	passed	TokensForExiledCreaturesInAGameTests.OnlyCommittedExilesPayTheirLastControllers	-
+spell-instruction	tokens-for-exiled-creatures	LastKnownInformation	passed	TokensForExiledCreaturesInAGameTests.OnlyCommittedExilesPayTheirLastControllers	-
+spell-instruction	tokens-for-exiled-creatures	ThreeSeats	passed	TokensForExiledCreaturesInAGameTests.WholeSpellBesideRestInPeace	-
+spell-instruction	tokens-for-exiled-creatures	Replacement	passed	TokensForExiledCreaturesInAGameTests.WholeSpellBesideRestInPeace	-
+spell-instruction	tokens-for-exiled-creatures	Copy	passed	TokensForExiledCreaturesInAGameTests.ACopyPaysOnlyForItsOwnTargets	-
