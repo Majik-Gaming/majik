@@ -70,10 +70,10 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void EqualGrantedTapsStaySmallBesideOrderedSources()
+    public void GrantedTapsOfDifferentCreaturesStaySmallBesideOrderedSources()
     {
-        // Exercise the ordered grouping itself and leave the separately
-        // tested plain frontier out of the measurement.
+        // Exercise the ordered grouping itself and leave the plain frontier,
+        // measured below, out of the measurement.
         using var ordered = ManaPaymentResolver.WithoutPlainPhase();
         var cost = ManaCost.Parse("{W}{U}{B}{R}");
         const int cap = 3_000;
@@ -88,7 +88,6 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
             Ready(game, "Rakdos Signet");
             Ready(game, "Unknown Shores");
             game.Place(game.Bob, "Island");
-            // The printed names differ. They make and give up the same things.
             for (var i = 0; i < count; i++) Bearer(game, i);
             var options = Options(game, cost);
             options.Should().HaveCount(count + 4);
@@ -98,11 +97,40 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
             var bytes = GC.GetAllocatedBytesForCurrentThread() - bytesBefore;
             var states = ManaPaymentResolver.LastSearchStates;
             output.WriteLine($"{count} bearers: {states} states, {bytes:N0} bytes");
-            states.Should().BeLessThan(cap, $"the board has {count} interchangeable taps");
+            states.Should().BeLessThan(cap, $"the board has {count} creatures with the same tap");
             plan.Should().NotBeNull();
             if (count == 5) (firstStates, firstBytes) = (states, bytes);
-            states.Should().BeLessThanOrEqualTo(firstStates);
-            bytes.Should().BeLessThan(firstBytes * 3);
+            // One more creature adds one more count, never twice the subsets.
+            states.Should().BeLessThanOrEqualTo(firstStates * count / 5);
+            bytes.Should().BeLessThan(firstBytes * count / 5 * 3);
+        }
+    }
+
+    [Theory]
+    [InlineData("{U}{B}{R}", true)]
+    [InlineData("{B}{B}{B}{R}", false)]
+    public void APaymentBesideDifferentCreaturesTakesAFixedNumberOfOrderedStates(string symbols, bool payable)
+    {
+        // The cap also counts the plain phase, which grows with the creatures.
+        using var limit = ManaPaymentResolver.WithStateCap(5_000);
+        foreach (var count in new[] { 5, 10, 20, 40 })
+        {
+            using var game = new TestGame();
+            Ready(game, "Citanul Hierophants");
+            Ready(game, "Fellwar Stone");
+            Ready(game, "Rakdos Signet");
+            Ready(game, "Graven Cairns");
+            game.Place(game.Bob, "Island");
+            game.Place(game.Bob, "Shuttlecraft Galileo");
+            for (var i = 0; i < count; i++) Bearer(game, i);
+            // Every source is needed for the payable cost.
+            var cost = ManaCost.Parse(symbols + (payable ? string.Concat(Enumerable.Repeat("{G}", count)) : ""));
+            var before = ManaPaymentResolver.OrderedSearchStatesTotal;
+            var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, Options(game, cost), cost, null, everySource: false);
+            var states = ManaPaymentResolver.OrderedSearchStatesTotal - before;
+            output.WriteLine($"{count} bearers, {cost}: {states} states");
+            states.Should().BeLessThan(128);
+            (plan is not null).Should().Be(payable);
         }
     }
 
@@ -188,6 +216,83 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>The sources beside the granted taps: prices with and without a color, two
+    /// filters that feed each other, two mana at once, snow mana, and equal outputs under different names.</summary>
+    private static readonly string[] Beside =
+    [
+        "Rakdos Signet", "Dimir Signet", "Graven Cairns", "Sunken Ruins", "Unknown Shores", "Shimmering Grotto", "Fellwar Stone",
+        "Sol Ring", "Mana Cylix", "Nantuko Elder", "Boreal Druid", "Snow-Covered Forest", "Swamp", "Llanowar Elves", "Elvish Mystic",
+    ];
+
+    private static readonly string[] Symbols =
+    [
+        "{2}", "{G}{G}", "{1}{U}", "{1}{W}{U}", "{R}{R}{B}", "{U/B}{G}{G}", "{2/W}{G}", "{S}{G}", "{S}{S}{1}", "{C}{C}{B}",
+        "{B}{B}{B}{R}", "{W}{U}{B}{R}", "{G/U}{G/U}{R}", "{6}", "{2}{B}{B}{G}", "{4}{G}{G}{G}", "{1}{C}{U}", "{R}{R}{R}",
+    ];
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public void TheShortestPaymentIsFound_BesideFiltersSnowAndHybridSymbols(int seed)
+    {
+        var random = new System.Random(seed * 7919);
+        var problems = new List<string>();
+        var paid = 0;
+        const int cases = 200;
+        for (var board = 0; board < cases; board++)
+        {
+            using var game = new TestGame(seed: board + 1);
+            Ready(game, "Citanul Hierophants");
+            for (var i = random.Next(0, 4); i > 0; i--) Bearer(game, i);
+            var beside = Enumerable.Range(0, random.Next(1, 5)).Select(_ => Beside[random.Next(Beside.Length)]).ToArray();
+            foreach (var name in beside) Ready(game, name);
+            game.Place(game.Bob, random.Next(2) == 0 ? "Plains" : "Island");
+            if (random.Next(4) == 0) game.AddMana(game.Alice, "{B}{R}");
+            var cost = ManaCost.Parse(Symbols[random.Next(Symbols.Length)]);
+            var options = Options(game, cost);
+            var least = Shortest(options, cost, game.Alice.ManaPool.Units);
+            if (least >= 0) paid++;
+            var decidedFirst = Search(game, options, cost)?.Count ?? -1;
+            int inOrder;
+            using (ManaPaymentResolver.WithoutPlainPhase()) inOrder = Search(game, options, cost)?.Count ?? -1;
+            if (decidedFirst != least || inOrder != least)
+                problems.Add($"board {board} ({string.Join(", ", beside)}), cost {cost}: shortest {least}, found {decidedFirst} and {inOrder}");
+        }
+        paid.Should().BeInRange(1, cases - 1);
+        problems.Should().BeEmpty();
+    }
+
+    // The fewest activations that pay, over every order, output and set of units
+    // a price can take; -1 when none does. Every source here taps.
+    private static int Shortest(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, IEnumerable<ManaUnit> opening)
+    {
+        var steps = options.SelectMany((group, at) => group.Select(ability => (Bit: 1 << at, Ability: ability))).ToArray();
+        steps.Should().OnlyContain(step => step.Ability.TapsAsCost);
+        var seen = new HashSet<string>();
+        var level = new List<(int Used, ManaUnit[] Units)> { (0, opening.ToArray()) };
+        for (var count = 0; level.Count != 0; count++)
+        {
+            if (level.Exists(state => ManaPool.CountOf(state.Units).CanPay(cost))) return count;
+            var next = new List<(int Used, ManaUnit[] Units)>();
+            foreach (var (used, units) in level)
+            foreach (var (bit, ability) in steps.Where(step => (used & step.Bit) == 0))
+            {
+                var made = ProjectedManaAbility.UnitsOf(ability);
+                var price = ability.ExtraCost?.Mana;
+                for (var spent = 0; spent < 1 << units.Length; spent++)
+                {
+                    if (System.Numerics.BitOperations.PopCount((uint)spent) != (price?.CheapestTotal ?? 0)) continue;
+                    if (price is not null && !ManaPool.CountOf(units.Where((_, i) => (spent >> i & 1) != 0)).CanPay(price)) continue;
+                    ManaUnit[] left = [.. units.Where((_, i) => (spent >> i & 1) == 0), .. made];
+                    if (seen.Add($"{used | bit}:{string.Join(',', left.Select(unit => $"{unit.Color}{unit.Snow}").Order())}"))
+                        next.Add((used | bit, left));
+                }
+            }
+            level = next;
+        }
+        return -1;
+    }
+
     private static Permanent Ready(TestGame game, string name)
     {
         var source = (Permanent)game.Place(game.Alice, name);
@@ -197,7 +302,8 @@ public sealed class ManaPaymentGrantedTapSearchTests(ITestOutputHelper output)
 
     private static Creature Bearer(TestGame game, int index)
     {
-        var bearer = game.Place(game.Alice, new Creature($"Bearer {index}", "{1}{G}", 2, 2));
+        // No two alike in name or size: only what they tap for is the same.
+        var bearer = game.Place(game.Alice, new Creature($"Bearer {index}", "{1}{G}", 1 + index, 2 + index % 3));
         bearer.ClearSummoningSickness();
         return bearer;
     }

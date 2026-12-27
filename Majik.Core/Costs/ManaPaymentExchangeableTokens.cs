@@ -168,7 +168,7 @@ public sealed partial class ManaPaymentResolver
 
         // CR 603, 608.2h, 611.2, 614 — a spell, ability or effect that names one
         // object still means that object after an equal one has left.
-        internal static HashSet<ObjectRef> ObjectsReferredTo(LiveGame game)
+        private static HashSet<ObjectRef> ObjectsReferredTo(LiveGame game)
         {
             var services = game.Services;
             var objects = services.Stack.GetAll().Cast<object>().Concat(services.Triggers.WaitingOrDelayed)

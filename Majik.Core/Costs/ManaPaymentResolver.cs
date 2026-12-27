@@ -231,13 +231,11 @@ public sealed partial class ManaPaymentResolver
     /// this turn, or the attack itself is not legal (CR 508.1a, 702.3b); whether it
     /// could block is asked of the block rules (CR 509.1a).
     /// </summary>
-    internal int CreatureRank(ICard source, Player payer) => CreatureRank(source, payer, _layers);
-
-    private static int CreatureRank(ICard source, Player payer, ContinuousEffectsService? layers)
+    internal int CreatureRank(ICard source, Player payer)
     {
         if (source is not Permanent creature || !creature.IsEffectivelyCreature()) return 0;
         var services = payer.Game?.Services;
-        var effects = layers ?? services?.Effects;
+        var effects = _layers ?? services?.Effects;
         if (services is not null && (services.Effects.ActivePlayer is null || ReferenceEquals(services.Effects.ActivePlayer, payer))
             && services.TurnState.AttackersDeclaredThisTurn == 0
             && Combat.BlockLegality.CanAttack(creature, out _, effects)) return 3;

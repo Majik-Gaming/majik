@@ -554,18 +554,6 @@ public sealed partial class ManaPaymentResolver
         var shown = ordered.SelectMany(group => group.Abilities.Select((ability, at) =>
                 (group.Source, Ability: ability, Makes: ProjectedManaAbility.CountsOf(ability), At: at)))
             .Where(step => covered?.Contains(step.Ability) != true).ToArray();
-        // A fixed one-shot filter can spend its price only once. Once enough
-        // of a grant's mana is floating for every remaining price and every
-        // symbol it could pay, another identical unit cannot enable a payment.
-        // This bounds useful tap counts without cutting off any search (CR 601.2g, 605.3a).
-        var limitFeeders = stableTaps && alike.Count != 0 && filters.Length != 0
-            && !everySource && !manual && spend?.ObjectCosts is null;
-        var remainingPrices = limitFeeders ? filters.GroupBy(a => (ICard)a.Source)
-            .Select(group => (Source: group.Key, Most: group.Max(a => a.ExtraCost!.Mana!.MaximumManaPayment))).ToArray() : [];
-        var finalDemand = limitFeeders ? ManaTypes.ToDictionary(type => type, type =>
-            cost.HybridResolutions().Max(way => way.HasSpendColors ? way.MaximumManaPayment
-                : way.PlainGeneric + way.Snow + new ManaCounts(way.White, way.Blue, way.Black, way.Red, way.Green, way.Colorless)[type]))
-            : null;
         // #6467 — a manual payment is refused when a named source's mana is
         // spent on nothing; while generic mana is unpaid, any mana pays it.
         // CR 106.4, 107.4b. Equal tokens reach each count with every mix of spare
@@ -759,9 +747,6 @@ public sealed partial class ManaPaymentResolver
             LastSearchStates++;
             SearchStatesTotal++;
             OrderedSearchStatesTotal++;
-            var feederDemand = 0;
-            foreach (var (source, most) in remainingPrices)
-                if (!state.Tapped.Contains(source) && !state.IsUnavailable(source)) feederDemand += most;
             // Find a short witness before exploring ways to build up filter mana.
             // In particular, a ready filter and an Island can pay {U}{U} without
             // trying every subset of the other lands that could also feed it.
@@ -777,8 +762,7 @@ public sealed partial class ManaPaymentResolver
             foreach (var (source, ability, stillRequired, contributes) in candidates)
             {
                 if (firstWitness && best != null) break;
-                if (!stillRequired && (IsSaturated(state, ability)
-                    || finalDemand is not null && alike.ContainsKey(source) && HasEnoughGrantMana(state, ability, feederDemand))) continue;
+                if (!stillRequired && IsSaturated(state, ability)) continue;
                 // CR 106.4, 605.3a. An activation can change the projected read
                 // of a later one even if all of its own mana stays in the pool.
                 if (!contributes && !MayEnableLaterRead(ability)
@@ -811,13 +795,6 @@ public sealed partial class ManaPaymentResolver
             ManaPaymentState.MayRepeat(ability) && ManaPaymentState.PaysLifeAhead(ability)
             && ProjectedManaAbility.UnitsOf(ability).All(made => state.Pool.Units.Count(held => held.Color == made.Color
                 && held.Restriction == made.Restriction && held.Snow == made.Snow) >= reserve);
-
-        bool HasEnoughGrantMana(ManaPaymentState state, IManaAbility ability, int feederDemand) =>
-            ChecksTapGrant(ability) && ProjectedManaAbility.UnitsOf(ability) is [var made]
-            && made is { Restriction: null, Rider: null }
-            && state.Pool.Units.Count(held => held is { Restriction: null, Rider: null }
-                && held.Color == made.Color && held.Snow == made.Snow && held.Lasts == made.Lasts && held.Treasure == made.Treasure)
-                >= finalDemand![made.Color] + feederDemand;
 
         bool AllCanHelp()
         {
