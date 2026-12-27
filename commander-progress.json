@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "8ef9d5eb4e6dd48a0ef5164698841d99ede58aa0",
-    "measured": "2026-12-27T05:57Z",
+    "revision": "42cac85866e9a2660c91f3cd08ec93a8b5b1a3ac",
+    "measured": "2026-12-27T06:11Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}},
@@ -28,8 +28,8 @@
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":40,"deckProblems":0},"fourSeats":{"refusedCards":40,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
+      {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
-      {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1345,
+  "missingCards": 1344,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"8ef9d5eb4e6dd48a0ef5164698841d99ede58aa0","measured":"2026-12-27T05:57Z","count":30,"names":["Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":3}
+  "beingChecked": {"revision":"42cac85866e9a2660c91f3cd08ec93a8b5b1a3ac","measured":"2026-12-27T06:11Z","count":29,"names":["Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":3}
 }
