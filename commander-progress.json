@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "d0acc38f1d5ef89be4d83ea4e9f3dd331bb53b29",
-    "measured": "2026-12-27T08:30Z",
+    "revision": "672b43e0577a20567af53091bf077e32ea2de306",
+    "measured": "2026-12-27T08:47Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":6,"deckProblems":0},"fourSeats":{"refusedCards":6,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":5,"deckProblems":0},"fourSeats":{"refusedCards":5,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -36,9 +36,9 @@
       {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
+      {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
-      {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1340,
+  "missingCards": 1339,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"d0acc38f1d5ef89be4d83ea4e9f3dd331bb53b29","measured":"2026-12-27T08:30Z","count":31,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Baral and Kari Zev","Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Double Vision","Feral Lightning","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","K'Vort-Class Raider","Magma Opus","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Selvala's Enforcer","Solar Blast","Stir the Sands","Transcendent Dragon","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":6}
+  "beingChecked": {"revision":"672b43e0577a20567af53091bf077e32ea2de306","measured":"2026-12-27T08:47Z","count":8,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Baral and Kari Zev","Double Vision","K'Vort-Class Raider","Magma Opus","Selvala's Enforcer","Transcendent Dragon"],"currentDeckCount":4}
 }
