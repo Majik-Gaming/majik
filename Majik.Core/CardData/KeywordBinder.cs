@@ -153,12 +153,12 @@ public static class KeywordBinder
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
             .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k)
-                || k is { Name: Myriad.Keyword or StormHelper.Keyword, Parameter: null }));
+                || k is { Name: Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword, Parameter: null }));
         return result;
     }
 
     private static bool NeedsPrintedDetails(string name) =>
-        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword;
+        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name is Myriad.Keyword or StormHelper.Keyword or Demonstrate.Keyword;
 
     public static void Bind(ICard card, CardEntity entity, Player controller,
         ContinuousEffectsService? effects = null)
@@ -179,6 +179,7 @@ public static class KeywordBinder
         var prowessCount = 0;
         var myriadCount = 0;
         var stormOrdinal = 0;
+        var demonstrateOrdinal = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
@@ -231,6 +232,8 @@ public static class KeywordBinder
             if (kw.Name == Myriad.Keyword) myriadCount += kw.Parameter is null ? 1 : 0;
             else if (kw is { Name: StormHelper.Keyword, Parameter: null })
                 BindKeywordTrigger(card, kw, controller, ++stormOrdinal);
+            else if (kw is { Name: Demonstrate.Keyword, Parameter: null })
+                BindKeywordTrigger(card, kw, controller, ++demonstrateOrdinal);
             else if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
         }
         if (myriadCount > 0 && BuiltCard.AsCreature(card) is { } myriadBearer)
@@ -262,12 +265,12 @@ public static class KeywordBinder
     /// </summary>
     internal static void BindKeywordTrigger(ICard card, PrintedKeyword kw, Player controller, int ordinal = 1)
     {
-        if (kw.Name == StormHelper.Keyword)
+        if (kw.Name is StormHelper.Keyword or Demonstrate.Keyword)
         {
-            // CR 702.40b. Rebinding fills in printed occurrences and leaves grants independent.
+            // CR 702.40b, 702.144a. Rebinding fills in printed occurrences and leaves grants independent.
             if (kw.Parameter is null && card.Abilities.OfType<TriggeredAbility>()
-                .Count(trigger => trigger.KeywordName == StormHelper.Keyword && !trigger.IsGranted) < ordinal)
-                card.AddAbility(StormHelper.Build(card, controller));
+                .Count(trigger => trigger.KeywordName == kw.Name && !trigger.IsGranted) < ordinal)
+                card.AddAbility(kw.Name == StormHelper.Keyword ? StormHelper.Build(card, controller) : Demonstrate.Build(card, controller));
             return;
         }
 

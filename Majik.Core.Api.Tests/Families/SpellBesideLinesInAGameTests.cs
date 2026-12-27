@@ -103,6 +103,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
             else if (StormKeywordProofTests.ReadsStorm(row, line))
                 await StormKeywordProofTests.PlayAtSeats(name, seats);
+            else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))
+                await DemonstrateInAGameTests.PlayBothCopies(name, seats);
             else if (Cycling().Match(line.Text) is { Success: true } cycling)
             {
                 // The trigger's game also resolves and checks this activation.

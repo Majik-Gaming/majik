@@ -322,4 +322,7 @@ public enum DecisionReason
 
     /// <summary>CR 701.49 — which dungeon to venture into, or which room to move to.</summary>
     Venture,
+
+    /// <summary>CR 702.144a — whether to copy a demonstrated spell and give an opponent a copy.</summary>
+    Demonstrate,
 }
