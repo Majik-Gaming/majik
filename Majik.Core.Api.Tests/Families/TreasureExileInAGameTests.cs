@@ -275,6 +275,37 @@ public sealed partial class TreasureExileInAGameTests
         Assert.Contains(exiled, you.Zones.Battlefield.CardsView);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsCountOtherTreasuresAsAvailableMana(bool clientBot)
+    {
+        using var game = Table(4, ["Grizzly Bears", "Forest"]);
+        var you = game.Alice;
+        var source = game.Place(you, FaceBreaker);
+        var land = (Permanent)game.Place(you, "Forest", ZoneType.Hand);
+        Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(land)));
+        land.Tap();
+        TokenFactory.CreateTreasure(you, game.Services.Zones);
+        TokenFactory.CreateTreasure(you, game.Services.Zones);
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        Assert.False(TreasureExileActivationPolicy.Worth(activation, game.Context(you)));
+        TokenFactory.CreateTreasure(you, game.Services.Zones);
+
+        IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 1, "heuristic") : new HeuristicBotAgent();
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Same(Assert.Single(you.Zones.Exile.CardsView), cast.Card);
+        game.SetAgent(you, bot);
+        Assert.True(await game.ActAsync(you, cast));
+        game.SetAgent(you, game.Script(you));
+        await game.ResolveAsync();
+        Assert.Contains(cast.Card, you.Zones.Battlefield.CardsView);
+        Assert.DoesNotContain(you.Zones.Battlefield.CardsView, card => card.Name == "Treasure Token");
+    }
+
     private static Task<bool> Activate(TestGame game, ICard source) =>
         game.ActivateAsync(game.Alice, Assert.Single(source.Abilities.OfType<ActivatedAbility>()));
 
