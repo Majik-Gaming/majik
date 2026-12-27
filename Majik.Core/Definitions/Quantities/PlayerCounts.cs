@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Combat;
 using Majik.Core.Players;
@@ -16,7 +17,7 @@ public abstract partial record QuantityDef
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.HandSize()";
     }
 
-    /// <summary>"The number of opponents you have" (CR 102.2): the other players still in the game
+    /// <summary>"The number of opponents you have" (CR 102.2, 102.3): the opposing players still in the game
     /// (CR 800.4a) as the instruction resolves (CR 608.2h).</summary>
     public sealed record Opponents : QuantityDef
     {
@@ -25,7 +26,7 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => For(context.Controller);
 
         internal override int For(Player you) =>
-            you.Game is { } game ? game.Players.Count(player => !ReferenceEquals(player, you) && !player.HasLost) : 0;
+            you.Game is { } game ? ContextOpponents.Of(game.Players, you).Count() : 0;
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.Opponents()";
     }

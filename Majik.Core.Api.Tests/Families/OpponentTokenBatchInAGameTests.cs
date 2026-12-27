@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
@@ -278,6 +279,47 @@ public sealed partial class OpponentTokenBatchInAGameTests
         Assert.Equal(expected, Tokens(game.Alice).Count());
         if (hasOpponent) Assert.Equal(expected, Assert.Single(batches).Moves.Moves.Count);
         else Assert.Empty(batches);
+    }
+
+    [Theory] // CR 704.5j: each entrant is a legend of one name, and their controller keeps one.
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ALegendaryBatchEntersWholeAndItsControllerKeepsOne(int seats)
+    {
+        using var game = Table(seats);
+        var card = PutSpell(game, game.Alice,
+            "for each opponent, create Voja, Friend to Elves, a legendary 3/3 green and white Wolf creature token");
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var moves = game.Record<CardMovedEvent>();
+        object? kept = null;
+        if (seats == 4)
+            game.Script(game.Alice).QueueChoice(options =>
+            {
+                Assert.Equal(3, options.Count);
+                kept = options[1];
+                return [kept];
+            });
+
+        await game.ResolveAsync();
+
+        Assert.Equal(seats - 1, moves.Count(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }));
+        var legend = Assert.Single(Tokens(game.Alice));
+        Assert.Equal("Voja, Friend to Elves", legend.Name);
+        if (seats == 4) Assert.Same(kept, legend);
+    }
+
+    [Fact] // CR 102.3: a teammate is no opponent, for the count as for every other "each opponent".
+    public async Task ATeammateIsNotCounted()
+    {
+        using var game = new TestGame(carol: new(), dave: new(),
+            seatTeams: ImmutableDictionary<int, int>.Empty.Add(0, 0).Add(1, 1).Add(2, 0).Add(3, 1));
+        var card = PutSpell(game, game.Alice, Villains);
+        Assert.True(await game.CastAsync(game.Alice, card));
+        Assert.Equal(2, Read(Villains).Count.For(game.Alice));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(2, Tokens(game.Alice).Count());
     }
 
     [Theory]
