@@ -33,16 +33,18 @@ public static class DiscardForDrawPolicy
 
     /// <summary>Whether a fixed redraw is worth giving up the hand. Only the bot's own hand, public resources
     /// and the library count are read.</summary>
-    public static bool ShouldRedraw(Player player, int count)
+    public static bool ShouldRedraw(Player player, int count) => ShouldRedraw(player, count, leavingHand: null);
+
+    internal static bool ShouldRedraw(Player player, int count, ICard? leavingHand)
     {
         // CR 704.5b — a card must be left for the next draw step.
         if (count >= player.Zones.Library.Count) return false;
 
         var landsInPlay = player.Zones.Battlefield.GetCards().Count(IsLand);
-        var hand = player.Zones.Hand.GetCards();
-        var landsToKeep = Math.Min(hand.Count(IsLand), Math.Max(0, LandsWanted - landsInPlay));
+        var hand = player.Zones.Hand.CardsView;
+        var landsToKeep = Math.Min(hand.Count(card => card != leavingHand && IsLand(card)), Math.Max(0, LandsWanted - landsInPlay));
         var reachable = landsInPlay + Math.Min(landsToKeep, ReachAboveLands);
-        var usableSpells = hand.Count(card => !IsLand(card) && ManaValue(card) <= reachable);
+        var usableSpells = hand.Count(card => card != leavingHand && !IsLand(card) && ManaValue(card) <= reachable);
         // A random hand should supply about half its size in immediately useful cards.
         return landsToKeep + usableSpells < (count + 1L) / 2;
     }

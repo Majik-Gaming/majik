@@ -18,6 +18,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.ValueObjects;
@@ -43,6 +44,9 @@ public sealed class CommanderChoiceSpellInAGameTests
         FamilyRegistry.LineFamily(CommanderChoiceSpellFamily.FamilyName);
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame { get; } = CardLineGame.OfCard(
+        new CommanderChoiceSpellInAGameTests().EveryCard_DoesBothModesWithACommander);
 
     private const string Will = "Will of the Temur";
     private const string Commander = "Isamaru, Hound of Konda";
@@ -796,7 +800,13 @@ public sealed class CommanderChoiceSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesBothModesWithACommander(string name)
     {
-        using var game = Game();
+        if (name == CommanderChoiceRedrawInAGameTests.Will)
+        {
+            await CommanderChoiceRedrawInAGameTests.Play(2);
+            return;
+        }
+
+        using var game = CommanderChoiceRedrawInAGameTests.NewGame(2);
         ControlCommander(game);
         var relic = Put(game, game.Alice, "Loxodon Warhammer");
         var spell = game.Place(game.Alice, name, ZoneType.Hand);
@@ -812,5 +822,6 @@ public sealed class CommanderChoiceSpellInAGameTests
     }
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Will]);
+    public void TheGamesPlayTheCardsOfTheirFrame() =>
+        Family.PlayedCards().Should().BeEquivalentTo([Will, CommanderChoiceRedrawInAGameTests.Will]);
 }
