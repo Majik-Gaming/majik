@@ -75,7 +75,6 @@ public class Zone : IZone
     // Compact once, preserving every unselected slot's relative order.
     internal void ReorderToBottom(List<ICard> order)
     {
-
         var selected = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var card in order)
             if (selected.Add(card)) ReorderLibraryCard(card);

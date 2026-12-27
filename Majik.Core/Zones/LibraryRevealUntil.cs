@@ -15,7 +15,8 @@ public enum RevealRemainderDestination { RandomBottom, ChosenBottom, Graveyard, 
 /// matched object and its actual move are separate: a replacement can divert or prevent that move.</summary>
 internal static class LibraryRevealUntil
 {
-    private static readonly IReadOnlyList<string> Kinds = Array.AsReadOnly(new[] { "Land", "Nonland" });
+    /// <summary>The choices of "choose land or nonland", in the printed order.</summary>
+    internal static readonly IReadOnlyList<string> Kinds = Array.AsReadOnly(new[] { "Land", "Nonland" });
     private static readonly IReadOnlyList<BotIntent> KindIntents = Array.AsReadOnly(new[] { BotIntent.Tutor, BotIntent.Tutor });
 
     internal readonly record struct Result(ICard? Found, ObjectRef? Original, CommittedZoneMove? Move);
@@ -72,10 +73,10 @@ internal static class LibraryRevealUntil
         switch (remainder)
         {
             case RevealRemainderDestination.RandomBottom:
-                LibraryBottom.PutInRandomOrder(player, revealed, shown, bulk: true);
+                LibraryBottom.PutInRandomOrder(player, revealed, shown);
                 break;
             case RevealRemainderDestination.ChosenBottom:
-                await LibraryBottom.PutInChosenOrderAsync(ctx, player, revealed, shown, bulk: true).ConfigureAwait(false);
+                await LibraryBottom.PutInChosenOrderAsync(ctx, player, revealed, shown).ConfigureAwait(false);
                 break;
             case RevealRemainderDestination.Graveyard:
             case RevealRemainderDestination.Hand:

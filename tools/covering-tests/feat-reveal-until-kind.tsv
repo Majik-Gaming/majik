@@ -14,3 +14,4 @@ Majik.Core.Tests/Definitions/Cases/RevealToMatchCase.cs	Majik.Core.Tests	class	D
 Majik.Core/Players/Agents/ModeJudge.cs	Majik.Core.Tests	class	Rules.LifePaymentGateGuardTests	-	bot mode scoring preserves life payment checks
 Majik.Core.Analyzers/awaited-entry-sites.tsv	Majik.Core.Api.Tests	class	DeckCardBehaviour.SagaEntryRouteGuardTests	-	synchronous entry inventory cannot keep a removed card factory
 Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Tests	class	CardText.Families.DragonstormEntryReaderTests	-	the unsupported Dragon-entry reveal stays reserved and refused
+Majik.Core/Zones/LibraryRevealUntil.cs	Majik.Core.Api.Tests	class	Families.RevealUntilEdgeGameTests	-	front faces, land creatures, and a found land that is refused, asked about or drawn after
