@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ambassador K'Ehleyr	hash	56a5baf0bd403d3a	
+Ambassador K'Ehleyr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Klingon Human Advisor 2/2
+Ambassador K'Ehleyr	1	family:combat-keyword(vigilance)	Vigilance
+Ambassador K'Ehleyr	2	family:triggered(watched-event;Parley — At the beginning of combat on your turn^ each player reveals the top card of their library^ then draws a card. For each nonland card revealed this way^ put a +1/+1 counter on ~.)	Parley — At the beginning of combat on your turn, each player reveals the top card of their library, then draws a card. For each nonland card revealed this way, put a +1/+1 counter on Ambassador K'Ehleyr.

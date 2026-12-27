@@ -15,23 +15,14 @@ internal sealed class RevealTopCountersSecondEffects : ISecondEffectGames
 
     public IEnumerable<SecondEffectGame> Games =>
     [
-        Reveal("draw replacement"),
-        Reveal("departed player"),
         Counters("counter replacement", nameof(RevealTopCountersInAGameTests.FourSeatsDrawInOrderBeforePlacingDoubledCounters),
-            ["Doubling Season", "Grizzly Bears", "Air Elemental"]),
+            ["Vorinclex, Monstrous Raider", "Grizzly Bears", "Air Elemental"]),
         Counters("zone identity", nameof(RevealTopCountersInAGameTests.ABlinkedSourceCannotReceiveTheOldFiringCounters),
             ["Grizzly Bears", "Air Elemental"]),
     ];
-
-    private static SecondEffectGame Reveal(string property) =>
-        new(new("triggered", "operand/revealed top count", property, ReadTime.Resolve),
-            RevealTopCountersStateTests.Ambassador, Citation, Slot + ".Count", Count,
-            typeof(RevealTopCountersStateTests), nameof(RevealTopCountersStateTests.DrawReplacementAndDepartureKeepTheRevealedCount),
-            [], ["Stinkweed Imp", "Grizzly Bears", "Air Elemental"]);
 
     private static SecondEffectGame Counters(string property, string method, string[] helpers) =>
         new(new("triggered", "source/reveal counter placement", property, ReadTime.Resolve),
             RevealTopCountersStateTests.Ambassador, Citation, Slot, Placement,
             typeof(RevealTopCountersInAGameTests), method, [], helpers);
 }
-

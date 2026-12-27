@@ -11,4 +11,3 @@ internal sealed class RevealedTopCountReads : SecondEffectRead<QuantityDef.Revea
         return ReadFlow.Stop;
     }
 }
-

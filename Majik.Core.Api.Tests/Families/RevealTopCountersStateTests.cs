@@ -27,7 +27,6 @@ public sealed class RevealTopCountersStateTests
     private const int Seed = 6602;
 
     [Fact]
-    [SecondEffectCase]
     public async Task DrawReplacementAndDepartureKeepTheRevealedCount()
     {
         using var game = new TestGame(new(Deck: ["Forest", "Forest", "Forest", "Forest", "Forest"]),
@@ -118,6 +117,62 @@ public sealed class RevealTopCountersStateTests
         Assert.False(creature.IsTapped);
     }
 
+    [Fact]
+    public async Task AnEnforcerAndItsCloneRevealDifferentTopsInTheLiveGameAndTheNestedFork()
+    {
+        using var game = new TestGame(new(Deck: ["Grizzly Bears", "Air Elemental"]),
+            new(Deck: ["Forest", "Grizzly Bears"]));
+        game.SetTurn(game.Alice);
+        var original = await game.EnterAsync(game.Alice, Enforcer);
+        game.Script(game.Bob).QueueFromPile(original);
+        var clone = await game.EnterAsync(game.Bob, "Clone");
+        SandboxGame? parent = null;
+        game.Script(game.Alice).QueuePriorityAt(StateMachine.StepStateType.PreCombatMain, _ =>
+        {
+            Assert.Equal(2, game.Services.Stack.Count);
+            parent = SandboxGame.From(game.Players, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
+                game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+            Assert.True(parent.State.IsComplete);
+            return PriorityAction.Pass;
+        });
+
+        await game.ResolveAsync();
+
+        var fork = Assert.IsType<SandboxGame>(parent);
+        var nested = SandboxGame.From(fork.Game.Players, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
+            fork.Game.Services.Stack, fork.Game.Services.TurnState, fork.Game.Services.Cards);
+        Assert.True(nested.State.IsComplete);
+        using (nested.UncheckedDriver.Open()) await nested.UncheckedDriver.PriorityRoundAsync();
+        Assert.Equal(2, Count(original));
+        Assert.Equal(1, Count(clone));
+        Assert.Equal(2, Count(nested.State.CardMap[original.InstanceId]));
+        Assert.Equal(1, Count(nested.State.CardMap[clone.InstanceId]));
+        Assert.Equal(0, Count(fork.State.CardMap[original.InstanceId]));
+        Assert.Equal(0, Count(fork.State.CardMap[clone.InstanceId]));
+
+        static int Count(ICard card) => Assert.IsAssignableFrom<Permanent>(card).Counters.Count(CounterType.PlusOnePlusOne);
+    }
+
+    [Fact]
+    public async Task FiveSeatsAndOneHundredTriggersCountEveryTopOnce()
+    {
+        const int firings = 100;
+        var lands = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", firings)]);
+        var bears = new TestSeat(Deck: [.. Enumerable.Repeat("Grizzly Bears", firings)]);
+        using var game = new TestGame(lands, bears, bears, dave: bears, erin: bears);
+        game.SetTurn(game.Alice);
+        var source = (Permanent)game.Place(game.Alice, Ambassador);
+        var reveals = game.Record<CardRevealedEvent>();
+
+        for (var i = 0; i < firings; i++)
+            await game.BeginStepAsync(StateMachine.StepStateType.BeginningOfCombat);
+
+        Assert.Equal(firings * 5, reveals.Count);
+        Assert.Equal(firings * 4, source.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.All(reveals, e => Assert.False(HiddenZoneReveals.HasGrants(e.Card)));
+        Assert.All(game.Players, player => Assert.False(player.HasLost));
+    }
+
     private static int CapturedCounters(GameFacade facade) =>
         Assert.IsAssignableFrom<Permanent>(facade.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == Ambassador))
             .Counters.Count(CounterType.PlusOnePlusOne);
@@ -158,4 +213,3 @@ public sealed class RevealTopCountersStateTests
         }
     }
 }
-

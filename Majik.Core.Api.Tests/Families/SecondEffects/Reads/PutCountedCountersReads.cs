@@ -14,4 +14,3 @@ internal sealed class PutCountedCountersReads : SecondEffectRead<EffectDef.PutCo
         return ReadFlow.Children;
     }
 }
-

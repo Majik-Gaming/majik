@@ -31,7 +31,7 @@ public sealed class RevealTopCountersInAGameTests
             dave: new(Deck: ["Air Elemental", "Island"]));
         game.SetTurn(game.Alice);
         var source = (Permanent)game.Place(game.Alice, RevealTopCountersStateTests.Ambassador);
-        game.Place(game.Alice, "Doubling Season");
+        game.Place(game.Alice, "Vorinclex, Monstrous Raider");
         var events = new List<string>();
         var tops = game.Players.Select(player => player.Zones.Library.CardsView[0]).ToArray();
         game.Services.EventBus.Subscribe<CardRevealedEvent>(e => events.Add($"reveal {e.Card.Name}"));
@@ -121,12 +121,14 @@ public sealed class RevealTopCountersInAGameTests
         var source = (Permanent)game.Place(game.Alice, RevealTopCountersStateTests.Ambassador);
         var reveals = game.Record<CardRevealedEvent>();
         var draws = game.Record<CardDrawnEvent>();
-        game.Services.EventBus.Subscribe<CounterAddedEvent>(_ => Assert.False(game.Bob.HasLost));
+        bool? lostWhenCounterPlaced = null;
+        game.Services.EventBus.Subscribe<CounterAddedEvent>(_ => lostWhenCounterPlaced = game.Bob.HasLost);
 
         await game.BeginStepAsync(StepStateType.BeginningOfCombat);
 
         Assert.Equal(new[] { game.Alice, game.Carol }, reveals.Select(e => e.Player));
         Assert.Equal(new[] { game.Alice, game.Carol }, draws.Select(e => e.Player));
+        Assert.False(lostWhenCounterPlaced);
         Assert.True(game.Bob.HasLost);
         Assert.Equal(1, source.Counters.Count(CounterType.PlusOnePlusOne));
     }
@@ -138,7 +140,6 @@ public sealed class RevealTopCountersInAGameTests
             CountersFirst.Replace(". Then each player draws a card", "", StringComparison.Ordinal)));
         Assert.Null(TriggerProductGame.TryFrame("Whenever you draw a card", DrawFirst));
     }
-
 
     [Fact]
     public async Task ASourceThatStopsBeingACreatureStillGetsCounters()

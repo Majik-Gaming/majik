@@ -35,4 +35,3 @@ internal sealed class RevealTopCountersInstructionGame : TriggerInstructionGame
             LookAndTakeEffectGame.Stock(game, player, ["Grizzly Bears"]);
     }
 }
-

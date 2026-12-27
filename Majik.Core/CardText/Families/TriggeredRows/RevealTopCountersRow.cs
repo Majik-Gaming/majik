@@ -49,7 +49,7 @@ internal sealed class RevealTopCountersRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         if (ReadSteps(effect) is not { } steps) return null;
-        var reveal = "each" + EffectDef.RevealTopBatch.Words[4..];
+        var reveal = SliceInfo.Lower(EffectDef.RevealTopBatch.Words);
         return steps.DrawFirst
             ? reveal + DrawFirst + CountWords + steps.Self
             : reveal + ". " + CountWords + steps.Self + DrawLast;
@@ -73,8 +73,7 @@ internal sealed class RevealTopCountersRow : TriggerInstructionRow
                 Counter: var counter,
                 Count: QuantityDef.RevealedTopCount { Filter: RevealedTopFilter.Nonland },
             }
-                && counter == CounterType.PlusOnePlusOne
+            && counter == CounterType.PlusOnePlusOne
             ? (drawFirst, self) : null;
     }
 }
-
