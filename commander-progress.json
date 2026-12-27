@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "42e7887e36a2b8b861b0bc41f5492732a9c1e820",
-    "measured": "2026-12-27T22:27Z",
+    "revision": "014cc6753e1898f9ba7141a7b3d53776e40c9ed0",
+    "measured": "2026-12-27T22:47Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1297,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"42e7887e36a2b8b861b0bc41f5492732a9c1e820","measured":"2026-12-27T22:27Z","count":11,"names":["Captain Pike, Fullness of Time","Garruk's Horde","Goblin Spy","Gretchen Titchwillow","Jefferies Tube","Pit Fight","The Guardian of Forever","Triangle of War","Ulvenwald Tracker","Verge Rangers","Yoshimaru, Scrappy Stray"],"currentDeckCount":2}
+  "beingChecked": {"revision":"014cc6753e1898f9ba7141a7b3d53776e40c9ed0","measured":"2026-12-27T22:47Z","count":12,"names":["Ancient Greenwarden","Captain Pike, Fullness of Time","Garruk's Horde","Goblin Spy","Gretchen Titchwillow","Jefferies Tube","Pit Fight","The Guardian of Forever","Triangle of War","Ulvenwald Tracker","Verge Rangers","Yoshimaru, Scrappy Stray"],"currentDeckCount":3}
 }
