@@ -19,6 +19,7 @@ public sealed class SplitCastOffersGuardTests
         var player = game.Alice;
         game.Place(player, "Grizzly Bears");
         ((Permanent)game.Place(game.Bob, "Grizzly Bears")).Tap();
+        game.Place(game.Bob, "Wind Drake");
         game.Place(game.Bob, "Mind Stone");
         game.Place(game.Bob, "Glorious Anthem");
         game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);

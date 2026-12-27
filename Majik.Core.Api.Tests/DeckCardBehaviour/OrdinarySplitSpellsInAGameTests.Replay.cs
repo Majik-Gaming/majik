@@ -42,8 +42,8 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
         var replayFlow = Channel.CreateUnbounded<PromptDto>();
         using var fork = await Restore(forkFlow);
         using var replay = await Restore(replayFlow);
-        var cancelled = await Next(forkFlow);
-        var restored = await Next(replayFlow);
+        var cancelled = await Latest(forkFlow);
+        var restored = await Latest(replayFlow);
         Assert.Equal(prompt.PlayerId, restored.PlayerId);
         Assert.Equal(prompt.ExpectedKinds, restored.ExpectedKinds);
         Assert.Equal(pending, Fingerprint(replay));
@@ -79,6 +79,13 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
         StateFingerprint.Of(game.Seats, game.LiveStack, game.Game.Services.Triggers.PendingCount, includeStackIdentity: true);
 
     private static Task<PromptDto> Next(Channel<PromptDto> flow) => flow.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+    private static async Task<PromptDto> Latest(Channel<PromptDto> flow)
+    {
+        var pending = await Next(flow);
+        while (flow.Reader.TryRead(out var later)) pending = later;
+        return pending;
+    }
 
     private static async Task Submit(GameFacade game, PromptDto prompt, GameCommand command) =>
         await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
