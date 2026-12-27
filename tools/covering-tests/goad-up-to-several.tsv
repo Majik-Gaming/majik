@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TargetedGoadEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TargetedGoadReaderTests	-	Project 352985194: mandatory target and goad wording
+Majik.Core/CardText/Families/TriggeredRows/UpToGoadRow.cs	Majik.Core.Api.Tests	class	Families.UpToGoadInAGameTests	-	Project 352985194: fixed and historical goad target slots
+Majik.Core/Players/Agents/GoadTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.UpToGoadInAGameTests	-	Project 352985194: both bot paths choose only beneficial goads

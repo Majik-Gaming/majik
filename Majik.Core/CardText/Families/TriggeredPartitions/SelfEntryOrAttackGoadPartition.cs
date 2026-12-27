@@ -12,7 +12,9 @@ internal sealed class SelfEntryOrAttackGoadPartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
     internal override IReadOnlyList<string> Wordings => [TargetedGoadEffectFamily.Wording];
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.Goad { Who: Affected.Target };
+    internal override bool Owns(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.Goad { Who: Affected.Target }
+        && !(frame.Targets is [var target] && TargetedGoadEffectFamily.IsOptionalCreatureSlot(target));
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
