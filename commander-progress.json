@@ -14,12 +14,12 @@
     }
   },
   "other": {
-    "revision": "deed407e42eadc4b511ac0ef8b272d205a0f54ca",
-    "measured": "2026-12-27T17:38Z",
+    "revision": "7c87a9ad02a5edbddc4df7538e55fe20b33d3d54",
+    "measured": "2026-12-27T17:43Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":7,"deckProblems":0},"fourSeats":{"refusedCards":7,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":6,"deckProblems":0},"fourSeats":{"refusedCards":6,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1314,
+  "missingCards": 1313,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"deed407e42eadc4b511ac0ef8b272d205a0f54ca","measured":"2026-12-27T17:38Z","count":23,"names":["Artful Maneuver","Concerted Effort","Fantastic Elasticity","Great Teacher's Decree","Grilka, Widowed Warrior","Invisible Force Field","Kor, Cause of Vengeance","Majestic Myriarch","Odric, Lunarch Marshal","Ojutai's Breath","Ojutai's Summons","Prey's Vengeance","Profound Journey","Quantum Misalignment","Sight Beyond Sight","Taigam's Strike","Terramorph","The Beacon of Kahless","The Promise of Kahless","Thunderous Orator","Trumpeting Herd","Virulent Swipe","Void Squall"],"currentDeckCount":5}
+  "beingChecked": {"revision":"7c87a9ad02a5edbddc4df7538e55fe20b33d3d54","measured":"2026-12-27T17:43Z","count":22,"names":["Artful Maneuver","Concerted Effort","Fantastic Elasticity","Great Teacher's Decree","Grilka, Widowed Warrior","Invisible Force Field","Kor, Cause of Vengeance","Majestic Myriarch","Odric, Lunarch Marshal","Ojutai's Breath","Ojutai's Summons","Prey's Vengeance","Profound Journey","Quantum Misalignment","Sight Beyond Sight","Taigam's Strike","Terramorph","The Beacon of Kahless","Thunderous Orator","Trumpeting Herd","Virulent Swipe","Void Squall"],"currentDeckCount":4}
 }
