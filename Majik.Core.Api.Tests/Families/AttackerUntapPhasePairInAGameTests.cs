@@ -12,6 +12,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -158,11 +159,7 @@ public sealed class AttackerUntapPhasePairInAGameTests
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var alice = game.Alice;
-        var family = new InstructionSpellFamily();
-        var reading = new LineReading(family.Name, $"{Partition};{AttackerUntapPhasePairSpellGame.Words}");
-        var effect = family.DefineSpell(reading)!.Effect;
-        var fixture = CardDefinition.Instant("Phase-pair timing fixture", "{R}").Spell(static _ => { }, effect).Build();
-        var spell = game.Place(alice, DefinitionBuild.Build(fixture, alice), ZoneType.Hand);
+        var spell = InstantInHand(game, alice);
         var attacker = (Permanent)game.Place(alice, "Hill Giant");
         game.Place(alice, "Mountain");
         game.Script(alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
@@ -175,6 +172,35 @@ public sealed class AttackerUntapPhasePairInAGameTests
         Assert.False(attacker.IsTapped);
         Assert.Single(steps, e => e.StepType == Combat);
         Assert.Single(steps, e => e.StepType == Main);
+    }
+
+    [Fact]
+    public async Task CastInAnotherPlayersMainThePairIsAddedToThatTurn()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var alice = game.Alice;
+        var spell = InstantInHand(game, game.Bob);
+        var attacker = (Permanent)game.Place(alice, "Hill Giant");
+        game.Place(game.Bob, "Mountain");
+        for (var i = 0; i < 2; i++) game.Script(alice).QueueAttackers(new CombatPlan([new(attacker, game.Bob)]));
+        game.Script(game.Bob).QueuePriorityAt(Main, _ => new PriorityAction.CastSpell(spell, []));
+        var steps = game.Record<StepStartedEvent>();
+
+        await game.RunTurnAsync(alice);
+
+        Assert.Equal([Combat, Main, Combat, Main], steps.Where(e => e.StepType is Combat or Main).Select(e => e.StepType));
+        Assert.All(steps, e => Assert.Equal(alice, e.Player));
+        Assert.Equal(14, game.Bob.LifeTotal);
+    }
+
+    // The instruction at instant speed, for the moments no printed sorcery reaches alone.
+    private static ICard InstantInHand(TestGame game, Player player)
+    {
+        var family = new InstructionSpellFamily();
+        var reading = new LineReading(family.Name, $"{Partition};{AttackerUntapPhasePairSpellGame.Words}");
+        var fixture = CardDefinition.Instant("Phase-pair timing fixture", "{R}")
+            .Spell(static _ => { }, family.DefineSpell(reading)!.Effect).Build();
+        return game.Place(player, DefinitionBuild.Build(fixture, player), ZoneType.Hand);
     }
 
     internal static async Task Play(string name, int seats, Variant variant = Variant.Plain)

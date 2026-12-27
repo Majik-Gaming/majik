@@ -30,8 +30,14 @@ public sealed class AdditionalCombatQueue
     // CR 505.1b. A coarse postcombat step supplied without driving the turn stands for the ordinary second main.
     internal bool IsSecondMain => _mainOrdinal == 0 || InMain && _mainOrdinal == 2;
 
-    internal bool CombatStillAhead => HasAdditional
+    private bool CombatStillAhead => HasAdditional
         || AddedPhase is not null && OrdinarySuccessor == PhaseStateType.Combat;
+
+    /// <summary>Whether attackers can still be declared this turn (CR 500.8, 508.1), asked in <paramref name="step"/>.</summary>
+    internal static bool CombatAhead(Game? game, StepStateType? step) =>
+        step is >= StepStateType.Untap and <= StepStateType.BeginningOfCombat
+        || step is > StepStateType.BeginningOfCombat and < StepStateType.End
+            && game?.Services.Registries.AdditionalCombats.CombatStillAhead == true;
 
     /// <summary>Insert an additional combat after the running phase (CR 500.8, 506.4).
     /// A combat queued before driving the turn follows its ordinary combat.</summary>

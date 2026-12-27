@@ -2,3 +2,5 @@ Majik.Core/CardText/Families/SpellInstructionRows/AttackerUntapPhasePairSpellRow
 Majik.Core/Definitions/Affected/CreaturesThatAttackedThisTurn.cs	Majik.Core.Api.Tests	class	Families.AttackerUntapPhasePairInAGameTests	-	Project 352985137: current objects declared as attackers in any combat
 Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackerUntapPhasePairReplayTests	-	Project 352985137: replay the phase schedule made by a cast
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Multiplayer.OwnTheDayThreeSeatTests	-	Project 352985137: the price counts distinct opponents across both combats
+Majik.Core/Keywords/CrewAndSaddle.cs	Majik.Core.Api.Tests	class	Families.AttackerUntapPhasePairBotTests	-	Project 352985137: bots prepare for a combat still ahead
+Majik.Core/Players/Agents/BriefTokenPolicy.cs	Majik.Core.Api.Tests	class	Families.AttackerUntapPhasePairBotTests	-	Project 352985137: bots prepare for a combat still ahead

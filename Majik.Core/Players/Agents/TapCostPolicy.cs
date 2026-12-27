@@ -150,8 +150,7 @@ public static class TapCostPolicy
 
         IEnumerable<Permanent> incoming = combat is { BlockersDeclared: false }
             ? combat.AttackingCreatures(payer) : [];
-        if (active is not null && active != payer && game.CurrentStep is (StepStateType.Untap or StepStateType.Upkeep
-                or StepStateType.Draw or StepStateType.PreCombatMain or StepStateType.BeginningOfCombat))
+        if (active is not null && active != payer && AdditionalCombatQueue.CombatAhead(game, game.CurrentStep))
             incoming = incoming.Concat(active.Zones.Battlefield.GetCards().OfType<Permanent>()
                 .Where(p => BlockLegality.CanAttack(p, out _)));
         var threats = incoming.Concat(futureOpponents.Where(opponent => !opponent.HasLost)
