@@ -392,7 +392,7 @@ public sealed class PriorityLoop
                 {
                     applied = await ApplyActionAsync(current, action, ctx, ct).ConfigureAwait(false);
                 }
-                catch (Majik.Core.Players.Agents.CastCancelledException)
+                catch (Majik.Core.Players.Agents.CastCancelledException) when (agent.RepromptsAfterReversal)
                 {
                     // CR 734.1 — the player backed out of a cast or activation
                     // at one of its prompts; it has been rewound and nothing
@@ -400,6 +400,11 @@ public sealed class PriorityLoop
                     // with the same priority state (pass count untouched).
                     if (++withdrawnCount > kWithdrawnLimit) { WithdrawnLimitHit(current); return; }
                     continue;
+                }
+                catch (Majik.Core.Players.Agents.CastCancelledException)
+                {
+                    // An automated seat that backs out passes this priority round.
+                    applied = false;
                 }
 
                 if (!applied && agent.RepromptsAfterReversal && action is PriorityAction.CastSpell

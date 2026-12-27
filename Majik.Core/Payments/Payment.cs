@@ -396,7 +396,7 @@ public static class Payment
         var request = new PaymentRequest(cost, context, source);
         // A source the engine does not propose (one whose cost sacrifices,
         // #3683) still counts: the player names it at the prompt.
-        if (!request.AutoPayAvailable && cost.ManaToPay.PhyrexianPips.Count == 0 && !IsPayable(cost, context))
+        if (!request.AutoPayAvailable && request.Affordability == ManaAffordability.Impossible)
             return PaymentPlan.Empty;
         return await AskAsync(request, decisions, ctx, ct).ConfigureAwait(false);
     }
@@ -622,10 +622,16 @@ public static class Payment
     /// already read: a priority's offer asks about many costs on one board.</summary>
     internal static bool IsPayable(TotalCost cost, PaymentContext context, ManaAvailability mana, ICard? subject)
     {
+        return mana.CanProceed(Availability(cost, context, mana, subject));
+    }
+
+    internal static ManaAffordability Availability(TotalCost cost, PaymentContext context,
+        ManaAvailability mana, ICard? subject = null)
+    {
         ArgumentNullException.ThrowIfNull(cost);
         return UnpayablePart(cost, context.Payer, checkReservations: false) is null
-            && mana.CanPayWithAnySource(cost.Match, cost.Spend, cost.Spell ?? subject,
-                context.Exclude);
+            ? mana.CanPayWithAnySource(cost.Match, cost.Spend, cost.Spell ?? subject, context.Exclude)
+            : ManaAffordability.Impossible;
     }
 
     /// <summary>

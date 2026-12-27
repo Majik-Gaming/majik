@@ -246,17 +246,22 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     public async Task ExhaustingTheSearchReportsTheBoardAndAllowsOnlyARemoteSeatToProceed()
     {
         using var game = Board("Phyrexian Tower", 3, 0);
+        game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
         using var faults = EngineDiagnostics.Collect();
         var cost = ManaCost.Parse("{B}{B}");
         var context = PaymentContext.For(game.Alice);
         var mana = new ManaAvailability(context);
         mana.CanPayOrAnnounceManually(cost, ManaSpendContext.None).Should().BeFalse();
-        faults.Faults.Should().ContainSingle().Which.Context.Should().Contain("Phyrexian Tower").And.Contain("{B}{B}");
+        faults.Faults.Should().ContainSingle().Which.Context.Should()
+            .Contain("Phyrexian Tower").And.Contain("{B}{B}").And.NotContain("Lightning Bolt");
         game.Services.Decisions.Seat(game.Alice, new Majik.Core.Decisions.AgentDecider(new Majik.Core.Players.Agents.ScriptedAgent()),
             Majik.Core.Decisions.SeatKind.Remote);
         mana.CanPayOrAnnounceManually(cost, ManaSpendContext.None).Should().BeTrue();
 
-        var request = new PaymentRequest(TotalCost.OfMana(cost, ManaSpendContext.None), context, null);
+        var total = TotalCost.OfMana(cost, ManaSpendContext.None);
+        Payment.IsPayable(total, context).Should().BeTrue("the remote seat can supply a payment after a cutoff");
+        var request = new PaymentRequest(total, context, null) { UnpayableGoesToPayment = true };
+        request.Check(PaymentAnswer.Proposed)!.Kind.Should().Be(ManaPaymentProblemKind.NeedsChoice);
         request.Options.AutoPayUnavailable!.Text.Should().Contain("Choose mana abilities");
         var tower = request.Abilities.Single(offer => offer.Source.Name == "Phyrexian Tower" && offer.Makes.Count == 2);
         var kept = game.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == "Creature 0");
@@ -268,6 +273,135 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         (await Payment.ExecuteAsync(request.Cost, plan, context, game.Context())).Paid.Should().BeTrue();
         chosen.Zone.Should().Be(ZoneType.Graveyard);
         kept.Zone.Should().Be(ZoneType.Battlefield);
+        faults.Faults.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(0, 20, true)]
+    [InlineData(0, 1, false)]
+    public void AStoppedManaSplitDoesNotHideALaterLifeSplit(int limit, int life, bool payable)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: limit);
+        Ready(game, "Phyrexian Altar");
+        CreatureAt(game, 0);
+        game.Alice.SetLifeTotal(life);
+        var context = PaymentContext.For(game.Alice);
+        var cost = TotalCost.OfMana(ManaCost.Parse("{B/P}"), ManaSpendContext.None);
+        Payment.IsPayable(cost, context).Should().Be(payable);
+    }
+
+    [Fact]
+    public void AOneStateBudgetLeavesTheStateForTheLaterPhyrexianSplit()
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 1);
+        Ready(game, "Phyrexian Altar");
+        CreatureAt(game, 0);
+        CreatureAt(game, 1);
+        var mana = new ManaAvailability(PaymentContext.For(game.Alice));
+
+        mana.CanPayWithAnySource(ManaCost.Parse("{B/P}{B}"), ManaSpendContext.None).Should().Be(ManaAffordability.Payable);
+    }
+
+    [Theory]
+    [InlineData(5, false, ManaAffordability.Payable)]
+    [InlineData(4, true, ManaAffordability.Stopped)]
+    public void AStoppedMixedPhyrexianSplitPreservesTheLastLifePolicy(int life, bool keepLast, ManaAffordability expected)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        Ready(game, "Phyrexian Altar");
+        CreatureAt(game, 0);
+        game.Alice.SetLifeTotal(life);
+        game.Alice.NeverPaysLastLifeForMana = keepLast;
+        var mana = new ManaAvailability(PaymentContext.For(game.Alice));
+
+        mana.CanPayWithAnySource(ManaCost.Parse("{B/P}{R/P}"), ManaSpendContext.None).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(3, ManaAffordability.Impossible)]
+    [InlineData(4, ManaAffordability.Payable)]
+    public void LifeReservedForAPipCannotAlsoFundTheManaSource(int life, ManaAffordability expected)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        Ready(game, "Mana Confluence");
+        game.Alice.SetLifeTotal(life);
+        game.Alice.NeverPaysLastLifeForMana = true;
+        var mana = new ManaAvailability(PaymentContext.For(game.Alice));
+
+        mana.CanPayWithAnySource(ManaCost.Parse("{B/P}{R}"), ManaSpendContext.None).Should().Be(expected);
+    }
+
+    [Fact]
+    public async Task ABotBacksOutWhenAStoppedSearchLeavesNoPermittedPayment()
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        var forest = Ready(game, "Forest");
+        var filter = Ready(game, "Unknown Shores");
+        game.Alice.PaysManaAsABot = true;
+        var context = PaymentContext.For(game.Alice);
+        var total = TotalCost.OfMana(ManaCost.Parse("{U}"), ManaSpendContext.None);
+        var request = new PaymentRequest(total, context, null) { UnpayableGoesToPayment = true };
+        var bot = new Majik.Core.Players.Agents.HeuristicBotAgent();
+
+        (await bot.ChoosePaymentAsync(game.Context(), request)).IsCancelled.Should().BeTrue();
+        request.Affordability.Should().Be(ManaAffordability.Stopped);
+        forest.IsTapped.Should().BeFalse();
+        filter.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AnAutomatedSeatPassesAfterBackingOutOfSuspending()
+    {
+        using var game = new TestGame();
+        var mountain = Ready(game, "Mountain");
+        var bolt = game.Place(game.Alice, "Rift Bolt", ZoneType.Hand);
+        var suspend = new Majik.Core.Players.Agents.PriorityAction.CastSpell(bolt, [],
+            AlternativeCost: PrintedCastCosts.Suspend(bolt));
+        var script = game.Script(game.Alice);
+        var asked = 0;
+        for (var i = 0; i < 2; i++)
+        {
+            script.QueuePriority(suspend);
+            script.QueueMana(request =>
+            {
+                asked++;
+                return PaymentAnswer.Cancelled;
+            });
+        }
+
+        game.SetTurn(game.Alice);
+        await game.ResolveAsync();
+
+        asked.Should().Be(1);
+        bolt.Zone.Should().Be(ZoneType.Hand);
+        mountain.IsTapped.Should().BeFalse();
+    }
+
+    // The automated seat would take the offer, back out and lose its priority.
+    [Fact]
+    public async Task AnAutomatedSeatIsNotOfferedASuspendWhoseSearchStopped()
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        Ready(game, "Forest");
+        Ready(game, "Unknown Shores");
+        var bolt = game.Place(game.Alice, "Rift Bolt", ZoneType.Hand);
+        var suspend = PrintedCastCosts.Suspend(bolt);
+        var script = game.Script(game.Alice);
+        var asked = 0;
+        script.QueuePriority(new Majik.Core.Players.Agents.PriorityAction.CastSpell(bolt, [], AlternativeCost: suspend));
+        script.QueueMana(_ =>
+        {
+            asked++;
+            return PaymentAnswer.Cancelled;
+        });
+        game.SetTurn(game.Alice);
+
+        new Majik.Core.Game.Offering.OfferDryRun(game.Context(), game.Services.Effects).WhyNotCast(bolt, suspend, null)
+            .Should().Contain("reached its limit");
+        await game.ResolveAsync();
+
+        asked.Should().Be(0);
+        bolt.Zone.Should().Be(ZoneType.Hand);
     }
 
     // The plan's own activations, objects and mana, one after the other.
