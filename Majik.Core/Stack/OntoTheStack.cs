@@ -78,37 +78,16 @@ internal static class OntoTheStack
         Player controller, IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget,
         CancellationToken ct = default)
     {
-        if (ct.IsCancellationRequested) return null;
         if (retarget is null) return TryCopyTrigger(stack, original, controller, events);
         if (!ReferenceEquals(game.Stack, stack) || PrepareTriggerCopy(stack, original, controller) is not { } copy)
             return null;
 
-        var boundary = stack.CurrentlyResolving is null ? default : Game.DepartureBoundary.ResolutionChoice;
-        try
-        {
-            var answered = true;
-            try
-            {
-                await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct,
-                    retryAt: boundary).ConfigureAwait(false);
-            }
-            catch (Decisions.DecisionInterrupted) { answered = false; }
-
-            if (ct.IsCancellationRequested) return null;
-            if (boundary != default)
-                await TakeUpCopyDepartures(controller, answered, ct).ConfigureAwait(false);
-            return answered && !ct.IsCancellationRequested && IsLiveEntry(stack, original, controller)
-                ? PutTriggerCopy(stack, copy, events) : null;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested || controller.HasLost)
-        {
-            return null;
-        }
+        // CR 707.10c, 800.4a: the copy is put on the stack once its targets are decided, even if the
+        // ability it was made from left with its controller during the choice.
+        var retryAt = stack.CurrentlyResolving is null ? default : Game.DepartureBoundary.ResolutionChoice;
+        return await TargetChange.ChooseForCopyAsync(copy, game, retarget, ct, retryAt).ConfigureAwait(false)
+            && CanControlCopy(stack, controller) ? PutTriggerCopy(stack, copy, events) : null;
     }
-
-    private static ValueTask<bool> TakeUpCopyDepartures(Player controller, bool answered, CancellationToken ct) =>
-        controller.Game is { } game && game.PendingCheckpoint(Game.DepartureBoundary.ResolutionChoice, answered) is { } point
-            ? game.DrainDeparturesAsync(point, ct) : new(false);
 
     private static bool CanControlCopy(Stack stack, Player controller) =>
         !controller.HasLost && controller.Game is { } game && ReferenceEquals(game.Services.Stack, stack)

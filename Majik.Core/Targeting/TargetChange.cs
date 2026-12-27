@@ -256,6 +256,29 @@ internal sealed partial class TargetChange
         }).ToArray();
     }
 
+    /// <summary>CR 707.10c. The controller of <paramref name="copy"/> may choose new targets before it is put on
+    /// the stack. A concession meanwhile is taken up and the choice offered again (CR 800.4a). False when the
+    /// controller has left. Outside a resolution (<paramref name="retryAt"/> is default) the step that asked for the
+    /// copy owns the interruption.</summary>
+    internal static async ValueTask<bool> ChooseForCopyAsync(IStackObject copy, GameContext game, IDecisions decisions,
+        CancellationToken ct, DepartureBoundary retryAt = DepartureBoundary.ResolutionChoice)
+    {
+        while (copy.Controller.IsInGame)
+        {
+            try
+            {
+                await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct,
+                    retryAt: retryAt).ConfigureAwait(false);
+                return copy.Controller.IsInGame;
+            }
+            catch (DecisionInterrupted) when (retryAt != default && copy.Controller.Game is { } live)
+            {
+                await live.TakeUpConcessionsAsync(retryAt, ct).ConfigureAwait(false);
+            }
+        }
+        return false;
+    }
+
     /// <summary>CR 115.7e. Distinct-target offers have a legal completion.
     /// Keeping is available at each position where a completion still exists;
     /// otherwise an empty answer discards the whole proposal.</summary>

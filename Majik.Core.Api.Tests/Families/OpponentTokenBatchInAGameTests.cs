@@ -162,6 +162,14 @@ public sealed partial class OpponentTokenBatchInAGameTests
         {
             Assert.True(OracleSpellBinder.CounterSpell(stack, original));
             Assert.False(sagaState.ChapterTriggerOnStack);
+            // A fork knows the copy as one: it does not hold the Saga there either, and resolves apart from this game.
+            var fork = SandboxGame.From(game.Players, new GameRandom(3), _ => new ScriptedAgent { PlainAnswers = true },
+                stack, game.Services.TurnState, game.Services.Cards);
+            Assert.True(fork.State.IsComplete);
+            Assert.False(((Permanent)fork.State.CardMap[saga.InstanceId]).SagaState!.ChapterTriggerOnStack);
+            using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+            Assert.Equal(2, Tokens(fork.Game.Players[1]).Count());
+            Assert.Empty(Tokens(game.Bob));
             game.CheckStateBasedActions();
             Assert.Equal(ZoneType.Graveyard, saga.Zone);
             Assert.Same(copy, stack.Top);
