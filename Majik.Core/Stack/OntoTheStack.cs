@@ -4,6 +4,7 @@ using Majik.Core.Players;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Rules;
+using Majik.Core.Simulation;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 
@@ -54,64 +55,139 @@ internal static class OntoTheStack
         return PutActivationCopy(stack, copy, events);
     }
 
-    /// <summary>CR 700.2g, 707.10: copy the mode and targets of this exact trigger entry.</summary>
-    internal static TriggeredAbility CopyTriggeredMode(Stack stack, StackEntry original, Player controller, IEventBus? events) =>
-        PutTriggeredModeCopy(stack, PrepareTriggeredModeCopy(stack, original, controller), events);
+    /// <summary>CR 707.10: is this exact firing available to a trigger copier?</summary>
+    internal static bool CanCopyTrigger(Stack stack, StackEntry entry, Player controller) =>
+        IsLiveEntry(stack, entry, controller) && TryReadTriggerCopy(entry, controller, out _, out _);
 
-    /// <summary>CR 707.10c. If permitted, choose new targets for the copy before it is announced.</summary>
-    internal static async ValueTask<TriggeredAbility> CopyTriggeredModeAsync(Stack stack, StackEntry original,
+    internal static IEnumerable<StackEntry> CopyableTriggerEntries(Stack stack, Player controller)
+    {
+        if (!CanControlCopy(stack, controller)) yield break;
+        foreach (var candidate in stack.TargetableEntries())
+            if (candidate is StackEntry entry && TryReadTriggerCopy(entry, controller, out _, out _))
+                yield return entry;
+    }
+
+    internal static TriggeredAbility? TryCopyTrigger(Stack stack, StackEntry original, Player controller, IEventBus? events)
+    {
+        var copy = PrepareTriggerCopy(stack, original, controller);
+        return copy is null ? null : PutTriggerCopy(stack, copy, events);
+    }
+
+    /// <summary>CR 707.10c: if the effect permits new targets, finish choosing before publishing.</summary>
+    internal static async ValueTask<TriggeredAbility?> TryCopyTriggerAsync(Stack stack, StackEntry original,
         Player controller, IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget,
         CancellationToken ct = default)
     {
-        var copy = PrepareTriggeredModeCopy(stack, original, controller);
-        if (retarget is not null)
-            await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct).ConfigureAwait(false);
-        return PutTriggeredModeCopy(stack, copy, events);
+        if (ct.IsCancellationRequested) return null;
+        if (retarget is null) return TryCopyTrigger(stack, original, controller, events);
+        if (!ReferenceEquals(game.Stack, stack) || PrepareTriggerCopy(stack, original, controller) is not { } copy)
+            return null;
+
+        var boundary = stack.CurrentlyResolving is null ? default : Game.DepartureBoundary.ResolutionChoice;
+        try
+        {
+            var answered = true;
+            try
+            {
+                await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct,
+                    retryAt: boundary).ConfigureAwait(false);
+            }
+            catch (Decisions.DecisionInterrupted) { answered = false; }
+
+            if (ct.IsCancellationRequested) return null;
+            if (boundary != default)
+                await TakeUpCopyDepartures(controller, answered, ct).ConfigureAwait(false);
+            return answered && !ct.IsCancellationRequested && IsLiveEntry(stack, original, controller)
+                ? PutTriggerCopy(stack, copy, events) : null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested || controller.HasLost)
+        {
+            return null;
+        }
     }
 
-    private static TriggeredAbility PrepareTriggeredModeCopy(Stack stack, StackEntry original, Player controller)
+    private static ValueTask<bool> TakeUpCopyDepartures(Player controller, bool answered, CancellationToken ct) =>
+        controller.Game is { } game && game.PendingCheckpoint(Game.DepartureBoundary.ResolutionChoice, answered) is { } point
+            ? game.DrainDeparturesAsync(point, ct) : new(false);
+
+    private static bool CanControlCopy(Stack stack, Player controller) =>
+        !controller.HasLost && controller.Game is { } game && ReferenceEquals(game.Services.Stack, stack)
+        && game.Players.Any(seat => ReferenceEquals(seat, controller));
+
+    private static bool IsLiveEntry(Stack stack, StackEntry entry, Player controller) =>
+        CanControlCopy(stack, controller) && !stack.IsResolving(entry) && stack.Contains(entry);
+
+    private static bool TryReadTriggerCopy(StackEntry entry, Player controller, out TriggerOccurrence occurrence, out object? bearer)
     {
-        ArgumentNullException.ThrowIfNull(stack);
-        ArgumentNullException.ThrowIfNull(original);
-        ArgumentNullException.ThrowIfNull(controller);
-        if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
-            throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
-        return trigger.CopyAnnouncedOnStack(original.EntryId, controller);
+        occurrence = default;
+        bearer = null;
+        return entry.Object is TriggeredAbility { Source: ICard card, Program: { } program } trigger
+            && program is not TriggerProgram.ChapterProgram { Chapter.Targets.Count: > 0 }
+            && trigger.TryReadCopyOccurrence(entry.EntryId, out occurrence)
+            && ReferenceEquals((occurrence.Controller ?? trigger.BuiltFor).Game, controller.Game)
+            && (bearer = program.PrepareCardBearer(trigger, card)) is not null;
     }
 
-    private static TriggeredAbility PutTriggeredModeCopy(Stack stack, TriggeredAbility copy, IEventBus? events)
+    private static TriggeredAbility? PrepareTriggerCopy(Stack stack, StackEntry entry, Player controller)
     {
-        // CR 400.7, 707.10c. A kept target that left does not become a target again.
+        if (!IsLiveEntry(stack, entry, controller) || !TryReadTriggerCopy(entry, controller, out var occurrence, out var bearer))
+            return null;
+        var trigger = (TriggeredAbility)entry.Object;
+        return trigger.Program!.Materialize(bearer!, controller, occurrence with
+        {
+            Identity = TriggeredAbility.FreshIdentity(trigger.Source),
+            EntryId = null,
+            Controller = controller,
+            Targets = occurrence.Targets is { Slots.Count: > 0 } held
+                ? new HeldTargets(held.Slots.Select(slot => (IReadOnlyList<HeldTarget>)slot.ToArray()).ToArray())
+                : null,
+            Mode = occurrence.Mode is { Trace: { } trace } mode
+                ? mode with { Trace = trace with { Modes = trace.Modes.ToArray() } } : occurrence.Mode,
+            Division = occurrence.Division?.ToArray(),
+            CopiedAbilityId = trigger.ResolutionAbilityId,
+        });
+    }
+
+    private static TriggeredAbility PutTriggerCopy(Stack stack, TriggeredAbility copy, IEventBus? events)
+    {
+        // CR 400.7, 707.10c: a kept target that left does not become a target again.
         var slots = copy.HeldTargetsForChange.Slots;
+        HashSet<IStackObject>? onStack = null;
         Put(stack, copy, events, targetsForAnnouncement: slots.Count == 0
-            ? [] : slots.SelectMany(slot => slot).Select(target => target.Current).OfType<object>().ToArray());
+            ? [] : slots.SelectMany(slot => slot).Select(target => target.Current).OfType<object>().Where(IsPresent).ToArray());
         return copy;
+
+        bool IsPresent(object target) => target switch
+        {
+            Player { HasLost: true } => false,
+            IStackObject item => (onStack ??= stack.TargetableOnStack().SelectMany(candidate =>
+                candidate is StackEntry entry ? new[] { candidate, entry.Object } : [candidate]).ToHashSet()).Contains(item),
+            _ => true,
+        };
     }
 
-    /// <summary>CR 707.10c. Copy a typed reflexive trigger, keeping or changing its targets before announcement.</summary>
-    internal static async ValueTask<TriggeredAbility> CopyReflexiveAsync(Stack stack, StackEntry original, Player controller,
-        IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget, CancellationToken ct = default)
-    {
-        if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
-            throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
-        var copy = trigger.CopyReflexiveOnStack(original.EntryId, controller);
-        if (retarget is not null)
-            await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct).ConfigureAwait(false);
-        Put(stack, copy, events);
-        return copy;
-    }
+    internal static TriggeredAbility CopyTriggeredMode(Stack stack, StackEntry original, Player controller, IEventBus? events) =>
+        RequireTriggerCopy(TryCopyTrigger(stack, original, controller, events));
 
-    /// <summary>CR 707.10: copy the delayed firing as its own stack entry.</summary>
-    internal static DelayedTriggeredAbility CopyDelayed(Stack stack, StackEntry original, Player controller, IEventBus? events)
-    {
-        if (original.Object is not DelayedTriggeredAbility trigger || !stack.Contains(original))
-            throw new InvalidOperationException("Only a delayed triggered ability entry on the stack can be copied.");
-        var copy = trigger.CopyDelayedOnStack(original.EntryId, controller);
-        PutTriggeredModeCopy(stack, copy, events);
-        return copy;
-    }
+    internal static async ValueTask<TriggeredAbility> CopyTriggeredModeAsync(Stack stack, StackEntry original,
+        Player controller, IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget, CancellationToken ct = default) =>
+        RequireTriggerCopy(await TryCopyTriggerAsync(stack, original, controller, events, game, retarget, ct).ConfigureAwait(false));
 
-    // CR 707.10 — each copy is announced once as a copied spell, and never as a cast one.
+    internal static ValueTask<TriggeredAbility> CopyReflexiveAsync(Stack stack, StackEntry original, Player controller,
+        IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget, CancellationToken ct = default) =>
+        original.Object is TriggeredAbility { IsReflexive: true }
+            ? CopyTriggeredModeAsync(stack, original, controller, events, game, retarget, ct)
+            : throw new InvalidOperationException("Only a typed reflexive trigger can be copied here.");
+
+    internal static DelayedTriggeredAbility CopyDelayed(Stack stack, StackEntry original, Player controller, IEventBus? events) =>
+        original.Object is DelayedTriggeredAbility
+            ? (DelayedTriggeredAbility)CopyTriggeredMode(stack, original, controller, events)
+            : throw new InvalidOperationException("Only a typed delayed trigger can be copied here.");
+
+    private static TriggeredAbility RequireTriggerCopy(TriggeredAbility? copy) =>
+        copy ?? throw new InvalidOperationException("This trigger entry is unavailable to copy.");
+
+    // CR 707.10: each copy is announced once as a copied spell, without a cast.
     internal static void PutSpellCopy(Stack stack, Spell copy, IStackObject original, IEventBus? events) =>
         Put(stack, copy, events, copy.CurrentHeldTargets(),
             events is null ? null : new SpellCopiedEvent(copy) { Original = StackEntry.Unwrap(original) as ISpell });

@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Keywords;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Simulation;
 
@@ -145,6 +146,23 @@ internal abstract record TriggerProgram
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
     internal abstract TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity);
 
+    internal object? PrepareCardBearer(TriggeredAbility original, ICard card, About? about = null) => this switch
+    {
+        DelayedProgram => original is DelayedTriggeredAbility delayed ? delayed.OperandsFor(card, about) : null,
+        ChapterProgram { Chapter.Effect: null } => null,
+        FrameProgram or KeywordProgram { IsCastKeyword: true } => card,
+        RuleProgram { Kind: not (RuleTrigger.SiegeDefeat or RuleTrigger.Flanking) } => null,
+        _ => card as Permanent,
+    };
+
+    internal TriggeredAbility Materialize(object bearer, Player builtFor, TriggerOccurrence occurrence)
+    {
+        var shell = Build(bearer, builtFor, occurrence.Identity);
+        shell.Program = this;
+        shell.ImportOccurrence(occurrence);
+        return shell;
+    }
+
     /// <summary>How many target requirements this program builds (CR 603.3d): what the ability
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
     internal abstract int Targets { get; }
@@ -271,8 +289,15 @@ internal abstract record TriggerProgram
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
     internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
     {
-        internal override bool CanBuild => Keyword is StormHelper.Keyword or Demonstrate.Keyword or CascadeHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
-            || EquipmentEntry.PrintedToken(Keyword) is not null || KeywordTriggers.CanRestore(Keyword);
+        internal bool IsCastKeyword => Keyword is StormHelper.Keyword or Demonstrate.Keyword or CascadeHelper.Keyword;
+
+        internal override bool CanBuild => Keyword switch
+        {
+            CascadeHelper.Keyword => Value is >= 0,
+            StormHelper.Keyword or Demonstrate.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword => true,
+            _ => EquipmentEntry.PrintedToken(Keyword) is not null
+                || KeywordTriggers.CanRestore(Keyword) && (KeywordTriggers.RequiresValue(Keyword) ? Value is >= 0 : Value is null),
+        };
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
         internal override OptionalTriggerPrompt? Optional => Keyword == Soulshift.Keyword ? Soulshift.Prompt : null;
@@ -324,7 +349,7 @@ internal abstract record TriggerProgram
     internal sealed record WardProgram(WardTriggerWiring.WardTriggerKind Kind, WardTriggerWiring.WardPayment Payment,
         ValueObjects.ManaCost? Mana = null, int Amount = 0) : TriggerProgram
     {
-        internal override bool CanBuild => true;
+        internal override bool CanBuild => Enum.IsDefined(Payment) && (Payment != WardTriggerWiring.WardPayment.Mana || Mana is not null);
         internal override int Targets => 0;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity)
@@ -439,7 +464,10 @@ internal abstract record TriggerProgram
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
     /// A marker can carry a legacy ability. It cannot vouch for additions to a known program.
     /// </summary>
-    internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site, Guid? entryId = null)
+    internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site, Guid? entryId = null) =>
+        Select(firing, site, entryId is { } id ? firing.ModeOfEntry(id) : null);
+
+    internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site, TriggeredAbility.AnnouncedMode? mode)
     {
         if (firing.Program is { CanBuild: true })
         {
@@ -450,7 +478,9 @@ internal abstract record TriggerProgram
             {
                 if (waiting)
                     return firing.HeldTargetsForChange.Slots.Count == 0 ? TriggerCarry.Build : TriggerCarry.Unsupported;
-                if (entryId is not { } id || firing.ModeOfEntry(id) is not { } announced) return TriggerCarry.Unsupported;
+                if (mode is not { } announced || announced.Choice.Count != 1
+                    || (uint)announced.Choice[0] >= (uint)firing.ModeRequest!.Modes.Count)
+                    return TriggerCarry.Unsupported;
                 requests = firing.RequestsForMode(announced.Choice).Requests;
             }
             return firing.TargetCountsFit(requests, waiting) ? TriggerCarry.Build : TriggerCarry.Unsupported;
@@ -473,6 +503,8 @@ internal abstract record TriggerProgram
 /// copy effect and grant made of it. References are the copied game's; the binder maps them.
 /// </summary>
 internal readonly record struct TriggerOccurrence(
-    Guid Id, DateTime Timestamp, int? ReplaySlot, Guid? EntryId,
+    TriggerIdentity Identity, Guid? EntryId,
     ObjectRef? SourceObject, Player? Controller, int? Transforms, Layers.DurationHistory? History,
-    TriggerFiring Firing, Layers.Timestamp CopyEffect, int? CopiedFlipFace, bool GrantedByConditionalSelfGrant);
+    TriggerFiring Firing, Layers.Timestamp CopyEffect, int? CopiedFlipFace, bool GrantedByConditionalSelfGrant, bool IsGranted,
+    HeldTargets? Targets, TargetCeilings? Ceilings, TriggeredAbility.AnnouncedMode? Mode,
+    IReadOnlyList<Game.DamageAllocation>? Division, Guid? CopiedAbilityId);
