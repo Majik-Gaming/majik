@@ -190,6 +190,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // An event its row reserves has no pairs in the older proof.
         TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
         // The one sequence these games play is a pump then a keyword.
+        && frame.Effect is not EffectDef.PutCounters { Who: Affected.Each }
         && (frame.Effect is not EffectDef.Sequence sequence
             || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })
         && FrozenPairs.TryGetValue(PartitionOf(frame.When), out var effects) && effects.Contains(frame.Effect.GetType());

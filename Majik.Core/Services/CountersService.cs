@@ -70,35 +70,63 @@ public static class CountersService
     internal static int Add(CounterAddIntent intent, ReplacementBus? replacements, IEventBus? eventBus = null)
     {
         var target = intent.Target;
-        // The controller's bus is the one of the game the permanent is in (the
-        // same ResolvingGame reads; a simulated copy's players carry the
-        // copy's). Counters seeded on a card that is not on the battlefield
-        // are not announced: nothing was put on a permanent, and the card may
-        // be hidden.
         var player = target.Controller ?? target.Owner;
-        replacements ??= player?.Replacements;
-        if (target.Zone == ZoneType.Battlefield)
-        {
-            eventBus ??= player?.Game?.Services.EventBus ?? player?.AttachedEventBus;
-        }
+        eventBus ??= EventsFor(target);
+        if (Prepare(intent, replacements ?? player?.Replacements) is not { } placement) return 0;
 
-        if (replacements != null)
-        {
-            var replaced = replacements.Apply(intent);
-            if (replaced == null) return 0;
-            intent = replaced;
-        }
-
-        if (intent.Amount <= 0) return 0;
-        var before = target.Counters.Count(intent.Type);
-        target.Counters.Add(intent.Type, intent.Amount);
-
-        // One event per placement, however many counters (CR 603.2c), so an
-        // ability that triggers on "one or more" fires once.
-        eventBus?.Publish(new CounterAddedEvent(intent.Target, intent.Type, intent.Amount, before));
-
-        return intent.Amount;
+        var before = placement.Target.Counters.Count(placement.Type);
+        Commit(placement);
+        // One announcement per recipient, however many counters (CR 603.2c).
+        AnnouncePlacement(placement, before, eventBus);
+        return placement.Amount;
     }
+
+    /// <summary>Put counters on the selected permanents together (CR 608.2c, 122.6). Replacements see the
+    /// position before any recipient is changed. Every placement is committed before any is announced.</summary>
+    internal static void AddTogether(IReadOnlyList<object> group, CounterType type, int amount, Player putBy)
+    {
+        if (amount <= 0) return;
+        if (group.Count <= 1)
+        {
+            if (group.Count == 1 && group[0] is Permanent target) Add(target, type, amount, putBy: putBy);
+            return;
+        }
+
+        var placements = new List<(CounterAddIntent Intent, IEventBus? Events, int Before)>(group.Count);
+        foreach (var affected in group)
+        {
+            if (affected is not Permanent target) continue;
+            var intent = new CounterAddIntent(target, type, amount) { ByEffect = true, PutBy = putBy };
+            if (Prepare(intent, (target.Controller ?? target.Owner)?.Replacements) is { } placed)
+                placements.Add((placed, EventsFor(target), placed.Target.Counters.Count(placed.Type)));
+        }
+
+        using (Definitions.Affecting.ChangeTogether(group))
+            foreach (var (intent, _, _) in placements)
+                Commit(intent);
+
+        foreach (var (intent, events, before) in placements)
+            AnnouncePlacement(intent, before, events);
+    }
+
+    private static CounterAddIntent? Prepare(CounterAddIntent intent, ReplacementBus? replacements)
+    {
+        var placement = replacements is null ? intent : replacements.Apply(intent);
+        return placement is { Amount: > 0 } ? placement : null;
+    }
+
+    private static void Commit(CounterAddIntent intent) => intent.Target.Counters.Add(intent.Type, intent.Amount);
+
+    // Counters seeded outside the battlefield are not placements on a permanent (CR 122.6).
+    private static IEventBus? EventsFor(Permanent target)
+    {
+        if (target.Zone != ZoneType.Battlefield) return null;
+        var player = target.Controller ?? target.Owner;
+        return player?.Game?.Services.EventBus ?? player?.AttachedEventBus;
+    }
+
+    private static void AnnouncePlacement(CounterAddIntent placement, int before, IEventBus? events) =>
+        events?.Publish(new CounterAddedEvent(placement.Target, placement.Type, placement.Amount, before));
 
     /// <summary>CR 122.1 — who puts counters now: the controller of the spell or
     /// ability resolving in the game of <paramref name="seat"/>, else null.</summary>
