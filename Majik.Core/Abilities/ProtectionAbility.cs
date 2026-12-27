@@ -71,6 +71,12 @@ public sealed class ProtectionAbility : IAbility
         Qualities = parsed;
     }
 
+    internal ProtectionAbility(Majik.Core.Rules.ProtectionQuality quality, string text)
+    {
+        Quality = text.ToLowerInvariant();
+        Qualities = [quality];
+    }
+
     /// <summary>
     /// #3892 — the qualities this protection is from (CR 702.16a), parsed from
     /// <see cref="Quality"/> ("humans", "black and from red") plus the

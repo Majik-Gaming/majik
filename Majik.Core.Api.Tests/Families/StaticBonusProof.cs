@@ -154,6 +154,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         {
             card.AttachedTo.Should().BeSameAs(host, "the card is on the creature it gives the line to");
             Stats(host).Should().Be((3 + power, 5 + toughness), "the creature the card is on gets exactly the change");
+            ExpectProtection(host, parts, true, "the attached creature alone gains each protection");
             Keywords(host).Should().Equal(parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal),
                 "the creature has the printed keywords and no other");
         }
@@ -162,6 +163,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             var creature = (Permanent)scene.Facts[other]!;
             Stats(creature).Should().Be((3, 5), "only the creature the card is on (CR 301.5c, 303.4)");
             Keywords(creature).Should().BeEmpty("only the creature the card is on");
+            ExpectProtection(creature, parts, false, "the Equipment is on another creature");
         }
 
         // The card the build made is the line and nothing else: one static ability, and one effect that has the printed
@@ -176,6 +178,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var expected = new List<string>();
         if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
         if (!parts.Keywords.IsEmpty) expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()))}");
+        if (!parts.Protections.IsDefaultOrEmpty)
+            expected.Add($"protection {string.Join(",", parts.Protections.Select(p => p.Text))}");
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
 
         ScenarioKit.Unchanged(before, after, 1);
@@ -231,10 +235,19 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private static string Describe(LayerPart part) => part switch
     {
         LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } } => $"change {p.Value}/{t.Value}",
+        LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } } =>
+            $"protection {first.Text},{second.Text}",
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
             $"keywords {string.Join(",", add.Added.Select(a => a is AbilityDef.Keyword { Value: null } k ? k.Name.ToLowerInvariant() : $"<{a}>"))}",
         _ => $"<{part}>",
     };
+
+    internal static void ExpectProtection(Permanent creature, StaticBonusFamily.Parts parts, bool has, string because)
+    {
+        if (parts.Protections.IsDefaultOrEmpty) return;
+        var expected = has ? parts.Protections.Select(p => p.Quality) : [];
+        creature.Abilities.OfType<ProtectionAbility>().Select(p => p.Qualities.Single()).Should().Equal(expected, because);
+    }
 
     internal static (int Power, int Toughness) Stats(Permanent creature) =>
         (creature.GetEffectivePower(), creature.GetEffectiveToughness());
@@ -287,6 +300,20 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             yield return node with { Parameters = $"{alternateSubject} {parts.Keywords[0]}" };
             yield return node with { Parameters = $"{parts.Subject} {keyword}" };
             yield return node with { Parameters = $"{node.Parameters}|{keyword}" };
+            yield break;
+        }
+        if (!parts.Protections.IsDefaultOrEmpty)
+        {
+            var (protectionPower, protectionToughness) = parts.Change!.Value;
+            var (first, second) = (parts.Protections[0].Text, parts.Protections[1].Text);
+            var alternate = new[] { "white", "blue", "black" }.First(color => color != first && color != second);
+            var prefix = $"equipped {Signed(protectionPower)}/{Signed(protectionToughness)} protection from ";
+            yield return node with { Parameters = $"{prefix}{first}" };
+            yield return node with { Parameters = $"{prefix}{second}" };
+            yield return node with { Parameters = $"{prefix}{alternate}|{second}" };
+            yield return node with { Parameters = $"{prefix}{first}|{alternate}" };
+            yield return node with { Parameters = $"equipped {Signed(protectionPower + 1)}/{Signed(protectionToughness)} protection from {first}|{second}" };
+            yield return node with { Parameters = $"equipped {Signed(protectionPower)}/{Signed(protectionToughness + 1)} protection from {first}|{second}" };
             yield break;
         }
         var subject = parts.Equipment ? "equipped" : "enchanted";
