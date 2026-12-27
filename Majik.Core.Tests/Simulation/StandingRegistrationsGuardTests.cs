@@ -1,4 +1,5 @@
 using Majik.Core.Layers;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using System.Reflection;
 using System.Text.RegularExpressions;
@@ -151,7 +152,12 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
         services.AttackRestrictions.Register(PayPerAttackerRestriction.FlatMana(alice, ManaCost.Parse("{1}")));
         services.AttackRestrictions.Register(new AttackRequirement((attacker, _) => attacker == bears));
         services.AttackRestrictions.Register(new BlockCost((blocker, _) => blocker == bears ? 1 : 0));
-        services.Registries.AdditionalCombats.EnqueueAdditional(followedByMainPhase: true);
+        // One booking at each place a phase can be added: after the ordinary combat, this main, the second main.
+        var phases = services.Registries.AdditionalCombats;
+        phases.EnqueueAdditional(followedByMainPhase: true);
+        phases.EnterMain(PhaseStateType.PreCombatMain);
+        phases.EnqueueAfterThisMain();
+        phases.EnqueueAfterSecondMain();
     }
 
     [Fact]

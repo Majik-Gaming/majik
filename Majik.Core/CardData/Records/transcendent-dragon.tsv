@@ -1,0 +1,6 @@
+card	line	proved by	text
+Transcendent Dragon	hash	8ef8bf514ae94c77	
+Transcendent Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon 4/3
+Transcendent Dragon	1	family:flash(this)	Flash
+Transcendent Dragon	2	family:combat-keyword(flying)	Flying
+Transcendent Dragon	3	family:triggered(watched-event;When ~ enters^ if you cast it^ counter target spell. If that spell is countered this way^ exile it instead of putting it into its owner's graveyard^ then you may cast it without paying its mana cost.)	When this creature enters, if you cast it, counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard, then you may cast it without paying its mana cost.
