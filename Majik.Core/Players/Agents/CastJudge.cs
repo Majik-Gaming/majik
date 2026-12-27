@@ -257,6 +257,7 @@ public static partial class CastJudge
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
+        && ShuffleRedrawHasAim(game, card, definition.Effect)
         && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
