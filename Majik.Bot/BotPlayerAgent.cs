@@ -575,7 +575,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public void NotifyActionReversed(string reason) { }
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
+        intent.HasAny(BotIntent.BenefitsTarget | BotIntent.Removal)
+            ? Task.FromResult(OpponentThreat.PickPlayer(ctx?.Self ?? _self, candidates, intent))
+            : BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
 
     public Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default) =>
         BaselineAnswers.ChooseDamageDivisionAsync(this, ctx, source, totalDamage, targets, ct);

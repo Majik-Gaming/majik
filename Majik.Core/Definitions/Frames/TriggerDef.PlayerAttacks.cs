@@ -28,15 +28,26 @@ public abstract partial record TriggerDef
         /// <summary>"Whenever an opponent attacks with creatures" (CR 508.3): one firing names the declaration.</summary>
         public bool ByOpponent { get; init; }
 
-        internal override Referent Referent => ByOpponent ? Referent.TriggeringPlayer : Referent.None;
+        /// <summary>CR 508.3b. The attached player was declared as a direct defender.</summary>
+        public bool AgainstEnchantedPlayer { get; init; }
 
-        internal override string Words => ByOpponent ? "an opponent attacks with creatures"
+        internal override Referent Referent => ByOpponent || AgainstEnchantedPlayer ? Referent.TriggeringPlayer : Referent.None;
+
+        internal override string Words => AgainstEnchantedPlayer ? "enchanted player is attacked"
+            : ByOpponent ? "an opponent attacks with creatures"
             : With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
             : ByCreatures ? "creatures you control attack" : "you attack with creatures";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
             {
+                if (AgainstEnchantedPlayer)
+                {
+                    if (ability is not TriggeredAbility { Source: Permanent { Enchanted: Player { IsInGame: true } attacked } } hit
+                        || !declaration.AttackedPlayer(attacked.Id)) return false;
+                    hit.SetTriggeringPlayer(attacked);
+                    return true;
+                }
                 var you = Triggers.You(ability, builtFor);
                 if (ByOpponent)
                 {

@@ -4,11 +4,12 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Whenever you attack", "Whenever you attack with [N] or more [creatures]" and "Whenever one or more [creatures]
-/// you control attack" (CR 508.3, 603.2). Who is attacked ("a player", "an opponent") is another event.</summary>
+/// you control attack", and the direct declaration against an enchanted player (CR 508.3, 603.2).</summary>
 public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAttacks>
 {
     private const string YouAttack = "Whenever you attack";
     private const string OpponentAttacks = "Whenever an opponent attacks with creatures";
+    private const string EnchantedPlayerAttacked = "Whenever enchanted player is attacked";
     private const string With = "Whenever you attack with ";
     private const string OneOrMore = "Whenever one or more ";
     private const string OrMore = " or more ";
@@ -26,6 +27,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
         var text = phrase.Text;
         if (text == YouAttack) return new();
         if (text == OpponentAttacks) return new() { ByOpponent = true };
+        if (text == EnchantedPlayerAttacked) return new() { AgainstEnchantedPlayer = true };
         if (text.StartsWith(With, StringComparison.Ordinal))
         {
             var rest = text[With.Length..];
@@ -45,6 +47,9 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
 
     public string Render(TriggerDef.PlayerAttacks node, IRenderer renderer)
     {
+        if (node is { AgainstEnchantedPlayer: true, ByOpponent: false, ByAnyPlayer: false, With: null, AtLeast: 1, ByCreatures: false })
+            return EnchantedPlayerAttacked;
+        if (node.AgainstEnchantedPlayer) throw new InvalidOperationException($"{Id} does not write {node}.");
         if (node.ByOpponent) return OpponentAttacks;
         if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
         if (node.With is { } filter && Noun(filter) is { } noun)

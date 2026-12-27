@@ -216,6 +216,22 @@ public static class OpponentThreat
         return ctx.AllPlayers.Count > 2;
     }
 
+    /// <summary>Choose one of the offered players from the printed effect and public board.</summary>
+    public static Player? PickPlayer(Player chooser, IReadOnlyList<Player> candidates, BotIntent intent)
+    {
+        Player? best = null;
+        var highest = double.NegativeInfinity;
+        foreach (var candidate in candidates)
+        {
+            if (candidate == chooser && intent.HasAny(BotIntent.BenefitsTarget)) return candidate;
+            var score = candidate == chooser ? 0 : Score(chooser, candidate);
+            if (score <= highest) continue;
+            best = candidate;
+            highest = score;
+        }
+        return best;
+    }
+
     /// <summary>
     /// A choice among players at a table of three or more ("choose an
     /// opponent", "choose a player"): the bot itself for something that helps
