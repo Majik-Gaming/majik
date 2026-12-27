@@ -17,6 +17,8 @@ set -euo pipefail
 slot=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/test-slot.sh
 
 cd "$(git rev-parse --show-toplevel)"
+# Always build the whole source list and test the regular output.
+unset MAJIK_FOCUS_PROJECT MAJIK_FOCUS_KEY
 base=${1:-origin/main}
 merge_base=$(git merge-base "$base" HEAD) || {
     echo "full-check: no merge base of '$base' and HEAD (fetch it, or name another)" >&2
@@ -38,20 +40,24 @@ links=$(git grep --untracked -F -e 'Include="..' -- '*/*.csproj') || (($? == 1))
 links=${links//\\//}
 
 whole=
+linked_script=
 projects=()
 add() { # <project folder>: once
     [[ " ${projects[*]-} " == *" $1 "* ]] || projects+=("$1")
 }
 while IFS= read -r path; do
     case $path in
-        Majik.Core.Analyzers/* | *.props | *.targets | *.globalconfig | *.editorconfig | global.json | *.sln)
+        Majik.Core.Analyzers/* | *.props | *.targets | *.globalconfig | *.editorconfig | Directory.Build.* | */Directory.Build.* | global.json | *.sln)
             whole=yes
             ;;
         */*.cs | */*.csproj | */BannedApi*.tsv)
             # A file another project compiles too (Include="../<path>").
             while IFS= read -r link; do
                 owner=${link%%:*}
-                [[ $link != *"Include=\"../$path\""* ]] || add "${owner%/*}"
+                if [[ $link == *"Include=\"../$path\""* ]]; then
+                    add "${owner%/*}"
+                    [[ $path != scripts/* ]] || linked_script=yes
+                fi
             done <<<"$links"
             # The project of the nearest folder above the file.
             dir=$path
@@ -67,6 +73,7 @@ while IFS= read -r path; do
 done <<<"$changed"
 
 build=("$slot" -- dotnet build --nologo -v quiet)
+with_analyzers=(-p:MajikFullBuild=true -p:MajikSkipAnalyzers=false -p:RunAnalyzers=true -p:SkipCompilerExecution=false)
 
 api_tests=Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
 guards=()
@@ -111,27 +118,101 @@ if [[ -f $api_tests ]]; then
         '^(Majik\.Core\.Api|Majik\.Bot|Majik\.Server|Majik\.Core/(Costs|Game|Players|Rules|Combat|Effects|ValueObjects|Services|Stack|Payments))/.*\.cs$|^Majik\.Core\.Api\.Tests/OnePipRuleGuardTests\.cs$'
 fi
 
+solution=(*.sln)
+in_solution() {
+    grep -Fq ", \"${1//\//\\}\", " "${solution[0]}"
+}
+
+can_build_graph() {
+    # The filter uses this checkout's SDK solution and top-level C# project names.
+    [[ ${#solution[@]} == 1 && ${solution[0]} =~ ^[A-Za-z0-9_.-]+\.sln$ &&
+       ! $linked_script && ${BannedApiReport-} != true && ${EntryBaselineReport-} != true ]] || return 1
+    local project
+    for project in "${roots[@]}"; do
+        [[ $project =~ ^[A-Za-z0-9_.-]+$ ]] && in_solution "$project/$project.csproj" || return 1
+    done
+    [[ $(dotnet --version) == 10.* ]]
+}
+
+build_graph() {
+    mkdir -p obj
+    graph_dir=$(mktemp -d obj/full-check.XXXXXXXX)
+    trap 'rm -f -- "$graph_dir/build.slnf" "$graph_dir"/*.sarif "$graph_dir/guards-built"; rmdir -- "$graph_dir"' EXIT
+    local project separator=
+    {
+        printf '{"solution":{"path":"../../%s","projects":[' "${solution[0]}"
+        for project in "${roots[@]}"; do
+            printf '%s"%s/%s.csproj"' "$separator" "$project" "$project"
+            separator=,
+        done
+        printf ']}}\n'
+    } >"$graph_dir/build.slnf"
+    local native_root selected guard_path=
+    native_root=$(pwd -W 2>/dev/null || pwd)
+    selected=$(printf '%s|' "${projects[@]}")
+    for project in "${projects[@]}"; do
+        echo "full-check: $project with analyzers"
+    done
+    if ((${#guards[@]})); then
+        guard_path=$api_tests
+    fi
+    echo "full-check: building one solution graph"
+    MAJIK_FULL_CHECK_DIR="$native_root/$graph_dir" MAJIK_FULL_CHECK_PROJECTS="|$selected" \
+        MAJIK_FULL_CHECK_GUARD="$guard_path" "${build[@]}" "$graph_dir/build.slnf" -m:1
+    for project in "${projects[@]}"; do
+        if [[ ! -s $graph_dir/$project.sarif ]]; then
+            echo "full-check: no analyzed compile receipt for $project" >&2
+            return 1
+        fi
+    done
+    if [[ $guard_path ]]; then
+        if [[ ! -s $graph_dir/guards-built ]]; then
+            echo "full-check: the graph did not build $api_tests for the guards" >&2
+            return 1
+        fi
+        guards_built=yes
+    fi
+}
+
+build_separately() {
+    # First bring the references up to date, then analyze just the changed roots.
+    local project
+    for project in "$@"; do
+        "${build[@]}" "$project/${project##*/}.csproj"
+    done
+    for project in "$@"; do
+        echo "full-check: $project with analyzers"
+        "${build[@]}" "$project/${project##*/}.csproj" --no-dependencies --no-incremental "${with_analyzers[@]}"
+    done
+}
+
+guards_built=
 if [[ -n $whole ]]; then
-    solution=(*.sln)
     echo "full-check: analyzers, props or solution changed: ${solution[0]} with analyzers"
-    "${build[@]}" "${solution[0]}" --no-incremental -p:MajikFullBuild=true
+    "${build[@]}" "${solution[0]}" --no-incremental "${with_analyzers[@]}"
+    # A solution-wide change can accompany a change to a standalone project.
+    outside=()
+    for project in "${projects[@]}"; do
+        in_solution "$project/${project##*/}.csproj" || outside+=("$project")
+    done
+    build_separately "${outside[@]}"
 elif ((${#projects[@]} == 0 && ${#guards[@]} == 0)); then
     echo "full-check: no project code differs from $base; nothing to check"
     exit 0
 elif ((${#projects[@]})); then
-    # First bring every reference up to date (quick, and usually nothing to do), then
-    # compile only the changed projects again, with the analyzers.
-    for project in "${projects[@]}"; do
-        "${build[@]}" "$project/${project##*/}.csproj"
-    done
-    for project in "${projects[@]}"; do
-        echo "full-check: $project with analyzers"
-        "${build[@]}" "$project/${project##*/}.csproj" --no-dependencies --no-incremental -p:MajikFullBuild=true
-    done
+    roots=("${projects[@]}")
+    if ((${#guards[@]})) && [[ " ${roots[*]} " != *" ${api_tests%/*} "* ]]; then
+        roots+=("${api_tests%/*}")
+    fi
+    if can_build_graph; then
+        build_graph
+    else
+        build_separately "${projects[@]}"
+    fi
 fi
 if ((${#guards[@]})); then
     echo "full-check: ${#guards[@]} quick Api guards"
-    "${build[@]}" "$api_tests"
+    [[ $guards_built ]] || "${build[@]}" "$api_tests"
     # The test slots are Windows only: elsewhere the wrapper runs a build as it is,
     # and a test run not at all.
     run=(env)

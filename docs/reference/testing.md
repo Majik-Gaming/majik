@@ -65,6 +65,14 @@ caller (#5533). The null-stack behavior still carries inherent rules firings and
 
 `tools/full-check.sh` also runs one filtered `Majik.Core.Api.Tests` selection, chosen by what changed. A change under `Majik.Core`, `Majik.Core.Api.Tests` or `Majik.TestSupport` checks `[OwnCardRows]`, adds the guard trait check for Api test or test-support code, and selects the Saga entry, power and toughness, tap cost, catalog and mutation count checks according to the card, family and proof files changed. A change to payment code, `Majik.Core.Api`, `Majik.Bot` or `Majik.Server` checks the mana value reads. A guard it names by a name the sources no longer declare fails `tools/full-check.tests.sh`. CI runs the full guard sweep.
 
+For changed projects in the solution, the check takes one build slot. It builds
+their references and the guard project in the same solution graph. Each changed
+project must produce a fresh compiler diagnostics log with analyzers enabled
+before the check runs the guards on the graph's output. The temporary filter
+and logs live under the worktree's `obj/` for the duration of the check. Linked
+scripts, standalone projects and SDKs outside .NET 10 use individual builds.
+Analyzer and build configuration changes still check the whole solution.
+
 After releasing a batch, run [`tools/release-cohort.sh`](generated-tables.md#release-inventories) before the pre-push check. It
 refreshes the changed cards' inventories and runs their printed characteristics and casting-cost games, whole-card games at two
 and four seats, factory build and entry/leave checks, generated-definition checks, and per-card line-family proof rows and scenarios. It reports

@@ -6,9 +6,9 @@ set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-# The full check builds through the slot wrapper: its own slot folder, not the machine's.
+# The tiny fixture builds use the wrapper's isolated slots. The guard stand-in
+# below does not start a testhost, so the suite itself uses a light slot.
 export MAJIK_TEST_SLOT_DIR="$(cygpath -w "$work/slots" 2>/dev/null || echo "$work/slots")"
-
 # Every case starts as a local machine, whatever runs this.
 unset GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild BannedApiReport EntryBaselineReport
 
@@ -18,6 +18,7 @@ check() { # <what> <expected> <actual>
         echo "ok: $1"
     else
         echo "FAIL: $1 (expected $2, got $3)"
+        [[ ! -f $work/out ]] || tail -15 "$work/out"
         failures=$((failures + 1))
     fi
 }
@@ -38,14 +39,55 @@ check "the GITHUB_ACTIONS variable of a runner keeps analyzers on" "" "$(GITHUB_
 
 repo=$work/repo
 mkdir -p "$repo/Lib" "$repo/App"
-cp "$root/Directory.Build.props" "$root/global.json" "$repo/"
+cp "$root/Directory.Build.props" "$root/Directory.Build.targets" "$root/global.json" "$repo/"
 cd "$repo"
 project='<Project Sdk="Microsoft.NET.Sdk"></Project>'
 echo "$project" >Lib/Lib.csproj
 echo 'namespace Lib; public static class Value { public static int One => 1; }' >Lib/Value.cs
+echo 'namespace Lib; public static class Removed { }' >Lib/Removed.cs
 echo '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../Lib/Lib.csproj" /></ItemGroup></Project>' >App/App.csproj
 echo 'namespace App; public static class Use { public static int Two => Lib.Value.One + 1; }' >App/Use.cs
 printf 'bin/\nobj/\n' >.gitignore
+dotnet new sln --format sln --name Fixture >/dev/null
+dotnet sln Fixture.sln add Lib App >/dev/null
+sed -i '/^<\/Project>/i\  <PropertyGroup><TargetsTriggeredByCompilation>CountFixtureCompile</TargetsTriggeredByCompilation></PropertyGroup>\n  <Target Name="CountFixtureCompile"><WriteLinesToFile File="$(BaseIntermediateOutputPath)compile-count" Lines="$(MSBuildProjectName)" /></Target>' Directory.Build.targets
+mkdir Majik.Core.Analyzers
+cat >Majik.Core.Analyzers/Majik.Core.Analyzers.csproj <<'PROJECT'
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="Microsoft.CodeAnalysis" HintPath="$(MSBuildToolsPath)/Roslyn/bincore/Microsoft.CodeAnalysis.dll" Private="false" />
+  </ItemGroup>
+</Project>
+PROJECT
+cat >Majik.Core.Analyzers/BaselineAnalyzer.cs <<'ANALYZER'
+using System.Collections.Immutable;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.Diagnostics;
+
+[DiagnosticAnalyzer(LanguageNames.CSharp)]
+public sealed class BaselineAnalyzer : DiagnosticAnalyzer
+{
+    private static readonly DiagnosticDescriptor Rule =
+        new("FIX001", "Fixture baseline", "Fixture baseline rejects this compile", "Fixture", DiagnosticSeverity.Error, true);
+
+    public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics => [Rule];
+
+    public override void Initialize(AnalysisContext context)
+    {
+        context.EnableConcurrentExecution();
+        context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
+        context.RegisterCompilationAction(analysis =>
+        {
+            foreach (var file in analysis.Options.AdditionalFiles)
+                if (file.GetText(analysis.CancellationToken)?.ToString().Trim() == "reject")
+                    analysis.ReportDiagnostic(Diagnostic.Create(Rule, Location.None));
+        });
+    }
+}
+ANALYZER
+echo allow >Lib/BannedApiFixture.tsv
+sed -i 's#</Project>#<ItemGroup><AdditionalFiles Include="BannedApiFixture.tsv" /><ProjectReference Include="../Majik.Core.Analyzers/Majik.Core.Analyzers.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" /></ItemGroup></Project>#' Lib/Lib.csproj
+dotnet sln Fixture.sln add Majik.Core.Analyzers >/dev/null
 # A project further down, with a file App compiles too.
 mkdir -p scripts/gen
 echo "$project" >scripts/gen/gen.csproj
@@ -65,7 +107,42 @@ run() { # <command...>: its exit status, output in $work/out
     echo $status
 }
 
+# Count the build slot requests without replacing the actual build or analysis.
+trace_tools=$work/trace-tools
+mkdir -p "$trace_tools"
+cp "$root/tools/full-check.sh" "$trace_tools/"
+cat >"$trace_tools/test-slot.sh" <<'TRACE'
+#!/usr/bin/env bash
+[[ $2 == dotnet && $3 == build ]] && printf '%s\n' "$*" >>"$TRACE_BUILDS"
+exec "$REAL_SLOT" "$@"
+TRACE
+chmod +x "$trace_tools/test-slot.sh"
+export TRACE_BUILDS=$work/builds REAL_SLOT=$root/tools/test-slot.sh
+local_build() { "$REAL_SLOT" -- dotnet build "$@" --nologo -v quiet; }
+trace_run() {
+    : >"$TRACE_BUILDS"
+    run "$trace_tools/full-check.sh"
+}
+
 check "with no change there is nothing to check" 0 "$(run "$root/tools/full-check.sh")"
+
+# Change the reference's API and its consumer, add a file and remove one from
+# the clean fixture. The consumer cannot compile against the previous API.
+sed -i 's/One/NewValue/' Lib/Value.cs
+sed -i 's/Value.One/Value.NewValue/' App/Use.cs
+echo 'namespace Lib; public static class Added { }' >Lib/Added.cs
+rm Lib/Removed.cs
+check "two dirty roots build successfully" 0 "$(trace_run)"
+check "two dirty roots take one build slot" 1 "$(grep -c . "$TRACE_BUILDS")"
+check "each dirty root compiles once" Lib,App "$(cat Lib/obj/compile-count App/obj/compile-count | tr -d '\r' | paste -sd, -)"
+check "the referenced assembly is copied to the consumer" yes \
+    "$(cmp -s Lib/bin/Debug/net10.0/Lib.dll App/bin/Debug/net10.0/Lib.dll && echo yes || echo no)"
+if [[ ${1-} == --count-requests ]]; then
+    exit "$failures"
+fi
+git checkout -q -- Lib/Value.cs Lib/Removed.cs App/Use.cs
+rm Lib/Added.cs
+cp Lib/bin/Debug/net10.0/Lib.dll "$work/stale.dll"
 
 # CA2200, an analyzer error: rethrowing a caught exception loses its stack.
 cat >App/Planted.cs <<'PLANT'
@@ -81,21 +158,65 @@ public static class Planted
 }
 PLANT
 
-check "a local build does not run the analyzer" 0 "$(run dotnet build App/App.csproj --nologo -v quiet)"
+check "a local build does not run the analyzer" 0 "$(run local_build App/App.csproj)"
 check "the full check fails on the planted error" 1 "$(run "$root/tools/full-check.sh")"
 check "and names it" yes "$(grep -q CA2200 "$work/out" && echo yes || echo no)"
-check "a CI build fails on it too" 1 "$(run env GITHUB_ACTIONS=true dotnet build App/App.csproj --nologo -v quiet)"
+check "a CI build fails on it too" 1 "$(GITHUB_ACTIONS=true run local_build App/App.csproj)"
 
 # A compiler warning is still an error in a local build.
 echo 'namespace App; public static class Unused { public static void Run() { int x = 0; } }' >App/Unused.cs
 rm App/Planted.cs
-check "a compiler warning fails a local build" 1 "$(run dotnet build App/App.csproj --nologo -v quiet)"
+check "a compiler warning fails the full check" 1 "$(trace_run)"
+check "and the compiler names it" yes "$(grep -q CS0219 "$work/out" && echo yes || echo no)"
 rm App/Unused.cs
 
 echo '// changed' >>Lib/Value.cs
 check "a clean change passes" 0 "$(run "$root/tools/full-check.sh")"
 check "only the changed project is analyzed" Lib "$(analyzed)"
+cp "$work/stale.dll" App/bin/Debug/net10.0/Lib.dll
+touch -t 200001010000 App/bin/Debug/net10.0/Lib.dll
+echo '// changed consumer' >>App/Use.cs
+check "an App build refreshes a stale copy of its reference" 0 "$(trace_run)"
+check "the copied DLL matches the built reference" yes \
+    "$(cmp -s Lib/bin/Debug/net10.0/Lib.dll App/bin/Debug/net10.0/Lib.dll && echo yes || echo no)"
+git checkout -q -- App/Use.cs
+check "disabled analysis cannot satisfy the graph" 1 "$(RunAnalyzers=false trace_run)"
+check "the disabled analysis failure is explained" yes "$(grep -q 'requires the compiler and analyzers' "$work/out" && echo yes || echo no)"
+check "a compiler skipped by MSBuild cannot satisfy the graph" 1 "$(SkipCompilerExecution=true trace_run)"
+check "a project that bypasses the receipt target fails closed" 1 "$(DirectoryBuildTargetsPath=missing.targets trace_run)"
+check "the absent receipt is named" yes "$(grep -q 'no analyzed compile receipt for Lib' "$work/out" && echo yes || echo no)"
 git checkout -q -- Lib/Value.cs
+
+rm Lib/Removed.cs
+check "a deletion alone selects its project" 0 "$(trace_run)"
+check "the project with the deleted file is analyzed" Lib "$(analyzed)"
+git checkout -q -- Lib/Removed.cs
+
+echo reject >Lib/BannedApiFixture.tsv
+check "a baseline-only edit runs the custom analyzer" 1 "$(trace_run)"
+check "the baseline edit reports the custom diagnostic" yes "$(grep -q FIX001 "$work/out" && echo yes || echo no)"
+git checkout -q -- Lib/BannedApiFixture.tsv
+sed -i 's/== "reject"/== "allow"/' Majik.Core.Analyzers/BaselineAnalyzer.cs
+check "an analyzer edit is used in the whole solution build" 1 "$(trace_run)"
+check "the analyzer edit reports the custom diagnostic" yes "$(grep -q FIX001 "$work/out" && echo yes || echo no)"
+git checkout -q -- Majik.Core.Analyzers/BaselineAnalyzer.cs
+
+# .props and editorconfig changes must stay on the solution-wide analyzer route.
+printf '\n<!-- configuration changed -->\n' >>Directory.Build.props
+check "a props edit checks the whole solution" 0 "$(trace_run)"
+check "the props edit names the solution" Fixture.sln "$(analyzed)"
+git checkout -q -- Directory.Build.props
+printf 'root = true\n\n[*.cs]\ndotnet_diagnostic.CA2200.severity = error\n' >.editorconfig
+check "an editorconfig edit checks the whole solution" 0 "$(trace_run)"
+check "the editorconfig edit names the solution" Fixture.sln "$(analyzed)"
+rm .editorconfig
+
+mkdir -p Extra
+echo "$project" >Extra/Extra.csproj
+echo 'namespace Extra; public static class Standalone { }' >Extra/Standalone.cs
+check "a project outside the solution is checked separately" 0 "$(trace_run)"
+check "the standalone project is analyzed" Extra "$(analyzed)"
+rm Extra/Extra.csproj Extra/Standalone.cs
 
 echo '// changed' >>scripts/gen/Shared.cs
 check "a change to a shared file passes" 0 "$(run "$root/tools/full-check.sh")"
@@ -143,10 +264,19 @@ cat >"$work/bin/dotnet" <<'STUB'
 #!/usr/bin/env bash
 set -eu
 case $1 in
+    --version) echo 10.0.405 ;;
     build)
-        [[ $2 == --nologo && $3 == -v && $4 == quiet && $5 == */*.csproj ]] || exit 2
+        [[ $2 == --nologo && $3 == -v && $4 == quiet ]] || exit 2
+        printf '%s\n' "$5" >>"$GUARD_BUILDS"
+        if [[ $5 == obj/full-check.*/build.slnf ]]; then
+            [[ $6 == -m:1 && $MAJIK_FULL_CHECK_GUARD == Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj ]] || exit 2
+            printf 'compiler receipt\n' >"$MAJIK_FULL_CHECK_DIR/Majik.Core.Api.Tests.sarif"
+            printf 'guard build receipt\n' >"$MAJIK_FULL_CHECK_DIR/guards-built"
+            exit
+        fi
+        [[ $5 == */*.csproj ]] || exit 2
         shift 5
-        [[ $# == 0 || "$*" == '--no-dependencies --no-incremental -p:MajikFullBuild=true' ]] || exit 2
+        [[ $# == 0 || "$*" == '--no-dependencies --no-incremental -p:MajikFullBuild=true -p:MajikSkipAnalyzers=false -p:RunAnalyzers=true -p:SkipCompilerExecution=false' ]] || exit 2
         ;;
     test)
         [[ $# == 8 && $2 == Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj &&
@@ -170,7 +300,8 @@ chmod +x "$guard_tools/test-slot.sh" "$work/bin/dotnet"
 
 guard_run() { # <filter clause that fails, or no-match> (optional)
     : >"$work/guard-calls"
-    run env PATH="$work/bin:$PATH" GUARD_CALLS="$work/guard-calls" GUARD_FAILURE="${1-}" \
+    : >"$work/guard-builds"
+    run env PATH="$work/bin:$PATH" GUARD_CALLS="$work/guard-calls" GUARD_BUILDS="$work/guard-builds" GUARD_FAILURE="${1-}" \
         MAJIK_UPDATE_CATALOG=1 MAJIK_CATALOG_EVIDENCE="$work/evidence" "$guard_tools/full-check.sh"
 }
 
@@ -186,6 +317,7 @@ pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabili
 mkdir -p Majik.Core Majik.Core.Api.Tests
 echo "$project" >Majik.Core/Majik.Core.csproj
 echo "$project" >Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj
+dotnet sln Fixture.sln add Majik.Core.Api.Tests >/dev/null
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m guards
 git update-ref refs/remotes/origin/main HEAD
@@ -207,6 +339,7 @@ rm Majik.Core/CardData/Records/card.tsv
 echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
 check "a new Api test can fail the guard trait check" 1 "$(guard_run "$traits")"
 check "the Api test checks per-card tables and guard traits in one run" "$tables|$traits" "$(cat "$work/guard-calls")"
+check "the guards reuse the changed Api test project's graph output" 1 "$(grep -c . "$work/guard-builds")"
 rm Majik.Core.Api.Tests/NewGuardTests.cs
 
 mkdir -p Majik.Core/CardData/Catalog/Facts Majik.Core.Api.Tests/Families
