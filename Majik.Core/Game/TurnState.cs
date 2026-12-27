@@ -61,6 +61,10 @@ public sealed class TurnState
     // or battle attacked adds no player. Null until the first player is attacked.
     private Dictionary<Guid, HashSet<Guid>>? _opponentsAttacked;
 
+    /// <summary>CR 508.6. The opponents attacked by this player across all combats this turn.</summary>
+    internal IReadOnlySet<Guid>? AttackedOpponentsOf(Player player) =>
+        _opponentsAttacked is { } attacked && attacked.TryGetValue(player.Id, out var opponents) ? opponents : null;
+
     /// <summary>Records one creature as declared, before publishing any attack event (CR 508.1k, 508.1m).
     /// <paramref name="attackedOpponent"/> is the player it was declared attacking, or null when it was declared
     /// attacking a planeswalker or a battle (CR 508.6).</summary>

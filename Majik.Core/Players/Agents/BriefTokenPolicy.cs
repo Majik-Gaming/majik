@@ -19,7 +19,7 @@ internal static class BriefTokenPolicy
     internal static bool ServesNow(GameContext game)
     {
         if (game.CurrentPhase is not { } step) return true;
-        if (game.Self == game.ActivePlayer) return step is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat;
+        if (game.Self == game.ActivePlayer) return game.CanPrepareForCombat;
         return step switch
         {
             StepStateType.DeclareAttackers => CombatStatus.Of(game.Self) is { } combat
