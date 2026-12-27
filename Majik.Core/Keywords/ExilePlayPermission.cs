@@ -129,7 +129,7 @@ public static class ExilePlayPermission
     ///
     /// <para>
     /// Returns the <see cref="Action"/> the scheduled handler runs to revoke
-    /// the grant (it clears the per-card stamp). Callers that want to revoke
+    /// this grant. The stamp stays while an equivalent timed grant is open. Callers that want to revoke
     /// early — or that have no bus — may invoke or store it; with a bus it also
     /// fires automatically at the expiry moment and unsubscribes.
     /// </para>

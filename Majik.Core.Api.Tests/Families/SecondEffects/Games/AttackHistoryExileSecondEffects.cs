@@ -10,7 +10,7 @@ internal sealed class AttackHistoryExileSecondEffects : ISecondEffectGames
     public IEnumerable<SecondEffectGame> Games =>
     [
         new(new("triggered", "operand/attack history", "departed opponent", ReadTime.Resolve),
-            AttackHistoryExileInAGameTests.Worf, Citation, "ability[1].Effect.Count", new QuantityDef.OpponentsAttackedThisTurn(),
+            AttackHistoryExileInAGameTests.Worf, Citation, "ability[0].Effect.Count", new QuantityDef.OpponentsAttackedThisTurn(),
             typeof(AttackHistoryExileInAGameTests),
             nameof(AttackHistoryExileInAGameTests.RepeatedAttacksCountDepartedOpponentsAndStopAtTheEndOfTheLibrary),
             [5, 4], ["Grizzly Bears"]),
