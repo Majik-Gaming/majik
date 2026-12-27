@@ -42,6 +42,7 @@ public sealed class CastPermissionGuardTests
             "Majik.Core/Definitions/Effects/LookAndCastBySourcePower.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
             "Majik.Core/Definitions/Effects/CastLesserSharedTypeFromHand.cs",
+            "Majik.Core/Keywords/Rebound.cs",
             "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
             "Majik.Core/Definitions/Effects/CounterThenCast.cs",
             "Majik.Core/Players/Agents/CastJudge.cs", "Majik.Core/Primitives/CardCopies.cs",

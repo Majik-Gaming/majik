@@ -67,6 +67,11 @@ public static partial class CastJudge
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
 
+    /// <summary>CR 702.88a. Credit the chance of one more useful cast when comparing hand casts.
+    /// The offer itself is judged again in the upkeep position.</summary>
+    public static int ReboundValue(GameContext game, ICard card) =>
+        card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
+
     // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
     // The real play will still be judged from exile with priority (CR 305.2, 601.3).
     internal static bool CanPlayAfterLook(GameContext game, Player player, ICard card, HiddenZoneReveals.Scope showing)
