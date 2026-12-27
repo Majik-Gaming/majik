@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -59,6 +60,14 @@ public sealed class CountedAttackPumpInAGameTests
         Assert.True(observed);
         Assert.All(new[] { source, ally, resting, foe }, card => AssertSize(card, 0));
     }
+
+    [Theory]
+    [InlineData("When this creature enters", "creatures you control" + Pump)]
+    [InlineData("Whenever this creature attacks", "target creature gets +X/+X until end of turn" + Count)]
+    [InlineData("Whenever this creature attacks", "creatures you control get +X/+1 until end of turn" + Count)]
+    [InlineData("Whenever this creature attacks", "creatures you control get +X/+X until end of turn, where X is the number of creatures you control")]
+    public void TheReaderLeavesOtherEventsAndAmountsUnclaimed(string head, string words) =>
+        Assert.Null(TriggerProductGame.TryFrame(head, words));
 
     [Fact]
     public async Task FurtherCombatsStackTheirBonusesAndRememberTheOpponentWhoLeft()
@@ -249,7 +258,9 @@ public sealed class CountedAttackPumpInAGameTests
 
     private static Permanent PutSource(TestGame table, string group = "creatures you control")
     {
-        var frame = TriggerProductGame.Frame("Whenever this creature attacks", group + Pump);
+        const string head = "Whenever this creature attacks";
+        var frame = TriggerProductGame.Frame(head, group + Pump);
+        Assert.Equal(head + ", " + group + Pump + ".", Grammar.Engine.Start(null).Render(NodeKind.Ability, frame));
         var definition = CardDefinition.Creature("Fixture Captain", "", 1, 4).WithAbility(frame);
         var creature = (Permanent)table.Place(table.Alice, (Card)DefinitionBuild.Build(definition.Build(), table.Alice));
         creature.ClearSummoningSickness();

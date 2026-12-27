@@ -1,0 +1,4 @@
+card	line	proved by	text
+Korok, Liberated Rage	hash	aaf9eaa3fd5d50cf	
+Korok, Liberated Rage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Artifact Creature — Klingon Borg 2/2
+Korok, Liberated Rage	1	family:triggered(watched-event;Battlefront — Whenever ~ attacks^ creatures you control get +X/+X until end of turn^ where X is the number of opponents you attacked this turn.)	Battlefront — Whenever Korok attacks, creatures you control get +X/+X until end of turn, where X is the number of opponents you attacked this turn.
