@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Honor Guard	hash	5cace5ec80f4f80a	
+Benalish Honor Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 2/2
+Benalish Honor Guard	1	family:self-count-bonus(+1/+0 legendary creature you control)	This creature gets +1/+0 for each legendary creature you control.
