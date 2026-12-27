@@ -159,6 +159,49 @@ public sealed class ReboundKeywordInAGameTests
         Assert.Equal(2, alice.Zones.Hand.Count);
     }
 
+    // CR 712.11. The entry ability of a two-faced card is on its front face, and the bots read it there.
+    [Theory]
+    [InlineData("heuristic", "Witch Enchanter", ZoneType.Graveyard)]
+    [InlineData("mcts", "Witch Enchanter", ZoneType.Graveyard)]
+    [InlineData("heuristic", "Hill Giant", ZoneType.Exile)]
+    [InlineData("mcts", "Hill Giant", ZoneType.Exile)]
+    public async Task TheBotRecastsABlinkOnlyForAnEntryThatHelps(string strategy, string creature, ZoneType end)
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: ScenarioKit.Library));
+        var alice = game.Alice;
+        var own = game.Place(alice, creature);
+        var spell = await ScenarioKit.Cast(game, alice, "Ephemerate", "W", own);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, spell.Zone);
+        var stone = game.Place(game.Bob, "Mind Stone");
+
+        game.SetAgent(alice, Majik.Bot.BotSeat.Create(alice, "Burn", 1, strategy));
+        game.SetTurn(alice, turn: 3);
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.Equal(end, spell.Zone);
+        Assert.Equal(end == ZoneType.Graveyard ? ZoneType.Graveyard : ZoneType.Battlefield, stone.Zone);
+    }
+
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task TheBotSavesACreatureWithABlinkFromItsHand(string strategy)
+    {
+        using var game = new TestGame();
+        var (alice, bob) = (game.Alice, game.Bob);
+        var bears = game.Place(alice, "Grizzly Bears");
+        game.Place(alice, "Plains");
+        var spell = game.Place(alice, "Ephemerate", ZoneType.Hand);
+        game.SetAgent(alice, Majik.Bot.BotSeat.Create(alice, "Burn", 1, strategy));
+
+        await ScenarioKit.Cast(game, bob, "Lightning Bolt", "R", bears);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, bears.Zone);
+        Assert.Equal(ZoneType.Exile, spell.Zone);
+    }
+
     [Fact]
     public void WorldAtWarStillNeedsItsExtraCombatLine()
     {

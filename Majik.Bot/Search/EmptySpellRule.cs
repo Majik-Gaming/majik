@@ -150,8 +150,10 @@ internal static class EmptySpellRule
     private static bool HasAnEntersAbility(object candidate)
     {
         if (candidate is not Permanent { IsToken: false } permanent) return false;
-        var name = permanent.Name;
-        foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
+        var row = SharedCardData.Repo.GetByName(permanent.Name);
+        // CR 712.11: a card of two faces comes back with its front face up, and its text is on that face.
+        var (name, text) = row?.Faces is [var front, ..] ? (front.Name, front.OracleText) : (permanent.Name, row?.OracleText);
+        foreach (Match line in EntersLine.Matches(text ?? ""))
         {
             var who = line.Groups["who"].Value;
             if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
