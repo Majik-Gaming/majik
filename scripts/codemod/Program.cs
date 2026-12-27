@@ -21,6 +21,7 @@ const string Usage = """
       --exclude <p>     a file, folder or glob to leave out of the paths; repeatable
       --dry-run         print what would change (per-file counts, the sites left) and write nothing
       --diff            also print the changed lines of each file
+      --sites           also list every rewritten site
       --check           a dry run that exits 1 when anything would still be rewritten
       --limit <N>       rewrite at most N sites, in path order; the rest are listed as left
       --project <dir>   the folder whose sources make the compilation (default: the folder with the .csproj above each path)
@@ -36,7 +37,7 @@ try
     string? rewrite = null;
     string? project = null;
     int? limit = null;
-    bool dryRun = false, diff = false, check = false, list = false, selfTest = false;
+    bool dryRun = false, diff = false, sites = false, check = false, list = false, selfTest = false;
     var paths = new List<string>();
     var excludes = new List<string>();
     var references = new List<string>();
@@ -54,6 +55,7 @@ try
             case "--limit": limit = int.TryParse(Value("--limit"), out var n) && n >= 0 ? n : throw new UsageException("--limit needs a number"); break;
             case "--dry-run": dryRun = true; break;
             case "--diff": diff = true; break;
+            case "--sites": sites = true; break;
             case "--check": check = true; dryRun = true; break;
             case "--branch": branch = true; break;
             case "--audit": audit = Value("--audit"); break;
@@ -93,10 +95,10 @@ try
         DryRun = dryRun,
         Limit = limit,
     }, registry);
-    ReportWriter.Write(Console.Out, report, diff);
+    ReportWriter.Write(Console.Out, report, diff, sites);
     if (report.Errors.Count > 0) return 1;
     var strict = registry.First(r => r.Name == rewrite).SkipsFailCheck;
-    return check && (report.Rewritten > 0 || strict && report.Skipped > 0) ? 1 : 0;
+    return check && (report.Rewritten > 0 || strict && (report.Skipped > 0 || report.Unrecognized > 0)) ? 1 : 0;
 }
 catch (UsageException e)
 {

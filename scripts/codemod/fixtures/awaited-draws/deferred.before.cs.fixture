@@ -1,0 +1,8 @@
+using Majik.Core.Primitives;
+
+namespace Majik.Core.Keywords;
+
+class CyclingAbility
+{
+    public int Activate(object player) => Fx.DrawCards(player, 1);
+}
