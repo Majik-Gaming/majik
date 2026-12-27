@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 
@@ -7,11 +8,14 @@ namespace Majik.Core.Rules;
 /// offering and the bots.</summary>
 public static class CounterRules
 {
-    /// <summary>False for a spell that can't be countered, by its own stamp, by an effect that lasts this turn or by a
-    /// permanent's static ability (<see cref="SpellsCannotBeCounteredAbility"/>).
-    /// Abilities and every other stack object can be countered by what counters them.</summary>
-    public static bool CanBeCountered(IStackObject o) =>
-        o is not ISpell spell
-        || !spell.CannotBeCountered
-        && !(o is Spell card && (CastingRestrictions.CannotBeCounteredThisTurn(card) || SpellsCannotBeCounteredAbility.Protects(card)));
+    /// <summary>False for a spell or ability protected from counters (CR 101.2). The stack entry stays a legal target.</summary>
+    public static bool CanBeCountered(IStackObject o) => StackEntry.Unwrap(o) switch
+    {
+        Spell card => !card.CannotBeCountered && !CastingRestrictions.CannotBeCounteredThisTurn(card)
+            && !SpellsCannotBeCounteredAbility.Protects(card),
+        ISpell spell => !spell.CannotBeCountered,
+        IStackObject ability when ability is IActivatedAbility or ITriggeredAbility =>
+            !SpellsCannotBeCounteredAbility.Protects(o),
+        _ => true,
+    };
 }

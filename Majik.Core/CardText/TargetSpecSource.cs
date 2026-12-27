@@ -34,6 +34,10 @@ internal static class TargetSpecSource
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
                 ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;
+        if (spec.Filter is StackObjectSelector stackObjects)
+            return StackTargetPhrase.Print(spec) == spec.Description
+                ? $"StackTargetPhrase.Describe(new TargetSpec(new StackObjectSelector(StackObjectKind.{stackObjects.Kinds}), 1, 1, TargetRules.None))"
+                : null;
         if (spec.Filter is SpellOrPermanentSelector alternatives)
             return SpellOrPermanentTargetPhrase.Print(spec) == spec.Description
                 && WriteFilter(alternatives.Spell) is { } stack && WriteFilter(alternatives.Permanent) is { } board

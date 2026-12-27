@@ -39,31 +39,45 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// put on the stack and again after anything above it is cast, activated or
 /// resolves, so responses and triggers above it do not count as its own
 /// change. State-based actions after a resolution above it can still count,
-/// so the detector can miss a spell that did nothing; it does not report one
-/// that changed the fingerprint.</para>
+/// so the detector can miss a spell that did nothing. A state change made by a
+/// copy for the same controller counts for the cast it copied: the copy can
+/// use what would have been available to the original (CR 707.10).</para>
 /// </summary>
 public sealed class NoChangeDetector
 {
-    private readonly GameFacade _facade;
+    private readonly Majik.Core.Game.Game _game;
     private readonly IReadOnlyDictionary<Player, char> _seats;
     private readonly object _gate = new();
     private readonly Dictionary<object, Stack<Snapshot>> _pending = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<ICard> _movedToStack = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<ISpell, ISpell> _copySources = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<ISpell> _changedByCopy = new(ReferenceEqualityComparer.Instance);
     private readonly Dictionary<string, int> _counts = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _seatCounts = new(StringComparer.Ordinal);
 
     private sealed record Snapshot(Dictionary<string, string> State);
 
-    public NoChangeDetector(GameFacade facade)
+    public NoChangeDetector(GameFacade facade) : this(facade.Seats[0].Game!) { }
+
+    internal NoChangeDetector(Majik.Core.Game.Game game)
     {
-        _facade = facade;
-        _seats = facade.Seats.Select((player, i) => (player, label: FullGameGateRunner.SeatLetter(i)))
+        _game = game;
+        _seats = game.Players.Select((player, i) => (player, label: FullGameGateRunner.SeatLetter(i)))
             .ToDictionary(seat => seat.player, seat => seat.label);
-        var bus = facade.EventBus;
+        var bus = game.Services.EventBus;
         bus.Subscribe<CardMovedEvent>(OnMoved);
         bus.Subscribe<SpellCastEvent>(e => Push(e.Spell, e.Spell.Card));
+        bus.Subscribe<SpellCopiedEvent>(OnCopied);
         bus.Subscribe<AbilityActivatedEvent>(e => Push(e.Ability, null));
-        bus.Subscribe<SpellCounteredEvent>(e => { lock (_gate) Pop(e.CounteredSpell); });
+        bus.Subscribe<SpellCounteredEvent>(e =>
+        {
+            lock (_gate)
+            {
+                Pop(e.CounteredSpell);
+                _copySources.Remove(e.CounteredSpell);
+                _changedByCopy.Remove(e.CounteredSpell);
+            }
+        });
         bus.Subscribe<StackObjectResolvedEvent>(OnResolved);
     }
 
@@ -102,25 +116,44 @@ public sealed class NoChangeDetector
         }
     }
 
+    private void OnCopied(SpellCopiedEvent e)
+    {
+        lock (_gate)
+        {
+            if (e.Original is not { } original || !ReferenceEquals(e.Spell.Controller, original.Controller)
+                || !_pending.ContainsKey(original)) return;
+            _copySources.Add(e.Spell, original);
+            Push(e.Spell, e.Spell.Card);
+        }
+    }
+
     private void OnResolved(StackObjectResolvedEvent e)
     {
         lock (_gate)
         {
             var top = e.StackObject;
-            var card = (top as ISpell)?.Card;
+            var spell = top as ISpell;
+            var card = spell?.Card;
             if (Pop(top) is { } before)
             {
                 var after = Fingerprint(card);
+                var changed = !Same(before.State, after);
+                if (spell is not null)
+                {
+                    changed |= _changedByCopy.Remove(spell);
+                    if (_copySources.Remove(spell, out var original) && changed && _pending.ContainsKey(original))
+                        _changedByCopy.Add(original);
+                }
                 var judged = top switch
                 {
-                    ISpell spell when spell.Card.HasType(CardType.Instant) || spell.Card.HasType(CardType.Sorcery)
-                        => ("Cast", spell.Card.Name),
+                    ISpell cast when cast is not Majik.Core.Spells.Spell { IsCopy: true }
+                        && (cast.Card.HasType(CardType.Instant) || cast.Card.HasType(CardType.Sorcery)) => ("Cast", cast.Card.Name),
                     // CR 606.4 — a "+N" loyalty ability's cost already changed the planeswalker.
                     ActivatedAbility { RaisedLoyaltyAsCost: true } => default((string, string)?),
                     IActivatedAbility ability when SourceName(ability) is { } name => ("Activation", name),
                     _ => default((string, string)?),
                 };
-                if (judged is { } j && Same(before.State, after)) Count(j.Item1, j.Item2, (top as Majik.Core.Stack.IStackObject)?.Controller);
+                if (judged is { } j && !changed) Count(j.Item1, j.Item2, top.Controller);
             }
             // Anything still waiting below is compared against the state after this.
             if (_pending.Count > 0) Refresh(new Snapshot(Fingerprint(null)));
@@ -174,7 +207,6 @@ public sealed class NoChangeDetector
     private Dictionary<string, string> Fingerprint(ICard? exclude)
     {
         var fp = new Dictionary<string, string>(StringComparer.Ordinal);
-        var f = _facade;
         foreach (var (p, who) in _seats)
         {
             fp[$"{who} life"] = p.LifeTotal.ToString();
@@ -198,11 +230,11 @@ public sealed class NoChangeDetector
                     fp[$"{who} {c.InstanceId:N}"] = Describe(c);
             }
         }
-        foreach (var (k, v) in Registries.Counts(f)) fp[k] = v.ToString();
+        foreach (var (k, v) in Registries.Counts(_game)) fp[k] = v.ToString();
         // The other objects on the stack: countering a triggered ability
         // changes nothing else (CR 701.6b). Objects being judged are left out
         // (the resolving one is gone after it resolves).
-        fp["stack"] = string.Join(",", LiveStack(f).GetAll()
+        fp["stack"] = string.Join(",", _game.Services.Stack.GetAll()
             .Where(o => !_pending.ContainsKey(o))
             .Select(o => System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o).ToString()));
         return fp;
@@ -212,13 +244,6 @@ public sealed class NoChangeDetector
     // grant is the whole effect of a spell like Flashback.
     private static string CardKey(ICard c) =>
         c.InstanceId.ToString("N") + (c is Card k && k.RuntimeFlashbackCost != null ? "+fb" : "");
-
-    // The facade keeps its stack internal; the gate reads it for the fingerprint.
-    private static readonly PropertyInfo LiveStackProperty = typeof(GameFacade)
-        .GetProperty("LiveStack", BindingFlags.NonPublic | BindingFlags.Instance)
-        ?? throw new InvalidOperationException("GameFacade.LiveStack not found");
-
-    private static Majik.Core.Stack.Stack LiveStack(GameFacade f) => (Majik.Core.Stack.Stack)LiveStackProperty.GetValue(f)!;
 
     private string Describe(Permanent c)
     {
@@ -231,9 +256,9 @@ public sealed class NoChangeDetector
         {
             try
             {
-                var cc = _facade.ContinuousEffects.Compute(cr);
+                var cc = _game.Services.Effects.Compute(cr);
                 parts.Add($"{cc.Power}/{cc.Toughness} d{cr.Damage}");
-                parts.Add(string.Join("+", _facade.ContinuousEffects.EffectiveKeywords(cr).OrderBy(k => k, StringComparer.Ordinal)));
+                parts.Add(string.Join("+", _game.Services.Effects.EffectiveKeywords(cr).OrderBy(k => k, StringComparer.Ordinal)));
             }
             catch (Exception) { parts.Add($"{cr.GetPower()}/{cr.GetToughness()} d{cr.Damage}"); }
         }
@@ -266,7 +291,7 @@ public sealed class NoChangeDetector
 
         private static readonly Dictionary<Type, FieldInfo[]> Fields = new();
 
-        public static IEnumerable<(string Key, int Count)> Counts(GameFacade f)
+        public static IEnumerable<(string Key, int Count)> Counts(Majik.Core.Game.Game game)
         {
             foreach (var (name, store, current) in Ambient.Value)
             {
@@ -276,10 +301,10 @@ public sealed class NoChangeDetector
                 foreach (var (field, count) in CollectionCounts(live))
                     if (!CastingCounters.Contains(field)) yield return ($"{name}.{field}", count);
             }
-            foreach (var (field, count) in CollectionCounts(f.ContinuousEffects).Where(x => !x.Field.Contains("cache", StringComparison.OrdinalIgnoreCase)))
+            foreach (var (field, count) in CollectionCounts(game.Services.Effects).Where(x => !x.Field.Contains("cache", StringComparison.OrdinalIgnoreCase)))
                 yield return ($"ContinuousEffects.{field}", count);
-            foreach (var (field, count) in CollectionCounts(f.Replacements)) yield return ($"Replacements.{field}", count);
-            foreach (var (field, count) in CollectionCounts(f.Triggers).Where(x => x.Field is "_abilities" or "_pending"))
+            foreach (var (field, count) in CollectionCounts(game.Services.Replacements)) yield return ($"Replacements.{field}", count);
+            foreach (var (field, count) in CollectionCounts(game.Services.Triggers).Where(x => x.Field is "_abilities" or "_pending"))
                 yield return ($"Triggers.{field}", count);
         }
 

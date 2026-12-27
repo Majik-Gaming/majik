@@ -347,6 +347,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(string) ? "Goblin"
                 : type == typeof(ManaColor) ? ManaColor.Red
                 : type == typeof(Timestamp) ? new Timestamp(7)
+                : type == typeof(CleanupLifetime) ? new CleanupLifetime(1)
                 : type == typeof((Timestamp, EntryAnchor)) ? (new Timestamp(7), EntryAnchor.Dragons)
                 : type == typeof(CardType) ? CardType.Artifact
                 : type == typeof(ObjectRef) ? new ObjectRef(Guid.NewGuid(), 1)

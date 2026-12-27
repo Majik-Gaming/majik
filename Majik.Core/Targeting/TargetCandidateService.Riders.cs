@@ -1,6 +1,5 @@
 using System;
 using System.Text.RegularExpressions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -14,25 +13,21 @@ public static partial class TargetCandidateService
     /// "activated ability", "triggered ability" ("activated or triggered
     /// ability" names both; "spell or ability" names all three). Null when it
     /// names no ability.</summary>
-    internal static (bool Spell, bool Activated, bool Triggered)? StackKinds(string d)
+    internal static StackObjectKind? StackKinds(string d)
     {
         var anyAbility = d.Contains("spell or ability");
         var activated = anyAbility || d.Contains("activated ability") || d.Contains("activated or triggered ability");
         var triggered = anyAbility || d.Contains("triggered ability");
         if (!activated && !triggered) return null;
-        return (d.Contains("spell"), activated, triggered);
+        return (d.Contains("spell") ? StackObjectKind.Spell : StackObjectKind.None)
+            | (activated ? StackObjectKind.Activated : StackObjectKind.None)
+            | (triggered ? StackObjectKind.Triggered : StackObjectKind.None);
     }
 
     private static bool IsStackKind(object o, string? description)
     {
-        if (StackKinds((description ?? string.Empty).ToLowerInvariant()) is not { } k) return false;
-        return Majik.Core.Stack.StackEntry.Unwrap(o) switch
-        {
-            ISpell => k.Spell,
-            IActivatedAbility => k.Activated,
-            ITriggeredAbility => k.Triggered,
-            _ => false,
-        };
+        return StackKinds((description ?? string.Empty).ToLowerInvariant()) is { } kinds
+            && StackObjectSelector.Matches(o, kinds);
     }
 
     private static readonly Regex ManaValueRider = new(

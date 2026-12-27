@@ -146,7 +146,6 @@ public class UnsupportedSpellsTests
         ["Lead the Stampede"] = 4406,
         ["Light Up the Stage"] = 3836,
         ["Memory Deluge"] = 4076,
-        ["Past in Flames"] = 4076,
         ["Pelakka Predation"] = 3641,
         ["Punishment"] = 3730,
         ["Reanimate"] = 4795,
@@ -305,7 +304,7 @@ public class UnsupportedSpellsTests
         cast.Should().NotContain("Light Up the Stage", "the rejected cast never began");
     }
     /// <summary>
-    /// Issue 3640 — the split-card table matches the card data, covers every
+    /// Issue 3640 — the split-card index covers every
     /// implemented split card, and the halves with no live definition are
     /// exactly <see cref="UnsupportedSpells.SplitHalves"/>. Every implemented
     /// adventurer card has a definition for its adventure.
@@ -323,8 +322,6 @@ public class UnsupportedSpellsTests
         var stack = facade.LiveStack;
 
         var unresolved = new SortedSet<string>(StringComparer.Ordinal);
-        var tableNames = Majik.Core.Game.SplitCards.All.Select(s => s.Name).ToHashSet(StringComparer.Ordinal);
-        var dataSplitCards = new SortedSet<string>(StringComparer.Ordinal);
         var adventures = 0;
         foreach (var name in ImplementedCardNames.All)
         {
@@ -334,9 +331,8 @@ public class UnsupportedSpellsTests
             if (sides.Length == 2 && Spell(sides[0]) && Spell(sides[1]) && !sides[1].Contains("Adventure")
                 && entity.Name == name)
             {
-                dataSplitCards.Add(name);
                 var spec = Majik.Core.Game.SplitCards.Named(name);
-                spec.Should().NotBeNull($"{name} is a split card: add it to SplitCards");
+                spec.Should().NotBeNull($"{name} has split spell faces in the card data");
                 entity.ManaCost.Should().Be($"{spec!.Left.ManaCost} // {spec.Right.ManaCost}", $"{name}'s half costs");
                 sides[0].StartsWith("Sorcery").Should().Be(spec.Left.IsSorcery, $"{name}'s left half type");
                 sides[1].StartsWith("Sorcery").Should().Be(spec.Right.IsSorcery, $"{name}'s right half type");
@@ -380,7 +376,6 @@ public class UnsupportedSpellsTests
             }
         }
 
-        dataSplitCards.Should().BeEquivalentTo(tableNames, "SplitCards lists exactly the implemented split cards");
         adventures.Should().BeGreaterThan(4, "Bonecrusher Giant, Brazen Borrower, Murderous Rider and others are implemented");
         string.Join(", ", unresolved.Except(UnsupportedSpells.SplitHalves)).Should().BeEmpty(
             "these split halves have no live definition: implement them, or (only if that cannot be done now) list them");

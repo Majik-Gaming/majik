@@ -126,6 +126,21 @@ test('the page shows the figures of the data branch, their revision and time', t
   assert.equal(build('').html.includes('05:00 UTC'), false, 'without a ref the checked-in copy is shown');
 });
 
+test('the three card states stay those of the measurement when the card names are not at hand or have moved on', t => {
+  const { figures, publish, build } = repository(t);
+  const next = figures(1);
+  const override = JSON.parse(fs.readFileSync(new URL('focus-decks.json', import.meta.url), 'utf8'));
+  const deck = next.other.decks.find(row => row.fourSeats.refusedCards > 1);
+  const left = Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
+  next.focus = { current: { deck: deck.name, started: '2026-12-22' }, override };
+  next.beingChecked = { revision: next.other.revision, measured: next.other.measured, count: 1, names: ['Card A'], currentDeckCount: 1 };
+  publish(format(next));
+  const { html } = build();
+  assert.ok(html.includes(`<h3>${deck.name}</h3>`));
+  assert.ok(html.includes(`aria-label="${deck.distinctCards - left} work; 1 built, being checked; ${left - 1} still to build"`));
+  assert.doesNotMatch(html, /id="latest-work"|Card A/, 'no list without the judge of the build');
+});
+
 test('a missing branch or a bad file never fails the build or shows what it holds', t => {
   const { figures, publish, build } = repository(t);
   assert.doesNotMatch(build().html, /05:00 UTC/);

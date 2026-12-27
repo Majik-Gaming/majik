@@ -20,7 +20,7 @@ internal static class ReturnSpellToHandPhrase
 
     private static TargetSpec? ReadTarget(string phrase) =>
         phrase.StartsWith("target spell or ", StringComparison.Ordinal)
-            ? SpellOrPermanentTargetPhrase.Read(phrase) : StackTargetPhrase.Read(phrase);
+            ? SpellOrPermanentTargetPhrase.Read(phrase) : StackTargetPhrase.ReadSpell(phrase);
 
     internal static string? Write(TargetSpec target) =>
         (StackTargetPhrase.Print(target) ?? SpellOrPermanentTargetPhrase.Print(target)) is { } words

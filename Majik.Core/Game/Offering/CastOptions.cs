@@ -557,13 +557,14 @@ internal static class CastOptions
         // card's printed spell, the right half (and, with fuse, both halves,
         // CR 702.102) is cast for its own cost. The half travels with the
         // option, so no prompt asks which half.
-        if (SplitCards.For(card) is { } split)
+        // Rule 702.127a. Reading a pair's faces does not supply its cast route.
+        if (SplitCards.For(card) is { } split && CastFaces.HasSplitCastRoute(split))
         {
             yield return new CastOption(SplitLeftId, card, ZoneType.Hand, SplitHalfKind, split.Left.Cost,
                 $"Cast {split.Left.Name}", Alternative: null, Additional: null);
             yield return new CastOption(SplitRightId, card, ZoneType.Hand, SplitHalfKind, split.Right.Cost,
                 $"Cast {split.Right.Name}", new SplitCardCastCost(split, fused: false), Additional: null);
-            if (split.Fuse)
+            if (split.Fuse && card.Zone == ZoneType.Hand)
             {
                 yield return new CastOption(FuseId, card, ZoneType.Hand, FuseKind, split.FusedCost,
                     $"Cast {split.Left.Name} and {split.Right.Name} (fused)", new SplitCardCastCost(split, fused: true), Additional: null);
@@ -659,7 +660,7 @@ internal static class CastOptions
         }
     }
 
-    private static IEnumerable<CastOption> FromGraveyard(ICard card, Player self, GameContext ctx)
+    internal static IEnumerable<CastOption> FromGraveyard(ICard card, Player self, GameContext ctx)
     {
         if (card is not Card concrete) yield break;
 
@@ -711,10 +712,10 @@ internal static class CastOptions
     /// granted cast: the offer and the bot's probes both read it. Fuse is the
     /// hand's alone (CR 702.102a).
     /// </summary>
-    internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx)
+    internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx, bool forecastOwnManaGrant = false)
     {
         var liveFlashback = ContinuousEffectsService.HasStaticFlashbackProvider(self);
-        if ((!liveFlashback && card is
+        if ((!forecastOwnManaGrant && !liveFlashback && card is
                 { RuntimeFlashbackChargesItsManaCost: false, RuntimeFreeFlashback: false, RuntimeEscapeExileCount: null })
             || OnlyPlaysAsLand(card))
         {
@@ -728,11 +729,11 @@ internal static class CastOptions
             using var asCast = face is null ? null : card.ReadAsFace(face);
             var own = way.Kind == NormalKind && way.BackFace != true;
             var faceName = own ? null : face?.Name;
-            foreach (var (id, kind, label, price) in GrantedPrices(card, faceName, liveFlashback))
+            foreach (var (id, kind, label, price) in GrantedPrices(card, faceName, liveFlashback, forecastOwnManaGrant))
             {
                 // CR 702.34a — the judge's own reading of this price. One that
                 // can't be paid (CR 118.6) is listed: the dry run refuses it.
-                if (!CastCosts.IsOwnGraveyardWay(card, self, price)) continue;
+                if (!CastCosts.IsOwnGraveyardWay(card, self, price, forecastOwnManaGrant)) continue;
                 var cost = ForSpell(way.Alternative, price);
                 var option = new CastOption(own ? id : $"{id}-{way.Id}", card, ZoneType.Graveyard, kind,
                     cost.AlternativeManaCost, label, cost, Additional: null, way.BackFace);
@@ -755,15 +756,14 @@ internal static class CastOptions
 
     // The granted prices of the spell the card reads as now.
     private static IEnumerable<(string Id, string Kind, string Label, IAlternativeCost Price)> GrantedPrices(
-        Card card, string? faceName, bool liveFlashback)
+        Card card, string? faceName, bool liveFlashback, bool forecastOwnManaGrant)
     {
-        foreach (var (byEffect, escape) in PrintedCastCosts.Escapes(card))
-        {
-            if (byEffect) yield return (GrantedEscapeId, EscapeKind, EscapeLabel(faceName ?? card.Name, escape), escape);
-        }
+        if (!forecastOwnManaGrant)
+            foreach (var (byEffect, escape) in PrintedCastCosts.Escapes(card))
+                if (byEffect) yield return (GrantedEscapeId, EscapeKind, EscapeLabel(faceName ?? card.Name, escape), escape);
         var spell = faceName is null ? "" : $" {faceName}";
         // With a free grant, a pay-zero grant is equivalent, and the free grant also works for a card with no mana cost.
-        var paid = card.RuntimeFlashbackChargesItsManaCost
+        var paid = forecastOwnManaGrant || card.RuntimeFlashbackChargesItsManaCost
             && (!card.RuntimeFreeFlashback || !card.ManaCostValue.IsZero);
         if (paid)
         {
@@ -771,6 +771,7 @@ internal static class CastOptions
             yield return (GrantedFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(mana)}",
                 new FlashbackAlternativeCost(mana) { Origin = FlashbackOrigin.TemporaryMana });
         }
+        if (forecastOwnManaGrant) yield break;
         if (card.RuntimeFreeFlashback)
         {
             // Keep the historical ID when a free grant is the card's only temporary flashback.

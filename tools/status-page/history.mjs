@@ -2,7 +2,7 @@
 // the Commander figures' history on the `status-data` branch. Both are data that could hold anything, so every
 // value is checked, a bad one is left out, and no message quotes what was read.
 import { dataFile, strict } from './commander-data.mjs';
-import { arrange } from './commander-progress.mjs';
+import { arrange, cardsLeft } from './commander-progress.mjs';
 import { DAY } from './estimate.mjs';
 
 export const historyFile = 'catalog-history.tsv';
@@ -101,7 +101,11 @@ export function deckCounts(progress) {
  * The Commander readings, oldest first, as {time, decks, finished, missing}: each publication that passes the
  * strict check, or the last of each day once there are many. `checkedIn` and `mainRef` are the check's.
  */
-export function readDeckHistory({ git, ref, checkedIn, mainRef, now = Date.now() }) {
+export function readDeckHistory(options) {
+  return readCommanderHistory(options).decks;
+}
+
+export function readCommanderHistory({ git, ref, checkedIn, mainRef, deckName, now = Date.now() }) {
   const commits = commitsOf(git, ref, dataFile, now);
   const main = git('rev-list', mainRef);
   if (main.status !== 0) throw new Error('main could not be read.');
@@ -109,17 +113,24 @@ export function readDeckHistory({ git, ref, checkedIn, mainRef, now = Date.now()
   const slot = ([commit, time]) => commits.length > everyReading ? Math.floor(time / DAY) : commit;
   const readings = [];
   const taken = new Set();
+  const selected = [];
   for (const entry of commits.toReversed()) {
     const [commit, time] = entry;
-    if (taken.has(slot(entry))) continue;
+    if (!deckName && taken.has(slot(entry))) continue;
     const text = show(git, commit, dataFile);
     try {
       const progress = strict(text ?? '', { checkedIn, isMerged: revision => merged.has(revision), now });
-      readings.push({ time, ...deckCounts(progress) });
-      taken.add(slot(entry));
+      if (!taken.has(slot(entry))) {
+        readings.push({ time, ...deckCounts(progress) });
+        taken.add(slot(entry));
+      }
+      if (deckName) {
+        const deck = [...progress.priority.decks, ...progress.other.decks].find(row => row.name === deckName);
+        if (deck) selected.push({ time, left: cardsLeft(deck) });
+      }
     } catch {
       // Not the published form: left out.
     }
   }
-  return readings.reverse();
+  return { decks: readings.reverse(), selected: selected.reverse() };
 }
