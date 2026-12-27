@@ -1,0 +1,4 @@
+card	line	proved by	text
+Right of Vengeance	hash	aeef99612c9d2600	
+Right of Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Right of Vengeance	1	family:spell-instruction(repeat-this-turn;until end of turn%2C whenever a creature deals combat damage to you%2C destroy that creature and create a 2/1 red Klingon Warrior creature token with haste)	Until end of turn, whenever a creature deals combat damage to you, destroy that creature and create a 2/1 red Klingon Warrior creature token with haste.

@@ -1,17 +1,22 @@
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
 {
+    internal const string HitsYou = "Whenever a creature deals combat damage to you";
+
     internal override string Id => "watched-combat-damage";
 
-    internal override bool NamesPlayer(string head) => true;
+    // CR 109.5, 608.2c: "you" is already the controller, so a hit on you introduces only the creature.
+    internal override bool NamesPlayer(string head) => head != HitsYou;
 
     internal override string? NoCombatDamageAmount(string head) =>
-        head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
+        head == HitsYou
+        || head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
         || head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             ? null : base.NoCombatDamageAmount(head);
 
@@ -19,6 +24,7 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
     [
         "Whenever an artifact creature you control deals combat damage to a player",
         "Whenever a creature you control deals combat damage to an opponent",
+        HitsYou,
         "Whenever a creature you control with flying deals combat damage to a player",
         "Whenever a Saproling you control deals combat damage to a player",
     ];
@@ -27,10 +33,20 @@ internal sealed class WatchedCombatDamageEventGame : TriggerEventGame
     // of a narrower head do not name, gives none.
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
-        var narrow = !head.Contains("a creature you control deals", StringComparison.Ordinal);
-        var first = CombatDamageHits.Attacker(game, you, head);
-        var second = CombatDamageHits.Attacker(game, you, head);
+        var toYou = head == HitsYou;
+        var attacker = toYou ? game.Players.Last(seat => seat != you) : you;
+        var narrow = !toYou && !head.Contains("a creature you control deals", StringComparison.Ordinal);
+        var first = CombatDamageHits.Attacker(game, attacker, head);
+        var second = CombatDamageHits.Attacker(game, attacker, head);
         Permanent[] attackers = narrow ? [first, second, CombatDamageHits.Attacker(game, you, "")] : [first, second];
-        return CombatDamageHits.Attack(game, you, attackers, 2, watch);
+        if (!toYou) return CombatDamageHits.Attack(game, attacker, attackers, 2, watch);
+
+        var lifeBeforeCombat = you.LifeTotal;
+        return CombatDamageHits.Attack(game, attacker, attackers, 2, () =>
+        {
+            // CR 510.2–3: watch the instruction from the board after both hits and before either firing resolves.
+            Assert.Equal(lifeBeforeCombat - 2, you.LifeTotal);
+            return watch();
+        }, defender: you);
     }
 }

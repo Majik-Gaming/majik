@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TriggeredRows/DestroyThatCreatureRow.cs	Majik.Core.Api.Tests	class	Families.CombatDealerInAGameTests	-	exact dealer resolution, token creation and copies
+Majik.Core/CardText/Families/TriggeredRows/WatchedCombatDamageRow.cs	Majik.Core.Api.Tests	class	Families.CombatDealerInAGameTests	-	one firing per combat hit on the controller
+Majik.Core.Api.Tests/Families/CombatDealerInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CombatDealerInAGameTests	-	two and four seat combat and replay
