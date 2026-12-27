@@ -14,12 +14,12 @@
     }
   },
   "other": {
-    "revision": "790d321ba3eacd6350eaf4ba49b88741037866c3",
-    "measured": "2026-12-27T12:23Z",
+    "revision": "48f0c0b599c8d73421f4359e4249cf126001f50b",
+    "measured": "2026-12-27T12:52Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":17,"deckProblems":0},"fourSeats":{"refusedCards":17,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":16,"deckProblems":0},"fourSeats":{"refusedCards":16,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1324,
+  "missingCards": 1323,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"790d321ba3eacd6350eaf4ba49b88741037866c3","measured":"2026-12-27T12:23Z","count":9,"names":["Act of Aggression","Act of Treason","Limits of Solidarity","Lose Calm","Own the Day","Relentless Assault","Traitorous Blood","Traitorous Instinct","Unwilling Recruit"],"currentDeckCount":1}
+  "beingChecked": {"revision":"48f0c0b599c8d73421f4359e4249cf126001f50b","measured":"2026-12-27T12:52Z","count":7,"names":["Act of Aggression","Act of Treason","Limits of Solidarity","Lose Calm","Traitorous Blood","Traitorous Instinct","Unwilling Recruit"],"currentDeckCount":0}
 }
