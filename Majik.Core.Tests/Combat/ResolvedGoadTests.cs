@@ -157,6 +157,39 @@ public sealed partial class GoadTests
         Assert.Equal(0, Request(table.Game, a, victim).RequirementsObeyed(victim, c));
     }
 
+    // CR 611.2b, 707.10: "you" in another player's copy is that player, and only their own period of control counts.
+    [Theory]
+    [InlineData("never", false)]
+    [InlineData("before the copy", true)]
+    [InlineData("after the copy", true)]
+    [InlineData("before the copy, then lost and regained", false)]
+    public async Task ACopysControlDurationFollowsItsOwnControllersPeriod(string gained, bool starts)
+    {
+        using var table = Table(4);
+        var (a, b, c, d) = (table.Alice, table.Bob, table.Carol, table.Game.PlayersAsSetUp[3]);
+        var source = Ready(table, b);
+        var victim = Ready(table, a);
+        var ability = Instruction(source, new GoadEffect(
+            new DurationDef.Conditional([new(DurationObject.Source, DurationState.ControlledByYou)])),
+            new TargetRequest("target creature", 1, 1, [victim]));
+        table.SetTurn(b);
+        Assert.True(await table.ActivateAsync(b, ability, victim));
+        if (gained.StartsWith("before the copy", StringComparison.Ordinal)) source.ChangeController(d);
+        OntoTheStack.CopyActivation(table.Services.Stack, (StackActivation)table.Services.Stack.Top!, d, table.Services.EventBus);
+        if (gained == "after the copy") source.ChangeController(d);
+        if (gained.EndsWith("regained", StringComparison.Ordinal))
+        {
+            source.ChangeController(b);
+            source.ChangeController(d);
+        }
+
+        await table.ResolveAsync();
+
+        // The original is Bob's: it starts only where Bob never lost the source.
+        Assert.Equal(gained == "never", table.Game.IsGoadedBy(b, victim));
+        Assert.Equal(starts, table.Game.IsGoadedBy(d, victim));
+    }
+
     [Theory]
     [InlineData(DurationObject.Source, DurationState.OnBattlefield)]
     [InlineData(DurationObject.Source, DurationState.ControlledByYou)]
