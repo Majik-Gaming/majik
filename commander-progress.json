@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "0532c5499109e8ce8dbedc6f4d15937a4f10b3c0",
-    "measured": "2026-12-27T02:07Z",
+    "revision": "7e4adae1abd969263672b99be4f4665ddfa76937",
+    "measured": "2026-12-27T02:18Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":14,"deckProblems":0},"fourSeats":{"refusedCards":14,"deckProblems":0}},
@@ -60,5 +60,5 @@
   ],
   "missingCards": 1352,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"0532c5499109e8ce8dbedc6f4d15937a4f10b3c0","measured":"2026-12-27T02:07Z","count":36,"names":["Ancestral Vision","Assert Authority","Atraxi Warden","By Force","Collision // Colossus","Corpulent Corpse","Crashing Footfalls","Defabricate","Deny Existence","Deny the Divine","Dissipate","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Expansion // Explosion","Gargadon","Giant Dustwasp","Heroes Remembered","Integrity // Intervention","Keldon Halberdier","Knight of Old Benalia","Liquify","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Repudiate // Replicate","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shivan Meteor","Sol Talisman","Velomachus Lorehold","Viscerid Deepwalker"],"currentDeckCount":4}
+  "beingChecked": {"revision":"7e4adae1abd969263672b99be4f4665ddfa76937","measured":"2026-12-27T02:18Z","count":35,"names":["Ancestral Vision","Assert Authority","Atraxi Warden","By Force","Collision // Colossus","Corpulent Corpse","Crashing Footfalls","Defabricate","Deny Existence","Deny the Divine","Dissipate","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Expansion // Explosion","Gargadon","Giant Dustwasp","Heroes Remembered","Integrity // Intervention","Keldon Halberdier","Knight of Old Benalia","Liquify","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Repudiate // Replicate","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shivan Meteor","Sol Talisman","Viscerid Deepwalker"],"currentDeckCount":3}
 }
