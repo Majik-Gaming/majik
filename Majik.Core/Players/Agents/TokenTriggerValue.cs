@@ -1,20 +1,19 @@
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>The tempo value of a token batch that lasts until the next end step, from the firing's public facts.</summary>
+/// <summary>The value of a typed token batch from the firing's public facts.</summary>
 public static class TokenTriggerValue
 {
     public static double? Of(ITriggeredAbility trigger)
     {
-        if (trigger is not TriggeredAbility
-            {
-                DefinedEffect: EffectDef.CreateCreatureTokens
-                {
-                    ExileAtNextEndStep: not null, Count: QuantityDef.Fixed count,
-                } tokens,
-            } firing) return null;
+        if (trigger is not TriggeredAbility firing) return null;
+        var effect = firing.DefinedEffect ?? (firing.Program as TriggerProgram.ChapterProgram)?.Chapter.Effect;
+        if (effect is not EffectDef.CreateCreatureTokens tokens) return null;
+        if (tokens.OpponentMultiplier is not null) return tokens.Count.For(firing.Controller);
+        if (tokens is not { ExileAtNextEndStep: not null, Count: QuantityDef.Fixed count }) return null;
 
         var size = tokens.BodySize is QuantityDef.TriggeringCastManaSpent ? firing.TriggeringCastManaSpent ?? 0 : (int?)null;
         var toughness = size ?? tokens.Toughness;
