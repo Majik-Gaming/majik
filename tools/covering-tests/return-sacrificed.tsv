@@ -1,0 +1,10 @@
+Majik.Core/CardText/Families/ReturnCostCardActivationFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Prove all printed return-cost readings and variants
+Majik.Core/CardText/Families/PermanentNounFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Prove the nontoken permanent noun
+Majik.Core/Definitions/Effects/ReturnCostCard.cs	Majik.Core.Api.Tests	class	ReturnCostCardInAGameTests	-	Follow the exact object a cost moved
+Majik.Core/Simulation/NextEndStepCostReturnProgram.cs	Majik.Core.Api.Tests	class	ReturnCostCardInAGameTests	-	Play the pending return through replay and a fork
+Majik.Core/Players/Agents/ReturnCostCardPolicy.cs	Majik.Core.Api.Tests	class	ReturnCostCardInAGameTests	-	Exercise both bots' activation and payment
+Majik.Core.Tests/Definitions/Cases/EffectDefReturnCostCardCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Exercise the return-cost record
+Majik.Core.Api.Tests/Families/ReturnCostCardActivationProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Play and round-trip each reading
+Majik.Core.Api.Tests/Families/SecondEffects/Games/ReturnCostCardSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Bind the zone-identity proof to the played game
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/ReturnCostCardReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Audit the committed sacrifice operand
+Majik.Core/Players/Agents/ReturnCostCardPolicy.cs	Majik.Core.Tests	class	Rules.LifePaymentGateGuardTests	-	Keep the existing bot life-payment gate
