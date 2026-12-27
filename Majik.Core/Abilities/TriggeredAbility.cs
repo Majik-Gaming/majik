@@ -532,7 +532,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
             copy._sourceTransformCount = stamp.Transforms;
-            copy._held = _held;
+            CarryHeldTargetsTo(copy);
             copy.Firing = Firing;
             return copy;
         }
@@ -555,10 +555,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
-            copy._held = _held;
+            CarryHeldTargetsTo(copy);
         }
         return copy;
     }
+
+    private void CarryHeldTargetsTo(TriggeredAbility copy) => copy._held = _held;
 
     // CR 707.10b: a copy of the firing retains the original source and exact named objects.
     internal DelayedTriggeredAbility CopyDelayedOnStack(Guid entryId, Player controller)
