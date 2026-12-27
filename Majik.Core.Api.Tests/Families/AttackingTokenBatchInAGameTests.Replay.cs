@@ -45,7 +45,7 @@ public sealed partial class AttackingTokenBatchInAGameTests
         prompt = await Answer(live, prompts, prompt, Pick(live.Seats[3].Id));
         var midBatch = Save(live);
         Assert.Equal("PickOne", prompt.ChoiceView?.Kind);
-        Assert.Empty(live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
 
         var samePrompts = Channel.CreateUnbounded<PromptDto>();
         var branchPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -66,7 +66,7 @@ public sealed partial class AttackingTokenBatchInAGameTests
         var branchAttacks = await Finish(branch, branchPrompts, branchPrompt, branch.Seats[3].Id);
         Assert.Equal(2, branchAttacks.Length);
         Assert.All(branchAttacks, attack => Assert.Equal(branch.Seats[3].Id, attack.DefendingPlayerId));
-        Assert.Empty(live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
 
         var liveAttacks = await Finish(live, prompts, prompt, live.Seats[2].Id);
         var restoredAttacks = await Finish(replay, samePrompts, replayPrompt, replay.Seats[2].Id);
@@ -130,7 +130,7 @@ public sealed partial class AttackingTokenBatchInAGameTests
         Assert.NotNull(fork);
         Assert.True(fork.State.IsComplete);
         var copiedAlice = fork.State.PlayerFor(live.Alice);
-        Assert.Empty(copiedAlice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(copiedAlice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
         using (fork.Driver.Open())
         {
             fork.Driver.SetPosition(copiedAlice, 2, StepStateType.DeclareAttackers);

@@ -45,7 +45,7 @@ public sealed partial class AttackingTokenBatchInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Equal(2, Tokens(game).Length);
-        Assert.Empty(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
         Assert.Equal(ZoneType.Graveyard, original.Zone);
     }
 
