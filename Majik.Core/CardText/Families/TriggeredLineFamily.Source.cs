@@ -54,7 +54,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         }
     }
 
-    private static string? SelfOfFrame(TriggeredAbilityDef frame) => frame.When switch
+    private static string? SelfOfFrame(TriggeredAbilityDef frame) =>
+        TriggerProduct.WatchedOnly(frame.When) is { } row
+            ? row.PrintedReference(frame.When) ?? frame.Effect.SelfWords
+            : LegacySelf(frame);
+
+    private static string? LegacySelf(TriggeredAbilityDef frame) => frame.When switch
     {
         TriggerDef.EntersSelf t => t.PrintedReference,
         TriggerDef.EntersSelfDuringStep t => t.PrintedReference,
@@ -167,7 +172,10 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
 
     private static string LongForm(bool said) => said ? " { SaysPutIntoAGraveyard = true }" : "";
 
-    private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
+    private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) =>
+        TriggerProduct.WatchedOnly(when) is { } row ? row.SourceIn(when, writer) : LegacyTrigger(when, writer);
+
+    private static string? LegacyTrigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
         TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
@@ -216,9 +224,6 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
-        TriggerDef.SelfCycles => "new TriggerDef.SelfCycles()",
-        TriggerDef.PlayerDraws draws => draws.Nth is { } nth
-            ? $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who}, {nth})" : $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who})",
         TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",
         TriggerDef.SpellCastOrCopied copied => SpellCostReductionFamily.SourceOf(copied.Spell, writer.Namespaces) is { } copiedFilter
             ? $"new TriggerDef.SpellCastOrCopied({copiedFilter})" : null,
