@@ -146,9 +146,10 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     /// <summary>The grouped search against every order of every activation over the exact cards and mana, with
     /// no grouping, bound or preference (CR 601.2g, 605.3a).</summary>
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void ChoosingCostsAgreeWithEveryOrderOfActivations(bool counted)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ChoosingCostsAgreeWithEveryOrderOfActivations(bool counted, bool commanderMaximum)
     {
         string[] outlets = ["Phyrexian Altar", "Skirk Prospector", "Springleaf Drum", "Phyrexian Tower", "Heritage Druid",
             "Holdout Settlement", "Arena of Glory"];
@@ -158,10 +159,15 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         var random = new System.Random(358591098);
         var paid = 0;
         var problems = new List<string>();
-        var cases = counted ? 2_400 : 400;
+        var cases = commanderMaximum ? 112 : counted ? 2_400 : 400;
+        string[] commanderOutlets = ["Phyrexian Altar", "Phyrexian Tower", "Skirk Prospector"];
+        int? stateLimit = commanderMaximum ? 1_024 : null;
         for (var i = 0; i < cases; i++)
         {
-            using var game = counted ? new TestGame(carol: new(), dave: new(), seed: i) : new TestGame(seed: i);
+            using var game = counted || commanderMaximum && i % 2 == 0
+                ? new TestGame(carol: new(), dave: new(), seed: i, orderedManaSearchStateLimit: stateLimit)
+                : new TestGame(seed: i, orderedManaSearchStateLimit: stateLimit);
+            using var faults = commanderMaximum ? EngineDiagnostics.Collect() : null;
             if (counted)
             {
                 var attacker = CreatureAt(game, 4);
@@ -173,14 +179,26 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
                     .Build();
                 game.Place(game.Alice, DefinitionBuild.Build(source, game.Alice));
             }
+            if (commanderMaximum)
+            {
+                GreatestManaValuePaymentTests.Chair(game);
+                GreatestManaValuePaymentTests.Commander(game, i % 7 == 0 ? "{1}{G}" : "{3}{G}");
+                if (i % 2 == 0)
+                    GreatestManaValuePaymentTests.Commander(game, i % 4 == 0 ? "{3}{U}" : "{4}{U}");
+            }
             // Sample each attack count beside both ordinary sources and costs that choose objects.
             // Keep the boards small enough to enumerate every order in the independent search.
-            List<string> names = !counted || i / 4 % 4 == 0 ? [outlets[i % outlets.Length]] : [];
-            if (!counted && random.Next(3) == 0) names.Add(outlets[random.Next(outlets.Length)]);
-            for (var n = counted ? random.Next(1, 3) : random.Next(4); n > 0; n--)
-                names.Add(others[random.Next(others.Length)]);
+            List<string> names = commanderMaximum
+                ? (i % 4 == 0 ? [] : [commanderOutlets[i % commanderOutlets.Length]])
+                : !counted || i / 4 % 4 == 0 ? [outlets[i % outlets.Length]] : [];
+            if (!commanderMaximum)
+            {
+                if (!counted && random.Next(3) == 0) names.Add(outlets[random.Next(outlets.Length)]);
+                for (var n = counted ? random.Next(1, 3) : random.Next(4); n > 0; n--)
+                    names.Add(others[random.Next(others.Length)]);
+            }
             foreach (var name in names) Ready(game, name);
-            for (var j = random.Next(1, counted ? 3 : 4); j > 0; j--)
+            for (var j = random.Next(1, counted || commanderMaximum ? 3 : 4); j > 0; j--)
             {
                 var creature = CreatureAt(game, j);
                 if (random.Next(3) == 0) creature.AddSubtype(CardSubtype.Goblin);
@@ -190,7 +208,9 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
                 if (random.Next(4) == 0) creature.AddAbility(new ManaAbility(creature, game.Alice, ManaCost.Parse("{R}")));
             }
             if (random.Next(4) == 0) game.AddMana(game.Alice, "{G}");
-            var cost = ManaCost.Parse(symbols[random.Next(symbols.Length)]);
+            var cost = ManaCost.Parse(commanderMaximum && i % 2 == 0
+                ? (i % 4 == 0 ? "{W}{W}{W}{W}{W}{W}" : "{R}{R}{R}{R}{B}{B}")
+                : symbols[random.Next(symbols.Length)]);
             var options = Options(game, cost);
             var exists = EveryOrderPays(game, options, cost);
             if (exists) paid++;
@@ -198,9 +218,12 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
             var offered = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false, anyWitness: true);
             if ((plan is not null) != exists || (offered is not null) != exists || plan is not null && !Carries(game, plan, cost))
                 problems.Add($"{i} {cost} [{string.Join(", ", names)}]: exists {exists}, plan {plan?.Count}, offer {offered?.Count}");
+            if (faults?.Faults.Count > 0)
+                problems.Add($"{i} {cost}: the ordered search reached its limit");
         }
         output.WriteLine($"{paid} payable and {cases - paid} unpayable boards");
-        paid.Should().BeInRange(50, cases - 50);
+        var minimum = commanderMaximum ? 10 : 50;
+        paid.Should().BeInRange(minimum, cases - minimum);
         problems.Should().BeEmpty();
     }
 

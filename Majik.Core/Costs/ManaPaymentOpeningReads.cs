@@ -33,8 +33,8 @@ public sealed partial class ManaPaymentResolver
     {
         private readonly Dictionary<ManaRead<bool>, bool> _conditions = [];
         private readonly HashSet<ManaRead<ManaCost>> _outputs = [];
-        private readonly Dictionary<PostCostManaOutput, ManaCost> _postCostAmounts = [];
-        private readonly HashSet<PostCostManaOutput> _boundedPostCostOutputs = [];
+        private readonly Dictionary<PostCostManaRead, ManaCost> _postCostAmounts = [];
+        private readonly HashSet<PostCostManaRead> _boundedPostCostOutputs = [];
         internal bool HasClosedConditions => _conditions.ContainsValue(false);
         internal bool StableDepartures { get; private init; }
         internal bool StableLandTypes { get; private init; }
@@ -107,14 +107,27 @@ public sealed partial class ManaPaymentResolver
                     && FixedSelection(selected, source))
                     proof._outputs.Add(output);
                 if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
-                    || source.Zone != Zones.ZoneType.Battlefield || proof._boundedPostCostOutputs.Contains(postCost))
+                    || source.Zone != Zones.ZoneType.Battlefield || proof._postCostAmounts.ContainsKey(postCost)
+                    || proof._boundedPostCostOutputs.Contains(postCost))
                     continue;
 
-                var postCostSelection = ManaRead.ControlledSelection(postCost.Filter);
-                var staysFixed = FixedSelection(postCostSelection, source, postCost.ChecksMinimumCreaturePower);
+                if (postCost is GreatestManaValueTapOutput greatest)
+                {
+                    // A lower candidate, or a tied candidate with a survivor, cannot change the maximum.
+                    // First prove that no payment can change the surviving cards' control or mana value.
+                    if (PaymentCharacteristicStability.IsFixed(payer, greatest.Characteristics, changes, departures: departures,
+                            counterWrites: counterWrites)
+                        && greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
+                        proof._postCostAmounts.Add(postCost, countedAmount);
+                    continue;
+                }
+
+                if (postCost is not PostCostManaOutput doubled) continue;
+                var postCostSelection = ManaRead.ControlledSelection(doubled.Filter);
+                var staysFixed = FixedSelection(postCostSelection, source, doubled.ChecksMinimumCreaturePower);
                 // Removing witnesses cannot increase a minimum-power output if the
                 // remaining creatures' characteristics and control stay fixed.
-                if (!staysFixed && !(postCost.ChecksMinimumCreaturePower
+                if (!staysFixed && !(doubled.ChecksMinimumCreaturePower
                     && PaymentCharacteristicStability.IsFixed(payer, postCostSelection.Reads | CharacteristicSet.Controller,
                         changes, exactAbilities: true, haste: true, departures: departures,
                         payerPowerOnly: true, counterWrites: counterWrites)))

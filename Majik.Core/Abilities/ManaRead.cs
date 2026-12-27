@@ -258,23 +258,34 @@ internal static class ManaRead
 
     internal static void ValidateTapCount(QuantityDef amount)
     {
-        if (amount is not QuantityDef.OpponentsAttackedThisTurn)
-            throw new InvalidOperationException("Counted tap mana requires a quantity stable during payment. Only opponents attacked this turn is supported.");
+        if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null)
+            throw new InvalidOperationException("Counted tap mana requires a supported quantity that is stable during payment or has a projected read.");
     }
 
-    // CR 508.6, 800.4i, 605.3b. A mana payment neither declares attackers
-    // nor erases earlier attacks. The projection can use the opening amount.
-    internal static Func<Player, ManaCost> CountedTapOutput(QuantityDef amount, ManaColor type)
+    internal static CountedTapAmount CountedTapOutput(QuantityDef amount, ManaColor type)
     {
+        if (GreatestControlledCommanderValue(amount) is { } greatest)
+            return new(null, greatest, type);
+
+        // CR 508.6, 800.4i, 605.3b. Payment neither declares attackers nor erases earlier attacks.
         var last = ManaCost.Zero;
-        return controller =>
+        return new(Read, null, type);
+
+        ManaCost Read(Player controller)
         {
             var count = amount.For(controller);
             var cached = last;
             if (cached.TotalValue == count) return cached;
             return last = count == 0 ? ManaCost.Zero : ManaCost.OfType(type, count);
-        };
+        }
     }
+
+    private static Quantity.GreatestManaValueOf? GreatestControlledCommanderValue(QuantityDef amount) =>
+        amount is QuantityDef.InView { Expression: Quantity.GreatestManaValueOf
+            { Selector: ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter } zone } greatest }
+        && filter is (ObjectFilter.And(ObjectFilter.IsCommander, ObjectFilter.ControlledByYou)
+            or ObjectFilter.And(ObjectFilter.ControlledByYou, ObjectFilter.IsCommander))
+        && zone == Selector.Permanents(filter) ? greatest : null;
 
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
@@ -282,24 +293,31 @@ internal static class ManaRead
 
 /// <summary>CR 605.3b, 608.2h. One selected color, with its amount read from the
 /// activating player's battlefield after the activation's costs are paid.</summary>
+internal abstract record PostCostManaRead(Permanent Source, ObjectFilter Filter)
+{
+    internal bool HasFixedInputs => Filter.CanProjectMana && ManaRead.InputsOf(Filter) == PaymentReadInputs.None;
+    internal abstract CharacteristicSet Characteristics { get; }
+    protected abstract ManaCost PreviewFallback { get; }
+
+    internal ManaCost Live(Player controller) => Read(controller, null)!;
+    internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
+    internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
+        ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? PreviewFallback
+        : PreviewFallback;
+
+    protected abstract ManaCost? Read(Player controller, ManaPaymentState? after);
+}
+
 internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter, ManaCost Single, ManaCost Double)
+    : PostCostManaRead(Source, Filter)
 {
     internal bool ChecksMinimumCreaturePower => Filter is ObjectFilter.And(
         ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true });
+    internal override CharacteristicSet Characteristics => Filter.Reads | CharacteristicSet.Controller;
 
-    internal bool HasFixedInputs => Filter.CanProjectMana && ManaRead.InputsOf(Filter) == PaymentReadInputs.None;
-
-    internal ManaCost Live(Player controller) => Read(controller, null)!;
-
-    internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
-
-    // The printed single lets the player name a color when the preview cannot
-    // settle the amount. Payment checks the units guaranteed by both amounts.
-    internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
-        ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? Single
-        : Single;
-
-    private ManaCost? Read(Player controller, ManaPaymentState? after) =>
+    // The printed single lets the player name a color when the preview cannot settle the amount.
+    protected override ManaCost PreviewFallback => Single;
+    protected override ManaCost? Read(Player controller, ManaPaymentState? after) =>
         ManaRead.ReadControlledPermanents(Source, Filter, controller, Sublayer.PtSwitch, needsBoardFacts: true,
             after, beforeActivation: false) switch
         {
@@ -307,4 +325,44 @@ internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter,
             false => Single,
             null => null,
         };
+}
+
+internal readonly record struct CountedTapAmount(Func<Player, ManaCost>? Fixed,
+    Quantity.GreatestManaValueOf? Greatest, ManaColor Type);
+
+/// <summary>CR 202.3, 605.3b, 608.2h, 903.3. Read the current mana value of each
+/// selected commander permanent. Its designation survives a copy or face-down effect.</summary>
+internal sealed record GreatestManaValueTapOutput(Permanent Source, Quantity.GreatestManaValueOf Amount, ManaColor Type)
+    : PostCostManaRead(Source, ((ZoneSelector)Amount.Selector).Filter)
+{
+    internal override CharacteristicSet Characteristics => Amount.Reads;
+    protected override ManaCost PreviewFallback => ManaCost.Zero;
+
+    internal ManaCost? AmountIfUnchanged(Player controller, IReadOnlySet<ICard> departures)
+    {
+        var amount = LiveMaximum(controller);
+        return departures.Count == 0 || amount == LiveMaximum(controller, departures) ? Of(amount) : null;
+    }
+
+    private int LiveMaximum(Player controller, IReadOnlySet<ICard>? unavailable = null) =>
+        LiveDefinition.GreatestManaValue((ZoneSelector)Amount.Selector,
+            new LiveScope(Source, controller, Source.ActiveEffects), unavailable);
+
+    protected override ManaCost? Read(Player controller, ManaPaymentState? after)
+    {
+        if (after?.CharacteristicView(Sublayer.Control, needsBoardFacts: false) is not { } projected)
+            return Of(LiveMaximum(controller, after?.Unavailable));
+
+        var view = projected.View;
+        var scope = new EffectScope(view, Source.Ref, controller.Ref);
+        foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+        {
+            var matches = projected.Matches(Filter, scope, index);
+            if (matches is null || matches == true && !projected.IsKnown(index, CharacteristicSet.ManaCost))
+                return null;
+        }
+        return Of(Amount.Evaluate(scope, Source.Ref));
+    }
+
+    private ManaCost Of(int count) => count == 0 ? ManaCost.Zero : ManaCost.OfType(Type, count);
 }

@@ -551,12 +551,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                         .SelectMany(projected => Activate(projected, paid));
                 else
                 {
+                    // An unknown maximum has no proved positive lower bound.
+                    if (postCost is not PostCostManaOutput doubled) continue;
                     // The live activation deposits its full output. A surplus
                     // must not change the characteristics used by a later cost.
                     if (Payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
                             ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
                         continue;
-                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, postCost.Single, postCost.Double, spend, demand)
+                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, doubled.Single, doubled.Double, spend, demand)
                         .SelectMany(projected => Activate(projected, paid));
                     paid = paid with { HasUnprojectedMana = true };
                 }

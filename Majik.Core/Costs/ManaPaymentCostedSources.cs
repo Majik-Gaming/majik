@@ -511,10 +511,10 @@ public sealed partial class ManaPaymentResolver
                 if (mana.PostCostOutput is { } output && openingReads?.FixedOutput(ability) != true)
                 {
                     if (!output.HasFixedInputs) return TapOrder.Distinct;
-                    laterReads |= output.Filter.Reads | CharacteristicSet.Controller;
+                    laterReads |= output.Characteristics;
                     checksPostCostOutput = true;
-                    if ((output.Filter.Reads & PaymentCharacteristicStability.PowerAndToughness) != 0)
-                        payerPowerOnly &= output.ChecksMinimumCreaturePower;
+                    if ((output.Characteristics & PaymentCharacteristicStability.PowerAndToughness) != 0)
+                        payerPowerOnly &= output is PostCostManaOutput { ChecksMinimumCreaturePower: true };
                 }
                 if (mana.ConditionRead is not { Through: { } last } condition) continue;
                 var grant = condition.From == ManaReadFrom.GrantedTap;
