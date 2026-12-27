@@ -332,7 +332,7 @@ public sealed class ManaPaymentOrderFreePhaseTests(ITestOutputHelper output)
         output.WriteLine($"{cost}: witness {witness.Found is not null}, {witness.States} ordered states; "
             + $"cheapest {cheapest.Found is not null}, {cheapest.States} ordered states");
 
-        affordable.Should().Be(pays);
+        affordable.Should().Be(pays ? ManaAffordability.Payable : ManaAffordability.Impossible);
         (witness.Found is not null).Should().Be(pays);
         (cheapest.Found is not null).Should().Be(pays);
         witness.States.Should().BeLessThanOrEqualTo(cheapest.States);

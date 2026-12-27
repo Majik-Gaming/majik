@@ -120,7 +120,7 @@ public sealed class PartPaymentSearchDifferentialTests
         }
         var paid = b.Total.PaidWith(parts);
         return TotalCostPayments.Rests(b.Total.Mana, parts)
-            .Any(rest => b.Mana.CanPayWithAnySource(Matched(b.Total, rest), paid.Spend, b.Spell));
+            .Any(rest => b.Mana.CanPayWithAnySource(Matched(b.Total, rest), paid.Spend, b.Spell) == ManaAffordability.Payable);
     }
 
     /// <summary>Every way of choosing objects and a keyword each could pay with.</summary>
@@ -245,7 +245,7 @@ public sealed class PartPaymentSearchDifferentialTests
                 continue;
             }
             yes++;
-            if (!b.Mana.CanPayWithAnySource(Matched(b.Total, b.Total.Mana), b.Total.Spend, b.Spell)) needed++;
+            if (b.Mana.CanPayWithAnySource(Matched(b.Total, b.Total.Mana), b.Total.Spend, b.Spell) != ManaAffordability.Payable) needed++;
             if (!Pays(b, recommended!))
             {
                 failures.AppendLine($"the recommended set does not pay: {board}: {string.Join(", ", recommended!.Select(r => r.Card.Name))}");

@@ -192,8 +192,9 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         foreach (var (rest, match) in distinct)
         {
             // A witness using the bot's sources also proves the any-source question.
-            var botPays = CanPay(botMana, match);
-            if (botPays || (hasOtherSources && CanPay(allMana, match))) payable.Add((rest, botPays));
+            var botResult = Probe(botMana, match);
+            var allResult = hasOtherSources && botResult != ManaAffordability.Payable ? Probe(allMana, match) : botResult;
+            if (allMana.CanProceed(allResult)) payable.Add((rest, botResult == ManaAffordability.Payable));
         }
         if (payable.Count == 0) return total.Leaving(rests[0]);
         if (payable.Count == 1) return total.Leaving(payable[0].Remaining);
@@ -211,7 +212,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
         var index = chosen.Count == 0 ? 0 : ((CostOption)chosen[0]).Index;
         return total.Leaving(ordered[index]);
 
-        bool CanPay(ManaAvailability mana, ManaCost match) => mana.CanPayWithAnySource(match, total.Spend, card);
+        ManaAffordability Probe(ManaAvailability mana, ManaCost match) => mana.CanPayWithAnySource(match, total.Spend, card);
     }
 
     /// <summary>CR 601.2h — each exiled card or tapped permanent pays one mana:

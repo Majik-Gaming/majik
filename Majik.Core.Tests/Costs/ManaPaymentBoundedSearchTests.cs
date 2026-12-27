@@ -60,7 +60,7 @@ public sealed class ManaPaymentBoundedSearchTests(ITestOutputHelper output)
             .CanPayWithAnySource(ManaCost.Parse(cost), ManaSpendContext.None);
         var states = ManaPaymentResolver.SearchStatesTotal;
         output.WriteLine($"offer {cost}: {affordable}, {states} states");
-        affordable.Should().Be(pays);
+        affordable.Should().Be(pays ? ManaAffordability.Payable : ManaAffordability.Impossible);
         return states;
     }
 
