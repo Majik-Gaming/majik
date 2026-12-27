@@ -12,8 +12,8 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal override string Id => "attached-combat-damage";
 
     internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
-        then.MakesDamageCountedTokens(words) ? null
-            : "CR 120.4b, 510.2: the attached hit is proved with token creation counted by its combat damage.";
+        then.MakesDamageCountedTokens(words) || head == Equipped && words == JoinedInstructionGame.LifeThenReturn
+            ? null : "CR 120.4b, 301.5f, 510.2: the attached hit is proved with counted tokens, or life gain and optional return for Equipment.";
 
     internal override bool NamesPlayer(string head) => true;
 

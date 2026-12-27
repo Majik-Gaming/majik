@@ -16,7 +16,21 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.Instructions;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
-        && (IsCounterThenTokens(joined) || joined.Steps.All(MayJoinIndependently));
+        && (IsCounterThenTokens(joined) || IsLifeThenOptionalReturn(joined)
+            || joined.Steps.All(step => step is not EffectDef.ReturnFromGraveyard && MayJoinIndependently(step)));
+
+    // CR 608.2b–d: one target declaration for the ability and a separate choice for its second step.
+    internal static bool IsLifeThenOptionalReturn(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.And],
+        Steps: [EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: > 0 } },
+            EffectDef.ReturnFromGraveyard { MayReturn: true, To: ReturnTo.Hand,
+                Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } }],
+    };
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        !IsLifeThenOptionalReturn(effect)
+        || trigger is TriggerDef.AttachedCreatureHitsAPlayer { Attachment: Attachment.Equipped } && condition is null;
 
     // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
     internal static bool IsCounterThenTokens(EffectDef effect) => effect is EffectDef.Instructions
@@ -36,6 +50,10 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets)
     {
+        if (IsLifeThenOptionalReturn(effect))
+            return targets is [var target] && GraveyardTargetPhrase.Print(target)
+                == "up to one target creature card from your graveyard";
+
         EffectDef? targeted = null;
         foreach (var step in ((EffectDef.Instructions)effect).Steps)
         {

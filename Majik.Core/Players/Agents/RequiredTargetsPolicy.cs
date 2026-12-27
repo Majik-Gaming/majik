@@ -86,11 +86,19 @@ public static class RequiredTargetsPolicy
     {
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
+        return BestOpposingPermanent(game, request, change);
+    }
+
+    internal static IReadOnlyList<object> BestOpposingPermanent(GameContext game, TargetRequest request,
+        EffectDef.RecipientChange? change)
+    {
+        var self = game.Self;
         Permanent? best = null;
         var bestValue = 0;
         foreach (var candidate in request.LegalCandidates)
         {
-            if (candidate is not Permanent permanent || ReferenceEquals(permanent.Controller ?? permanent.Owner, game.Self)
+            if (candidate is not Permanent permanent || (permanent.Controller ?? permanent.Owner) is not { } controller
+                || self == controller || self.Game?.AreOpponents(self.Id, controller.Id) == false
                 || change is { } applied && !Touches(applied, permanent)) continue;
             var value = SacrificeTradePolicy.GiveUpValue(permanent);
             if (value <= bestValue) continue;

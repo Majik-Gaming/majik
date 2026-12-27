@@ -825,6 +825,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (request.CopyRetarget is { } retarget)
         {
@@ -890,7 +891,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     }
                 }
             }
-            if (request.Effect is Definitions.EffectDef.ReturnFromGraveyard back)
+            if (GraveyardReturnPolicy.ForTarget(request) is { } back)
                 return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)

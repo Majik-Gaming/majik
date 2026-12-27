@@ -114,6 +114,11 @@ An added main phase is still a main phase (CR 505.1a). The stack may already hol
 (CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
 meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
 
+Return to Dust announces one required target and one optional target linked by a distinctness rule (CR 115.3, 115.7, 601.2c).
+The cast stamp gates the resolution choice to exile the second target. The first exile is its own event, followed by the optional
+second exile if that target survives the legality check. Copies retain their target count and have no cast stamp (CR 608.2b–d,
+707.10). Relic Crush uses the same distinct target slots and destroys the legal picks in one simultaneous event (CR 701.8a).
+
 ### Adventures and Omens (CR 716, 721)
 
 A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a
@@ -824,6 +829,15 @@ controller owns its firing. First-strike and regular combat damage each supply t
 with the printed characteristics, abilities and tapped state. Token replacements act on that batch before entry
 (CR 111.2–4, 111.10, 614.16). Both kinds of batch use an awaited replacement order. A departure withdraws
 the offer and the order is rebuilt for a surviving creator (CR 616.1, 800.4a).
+
+### Life gain and an optional return after an equipped hit
+
+The Equipment's controller gains life and may return the announced creature card after a positive combat hit to a player
+(CR 301.5f, 510.2, 603.3a). At announcement that controller chooses zero or one creature card from their graveyard
+(CR 603.3d). Zero targets leaves the life gain intact. A sole target that left the graveyard makes the whole ability
+fail to resolve (CR 400.7, 608.2b). If the target remains legal, the life gain happens first and the return step asks
+whether to move that card to hand (CR 608.2c–d). Moving or losing the Equipment after announcement has no effect on
+the firing (CR 113.7a).
 
 ### Damage received by a permanent
 
