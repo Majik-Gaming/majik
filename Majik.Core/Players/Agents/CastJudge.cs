@@ -449,9 +449,11 @@ public static class CastJudge
         {
             var card = way.Card;
             var definition = view.SpellDefinitions?.Invoke(card, view.Self)?.AsAnnounced(way.Additional);
+            // A spell whose effect the bots do not read is worth what its size says.
+            var bySize = 1 + CurrentCharacteristics.ManaValue(card) * 0.2;
             if (definition?.Effect is not { } effect)
             {
-                worth = 1 + CurrentCharacteristics.ManaValue(card) * 0.2;
+                worth = bySize;
                 return true;
             }
 
@@ -465,7 +467,9 @@ public static class CastJudge
             var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
             var chooser = new TargetChooser(view.Self, card, SourceIsSpell: true, X: 0);
             var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, view, chooser).ToList()).ToList();
-            worth = effect.ModeWorth(new ModeJudge.View(view, view.Self, specs, pools, false));
+            var read = new ModeJudge.View(view, view.Self, specs, pools, false);
+            worth = effect.ModeWorth(read);
+            if (worth == read.Unread) worth = bySize;
             return true;
         });
         return worth;

@@ -174,4 +174,26 @@ public sealed partial class LesserSharedTypeCastInAGameTests
         Assert.Equal(opposingCreature ? 0 : 1, you.Zones.Battlefield.CardsView.Count(card => card.Name == Token));
         if (bear is not null) Assert.Equal(ZoneType.Graveyard, bear.Zone);
     }
+
+    // An effect the bots' judge has no value for is not worth less than the token: the spell was free and worth casting.
+    [Theory]
+    [InlineData(false, "Rampant Growth")]
+    [InlineData(true, "Rampant Growth")]
+    [InlineData(false, "Deep Analysis")]
+    [InlineData(true, "Deep Analysis")]
+    public async Task BothBotsCastAFreeSpellWhoseEffectTheirJudgeDoesNotRead(bool fullBot, string held)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Place(you, Baral);
+        for (var i = 0; i < 10; i++) game.Place(you, "Forest", ZoneType.Library);
+        var spell = game.Place(you, held, ZoneType.Hand);
+        await Cast(game, you, "Hour of Reckoning");
+        game.SetAgent(you, fullBot ? new BotPlayerAgent(you, new BotConfig("Midrange", RandomSeed: 29)) : new HeuristicBotAgent());
+        await game.ResolveAsync().WaitAsync(HangGuard.Bound);
+
+        Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        Assert.DoesNotContain(you.Zones.Battlefield.CardsView, card => card.Name == Token);
+    }
 }
