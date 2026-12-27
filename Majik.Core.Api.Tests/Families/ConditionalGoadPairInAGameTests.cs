@@ -24,7 +24,7 @@ public sealed class ConditionalGoadPairInAGameTests
     internal const string Words = "choose target creature an opponent controls. That creature and this creature are goaded for as long as you control this creature";
 
     [Fact]
-    public void EmbeddedLineRoundTripsAndWritesOneMandatoryTarget()
+    public async Task EmbeddedLineRoundTripsAndWinsItsWatchedEntryProof()
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Kang, Suspicious Captain")!;
         var printed = PrintedLines.Of(card).Single(line => line.Number == 1);
@@ -43,6 +43,12 @@ public sealed class ConditionalGoadPairInAGameTests
             frame.Effect, frame.Targets), card.Name));
         Assert.Null(writer.TryWriteAbility(new TriggeredAbilityDef(frame.When,
             frame.Effect, Seq.Of(TargetSpec.CreaturePermanent)), card.Name));
+
+        var runner = ProofRunner.For(new TriggeredLineProof());
+        await runner.Baseline(reading);
+        Assert.True(await runner.KillsLineRemoval(reading));
+        foreach (var mutation in runner.Mutations(reading))
+            Assert.True(await runner.Kills(reading, mutation));
     }
 
     [Theory]
