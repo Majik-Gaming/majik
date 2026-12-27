@@ -40,6 +40,11 @@ public sealed record CopyExceptions(
     string? ManaCost = null,
     CardSupertype[]? AddSupertypes = null)
 {
+    // CR 604.3a, 707.9a: the quoted ability defines both stats and is itself copiable.
+    internal Quantity? CountedSize { get; init; }
+
+    internal bool SetsSize => PowerToughness is not null || CountedSize is not null;
+
     internal CopyTypeLine? SetTypeLine { get; init; }
 
     /// <summary>CR 707.9a: 'it has "{T}: Add {U}."', each as the mana it adds.</summary>
@@ -67,15 +72,18 @@ public sealed record CopyExceptions(
                 Names = Name is null ? values.Names : new(Name),
                 ManaCost = ManaCost ?? values.ManaCost,
                 Colors = Colors?.ToImmutableHashSet() ?? values.Colors,
-                Power = PowerToughness?.Power ?? values.Power,
-                Toughness = PowerToughness?.Toughness ?? values.Toughness,
+                Power = CountedSize is null ? PowerToughness?.Power ?? values.Power : null,
+                Toughness = CountedSize is null ? PowerToughness?.Toughness ?? values.Toughness : null,
                 Types = types,
                 Subtypes = subtypes,
                 Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []).Union(AddSupertypes ?? []),
                 Abilities = values.Abilities.AddRange(addedKeywords
                     .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k)))),
             },
-            DefinedPowerToughness = PowerToughness is null ? copied.DefinedPowerToughness : null,
+            // CR 707.9d: replace the old size CDA, keeping the other printed abilities.
+            DefinedPowerToughness = CountedSize is { } count
+                ? new CountedPowerToughnessDef(count, count).Bind()
+                : SetsSize ? null : copied.DefinedPowerToughness,
             ExceptionKeywords = addedKeywords,
         };
     }
@@ -313,7 +321,7 @@ public static class CopyEffects
             ManaCost = source.UpBackFace is not null
                 || faces is { Selection: FaceSelection.Back, Definition.Layout: Layout.Transform } ? "" : source.ManaCost,
             Colors = CardColors.GetColors(source).ToImmutableHashSet(),
-            Types = source.PrintedCardTypes.ToImmutableHashSet(),
+            Types = PrintedTypes(source).ToImmutableHashSet(),
             Subtypes = source.PrintedSubtypes.ToImmutableHashSet(),
             Supertypes = source.Supertypes.ToImmutableHashSet(),
             Abilities = [.. keywords.Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k.Name!) { Value = k.Arg })),
@@ -367,6 +375,9 @@ public static class CopyEffects
             Faces = new SelectedFaces(print, FaceSelection.Front),
         };
     }
+
+    // CR 707.2: a change of type from a later layer is absent from the entrant's copy.
+    internal static IReadOnlyList<CardType> PrintedTypes(Permanent source) => source.PrintedCardTypes;
 
     private static ImmutableArray<AbilityInstance> Keywords(IEnumerable<string> names) =>
         names.Select(n => AbilityInstance.Printed(new AbilityDef.Keyword(n))).ToImmutableArray();

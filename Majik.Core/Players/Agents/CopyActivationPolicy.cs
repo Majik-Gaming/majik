@@ -2,9 +2,12 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
@@ -53,6 +56,50 @@ public static class CopyActivationPolicy
         return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
+    // The same combat judgment for a copy which is about to enter. Read the count once for the receiving
+    // player and rank the printed abilities, including entry triggers (CR 707.2, 707.5). Declining gives no copy.
+    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
+    {
+        var you = choice.For;
+        var effects = you.Game?.Services.Effects;
+        var count = LiveDefinition.Evaluate(candidates.Size, new LiveScope(candidates.Entrant, you, effects));
+        var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
+        var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
+        var copies = CopyGifts.LatestByBearer(effects);
+        HashSet<IAbility> added = new(ReferenceEqualityComparer.Instance);
+        foreach (var effect in effects?.RegisteredEffects ?? [])
+            if (DefinedEffects.GrantOf(effect) is { IsCopiedValue: false, IsUnderOwnSymbol: false } grant)
+                foreach (var bearer in grant.Bearers)
+                    added.UnionWith(grant.On(bearer));
+
+        return options.OfType<Permanent>().MaxBy(Score);
+
+        int Score(Permanent candidate)
+        {
+            if (candidate.IsFaceDown) return Fighting(count, count, defender: false, attacking);
+            if (copies.GetValueOrDefault(candidate)?.Copy is { ActiveValues.Spec.Values: var values } copy)
+            {
+                var keywords = values.Abilities;
+                var defender = keywords.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+                return Body(values.Types.Contains(CardType.Creature), defender) + keywords.Length
+                    + copy.Abilities.Count(ability => ability is not KeywordAbility);
+            }
+
+            var hidden = candidate.PrintedAbilitiesOnFace(1 - candidate.UpFaceOrdinal).ToHashSet(ReferenceEqualityComparer.Instance);
+            var worth = 0;
+            var hasDefender = false;
+            foreach (var ability in candidate.AbilitiesOfEveryFace)
+            {
+                if (added.Contains(ability) || hidden.Contains(ability)) continue;
+                if (ability is KeywordAbility { Keyword: "Defender" }) hasDefender = true;
+                worth++;
+            }
+            return Body(CopyEffects.PrintedTypes(candidate).Contains(CardType.Creature), hasDefender) + worth;
+        }
+
+        int Body(bool creature, bool defender) => creature ? Fighting(count, count, defender, attacking) : 0;
+    }
+
     /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:
     /// tapped, it neither attacks nor blocks.</summary>
     public static bool StaysUntapped(Permanent source)
@@ -75,8 +122,13 @@ public static class CopyActivationPolicy
     private static int Fighting(Permanent permanent, GameContext game)
     {
         if (!permanent.IsEffectivelyCreature()) return 0;
-        var power = Math.Max(0, permanent.GetEffectivePower());
-        return Attacks(game) && (power == 0 || CombatAbilities.HasKeyword(permanent, "Defender")) ? 0
-            : 2 * power + permanent.GetEffectiveToughness();
+        var power = permanent.GetEffectivePower();
+        return Attacks(game) && (power <= 0 || CombatAbilities.HasKeyword(permanent, "Defender")) ? 0
+            : CombatWorth(power, permanent.GetEffectiveToughness());
     }
+
+    private static int Fighting(int power, int toughness, bool defender, bool attacking) =>
+        attacking && (power <= 0 || defender) ? 0 : CombatWorth(power, toughness);
+
+    private static int CombatWorth(int power, int toughness) => 2 * Math.Max(0, power) + toughness;
 }

@@ -82,17 +82,17 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
             {
                 Name = v.Name, ManaCost = v.ManaCost, Power = v.Power, Toughness = v.Toughness,
                 Types = new(v.Types.Order()), Subtypes = new(v.Subtypes.Order()), Supertypes = new(v.Supertypes.Order()),
-                PrintedPower = except.PowerToughness?.Power.ToString() ?? p.PrintedPower,
-                PrintedToughness = except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness,
+                PrintedPower = except.CountedSize is null ? except.PowerToughness?.Power.ToString() ?? p.PrintedPower : "*",
+                PrintedToughness = except.CountedSize is null ? except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness : "*",
                 PrintedColors = except.Colors is null ? p.PrintedColors : new(v.Colors.Order()),
                 TypeLine = except.AddTypes is null && except.SetTypeLine is null && except.AddSubtypes is null && except.RemoveSupertypes is null
                     && except.AddSupertypes is null
                     ? p.TypeLine : TypeWords(v),
             };
-            // CR 707.9d: the fixed size replaces the defining ability in the copy's face as well as in the layer values.
-            var abilities = except.PowerToughness is null
-                ? f.Abilities
-                : new Seq<AbilityDef>(f.Abilities.Where(ability => ability is not FrameDef { DefinesPowerToughness: true }));
+            // CR 707.9d: omit the old size ability. CopySpec carries the new one for either face.
+            var abilities = except.SetsSize
+                ? new Seq<AbilityDef>(f.Abilities.Where(ability => ability is not FrameDef { DefinesPowerToughness: true }))
+                : f.Abilities;
             return new FaceDef(changed, abilities, f.Spell);
         });
         return new(new CardDefinition(Definition.Name, Definition.Layout, new(faces), Definition.DefinitionKey)
