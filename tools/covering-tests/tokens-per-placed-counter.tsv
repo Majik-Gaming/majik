@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.TokensPerPlacedCounterInAGameTests	-	Read and play tokens counted from a source marker placement
+Majik.Core/CardText/Families/TriggeredRows/JoinedRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Find the effect proof for the ordered placement and batch
+Majik.Core/Definitions/Quantities/SourceCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Require an example for the source counter quantity
+Majik.Core.Api.Tests/Families/SecondEffects/Games/PlacedCounterTokenSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Check the recorded replacement, departure and copy games

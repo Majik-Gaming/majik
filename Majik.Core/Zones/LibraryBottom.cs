@@ -35,6 +35,16 @@ internal static class LibraryBottom
     internal static async ValueTask PutInChosenOrderAsync(
         ResolutionContext ctx, Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing)
     {
+        var order = await ChooseOrderAsync(ctx, owner, cards, showing).ConfigureAwait(false);
+        ctx.Ct.ThrowIfCancellationRequested();
+        if (owner.IsInGame && (ctx.DecisionsOf(owner) is not { } decisions || decisions.IsSeated(owner)))
+            Place(owner, StillThere(owner, order, showing));
+    }
+
+    // The placement can be part of an awaited zone event (CR 401.4, 614.6).
+    internal static async ValueTask<IReadOnlyList<ICard>> ChooseOrderAsync(
+        ResolutionContext ctx, Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing)
+    {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(cards);
@@ -51,7 +61,7 @@ internal static class LibraryBottom
                     order),
                 ctx.Ct).ConfigureAwait(false);
         }
-        Place(owner, StillThere(owner, order, showing));
+        return order;
     }
 
     private static List<ICard> StillThere(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing) =>

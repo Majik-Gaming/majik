@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Combat;
 using Majik.Core.Events;
 
@@ -16,6 +17,11 @@ public class AttackersDeclaredEvent : GameEvent
     /// <summary>The game's combat (<c>Game.Combat</c>), as it goes on: read at
     /// resolution it answers for then, not for the declaration.</summary>
     public CombatState Combat { get; }
+
+    private IReadOnlyList<TriggeringObject>? _declaredObjects;
+
+    // Only declaration listeners that need the cohort (CR 603.4) capture it.
+    internal IReadOnlyList<TriggeringObject> DeclaredObjects => _declaredObjects ??= Combat.DeclaredAttackerObjects();
 
     public AttackersDeclaredEvent(CombatState combat)
         : base()

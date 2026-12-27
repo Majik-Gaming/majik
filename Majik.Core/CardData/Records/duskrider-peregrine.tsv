@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskrider Peregrine	hash	f072f0b856f9c538	
+Duskrider Peregrine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Bird 3/3
+Duskrider Peregrine	1	family:intrinsic-color-protection(flying;black)	Flying, protection from black
+Duskrider Peregrine	2	family:suspend-keyword(3—{1}{W})	Suspend 3—{1}{W}

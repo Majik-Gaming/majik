@@ -10,6 +10,7 @@ internal sealed class LookAndDistributeCase : RecordCase<EffectDef.LookAndDistri
     internal override IEnumerable<object> Different() =>
     [
         Make() with { Count = 4 },
+        Make() with { Remainder = EffectDef.LookRemainder.ChosenBottom },
         Make() with { Destinations = Seq.Of(EffectDef.LookDestination.Hand, EffectDef.LookDestination.Top,
             EffectDef.LookDestination.Bottom) },
     ];

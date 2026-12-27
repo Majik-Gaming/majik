@@ -29,8 +29,20 @@ public static class AimedByXPolicy
         var cast = CurrentCast(game, card);
         definition = cast?.Definition ?? definition;
         if (definition.Modes.Count == 0)
+        {
+            var requests = definition.TargetRequests;
+            if (requests is [{ CountIsX: true, Filter.ReadsAnnouncedX: false,
+                    DistinctFromRequest: null, ControlledByRequest: null } exact])
+            {
+                var chooser = new TargetChooser(game.Self, card, SourceIsSpell: true);
+                var candidates = TargetEvaluator.Candidates(exact.Spec, game, chooser);
+                var useful = UsefulTargets(game, card, requests, definition.Effect, 0, candidates);
+                return useful == 0 ? null
+                    : FindX(game, card, definition, alternative, offered, fixedX, x => x > 0 && x <= useful, useful);
+            }
             return FindX(game, card, definition, alternative, offered, fixedX,
-                x => Fits(game, card, definition.TargetRequests, definition.Effect, x));
+                x => Fits(game, card, requests, definition.Effect, x));
+        }
         if (cast?.Modes is { Count: > 0 } chosen)
             return FindX(game, card, definition, alternative, offered, fixedX,
                 x => chosen.All(mode => FitsMode(game, card, definition, mode, x)));
@@ -81,7 +93,8 @@ public static class AimedByXPolicy
         var (instruction, _) = TargetEffect.InstructionOf(
             request.Effect ?? cast.Definition?.Effect, request, request.RequirementIndex);
         var worthy = request.LegalCandidates.Where(target => Worthwhile(target, request, effect, instruction, game)).ToList();
-        return (worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
+        // An exact-X removal can reverse if the board changes after X was chosen (CR 734.1).
+        return (request.CountIsX || worthy.Count >= request.MinTargets ? request.WithCandidates(worthy) : request)
             with { CandidatesSynthesized = false };
     }
 
@@ -89,7 +102,7 @@ public static class AimedByXPolicy
         c => ReferenceEquals(c.Card, card) && ReferenceEquals(c.Caster, game.Self));
 
     private static int? FindX(GameContext game, ICard card, SpellDefinition definition,
-        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits)
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered, int? fixedX, Func<int, bool> fits, int highest = int.MaxValue)
     {
         var caster = game.Self;
         var cast = CurrentCast(game, card);
@@ -118,13 +131,13 @@ public static class AimedByXPolicy
             if (TotalCostPayments.KindsOn(card, caster).Count > 0)
                 most += caster.Zones.Battlefield.Count + caster.Zones.Graveyard.Count;
             // CR 601.2f: a cost reduction pays for that much more X.
-            while (definition.XInManaCost && CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs,
+            while (definition.XInManaCost && most < highest && CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs,
                        xValue: most + 1, activePlayer: game.ActivePlayer).CheapestTotal <= mana.Potential) most++;
             if (!definition.XInManaCost) most = Math.Max(0, caster.LifeTotal - 1);
             else if (costs.Any(cost => cost is IVariableXAdditionalCost))
                 most = Math.Min(most, Math.Max(0, caster.LifeTotal - 1));
             most = LifeLossRule.CapX(game, caster, card, definition, Math.Min(most, game.SuggestedActivationX ?? most));
-            for (var x = most; x >= 0; x--)
+            for (var x = Math.Min(most, highest); x >= 0; x--)
                 if (Payable(x)) return x;
         }
         catch (InvalidOperationException)
@@ -167,15 +180,22 @@ public static class AimedByXPolicy
             }
 
             foundBound = true;
-            var change = TargetEffect.OfSlot(effect, slot) ?? TargetEffect.OfSpell(card, request, slot, requests.Count);
-            var worthwhile = candidates.Count(target => Worthwhile(target, request, change, effect, game));
+            var worthwhile = UsefulTargets(game, card, requests, effect, slot, candidates);
             if (worthwhile < minimum) return false;
-            var maximum = request.MaximumQuantity == QuantityDef.AnnouncedX ? x : request.MaxTargets;
+            var maximum = request.CountIsX || request.MaximumQuantity == QuantityDef.AnnouncedX ? x : request.MaxTargets;
             foundTarget |= worthwhile > 0 && maximum > 0;
         }
         if (foundBound && !foundTarget && !otherRequired) return false;
         return !requests.Any(request => request.DistinctFromRequest.HasValue || request.ControlledByRequest.HasValue)
             || TargetFeasibility.HasLegalTargets(requests, game, card, sourceIsSpell: true, announcedX: x);
+    }
+
+    private static int UsefulTargets(GameContext game, ICard card, IReadOnlyList<TargetRequest> requests,
+        EffectDef? effect, int slot, IReadOnlyList<object> candidates)
+    {
+        var request = requests[slot];
+        var change = TargetEffect.OfSlot(effect, slot) ?? TargetEffect.OfSpell(card, request, slot, requests.Count);
+        return candidates.Count(target => Worthwhile(target, request, change, effect, game));
     }
 
     internal static bool Worthwhile(object target, TargetRequest request, TargetEffect effect, EffectDef? instruction, GameContext game)

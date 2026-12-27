@@ -16,6 +16,8 @@ A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence ma
 
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
 
+A spell that names exactly X targets uses `TargetSpec.ExactlyX()` for the slot. The cast caps the X choice by the number of distinct legal candidates and freezes both target bounds before collecting the picks (CR 115.3, 601.2b–c). X = 0 leaves the slot empty without asking for targets. Copies retain the frozen count when choosing new targets (CR 707.10c). The resolver rechecks each chosen target and applies the instruction to the legal ones together (CR 608.2b, 701.8a).
+
 A self-reduction reads the cast face and multiplies its printed generic amount by a `CostAmount`. Scoped zone counts can check a threshold, presence, or absence on an individual opponent's board. Distinct type masks collapse duplicates for domain and graveyard counts. The quote reuses equal reads within the calculation (CR 601.2f) and rereads the current position for the next offer.
 
 `CostModifierFamily` reads and renders complete generic reduction clauses for spells the source's controller casts. The filter reads the proposed spell's types, subtypes, colors and creature power, including the selected face (CR 109.5, 601.2a, 716.3b). A union applies the printed amount once. Separate occurrences each contribute to the total (CR 601.2f).
@@ -448,6 +450,13 @@ A spell instruction reads its payment through `QuantityDef.CastManaSpent`. Its m
 
 **Cast and draw (CR 601.2i, 603.2, 603.3a, 707.10, #6298).** When a spell finishes being cast, the trigger checks its controller and its card types on the stack, using the face and characteristics as cast. The ability goes above the spell and its controller draws one card when it resolves, subject to draw replacements. A spell copy put directly on the stack does not publish a cast event. The grammar admits this line for artifact, creature and enchantment spells.
 
+**Copy the triggering cast (CR 115.9b, 608.2h, 707.10).** A matched cast frame can retain the exact spell through
+`TriggeredAbility.SetTriggeringCastSpell`. Its resolving instruction reads `ResolutionContext.TriggeringCastSpell`, which
+can still name a spell whose physical card left the stack or was cast again. `EffectDef.CopySpell.TryResolve` returns
+whether the copy reached the stack through `SpellCopier.TryPushCopyAsync`. `EffectDef.CopyTriggeringCastOrDraw` checks the
+retained spell's held targets when the trigger resolves and draws once if none is a current permanent or player, or if
+the copy could not be made (CR 101.2, 400.7). Changing a target's legality does not change its identity (CR 115.9b).
+
 **Noncreature or Dragon (CR 601.2i, 603.2, 702.73a).** The cast uses the chosen spell face and its effective characteristics. A noncreature kindred spell with changeling meets both alternatives in one cast and causes one firing. Firespitter Whelp's ability deals 1 damage to each opponent of the firing's controller simultaneously without choosing targets, with prevention and replacement applied per recipient (CR 113.7a, 120.4).
 
 **Cast and optionally add a counter (CR 102.3, 122.1a, 400.7, 603.5, 608.2d).**
@@ -663,6 +672,8 @@ The targetability check reads the current characteristics of an ability's source
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
 
+A spell may repeat an optional battlefield target requirement once for each opponent. After modes, the cast expands that requirement in seat order and offers each opponent's current permanents through the regular target prompt. The announced layout keeps the seat IDs and empty positions through a copy or fork. Each position rechecks its own controller, even if the permanent moved to another opponent's control. When another player controls the copy, a position kept for someone who is no opponent of theirs names the opponent the layout lacks, usually the original's caster (CR 109.5, 707.10c). The legal picks come together in the printed slot before the instruction resolves (CR 115.3, 601.2c, 608.2b, 701.8a, 707.10, 800.4a).
+
 The target phrase reader builds a battlefield selector from the printed terms in `TargetSpec`. `TargetEvaluator` uses that selector to offer the choice and check it again on resolution (CR 601.2c, 602.2b, 608.2b). A status before a creature subtype list applies to the whole list. A list of statuses shares the noun that follows it. In "artifact creature or black creature", each branch keeps its own restriction. In "Saga or enchantment creature you control", either branch must be under the chooser's control. The reader refuses mixed nouns when it cannot establish the scope of a status or a trailing characteristic. A trailing "you control" or "an opponent controls" applies to every alternative ("Human or artifact an opponent controls", CR 102.2, 109.5); "an opponent" is a player on another side, never a teammate (CR 102.3). "You don't control" is a different filter (not you). Mana value ("or greater", "or less", exact), toughness, "non..." types and colours, "nontoken", "nonlegendary", "multicolored" and "monocolored" are read too; mana value after "creature or planeswalker" qualifies both. "Destroy" and "exile" with chosen targets are `DestroyEffectFamily` and `ExileEffectFamily`; `TargetedRemovalSpellFamily` is their spell line.
 
 Decimate requires four declarations, and the same artifact creature can fill both the artifact and creature slots.
@@ -847,6 +858,10 @@ For a typed upkeep trigger such as Colossal Majesty's or a self-entry trigger su
 `TriggerDef.AttacksSelf.While` qualifies the attack declaration. It checks who controls the attacker and the permanents as they exist at that declaration (CR 508.3a, 109.5). A firing that already qualified resolves with its saved controller and source object. A stun counter placed on that source follows the normal counter replacement and untap rules (CR 400.7, 122.1d, 122.6).
 
 A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
+
+A triggered instruction can place a named marker on its source and then create one creature token per marker (CR 608.2c,
+608.2h, 614.16). The placement and token creation each use their ordinary replacement path. The quantity reads the source
+between those steps, using its last battlefield state if it has left. The batch goes to the resolving trigger's controller.
 
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
 

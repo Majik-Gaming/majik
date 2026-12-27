@@ -31,7 +31,7 @@ public sealed class ExileEffectFamily : INodeFamily<EffectDef.Exile>
         var words = text[Verb.Length..];
         Affected? who = RemovalPhrase.NamesAGroup(words)
             ? AffectedGroupFamily.ReadInstructionGroup(words, phrase.Card)
-            : RemovalPhrase.Read(phrase, words, grammar);
+            : RemovalPhrase.Read(phrase, words, grammar, exactX: true);
         return who is null ? null : new EffectDef.Exile(who);
     }
 

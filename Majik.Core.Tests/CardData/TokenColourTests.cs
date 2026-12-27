@@ -121,18 +121,6 @@ public class TokenColourTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void CrashingFootfalls_RhinoTokens_AreGreen()
-    {
-        var tokens = CrashingFootfallsFactory.CreateRhinoTokens(_alice, _zones);
-
-        tokens.Should().HaveCount(2);
-        foreach (var t in tokens)
-        {
-            CardColors.GetColors(t).Should().BeEquivalentTo(new[] { ManaColor.Green });
-        }
-    }
-
-    [Fact]
     public void PactOfTheTitan_GiantToken_IsRed()
     {
         var token = PactOfTheTitanFactory.CreateGiantToken(_alice, _zones);

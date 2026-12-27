@@ -1,10 +1,10 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -12,23 +12,9 @@ namespace Majik.Core.Tests.CardData;
 /// <summary>
 /// First-class no-mana-cost shell (CR 118.6 / 202.1a / 601.2a).
 ///
-/// Crashing Footfalls, Living End and Glimpse of Tomorrow are printed with
-/// a genuinely EMPTY mana cost (Scryfall <c>mana_cost == ""</c>, cmc 0) —
-/// their only legal cast path is the printed alternative-cast mechanic
-/// (Suspend / a cascade-into free cast), never paying mana from hand.
-///
-/// Until now the engine gave each a pragmatic stand-in printed cost (so the
-/// shell carried a non-zero mana value) and they were allowlisted out of the
-/// JSON-card-def semantic-parity audit (the seed row carries the real empty
-/// cost, MV 0). This suite locks in the first-class model:
-/// <list type="bullet">
-/// <item>printed cost is empty → mana value 0 (matches the seed), and</item>
-/// <item>the card is uncastable from hand by paying mana — it carries a
-///       <see cref="Card.RestrictedCastZones"/> entry for
-///       <see cref="ZoneType.Hand"/> (CR 601.2a), exactly the shape Lotus
-///       Bloom uses. The alternative-cast free cast resolves from Exile, so
-///       the hand restriction never blocks it.</item>
-/// </list>
+/// A card with no mana cost has mana value zero. A definition card with no
+/// mana cost relies on CR 118.6 to refuse an ordinary cast. The legacy shells
+/// covered here also carry their own restriction against casting from hand.
 /// </summary>
 public class NoManaCostShellTests
 {
@@ -36,9 +22,12 @@ public class NoManaCostShellTests
 
     public static IEnumerable<object[]> EmptyCostCards()
     {
+        yield return new object[] { "Ancestral Vision" };
         yield return new object[] { "Crashing Footfalls" };
-        yield return new object[] { "Living End" };
         yield return new object[] { "Glimpse of Tomorrow" };
+        yield return new object[] { "Living End" };
+        yield return new object[] { "Mox Tantalite" };
+        yield return new object[] { "Sol Talisman" };
     }
 
     [Theory]
@@ -59,17 +48,30 @@ public class NoManaCostShellTests
 
     [Theory]
     [MemberData(nameof(EmptyCostCards))]
-    public void CannotBeCastFromHand_OnlyViaAltCast(string name)
+    public async Task CannotBeCastFromHand_OnlyViaAltCast(string name)
     {
-        var card = NamedCardFactory.Create(name, _alice);
-        var concrete = card.Should().BeAssignableTo<Card>().Subject;
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        if (name is "Glimpse of Tomorrow" or "Living End")
+        {
+            card.RestrictedCastZones.Should().Contain(ZoneType.Hand, "the legacy shell has its own zone restriction");
+            return;
+        }
 
-        // CR 601.2a / 118.6 — no printed mana cost means there is no mana
-        // cost to pay, so the card can't be cast from hand for its mana cost.
-        // The only legal cast paths (Suspend / cascade free cast) resolve from
-        // Exile, which this restriction does not touch.
-        concrete.RestrictedCastZones.Should().Contain(ZoneType.Hand,
-            $"{name} has no printed mana cost — it is uncastable from hand " +
-            "(CR 601.2a); only the alternative-cast mechanic can cast it.");
+        card.Definition.Should().NotBeNull();
+        await Refused();
+        game.AddMana(game.Alice, "{W}{U}{B}{R}{G}{C}");
+        game.Alice.ManaPool.Total.Should().Be(6);
+        await Refused();
+
+        async Task Refused()
+        {
+            using var scope = game.Game.EnterScope();
+            new OfferDryRun(game.Context(), game.Services.Effects).WhyNotCast(card, alternative: null, additional: null)
+                .Should().Contain("it has no mana cost (CR 118.6)");
+            (await game.CastAsync(game.Alice, card)).Should().BeFalse();
+            card.Zone.Should().Be(ZoneType.Hand);
+        }
     }
 }

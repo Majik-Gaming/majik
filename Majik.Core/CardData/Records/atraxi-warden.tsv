@@ -1,0 +1,6 @@
+card	line	proved by	text
+Atraxi Warden	hash	5e04f39a9edff99b	
+Atraxi Warden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Alien Eye 6/6
+Atraxi Warden	1	family:combat-keyword(flying)	Flying
+Atraxi Warden	2	family:triggered(watched-event;When ~ enters^ exile up to one target tapped creature.)	When this creature enters, exile up to one target tapped creature.
+Atraxi Warden	3	family:suspend-keyword(5—{1}{W})	Suspend 5—{1}{W}

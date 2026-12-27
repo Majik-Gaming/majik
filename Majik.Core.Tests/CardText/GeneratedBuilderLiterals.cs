@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
+        CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
         HeldSubject,
     }
 
@@ -33,6 +33,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.Mana), "cost", Rule.ManaCost),
         Constructor(typeof(EquipDef), nameof(EquipDef.Cost), Rule.ManaCost),
         Constructor(typeof(HarmonizeDef), nameof(HarmonizeDef.Cost), Rule.ManaCost),
+        Constructor(typeof(SuspendDef), nameof(SuspendDef.Mana), Rule.FixedManaCost),
         Constructor(typeof(KickerDef), nameof(KickerDef.ManaText), Rule.ManaCost),
         Constructor(typeof(KickedEntryCountersDef), nameof(KickedEntryCountersDef.GrantedKeyword), Rule.PlainKeyword),
         Constructor(typeof(TapManaDef), nameof(TapManaDef.Outputs), Rule.ManaSequence),
@@ -70,6 +71,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(EffectDef.CreateNamedLegendaryFlyingToken.Name), Rule.PrintedTokenName),
         Constructor(typeof(EffectDef.Vote), nameof(EffectDef.Vote.Options), Rule.VoteSequence),
         Constructor(typeof(QuantityDef.VotesFor), nameof(QuantityDef.VotesFor.Option), Rule.VoteWord),
+        Constructor(typeof(QuantityDef.SourceCounters), nameof(QuantityDef.SourceCounters.PrintedReference), Rule.ThisObject),
         Constructor(typeof(EffectDef.AnimateSelf), nameof(EffectDef.AnimateSelf.Keywords), Rule.KeywordSequence),
         Constructor(typeof(CopyExceptionsDef), nameof(CopyExceptionsDef.AddKeywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.BecomeCreatureForm),
@@ -121,7 +123,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             && field.Modifiers.Any(SyntaxKind.ConstKeyword) && field.Declaration.Type is PredefinedTypeSyntax type
             && type.Keyword.IsKind(SyntaxKind.StringKeyword))
             return CardAt(literal)?.Name == value;
-        if (IsFaceName(literal)) return CardAt(literal)?.Faces.Any(face => face.Name == value) == true;
+        if (FaceOrdinal(literal) is { } ordinal)
+            return CardAt(literal)?.Faces is { Count: 2 } faces && faces[ordinal].Name == value;
 
         var rule = literal.Parent switch
         {
@@ -157,6 +160,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PrintedPower => CardAt(literal)?.Power == value,
             Rule.PrintedToughness => CardAt(literal)?.Toughness == value,
             Rule.ManaCost => IsManaCost(value),
+            Rule.FixedManaCost => IsManaCost(value) && ManaCostFamily.IsFixedCost(value),
             Rule.ManaOutput => ProducedMana().IsMatch(value),
             Rule.PrintedTokenName => IsPrintedTokenName(literal, value),
             Rule.VoteWord => IsPrintedVoteWord(literal, value),
@@ -187,19 +191,22 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
                 inner.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(AbilityChange.Add) } add
                 && NamesType(add.Expression, typeof(AbilityChange))));
 
-    // The name a face of CardDefinition.Adventurer is built with: the first argument of its card factory.
-    private static bool IsFaceName(LiteralExpressionSyntax literal)
+    // A multi-face factory's first argument names the card. Each following argument builds one face in order.
+    private static int? FaceOrdinal(LiteralExpressionSyntax literal)
     {
         if (literal.Parent is not ArgumentSyntax
                 { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax factory } call } list } name
             || list.Arguments.IndexOf(name) != 0 || !NamesType(factory.Expression, typeof(CardDefinition))
             || !CardFactories.ContainsKey(factory.Name.Identifier.ValueText))
-            return false;
+            return null;
         SyntaxNode face = call;
         while (face.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax next }) face = next;
-        return face.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
-            { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(CardDefinition.Adventurer) } outer } } }
-            && NamesType(outer.Expression, typeof(CardDefinition));
+        if (face.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
+            { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText:
+                nameof(CardDefinition.Adventurer) or nameof(CardDefinition.Split) } outer } } faces } argument
+            || !NamesType(outer.Expression, typeof(CardDefinition))) return null;
+        var ordinal = faces.Arguments.IndexOf(argument) - 1;
+        return ordinal is 0 or 1 ? ordinal : null;
     }
 
     public bool ExpectedCardIsDeclared(SyntaxNode root) => expectedClass is null

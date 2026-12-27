@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shiko and Narset, Unified	hash	dacffb0ee59cac47	
+Shiko and Narset, Unified	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Human Spirit Dragon 4/4
+Shiko and Narset, Unified	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Shiko and Narset, Unified	2	family:triggered(watched-event;Flurry — Whenever you cast your second spell each turn^ copy that spell if it targets a permanent or player^ and you may choose new targets for the copy. If you don't copy a spell this way^ draw a card.)	Flurry — Whenever you cast your second spell each turn, copy that spell if it targets a permanent or player, and you may choose new targets for the copy. If you don't copy a spell this way, draw a card.

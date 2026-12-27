@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sol Talisman	hash	ff76431d991d405f	
+Sol Talisman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact
+Sol Talisman	1	family:suspend-keyword(3—{1})	Suspend 3—{1}
+Sol Talisman	2	family:tap-for-mana(CC)	{T}: Add {C}{C}.

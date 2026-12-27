@@ -207,7 +207,9 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         // The other way: an ability no printed line explains is one the card does not have.
         // Counted generously: one line can print two cycling abilities, and exert is offered as an activation.
         var explainsActivated = activated + lines.Sum(l => Math.Max(0, Cycling().Count(l) - 1)) + lines.Count(l => l.Contains("exert", StringComparison.OrdinalIgnoreCase));
+        // CR 702.62a: one suspend line supplies both exile triggers.
         var explainsTriggered = lines.Sum(l => TriggerWords().Count(l))
+            + 2 * lines.Count(l => l.StartsWith("Suspend ", StringComparison.Ordinal))
             + lines.Sum(l => SagaChapter().Match(l) is { Success: true } chapter ? chapter.Groups[1].Value.Split(", ").Length : 0);
         if (haveActivated > explainsActivated) missing.Add($"{haveActivated} activated abilities, prints only {explainsActivated}");
         if (haveTriggered > explainsTriggered) missing.Add($"{haveTriggered} triggered abilities, prints only {explainsTriggered}");

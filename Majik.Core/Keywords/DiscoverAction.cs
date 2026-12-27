@@ -73,7 +73,7 @@ internal static class DiscoverAction
             var moves = await zones.MoveCardsReportingAsync(
                 [new ZoneMove(top, ZoneType.Exile) { ExpectedObject = original }], context).ConfigureAwait(false);
             if (player.HasLost) return result;
-            if (!moves.Contains(new CommittedZoneMove(original, ZoneType.Library, ZoneType.Exile))) continue;
+            if (!moves.Any(move => move.Original == original && move is { From: ZoneType.Library, To: ZoneType.Exile })) continue;
 
             var exile = new Exiled(top, original with { Incarnation = original.Incarnation + 1 });
             exiles.Add(exile);
@@ -135,7 +135,7 @@ internal static class DiscoverAction
 
         if (player.HasLost || !exile.IsFaceUp) return result;
         var moves = await zones.MoveCardsReportingAsync([exile.To(ZoneType.Hand)], context).ConfigureAwait(false);
-        return moves.Contains(new CommittedZoneMove(exile.Object, ZoneType.Exile, ZoneType.Hand))
+        return moves.Any(move => move.Original == exile.Object && move is { From: ZoneType.Exile, To: ZoneType.Hand })
             ? result with { Outcome = DiscoverOutcome.PutInHand } : result;
     }
 }

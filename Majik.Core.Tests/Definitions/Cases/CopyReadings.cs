@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -13,6 +14,19 @@ internal static class CopyReadings
     internal static readonly CopyReading OwnActivatedAbilities = new("its own activated abilities",
         (copy, _) => copy.Abilities.OfType<ActivatedAbility>()
             .Where(a => a is not EquipActivatedAbility && ReferenceEquals(a.Source, copy)).Select(a => (object?)a.Definition));
+
+    /// <summary>The copy's own triggers, in frame order (CR 707.2). Chapter and mana triggers have their own readings.</summary>
+    internal static readonly CopyReading OwnTriggeredAbilities = new("its own triggered abilities",
+        (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
+            .Where(ability => (ability.KeywordName is null || ability.Program is TriggerProgram.FrameProgram)
+                && ability.Condition is not Majik.Core.CardData.Sagas.SagaChapter
+                && ReferenceEquals(ability.Source, copy)
+                && ability is not TappedForManaAbility
+                // CR 201.5a: an ability that names its granter was given by another object.
+                && (ability.Program as TriggerProgram.FrameProgram)?.Granter is null)
+            .Select(TriggerFrame));
+
+    internal static object? TriggerFrame(TriggeredAbility ability) => (ability.Program as TriggerProgram.FrameProgram)?.Frame;
 
     /// <summary>The abilities the copy grants, as live layer-6 effects anchored on it (CR 611.3a, 613.1f): the definition of each
     /// granted ability.</summary>

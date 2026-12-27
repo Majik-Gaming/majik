@@ -74,6 +74,12 @@ internal enum TriggerOffer
 
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
+
+    /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h).</summary>
+    ExactCast = 131072,
+
+    /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
+    AttackDeclaration = 262144,
 }
 
 internal enum TriggerAmountKind : byte
@@ -291,6 +297,7 @@ internal static class TriggerProduct
         new(words, card, trigger.Referent)
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
+            HasExactCast = trigger is TriggerDef.SpellCast,
         };
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand

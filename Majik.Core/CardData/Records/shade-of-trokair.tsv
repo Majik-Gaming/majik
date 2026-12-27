@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shade of Trokair	hash	9ee06904bcdc6a43	
+Shade of Trokair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Shade 1/2
+Shade of Trokair	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{W})	{W}: This creature gets +1/+1 until end of turn.
+Shade of Trokair	2	family:suspend-keyword(3—{W})	Suspend 3—{W}
