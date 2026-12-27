@@ -41,4 +41,24 @@ public sealed class EachPlayerCreatesTokensThreeSeatTests
             });
         }
     }
+
+    [Fact]
+    [ThreeSeatProof("Grismold, the Dreadsower", 2, OpponentWordings.EachPlayer)]
+    public async Task GrismoldCreatesAPlantForEachOfTheThreeSeats()
+    {
+        using var game = new TestGame(carol: new());
+        await game.EnterAsync(game.Alice, "Grismold, the Dreadsower");
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        await game.BeginStepAsync(StepStateType.End);
+        await game.ResolveAsync();
+
+        foreach (var seat in game.Players)
+        {
+            var plant = Assert.Single(seat.Zones.Battlefield.CardsView.OfType<Creature>(), card => card.IsToken);
+            Assert.Contains(CardSubtype.Plant, plant.GetEffectiveSubtypes());
+            Assert.Equal((1, 1), plant.PrintedPowerToughness);
+            Assert.Same(seat, plant.Owner);
+            Assert.Same(seat, plant.Controller);
+        }
+    }
 }

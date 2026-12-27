@@ -143,6 +143,8 @@ An instant or sorcery that reads differently when kicked holds that reading as a
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).
 
+A spell that divides a fixed amount among any number of targets declares its own optional damage-target slot. The cast records one positive share per chosen target, summing to the printed total (CR 601.2c–d). An empty slot needs no division prompt. The spell deals all surviving shares in one damage event. The share of an illegal target is lost, and a copy's new target inherits the share of the position it replaces (CR 120.4, 608.2b, 707.10c).
+
 An Offspring trigger checks the paid choice for its own printed instance at
 entry and again at resolution (CR 603.4, 607.2i, 702.175). It can read that
 incarnation's last known payment and copy its last known copiable values
@@ -234,6 +236,11 @@ the shared turn ledger once. `SpellCopier` uses the retained cast choices and of
 each copy, including when the original left the stack (CR 608.2h, 707.10c). A permanent spell copy uses the
 same token resolution as other spell copies (CR 608.3f). A spell's own cast trigger (storm, cascade) belongs to
 the player who cast it, also when another player owns the card (CR 112.2, 603.3a).
+
+A standalone demonstrate paragraph builds a stack trigger that keeps the exact spell that was cast
+(CR 702.144a, 608.2h). Accepting makes one copy for the trigger's controller. After that copy is placed,
+the controller chooses a live opponent, who may retarget a second copy of the original (CR 115.10, 707.10c).
+The second copy resolves first. Each copy has its own controller and emits a SpellCopiedEvent (CR 707.10).
 
 An "as though it had flash" permission is checked for the actual caster and the proposed spell's characteristics (CR 109.5, 601.2a, 601.3, 609.4, 702.8a). `TimingRules` consults the game's flash grant registry. A typed battlefield permission follows its source's effective ability and current controller (CR 611.3a, 613.1f). A cast still requires its own zone permission, payment and priority.
 

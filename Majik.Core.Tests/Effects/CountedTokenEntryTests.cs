@@ -35,14 +35,14 @@ public sealed class CountedTokenEntryTests
             }));
         var moves = game.Record<CardMovedEvent>();
 
-        var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, requested,
+        var batch = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, requested,
             new(game.Alice, null, null, []), entersTapped: true);
 
         seen.Should().HaveCount(passes).And.OnlyContain(intent =>
             intent.Count == requested && intent.Controller == game.Alice && intent.Spec == spec);
-        receipts.Should().HaveCount(entered).And.OnlyHaveUniqueItems(receipt => receipt.Object);
-        receipts.Should().OnlyContain(receipt => receipt.Object == receipt.Card.Ref);
-        foreach (var receipt in receipts)
+        batch.Entrants.Should().HaveCount(entered).And.OnlyHaveUniqueItems(receipt => receipt.Object);
+        batch.Entrants.Should().OnlyContain(receipt => receipt.Object == receipt.Card.Ref);
+        foreach (var receipt in batch.Entrants)
         {
             var token = receipt.Card.Should().BeOfType<Creature>().Subject;
             token.Zone.Should().Be(ZoneType.Battlefield);
@@ -55,7 +55,7 @@ public sealed class CountedTokenEntryTests
             var effects = game.Services.Effects;
             effects.EffectiveKeywords(token).Should().Contain("Flying");
         }
-        moves.Select(move => move.ArrivedCard).Should().Equal(receipts.Select(receipt => receipt.Card));
+        moves.Select(move => move.ArrivedCard).Should().Equal(batch.Entrants.Select(receipt => receipt.Card));
         if (entered > 1)
         {
             moves[0].Simultaneous.Should().NotBeNull();
@@ -86,11 +86,11 @@ public sealed class CountedTokenEntryTests
             }));
         var moves = game.Record<CardMovedEvent>();
 
-        var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, 4, new(game.Alice, null, null, []));
+        var batch = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, 4, new(game.Alice, null, null, []));
 
         built.Should().HaveCount(4);
-        receipts.Select(receipt => receipt.Card).Should().Equal(built[0], built[3]);
-        receipts.Should().OnlyContain(receipt => receipt.Object == receipt.Card.Ref);
+        batch.Entrants.Select(receipt => receipt.Card).Should().Equal(built[0], built[3]);
+        batch.Entrants.Should().OnlyContain(receipt => receipt.Object == receipt.Card.Ref);
         var entered = moves.Where(move => move.ToZone == ZoneType.Battlefield).ToList();
         entered.Select(move => move.ArrivedCard.Name).Should().BeEquivalentTo("Beast Token", "Beast Token", "Bird Token");
         entered[0].Simultaneous.Should().NotBeNull();
@@ -137,12 +137,12 @@ public sealed class CountedTokenEntryTests
             return [];
         }, Named: "Receipt Beast Token");
 
-        var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, new(game.Alice, null, null, []));
+        var batch = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, new(game.Alice, null, null, []));
 
-        receipts.Select(receipt => receipt.Card).Should().Equal(built);
-        receipts[0].Object.Should().Be(built[0].Ref);
+        batch.Entrants.Select(receipt => receipt.Card).Should().Equal(built);
+        batch.Entrants[0].Object.Should().Be(built[0].Ref);
         built[1].Zone.Should().Be(ZoneType.Exile);
-        receipts[1].Object.Should().Be(siblingEntry).And.NotBe(built[1].Ref);
+        batch.Entrants[1].Object.Should().Be(siblingEntry).And.NotBe(built[1].Ref);
     }
 
     [Theory]
@@ -174,10 +174,10 @@ public sealed class CountedTokenEntryTests
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (intent, _) => built.Count == 2 && ReferenceEquals(intent.Card, built[1]), (_, _) => null));
 
-        var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, requested,
+        var batch = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, requested,
             new(game.Alice, null, null, []));
 
-        var receipt = receipts.Should().ContainSingle().Subject;
+        var receipt = batch.Entrants.Should().ContainSingle().Subject;
         receipt.Card.Should().BeSameAs(built[0]);
         receipt.Object.Should().Be(entry).And.NotBe(receipt.Card.Ref);
         receipt.Card.Zone.Should().Be(ZoneType.Exile);

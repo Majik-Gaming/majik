@@ -222,6 +222,32 @@ public sealed class ReadAheadEntryInAGameTests
         saga.SagaState!.LoreCounters.Should().Be(2, "chapter II was chosen");
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WiccanReturnsTheExiledSagaToItsOwnerAndAsksForItsChapter(int seats)
+    {
+        const string wiccan = "Wiccan, Rising Magician";
+        var alice = new Seat(Hand: ["Mind Stone"], Battlefield: [wiccan, "Island", "Island"]);
+        var bob = new Seat(Battlefield: [War]);
+        var table = seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat(), new Seat());
+        var saga = table.In(table.Bob, ZoneType.Battlefield, War);
+        table.PreferTargets.Add(saga.InstanceId);
+        table.ModeAnswer = 1;
+
+        // CR 603.7, 702.155a, 715.3b: the delayed return uses the owner's choice on the awaited entry.
+        await table.RunAsync(table.InMain(() => Cast(table, "Mind Stone"), () =>
+        {
+            saga.Zone.Should().Be(ZoneType.Exile);
+            return null;
+        }));
+
+        table.Problems.Should().BeEmpty();
+        var returned = table.In(table.Bob, ZoneType.Battlefield, War).Should().BeAssignableTo<Permanent>().Subject;
+        returned.Controller.Should().BeSameAs(table.Bob);
+        returned.SagaState!.LoreCounters.Should().Be(2);
+    }
+
     /// <summary>CR 602.2b, 702.155a, 715.3b. Ghen sacrifices an enchantment as a cost.
     /// The targeted Saga asks its controller for a chapter as the ability resolves.</summary>
     [Fact]

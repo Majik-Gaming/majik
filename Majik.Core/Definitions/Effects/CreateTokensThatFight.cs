@@ -42,7 +42,7 @@ public abstract partial record EffectDef
             var spec = CreatureTokenSpec(Power, Toughness, Seq.Of(Color), Subtypes);
             var receipts = await TokenFactory.CreateEntrantsAsync(spec, you, opponents.Count, context.Resolution)
                 .ConfigureAwait(false);
-            var tokens = receipts.Select(receipt => new Fx.Fighter(receipt.Card, receipt.Object)).ToList();
+            var tokens = receipts.Entrants.Select(receipt => new Fx.Fighter(receipt.Card, receipt.Object)).ToList();
             var fights = new List<Fx.FightPair>(Math.Min(opponents.Count, tokens.Count));
             var rc = context.Resolution;
             var decisions = rc.Decisions;

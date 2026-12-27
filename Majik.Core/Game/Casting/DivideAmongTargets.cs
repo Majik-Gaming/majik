@@ -26,7 +26,8 @@ internal sealed class DivideAmongTargets : ICastStage
 
     public async Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct) =>
         proposal.Definition.DamageDivision is { } division
-            && (division.AnnouncementAmount is not null || proposal.Caster.Game is { Players.Count: > 2 })
+            && (proposal.Definition.Effect is not null || division.AnnouncementAmount is not null
+                || proposal.Caster.Game is { Players.Count: > 2 })
             ? await ChooseTargets.AnnounceAsync(proposal, context, ct, divide: true).ConfigureAwait(false)
             : proposal with
         {

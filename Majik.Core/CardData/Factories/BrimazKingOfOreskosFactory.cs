@@ -125,7 +125,7 @@ public static class BrimazKingOfOreskosFactory
                 // object named (CR 400.7) and attacking; otherwise it blocks nothing.
                 if (ctx.TriggeringObject is not { } named || TrackedObject.Of(named).Current is not Permanent attacker)
                     return;
-                foreach (var token in tokens)
+                foreach (var token in tokens.Entrants)
                     if (token.Card.Ref == token.Object) EntersAttacking.Block(token.Card, attacker);
             });
 
