@@ -127,6 +127,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
+    /// <summary>Whether this event's row has proved the instruction.</summary>
+    internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
     internal virtual bool ReservesRecords => false;
@@ -360,7 +363,8 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets) || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
+        if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {

@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -23,6 +24,8 @@ internal static class PermanentWorth
     private const double WantedMana = 1;
 
     private const double MoreThanAKeyword = 0.5;
+
+    private const double PerSharedKeyword = 0.125;
 
     /// <summary>The most <see cref="Of"/> gives.</summary>
     internal const double Most = DoesSomething + MoreThanAKeyword + WantedMana;
@@ -46,6 +49,8 @@ internal static class PermanentWorth
         var does = false;
         var mana = false;
         var more = false;
+        var sharing = 0.0;
+        var controller = card.Controller ?? card.Owner;
         var entered = card.Zone == ZoneType.Battlefield;
         foreach (var ability in card.Abilities)
         {
@@ -55,17 +60,21 @@ internal static class PermanentWorth
                 does |= !CastingOnly.Contains(keyword.Keyword);
                 continue;
             }
+            if (ability is TriggeredAbility { DefinedEffect: EffectDef.ShareKeywords { Recipients: Affected.Each } share }
+                && controller is not null)
+            {
+                sharing = Math.Max(sharing, Math.Min(MoreThanAKeyword, PerSharedKeyword * share.PotentialGroupGrants(controller)));
+                continue;
+            }
             does = true;
             if (ability is IManaAbility) mana = true;
             else more = true;
         }
-        if (!does) return 0;
-
-        var controller = card.Controller ?? card.Owner;
+        if (!does && sharing == 0) return 0;
         if (controller is not null && Majik.Core.Players.Agents.LegendRulePolicy.WouldBeASecond(card, controller)) return 0;
 
         return DoesSomething
-            + (more ? MoreThanAKeyword : 0)
+            + (more ? MoreThanAKeyword : sharing)
             + (mana && controller is not null && WantsMana(controller, card, viewer) ? WantedMana : 0);
     }
 
