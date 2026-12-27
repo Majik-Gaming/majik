@@ -554,24 +554,22 @@ jobs:
         # #3543 — every ordered BotDeckCatalog archetype pair x 2 seeds,
         # heuristic bot on both seats, turn cap 30, in parallel shards (~7s on
         # 16 cores). Fails on a fault / zone-desync signature not on the
-        # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs, or on
-        # a stale listed one (below). Also fails on a card name whose
-        # cast or activation changed nothing (NoChangeDetector) that is not on
+        # allow-list in Majik.Bot.Tests/FullGameGate/FullGameGateTests.cs. Also
+        # fails on a card name whose cast or activation changed nothing
+        # (NoChangeDetector) that is not on
         # Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv (the detector adds
         # about 3 s: ~10 s on 16 cores, ~12 s with 4 shards). Its own step so the signature table
         # (detailed logger) is readable in the log.
-        # #4199: a listed entry (either list) that no longer occurs fails only
-        # when its item is closed, and otherwise is a warning (step summary and
-        # an annotation below), since which seeded games reach an open defect
-        # moves with bot play. Local runs follow the same rule (#5060). A main
-        # push also lists every such entry in the gate summary and artifact.
-        # An item whose state GitHub does not give is a
-        # warning here, not a failure, so an outage costs no pull request a
-        # review round; the daily gate on main (gate-allow-list.yml) fails on it.
-        # The mode is explicit: without MAJIK_GATE_UNREADABLE=warn a CI run is
-        # strict (#6206).
+        # #4199: a listed entry (either list) that no longer occurs is a warning
+        # (step summary and an annotation below), since which seeded games reach
+        # an open defect moves with bot play. A main push also lists every such
+        # entry in the gate summary and artifact. Its item being closed, or its
+        # state not being given by GitHub, is a warning here too: neither is the
+        # pull request's doing. The daily gate on main (gate-allow-list.yml)
+        # fails on both. The mode is explicit: without MAJIK_GATE_ITEM_STATE=warn
+        # a CI run is strict (#6206).
         env:
-          MAJIK_GATE_UNREADABLE: warn
+          MAJIK_GATE_ITEM_STATE: warn
           MAJIK_GATE_WARNINGS: ${{ runner.temp }}/gate-warnings.txt
           MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
           GITHUB_TOKEN: ${{ github.token }}
