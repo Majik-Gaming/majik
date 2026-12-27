@@ -650,14 +650,14 @@ internal static class LiveDefinition
         return greatest;
     }
 
-    private static int GreatestManaValue(ZoneSelector selector, in LiveScope scope)
+    internal static int GreatestManaValue(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
     {
         var greatest = 0;
         foreach (var player in scope.Players)
         {
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Permanent card && Picks(selector, scope, card))
+                if (cards[i] is Permanent card && unavailable?.Contains(card) != true && Picks(selector, scope, card))
                     greatest = Math.Max(greatest, card.GetEffectiveManaValue());
         }
         return greatest;

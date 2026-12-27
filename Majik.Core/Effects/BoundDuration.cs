@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -101,7 +102,8 @@ internal sealed class BoundDuration(
     }
 
     /// <summary>CR 611.2b. Read duration terms whose facts the mana prefix projects.
-    /// A controller or power comparison would also need the projected layers.</summary>
+    /// Control of an object that a control effect can reach, and a power comparison, would also need the projected
+    /// layers.</summary>
     internal bool? HoldsDuringManaPayment(ManaPaymentState payment)
     {
         if (Ended) return false;
@@ -121,12 +123,23 @@ internal sealed class BoundDuration(
                         || counted.Counters.Count(counter) + payment.CounterChanges.GetValueOrDefault((counted, counter)) <= 0)
                         return false;
                     break;
+                case DurationState.ControlledByYou or DurationState.ControlledByNamedPlayer
+                    when card is Permanent held && KeepsItsController(held, payment.Payer.Game):
+                    if (held.Controller != (term.State == DurationState.ControlledByYou ? you : namedPlayer)) return false;
+                    break;
                 default:
                     return null;
             }
         }
         return true;
     }
+
+    // CR 110.2, 613.1b. With no control effect that can reach it, a permanent keeps its controller during a payment.
+    private static bool KeepsItsController(Permanent held, Game.Game? game) =>
+        game?.Services.Effects.RegisteredEffects.All(effect => effect is IDefinedEffect data
+            ? data.Def.Parts.All(part => (part.Changes & CharacteristicSet.Controller) == 0)
+                || data.Def.Affects is SourceSelector && data.Anchor is { } affected && !ReferenceEquals(affected, held)
+            : !effect.ChangesCharacteristics || effect.Layer > Layer.Control) == true;
 
     private static Card? OnBattlefield(TrackedObject? tracked) =>
         tracked?.Current is { IsPresentOnBattlefield: true } card ? card : null;
