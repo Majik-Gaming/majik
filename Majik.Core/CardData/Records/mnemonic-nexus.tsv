@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mnemonic Nexus	hash	321bd2b5d5ddebf4	
+Mnemonic Nexus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Mnemonic Nexus	1	family:spell-instruction(shuffle-redraw;each player shuffles their graveyard into their library)	Each player shuffles their graveyard into their library.

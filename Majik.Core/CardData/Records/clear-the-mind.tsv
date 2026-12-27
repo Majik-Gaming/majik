@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clear the Mind	hash	8eacf65c3bc3091d	
+Clear the Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Clear the Mind	1	family:spell-instruction(shuffle-redraw;target player shuffles their graveyard into their library)	Target player shuffles their graveyard into their library.
+Clear the Mind	2	family:draw-cards(1)	Draw a card.

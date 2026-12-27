@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reminisce	hash	3be79b1044e91920	
+Reminisce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Reminisce	1	family:spell-instruction(shuffle-redraw;target player shuffles their graveyard into their library)	Target player shuffles their graveyard into their library.
