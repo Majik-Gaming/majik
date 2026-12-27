@@ -1,6 +1,8 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -29,7 +31,7 @@ public sealed class SacrificeDrawAndPumpInAGameTests
     private const string Paid = "you may sacrifice another creature. If you do, " + Reward;
 
     [Fact]
-    public void ThePaidInstructionsReadInPrintedOrder()
+    public async Task ThePaidInstructionsReadInPrintedOrder()
     {
         var trigger = TriggerProductGame.Frame(Head, Paid);
         var payment = Assert.IsType<EffectDef.MayPay>(trigger.Effect);
@@ -38,6 +40,13 @@ public sealed class SacrificeDrawAndPumpInAGameTests
             step => Assert.IsType<EffectDef.Draw>(step),
             step => Assert.IsType<EffectDef.ModifyPt>(step));
         Assert.Equal(EffectDef.StepJoin.CommaThen, Assert.Single(ordered.Joins));
+
+        var reading = Assert.Single(FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(Kor)).Reading;
+        var proof = ProofRunner.For(new TriggeredLineProof());
+        await proof.Baseline(reading);
+        Assert.True(await proof.KillsLineRemoval(reading));
+        foreach (var mutation in proof.Mutations(reading).Cast<LineReading>())
+            Assert.True(await proof.Kills(reading, mutation), mutation.Parameters);
     }
 
     [Theory]
