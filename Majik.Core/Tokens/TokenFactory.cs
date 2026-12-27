@@ -117,18 +117,20 @@ public static class TokenFactory
 
     internal readonly record struct TokenEntrant(Permanent Card, ObjectRef Object);
 
-    internal static ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+    internal readonly record struct TokenBatchResult(IReadOnlyList<TokenEntrant> Entrants);
+
+    internal static ValueTask<TokenBatchResult> CreateEntrantsAsync(
         TokenSpec spec, Player controller, ResolutionContext ctx) => CreateEntrantsAsync(spec, controller, 1, ctx);
 
     // CR 111.1, 400.7. These are the tokens that entered in this instruction, with
     // their battlefield identities even if a notification has since moved them.
-    internal static async ValueTask<IReadOnlyList<TokenEntrant>> CreateEntrantsAsync(
+    internal static async ValueTask<TokenBatchResult> CreateEntrantsAsync(
         TokenSpec spec, Player controller, int count, ResolutionContext ctx, bool entersTapped = false)
     {
         List<TokenEntrant>? entrants = null;
         await CreateOnBattlefieldAsync(spec, controller, count, ctx, entersTapped,
             (card, entered) => (entrants ??= []).Add(new TokenEntrant(card, entered))).ConfigureAwait(false);
-        return entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>();
+        return new(entrants ?? (IReadOnlyList<TokenEntrant>)Array.Empty<TokenEntrant>());
     }
 
     internal static ValueTask CreateOnBattlefieldAsync(TokenSpec spec, Player controller, ResolutionContext ctx) =>

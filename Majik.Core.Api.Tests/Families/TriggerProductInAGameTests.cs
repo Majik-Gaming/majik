@@ -53,6 +53,7 @@ public sealed class TriggerProductInAGameTests
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
+            || pair.Words == ExileCreatedTokensEffectGame.VariableWords && pair.On != "your-cast"
             || noPermanent.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)

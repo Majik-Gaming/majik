@@ -1,6 +1,8 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
@@ -31,11 +33,30 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override string Id => "creature-tokens";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+    internal override IReadOnlyList<string> Words =>
+        [.. Wordings.Keys, ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var token = Wordings[words];
+        if (!Wordings.TryGetValue(words, out var token))
+        {
+            var sizes = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+                .OfType<TriggeredAbility>().Where(firing => firing.Source == source)
+                .Select(firing => firing.TriggeringCastManaSpent ?? 1).ToArray();
+            return times =>
+            {
+                var delayed = ExileCreatedTokensEffectGame.Waiting(game, you).ToArray();
+                Assert.Equal(times, delayed.Length);
+                var expected = sizes.Take(times).Order().ToArray();
+                var actual = delayed.Select(firing => Assert.IsAssignableFrom<Permanent>(Assert.Single(firing.About.StillThere)))
+                    .OrderBy(entrant => entrant.GetEffectivePower()).ToArray();
+                for (var index = 0; index < actual.Length; index++)
+                {
+                    var printed = ExileCreatedTokensEffectGame.TokenOf(words, expected[index])!;
+                    printed.Compare(you, [actual[index]], 1);
+                }
+            };
+        }
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
@@ -57,5 +78,13 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 Assert.False(card.IsTapped);
             });
         };
+    }
+
+    internal override async Task Finish(TestGame game, Player you)
+    {
+        var entrants = ExileCreatedTokensEffectGame.Waiting(game, you).SelectMany(firing => firing.About.StillThere).ToArray();
+        if (entrants.Length == 0) return;
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.All(entrants, entrant => Assert.DoesNotContain(entrant, you.Zones.Battlefield.CardsView));
     }
 }

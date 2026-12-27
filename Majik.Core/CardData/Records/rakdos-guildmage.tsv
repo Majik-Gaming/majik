@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Guildmage	hash	74de9915ff447790	
+Rakdos Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B/R}{B/R} Creature — Zombie Shaman 2/2
+Rakdos Guildmage	1	family:pump-activation(target;{3}{B}%2C Discard a card: Target creature gets -2/-2 until end of turn.)	{3}{B}, Discard a card: Target creature gets -2/-2 until end of turn.
+Rakdos Guildmage	2	family:simple-activation(creature-token;{3}{R}: Create a 2/1 red Goblin creature token with haste. Exile it at the beginning of the next end step.)	{3}{R}: Create a 2/1 red Goblin creature token with haste. Exile it at the beginning of the next end step.

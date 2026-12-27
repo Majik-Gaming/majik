@@ -1,0 +1,314 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
+using Majik.Core.Players;
+using Majik.Core.Rules;
+using Majik.Core.Stack;
+using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class VariableBodyTokensInAGameTests
+{
+    internal const string Hellkite = "Manaform Hellkite";
+
+    [Fact]
+    public void ThePrintedLineHasOneOwnerAndRoundTrips()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(Hellkite)!;
+        var line = Assert.Single(PrintedLines.Of(card), printed => printed.Number == 2);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(card, line);
+        Assert.NotNull(reading);
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        var text = LineText.Bare(line.RecordText);
+        Assert.Equal(text, family.TryRender(reading));
+        Assert.Equal(frame, Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, card, out _));
+        Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
+        foreach (var wrong in new[]
+        {
+            text.Replace("mana spent to cast that spell", "that spell's mana value"),
+            text.Replace("the next end step", "your next end step"),
+            text.Replace("Exile that token", "Sacrifice that token"),
+            text.Replace("Whenever you cast a noncreature spell", "At the beginning of your upkeep"),
+        })
+            Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(wrong, card, out _));
+    }
+
+    [Theory]
+    [InlineData(2, 1)]
+    [InlineData(4, 5)]
+    [SecondEffectCase]
+    public async Task ThePrintedTriggerCreatesOneBatchAndExilesItAtTheNextEndStep(int seats, int doublers)
+    {
+        using var game = CastWithTargetsInAGameTests.Table(seats);
+        game.SetTurn(game.Alice);
+        var source = (Permanent)game.Place(game.Alice, Hellkite);
+        Assert.True(CombatAbilities.HasKeyword(source, "Flying"));
+        for (var i = 0; i < doublers; i++)
+            await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        var batches = game.Record<CardsMovedTogetherEvent>();
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "2U");
+        game.Leave(source, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        var tokens = Tokens(game.Alice);
+        Assert.Equal(1 << doublers, tokens.Length);
+        AssertBatch(ZoneType.Battlefield);
+        Assert.All(tokens, token =>
+        {
+            Assert.Equal("Dragon Illusion Token", token.Name);
+            Assert.Equal((3, 3), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+            Assert.Equal(ManaColor.Red, Assert.Single(token.GetEffectiveColors()));
+            Assert.True(CombatAbilities.HasKeyword(token, "Flying"));
+            Assert.True(CombatAbilities.HasKeyword(token, "Haste"));
+        });
+
+        var delayed = Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+        Assert.True(tokens.Select(token => token.Ref).ToHashSet().SetEquals(delayed.About.Named.Select(named => named.Ref)));
+        var moves = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(tokens.Length, moves.Count(move => move.ToZone == ZoneType.Exile && tokens.Any(token => token == move.Card)));
+        AssertBatch(ZoneType.Exile);
+        Assert.Empty(Tokens(game.Alice));
+
+        void AssertBatch(ZoneType to)
+        {
+            var batch = Assert.Single(batches, batch => batch.Moves.Moves.Any(move =>
+                move.ToZone == to && tokens.Any(token => token == move.Card)));
+            Assert.Equal(tokens.Length, batch.Moves.Moves.Count);
+        }
+    }
+
+    [Fact]
+    public async Task ZeroPaymentMakesAZeroBodyAndBothEntryAndDeathAreSeen()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        var card = (Card)game.Place(game.Alice, "Divination", ZoneType.Exile);
+        ExilePlayPermission.Grant(card, game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
+        var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, 1).Single(offer => offer.Card == card).Cost;
+        var moves = game.Record<CardMovedEvent>();
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: way)));
+        await game.ResolveAsync();
+
+        var arrival = Assert.Single(moves, move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true });
+        var death = Assert.Single(moves, move => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard
+            && move.Card == arrival.Card);
+        Assert.Equal((0, 0), ((Permanent)death.Card).PrintedPowerToughness);
+        Assert.Empty(Tokens(game.Alice));
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.DoesNotContain(moves, move => move.ToZone == ZoneType.Exile && move.Card == arrival.Card);
+    }
+
+    [Fact]
+    [SecondEffectCase]
+    public async Task ACounteredDiscountedCastStillMakesItsPaidBody()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(2);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        game.Place(game.Alice, "Goblin Electromancer");
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "1U");
+        var spell = (Majik.Core.Spells.Spell)game.Services.Stack.Top!;
+        using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", spell);
+        await game.ResolveAsync();
+
+        Assert.Equal((2, 2), Assert.Single(Tokens(game.Alice)).PrintedPowerToughness);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [SecondEffectCase]
+    public async Task AnEndStepCastWaitsForTheNextEndStepAndTheDelayedTriggerCanBeAnswered(bool copy)
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        await game.BeginStepAsync(StepStateType.End);
+        await ScenarioKit.Cast(game, game.Alice, "Quick Study", "2U");
+        await game.ResolveAsync();
+        var token = Assert.Single(Tokens(game.Alice));
+        var moves = game.Record<CardMovedEvent>();
+        var offered = false;
+        game.SetTurn(game.Bob, turn: 2);
+        var counter = (Card)game.Place(game.Bob, "Stifle", ZoneType.Hand);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            offered = true;
+            var stack = game.Services.Stack;
+            var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>(),
+                entry => entry.Object is DelayedTriggeredAbility);
+            var delayed = Assert.IsType<DelayedTriggeredAbility>(entry.Object);
+            Assert.Same(game.Alice, delayed.Controller);
+            if (copy) OntoTheStack.CopyDelayed(stack, entry, game.Bob, game.Services.EventBus);
+            game.AddMana(game.Bob, "U");
+            game.Script(game.Bob).QueueTargets([delayed]);
+            return new PriorityAction.CastSpell(counter, []);
+        });
+
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.True(offered);
+        Assert.Equal(copy ? 1 : 0, moves.Count(move => move.ToZone == ZoneType.Exile && move.Card == token));
+        game.SetTurn(game.Carol, turn: 3);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(copy ? 1 : 0, moves.Count(move => move.ToZone == ZoneType.Exile && move.Card == token));
+    }
+
+    [Fact]
+    [SecondEffectCase]
+    public async Task TheStolenEntrantIsExiledAndACopyKeepsTheCreatedSize()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        game.Place(game.Alice, "Goblin Electromancer");
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "1U");
+        await game.ResolveAsync();
+        var original = Assert.Single(Tokens(game.Alice));
+        var originalRef = original.Ref;
+        game.Services.Effects.Register(ControlEffects.Gain(original, game.Bob));
+        await ScenarioKit.Cast(game, game.Bob, "Cackling Counterpart", "1UU", original);
+        await game.ResolveAsync();
+        var copied = Assert.Single(Tokens(game.Bob), token => token != original);
+        Assert.Equal((2, 2), copied.PrintedPowerToughness);
+
+        var exiles = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(originalRef, Assert.Single(exiles, move => move.ToZone == ZoneType.Exile
+            && move.Card is Permanent { IsToken: true }).ObjectThatLeft);
+        Assert.Same(copied, Assert.Single(Tokens(game.Bob)));
+    }
+
+    [Fact]
+    public async Task ATokenThatLeftCannotBeFoundAtTheEndStep()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(2);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "2U");
+        await game.ResolveAsync();
+        var token = Assert.Single(Tokens(game.Alice));
+        var original = token.Ref;
+
+        // CR 111.8, 400.7: Cloudshift cannot return a token that left the battlefield.
+        var watcher = (Permanent)game.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == Hellkite);
+        game.Leave(watcher, ZoneType.Graveyard);
+        await ScenarioKit.Cast(game, game.Alice, "Cloudshift", "W", token);
+        await game.ResolveAsync();
+        Assert.Empty(Tokens(game.Alice));
+
+        var delayed = Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+        Assert.Equal(original, Assert.Single(delayed.About.Named).Ref);
+        Assert.Empty(delayed.About.StillThere);
+        var moves = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.DoesNotContain(moves, move => move.Card == token);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APreventedEntryDoesNotBecomeATrackedObject(bool preventCreation)
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        var other = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        if (preventCreation)
+            game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>((_, _) => true, (_, _) => null));
+        else
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (intent, _) => intent.Card is Permanent { IsToken: true } && intent.ToZone == ZoneType.Battlefield,
+                (intent, _) => intent with { ToZone = ZoneType.Exile }));
+
+        await ScenarioKit.Cast(game, game.Alice, "Divination", "2U");
+        await game.ResolveAsync();
+
+        Assert.Empty(Tokens(game.Alice));
+        Assert.Empty(Assert.Single(game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>()).About.Named);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(ZoneType.Battlefield, other.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task FixedBodiesUseTheSameLifetimeAcrossSpellTriggerAndActivation(int seats)
+    {
+        using var game = CastWithTargetsInAGameTests.Table(seats);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, "Daring Piracy");
+        var guildmage = game.Place(game.Alice, "Rakdos Guildmage");
+        var discard = game.Place(game.Alice, "Swamp", ZoneType.Hand);
+        var bears = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var activations = guildmage.Abilities.OfType<ActivatedAbility>().ToArray();
+        game.AddMana(game.Alice, "3B");
+        game.Script(game.Alice).QueueFromHand(discard);
+        game.Script(game.Alice).QueueTargets([bears]);
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.ActivateAbility(activations[0], [])));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, bears.Zone);
+        Assert.Equal(ZoneType.Graveyard, discard.Zone);
+
+        game.AddMana(game.Alice, "3R");
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.ActivateAbility(activations[1], [])));
+        await game.ResolveAsync();
+        var goblin = Assert.Single(Tokens(game.Alice));
+        Assert.Equal(("Goblin Token", 2, 1), (goblin.Name, goblin.GetEffectivePower(), goblin.GetEffectiveToughness()));
+
+        await ScenarioKit.Cast(game, game.Alice, "Feral Lightning", "3RRR");
+        await game.ResolveAsync();
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+        var tokens = Tokens(game.Alice);
+        Assert.Equal(5, tokens.Length);
+        Assert.Equal(3, tokens.Count(token => token.Name == "Elemental Token" && token.GetEffectivePower() == 3
+            && token.GetEffectiveToughness() == 1));
+        var pirate = Assert.Single(tokens, token => token.Name == "Pirate Token");
+        Assert.True(CombatAbilities.HasKeyword(pirate, "Menace"));
+        Assert.All(tokens, token => Assert.True(CombatAbilities.HasKeyword(token, "Haste")));
+
+        var moves = game.Record<CardMovedEvent>();
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(5, moves.Count(move => move.ToZone == ZoneType.Exile && tokens.Any(token => token == move.Card)));
+        Assert.Empty(Tokens(game.Alice));
+    }
+
+    [Fact]
+    public async Task BothBotPoliciesRankAPaidBodyAheadOfAZeroBody()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(2);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        await ScenarioKit.Cast(game, game.Alice, "Mishra's Bauble", "");
+        await ScenarioKit.Cast(game, game.Alice, "Quick Study", "2U");
+        var firings = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+            .OfType<TriggeredAbility>().ToArray();
+        var paid = Assert.Single(firings, trigger => trigger.TriggeringCastManaSpent == 3);
+        var free = Assert.Single(firings, trigger => trigger.TriggeringCastManaSpent == 0);
+        Assert.True(Majik.Bot.Heuristic.TriggerOrderPolicy.ScoreTrigger(paid) > Majik.Bot.Heuristic.TriggerOrderPolicy.ScoreTrigger(free));
+        Assert.Equal([paid, free], await new HeuristicBotAgent().OrderTriggersAsync(game.Context(), [free, paid]));
+    }
+
+    private static Permanent[] Tokens(Player player) =>
+        [.. player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken)];
+}

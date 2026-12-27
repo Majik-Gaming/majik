@@ -15,6 +15,9 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>The printed object reference in a token batch's next-end-step exile (CR 603.7c).</summary>
+public enum TokenExileReference { It, ThatToken, TheToken, Them, ThoseTokens, TheTokens }
+
 public abstract partial record EffectDef
 {
     /// <summary>"Create [a number of] [power]/[toughness] [colours] [subtypes] [artifact or enchantment] creature tokens
@@ -27,8 +30,9 @@ public abstract partial record EffectDef
     {
         internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
 
-        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer is var offer && offer != TriggerOffer.None
-            ? TriggerOffer.NewToken | offer : TriggerOffer.None;
+        internal override TriggerOffer EventAmountNeeds =>
+            (Count.EventAmountOffer | (BodySize?.EventAmountOffer ?? TriggerOffer.None)) is var offer
+                && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
 
@@ -40,6 +44,12 @@ public abstract partial record EffectDef
             : this(count, power, toughness, Seq.Of(color), subtypes, keywords)
         {
         }
+
+        /// <summary>The common power and toughness determined as the tokens are created (CR 111.3, 608.2h).</summary>
+        public QuantityDef? BodySize { get; init; }
+
+        /// <summary>Exile this instruction's entrants at the beginning of the next end step (CR 513.1, 603.7).</summary>
+        public TokenExileReference? ExileAtNextEndStep { get; init; }
 
         /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
         public Seq<CardType> ExtraTypes { get; init; }
@@ -78,6 +88,13 @@ public abstract partial record EffectDef
             var properties = new List<string>();
             if (ExtraTypes.Count > 0)
                 properties.Add($"ExtraTypes = Seq.Of({string.Join(", ", ExtraTypes.Select(type => $"CardType.{type}"))})");
+            if (BodySize is { } body)
+            {
+                if (body.SourceIn(writer) is not { } size) return null;
+                properties.Add($"BodySize = {size}");
+            }
+            if (ExileAtNextEndStep is { } exile)
+                properties.Add($"ExileAtNextEndStep = TokenExileReference.{exile}");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)
@@ -100,8 +117,18 @@ public abstract partial record EffectDef
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
-            var spec = CreatureTokenSpec(Power, Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
+            // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
+            var spec = TokenSpec(BodySize?.Evaluate(context));
+            if (ExileAtNextEndStep is not null)
+            {
+                var source = context.SourceCard
+                    ?? throw new InvalidOperationException("A delayed token exile requires the creating spell or ability's source.");
+                var batch = await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution)
+                    .ConfigureAwait(false);
+                NextEndStep.Exile(context.Resolution, source, context.Controller, batch);
+                return;
+            }
+
             if (!EachPlayer)
             {
                 await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
@@ -110,6 +137,12 @@ public abstract partial record EffectDef
             }
 
             await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
+        }
+
+        internal TokenFactory.TokenSpec TokenSpec(int? size = null)
+        {
+            var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
+            return CreatureTokenSpec(size ?? Power, size ?? Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.

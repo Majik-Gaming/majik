@@ -2,7 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Primitives;
@@ -21,6 +23,19 @@ internal static class NextEndStep
             "Return the permanent to its owner's command zone");
         var operands = DelayedObjectOperands.Capture(ctx, source, About.Objects(permanent));
         triggers.RegisterDelayed(program.Build(operands, ctx.Controller, identity: null));
+    }
+
+    // CR 603.7a–e. One registration for the instruction; use the identities from its committed entry batch.
+    internal static void Exile(ResolutionContext ctx, ICard source, Player controller, TokenFactory.TokenBatchResult batch)
+    {
+        // CR 800.4a: a player may have left while the replacement order was being chosen.
+        if (!controller.IsInGame) return;
+        var triggers = ResolvingGame.Triggers(ctx, null)
+            ?? throw new InvalidOperationException("Creating a delayed exile requires a resolving game.");
+        var program = new TriggerProgram.NextEndStepExileProgram(LogicalClockScope.Current.NextTimestamp(),
+            "Exile the tokens at the beginning of the next end step");
+        var about = About.Objects(batch.Entrants.Select(entry => new TriggeringObject(entry.Card, entry.Object)));
+        triggers.RegisterDelayed(program.Build(DelayedObjectOperands.Capture(ctx, source, about), controller, identity: null));
     }
 
     // CR 400.7, 603.7c. The move uses the owner's zone and the ordinary replacement pipeline.

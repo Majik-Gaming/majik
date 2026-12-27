@@ -645,7 +645,6 @@ public static partial class PartialTemplateBinds
         @"Feign Death",
         @"Felling Blow",
         @"Feral Contest",
-        @"Feral Lightning",
         @"Fertile Imagination",
         @"Fervent Mastery",
         @"Festering March",
