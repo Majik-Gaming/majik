@@ -235,6 +235,21 @@ public sealed class LookAndDistributePlayTests
         player.Zones.Library.CardsView.Should().Equal(cards[3], cards[1]);
     }
 
+    [Fact]
+    public async Task LookingAtACardWithNoRulesReportsNoCastOfIt()
+    {
+        const string unknown = "Consult the Star Charts";
+        using var faults = Majik.Core.Game.EngineDiagnostics.Collect();
+        using var game = new TestGame(new(Deck: [unknown, "Swamp", "Plains", "Forest"]), playersGame: true);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island");
+
+        await ScenarioKit.Cast(game, game.Alice, "Expressive Iteration", "UR");
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.CardsView.Should().ContainSingle().Which.Name.Should().Be(unknown);
+        faults.Faults.Should().BeEmpty("a private look (CR 701.20e) is no attempt to cast the card");
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

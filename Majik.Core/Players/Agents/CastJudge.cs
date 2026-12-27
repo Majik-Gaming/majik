@@ -71,10 +71,13 @@ public static class CastJudge
         if (hasMainThisTurn && game.WhyNotPlayLandWhileResolving is { } land
             && (land(player, card, false) is null || land(player, card, true) is null)) return true;
         if (step is { } now && Rules.ActionValidator.WhyCantCastNow(card, player, hasMainThisTurn, now) is not null) return false;
+        var definition = game.SpellDefinitions?.Invoke(card, player);
+        // Asking about a card with no rules reports it to the host by name, as if it were being cast.
+        // Only the chooser has seen this one (CR 701.20e).
+        if (game.SpellDefinitions is not null && CastDefinitions.OrPermanent(card, definition) is null) return false;
         return game.WhyNotCastWhileResolving is { } spell
             && spell(player, card, EffectCast.PayingItsCosts.ForLibrarySelection(showing)) is null
-            && (game.SpellDefinitions?.Invoke(card, player) is not { } definition
-                || !TargetPoolDefaults.AimsOnlyAtResolving(definition, game));
+            && (definition is null || !TargetPoolDefaults.AimsOnlyAtResolving(definition, game));
     }
 
     /// <summary>Forecast a spell that grants own-mana flashback and a useful follow-up cast through the shared cast stages.</summary>

@@ -47,7 +47,7 @@ public sealed class CastPermissionGuardTests
         Regex.Matches(driver, @"\.CastAsync\(").Should().HaveCount(1);
         Regex.Matches(driver, @"\bEffectCast\.").Should().BeEmpty();
         var judge = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Players", "Agents", "CastJudge.cs"));
-        Regex.Matches(judge, @"\.CastAsync\(|(?<!WhyNot)CastWhileResolving").Should().BeEmpty("it only asks");
+        Regex.Matches(judge, @"\.CastAsync\(|(?<!WhyNot)(?:Cast|PlayLand)WhileResolving|\bResolvingCastOffer\b").Should().BeEmpty("it only asks");
     }
 
     [Fact]
