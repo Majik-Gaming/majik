@@ -125,6 +125,23 @@ The smallest build for each purpose (a project builds everything it references):
 
 `Majik.sln` is for what reads every project: `--guards` without `--project`, `tools/lower-ratchets.sh` and `banned-api-baseline.py` (with `--no-incremental`, so the analyzers report every use) and `tools/full-check.sh` when analyzers, a props file or the solution changed. Those keep it.
 
+### Focused test builds
+
+During development, build and run only the test classes you are working on.
+Pass class names, qualified names or quoted globs to the command.
+
+```bash
+tools/focus-build.sh Majik.Core.Api.Tests LookAndDistributeInAGameTests 'LookAndDistribute*Game'
+```
+
+The command includes dependencies and project-wide setup, builds referenced
+projects as usual, then runs the selected classes through the slot wrapper.
+Its test assembly lives under `bin/focus/` with its own `obj/focus/` state.
+It reports omitted test declarations and rejects guards, repository or assembly
+sweeps, and selections without results. Before pushing, use the whole build,
+the checks required for your change, and `tools/full-check.sh`. Use those
+results as pull request evidence.
+
 ## The slot wrapper
 
 Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell). The machine can run at most three normal slots at once. `MAJIK_TEST_SLOTS` can lower that ceiling, and `-Slots` can request a lower count for one invocation. The wrapper waits for a free slot. Use the tool's background mode when a run might wait past its foreground timeout.
@@ -193,7 +210,7 @@ pwsh -NoProfile -File tools/test-slot-times.ps1                                 
 pwsh -NoProfile -File tools/test-slot-times.ps1 -From 2026-12-21 -To 2026-12-21    # a range of UTC days, inclusive
 ```
 
-For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. The `all tests` line and the share of time spent waiting leave light runs and builds (category `build`) out: they wait for slots of their own.
+For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. Focused commands show up as `focused-build` and `focused-test`. The `all tests` line and the share of time spent waiting leave light runs and both build categories out because they use separate slots.
 
 ## Test rules
 

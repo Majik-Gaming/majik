@@ -86,10 +86,16 @@ public static class GuardClasses
     public static bool IsMarked(Type type) => HasTrait(type, "Category", "Guard");
 
     /// <summary>Why the rule takes the class for a guard; null when it does not.</summary>
-    public static string? Why(Type type)
+    public static string? Why(Type type) => Why(type, focused: false);
+
+    /// <summary>Why this class requires its whole test project.</summary>
+    public static string? WhyNotFocused(Type type) =>
+        IsMarked(type) ? "has the Guard trait" : Why(type, focused: true);
+
+    private static string? Why(Type type, bool focused)
     {
         if (GuardName.IsMatch(type.Name)) return "its name";
-        if (ExceptionList(type) is { } list) return $"keeps the exception list {list}";
+        if (!focused && ExceptionList(type) is { } list) return $"keeps the exception list {list}";
 
         var seen = new HashSet<MethodBase>();
         var open = new Queue<MethodBase>();
@@ -112,14 +118,16 @@ public static class GuardClasses
                 var (op, token) = code[i];
                 if (op == OpCodes.Ldstr)
                 {
-                    if (method.Module.ResolveString(token) == "Majik.sln")
+                    var literal = method.Module.ResolveString(token);
+                    if (literal == "Majik.sln" || (focused && literal.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)))
                         return $"{Name(method)} looks for the repository";
                 }
                 else if (op.OperandType == OperandType.InlineMethod)
                 {
                     var target = Resolve(method, token);
                     if (target?.DeclaringType is not { } owner) continue;
-                    if (Sweep(target, owner, method, code, i) is { } sweep)
+                    var sweep = focused ? FocusedSweep(target.Name, owner) : Sweep(target, owner, method, code, i);
+                    if (sweep is not null)
                         return $"{Name(method)} {sweep}";
                     if (Follows(owner, type)) Add(Definition(target));
                 }
@@ -131,6 +139,19 @@ public static class GuardClasses
             }
         }
 
+        return null;
+    }
+
+    private static string? FocusedSweep(string name, Type owner)
+    {
+        if ((owner == typeof(Assembly) || owner == typeof(Module))
+            && name is "GetTypes" or "GetExportedTypes" or "get_DefinedTypes" or "get_ExportedTypes"
+                or "GetType" or "GetExecutingAssembly" or "GetCallingAssembly")
+            return "searches an assembly";
+        if ((owner == typeof(Directory) || owner == typeof(DirectoryInfo))
+            && (name.StartsWith("Enumerate", StringComparison.Ordinal)
+                || name is "GetFiles" or "GetDirectories" or "GetFileSystemEntries"))
+            return "searches a directory";
         return null;
     }
 

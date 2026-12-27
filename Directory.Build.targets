@@ -5,7 +5,7 @@
        what it read beside its assembly, rewritten even when nothing was compiled: a
        listed file that is newer than the list was changed after the last build.
        scripts/covering-tests.py (stale_builds) reads it. -->
-  <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != ''">
+  <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != '' And ('$(MAJIK_FOCUS_PROJECT)' != '$(MSBuildProjectName)' Or '$(MAJIK_FOCUS_KEY)' == '')">
     <ItemGroup>
       <_MajikInput Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(MSBuildThisFileFullPath);$(DirectoryPackagesPropsPath)" />
       <_MajikInput Include="@(Compile->'%(FullPath)');@(EmbeddedResource->'%(FullPath)');@(AdditionalFiles->'%(FullPath)')" />
@@ -17,5 +17,11 @@
     </ItemGroup>
     <WriteLinesToFile File="$(OutDir)$(MSBuildProjectName).build-inputs" Lines="$(TargetPath);@(_MajikInput)" Overwrite="true" />
   </Target>
+
+  <ItemGroup Condition="'$(MAJIK_FOCUS_PROJECT)' == '$(MSBuildProjectName)' And '$(MAJIK_FOCUS_KEY)' != ''">
+    <Compile Remove="@(Compile)" />
+    <Compile Include="$([MSBuild]::Unescape($([System.IO.File]::ReadAllText('$(MSBuildProjectDirectory)/$(BaseIntermediateOutputPath)compile.txt'))))" />
+    <Compile Include="$(MSBuildThisFileDirectory)tools/focus-build-verify.cs" />
+  </ItemGroup>
 
 </Project>
