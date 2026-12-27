@@ -17,10 +17,6 @@ public sealed class GameContext
     public StepStateType? CurrentPhase { get; }
     public Majik.Core.Stack.Stack Stack { get; }
 
-    /// <summary>CR 505.1, 505.1a. Whether the player is active in a main phase, including an added main.</summary>
-    public bool IsOwnMainPhase(Player player) =>
-        ReferenceEquals(ActivePlayer, player) && CurrentPhase is { } step && step.IsMain();
-
     /// <summary>
     /// CR 305.2 — whether <see cref="Self"/> may play a land right now (own
     /// turn, a main phase, empty stack, and the per-turn land-drop cap not yet
@@ -32,6 +28,10 @@ public sealed class GameContext
     /// gate land plays on this field).
     /// </summary>
     public bool LandPlayAvailable { get; }
+
+    /// <summary>CR 505.1, 505.1a. Whether the player is active in a main phase, including an added main.</summary>
+    public bool IsOwnMainPhase(Player player) =>
+        ReferenceEquals(ActivePlayer, player) && CurrentPhase is { } step && step.IsMain();
 
     /// <summary>
     /// The live per-turn event tally (<see cref="Game.TurnState"/>) — creatures
