@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "5d02b5f3addef6391b66e5b86d538dc7f935de2f",
-    "measured": "2026-12-27T04:26Z",
+    "revision": "2d761022f2eb19ed9447d0303eaad4373c4823fd",
+    "measured": "2026-12-27T04:42Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":11,"deckProblems":0},"fourSeats":{"refusedCards":11,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":9,"deckProblems":0},"fourSeats":{"refusedCards":9,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1349,
+  "missingCards": 1347,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"5d02b5f3addef6391b66e5b86d538dc7f935de2f","measured":"2026-12-27T04:26Z","count":39,"names":["Benalish Honor Guard","Boulderfall","Choking Tethers","Collision // Colossus","Crown-Hunter Hireling","Curse of the Swine","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Expansion // Explosion","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Goblin Assault","Grismold, the Dreadsower","Howler's Heavy","Integrity // Intervention","Monologue Tax","Primal Boost","Pyrotechnics","Quakefoot Cyclops","Replication Technique","Repudiate // Replicate","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Squirrel Mob","Stir the Sands","Teach by Example","Vizier of Tumbling Sands","Volley of Boulders","Wiccan, Rising Magician","Will of the Jeskai","Windcaller Aven"],"currentDeckCount":4}
+  "beingChecked": {"revision":"2d761022f2eb19ed9447d0303eaad4373c4823fd","measured":"2026-12-27T04:42Z","count":34,"names":["Benalish Honor Guard","Boulderfall","Choking Tethers","Crown-Hunter Hireling","Curse of the Swine","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Goblin Assault","Grismold, the Dreadsower","Howler's Heavy","Monologue Tax","Primal Boost","Pyrotechnics","Quakefoot Cyclops","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Squirrel Mob","Stir the Sands","Teach by Example","Vizier of Tumbling Sands","Volley of Boulders","Wiccan, Rising Magician","Windcaller Aven"],"currentDeckCount":2}
 }
