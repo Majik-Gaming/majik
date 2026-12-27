@@ -17,6 +17,8 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => view.GainedLife;
 
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => Amount.Evaluate(context);
+
         internal override QuantityDef? PlayerAmount => Amount;
 
         // CR 119.10: a counted gain of nothing is no gain.

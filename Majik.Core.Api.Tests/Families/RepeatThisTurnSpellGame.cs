@@ -1,5 +1,7 @@
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Zones;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.TestSupport;
@@ -22,8 +24,27 @@ internal sealed class RepeatThisTurnSpellGame : BoardSpellGame
         "whenever you cast a creature spell this turn, draw a card and discard a card",
     ];
 
+    private static Board ArrangeCombat(TestGame game, IReadOnlyList<Player> casters)
+    {
+        var defender = casters.Last();
+        var attacker = game.Players.First(seat => seat != defender);
+        var first = CombatDamageHits.Attacker(game, attacker, "");
+        var second = CombatDamageHits.Attacker(game, attacker, "");
+        var tokens = 2 * casters.Count(seat => seat == defender);
+        return new Board(
+            () => $"{first.Zone != ZoneType.Battlefield},{second.Zone != ZoneType.Battlefield};"
+                + string.Join(",", casters.Distinct().Select(seat =>
+                    seat.Zones.Battlefield.GetCards().OfType<Permanent>().Count(card => card.IsToken))),
+            $"True,True;{string.Join(",", casters.Distinct().Select(seat => seat == defender ? tokens : 0))}")
+        {
+            Then = () => CombatDamageHits.Attack(game, attacker, [first, second], 2, () => _ => { }, defender),
+        };
+    }
+
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
+        if (words.StartsWith("until end of turn, whenever a creature deals combat damage to you, ", StringComparison.Ordinal))
+            return ArrangeCombat(game, casters);
         var libraryCounts = casters.Select(caster => caster.Zones.Library.Count).ToArray();
         return new Board(
             () => string.Join(",", casters.Select((caster, i) => libraryCounts[i] - caster.Zones.Library.Count)),

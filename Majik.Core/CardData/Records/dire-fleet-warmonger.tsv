@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dire Fleet Warmonger	hash	bc1c9e1b218a40bf	
+Dire Fleet Warmonger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Creature — Orc Pirate 3/3
+Dire Fleet Warmonger	1	family:triggered(watched-event;At the beginning of combat on your turn^ you may sacrifice another creature. If you do^ ~ gets +2/+2 and gains trample until end of turn.)	At the beginning of combat on your turn, you may sacrifice another creature. If you do, this creature gets +2/+2 and gains trample until end of turn.

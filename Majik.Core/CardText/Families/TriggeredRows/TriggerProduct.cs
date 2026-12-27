@@ -29,6 +29,9 @@ internal enum TriggerOffer
     /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
     Object = 8,
 
+    /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
+    CombatDealer = 8388608,
+
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
 
@@ -94,7 +97,7 @@ internal enum TriggerOffer
     OpponentsAttackingThatPlayer = 1048576,
 
     /// <summary>The controller declared an attack (CR 508.3, 508.6).</summary>
-    ControllerAttacks = 8388608,
+    ControllerAttacks = 16777216,
 
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,

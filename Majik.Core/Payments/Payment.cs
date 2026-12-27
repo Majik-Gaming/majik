@@ -149,8 +149,14 @@ public static class Payment
             : null;
         if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
         var paid = ImmutableArray.CreateBuilder<PaidObjectCost>();
-        foreach (var _ in PayParts(cost, plan, context, paid))
+        foreach (var sacrifice in PayParts(cost, plan, context, paid))
         {
+            if (sacrifice is not null)
+            {
+                await sacrifice.PayOnResolutionAsync(context.Payer, context.Resolution!).ConfigureAwait(false);
+                if (sacrifice.Sacrificed is null)
+                    return receipt with { Paid = false, Failure = $"Could not {sacrifice.Description}." };
+            }
             if (triggers is not null) await triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
             if (proposal) ProposalPipeline.RequireLivePlayer(context.Payer);
         }
@@ -191,9 +197,9 @@ public static class Payment
         return new PaymentReceipt(true, null, PaymentCheck.Valid, spent, mana.Produced) { Mana = mana };
     }
 
-    // Each part is one event. A sacrifice cost that moves several objects
-    // together closes its own simultaneous scope before yielding.
-    private static IEnumerable<bool> PayParts(TotalCost cost, PaymentPlan plan, PaymentContext context,
+    // Each part is one event. Synchronous parts complete before yielding.
+    // A resolution sacrifice is yielded for the caller to await before its receipt is read.
+    private static IEnumerable<SacrificeFilteredCost?> PayParts(TotalCost cost, PaymentPlan plan, PaymentContext context,
         ImmutableArray<PaidObjectCost>.Builder paid)
     {
         var payer = context.Payer;
@@ -201,7 +207,7 @@ public static class Payment
         if (plan.LifePips.Count > 0)
         {
             Primitives.Fx.PayLife(payer, 2 * plan.LifePips.Count, context.Bus);
-            yield return true;
+            yield return null;
         }
 
         // CR 602.2b, 601.2h — the parts of a cost that is no spell's.
@@ -215,10 +221,18 @@ public static class Payment
             ApplyNomination(part, index);
             // CR 701.21 — a cost that announces itself (a sacrifice, life
             // paid) does so on the game's bus.
-            if (part is IBusAwareCost announced && context.Bus is { } bus) announced.Pay(payer, bus);
-            else part.Pay(payer);
-            RememberObjects(part, index);
-            yield return true;
+            if (part is SacrificeFilteredCost { Resolving: true } sacrifice && context.Resolution is not null)
+            {
+                yield return sacrifice;
+                RememberObjects(part, index);
+            }
+            else
+            {
+                if (part is IBusAwareCost announced && context.Bus is { } bus) announced.Pay(payer, bus);
+                else part.Pay(payer);
+                RememberObjects(part, index);
+                yield return null;
+            }
         }
 
         foreach (var (component, index) in cost.Additional.Select((c, i) => (c, i)).OrderBy(part => part.c switch
@@ -236,7 +250,7 @@ public static class Payment
             if (!component.Pay(payer))
                 throw new InvalidOperationException($"Failed to pay additional cost: {component.Description}");
             RememberObjects(chosen, cost.Parts.Length + index);
-            yield return true;
+            yield return null;
         }
 
         // CR 118.9, 601.2h — the alternative cost's own payment (a pitched
@@ -247,7 +261,7 @@ public static class Payment
             ApplyNomination(alternative, cost.Parts.Length + cost.Additional.Length);
             alternative.PermissionCost.PayAtCast(spell, payer);
             RememberObjects(alternative, cost.Parts.Length + cost.Additional.Length);
-            yield return true;
+            yield return null;
         }
 
         void ApplyNomination(object part, int index)

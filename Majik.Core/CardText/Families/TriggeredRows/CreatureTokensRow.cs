@@ -10,7 +10,9 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.CreateCreatureTokens { EachPlayer: false };
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
+    internal override bool Matches(EffectDef effect) => MatchesBatch(effect);
+
+    internal static bool MatchesBatch(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
         {
             EachPlayer: false, Abilities.Count: 0,
         } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn

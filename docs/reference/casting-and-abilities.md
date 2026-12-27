@@ -773,6 +773,10 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
 
+### Sharing keyword abilities until end of turn
+
+`EffectDef.ShareKeywords` reads the effective abilities of its donors once as the instruction resolves (CR 608.2h, 613.1f). It then grants the distinct abilities to the recipients selected at that point (CR 611.2c). Ordinary keywords and landwalk variants use their existing markers. Qualified hexproof retains its marker, and each protection quality becomes its own typed grant (CR 702.11, 702.14, 702.16). The grants follow each recipient through control changes and expire at cleanup or when the recipient becomes a new object (CR 400.7, 514.2).
+
 ### Casting from a single exile event
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
@@ -853,6 +857,8 @@ A creature's own "as long as" static is `ConditionalSelfStaticFamily` (`conditio
 
 A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, EffectDef effect, targets)` (CR 603.1). The `TriggerDef` cases are the printed conditions (it enters, it attacks, it deals combat damage to an opponent, your creatures deal combat damage to a player, one of your steps begins); a new condition adds a case there, not a factory. A target phrase bounded by "mana value X or less" uses `Selector.Described(phrase, QuantityDef)`, which counts X as the target is chosen and again as the ability resolves (CR 601.2c, 603.3d, 608.2b). A delayed triggered ability that waits only for the rest of the turn sets `ExpiresAtCleanup` (CR 603.7b).
 
+A combat hit on you names the exact creature that dealt it (CR 510.2, 603.2c). A destruction instruction using that creature has no target, follows it through a control change and loses it when it changes zones (CR 115.1d, 400.7). A turn-scoped firing carries its own dealer across copies and forks. A separate token instruction runs even when the dealer is gone or indestructible (CR 608.2c). A bot casts such a spell once it has declared its blocks, when it will survive a hit that comes through, and keeps a second copy while one is watching.
+
 A self-entry or declared-attack goad trigger announces one unrestricted creature target through the trigger drain (CR 115, 603.3d). After the target recheck, the typed goad effect applies that slot through the game's shared goad designation until the firing controller's next turn (CR 608.2b, 701.15). A creature entering attacking has an entry, but makes no attack declaration (CR 508.4).
 
 A creature's entry trigger can goad the entrant and one creature an opponent controls for as long as the resolving
@@ -897,6 +903,12 @@ Frontier Siege uses the linked entry choice for its two branches (CR 607.2m, 614
 A hand-cast library reveal uses the spell mana value fixed when its face and X are announced. The cast event supplies that value after payment, and the firing retains it if the original spell leaves the stack. The controller publicly reveals that many cards from the top of their library, may cast one eligible spell during resolution using a permission restricted to that revealed library object, and puts the remaining original cards on the bottom in seeded random order (CR 202.3e, 601.2i, 608.2g, 701.20a).
 
 An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
+
+An optional sacrifice followed by “If you do” uses the resolving ability's controller and the shared permanent
+picker (CR 109.5, 118.12, 608.2c, 701.21a). “Another” excludes the firing's source incarnation (CR 400.7).
+The completed move records the permanent's last-known characteristics and the exact resulting object for the
+paid instruction (CR 400.7j, 608.2h). A redirect to exile still counts as payment. Sacrifice triggers are collected
+with the move and wait for the enclosing ability to finish (CR 603.2, 603.3).
 
 An optional fixed tap paid during resolution uses the normal payment offer and permanent picker. The resolving ability's controller can tap eligible permanents they control, including creatures that entered this turn (CR 109.5, 118.3, 302.6, 603.3a). The payment receipt determines whether the follow-up instruction happens during that resolution (CR 118.12, 608.2c).
 

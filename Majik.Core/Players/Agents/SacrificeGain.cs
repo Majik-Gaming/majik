@@ -152,6 +152,24 @@ public static class SacrificeGain
             ?? (line is null ? null : Read(described, source, self, players, payment, out aim));
     }
 
+    // CR 118.12: the benefit is measured against the same permanent the picker will give up.
+    // The recipients are already fixed by the resolving object's choices.
+    internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)
+    {
+        var self = context.Controller;
+        if (TurnChangeRows.Of(effect) is { } change && context.SourceCard is { } source)
+        {
+            if (context.SourceHasLeft && change.Who is Affected.ThisObject) return 0;
+            return TurnChangeGain(change, source, self, self.Game?.Players ?? [self], new([fodder], 1, 1), out _);
+        }
+        return effect.ResolutionSacrificeValue(context, fodder)
+            ?? (effect.DescribePaymentBenefit() is { Helps: false, Temporary: false } harm
+                ? harm.Who.Resolve(context).OfType<Permanent>()
+                    .Where(p => p.Controller != self && RequiredTargetsPolicy.Touches(harm, p) && !SacrificeSituation.IsDoomed(p))
+                    .Sum(SacrificeTradePolicy.Value)
+                : 0);
+    }
+
     /// <summary>What the spell <paramref name="card"/> buys, its sacrifice sentence aside.</summary>
     public static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder) =>
         OfSpell(card, self, players, fodder, out _);
