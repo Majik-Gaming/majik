@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "b68f22d39137212764fe4c3a148781edb153d4cb",
-    "measured": "2026-12-27T23:26Z",
+    "revision": "ab694cd3ac8255e3eb3bea14b4b494f5b338b51a",
+    "measured": "2026-12-27T23:37Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1293,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"b68f22d39137212764fe4c3a148781edb153d4cb","measured":"2026-12-27T23:26Z","count":13,"names":["Commander Spock","Gretchen Titchwillow","Jefferies Tube","McCoy, Not a Bricklayer","Pit Fight","Planet Killer","Rashmi, Eternities Crafter","Spot, Felis catus","The Guardian of Forever","Triangle of War","Ulvenwald Tracker","Yennett, Cryptic Sovereign","Yoshimaru, Scrappy Stray"],"currentDeckCount":5}
+  "beingChecked": {"revision":"ab694cd3ac8255e3eb3bea14b4b494f5b338b51a","measured":"2026-12-27T23:37Z","count":6,"names":["Commander Spock","McCoy, Not a Bricklayer","Planet Killer","Rashmi, Eternities Crafter","Spot, Felis catus","Yennett, Cryptic Sovereign"],"currentDeckCount":3}
 }
