@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// player the cards (CR 401.2). The count is fixed as the instruction resolves (CR 608.2h).</summary>
     public sealed record LibraryLook : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         public LibraryLook(LibraryOperation Operation, QuantityDef Count)
         {
             this.Operation = Operation is LibraryOperation.Scry or LibraryOperation.Surveil
