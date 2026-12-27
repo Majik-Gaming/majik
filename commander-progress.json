@@ -14,12 +14,12 @@
     }
   },
   "other": {
-    "revision": "8e8d74ff9e337ed15ee445560f231496aade4e04",
-    "measured": "2026-12-27T09:13Z",
+    "revision": "ed23c3815097509c1ff682a7a00fad75a6eba6aa",
+    "measured": "2026-12-27T09:21Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":24,"deckProblems":0},"fourSeats":{"refusedCards":24,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1336,
+  "missingCards": 1334,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"8e8d74ff9e337ed15ee445560f231496aade4e04","measured":"2026-12-27T09:13Z","count":6,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Brazen Collector","Qo'noS Quartermaster","Savage Ventmaw","Selvala's Enforcer"],"currentDeckCount":1}
+  "beingChecked": {"revision":"ed23c3815097509c1ff682a7a00fad75a6eba6aa","measured":"2026-12-27T09:21Z","count":5,"names":["Ambassador K'Ehleyr","Brazen Collector","Qo'noS Quartermaster","Savage Ventmaw","Selvala's Enforcer"],"currentDeckCount":0}
 }
