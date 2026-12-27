@@ -862,7 +862,6 @@ public sealed partial class ContinuousEffectsService
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteSacrificeRestriction(effect);
-        NoteLandPlayRestriction(effect);
         NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
@@ -929,7 +928,6 @@ public sealed partial class ContinuousEffectsService
             ForgetAttackRule(effect);
             ForgetPlainCombatRule(effect);
             _sacrificeRestrictions?.Remove(effect);
-            ForgetLandPlayRestriction(effect);
             _untapRules?.Remove(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
@@ -1807,7 +1805,6 @@ public sealed partial class ContinuousEffectsService
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteSacrificeRestriction(effect);
-        NoteLandPlayRestriction(effect);
         NoteUntapRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
@@ -1845,7 +1842,6 @@ public sealed partial class ContinuousEffectsService
             ForgetAttackRule(e);
             ForgetPlainCombatRule(e);
             _sacrificeRestrictions?.Remove(e);
-            ForgetLandPlayRestriction(e);
             _untapRules?.Remove(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);

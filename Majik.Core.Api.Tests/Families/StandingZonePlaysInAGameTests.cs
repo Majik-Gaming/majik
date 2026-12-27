@@ -202,25 +202,6 @@ public sealed partial class StandingZonePlaysInAGameTests
         Assert.True(SeatCardView.Of(game.Alice, top).MayKnowFace);
     }
 
-    [Fact]
-    public async Task AProhibitionWinsOverBothStandingPermissions()
-    {
-        using var game = new TestGame();
-        var player = game.Alice;
-        game.Place(player, Augur);
-        game.Place(player, "Crucible of Worlds");
-        var source = (Permanent)game.Place(player, "Mind Stone");
-        var restriction = RuleEffects.RestrictLandPlaysTo(source, ZoneType.Hand);
-        game.Services.Effects.Register(restriction);
-        var top = game.Place(player, "Forest", ZoneType.Library);
-        var buried = game.Place(player, "Island", ZoneType.Graveyard);
-        var held = game.Place(player, "Plains", ZoneType.Hand);
-        Assert.Equal([held.InstanceId], Legal(game, player).PlayableLandIds);
-        Assert.False(await game.ActAsync(player, new PriorityAction.PlayLand(top)));
-        Assert.False(await game.ActAsync(player, new PriorityAction.PlayLand(buried)));
-        Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(held)));
-    }
-
     [Theory]
     [InlineData(2)]
     [InlineData(4)]

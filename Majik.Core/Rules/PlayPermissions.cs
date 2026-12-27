@@ -63,29 +63,23 @@ public static class PlayPermissions
     {
         ArgumentNullException.ThrowIfNull(player);
         var onTheirTurn = ReferenceEquals(player, activePlayer);
-        var effects = player.Game?.Services.Effects;
 
-        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Library) != true
-            && TopOfLibrary(player) is { } top && IsLand(top, backFace)
+        if (TopOfLibrary(player) is { } top && IsLand(top, backFace)
             && AllowsLand(LandGrants(player, ZoneType.Library, onTheirTurn), top, player, backFace))
         {
             yield return top;
         }
 
-        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Graveyard) != true)
+        var fromGraveyard = LandGrants(player, ZoneType.Graveyard, onTheirTurn);
+        foreach (var card in player.Zones.Graveyard.CardsView)
         {
-            var fromGraveyard = LandGrants(player, ZoneType.Graveyard, onTheirTurn);
-            foreach (var card in player.Zones.Graveyard.CardsView)
-            {
-                if (IsLand(card, backFace)
-                    && (card is Card { MayPlayFromGraveyard: true } || AllowsLand(fromGraveyard, card, player, backFace)))
-                    yield return card;
-            }
+            if (IsLand(card, backFace)
+                && (card is Card { MayPlayFromGraveyard: true } || AllowsLand(fromGraveyard, card, player, backFace)))
+                yield return card;
         }
 
-        if (effects?.ProhibitsLandPlayFrom(player, ZoneType.Exile) != true)
-            foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players, backFace))
-                yield return land;
+        foreach (var land in ExilePlayPermission.PlayableLandsFromExile(player, players, backFace))
+            yield return land;
     }
 
     /// <summary>Check one proposed land without re-enumerating every other land in the same zone.</summary>

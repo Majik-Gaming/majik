@@ -428,10 +428,6 @@ public static class RuleEffects
     internal static DefinedStaticEffect AdditionalLandPlay(Permanent source) =>
         Static(source, new RuleChange.AdditionalLandPlay(), new RuleBinding(static _ => false));
 
-    /// <summary>CR 101.2, 305.1. The source's controller may play lands only from the named zone.</summary>
-    public static DefinedStaticEffect RestrictLandPlaysTo(Permanent source, Zones.ZoneType from) =>
-        Static(source, new LandPlayZoneRestriction(from), new RuleBinding(static _ => false));
-
     internal static DefinedStaticEffect RetainMana(Permanent source, ValueObjects.ManaColor color) =>
         Static(source, new RuleChange.RetainMana(color), new RuleBinding(static _ => false));
 

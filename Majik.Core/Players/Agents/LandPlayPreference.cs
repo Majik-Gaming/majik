@@ -6,7 +6,7 @@ namespace Majik.Core.Players.Agents;
 
 public static class LandPlayPreference
 {
-    /// <summary>The shared land candidate, including a modal land played from a standing permission (CR 305, 712.12).</summary>
+    /// <summary>The shared land candidate, including a modal land played from a standing permission (CR 305, 712.9).</summary>
     public static ICard? CardIn(PriorityAction action) => action switch
     {
         PriorityAction.PlayLand land => land.Land,
