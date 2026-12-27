@@ -1,0 +1,2 @@
+Majik.Core/CardText/Families/PutCountersActivationFamily.cs	Majik.Core.Api.Tests	class	Families.NamedTargetCountersInAGameTests	-	Project item 352461831, fixed named counters on an announced permanent (CR 115.1c, 608.2b, 616.1)
+Majik.Core/Players/Agents/NamedCounterTargetPolicy.cs	Majik.Core.Api.Tests	class	Families.NamedTargetCountersInAGameTests	-	Project item 352461831, both bots choose a useful target

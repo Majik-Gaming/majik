@@ -8,12 +8,12 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"[costs]: Put [N] +1/+1 counters on [this creature, a target, each of several targets, each permanent of a
-/// group, or the creature this is attached to]." as one activated ability of a permanent, with the restrictions the
-/// activated frame reads (CR 602.1, 602.2b, 602.5b, 602.5d, 122.6). The source takes counters only while it is the same
+/// group, or the creature this is attached to]." Also places fixed named counters on one announced permanent.
+/// Both forms use the restrictions the activated frame reads (CR 602.1, 602.2b, 602.5b, 602.5d, 122.6). The source takes counters only while it is the same
 /// object (CR 400.7); a group and an attached creature are picked as the ability resolves and are not targets (CR 608.2c),
 /// and an illegal target gets nothing (CR 608.2b). Each permanent gets its counters as one placement (CR 614.16).</summary>
 /// <remarks>
-/// Citation: <c>costs;count;recipient</c>, with <c>;restriction sentence</c> where the line has one; the recipient is
+/// Citation: <c>costs;count;recipient</c> or <c>costs;count kind;recipient</c> for a named marker, with <c>;restriction sentence</c> where the line has one; the recipient is
 /// <c>this</c> for the card itself, else its printed words. A keyword activation (adapt, outlast, level up) is not of this
 /// shape and stays its own family's.
 /// </remarks>
@@ -26,12 +26,15 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     private const string Counter = "+1/+1 counter";
 
     public PutCountersActivationFamily() : base(FamilyName, "CR 602.1", "CR 602.2b", "CR 602.5b", "CR 602.5d", "CR 113.7a",
-        "CR 400.7", "CR 122.1a", "CR 122.6", "CR 608.2b", "CR 608.2c", "CR 614.16") =>
+        "CR 400.7", "CR 115.1c", "CR 122.1", "CR 122.1a", "CR 122.6", "CR 608.2b", "CR 608.2c", "CR 614.16", "CR 616.1") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350972447" };
+
+    protected override IReadOnlyList<string> RequiredWords { get; } = [Verb, " counter"];
 
     // Keep the common binder and catalog misses out of the grammar.
     private static bool Candidate(string text) => text.Contains(Verb, StringComparison.Ordinal)
-        && text.Contains(Counter, StringComparison.Ordinal);
+        && (text.Contains(Counter, StringComparison.Ordinal)
+            || text.Contains(" counter", StringComparison.Ordinal) && text.Contains("target ", StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
@@ -40,8 +43,13 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         // The activated frame hands the effect sentence over with its capital; the counter reader reads it inside a sentence.
         var frame = ActivatedFrameFamily.Read(new Phrase(paragraph.Text, card), Grammar.Engine.Start(card),
-            static (effect, session) => session.Read<EffectDef.PutCounters>(NodeKind.Effect,
-                effect with { Text = SliceInfo.Lower(effect.Text) }));
+            static (effect, session) =>
+            {
+                var phrase = effect with { Text = SliceInfo.Lower(effect.Text) };
+                return phrase.Text.Contains(Counter, StringComparison.Ordinal)
+                    ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, phrase)
+                    : PutCountersEffectFamily.ReadActivation(phrase, session);
+            });
         return frame is not null && Match(frame) is { } shape && Render(frame) == paragraph.Text
             ? new LineReading(Name, shape.Parameters, shape.PrintedSelf) : null;
     }
@@ -75,9 +83,14 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     {
         if (reading.Family != FamilyName) return null;
         var parts = reading.Parameters.Split(';');
-        if (parts.Length is not (3 or 4) || !int.TryParse(parts[1], System.Globalization.NumberStyles.None,
+        if (parts.Length is not (3 or 4)) return null;
+        var amount = parts[1].Split(' ', 2);
+        if (!int.TryParse(amount[0], System.Globalization.NumberStyles.None,
                 System.Globalization.CultureInfo.InvariantCulture, out var count)
-            || parts[1] != DefinitionLiterals.Number(count)) return null;
+            || amount[0] != DefinitionLiterals.Number(count)) return null;
+        var counter = amount.Length == 1 ? CounterType.PlusOnePlusOne
+            : CounterWords.Of(amount[1]) is { Kind: CounterWordKind.Marker } marker ? marker.Counter : null;
+        if (counter is null) return null;
 
         var session = Grammar.Engine.Start();
         var host = AnySource(reading.Self);
@@ -92,13 +105,13 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         var targets = new List<TargetSpec>();
         if (parts[2] == Self)
         {
-            put = IsPrintedReference(reading.Self)
+            put = counter == CounterType.PlusOnePlusOne && IsPrintedReference(reading.Self)
                 ? new(new Affected.ThisObject(reading.Self), CounterType.PlusOnePlusOne, count) : null;
         }
         else
         {
-            put = PutCountersEffectFamily.PrintCounter(CounterType.PlusOnePlusOne, count, onSource: false) is { } counters
-                ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase($"put {counters}{On}{parts[2]}")) : null;
+            put = PutCountersEffectFamily.PrintCounter(counter, count, onSource: true) is { } counters
+                ? PutCountersEffectFamily.ReadActivation(new Phrase($"put {counters}{On}{parts[2]}"), session) : null;
             targets.AddRange(session.Targets);
         }
 
@@ -143,7 +156,6 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
     {
         if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null,
                 CostsLess: null, Effect: EffectDef.PutCounters put }
-            || put.Counter != CounterType.PlusOnePlusOne
             || frame.Costs.Any(cost => cost is CostDef.Mana mana && !ManaCostFamily.IsFixedCost(mana.Cost))
             || frame.Costs.Any(cost => cost is CostDef.PutCounters || ActivationCostRows.SacrificesSeveralOrReturns(cost)))
             return null;
@@ -155,15 +167,19 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
         var targeted = put.Who is Affected.Target { Slot: 0, JoinedSource: null }
             && frame.Targets is [{ Filter: ZoneSelector { Zone: ZoneType.Battlefield } }];
         if (!(untargeted ? frame.Targets.Count == 0 : targeted)) return null;
+        var marker = CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker } word ? word : null;
+        if (put.Counter != CounterType.PlusOnePlusOne
+            && (marker is null || !targeted || !PutCountersEffectFamily.IsNamedCounterTarget(frame.Targets[0]))) return null;
 
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([.. frame.Targets]);
-        if (PutCountersEffectFamily.PrintCounter(put.Counter, put.Count, onSource: self is not null) is null) return null;
+        if (PutCountersEffectFamily.PrintCounter(put.Counter, put.Count, onSource: self is not null || marker is not null) is null) return null;
         var effect = renderer.Render(NodeKind.Effect, put);
         var recipient = self is null ? effect[(effect.IndexOf(On, StringComparison.Ordinal) + On.Length)..] : Self;
         var costs = string.Join(", ", frame.Costs.Select(cost => renderer.Render(NodeKind.Cost, cost)));
         var rider = ActivationRestrictionText.Print(frame.Timing, renderer);
-        var parameters = $"{costs};{DefinitionLiterals.Number(put.Count)};{recipient}" + (rider.Length == 0 ? "" : ";" + rider);
+        var amount = DefinitionLiterals.Number(put.Count) + (marker is null ? "" : " " + marker.Word);
+        var parameters = $"{costs};{amount};{recipient}" + (rider.Length == 0 ? "" : ";" + rider);
         return new Shape(parameters, self ?? NameInCosts(frame.Costs));
     }
 

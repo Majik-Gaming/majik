@@ -7,7 +7,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>"Put a +1/+1 counter on target creature", "put two +1/+1 counters on target creature", "put a flying counter on
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
-/// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
+/// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). The activated reader also
+/// takes named markers for exactly one announced permanent (CR 115.1c). A printed reference to the
 /// source takes fixed +1/+1, -1/-1 or marker counters, or one stun counter, without declaring a target (CR 122.1, 201.5,
 /// 400.7). The counter words are <see cref="CounterWords"/>.
 /// A group ("each creature you control") and an attached creature ("enchanted creature", "equipped creature") take
@@ -62,8 +63,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         count == 1 ? CounterWords.Article(kind)
         : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
-    // Markers are read only for the source and for a cost paid from it; a row in the table admits no target and no whole
-    // ability that uses one.
+    // The caller decides whether markers are permitted on the recipient. A word alone makes no claim on an ability.
     internal static (CounterType Counter, int Count)? ReadCounter(string words, bool onSource)
     {
         var parts = words.Split(' ');
@@ -84,7 +84,12 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             ? $"{number} {kind} {(count == 1 ? "counter" : "counters")}" : null;
     }
 
-    public EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar)
+    public EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar) => Read(phrase, grammar, namedTargets: false);
+
+    internal static EffectDef.PutCounters? ReadActivation(Phrase phrase, IGrammar grammar) =>
+        Read(phrase, grammar, namedTargets: true);
+
+    private static EffectDef.PutCounters? Read(Phrase phrase, IGrammar grammar, bool namedTargets)
     {
         var text = phrase.Text;
         if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
@@ -105,16 +110,22 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (NamesSource(counter) && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
-        if (NameOf(counter) is null) return null;
+        var marker = CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
+        if (marker ? !namedTargets : NameOf(counter) is null) return null;
         if (counter == CounterType.PlusOnePlusOne && Untargeted(phrase, subject, grammar) is { } untargeted)
             return new EffectDef.PutCounters(untargeted, counter, count);
 
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
+            || marker && !IsNamedCounterTarget(spec)
             || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
         return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
     }
+
+    // CR 115.1c: named marker activations announce exactly one permanent (no X, player or group).
+    internal static bool IsNamedCounterTarget(TargetSpec spec) => spec is
+        { Min: 1, Max: 1, MaximumQuantity: null, CountIsX: false, Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield } };
 
     // "each [group]" on the battlefield, or the creature the source is attached to. A plural group ("creatures you control")
     // is not a recipient of counters in print, and a subject beginning "each of" names targets.
@@ -131,8 +142,11 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
     {
         if (node is { Who: Affected.ThisObject { PrintedReference: "it" }, Count: 1 } && node.Counter == CounterType.Stun)
             return StunSelf;
-        var onSource = node.Who is Affected.ThisObject { PrintedReference: not null };
-        if (PrintCounter(node.Counter, node.Count, onSource) is not { } counters)
+        var namedRecipient = node.Who is Affected.ThisObject { PrintedReference: not null }
+            || node.Who is Affected.Target { JoinedSource: null, Distributive: false } target
+                && CounterWords.Of(node.Counter) is { Kind: CounterWordKind.Marker }
+                && IsNamedCounterTarget(renderer.Target(target.Slot));
+        if (PrintCounter(node.Counter, node.Count, onSource: namedRecipient) is not { } counters)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         string subject;
         if (node.Who is Affected.ThisObject { PrintedReference: not null } self && NamesSource(node.Counter))
