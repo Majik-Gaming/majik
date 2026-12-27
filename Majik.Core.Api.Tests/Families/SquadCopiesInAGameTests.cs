@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -153,10 +152,10 @@ public sealed class SquadCopiesInAGameTests(ITestOutputHelper output)
         await Enter(game);
 
         var bytes = GC.GetTotalAllocatedBytes(precise: true);
-        var start = Stopwatch.GetTimestamp();
-        await game.ResolveAsync();
+        var elapsed = TimeSpan.Zero;
+        await Benchmark.OnceAsync(TimeSpan.MaxValue, game.ResolveAsync, duration => elapsed = duration);
         var allocated = GC.GetTotalAllocatedBytes(precise: true) - bytes;
-        output.WriteLine($"{count} payments: {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F1} ms, {allocated:N0} bytes");
+        output.WriteLine($"{count} payments: {elapsed.TotalMilliseconds:F1} ms, {allocated:N0} bytes");
 
         var copies = Copies(game.Alice, original.Name);
         Assert.Equal(doubleTokens ? 2 * count : count, copies.Length);
