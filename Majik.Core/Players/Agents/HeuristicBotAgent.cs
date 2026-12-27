@@ -818,6 +818,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                         request.Description, request.Intent)
                     : 0, out _));
         }
+        if (request.Effect is { } borrowing && borrowing.DescribeBorrowedTarget() == request.RequirementIndex)
+            return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
+                .OrderByDescending(candidate => BorrowedCreaturePolicy.Worth(candidate, ctx.Self, borrowing)).Take(request.MinTargets).ToArray());
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a

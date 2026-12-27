@@ -286,6 +286,7 @@ public static class TargetPolicy
     {
         var target = candidate is StackEntry entry ? entry.Object : candidate;
         if (effect.ExchangeWorth(target, self) is { } exchange) return exchange;
+        if (effect.Borrowing is { } borrowing) return BorrowedCreaturePolicy.Worth(target, self, borrowing);
         var controller = ControllerOf(target);
         var harmful = effect.Polarity == TargetPolarity.Harmful;
         // Exiled and returned: who has it afterwards says whom that helps. A token is gone (CR 111.7).

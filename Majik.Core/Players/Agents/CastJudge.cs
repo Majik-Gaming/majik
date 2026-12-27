@@ -188,19 +188,9 @@ public static class CastJudge
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
-    // CR 514.2: wait for a turn in which a borrowed attacker can contribute before the control effect ends.
-    private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition)
-    {
-        if (definition.Effect?.DescribeBorrowedTarget() is not { } slot
-            || (uint)slot >= (uint)definition.TargetRequests.Count) return true;
-        var self = game.Self;
-        if (game.ActivePlayer != self
-            || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)) return false;
-        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
-        var spec = definition.TargetRequests[slot].Spec;
-        return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
-            candidate => candidate is Permanent { Controller: { } controller } && controller != self);
-    }
+    private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition) =>
+        definition.Effect?.DescribeBorrowedTarget() is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count
+        || BorrowedCreaturePolicy.HasAim(game, card, definition.TargetRequests[slot].Spec, definition.Effect);
 
     // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,

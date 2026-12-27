@@ -66,6 +66,11 @@ public static class BlockLegality
         return true;
     }
 
+    /// <summary>Whether nothing but being tapped or summoning sick keeps <paramref name="creature"/> from attacking.</summary>
+    internal static bool CanEverAttack(Permanent creature, ContinuousEffectsService? effects) =>
+        !creature.IsBattle && creature.IsEffectivelyCreature() && !DefenderStopsAttack(creature, effects)
+        && (effects ?? creature.ActiveEffects)?.HasRestriction(creature, CombatRestriction.CannotAttack) != true;
+
     /// <summary>
     /// CR 509.1a / 509.1b — whether <paramref name="blocker"/> may block
     /// <paramref name="attacker"/>: the blocker is an untapped creature that

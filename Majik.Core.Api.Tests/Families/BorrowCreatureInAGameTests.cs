@@ -209,6 +209,121 @@ public sealed class BorrowCreatureInAGameTests
         }
     }
 
+    // A creature is worth taking for its own attack, or because it can no longer block an attacker the bot has.
+    [Theory]
+    [InlineData(false, "Wall of Granite", null, null)]
+    [InlineData(true, "Wall of Granite", null, null)]
+    [InlineData(false, "Ornithopter", null, null)]
+    [InlineData(true, "Ornithopter", null, null)]
+    [InlineData(false, "Wall of Granite", "Craw Wurm", "Wall of Granite")]
+    [InlineData(true, "Wall of Granite", "Craw Wurm", "Wall of Granite")]
+    [InlineData(false, "Wall of Granite,Grizzly Bears", null, "Grizzly Bears")]
+    [InlineData(true, "Wall of Granite,Grizzly Bears", null, "Grizzly Bears")]
+    public async Task BothBotsTakeOnlyACreatureThatAddsToTheirAttack(bool client, string theirs, string? mine, string? taken)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+            var opposing = theirs.Split(',').Select(name => (Permanent)game.Place(game.Bob, name)).ToList();
+            if (mine is not null) game.Place(game.Alice, mine);
+            var spell = game.Place(game.Alice, "Act of Treason", ZoneType.Hand);
+            for (var land = 0; land < 3; land++) game.Place(game.Alice, "Mountain");
+            IPlayerAgent bot = client
+                ? new Majik.Bot.BotPlayerAgent(game.Alice, new Majik.Bot.BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+                : new HeuristicBotAgent();
+            game.SetAgent(game.Alice, bot);
+            using var scope = game.Game.EnterScope();
+
+            var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+            if (taken is null)
+            {
+                action.Should().NotBeOfType<PriorityAction.CastSpell>();
+                continue;
+            }
+            action.Should().BeOfType<PriorityAction.CastSpell>().Which.Card.Should().BeSameAs(spell);
+            (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+            await game.ResolveAsync();
+            opposing.Where(creature => creature.Controller == game.Alice).Select(creature => creature.Name).Should().Equal(taken);
+        }
+    }
+
+    // CR 613.7, 514.2, 800.4a: the later borrower has it until cleanup, or until that player leaves.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASecondBorrowerTakesTheCreatureAndBothEffectsEndInTheSameCleanup(bool secondLeaves)
+    {
+        var seat = new TestSeat(Deck: ["Mountain", "Mountain"]);
+        using var game = new TestGame(seat, seat, seat, dave: seat);
+        var creature = (Permanent)game.Place(game.Carol, "Hill Giant");
+        game.AddMana(game.Alice, "2R");
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Act of Treason", ZoneType.Hand), creature)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.AddMana(game.Bob, "3RR");
+        (await game.CastAsync(game.Bob, game.Place(game.Bob, "Act of Aggression", ZoneType.Hand), creature)).Should().BeTrue();
+        await game.ResolveAsync();
+        creature.Controller.Should().BeSameAs(game.Bob);
+        if (secondLeaves)
+        {
+            using (game.Game.EnterScope()) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+            creature.Controller.Should().BeSameAs(game.Alice);
+        }
+
+        await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: 1);
+
+        creature.Controller.Should().BeSameAs(game.Carol);
+        creature.HasEffectiveKeyword("Haste").Should().BeFalse();
+    }
+
+    // CR 400.7: what comes back is a new object, under its owner, with nothing of the effect on it.
+    [Fact]
+    public async Task ABorrowedCreatureThatLeavesAndReturnsKeepsNothingOfTheEffect()
+    {
+        using var game = new TestGame();
+        var creature = (Permanent)game.Place(game.Bob, "Hill Giant");
+        game.AddMana(game.Alice, "2RRR");
+        game.Script(game.Alice).QueueX(2);
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Unwilling Recruit", ZoneType.Hand), creature)).Should().BeTrue();
+        await game.ResolveAsync();
+        creature.GetEffectivePower().Should().Be(5);
+
+        game.Leave(creature, ZoneType.Exile);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(creature, ZoneType.Exile, ZoneType.Battlefield, game.Bob);
+
+        creature.Controller.Should().BeSameAs(game.Bob);
+        creature.GetEffectivePower().Should().Be(3);
+        creature.HasEffectiveKeyword("Haste").Should().BeFalse();
+        BlockLegality.CanAttack(creature, out _).Should().BeFalse();
+    }
+
+    // CR 107.4f, 506.4: life pays the Phyrexian red, and the attacker taken from combat can block for its new controller.
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(4, 1)]
+    [InlineData(2, 0)]
+    public async Task ActOfAggressionPaidPartlyWithLifeTakesAnAttackerThatCanThenBlock(int seats, int lifePips)
+    {
+        using var game = new TestGame(carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null);
+        game.SetTurn(game.Bob, StepStateType.DeclareAttackers);
+        var taken = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var other = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, "Llanowar Elves");
+        var combat = LiveAttack.Declare(game.Bob, game.Alice, taken, other);
+        Fx.Tap(taken, game.Bob);
+        var lands = Enumerable.Range(0, 5 - lifePips).Select(_ => (ICard)game.Place(game.Alice, "Mountain")).ToArray();
+        game.Script(game.Alice).QueueManaFrom(lands, Enumerable.Repeat(Majik.Core.ValueObjects.ManaColor.Red, lifePips).ToArray());
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Act of Aggression", ZoneType.Hand), taken)).Should().BeTrue();
+
+        game.Alice.LifeTotal.Should().Be(20 - (2 * lifePips));
+        game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle()
+            .Which.LegalCandidates.Should().BeEquivalentTo(new object[] { taken, other });
+        await game.ResolveAsync();
+        combat.IsAttackingOrBlocking(taken).Should().BeFalse();
+        BlockLegality.CanBlock(taken, other, game.Services.Effects).Should().BeTrue();
+    }
+
     [Fact]
     public async Task TheBorrowedTokenKeepsItsOwnerWhenControlReturns()
     {
