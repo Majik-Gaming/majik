@@ -14,6 +14,14 @@ internal sealed class PlayerDrawsEventGame : TriggerEventGame
 {
     internal override string Id => "player-draws";
 
+    internal override bool NamesPlayer(string head) => !head.StartsWith("Whenever you draw ", StringComparison.Ordinal);
+
+    internal static string? DrawAgain(string head, bool drawsForOtherPlayers = false) =>
+        !head.Contains("second card", StringComparison.Ordinal)
+        && (drawsForOtherPlayers || !head.StartsWith("Whenever an opponent draws ", StringComparison.Ordinal))
+            ? "CR 104.4b, 121.2, 603.2, 704.5b: these draws can repeat until a library runs out."
+            : null;
+
     internal override IReadOnlyList<string> Heads =>
     [
         "Whenever you draw a card",

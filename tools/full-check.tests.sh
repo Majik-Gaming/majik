@@ -330,6 +330,7 @@ counted='FullyQualifiedName=Majik.Core.Api.Tests.DeckCardBehaviour.CountedAmount
 catalog='FullyQualifiedName=Majik.Core.Api.Tests.Catalog.CatalogFactGuardTests.TheCatalog_IsCurrent'
 mutants='FullyQualifiedName=Majik.Core.Api.Tests.Families.FamilyMutantCountTests.EveryFamily_GeneratesAtLeastTheMutantsItDid_AndMutatesEveryField'
 taps='FullyQualifiedName=Majik.Core.Api.Tests.TapCostClassGuardTests.EveryImplementedCardWithATapCostIsListed'
+offers='FullyQualifiedName=Majik.Core.Api.Tests.Families.TriggerOfferGuardTests.EveryOfferHasADistinctValue'
 pips='FullyQualifiedName=Majik.Core.Api.Tests.OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue'
 mkdir -p Majik.Core Majik.Core.Api.Tests
 echo "$project" >Majik.Core/Majik.Core.csproj
@@ -384,6 +385,13 @@ echo '// node' >Majik.Core/Definitions/Node.cs
 check "a definition node change can fail the family count guard" 1 "$(guard_run "$mutants")"
 rm Majik.Core/Definitions/Node.cs
 
+# Two names with one TriggerOffer value are a failed quick guard.
+offer_file=Majik.Core/CardText/Families/TriggeredRows/TriggerProduct.cs
+mkdir -p "${offer_file%/*}"
+echo '// duplicate value' >"$offer_file"
+check "a trigger offer change can fail the distinct value guard" 1 "$(guard_run "$offers")"
+rm "$offer_file"
+
 # The mana value list reads the payment code and the bot, outside the engine too.
 for path in Majik.Core/Players/pay.cs Majik.Bot/pick.cs; do
     mkdir -p "${path%/*}"
@@ -419,10 +427,11 @@ undeclared() { # <filter>: the names in it that the Api test sources do not decl
 }
 echo 'card' >Majik.Core/CardData/Records/card.tsv
 echo '// new test' >Majik.Core.Api.Tests/NewGuardTests.cs
+echo '// offers' >"$offer_file"
 echo '// reads' >Majik.Bot/pick.cs
 guard_run >/dev/null
 all=$(cat "$work/guard-calls")
-check "a record, a test and a bot change select every guard" "$tables|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$pips" "$all"
+check "a record, a test and a bot change select every guard" "$tables|$traits|$sagas|$stars|$taps|$counted|$catalog|$mutants|$offers|$pips" "$all"
 # A guard added to the script and not selected above would be checked by nothing.
 check "and no guard the script names is left out of that" \
     "$(grep -cE '^ +(add_guard |guards\+=\()[A-Za-z]' "$root/tools/full-check.sh")" "$(tr '|' '\n' <<<"$all" | grep -c .)"
@@ -431,7 +440,7 @@ renamed=Majik.Core.Api.Tests.GuardTraitTests.Renamed
 check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualifiedName=$renamed")"
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
-rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Bot/pick.cs
+rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Bot/pick.cs "$offer_file"
 
 # Two worktrees can request a graph for the same project at the same time.
 # This uses the build and guard stand-ins above.

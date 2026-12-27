@@ -12,7 +12,8 @@ public abstract partial record EffectDef
 {
     /// <summary>Destroy a target permanent and give its last controller the immediate option to cast the first
     /// nonland card exiled from their library (CR 701.8, 614.6, 608.2g–h, 118.9).</summary>
-    public sealed record DestroyThenExileUntilNonland(Affected.Target Who) : EffectDef
+    [CastsWhileResolving]
+public sealed record DestroyThenExileUntilNonland(Affected.Target Who) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Removal;
         internal override IEnumerable<LinkDef> Links => Who.Links;

@@ -18,6 +18,7 @@ namespace Majik.Core.Services;
 /// comes with the subtype, so no card registers it: <see cref="TriggerManager"/> asks here when
 /// counters are removed.
 /// </summary>
+[CastsWhileResolving]
 internal static class SiegeDefeat
 {
     /// <summary>The ability that triggers on <paramref name="removed"/>, or null. A Siege that has

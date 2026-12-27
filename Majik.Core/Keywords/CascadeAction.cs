@@ -29,6 +29,7 @@ namespace Majik.Core.Keywords;
 /// cast it, put it on the bottom of your library in a random order along
 /// with the other exiled cards" reading of CR 702.85a.</para>
 /// </summary>
+[CastsWhileResolving]
 public static class CascadeAction
 {
     /// <summary>

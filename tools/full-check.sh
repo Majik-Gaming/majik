@@ -112,6 +112,9 @@ if [[ -f $api_tests ]] && grep -qE '^(Majik\.Core|Majik\.Core\.Api\.Tests|Majik\
         "$families|^Majik\.Core\.Api\.Tests/Families/mutant-counts\.tsv$"
 fi
 if [[ -f $api_tests ]]; then
+    add_guard Families.TriggerOfferGuardTests.EveryOfferHasADistinctValue \
+        '^Majik\.Core/CardText/Families/TriggeredRows/TriggerProduct\.cs$|^Majik\.Core\.Api\.Tests/Families/TriggeredRows/TriggerOfferGuardTests\.cs$|^tools/full-check\.sh$'
+
     # A list by file of the mana value reads in the payment code, the bot and the
     # server included, so it is chosen apart from the guards above.
     add_guard OnePipRuleGuardTests.NoAffordabilityBound_ReadsTheManaValue \

@@ -21,7 +21,8 @@ public abstract partial record EffectDef
     /// (CR 305.2b, 305.3). The main phase and the empty stack of a land play taken with priority are not asked (CR 608.2g). The player is
     /// asked, and shown the card by name, only if they may look at it (CR 702.75a, 406.3): no other seat learns it from an offer, a refusal or
     /// a condition that fails. This is not a permission that lasts (<see cref="Keywords.ExilePlayPermission"/>): the card is played now or not.</summary>
-    public sealed record PlayExiledCard(ConditionDef? If = null) : EffectDef
+    [CastsWhileResolving]
+public sealed record PlayExiledCard(ConditionDef? If = null) : EffectDef
     {
         /// <summary>The instruction offers one of the linked cards (CR 607.3). The choice belongs to this resolution.</summary>
         public bool AtMostOne { get; init; }

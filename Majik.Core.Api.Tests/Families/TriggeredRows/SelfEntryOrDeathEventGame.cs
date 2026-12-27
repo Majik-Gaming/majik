@@ -14,6 +14,13 @@ internal sealed class SelfEntryOrDeathEventGame : TriggerEventGame
 
     internal override string Id => "self-entry-or-death";
 
+    internal override string? CannotChangeSource => "CR 400.7: the death half leaves no battlefield source.";
+
+    internal override bool ItNamesSource => true;
+
+    internal override string? CopyEntersAgain(string head) =>
+        "CR 104.4b, 707.2: the copy's entry would trigger the entry half of its own ability.";
+
     internal override IReadOnlyList<string> Heads =>
         ["When this creature enters or dies", "When this creature enters or is put into a graveyard from the battlefield"];
 
