@@ -2,8 +2,11 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Simulation;
 using Majik.TestSupport;
 using Xunit;
 
@@ -20,9 +23,6 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
 {
     [GeneratedRegex(@"""[^""]*""|\([^()]*\)")]
     private static partial Regex QuotedOrReminder();
-
-    [GeneratedRegex(@" (?:with|and) ""[^""]*""$")]
-    private static partial Regex TokenQuote();
 
     [GeneratedRegex(@"\b(When|Whenever|At the beginning)\b", RegexOptions.IgnoreCase)]
     private static partial Regex TriggerWord();
@@ -86,42 +86,106 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
             .Should().HaveCount(Bind(game, line, type).Count);
     }
 
-    /// <summary>Whatever stands inside a quotation or a reminder, the card binds the same triggers.</summary>
+    private const string BorrowedTrigger = "Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.";
+    private const string BorrowingLine = "When Probe enters, gain control of target creature an opponent controls until end of turn. "
+        + "Untap it. Until end of turn, it gains trample, haste, and \"" + BorrowedTrigger + "\"";
+    private const string TokenLine = "When Probe dies, create a 2/2 red Dragon creature token with flying "
+        + "and \"{R}: This token gets +1/+0 until end of turn.\"";
+
+    [Theory]
+    [InlineData(BorrowingLine)]
+    [InlineData(TokenLine)]
+    public void TheGuardAccountsForTheOwnTriggerWhoseInstructionNeedsAQuotation(string oracle)
+    {
+        using var game = new TestGame();
+        var row = QuotingCard(oracle);
+        var bound = Bind(game, row, row.OracleText!);
+
+        Assert.Single(bound);
+        Assert.Null(UnexpectedBindings(game, row, bound, out var outerCount));
+        Assert.Equal(1, outerCount);
+    }
+
+    [Fact]
+    public void AnOwnTriggerDoesNotHideAPlantedBindingOfTheQuote()
+    {
+        using var game = new TestGame();
+        var row = QuotingCard(BorrowingLine);
+        // Build the wrong card with the quoted trigger also bound directly on the source.
+        var wrong = Bind(game, row, BorrowingLine + "\n" + BorrowedTrigger);
+        Assert.Equal(2, wrong.Count);
+        var difference = UnexpectedBindings(game, row, wrong, out var outerCount);
+        Assert.NotNull(difference);
+        Assert.DoesNotContain("missing the outer trigger", difference, StringComparison.Ordinal);
+        Assert.Equal(1, outerCount);
+    }
+
+    private static CardEntity QuotingCard(string oracle) => new()
+    {
+        Name = "Probe, the Borrower",
+        TypeLine = "Creature",
+        OracleText = oracle,
+    };
+
+    /// <summary>Whatever stands inside a quotation or a reminder, it contributes no top-level trigger.</summary>
     [Fact]
     public void NoCardOfThePool_BindsATriggerFromAQuotationOrAReminder()
     {
         using var game = new TestGame();
         var wrong = new List<string>();
-        var (checkedCards, tokenLines) = (0, 0);
+        var (checkedCards, quoteFrames) = (0, 0);
         foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
             if (row.OracleText is not { } oracle || !QuotedOrReminder().IsMatch(oracle)) continue;
             checkedCards++;
-            var blanked = string.Join('\n', oracle.Split('\n').Select(line => IsOwnTokenInstruction(row, line) ? line : Blank(line)));
-            var bound = Described(Bind(game, row, oracle));
-            var withoutThem = Described(Bind(game, row, blanked));
-            if (bound != withoutThem) wrong.Add($"{row.Name}: {bound} / {withoutThem}");
-            // A line left as printed is compared with itself above, so what its quote says is asked here: the same line with
-            // no quoted ability has the same triggers.
-            if (!oracle.Split('\n').Any(line => IsOwnTokenInstruction(row, line))) continue;
-            tokenLines++;
-            var plain = string.Join('\n', oracle.Split('\n').Select(line =>
-                IsOwnTokenInstruction(row, line) ? TokenQuote().Replace(line, ".") : Blank(line)));
-            var withoutTheQuote = Described(Bind(game, row, plain));
-            if (bound != withoutTheQuote) wrong.Add($"{row.Name}: {bound} / {withoutTheQuote} without the token's ability");
+            var bound = Bind(game, row, oracle);
+            if (UnexpectedBindings(game, row, bound, out var outerCount) is { } difference)
+                wrong.Add($"{row.Name}: {difference}");
+            quoteFrames += outerCount;
         }
 
         checkedCards.Should().BeGreaterThan(5000, "the pool was read");
-        tokenLines.Should().BePositive("a token created with an ability is in the pool");
+        quoteFrames.Should().BePositive("some cards have their own trigger whose instruction includes a quote");
         wrong.Should().BeEmpty();
     }
 
-    // CR 111.3: the ability a token is created with is quoted inside the card's own instruction, so the trigger that
-    // creates the token is the card's. Only a line the triggered line family reads whole is left as printed.
-    private static bool IsOwnTokenInstruction(CardEntity row, string line) =>
-        line.Contains("creature token", StringComparison.Ordinal)
-        && (line.EndsWith(".\"", StringComparison.Ordinal) || line.EndsWith(".'\"", StringComparison.Ordinal))
-        && new TriggeredLineFamily().Read(row, line) is not null;
+    private static string? UnexpectedBindings(TestGame game, CardEntity row, IReadOnlyList<TriggeredAbility> bound, out int outerCount)
+    {
+        var remaining = bound.ToList();
+        var outerFrames = new List<TriggeredAbilityDef>();
+        var blanked = string.Join('\n', row.OracleText!.Split('\n').Select(line =>
+        {
+            if (OwnQuotedInstruction(row, line) is not { } frame) return Blank(line);
+            // The whole instruction can require its quote. Account separately for its one top-level frame.
+            outerFrames.Add(frame);
+            return "";
+        }));
+
+        outerCount = outerFrames.Count;
+        foreach (var frame in outerFrames)
+        {
+            var index = remaining.FindIndex(trigger => trigger.Program is TriggerProgram.FrameProgram typed && typed.Frame == frame);
+            if (index < 0) return $"missing the outer trigger {frame.When}";
+            remaining.RemoveAt(index);
+        }
+
+        var actual = Described(remaining);
+        var expected = Described(Bind(game, row, blanked));
+        return actual == expected ? null : $"{actual} / {expected}";
+    }
+
+    private static TriggeredAbilityDef? OwnQuotedInstruction(CardEntity row, string line)
+    {
+        if (!line.Contains('"') || LineText.UnconditionalParagraph(row, LineText.Bare(line)) is not { } printed
+            || printed.Parts[0] is not { Quotations.Count: > 0, UnquotedText: { } own }
+            || new TriggeredLineFamily().Read(row, printed) is not { } reading
+            || TriggeredLineFamily.Frame(reading) is not { } frame) return null;
+
+        // The event must be printed outside the quote (CR 113.2c). The family can use the quoted words for the effect.
+        var head = Grammar.Engine.Start(row).Render(NodeKind.Trigger, frame.When);
+        if (frame.Word is { } word) head = $"{word} — {head}";
+        return own.StartsWith(head + ", ", StringComparison.Ordinal) ? frame : null;
+    }
 
     private static string Blank(string line) => QuotedOrReminder().Replace(line, match => match.Value[0] == '('
         ? "(x)"

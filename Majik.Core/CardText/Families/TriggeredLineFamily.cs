@@ -521,8 +521,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         // CR 707.9: the name a copy exception states is a value, not a second way of naming the source.
         var stated = printed.IndexOf("its name is ", StringComparison.Ordinal);
-        var line = stated < 0 ? SelfReference.Normalise(printed, card)
-            : SelfReference.Normalise(printed[..stated], card) + printed[stated..];
+        // CR 201.5a: a quote has its own bearer. Its self references are not the outer trigger's.
+        var quote = QuotedAbility.OpeningOf(printed);
+        var outside = stated < 0 ? quote : quote < 0 ? stated : Math.Min(stated, quote);
+        var line = outside < 0 ? SelfReference.Normalise(printed, card)
+            : SelfReference.Normalise(printed[..outside], card) + printed[outside..];
         var at = line.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
         if (at < 0) return line == printed ? (line, null) : null;
 
