@@ -145,7 +145,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     {
         using var game = new TestGame();
         var rule = Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(
-            TriggerCountObjects.Land | TriggerCountObjects.Bird, TriggerPlayer.You));
+            TriggerCountObjects.Land | TriggerCountObjects.Bird, onlyYourMoves: true));
         rule.ChangeController(game.Bob);
         Synthetic(game, game.Bob, new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.APlayer, ObjectFilter.Any),
             new EffectDef.GainLife(new QuantityDef.Fixed(1))));

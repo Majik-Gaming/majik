@@ -1,6 +1,5 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
-using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -667,11 +666,11 @@ internal abstract record TriggerCountCause
 {
     internal sealed record InstantOrSorceryCastOrCopy : TriggerCountCause;
 
-    internal sealed record BattlefieldMove(TriggerCountObjects Objects, TriggerPlayer Whose, bool IncludesDeparture)
+    internal sealed record BattlefieldMove(TriggerCountObjects Objects, bool OnlyYourMoves, bool IncludesDeparture)
         : TriggerCountCause
     {
-        internal bool MatchesOrdinaryLand => Whose != TriggerPlayer.AnOpponent
-            && (Objects & (TriggerCountObjects.Permanent | TriggerCountObjects.Land)) != 0;
+        internal bool MatchesOrdinaryLand =>
+            (Objects & (TriggerCountObjects.Permanent | TriggerCountObjects.Land)) != 0;
     }
 }
 

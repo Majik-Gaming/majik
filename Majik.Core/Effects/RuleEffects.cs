@@ -74,8 +74,8 @@ public static class RuleEffects
 
     /// <summary>CR 603.2d, 603.6a, 603.10a — a static rule for qualifying battlefield moves.</summary>
     internal static TriggerCountFrame StaticBattlefieldTriggerCount(TriggerCountObjects objects,
-        TriggerPlayer whose = TriggerPlayer.APlayer, bool includesDeparture = false) =>
-        new(new TriggerCountCause.BattlefieldMove(objects, whose, includesDeparture), TriggerCountChange.AddOne);
+        bool onlyYourMoves = false, bool includesDeparture = false) =>
+        new(new TriggerCountCause.BattlefieldMove(objects, onlyYourMoves, includesDeparture), TriggerCountChange.AddOne);
 
     internal sealed record TriggerCountFrame(TriggerCountCause Cause, TriggerCountChange Change) : FrameDef
     {

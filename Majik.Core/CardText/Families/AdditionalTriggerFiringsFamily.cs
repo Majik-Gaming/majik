@@ -15,9 +15,9 @@ public sealed class AdditionalTriggerFiringsFamily : WholeLineFamily, IAbilitySo
     private static readonly LineReading CastReading = new(FamilyName, "your instant or sorcery cast or copy");
 
     private sealed record MoveWords(string Cause, TriggerCountObjects Objects,
-        TriggerPlayer Whose = TriggerPlayer.APlayer, bool IncludesDeparture = false)
+        bool OnlyYourMoves = false, bool IncludesDeparture = false)
     {
-        internal RuleEffects.TriggerCountFrame Frame() => RuleEffects.StaticBattlefieldTriggerCount(Objects, Whose, IncludesDeparture);
+        internal RuleEffects.TriggerCountFrame Frame() => RuleEffects.StaticBattlefieldTriggerCount(Objects, OnlyYourMoves, IncludesDeparture);
     }
 
     private static readonly MoveWords[] Moves =
@@ -28,7 +28,7 @@ public sealed class AdditionalTriggerFiringsFamily : WholeLineFamily, IAbilitySo
         new("a permanent entering the battlefield", TriggerCountObjects.Permanent),
         new("an artifact or creature entering", TriggerCountObjects.Artifact | TriggerCountObjects.Creature),
         new("an artifact or creature entering the battlefield", TriggerCountObjects.Artifact | TriggerCountObjects.Creature),
-        new("a land or Bird you control entering the battlefield", TriggerCountObjects.Land | TriggerCountObjects.Bird, TriggerPlayer.You),
+        new("a land or Bird you control entering the battlefield", TriggerCountObjects.Land | TriggerCountObjects.Bird, OnlyYourMoves: true),
         new("a legendary permanent or an artifact entering or leaving the battlefield",
             TriggerCountObjects.Legendary | TriggerCountObjects.Artifact, IncludesDeparture: true),
     ];
@@ -84,9 +84,9 @@ public sealed class AdditionalTriggerFiringsFamily : WholeLineFamily, IAbilitySo
         if (frame.Cause is not TriggerCountCause.BattlefieldMove move) return null;
 
         var objects = "TriggerCountObjects." + move.Objects.ToString().Replace(", ", " | TriggerCountObjects.", StringComparison.Ordinal);
-        var whose = move.Whose == TriggerPlayer.APlayer ? "" : $", TriggerPlayer.{move.Whose}";
+        var whose = move.OnlyYourMoves ? ", onlyYourMoves: true" : "";
         var departure = move.IncludesDeparture ? ", includesDeparture: true" : "";
         return AbilitySourceCall.Needing($"WithAbility(RuleEffects.StaticBattlefieldTriggerCount({objects}{whose}{departure}))",
-            "Majik.Core.Definitions", "Majik.Core.Effects", "Majik.Core.Layers");
+            "Majik.Core.Effects", "Majik.Core.Layers");
     }
 }

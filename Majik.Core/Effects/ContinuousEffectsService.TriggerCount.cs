@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -105,23 +104,16 @@ public sealed partial class ContinuousEffectsService
         {
             // CR 603.10a. Look-back triggers are matched while everything is still on the battlefield.
             // A trigger written "from anywhere" can instead see the departure on the new board (CR 603.6c).
-            return rule.IncludesDeparture && MatchesPlayer(rule.Whose, move.LkiController, controller)
+            return rule.IncludesDeparture && (!rule.OnlyYourMoves || ReferenceEquals(move.LkiController, controller))
                 && MatchesObject(rule.Objects, move.DepartedCard, move);
         }
 
         // CR 603.6a, 613.1. The entrant's types and controller are those on the settled battlefield.
         return move.FromZone != ZoneType.Battlefield && move.ToZone == ZoneType.Battlefield
             && move.ArrivedCard is Permanent { Zone: ZoneType.Battlefield } entrant
-            && MatchesPlayer(rule.Whose, entrant.Controller, controller)
+            && (!rule.OnlyYourMoves || ReferenceEquals(entrant.Controller, controller))
             && MatchesObject(rule.Objects, entrant);
     }
-
-    private static bool MatchesPlayer(TriggerPlayer whose, Player? actual, Player controller) => whose switch
-    {
-        TriggerPlayer.You => ReferenceEquals(actual, controller),
-        TriggerPlayer.AnOpponent => ContextOpponents.AreOpposed(controller, actual),
-        _ => true,
-    };
 
     private static bool MatchesObject(TriggerCountObjects objects, ICard card, CardMovedEvent? departure = null) =>
         (objects & TriggerCountObjects.Permanent) != 0
