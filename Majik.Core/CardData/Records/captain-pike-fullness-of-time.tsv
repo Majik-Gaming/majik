@@ -1,0 +1,6 @@
+card	line	proved by	text
+Captain Pike, Fullness of Time	hash	ede98f454fe6265c	
+Captain Pike, Fullness of Time	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Legendary Creature — Human Officer Scout */*
+Captain Pike, Fullness of Time	1	family:counted-size(each Strange new worlds the number of differently named lands you control)	Strange new worlds — Captain Pike's power and toughness are each equal to the number of differently named lands you control.
+Captain Pike, Fullness of Time	2	family:library-top-look(private)	You may look at the top card of your library any time.
+Captain Pike, Fullness of Time	3	family:standing-zone-play(top-land)	You may play lands from the top of your library.
