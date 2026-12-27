@@ -178,6 +178,8 @@ public static class CastJudge
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, int? fixedX,
         bool withoutPayingManaCost) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
+            || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))

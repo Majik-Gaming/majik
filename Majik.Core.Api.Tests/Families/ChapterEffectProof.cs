@@ -28,6 +28,7 @@ internal abstract class ChapterEffectProof
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
+        EffectDef.OpponentsSacrifice sacrifice => new OpponentSacrifices(sacrifice, frame.Chapters.Count, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
 
@@ -82,6 +83,41 @@ internal abstract class ChapterEffectProof
                 CardColors.GetColors(made).Should().Equal(wanted.Colors);
                 made.HasEffectiveKeyword("Flying").Should().Be(wanted.Keywords.Contains("Flying"));
             }
+        }
+    }
+
+    private sealed class OpponentSacrifices : ChapterEffectProof
+    {
+        private readonly List<Card> _picks = [];
+        private readonly Card _own;
+        private readonly Card _otherKind;
+        private readonly int _opponents;
+
+        internal OpponentSacrifices(EffectDef.OpponentsSacrifice effect, int chapters, Scene scene)
+        {
+            var card = OpponentNontokenSacrificeSpellGame.PermanentThat(effect);
+            _own = scene.Game.Place(scene.You, card);
+            _otherKind = scene.Game.Place(scene.Game.Bob, "Forest");
+            var opponents = scene.Game.Players.Where(player => player != scene.You).ToList();
+            _opponents = opponents.Count;
+            foreach (var player in opponents)
+                for (var chapter = 0; chapter < chapters; chapter++)
+                {
+                    var pick = scene.Game.Place(player, card);
+                    _picks.Add(pick);
+                    scene.Game.Script(player).QueueChoice(options => options.Contains(pick) ? [pick] : []);
+                }
+        }
+
+        internal override int EachTime(EffectDef expected) => _opponents;
+        internal override int Done() => _picks.Count(card => card.Zone == ZoneType.Graveyard);
+
+        internal override void Check(EffectDef expected, int turns)
+        {
+            _own.Zone.Should().Be(ZoneType.Battlefield);
+            if (expected is EffectDef.OpponentsSacrifice sacrifice && !sacrifice.Matches((Permanent)_otherKind))
+                _otherKind.Zone.Should().Be(ZoneType.Battlefield);
+            _picks.Should().OnlyContain(card => card.Zone == ZoneType.Graveyard);
         }
     }
 
