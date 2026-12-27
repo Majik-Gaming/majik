@@ -377,8 +377,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     {
         Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true, OpponentWording: null,
         EachPlayer: false, CannotBlock: false, Abilities.Count: 0, BodySize: null,
-        ExileAtNextEndStep: null, HasteUntilEndOfTurn: null, Named: null, Legendary: false,
-    } && HasWritableCharacteristics(node);
+        ExileAtNextEndStep: null, HasteUntilEndOfTurn: null, Legendary: false,
+    } && node.Named is null && HasWritableCharacteristics(node);
 
     internal static bool IsOpponentBatch(EffectDef.CreateCreatureTokens node) =>
         node is
