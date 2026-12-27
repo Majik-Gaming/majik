@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Families.SecondEffects;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
@@ -52,7 +51,7 @@ public sealed class NamedPlayerCountersInAGameTests
     public async Task ARedirectedHitCountsTheNewRecipientsBoardEvenAfterTheyLeave(bool printed)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new(), dave: new());
-        var source = printed ? (Permanent)game.Place(game.Alice, PlanetKiller.CardName)
+        var source = printed ? (Permanent)game.Place(game.Alice, PlanetKillerInAGameTests.Name)
             : Source(game, words: Counters.Replace("land", "artifact", StringComparison.Ordinal));
         source.ClearSummoningSickness();
         var countedCard = printed ? "Forest" : "Sol Ring";

@@ -20,7 +20,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class PlanetKillerInAGameTests
 {
-    private const string Name = "Planet Killer";
+    internal const string Name = "Planet Killer";
 
     [Theory]
     [InlineData(2)]
