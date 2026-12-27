@@ -44,6 +44,7 @@ public sealed class SquadCopiesInAGameTests(ITestOutputHelper output)
         using var game = new TestGame(new(Deck: ["Plains", "Plains", "Plains"]));
         var original = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, name, ZoneType.Hand));
         var price = Assert.Single(original.PrintedSquad).Price;
+        game.Script(game.Alice).OtherTargets = request => request.LegalCandidates.Take(request.MinTargets).ToArray();
         await Cast(game, original, [2], ManaCost.Parse(original.GetEffectiveManaCost()).Combine(price.TimesFixed(2)).ToBraceString());
         await game.ResolveAsync();
         Assert.Collection(Copies(game.Alice, name), token => CheckCopy(original, token), token => CheckCopy(original, token));
