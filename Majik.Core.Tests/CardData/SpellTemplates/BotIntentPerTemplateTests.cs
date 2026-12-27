@@ -400,10 +400,6 @@ public class BotIntentPerTemplateTests
         [Fact]
         public void MalevolentRumblePattern_CantripDraw() =>
             IntentOf(new MalevolentRumblePatternTemplate()).Should().Be(BotIntent.Cantrip | BotIntent.Draw);
-
-        [Fact]
-        public void ExpressiveIteration_CantripDraw() =>
-            IntentOf(new ExpressiveIterationTemplate()).Should().Be(BotIntent.Cantrip | BotIntent.Draw);
     }
 
     public class Misc

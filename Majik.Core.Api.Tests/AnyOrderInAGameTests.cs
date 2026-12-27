@@ -44,6 +44,7 @@ public sealed class AnyOrderInAGameTests
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Elvish Mystic", "Forest"], [], 3),
         ["Goblin Ringleader"] = new(How.Enters, ["Goblin Piker", "Shock", "Forest", "Island"], [], 3),
         ["Halimar Depths"] = new(How.Enters, ["Shock", "Forest", "Island"], [], 3, OnTop: true),
+        ["Impulse"] = new(How.Cast, ["Shock", "Forest", "Island", "Swamp"], ["Shock"], 3),
         ["Index"] = new(How.Cast, Five, [], 5, OnTop: true),
         ["Omen"] = new(How.Cast, ["Shock", "Forest", "Island"], [], 3, OnTop: true, Drawn: 1, AcceptOptional: false),
         ["Peer Through Depths"] = new(How.Cast, Five, ["Shock"], 4),

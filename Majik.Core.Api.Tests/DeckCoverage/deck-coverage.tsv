@@ -560,7 +560,7 @@ Prowess	main	Arid Mesa	2	works
 Prowess	main	Bloodstained Mire	3	works	
 Prowess	main	Cori-Steel Cutter	4	works	
 Prowess	main	Dragon's Rage Channeler	4	works	
-Prowess	main	Expressive Iteration	3	cannot be cast	not playable: Expressive Iteration is not implemented in full: bound by a template that drops "You may play the exiled card this turn." (#3942).
+Prowess	main	Expressive Iteration	3	works	
 Prowess	main	Faithless Looting	2	works	
 Prowess	main	Fiery Islet	2	works	
 Prowess	main	Lava Dart	4	partial	bound by a template that drops "Flashback—Sacrifice a Mountain." (#4236)

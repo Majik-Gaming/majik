@@ -273,16 +273,23 @@ internal static class EffectQuestions
 
     internal static Task<ICard?> FromLookedAtAsync(
         this IDecisions decisions, Player player, GameContext? view, IReadOnlyList<ICard> lookedAt,
-        IReadOnlyList<ICard> candidates, string label, Game.EffectCast? casting, CancellationToken ct, bool mayDecline = true) =>
+        IReadOnlyList<ICard> candidates, string label, Game.EffectCast? casting, CancellationToken ct, bool mayDecline = true,
+        LibraryDistributionPick? distribution = null) =>
         decisions.Ask(
-            LibraryCard(DecisionReason.LookedAt, player, view, [.. lookedAt], candidates, label, mayDecline, casting), ct);
+            LibraryCard(DecisionReason.LookedAt, player, view, [.. lookedAt], candidates, label, mayDecline, casting, distribution), ct);
 
     private static ChooseOne<ICard> LibraryCard(
         DecisionReason reason, Player player, GameContext? view, IReadOnlyList<ICard> shown,
-        IReadOnlyList<ICard> candidates, string label, bool mayDecline, Game.EffectCast? casting = null) =>
+        IReadOnlyList<ICard> candidates, string label, bool mayDecline, Game.EffectCast? casting = null,
+        LibraryDistributionPick? distribution = null) =>
         new(
             player,
-            new DecisionContext(reason, label) { View = view, Intent = BotIntent.Tutor, Casting = casting },
+            new DecisionContext(reason, label)
+            {
+                View = distribution is null ? view : view?.ForLibraryDistribution(distribution),
+                Intent = BotIntent.Tutor,
+                Casting = casting,
+            },
             candidates,
             mayDecline)
         {
