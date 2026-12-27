@@ -1,4 +1,4 @@
-﻿using Majik.Core.Events;
+using Majik.Core.Events;
 using Majik.Core.CardText;
 using Majik.Core.Effects;
 using System.Text.Json;
@@ -163,6 +163,11 @@ public sealed partial class CharacteristicsInAGameTests
         else if (printed.Types.Contains("Land"))
         {
             await LandIsPlayedAsALand(printed);
+        }
+        else if (string.IsNullOrEmpty(printed.ManaCost))
+        {
+            // CR 118.6: an absent mana cost cannot be paid, even with an empty payment.
+            await NotCastable(printed, [], "it has no mana cost");
         }
         else
         {
@@ -358,8 +363,9 @@ public sealed partial class CharacteristicsInAGameTests
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
-    // An adventurer card is castable when its inset alone is, so its front is asked for by its own option (CR 716.3, 721.3).
-    private static bool IsOffered(PromptDto p, ICard card, Printed printed) => printed.Inset is null
+    // The card can be listed for its Adventure or its suspend special action alone (CR 716.3, 721.3, 702.62a).
+    private static bool IsOffered(PromptDto p, ICard card, Printed printed) =>
+        printed.Inset is null && !string.IsNullOrEmpty(printed.ManaCost) && card is not Card { PrintedSuspend: not null }
         ? p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true
         : p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId && o.Kind == "Normal") == true;
 
@@ -367,6 +373,9 @@ public sealed partial class CharacteristicsInAGameTests
     {
         var t = Table(printed, lands);
         var card = t.In(t.Alice, ZoneType.Hand, printed.Name);
+        if (string.IsNullOrEmpty(printed.ManaCost))
+            Matches(t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id).Hand.Cards.Single(c => c.InstanceId == card.InstanceId),
+                printed, stackX: null, where: "in hand");
         var x = printed.XSymbols > 0 ? 1 : (int?)null;
         t.XAnswer = x;
         bool? offered = null;

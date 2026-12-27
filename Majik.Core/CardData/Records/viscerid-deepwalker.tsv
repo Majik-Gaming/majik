@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viscerid Deepwalker	hash	c66ada0cd7d3397e	
+Viscerid Deepwalker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Homarid Warrior 2/3
+Viscerid Deepwalker	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{U})	{U}: This creature gets +1/+0 until end of turn.
+Viscerid Deepwalker	2	family:suspend-keyword(4—{U})	Suspend 4—{U}
