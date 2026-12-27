@@ -85,7 +85,8 @@ internal sealed class BecomeCast : ICastStage
         // Preserve the legacy spell-only cast-time delivery (see IGiftClause).
         if (spell.GiftRecipient is { } recipient && card is IGiftClause gift)
         {
-            var giftContext = ResolutionContext.For(caster, context.Agent, context.Game, targets, ct, sourceCard: card);
+            // The recipient answers through the game's decision channel.
+            var giftContext = ResolutionContext.For(caster, null, context.Game, targets, ct, sourceCard: card);
             await gift.DeliverToAsync(recipient, spell, giftContext).ConfigureAwait(false);
             await ProposalPipeline.RefreshAsync(caster, answered: true, ct).ConfigureAwait(false);
             ProposalPipeline.RequireLiveProposal(proposal);
