@@ -1,6 +1,7 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -28,6 +29,10 @@ public sealed partial class EachPlayerExileInAGameTests
     internal const string Fixture = "Exile fixture";
     internal const string Words = "{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.";
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    // The registered line-removal proof uses a fixture until all of the card's lines can be played.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(
+        _ => throw new InvalidOperationException("This activation has only a fixture game so far."), canPlay: _ => false);
 
     private const string Reader = "When this artifact leaves the battlefield, return the exiled cards to the battlefield under their owners' control.";
 
@@ -279,6 +284,7 @@ public sealed partial class EachPlayerExileInAGameTests
     public void BotanyBayRemainsRefusedUntilItsLinkedHitIsImplemented(int seats)
     {
         Assert.Single(CardPlayability.RefusedIn([CardName], EmbeddedCardRepository.Shared, seats));
+        Assert.False(LineGame.CanPlay(CardName));
         var row = EmbeddedCardRepository.Shared.GetByName(CardName)!;
         var hit = Assert.Single(PrintedLines.Of(row), line => line.Text.Contains("deals combat damage", StringComparison.Ordinal));
         Assert.Contains(DefinitionGenerator.Generate(row).Refusals, reason => reason.StartsWith($"line {hit.Number} ", StringComparison.Ordinal));
