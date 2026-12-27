@@ -290,6 +290,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         // its false side is TriggerConditionsOnCardsInAGameTests'.
         if (InterveningIf().Match(effect) is { Success: true } asked && TriggeredIfWitness.Knows(asked.Groups["if"].Value))
             return Of($"{trigger}, {asked.Groups["rest"].Value}.") with { If = asked.Groups["if"].Value };
+        // A later instruction can name the entrants. The creation itself is no permanent subject.
+        if (effect.StartsWith("create ", StringComparison.Ordinal)
+            && TriggeredEffectGame.Reading(trigger, effect) is { } creation) return creation;
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Copy().Match(effect) is { Success: true } copy)
