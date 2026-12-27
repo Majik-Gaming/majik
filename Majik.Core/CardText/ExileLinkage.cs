@@ -12,7 +12,7 @@ internal interface IReadsExiled;
 
 /// <summary>
 /// CR 607.2a — the link between the lines of one face. A card with a line a <see cref="IReadsExiled"/> family reads has
-/// its triggered "exile ..." record what it takes (<see cref="EffectDef.Exile.ForLinked"/>); a card with no such line
+/// its triggered and activated writers record what they take (<see cref="EffectDef.Exile.ForLinked"/>); a card with no such line
 /// records nothing. Hideaway records its own card (CR 702.75a).
 /// </summary>
 internal static class ExileLinkage
@@ -32,18 +32,43 @@ internal static class ExileLinkage
         return false;
     }
 
-    /// <summary>The abilities with every exile they make recorded.</summary>
-    internal static Seq<AbilityDef> Link(Seq<AbilityDef> abilities) =>
-        new(abilities.Select(ability => ability is TriggeredAbilityDef trigger ? Mark(trigger, linked: true) : ability));
+    /// <summary>The abilities with every supported exile recorded.</summary>
+    internal static Seq<AbilityDef> Link(Seq<AbilityDef> abilities) => new(abilities.Select(static ability => ability switch
+    {
+        TriggeredAbilityDef trigger when trigger.Effect.WithExileRecorded(true) is { } effect => trigger with { Effect = effect },
+        ActivatedAbilityDef activation when activation.Effect.WithExileRecorded(true) is { } effect => activation with { Effect = effect },
+        _ => ability,
+    }));
 
-    /// <summary>The frame as its line alone reads it: a family that writes a definition asks whether the line reads back to
-    /// the frame, and the link is the face's, not the line's.</summary>
-    internal static TriggeredAbilityDef Unlinked(TriggeredAbilityDef frame) => (TriggeredAbilityDef)Mark(frame, linked: false);
+    /// <summary>The frame as its line alone reads it: the link is the face's, not the line's.</summary>
+    internal static TriggeredAbilityDef Unlinked(TriggeredAbilityDef frame) =>
+        frame.Effect.WithExileRecorded(false) is { } effect ? frame with { Effect = effect } : frame;
 
-    /// <summary>Whether one of <paramref name="abilities"/> records what it exiles.</summary>
-    internal static bool Records(IEnumerable<AbilityDef> abilities) => abilities.Any(ability =>
-        ability is AbilityDef.Keyword { Name: Hideaway.Keyword } || ability is TriggeredAbilityDef { Effect.RecordsExile: true });
+    internal static string? Problem(CardEntity card, IReadOnlyList<GeneratedLine> lines)
+    {
+        if (!lines.SelectMany(line => line.Abilities).Any(Records))
+            return "a line reads the exiled card, and no line of it records one";
 
-    private static AbilityDef Mark(TriggeredAbilityDef trigger, bool linked) =>
-        trigger.Effect.WithExileRecorded(linked) is { } effect ? trigger with { Effect = effect } : trigger;
+        // CR 607.2a. Refuse partial linkage. The printed instruction is a conservative check for
+        // writers whose effect records do not yet support linkage, not a source of effect semantics.
+        foreach (var printed in PrintedLines.Of(card))
+        {
+            if (printed.Number == 0) continue;
+            var line = lines.FirstOrDefault(line => line.Line == printed.Number);
+            if (line is null || line.Abilities.Any(Records)
+                || !line.Abilities.Any(ability => ability is ActivatedAbilityDef or TriggeredAbilityDef)) continue;
+
+            var words = LineText.Bare(printed.Text).AsSpan();
+            var start = line.Abilities.Any(ability => ability is ActivatedAbilityDef)
+                ? words.IndexOf(':') + 1 : words.IndexOf(',') + 1;
+            words = words[start..];
+            if (words.Contains(" exile ", StringComparison.OrdinalIgnoreCase)
+                || words.Contains(" exiles ", StringComparison.OrdinalIgnoreCase))
+                return $"line {printed.Number} can exile cards without recording them for its linked ability";
+        }
+        return null;
+    }
+
+    private static bool Records(AbilityDef ability) => ability is AbilityDef.Keyword { Name: Hideaway.Keyword }
+        or TriggeredAbilityDef { Effect.RecordsExile: true } or ActivatedAbilityDef { Effect.RecordsExile: true };
 }
