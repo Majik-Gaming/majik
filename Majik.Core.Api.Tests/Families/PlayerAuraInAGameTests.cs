@@ -28,7 +28,7 @@ public sealed partial class PlayerAuraInAGameTests
     private const string Fixture = "Madcap Skills";
 
     [Fact]
-    public void OpulenceReadsOnlyItsEnchantLine()
+    public void OpulenceReadsItsEnchantLine()
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Curse of Opulence")!;
         var enchant = new EnchantCreatureFamily();
@@ -38,7 +38,6 @@ public sealed partial class PlayerAuraInAGameTests
         Assert.Single(DefinitionGenerator.Readers, family => family.Read(card, "Enchant player") is not null);
         Assert.Null(enchant.Read(card, "Enchant player you don't control"));
         Assert.Null(enchant.Read(card, "Enchant opponent with hexproof"));
-        Assert.Null(DefinitionGenerator.Generate(card).Card);
     }
 
     [Theory]

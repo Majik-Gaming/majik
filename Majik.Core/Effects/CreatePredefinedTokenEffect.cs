@@ -40,6 +40,10 @@ public sealed class CreatePredefinedTokenEffect(
         ResolutionContext context, Player creator) =>
         TokenFactory.CreatePredefinedAsync(token, creator, amount, context, entersTapped);
 
+    internal static ValueTask CreateBatchAsync(PredefinedToken token, int amount, bool entersTapped,
+        ResolutionContext context, IEnumerable<Player> creators) =>
+        TokenFactory.CreatePredefinedAsync(token, creators, amount, context, entersTapped);
+
     public string Description { get; } = investigate
         ? $"investigate{(count == 1 ? "" : $" {count} times")}"
         : token == PredefinedToken.Incubator && count == 1 && !tapped

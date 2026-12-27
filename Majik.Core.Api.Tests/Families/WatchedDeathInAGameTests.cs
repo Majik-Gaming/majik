@@ -159,6 +159,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             return new CounterThenCastInstructionGame().Play(game, you, game.Bob,
                 game.Place(you, (Card)DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand), sourceLeaves);
         }
+        if (TriggeredLineFamily.Frame(printed)?.Effect is EffectDef.AttackedPlayerRewards reward)
+        {
+            var aura = CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player));
+            if (frame is not null) aura.WithAbility(frame);
+            var source = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(aura.Build(), you));
+            return AttackedPlayerRewardsInAGameTests.PlayReading(game, you, game.Bob, source, reward,
+                doubled ? 2 : 1, sourceLeaves);
+        }
         var words = TriggeredWords.Of(line);
         // CR 603.4: the reading asks its words' condition and no looser or stricter one.
         if (doubled) words = words with { Doubler = you };
@@ -256,8 +265,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
-                var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
-                if (frame.Effect is EffectDef.CounterThenCast)
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.CounterThenCast)
                 {
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
                         FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
@@ -266,7 +274,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                         steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
                     continue;
                 }
-                var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                var line = TriggeredLineProof.Line(lines[i].Reading);
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.AttackedPlayerRewards reward)
+                {
+                    game.Script(at.You).QueueChoice(_ => [at.You]);
+                    await AttackedPlayerRewardsInAGameTests.PlayReading(game, at.You, at.Foe, at.Put(card), reward);
+                    continue;
+                }
+                var words = TriggeredWords.Of(line);
                 // CR 303.4f: a copied Aura needs a legal host before Put can create it.
                 if (TriggeredLineGames.NamesAHost(words.Trigger)
                     || words.Trigger is AttachedAttackEventGame.Enchanted or AttachedCombatDamageEventGame.Enchanted
@@ -293,6 +308,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     continue;
                 }
                 var source = at.Put(card);
+                var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
                 game.Services.Triggers.AddAbilitySuppression(lines[i], ability => ability is TriggeredAbility { Source: var by }
                     && ReferenceEquals(by, source) && !(ability is TriggeredAbility
                         { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));

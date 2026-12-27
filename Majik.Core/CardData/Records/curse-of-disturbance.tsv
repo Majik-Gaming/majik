@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Disturbance	hash	616e270aebfe4f2e	
+Curse of Disturbance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment — Aura Curse
+Curse of Disturbance	1	family:enchant-creature(player)	Enchant player
+Curse of Disturbance	2	family:triggered(watched-event;Whenever enchanted player is attacked^ create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.)	Whenever enchanted player is attacked, create a 2/2 black Zombie creature token. Each opponent attacking that player does the same.

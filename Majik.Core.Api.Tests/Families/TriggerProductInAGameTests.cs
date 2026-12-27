@@ -52,7 +52,7 @@ public sealed class TriggerProductInAGameTests
         string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
-            || pair.Then == "counter-then-cast" // The separate cast-entry game includes the required intervening condition.
+            || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
@@ -65,6 +65,8 @@ public sealed class TriggerProductInAGameTests
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
             // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
             || pair.On == "player-draws" && pair.Then == "players-draw"
+            // The separate cast-entry game includes the required intervening condition.
+            || pair.Then == "counter-then-cast"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
