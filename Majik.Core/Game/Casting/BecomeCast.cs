@@ -55,6 +55,8 @@ internal sealed class BecomeCast : ICastStage
                 ? proposal.TargetSeats?.PositionOf(division.TargetSlotIndex) ?? division.TargetSlotIndex : null,
             ChosenDamageDivision = proposal.Division,
             PaidObjects = proposal.PaidObjects,
+            SquadPaid = card is Card { PrintedSquad.IsEmpty: false }
+                ? [.. additional.OfType<SquadAdditionalCost>().Select(static cost => cost.Payment)] : [],
         };
         // Fuse uses the mode selector internally to track the spell's halves.
         if (alternative is not SplitCardCastCost { Fused: true })
@@ -80,6 +82,8 @@ internal sealed class BecomeCast : ICastStage
             || additional.OfType<MultikickerAdditionalCost>().Any(m => m.Times > 0);
         StampSpellAndCardSentinels(
             spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
+        // CR 400.7d, 702.157b. Only a committed cast leaves its payments on the card.
+        if (card is Card squad) squad.RecordSquadPayments(spell.SquadPaid);
         // CR 702.27a — buyback paid: to hand as it resolves (SpellStackExit).
         spell.ReturnToHandOnResolution = additional.OfType<BuybackAdditionalCost>().Any();
 

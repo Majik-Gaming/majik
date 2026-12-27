@@ -92,6 +92,9 @@ public static class CardImplementation
         ArgumentNullException.ThrowIfNull(card);
         var proving = card.Owner?.Game?.Options.UnprovedCardsArePlayable == true;
         var name = card.Name;
+        if (card is Card { UnreadSquadCost: { } squad })
+            return new($"{name} has an unsupported squad cost: {squad} (CR 702.157a).",
+                CardRefusal.TextNotSupported(squad));
         var named = BuiltNameRefusals(name, proving);
         if (named.Stronger is { } byName) return byName;
         var proofName = MultiFacePrintName(card) ?? name;

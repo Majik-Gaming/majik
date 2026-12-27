@@ -156,6 +156,7 @@ public static class SpellCopier
             ChosenX = spell.ChosenX,
             WasKicked = spell.WasKicked,
             TimesKicked = spell.TimesKicked,
+            SquadPaid = spell.SquadPaid,
             GiftRecipient = spell.GiftRecipient,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.

@@ -493,7 +493,8 @@ public static class TokenFactory
         var cleanup = spell.Program?.Alternative.Cleanup;
         var evoked = cleanup == Spells.SpellProgram.StackCleanup.Evoke;
         var blitzed = cleanup == Spells.SpellProgram.StackCleanup.Blitz;
-        if (spell.WasKicked || evoked || blitzed || paid.Any(static choice => choice.Offspring is not null))
+        if (spell.WasKicked || evoked || blitzed || !spell.SquadPaid.IsEmpty
+            || paid.Any(static choice => choice.Offspring is not null))
         {
             var gift = stamp;
             var kicked = spell.WasKicked;
@@ -517,6 +518,7 @@ public static class TokenFactory
                     if (evoked) permanent.EvokeWasPaid = true;
                     if (blitzed) permanent.BlitzWasPaid = true;
                 }
+                entrant.RecordSquadPayments(spell.SquadPaid);
                 foreach (var choice in paid)
                     if (choice.Offspring is { } offspring) entrant.RecordOffspringPayment(offspring);
                 gift?.Invoke(entrant, reference);

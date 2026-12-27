@@ -1351,8 +1351,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         }
         var asked = number ?? new ChooseNumber(_player, Asks(DecisionReason.X));
         Judge<int>(asked.Check);
+        var label = number is { UseGivenBounds: true, Context.Prompt.Length: > 0 } described
+            ? described.Context.Prompt : null;
+        var affordableX = number?.UseGivenBounds == true ? null : AffordableMaxX(ctx, source);
         _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max is { } most
-            ? Math.Min(most, AffordableMaxX(ctx, source) ?? most) : AffordableMaxX(ctx, source));
+            ? Math.Min(most, affordableX ?? most) : affordableX, Label: label);
         try
         {
             // Cancellable only while casting: the dispatcher announces a cast's

@@ -51,7 +51,7 @@ public class ObjectStateClassificationTests
         "Card.TokenColorsOverride", "Card.AdventureSpec", "Card.SplitSpec", "Card._mdfcState", "Card.BackFaceOf",
         "Card._castTimingRestriction", "Card._restrictedCastZones", "Card.IsVanillaShell",
         "Card.SelfManagesEntersWithCounters", "Card.PrintedEvoke", "Card.PrintedFlashback", "Card.PrintedHarmonize",
-        "Card.PrintedKickerCost", "Card.PrintedOffspring", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
+        "Card.PrintedKickerCost", "Card.PrintedSquad", "Card.UnreadSquadCost", "Card.PrintedOffspring", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",
         "Card.Intensity", "Card.DefaultChosenColor", "Card._zone", "Card.ZoneChangeCount", "Card.Timestamp", "Card.ZoneChanged", "Card.HeldBy", "Card.RemovedFrom",
@@ -361,6 +361,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(CastPermissions) ? new CastPermissions { RuntimeExileCastCost = ManaCost.Parse("{1}") }
                 : type == typeof(IReadOnlyList<ManaColor>) ? new[] { ManaColor.Red }
                 : type == typeof(IReadOnlyDictionary<ManaColor, int>) ? new Dictionary<ManaColor, int> { [ManaColor.Red] = 1 }
+                : type == typeof(ImmutableArray<SquadPayment>)
+                    ? ImmutableArray.Create(new SquadPayment(new SquadInstance("Goblin", 0, ManaCost.Parse("{2}")), 3))
                 : type == typeof(ImmutableArray<OffspringPayment>)
                     ? ImmutableArray.Create(new OffspringPayment("Goblin", 0, ManaCost.Parse("{2}")))
                 : type == typeof(ImmutableArray<ExilePlayWindow>)
