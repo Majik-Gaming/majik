@@ -80,6 +80,9 @@ internal enum TriggerOffer
 
     /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
     AttackDeclaration = 262144,
+
+    /// <summary>The mana actually paid for a spell cast (CR 106.1, 601.2h–i), independent of <see cref="Amount"/>.</summary>
+    CastManaSpent = 524288,
 }
 
 internal enum TriggerAmountKind : byte
