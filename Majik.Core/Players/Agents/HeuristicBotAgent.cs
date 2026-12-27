@@ -803,8 +803,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura
             && CurrentCharacteristics.HasType(aura, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(aura, CardSubtype.Aura))
-            preferSelf = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity
-                != TargetPolarity.Harmful;
+        {
+            var polarity = TargetEffect.OfSpell(aura, request, request.RequirementIndex, request.RequirementCount).Polarity;
+            preferSelf = request.Description is "target player" or "target opponent"
+                ? polarity == TargetPolarity.Beneficial : polarity != TargetPolarity.Harmful;
+        }
 
         // Engine-supplied candidate list takes precedence. Rank them so the
         // "first N" pick is actually the most-impactful N, not the first N
@@ -1796,6 +1799,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ChoiceRequest req, CancellationToken ct = default)
     {
         var candidates = req.Candidates ?? Array.Empty<object>();
+        if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);
@@ -1960,7 +1964,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     public bool RepromptsAfterReversal => false;
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
+        ctx is not null && intent.HasAny(BotIntent.BenefitsTarget | BotIntent.Removal)
+            ? Task.FromResult(OpponentThreat.PickPlayer(ctx.Self, candidates, intent))
+            : BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
 
     public Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default) =>
         BaselineAnswers.ChooseDamageDivisionAsync(this, ctx, source, totalDamage, targets, ct);
@@ -1990,7 +1996,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         BaselineAnswers.ChooseClashTopOrBottomAsync(this, ctx, revealedCard, ct);
 
     public Task<bool> ChooseYesNoAsync(GameContext? ctx, string question, string? sourceCardName, CancellationToken ct = default) =>
-        ctx?.HandRedrawCount is { } count ? Task.FromResult(DiscardForDrawPolicy.ShouldRedraw(ctx.Self, count))
+        SpellCopyPolicy.AcceptDemonstrate(ctx) is { } canCopy ? Task.FromResult(canCopy)
+            : ctx?.HandRedrawCount is { } count ? Task.FromResult(DiscardForDrawPolicy.ShouldRedraw(ctx.Self, count))
             : ctx is { IsDeclarationPayment: true } ? Task.FromResult(true)
             : BaselineAnswers.ChooseYesNoAsync(this, ctx, question, sourceCardName, ct);
 

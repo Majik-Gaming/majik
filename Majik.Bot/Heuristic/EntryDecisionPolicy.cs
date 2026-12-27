@@ -56,19 +56,8 @@ internal static class EntryDecisionPolicy
         }), choice.HasSuggestion && color == choice.Suggested));
     }
 
-    private static Player? ChoosePlayer(ChooseOne<Player> choice)
-    {
-        Player? best = null;
-        var highest = double.NegativeInfinity;
-        foreach (var candidate in choice.Options)
-        {
-            var score = candidate == choice.For ? 0 : OpponentThreat.Score(choice.For, candidate);
-            if (score <= highest) continue;
-            best = candidate;
-            highest = score;
-        }
-        return best;
-    }
+    private static Player? ChoosePlayer(ChooseOne<Player> choice) =>
+        OpponentThreat.PickPlayer(choice.For, choice.Options, choice.Context.Intent);
 
     private static ICard? ChooseCard(ChooseOne<ICard> choice)
     {

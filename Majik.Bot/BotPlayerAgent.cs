@@ -421,7 +421,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         string question,
         string? sourceCardName,
         CancellationToken ct = default)
-        => WrapAsync(() => YesNoPolicy.Accepts(_self, ctx, question, BotIntent.None, sourceCardName), ct);
+        => WrapAsync(() => SpellCopyPolicy.AcceptDemonstrate(ctx)
+            ?? YesNoPolicy.Accepts(_self, ctx, question, BotIntent.None, sourceCardName), ct);
 
     /// <summary>
     /// CR 118.3, 605.3a — a cost asked while a spell or ability resolves
@@ -443,6 +444,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         => WrapAsync<IReadOnlyList<object>>(() =>
         {
             var candidates = req.Candidates ?? Array.Empty<object>();
+            if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return recipient;
 
             // CR 603.12 / 701.21 — a reflexive "you may" trade and a choice of
             // which permanent to sacrifice: the shared policy both bot agents
@@ -573,7 +575,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public void NotifyActionReversed(string reason) { }
 
     public Task<Player?> ChoosePlayerAsync(GameContext? ctx, IReadOnlyList<Player> candidates, string label, BotIntent intent = BotIntent.None, CancellationToken ct = default) =>
-        BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
+        intent.HasAny(BotIntent.BenefitsTarget | BotIntent.Removal)
+            ? Task.FromResult(OpponentThreat.PickPlayer(ctx?.Self ?? _self, candidates, intent))
+            : BaselineAnswers.ChoosePlayerAsync(this, ctx, candidates, label, intent, ct);
 
     public Task<IReadOnlyList<int>> ChooseDamageDivisionAsync(GameContext? ctx, ICard source, int totalDamage, IReadOnlyList<object> targets, CancellationToken ct = default) =>
         BaselineAnswers.ChooseDamageDivisionAsync(this, ctx, source, totalDamage, targets, ct);
