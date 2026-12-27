@@ -20,6 +20,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed partial class TokensForExiledCreaturesInAGameTests
 {
     internal const string Name = "Curse of the Swine";
@@ -143,6 +144,24 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
     }
 
     [Fact]
+    [SecondEffectCase]
+    public async Task WhetherItWasACreatureIsReadAtDeparture()
+    {
+        using var game = Table(2);
+        var artifact = (Permanent)game.Place(game.Bob, "Ornithopter");
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == artifact && move.ToZone == ZoneType.Exile, (move, _) =>
+            {
+                game.Services.Effects.Register(TypeEffects.NotACreature(artifact));
+                return move;
+            }));
+        await Cast(game, artifact);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, artifact.Zone);
+        Assert.Empty(Boars(game.Bob));
+    }
+
+    [Fact]
     public async Task ACommanderStillPaysWhenItsOwnerMovesItToTheCommandZone()
     {
         using var game = new TestGame(format: GameFormat.Commander,
@@ -160,10 +179,12 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
         Assert.Single(Boars(game.Bob));
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [ProvesFamily(Family, Scenario.Copy, Partition = Row)]
     [SecondEffectCase]
-    public async Task ACopyPaysOnlyForItsOwnTargets()
+    public async Task ACopyPaysOnlyForItsOwnTargets(bool sourceGone)
     {
         using var game = Table(4);
         var first = game.Place(game.Bob, "Serra Angel");
@@ -172,11 +193,17 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
         game.Script(game.Bob).QueueTargets([original]);
         game.Script(game.Bob).QueueTargets([second]);
         await ScenarioKit.Cast(game, game.Bob, "Twincast", "UU");
+        if (sourceGone)
+        {
+            await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Bob));
+            Assert.True(Assert.IsType<Spell>(game.Services.Stack.Top).IsCopy);
+            await ScenarioKit.Cast(game, game.Carol, "Counterspell", "UU", original);
+        }
         await game.ResolveAsync();
 
-        Assert.Equal(ZoneType.Exile, first.Zone);
+        Assert.Equal(sourceGone ? ZoneType.Battlefield : ZoneType.Exile, first.Zone);
         Assert.Equal(ZoneType.Exile, second.Zone);
-        Assert.Single(Boars(game.Bob));
+        Assert.Equal(sourceGone ? 0 : 1, Boars(game.Bob).Count());
         Assert.Single(Boars(game.Carol));
         Assert.Empty(Boars(game.Alice));
     }

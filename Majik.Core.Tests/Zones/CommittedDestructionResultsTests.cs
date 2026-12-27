@@ -41,7 +41,7 @@ public sealed class CommittedDestructionResultsTests
 
         var result = await Fx.DestroyAndReportAsync([cancelled, destroyed], Context(game));
 
-        Assert.Equal(new CommittedZoneMove(expected, ZoneType.Battlefield, ZoneType.Graveyard, destroyed.Ref, game.Alice),
+        Assert.Equal(new CommittedZoneMove(expected, ZoneType.Battlefield, ZoneType.Graveyard, destroyed.Ref, game.Alice, WasCreature: true),
             Assert.Single(result));
         Assert.Equal(ZoneType.Exile, contributed.Zone);
         Assert.Equal(sameCard ? ZoneType.Exile : ZoneType.Battlefield, cancelled.Zone);
@@ -62,7 +62,7 @@ public sealed class CommittedDestructionResultsTests
 
         var result = await Fx.DestroyAndReportAsync([shielded, normal, shielded, normal], Context(game));
 
-        Assert.Equal(new CommittedZoneMove(original, ZoneType.Battlefield, ZoneType.Graveyard, normal.Ref, game.Bob),
+        Assert.Equal(new CommittedZoneMove(original, ZoneType.Battlefield, ZoneType.Graveyard, normal.Ref, game.Bob, WasCreature: true),
             Assert.Single(result));
         Assert.Equal(ZoneType.Battlefield, shielded.Zone);
         Assert.Equal(0, shielded.RegenerationShieldCount);

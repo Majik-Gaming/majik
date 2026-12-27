@@ -1,0 +1,4 @@
+card	line	proved by	text
+Curse of the Swine	hash	3eedc7bdecfcc72d	
+Curse of the Swine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Curse of the Swine	1	family:spell-instruction(tokens-for-exiled-creatures;exile X target creatures. For each creature exiled this way%2C its controller creates a 2/2 green Boar creature token)	Exile X target creatures. For each creature exiled this way, its controller creates a 2/2 green Boar creature token.

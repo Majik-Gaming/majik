@@ -90,10 +90,18 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
     public async Task SavesBeforeExileAndAtTokenReplacementReplayTheSameBatch()
     {
         const int seed = 562;
-        static GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: [Name], Battlefield: ["Island", "Island", "Island", "Island"]),
-            new Seat(Battlefield: ["Serra Angel", "Parallel Lives", "Anointed Procession"]),
-            new Seat(Battlefield: ["Grizzly Bears"]), new Seat()).Facade;
+        static GameFacade Position()
+        {
+            var game = LiveTable.Create(
+                new Seat(Hand: [Name], Battlefield: ["Island", "Island", "Island", "Island"]),
+                new Seat(Battlefield: ["Serra Angel", "Parallel Lives"]),
+                new Seat(Battlefield: ["Grizzly Bears"]), new Seat()).Facade;
+            var creator = game.Bob;
+            game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+                (intent, _) => intent.Controller == creator, (intent, _) => intent with { Count = intent.Count + 1 },
+                tag: "Add one token"));
+            return game;
+        }
 
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
@@ -121,12 +129,14 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
 
         var stacked = Save(live);
         var choice = await AtReplacement(live, prompts, prompt);
-        Assert.Equal(live.Bob.Id, choice.PlayerId);
+        Assert.True(live.Bob.Id == choice.PlayerId,
+            $"{live.Seats.Single(player => player.Id == choice.PlayerId).Name} received {choice.Label} "
+            + $"({string.Join(", ", choice.ChoiceOptions?.Select(option => option.Label) ?? [])}).");
         Assert.Empty(liveEntries);
         var waiting = Save(live);
-        var expected = await Finish(live, prompts, choice, liveEntries);
+        var expected = await Finish(live, prompts, choice, liveEntries, first: 0);
 
-        foreach (var (saved, fromChoice) in new[] { (stacked, false), (waiting, true) })
+        foreach (var (saved, fromChoice, first) in new[] { (stacked, false, 0), (waiting, true, 0), (waiting, true, 1) })
         {
             using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
             var replayPrompts = Channel.CreateUnbounded<PromptDto>();
@@ -140,27 +150,41 @@ public sealed partial class TokensForExiledCreaturesInAGameTests
             while (replayPrompts.Reader.TryRead(out var newer)) restored = newer;
             if (!fromChoice) restored = await AtReplacement(replay, replayPrompts, restored);
             Assert.Equal(choice.ModeOptions, restored.ModeOptions);
-            Assert.Equal(expected, await Finish(replay, replayPrompts, restored, restoredEntries));
-            Assert.Equal(liveEntries, restoredEntries);
+            Assert.Equal(choice.ChoiceOptions, restored.ChoiceOptions);
+            var actual = await Finish(replay, replayPrompts, restored, restoredEntries, first);
+            if (first == 0)
+            {
+                Assert.Equal(expected, actual);
+                Assert.Equal(liveEntries, restoredEntries);
+            }
+            else
+            {
+                Assert.NotEqual(expected, actual);
+                Assert.Equal(4, Boars(live.Bob).Count());
+            }
         }
     }
 
     private static async Task<PromptDto> AtReplacement(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt)
     {
-        while (!prompt.ExpectedKinds.Contains(nameof(ChooseModeCommand)))
-            prompt = await Answer(game, prompts, prompt, new PassPriorityCommand());
+        while (prompt.ModeOptions is not { Count: 2 })
+            prompt = await Answer(game, prompts, prompt, SnapshotReplayTests.NextCommand(game, prompt));
         return prompt;
     }
 
     private static async Task<string> Finish(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt,
-        List<ObjectRef> entries)
+        List<ObjectRef> entries, int first)
     {
-        prompt = await Answer(game, prompts, prompt, new ChooseModeCommand(0));
+        var order = prompt.ChoiceView is { } choice
+            ? (GameCommand)new ChoiceCommand(choice.Kind, [prompt.ChoiceOptions![first].Id])
+            : new ChooseModeCommand(first);
+        prompt = await Answer(game, prompts, prompt, order);
         while (!game.LiveStack.IsEmpty)
             prompt = await Answer(game, prompts, prompt, new PassPriorityCommand());
-        Assert.Equal(4, Boars(game.Seats[1]).Count());
+        var expected = first == 0 ? 4 : 3;
+        Assert.Equal(expected, Boars(game.Seats[1]).Count());
         Assert.Single(Boars(game.Seats[2]));
-        Assert.Equal(5, entries.Count);
+        Assert.Equal(expected + 1, entries.Count);
         return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
     }
 

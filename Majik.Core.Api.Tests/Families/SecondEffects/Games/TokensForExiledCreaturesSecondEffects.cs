@@ -15,14 +15,18 @@ internal sealed class TokensForExiledCreaturesSecondEffects : ISecondEffectGames
             nameof(TokensForExiledCreaturesInAGameTests.OnlyCommittedExilesPayTheirLastControllers), ["Grizzly Bears", "Ornithopter"]),
         Case("operand/committed exile", "last controller",
             nameof(TokensForExiledCreaturesInAGameTests.OnlyCommittedExilesPayTheirLastControllers), ["Darksteel Myr"]),
+        Case("operand/committed exile", "was a creature",
+            nameof(TokensForExiledCreaturesInAGameTests.WhetherItWasACreatureIsReadAtDeparture), ["Ornithopter"]),
+        Case("operand/committed exile", "spell copy",
+            nameof(TokensForExiledCreaturesInAGameTests.ACopyPaysOnlyForItsOwnTargets), ["Twincast", "Serra Angel"], [false]),
         Case("operand/exile token creator", "departed player",
             nameof(TokensForExiledCreaturesInAGameTests.ACreatorCanLeaveDuringTheReplacementChoice), ["Grizzly Bears", "Ornithopter"]),
     ];
 
-    private static SecondEffectGame Case(string role, string property, string method, string[] helpers) =>
+    private static SecondEffectGame Case(string role, string property, string method, string[] helpers, object[]? row = null) =>
         new(new("spell-instruction", role, property, ReadTime.Resolve), TokensForExiledCreaturesInAGameTests.Name,
             Citation, "spell.Effect",
             new EffectDef.TokensForExiledCreatures(new EffectDef.Exile(new Affected.Target(0, Distributive: true)),
                 new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 2, ManaColor.Green, Seq.Of(CardSubtype.Boar), default)),
-            typeof(TokensForExiledCreaturesInAGameTests), method, [], helpers);
+            typeof(TokensForExiledCreaturesInAGameTests), method, row ?? [], helpers);
 }

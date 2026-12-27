@@ -16,6 +16,11 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => ExileStep.Intent;
         public override RecipientChange? DescribeRecipientChange() => ExileStep.DescribeRecipientChange();
 
+        // Exile and token creation change the battlefield. Any resulting triggers are separate instructions.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) => 0;
+        public override bool TakesLife() => false;
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => 0;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             ExileStep.SourceIn(writer) is { } exile && Token.SourceIn(writer) is { } token
                 ? $"new EffectDef.TokensForExiledCreatures({exile}, {token})" : null;
@@ -30,7 +35,7 @@ public abstract partial record EffectDef
             // A later move (including the commander SBA, CR 903.9a) cannot change this result.
             var counts = new Dictionary<Player, int>();
             foreach (var move in moves)
-                if (move is { From: ZoneType.Battlefield, To: ZoneType.Exile,
+                if (move is { From: ZoneType.Battlefield, To: ZoneType.Exile, WasCreature: true,
                     ControllerBeforeDeparture: { IsInGame: true } creator })
                     counts[creator] = counts.GetValueOrDefault(creator) + 1;
 

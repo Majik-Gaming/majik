@@ -41,7 +41,7 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
 
 /// <summary>A committed move of an original object named by an awaited instruction (CR 400.7, 614.6).</summary>
 internal readonly record struct CommittedZoneMove(ObjectRef Original, ZoneType From, ZoneType To,
-    ObjectRef? Result, Player? ControllerBeforeDeparture = null);
+    ObjectRef? Result, Player? ControllerBeforeDeparture = null, bool WasCreature = false);
 
 /// <summary>
 /// #5293 — cards that the rules move at the same time move as one event (CR
@@ -1344,7 +1344,8 @@ public partial class ZoneService
                 || original != report.Originals[entry.Index]
                 || !ReferenceEquals(MoveIdentity(entry.Move.Card), MoveIdentity(entry.Move.Intent.Card))) return;
             report.Committed.Add(new CommittedZoneMove(original, moved.FromZone, moved.ToZone, committed.Result,
-                moved.LeavesBattlefield ? moved.LkiController : null));
+                moved.LeavesBattlefield ? moved.LkiController : null,
+                moved.LeavesBattlefield && moved.LkiCardTypes?.Contains(CardType.Creature) == true));
         }
     }
 

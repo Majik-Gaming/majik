@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -11,7 +12,7 @@ internal sealed class TokensForExiledCreaturesSpellGame : BoardSpellGame
     internal const string Partition = "tokens-for-exiled-creatures";
     internal const string Printed = "Exile X target creatures. For each creature exiled this way, its controller creates a 2/2 green Boar creature token.";
     internal override string Row => Partition;
-    internal override string Words => "e" + Printed[1..^1];
+    internal override string Words => SliceInfo.Lower(Printed[..^1]);
 
     internal override IEnumerable<string> OtherWords =>
     [
