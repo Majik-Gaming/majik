@@ -86,7 +86,7 @@ public static class SpellCopyPolicy
             if (requests[slot] is not { } request) return true;
             targets = true;
             // A copy instruction on the stack is Unknown, so the question never comes back to the spells it could copy.
-            var effect = TargetEffect.OfSpell(spell.Card, request, slot, requests.Count);
+            var effect = TargetEffect.OfSpell(spell.Card, request, request.PrintedSlot ?? slot, requests.Count);
             if (effect.Polarity == TargetPolarity.Unknown) return true;
             if (TargetEvaluator.Candidates(request.Spec, game, chooser).Any(target =>
                     AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game)

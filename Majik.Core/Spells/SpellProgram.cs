@@ -32,6 +32,7 @@ internal sealed record SpellProgram(
     ImmutableArray<int> Modes, PaymentPlan Mana, ImmutableArray<SpellProgram.PaidChoice> Additional, SpellProgram.AlternativeChoice Alternative)
 {
     private TargetCeilings? AnnouncedTargetCeilings { get; init; }
+    private TargetSeatLayout? AnnouncedTargetSeats { get; init; }
 
     internal static SpellProgram? Capture(CastProposal proposal)
     {
@@ -60,6 +61,7 @@ internal sealed record SpellProgram(
             proposal.Modes.ToImmutableArray(), PaidMana(proposal.Plan), additional, alternative.Value)
         {
             AnnouncedTargetCeilings = proposal.TargetCeilings,
+            AnnouncedTargetSeats = proposal.TargetSeats,
         };
     }
 
@@ -112,12 +114,11 @@ internal sealed record SpellProgram(
         definition = definition.AsAnnounced(additional);
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings);
+            spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings, AnnouncedTargetSeats);
 
         var players = services.Players();
         var alternative = Alternative.Bind(services, spell.Card);
-        spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
-            additional, alternative));
+        spell.RestoreCastEffects(BuildEffects(definition, Modes, Mana, players, additional, alternative, AnnouncedTargetSeats));
         return true;
     }
 
@@ -138,8 +139,8 @@ internal sealed record SpellProgram(
     // live redirect or rules copy, and an occurrence restored in another game.
     internal static SpellEffectBuilder BuildEffects(SpellDefinition definition, IReadOnlyList<int> modes,
         PaymentPlan plan, IReadOnlyList<Player> players, IReadOnlyList<IAdditionalCost> additional,
-        IAlternativeCost? alternative) => (owner, slots) =>
-        EffectsFor(owner, slots, definition, modes, plan, players, additional, alternative);
+        IAlternativeCost? alternative, TargetSeatLayout? seats = null) => (owner, slots) =>
+        EffectsFor(owner, seats?.Combine(slots) ?? slots, definition, modes, plan, players, additional, alternative);
 
     private static IReadOnlyList<IEffect> EffectsFor(Spell owner, IReadOnlyList<IReadOnlyList<object>> slots,
         SpellDefinition definition, IReadOnlyList<int> modes, PaymentPlan plan, IReadOnlyList<Player> players,
@@ -254,9 +255,15 @@ internal sealed record SpellProgram(
     // CR 115.8, 700.2d. Keep requests in the same layout as the cast's
     // announced slots, including the empty slots of modes with no targets.
     internal static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes,
-        TargetCeilings? ceilings = null)
+        TargetCeilings? ceilings = null, TargetSeatLayout? seats = null)
     {
         var requests = definition.TargetRequests;
+        if (seats is not null)
+        {
+            var (chosen, _) = ModalTargetLayout.ChosenRequirements(definition.Modes.Count, requests, modes);
+            var expanded = seats.Expand(chosen);
+            return ceilings?.Apply(expanded) ?? expanded;
+        }
         if (modes.Count == 0 || definition.Modes.Count == 0 || !requests.All(request => request.ModeIndex.HasValue))
             return ceilings?.Apply(requests) ?? requests.ToArray();
 

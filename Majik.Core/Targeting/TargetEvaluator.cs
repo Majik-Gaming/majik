@@ -101,6 +101,15 @@ public static class TargetEvaluator
         return kept ?? pool;
     }
 
+    // A permanent stays in its owner's battlefield collection when its controller changes (CR 110.2).
+    // Group a single candidate scan by effective controller, also when a copy has a different caster.
+    internal static ILookup<Guid, object> ByController(TargetSpec spec, GameContext game, TargetChooser chooser) =>
+        Candidates(spec with { OpponentSeat = null, EachOpponent = false }, game, chooser)
+            .OfType<Permanent>()
+            .Where(permanent => permanent is { Zone: ZoneType.Battlefield, HasLeftTheGame: false }
+                && (permanent.Controller ?? permanent.Owner) is { IsInGame: true })
+            .ToLookup(permanent => (permanent.Controller ?? permanent.Owner)!.Id, permanent => (object)permanent);
+
     /// <summary>The objects the spec's filter picks out, before the per-object
     /// checks (<see cref="Admits"/>). The collection unions this with the
     /// earlier requirement's pool for "any other target".</summary>
@@ -169,6 +178,11 @@ public static class TargetEvaluator
                   || o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source))) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin || BecameInAGraveyard(card, origin) : ReferenceEquals(o, chooser.Source))) return false;
+        if (spec.EachOpponent && (o is not Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
+            || (permanent.Controller ?? permanent.Owner) is not { IsInGame: true } seat
+            || !ReferenceEquals(seat.Game, chooser.Controller.Game)
+            || (spec.OpponentSeat is { } id ? seat.Id != id : !CardData.ContextOpponents.AreOpposed(chooser.Controller, seat))))
+            return false;
         if (!CanTarget(o, chooser)) return false;
         if (spec.Filter is CastManaValuePermanentSelector capped)
             return capped.Matches(o, chooser);
@@ -217,6 +231,8 @@ public static class TargetEvaluator
     {
         ArgumentNullException.ThrowIfNull(target);
         if (!Admits(spec, target, chooser)) return false;
+        if (spec.OpponentSeat is not null && spec.Filter is ZoneSelector battlefield && target is Permanent permanent)
+            return MatchesBattlefield(battlefield, permanent, chooser);
         if (spec.Filter is StackObjectSelector)
             return target is Majik.Core.Stack.IStackObject entry && game.Stack.Contains(entry);
         return Pool(spec, game, chooser).Any(c => Majik.Core.Stack.StackEntry.SameTarget(c, target));
@@ -251,7 +267,9 @@ public static class TargetEvaluator
         if (game is not null) return IsCandidate(spec, target, game, chooser);
         var filter = spec.Filter is AnnouncedXSelector bounded ? bounded.Basis : spec.Filter;
         return Admits(spec, target, chooser)
-            && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser.Controller));
+            && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser.Controller))
+            && (spec.OpponentSeat is null || filter is not ZoneSelector battlefield
+                || target is Permanent permanent && MatchesBattlefield(battlefield, permanent, chooser));
     }
 
     /// <summary>
@@ -359,4 +377,9 @@ public static class TargetEvaluator
         }
         return (changed ? legal : chosen, !anyChosen || anyLegal);
     }
+
+    private static bool MatchesBattlefield(ZoneSelector battlefield, Permanent permanent, TargetChooser chooser) =>
+        Effects.LiveDefinition.Matches(battlefield.Filter, new Effects.LiveScope(
+            chooser.Source as Permanent, chooser.Controller, chooser.Controller.Game?.Services.Effects)
+            { TargetSource = chooser.SourceObject }, permanent);
 }

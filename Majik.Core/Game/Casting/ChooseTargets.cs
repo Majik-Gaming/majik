@@ -30,11 +30,19 @@ internal sealed class ChooseTargets : ICastStage
                 ? request with { MinTargets = x, MaxTargets = x } : request)];
         }
         var (payable, pricing) = PayableTargets(proposal, context);
+        var seats = proposal.TargetSeats ?? TargetSeatLayout.Bind(requests, context.Game, proposal.Caster);
+        var division = proposal.Definition.DamageDivision;
+        if (seats is not null)
+        {
+            requests = seats.Expand(requests);
+            count = requests.Count(request => request is { MaxTargets: > 0 });
+            if (division is not null) division = division with { TargetSlotIndex = seats.PositionOf(division.TargetSlotIndex) };
+        }
         var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             payable: payable, x: proposal.X ?? 0,
-            requirementTotal: count, division: proposal.Definition.DamageDivision, pricing: pricing,
+            requirementTotal: count, division: division, pricing: pricing,
             prior: divide ? proposal.Targets : null, announceDivision: divide, ceilings: proposal.TargetCeilings).ConfigureAwait(false);
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
@@ -44,7 +52,8 @@ internal sealed class ChooseTargets : ICastStage
             : Stack.OntoTheStack.CaptureTargets(proposal.Caster, proposal.Card, announced.Targets);
         return proposal with
         {
-            Targets = announced.Targets, Division = announced.Division, Targeting = chosen, TargetCeilings = announced.Ceilings,
+            Targets = announced.Targets, Division = announced.Division, Targeting = chosen,
+            TargetCeilings = announced.Ceilings, TargetSeats = seats,
         };
     }
 
