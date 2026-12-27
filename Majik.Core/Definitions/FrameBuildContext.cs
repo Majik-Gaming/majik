@@ -239,15 +239,18 @@ public sealed class FrameBuildContext
         WhileOnBattlefield(held, frame);
     }
 
-    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
-    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission) =>
+    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a),
+    /// and is off while its source is phased out (CR 702.26b).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission,
+        Func<Permanent, Player, bool>? condition = null) =>
         WhileOnBattlefield(frame, marker, (source, ability) =>
         {
             var restriction = permission.While;
             var active = permission with
             {
-                While = player => ReferenceEquals(player, source.Controller)
-                    && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
+                While = player => !source.IsPhasedOut && ReferenceEquals(player, source.Controller)
+                    && source.HasAttachedAbility(ability) && restriction?.Invoke(player) != false
+                    && condition?.Invoke(source, player) != false,
             };
             return () =>
             {
