@@ -113,12 +113,27 @@ public static class SpellCopyPolicy
     internal static bool WaitsForOwnSetup(GameContext game, ICard card)
     {
         if (game.Stack.IsEmpty || !Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter)) return false;
-        var waiting = game.Stack.GetAll();
-        for (var i = waiting.Count - 1; i >= 0 && ReferenceEquals(waiting[i].Controller, game.Self); i--)
-            if (waiting[i] is Spell spell
-                && game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery) return true;
+        foreach (var waiting in game.Stack.ObjectsTopFirst)
+        {
+            if (!ReferenceEquals(waiting.Controller, game.Self)) break;
+            if (SetsUpNextCast(waiting, game)) return true;
+        }
         return false;
     }
+
+    internal static bool HasOwnSetup(GameContext game) =>
+        game.Stack.ObjectsTopFirst.Any(item => ReferenceEquals(item.Controller, game.Self) && SetsUpNextCast(item, game));
+
+    /// <summary>Whether this activation registers a copy of the next qualifying cast.</summary>
+    public static bool IsNextCastCopyActivation(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery } };
+
+    private static bool SetsUpNextCast(IStackObject item, GameContext game) => item switch
+    {
+        Spell spell => game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery,
+        StackActivation activation => IsNextCastCopyActivation(activation),
+        _ => false,
+    };
 
     /// <summary>
     /// CR 707.10c / 115.7 — new targets for a spell copy's slot, or none to

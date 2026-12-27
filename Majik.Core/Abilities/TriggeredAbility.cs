@@ -1325,6 +1325,22 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool CanBePutOnStack() => CanBePutOnStack(null);
 
+    /// <summary>Preview the CR 603.4 condition of a registration with its current source identity.</summary>
+    public bool InterveningIfHoldsAtCurrentSource()
+    {
+        if (InterveningIf is null) return true;
+        var previous = SourceObject;
+        NameSourceObject(null);
+        try
+        {
+            return CanBePutOnStack();
+        }
+        finally
+        {
+            RestoreSourceObject(previous);
+        }
+    }
+
     // A preview supplies its own declaration for the first CR 603.4 check without installing the combat in the game.
     internal GameEvent? EventForTriggerCheck { get; private set; }
 

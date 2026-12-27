@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -55,14 +56,30 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
         var run = new SimpleActivationGame(game, you, source, line);
         run.Arrange();
+        var copies = run.Printed.CopiesNextCast ? game.Record<Majik.Core.Domain.DomainEvents.SpellCopiedEvent>() : null;
         if (source.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().SingleOrDefault() is { } ability
             && await run.ActivateAsync(ability))
+        {
+            if (copies is not null) run.CheckPaid();
             await game.ResolveAsync();
+        }
         scene.Facts["run"] = run;
+        if (copies is not null)
+        {
+            // An uninstalled line and a mere registration with the wrong event both fail this comparison.
+            await ScenarioKit.Cast(game, you, "Dark Ritual", "B");
+            await game.ResolveAsync();
+            scene.Facts["delayed copies"] = copies.Count;
+        }
     }
 
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) =>
-        ((SimpleActivationGame)scene.Facts["run"]!).Check();
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        if (scene.Facts.TryGetValue("delayed copies", out var count))
+            ((int)count!).Should().Be(1);
+        else
+            ((SimpleActivationGame)scene.Facts["run"]!).Check();
+    }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {

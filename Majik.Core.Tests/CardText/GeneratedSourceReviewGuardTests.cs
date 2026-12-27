@@ -45,6 +45,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
     [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
+    [InlineData("new ConditionDef.SelfHasFewerCounters(kind, 3, \"this artifact has fewer than three counters\");", "string")]
     [InlineData("new QuantityDef.SourceCounters(CounterType.Muster, \"for each muster counter on this enchantment\");", "string")]
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"return this enchantment to its owner's hand\");", "string")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
@@ -195,6 +196,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Rally, \"it\");")]
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
+    [InlineData("Artifact", "new ConditionDef.SelfHasFewerCounters(kind, 3, \"this artifact\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(\"this creature\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(Keyword: \"Flying\", PrintedReference: \"this creature\", Power: 5, Toughness: 5, Subtype: CardSubtype.Dragon);")]
     public void ASourceReferenceIsBuilderDataForTheRightCard(string typeLine, string source) =>

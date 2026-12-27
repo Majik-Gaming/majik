@@ -182,10 +182,14 @@ internal static class EmptySpellRule
             .Any(p => CombatAbilities.HasKeyword(p, "Prowess"));
 
     /// <summary>Whether a spell cast by <paramref name="self"/> might trigger something of theirs.
-    /// Which spells it wants is code that can't be asked ahead of the cast, so any counts.</summary>
+    /// The cast itself has not been announced, but a current intervening-if condition can already rule the trigger out.</summary>
     internal static bool HasCastTrigger(Player self) =>
-        self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(OnACast))
-        || self.Emblems.Any(e => e.Abilities.Any(OnACast));
+        self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(CouldFireOnCast))
+        || self.Emblems.Any(e => e.Abilities.Any(CouldFireOnCast));
+
+    private static bool CouldFireOnCast(IAbility ability) =>
+        OnACast(ability) && ability is ITriggeredAbility trigger
+        && (trigger is TriggeredAbility registered ? registered.InterveningIfHoldsAtCurrentSource() : trigger.CanBePutOnStack());
 
     // CR 601.2i, 707.10: a cast trigger, "cast or copy" among them.
     internal static bool OnACast(IAbility ability) =>
