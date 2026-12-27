@@ -1,0 +1,5 @@
+card	line	proved by	text
+Loyal Apprentice	hash	2483687cb5b357fa	
+Loyal Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Artificer 2/1
+Loyal Apprentice	1	family:combat-keyword(haste)	Haste
+Loyal Apprentice	2	family:triggered(watched-event;Lieutenant — At the beginning of combat on your turn^ if you control your commander^ create a 1/1 colorless Thopter artifact creature token with flying. That token gains haste until end of turn.)	Lieutenant — At the beginning of combat on your turn, if you control your commander, create a 1/1 colorless Thopter artifact creature token with flying. That token gains haste until end of turn.

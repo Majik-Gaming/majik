@@ -67,8 +67,6 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(AbilityDef.Keyword), nameof(AbilityDef.Keyword.Name), Rule.Keyword),
         Constructor(typeof(GraveyardCreatureKeywordGrantDef), nameof(GraveyardCreatureKeywordGrantDef.KeywordName), Rule.PlainKeyword),
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
-        Constructor(typeof(EffectDef.CreateNamedLegendaryFlyingToken),
-            nameof(EffectDef.CreateNamedLegendaryFlyingToken.Name), Rule.PrintedTokenName),
         Constructor(typeof(EffectDef.Vote), nameof(EffectDef.Vote.Options), Rule.VoteSequence),
         Constructor(typeof(QuantityDef.VotesFor), nameof(QuantityDef.VotesFor.Option), Rule.VoteWord),
         Constructor(typeof(QuantityDef.SourceCounters), nameof(QuantityDef.SourceCounters.PrintedReference), Rule.ThisObject),
@@ -279,6 +277,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(EffectDef.DoesNotUntapNextStep.Subject) when NamesType(owner.Type, typeof(EffectDef.DoesNotUntapNextStep)) =>
                 Rule.HeldSubject,
             nameof(ChapterDef.PrintedReference) when NamesType(owner.Type, typeof(ChapterDef)) => Rule.Source,
+            nameof(EffectDef.CreateCreatureTokens.Named) when NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)) =>
+                Rule.PrintedTokenName,
             _ => Rule.Refuse,
         };
     }
@@ -350,11 +350,10 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
     private bool IsPrintedTokenName(SyntaxNode location, string value)
     {
-        if (CardAt(location) is not { } card) return false;
-        var reader = new KickedEntryTokenFamily();
-        return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
-            && reader.Define(reading) is { } abilities && abilities.OfType<TriggeredAbilityDef>()
-                .Any(trigger => trigger.Effect is EffectDef.CreateNamedLegendaryFlyingToken { Name: var name } && name == value));
+        if (CardAt(location) is not { } card || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
+        var creation = $"{value}, a legendary ";
+        return PrintedLines.Of(card).Any(line => line.RecordText.Contains(" create " + creation, StringComparison.Ordinal)
+            || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal));
     }
 
     /// <summary>A choice of a printed vote, as the vote reader takes it from the card.</summary>

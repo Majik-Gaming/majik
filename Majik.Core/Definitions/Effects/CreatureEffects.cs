@@ -18,10 +18,13 @@ namespace Majik.Core.Definitions;
 /// <summary>The printed object reference in a token batch's next-end-step exile (CR 603.7c).</summary>
 public enum TokenExileReference { It, ThatToken, TheToken, Them, ThoseTokens, TheTokens }
 
+/// <summary>The printed reference to the entrant of a creation instruction (CR 608.2c).</summary>
+public enum CreatedTokenHasteReference { It, ThatToken }
+
 public abstract partial record EffectDef
 {
     /// <summary>"Create [a number of] [power]/[toughness] [colours] [subtypes] [artifact or enchantment] creature tokens
-    /// with [keywords]" (CR 111.2, 111.4, 701.7a), named for its subtypes (CR 111.4). No colour is colourless and several
+    /// with [keywords]" (CR 111.2, 111.4, 701.7a). No colour is colourless and several
     /// are multicoloured (CR 105.2b, 105.2c). <see cref="Abilities"/> is the ability the tokens are created with, printed in
     /// quotes: part of their copiable values (CR 111.3, 707.2).</summary>
     public sealed record CreateCreatureTokens(
@@ -53,6 +56,15 @@ public abstract partial record EffectDef
 
         /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
         public Seq<CardType> ExtraTypes { get; init; }
+
+        /// <summary>The printed name, when given. Otherwise the factory names the token for its subtypes (CR 111.4).</summary>
+        public string? Named { get; init; }
+
+        /// <summary>The token is created with the legendary supertype (CR 205.4d).</summary>
+        public bool Legendary { get; init; }
+
+        /// <summary>A subsequent instruction grants haste only to the created objects (CR 611.2c, 702.10).</summary>
+        public CreatedTokenHasteReference? HasteUntilEndOfTurn { get; init; }
 
         /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
         public bool EachPlayer { get; init; }
@@ -95,6 +107,9 @@ public abstract partial record EffectDef
             }
             if (ExileAtNextEndStep is { } exile)
                 properties.Add($"ExileAtNextEndStep = TokenExileReference.{exile}");
+            if (Named is { } named) properties.Add($"Named = {DefinitionLiterals.Literal(named)}");
+            if (Legendary) properties.Add("Legendary = true");
+            if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)
@@ -119,13 +134,17 @@ public abstract partial record EffectDef
             if (count <= 0) return;
             // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
             var spec = TokenSpec(BodySize?.Evaluate(context));
-            if (ExileAtNextEndStep is not null)
+            if (HasteUntilEndOfTurn is not null || ExileAtNextEndStep is not null)
             {
-                var source = context.SourceCard
+                var source = ExileAtNextEndStep is null ? null : context.SourceCard
                     ?? throw new InvalidOperationException("A delayed token exile requires the creating spell or ability's source.");
-                var batch = await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution)
-                    .ConfigureAwait(false);
-                NextEndStep.Exile(context.Resolution, source, context.Controller, batch);
+                var batch = EachPlayer
+                    ? await TokenFactory.CreateForPlayersAsync(spec, Primitives.EachPlayer.Of(context.Resolution, [context.Controller])
+                        .ToDictionary(player => player, _ => count), context.Resolution).ConfigureAwait(false)
+                    : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
+                // CR 400.7, 614.6, 704.4: both instructions use the entire replacement-adjusted batch, during resolution.
+                if (HasteUntilEndOfTurn is not null) GrantHaste(batch, context.Controller);
+                if (source is not null) NextEndStep.Exile(context.Resolution, source, context.Controller, batch);
                 return;
             }
 
@@ -139,10 +158,20 @@ public abstract partial record EffectDef
             await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
 
+        private static void GrantHaste(TokenFactory.TokenBatchResult batch, Players.Player controller)
+        {
+            using var change = Fx.ChangeTogether(controller);
+            foreach (var entrant in batch.Entrants)
+                if (entrant.Card is { Zone: ZoneType.Battlefield, ActiveEffects: not null } card
+                    && TrackedObject.StillNames(card, entrant.Object))
+                    GrantKeywords.GrantTo(card, "Haste");
+        }
+
         internal TokenFactory.TokenSpec TokenSpec(int? size = null)
         {
             var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
-            return CreatureTokenSpec(size ?? Power, size ?? Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
+            return CreatureTokenSpec(size ?? Power, size ?? Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes,
+                Named, Legendary);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.
@@ -162,11 +191,13 @@ public abstract partial record EffectDef
 
     private static TokenFactory.TokenSpec CreatureTokenSpec(int power, int toughness, Seq<ManaColor> colors,
         Seq<CardSubtype> subtypes, Seq<string> keywords = default,
-        Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null, Seq<CardType> extraTypes = default)
+        Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null, Seq<CardType> extraTypes = default,
+        string? named = null, bool legendary = false)
     {
         return new TokenFactory.TokenSpec(power, toughness, [.. subtypes], [.. keywords],
             colors.Count == 1 ? [colors[0]] : [.. colors],
-            ExtraTypes: extraTypes.Count == 0 ? null : [.. extraTypes], Abilities: abilities);
+            ExtraTypes: extraTypes.Count == 0 ? null : [.. extraTypes], Abilities: abilities,
+            Named: named, Supertypes: legendary ? [CardSupertype.Legendary] : null);
     }
 
     /// <summary>"Return target creature card ... from your graveyard to the battlefield" (CR 400.7,

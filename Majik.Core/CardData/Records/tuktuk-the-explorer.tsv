@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tuktuk the Explorer	hash	eee7cce96dfd42fe	
+Tuktuk the Explorer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Goblin 1/1
+Tuktuk the Explorer	1	family:combat-keyword(haste)	Haste
+Tuktuk the Explorer	2	family:triggered(self-trigger-creature-token;When ~ dies^ create Tuktuk the Returned^ a legendary 5/5 colorless Goblin Golem artifact creature token.)	When Tuktuk the Explorer dies, create Tuktuk the Returned, a legendary 5/5 colorless Goblin Golem artifact creature token.

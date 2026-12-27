@@ -1,9 +1,6 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -12,16 +9,12 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>CR 400.7d, 603.4, 702.33 and 707.10. A self-entry trigger with an intervening condition that creates a
 /// named legendary flying token, on a creature with one mana kicker (<see cref="KickerKeywordFamily"/> owns that line).</summary>
-public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class KickedEntryTokenFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "kicked-entry-token";
     internal const string Token = "token";
     private const string Head = "When ";
-    private const string Condition = " enters, if it was kicked, create ";
-
-    [GeneratedRegex(@"\A(?<name>[A-Z][A-Za-z'’ .-]*), a legendary (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<color>white|blue|black|red|green) (?<subtype>[A-Z][A-Za-z]*) creature token with flying\.\z",
-        RegexOptions.CultureInvariant)]
-    private static partial Regex TokenText();
+    private const string Condition = " enters, if it was kicked, ";
 
     public KickedEntryTokenFamily() : base(FamilyName, "CR 111.3", "CR 111.4", "CR 400.7d", "CR 603.4",
         "CR 701.7a", "CR 702.33e", "CR 707.10") => Info = Info with
@@ -32,7 +25,7 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         var line = printed.RecordText;
-        if (!line.StartsWith(Head, StringComparison.Ordinal) || !line.Contains(Condition, StringComparison.Ordinal))
+        if (!line.StartsWith(Head, StringComparison.Ordinal) || !line.Contains(Condition + "create ", StringComparison.Ordinal))
             return null;
         if (printed.Face is not null || card.Faces.Count != 0 || card.Layout is not (null or "normal")
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
@@ -55,16 +48,11 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
         var cut = line.IndexOf(Condition, StringComparison.Ordinal);
         if (cut <= Head.Length) return null;
         var self = line[Head.Length..cut];
-        if (self != row.Name) return null;
-        var token = TokenText().Match(line[(cut + Condition.Length)..]);
-        if (!token.Success) return null;
-        var subtype = token.Groups["subtype"].Value;
-        var power = token.Groups["power"].Value;
-        var toughness = token.Groups["toughness"].Value;
-        var color = token.Groups["color"].Value;
-        var name = token.Groups["name"].Value;
-        var reading = new LineReading(Name, $"{Token};{name};{power};{toughness};{color};{subtype}", Self: self);
-        return PrintLine(reading) == line ? reading : null;
+        if (self != row.Name || !line.EndsWith('.') || ReadToken(line[(cut + Condition.Length)..^1]) is not { } token)
+            return null;
+        return Head + self + Condition + PrintToken(token) == line
+            ? new LineReading(Name, Parameters(token), Self: self)
+            : null;
     }
 
     private static AbilityDef? ReadAbility(LineReading reading)
@@ -73,49 +61,54 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
         var fields = reading.Parameters.Split(';');
         if (fields is not [Token, var name, var power, var toughness, var color, var subtype]
             || string.IsNullOrWhiteSpace(reading.Self)
-            || !int.TryParse(power, NumberStyles.None, CultureInfo.InvariantCulture, out var p)
-            || !int.TryParse(toughness, NumberStyles.None, CultureInfo.InvariantCulture, out var t)
-            || !Enum.TryParse<ManaColor>(color, true, out var manaColor)
-            || !Enum.TryParse<CardSubtype>(subtype, out var creatureType))
+            || ReadToken($"create {name}, a legendary {power}/{toughness} {color} {subtype} creature token with flying") is not { } token
+            || Parameters(token) != reading.Parameters)
             return null;
-
-        var token = new EffectDef.CreateNamedLegendaryFlyingToken(name, p, t, manaColor, creatureType);
-        if (TokenWords(token) is null || power != DefinitionLiterals.Number(p) || toughness != DefinitionLiterals.Number(t)
-            || color != SliceInfo.Lower(manaColor.ToString()) || subtype != creatureType.ToString()) return null;
         return new TriggeredAbilityDef(new TriggerDef.EntersSelf(reading.Self), token)
             { If = new ConditionDef.SourceWasKicked(reading.Self) };
     }
 
-    private static string? TokenWords(EffectDef.CreateNamedLegendaryFlyingToken token)
+    private static EffectDef.CreateCreatureTokens? ReadToken(string words) =>
+        Grammar.Engine.Start().Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, new Phrase(words)) is { } token
+        && IsToken(token) ? token : null;
+
+    private static bool IsToken(EffectDef.CreateCreatureTokens token) => token.Named is not null && token is
     {
-        if (token.Power < 0 || token.Toughness <= 0 || !CreatureTypes.IsCreatureType(token.Subtype)
-            || token.Color is not (ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green))
-            return null;
-        var words = $"{token.Name}, a legendary {DefinitionLiterals.Number(token.Power)}/{DefinitionLiterals.Number(token.Toughness)} "
-            + $"{SliceInfo.Lower(token.Color.ToString())} {token.Subtype} creature token with flying.";
-        return TokenText().IsMatch(words) ? words : null;
-    }
+        Legendary: true, Count: QuantityDef.Fixed { Value: 1 }, Toughness: > 0,
+        Colors.Count: 1, Subtypes: [var subtype], Keywords: ["Flying"], ExtraTypes.Count: 0, Abilities.Count: 0,
+        HasteUntilEndOfTurn: null, BodySize: null, ExileAtNextEndStep: null, CannotBlock: false, EachPlayer: false,
+    } && SubtypeNames.Printed(subtype) == subtype.ToString() && CreatureTokenEffectFamily.CanWrite(token);
+
+    private static string Parameters(EffectDef.CreateCreatureTokens token) =>
+        $"{Token};{token.Named};{DefinitionLiterals.Number(token.Power)};{DefinitionLiterals.Number(token.Toughness)};"
+        + $"{SliceInfo.Lower(token.Colors[0].ToString())};{token.Subtypes[0]}";
+
+    private static string PrintToken(EffectDef.CreateCreatureTokens token) =>
+        Grammar.Engine.Start().Render(NodeKind.Effect, token) + ".";
 
     protected override string? PrintLine(LineReading reading) => ReadAbility(reading) switch
     {
-        TriggeredAbilityDef { When: TriggerDef.EntersSelf when, Effect: EffectDef.CreateNamedLegendaryFlyingToken token } =>
-            Head + when.PrintedReference + Condition + TokenWords(token),
+        TriggeredAbilityDef { When: TriggerDef.EntersSelf when, Effect: EffectDef.CreateCreatureTokens token } =>
+            Head + when.PrintedReference + Condition + PrintToken(token),
         _ => null,
     };
 
     public override Seq<AbilityDef>? Define(LineReading reading) => ReadAbility(reading) is { } ability
         ? Seq.Of(ability) : null;
 
+    internal static bool Owns(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EntersSelf { PrintedReference: { Length: > 0 } self },
+        Effect: EffectDef.CreateCreatureTokens token,
+        If: ConditionDef.SourceWasKicked(var linked),
+        Targets.Count: 0, Word: null, Optional: false,
+        RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,
+    } && self == linked && IsToken(token);
+
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not TriggeredAbilityDef
-            {
-                When: TriggerDef.EntersSelf { PrintedReference: { Length: > 0 } self },
-                Effect: EffectDef.CreateNamedLegendaryFlyingToken token,
-                If: ConditionDef.SourceWasKicked(var linked),
-                Targets.Count: 0, Word: null, Optional: false,
-                RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,
-            } frame || self != linked || linked != cardName || TokenWords(token) is null) return null;
+        if (ability is not TriggeredAbilityDef { If: ConditionDef.SourceWasKicked(var linked) } frame
+            || linked != cardName || !Owns(frame)) return null;
 
         var writer = new DefinitionSourceWriter(cardName);
         return TriggeredLineFamily.SourceOf(frame, writer) is { } source

@@ -12,6 +12,8 @@ internal sealed class CreateCreatureTokensReads : SecondEffectRead<EffectDef.Cre
             read.Add("created tokens", "object identity", ReadTime.Resolve);
             read.Add("created tokens", "delayed firing", ReadTime.Resolve);
         }
+        if (node.HasteUntilEndOfTurn is not null)
+            read.Add("operand/created token", "creation replacement", ReadTime.Resolve);
         return ReadFlow.Children;
     }
 }

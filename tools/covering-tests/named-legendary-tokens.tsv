@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.NamedCreatureTokensInAGameTests	-	Named legends and temporary haste read, print and resolve through token creation
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.NamedCreatureTokensInAGameTests	-	Haste follows the committed token objects through replacement, legend choice and replay
+Majik.Core.Api.Tests/Families/NamedCreatureTokensInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.NamedCreatureTokensInAGameTests	-	Real games for named legendary tokens and their temporary haste
+Majik.Core/CardText/Families/KickedEntryTokenFamily.cs	Majik.Core.Api.Tests	class	Families.KickedEntryInAGameTests	-	Kicked entry uses the shared named token record
+Majik.Core.Tests/Tokens/TokenNameGuardTests.cs	Majik.Core.Tests	class	Tokens.TokenNameGuardTests	-	Explicit token names use the factory and the generated source validates the printed name

@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
     private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
-        bool Artifact, string[] Keywords);
+        bool Artifact, string[] Keywords, bool TemporaryHaste = false);
 
     private static readonly Dictionary<string, Token> Wordings = new(StringComparer.Ordinal)
     {
@@ -24,6 +24,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create a 1/1 colorless Soldier artifact creature token"] =
             new(1, "Soldier Token", 1, 1, [], [CardSubtype.Soldier], true, []),
+        ["create a 1/1 colorless Thopter artifact creature token with flying. That token gains haste until end of turn"] =
+            new(1, "Thopter Token", 1, 1, [], [CardSubtype.Thopter], true, ["Flying"], TemporaryHaste: true),
         ["create a 1/1 red Elemental creature token"] =
             new(1, "Elemental Token", 1, 1, [ManaColor.Red], [CardSubtype.Elemental], false, []),
         ["create two 4/4 white and blue Angel Warrior creature tokens with flying and vigilance"] =
@@ -78,6 +80,11 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 Assert.Equal(token.Subtypes, card.Subtypes);
                 Assert.Equal(token.Artifact, card.CardTypes.Contains(CardType.Artifact));
                 Assert.All(token.Keywords, keyword => Assert.True(Majik.Core.Combat.CombatAbilities.HasKeyword(card, keyword), keyword));
+                if (token.TemporaryHaste)
+                {
+                    Assert.True(Majik.Core.Combat.CombatAbilities.HasHaste(card));
+                    Assert.DoesNotContain("Haste", card.TokenDefinition?.Keywords ?? []);
+                }
                 Assert.False(card.IsTapped);
             });
         };

@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -136,6 +137,8 @@ internal abstract record TriggerProgram
 
     internal virtual bool IsReflexive => false;
 
+    internal virtual bool CopiesTriggeringCast => false;
+
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
     internal abstract TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity);
@@ -181,6 +184,21 @@ internal abstract record TriggerProgram
     {
         protected override StepStateType Step => StepStateType.EndOfCombat;
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+    }
+
+    // CR 603.7b, 707.10c: the first matching cast supplies the exact spell to this firing.
+    internal sealed record NextInstantOrSorceryCopyProgram() : DelayedObjectProgram(default, "Copy that spell")
+    {
+        private static readonly EffectDef.CopySpell Copy = new(new SpellCopySubject.TriggeringCast(),
+            Services.SpellCopyTargetPolicy.MayChooseNew);
+
+        internal override bool CopiesTriggeringCast => true;
+
+        protected override ITriggerCondition Waits(Player controller) =>
+            Triggers.OnYouCastSpell(controller, EffectDef.CopyNextInstantOrSorcery.CastFilter, atOrdinal: null);
+
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Copy.Resolve(new EffectContext(ctx, ctx.SourceCard));
     }
 
     /// <summary>CR 702.35a. It is put on the pending queue as the card is exiled (<see cref="Keywords.Madness"/>),
@@ -340,6 +358,8 @@ internal abstract record TriggerProgram
         internal override int Targets => Frame.TargetRequestCount;
 
         internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
+
+        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

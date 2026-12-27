@@ -8,7 +8,6 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.ValueObjects;
-using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Bot.Heuristic;
 
@@ -107,83 +106,14 @@ public static class TargetPolicy
         return chosen;
     }
 
-    /// <summary>
-    /// CR 707.10c / 115.7 — new targets for a spell copy's slot, or none to
-    /// keep the ones it has. A current target is replaced only by an offered
-    /// candidate that scores strictly higher; a current target no longer
-    /// offered is worth nothing. Nothing changes when the spell's text does not
-    /// say whether it helps or harms.
-    /// </summary>
     private static IReadOnlyList<object> PickNewTargets(
-        GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy,
-        IBotDecisionSink? sink)
+        GameContext ctx, Player self, TargetRequest request, SpellCopyRetarget copy, IBotDecisionSink? sink)
     {
-        var effect = TargetEffect.OfSpell(copy.Card, request, copy.Slot, copy.SlotCount);
-        if (effect.Polarity == TargetPolarity.Unknown) return Array.Empty<object>();
-
         var threat = Threat(ctx, self);
-        bool Offered(object o) => request.LegalCandidates.Any(c => ReferenceEquals(c, o));
-        var onTheStack = ctx.Stack.GetAll().OfType<Spell>()
-            .Where(spell => ReferenceEquals(spell.Controller, self) && spell.Card.Name == copy.Card.Name).ToArray();
-        double Value(object o)
-        {
-            var score = Score(o, self, effect, threat);
-            return score > 0 && IsDealtWith(o, effect, onTheStack) ? 0 : score;
-        }
-        double Worth(object o)
-        {
-            if (!Offered(o)) return 0;
-            var score = Value(o);
-            // Damage of an unknown amount: no creature is known to be a better
-            // target than the opponent's face (it may survive, X may be lethal).
-            return effect.UnreadDamage && o is Player && score > 0 ? double.MaxValue : score;
-        }
-
-        var scored = request.LegalCandidates
-            .Select(c => (candidate: c, score: Value(c)))
-            .OrderByDescending(s => s.score)
-            .ToList();
-        if (copy.SinglePosition)
-        {
-            var current = copy.CurrentTargets.FirstOrDefault();
-            var retainedScore = current is null ? 0 : Value(current);
-            if (effect.UnreadDamage && current is Player && retainedScore > 0) retainedScore = double.MaxValue;
-            if (scored.Count == 0 || scored[0].score <= retainedScore) return Array.Empty<object>();
-            IReadOnlyList<object> replacement = [scored[0].candidate];
-            EmitDecision(ctx, self, request, replacement, scored, sink);
-            return replacement;
-        }
-
-        var picks = copy.CurrentTargets.ToList();
-        var changed = false;
-        foreach (var (candidate, score) in scored)
-        {
-            if (picks.Count == 0) break;
-            if (picks.Any(p => ReferenceEquals(p, candidate))) continue;
-            var worst = Enumerable.Range(0, picks.Count).MinBy(i => Worth(picks[i]));
-            if (score <= Worth(picks[worst])) break;
-            picks[worst] = candidate;
-            changed = true;
-        }
-
-        // The answer names the whole slot, so every target in it must be offered.
-        if (!changed || !picks.All(Offered)) return Array.Empty<object>();
-        EmitDecision(ctx, self, request, picks, scored, sink);
+        var picks = SpellCopyPolicy.Retarget(ctx, self, request, copy,
+            (target, effect) => Score(target, self, effect, threat), out var scored);
+        if (picks.Count > 0) EmitDecision(ctx, self, request, picks, scored, sink);
         return picks;
-    }
-
-    // The bot's own copies of the same spell waiting on the stack already do to the object all that this one would: a second
-    // destruction, return or block restriction adds nothing, and damage adds nothing past what kills (CR 608.2b, 704.5g).
-    // Another boost for a creature, more damage to a player and a second counter with a payment do add something.
-    private static bool IsDealtWith(object candidate, TargetEffect effect, IReadOnlyList<Spell> onTheStack)
-    {
-        if (effect.Counters || effect.UnreadDamage || candidate is not ICard card
-            || effect.Polarity == TargetPolarity.Beneficial && card is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield })
-            return false;
-        var aimed = onTheStack.Count(spell => spell.ChosenTargets.Any(target => ReferenceEquals(target, candidate)));
-        var each = Math.Max(effect.Damage, effect.Shrink);
-        return aimed > 0 && (each == 0
-            || card is Creature creature && aimed * each >= creature.GetEffectiveToughness() - creature.MarkedDamage);
     }
 
     private static void EmitDecision(

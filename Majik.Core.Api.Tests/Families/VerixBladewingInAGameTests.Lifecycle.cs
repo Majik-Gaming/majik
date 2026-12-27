@@ -6,6 +6,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -23,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class VerixBladewingInAGameTests
 {
     private const string TokenLine = "When Verix Bladewing enters, if it was kicked, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.";
+    private const string UnconditionalTokenLine = "When Verix Bladewing enters, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.";
 
     [Theory]
     [InlineData(2, false)]
@@ -186,14 +188,42 @@ public sealed partial class VerixBladewingInAGameTests
     [InlineData("Kicker {3}\nKicker {R}", TokenLine)]
     [InlineData("", TokenLine)]
     [InlineData("Kicker {3}", "When another Dragon enters, if it was kicked, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.")]
-    [InlineData("Kicker {3}", "When Verix Bladewing enters, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.")]
     [InlineData("Kicker {3}", "When Verix Bladewing enters, if it was kicked, create Karox Bladewing, a 4/4 red Dragon creature token with flying.")]
-    [InlineData("Kicker {3}", TokenLine + " Draw a card.")]
     public void UnsupportedCostAndTriggerShapesRemainUnread(string kicker, string instruction)
     {
         var row = Row(kicker, instruction);
         Assert.Null(new KickedEntryTokenFamily().Read(row, instruction));
         Assert.Null(DefinitionGenerator.Generate(row).Card);
+    }
+
+    [Theory]
+    [InlineData(UnconditionalTokenLine, false, true, 0)]
+    [InlineData(UnconditionalTokenLine, true, true, 0)]
+    [InlineData(TokenLine + " Draw a card.", false, false, 0)]
+    [InlineData(TokenLine + " Draw a card.", true, true, 1)]
+    public async Task SharedEntryReaderPlaysTheWholePrintedVariant(string instruction, bool kicked, bool createsToken, int draws)
+    {
+        var row = Row("Kicker {3}", instruction);
+        Assert.Null(new KickedEntryTokenFamily().Read(row, instruction));
+        var generated = DefinitionGenerator.Generate(row);
+        Assert.Empty(generated.Refusals);
+        var definition = Assert.IsType<GeneratedCard>(generated.Card).Definition;
+
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Mountain"]));
+        var caster = game.Alice;
+        var source = game.Place(caster, Assert.IsAssignableFrom<Card>(DefinitionBuild.Build(definition, caster)), ZoneType.Hand);
+        await Cast(game, caster, source, kicked);
+        await ResolveTop(game);
+        Assert.Equal(createsToken ? 1 : 0, game.Services.Triggers.PendingCount);
+        Assert.Empty(caster.Zones.Hand.CardsView);
+        Assert.Empty(KaroxFor(caster));
+        await game.ResolveAsync();
+
+        if (createsToken) VerifyKarox(Assert.Single(KaroxFor(caster)), caster);
+        else Assert.Empty(KaroxFor(caster));
+        Assert.Empty(KaroxFor(game.Bob));
+        Assert.Equal(draws, caster.Zones.Hand.Count);
+        Assert.Equal(1 - draws, caster.Zones.Library.Count);
     }
 
     [Fact]

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Teach by Example	hash	58169410c322164a	
+Teach by Example	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R} Instant
+Teach by Example	1	family:spell-instruction(copy-next-instant-or-sorcery;when you next cast an instant or sorcery spell this turn%2C copy that spell. You may choose new targets for the copy)	When you next cast an instant or sorcery spell this turn, copy that spell. You may choose new targets for the copy.
