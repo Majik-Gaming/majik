@@ -37,7 +37,8 @@ public sealed class TriggerProductInAGameTests
             var pair = $"{at.Id}/{then.Id}: {head}, {words}";
             var eventFile = at.GetType().Name + ".cs";
             if (played && instructionReason is not null)
-                mismatches.Add($"{then.GameFile} excludes a playable pair ({instructionReason}): {pair}");
+                mismatches.Add($"{then.GameFile} excludes a playable pair ({instructionReason}). Narrow it there, or correct "
+                    + $"what {eventFile} says the event supplies: {pair}");
             if (played && eventReason is not null)
                 mismatches.Add($"{eventFile} excludes a playable pair ({eventReason}): {pair}");
             if (!played && instructionReason is null && eventReason is null)

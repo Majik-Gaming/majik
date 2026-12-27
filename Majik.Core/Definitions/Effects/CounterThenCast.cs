@@ -14,7 +14,7 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 400.7j, 608.2g, 701.6a. Counter a spell and offer a new cast of the exact card that move exiled.</summary>
     [CastsWhileResolving]
-internal sealed record CounterThenCast(CounterSpell Counter) : EffectDef
+    internal sealed record CounterThenCast(CounterSpell Counter) : EffectDef
     {
         internal override BotIntent Intent => Counter.Intent;
 

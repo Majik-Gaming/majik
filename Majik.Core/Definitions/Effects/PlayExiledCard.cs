@@ -22,7 +22,7 @@ public abstract partial record EffectDef
     /// asked, and shown the card by name, only if they may look at it (CR 702.75a, 406.3): no other seat learns it from an offer, a refusal or
     /// a condition that fails. This is not a permission that lasts (<see cref="Keywords.ExilePlayPermission"/>): the card is played now or not.</summary>
     [CastsWhileResolving]
-public sealed record PlayExiledCard(ConditionDef? If = null) : EffectDef
+    public sealed record PlayExiledCard(ConditionDef? If = null) : EffectDef
     {
         /// <summary>The instruction offers one of the linked cards (CR 607.3). The choice belongs to this resolution.</summary>
         public bool AtMostOne { get; init; }

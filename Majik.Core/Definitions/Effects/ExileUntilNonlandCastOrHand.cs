@@ -12,7 +12,7 @@ public abstract partial record EffectDef
     /// <summary>Exile through the first nonland card, then cast it now up to the printed spell value limit or put it
     /// into hand. Earlier cards stay exiled (CR 406.2, 608.2c, 608.2g, 118.9).</summary>
     [CastsWhileResolving]
-public sealed record ExileUntilNonlandCastOrHand(int MaximumManaValue) : EffectDef
+    public sealed record ExileUntilNonlandCastOrHand(int MaximumManaValue) : EffectDef
     {
         public int MaximumManaValue { get; } = MaximumManaValue is >= 0 and < int.MaxValue
             ? MaximumManaValue : throw new ArgumentOutOfRangeException(nameof(MaximumManaValue));

@@ -11,7 +11,7 @@ public abstract partial record EffectDef
     /// <summary>CR 202.3e, 608.2g, 701.20. Reveal the firing's mana value in cards, offer one bounded free spell,
     /// then send the remaining original library objects to the bottom in random order.</summary>
     [CastsWhileResolving]
-public sealed record RevealCastByTriggerManaValue : EffectDef
+    public sealed record RevealCastByTriggerManaValue : EffectDef
     {
         internal override BotIntent Intent => BotIntent.CardAdvantage;
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.RevealCastByTriggerManaValue()";

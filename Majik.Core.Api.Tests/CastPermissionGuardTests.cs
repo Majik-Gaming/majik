@@ -26,7 +26,9 @@ public sealed class CastPermissionGuardTests
     public void OnlyTheDriver_CastsASpell() =>
         Uses(@"\.CastAsync\(").Should().Equal("Majik.Core/Game/TurnDriver.cs");
 
-    // CR 608.2g: each type that creates a resolving-cast permission declares it.
+    // A cast made while an effect resolves is not a cast made with priority, so CastFrom leaves it to the effect that makes
+    // it (CR 608.2g). The effect says so explicitly (EffectCast), and it is never inferred from how the cast is paid. Each
+    // type that makes one declares it. The player's own proposed cast never does.
     private static bool IsResolvingCastUse(MemberAccessExpressionSyntax access)
     {
         var receiver = access.Expression switch

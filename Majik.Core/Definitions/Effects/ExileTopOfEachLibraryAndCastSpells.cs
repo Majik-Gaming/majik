@@ -14,7 +14,7 @@ public abstract partial record EffectDef
     /// <summary>Exile one card from each library as a single event. The ability's controller may cast spells
     /// from those exiled objects now, in any order, without paying their mana costs (CR 118.9, 400.7, 406.2, 608.2g).</summary>
     [CastsWhileResolving]
-public sealed record ExileTopOfEachLibraryAndCastSpells : EffectDef
+    public sealed record ExileTopOfEachLibraryAndCastSpells : EffectDef
     {
         internal override BotIntent Intent => BotIntent.CardAdvantage;
 
