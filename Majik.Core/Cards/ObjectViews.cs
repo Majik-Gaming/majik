@@ -161,6 +161,12 @@ internal sealed class UnnamedObjectView(Card card) : IObjectView
 
 internal static class ObjectViews
 {
+    // CR 400.7d, 608.2h. Read only the named object, including after it has left or returned.
+    internal static Guid? CasterOf(Card card, ObjectRef? source) =>
+        source is not { } named || named.CardId != card.Ref.CardId ? null
+        : named == card.Ref ? card.CasterSeatId
+        : card.Memory?.Of(named) is IObjectView departed ? departed.Cast.CasterSeatId : null;
+
     // CR 701.44c, 701.50b, 608.2h. The permanent acts even after departure. Its ability's
     // controller and the controller of another incarnation are both irrelevant.
     internal static Players.Player? BattlefieldController(Card card, ObjectRef subject) =>
