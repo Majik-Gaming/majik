@@ -197,8 +197,8 @@ public static class Payment
         return new PaymentReceipt(true, null, PaymentCheck.Valid, spent, mana.Produced) { Mana = mana };
     }
 
-    // Each part is one event. A sacrifice cost that moves several objects
-    // together closes its own simultaneous scope before yielding.
+    // Each part is one event. Synchronous parts complete before yielding.
+    // A resolution sacrifice is yielded for the caller to await before its receipt is read.
     private static IEnumerable<SacrificeFilteredCost?> PayParts(TotalCost cost, PaymentPlan plan, PaymentContext context,
         ImmutableArray<PaidObjectCost>.Builder paid)
     {

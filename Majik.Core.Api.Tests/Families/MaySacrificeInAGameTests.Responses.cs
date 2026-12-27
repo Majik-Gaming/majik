@@ -26,6 +26,30 @@ public sealed partial class MaySacrificeInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    public async Task HarvesterTrollCanPayWithALand(int seats)
+    {
+        using var game = New(seats);
+        game.SetTurn(game.Alice);
+        var land = game.Place(game.Alice, "Forest");
+        var troll = (Permanent)game.Enter(game.Alice, "Harvester Troll");
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            Assert.Equal(2, candidates.Count);
+            Assert.Contains(land, candidates);
+            Assert.Contains(troll, candidates);
+            return [land];
+        });
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, land.Zone);
+        Assert.Equal(2, troll.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
     public async Task AForbiddenCreatureDoesNotMakeTheOfferPayable(int seats)
     {
         using var game = New(seats);

@@ -4,8 +4,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "You may pay {mana} / tap N untapped permanents / sacrifice a permanent. If you do, [instruction]" (CR 118.12): the payment in front of any instruction of another row. The
-/// instruction's targets are chosen as the ability is put on the stack (CR 603.3d). A variable tap price binds X
+/// "You may pay {mana} / tap N untapped permanents / sacrifice a permanent. If you do, [instruction]" (CR 118.12).
+/// The instruction's targets are chosen as the ability is put on the stack (CR 603.3d). A variable tap price binds X
 /// for the joined instructions (CR 107.3f). "When you do" is a reflexive trigger (CR 603.12).
 /// </summary>
 internal sealed class MayPayRow : TriggerInstructionRow

@@ -11,6 +11,7 @@ namespace Majik.Core.Costs;
 /// <summary>CR 608.2h - what a cost paid with, at the instant before it moved.</summary>
 public sealed record PaidObject(ObjectRef Object, PaidObjectView View)
 {
+    // CR 400.7j. The object created by the committed cost move, when recorded.
     internal ObjectRef? Result { get; init; }
     internal ZoneType? Destination { get; init; }
 }

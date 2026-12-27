@@ -843,7 +843,7 @@ internal static partial class TriggeredLineGames
         var stillPresent = permanentSource is not null && states.ContainsKey(permanentSource);
         IReadOnlyCollection<Permanent> named =
             words.ChangesAPlayer && !words.Destroys && words.Counter is null && words.Keywords.Count == 0
-                && words.Own is not TapHostEffectGame ? []
+                && words.Restrictions.Count == 0 && words.Own is not TapHostEffectGame ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? stillPresent ? [permanentSource!] : []
             : IsHost(words.Subject) ? [permanentSource is not null && Hosts.TryGetValue(permanentSource, out var host) ? host : board.Yours[0]]
@@ -1302,11 +1302,14 @@ internal static partial class TriggeredLineGames
             paid.Should().HaveCount(tap.Count * firings, "the trigger taps exactly its printed cost");
             paid.Should().OnlyContain(p => ReferenceEquals(p.Controller, you) && TapNouns.Names(tap.Noun, p));
         }
+        HashSet<ICard>? sacrificed = null;
         if (words.SacrificesToPay is not null)
         {
-            var paid = SacrificePayments.GetOrCreateValue(game).Skip(moment.Snap.Sacrifices).Take(snap.Sacrifices - moment.Snap.Sacrifices).ToArray();
+            var paid = SacrificePayments.GetOrCreateValue(game)
+                .Skip(moment.Snap.Sacrifices).Take(snap.Sacrifices - moment.Snap.Sacrifices).ToArray();
             paid.Should().HaveCount(firings);
             paid.Should().OnlyContain(payment => payment.Cause.IsCost && payment.SacrificingPlayer == you);
+            sacrificed = paid.Select(payment => payment.SacrificedCard).ToHashSet();
         }
         if (words.Chooses > 0)
         {
@@ -1358,6 +1361,11 @@ internal static partial class TriggeredLineGames
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)
         {
+            if (sacrificed?.Contains(permanent) == true)
+            {
+                after.Should().NotContainKey(permanent, "a permanent that paid the cost has left the battlefield");
+                continue;
+            }
             if (ReferenceEquals(permanent, struck))
             {
                 // CR 120.3, 704.5g, 704.5h: marked on a creature, loyalty off a planeswalker.
