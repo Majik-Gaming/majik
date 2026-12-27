@@ -16,6 +16,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(AttackedOpponentsReductionFamily.FamilyName)]
 public sealed class AttackedOpponentsReductionLineGames
 {
@@ -30,9 +31,11 @@ public sealed class AttackedOpponentsReductionLineGames
     [SecondEffectCase]
     public Task AttackingThenCastingWithAnotherReducer(int seats) => Play(FastForward, seats);
 
-    private static async Task Play(string name, int seats)
+    internal static async Task Play(string name, int seats)
     {
-        using var game = Table.New(deck: Deck, atLeast: seats);
+        var deck = new TestSeat(Deck: Deck);
+        using var game = new TestGame(deck, deck, seats >= 3 ? deck : null, dave: seats >= 4 ? deck : null, playersGame: true);
+        Table.Count();
         var alice = game.Alice;
         var bob = game.Bob;
         var spell = game.Place(alice, name, ZoneType.Hand);
