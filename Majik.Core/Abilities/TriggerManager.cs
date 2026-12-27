@@ -329,7 +329,8 @@ public class TriggerManager
     internal bool HasUnresolvedAbility(ObjectRef source, Func<TriggeredAbility, bool>? filter = null)
     {
         bool Matches(Majik.Core.Stack.IStackObject item) => item is TriggeredAbility
-            { SourceObject: { } origin } ability && origin == source && (filter is null || filter(ability));
+            { SourceObject: { } origin } ability && origin == source && !ability.IsStackCopy
+            && (filter is null || filter(ability));
         return _pending.Any(Matches) || _stack.GetAll().Any(Matches);
     }
 

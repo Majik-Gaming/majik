@@ -147,9 +147,13 @@ public sealed partial class TriggeringCastPaymentInAGameTests
     {
         using var game = CastWithTargetsInAGameTests.Table(4);
         game.SetTurn(game.Alice);
-        var source = (Permanent)PlaceWatcher(game);
+        var effect = new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.Draw(new QuantityDef.TriggeringCastManaSpent()),
+            new EffectDef.GainLife(QuantityDef.AnnouncedX)));
+        var source = (Permanent)PlaceWatcher(game, WatcherFrame(effect));
         var incarnation = source.Ref;
-        var spell = await CastFixture(game, "{4}{R}", "4R");
+        game.Script(game.Alice).QueueX(4);
+        var spell = await CastFixture(game, "{X}{R}", "4R");
         using (game.Game.EnterScope())
         {
             SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell, game.Alice);
@@ -195,6 +199,8 @@ public sealed partial class TriggeringCastPaymentInAGameTests
         await game.ResolveAsync();
         Assert.Equal(5, game.Alice.Zones.Hand.Count);
         Assert.Equal(5, game.Bob.Zones.Hand.Count);
+        Assert.Equal(24, game.Alice.LifeTotal);
+        Assert.Equal(24, game.Bob.LifeTotal);
     }
 
     [Fact]

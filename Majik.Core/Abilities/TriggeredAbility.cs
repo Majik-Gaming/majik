@@ -401,18 +401,38 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private readonly record struct ModalEntry(Guid Id, AnnouncedMode Mode, TriggerFiring Firing,
         Layers.Timestamp CopyEffect, int? CopiedFlipFace);
 
-    private sealed record CopiedMode(ModalResolution? Trace, int? SourceTransforms) : IModalResolutionState;
+    private sealed record CopiedTrigger(ModalResolution? Trace, int? SourceTransforms, Guid AbilityId) : IModalResolutionState;
 
-    private sealed class ModalStackState(ModalEntry entry) : IModalResolutionState
+    private class ModalStackState(ModalEntry entry) : IModalResolutionState
     {
         internal ModalEntry? Entry { get; set; } = entry;
         public ModalResolution? Trace { get; set; }
     }
 
+    private sealed class CopiedModalStackState(ModalEntry entry, CopiedTrigger copy) : ModalStackState(entry)
+    {
+        internal CopiedTrigger Copy { get; } = copy;
+    }
+
+    private CopiedTrigger? CopyState => _modalState switch
+    {
+        CopiedTrigger copy => copy,
+        CopiedModalStackState modal => modal.Copy,
+        _ => null,
+    };
+
+    internal bool IsStackCopy => CopyState is not null;
+
+    // CR 707.10b: resolution counts use the original ability's lineage; registrations use _firingOf.
+    internal Guid ResolutionAbilityId => CopyState?.AbilityId ?? RegisteredOriginal.Id;
+
     internal bool HasStackedMode => _modalState is ModalStackState;
 
-    private void SaveMode(Guid entryId, AnnouncedMode choice) =>
-        _modalState = new ModalStackState(new(entryId, choice, Firing, CopyEffect, CopiedFlipFace));
+    private void SaveMode(Guid entryId, AnnouncedMode choice)
+    {
+        var entry = new ModalEntry(entryId, choice, Firing, CopyEffect, CopiedFlipFace);
+        _modalState = CopyState is { } copy ? new CopiedModalStackState(entry, copy) : new ModalStackState(entry);
+    }
 
     private ModalEntry? ModalEntryOf(Guid entryId) =>
         _modalState is ModalStackState { Entry: { } entry } && entry.Id == entryId ? entry : null;
@@ -448,7 +468,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool TargetCountsFit(IReadOnlyList<TargetRequest?> requests, bool waiting = false)
     {
         var slots = _held.Slots;
-        if (!waiting && AnnouncedTargetCeilings is { } ceilings) requests = ceilings.Apply(requests);
+        if (!waiting && AnnouncedTargetCeilings is { } ceilings)
+        {
+            if (ceilings.Maxima.IsDefault || ceilings.Maxima.Length != requests.Count) return false;
+            requests = ceilings.Apply(requests);
+        }
         if (slots.Count > requests.Count || !waiting && slots.Count != requests.Count) return false;
         for (var index = 0; index < slots.Count; index++)
         {
@@ -459,123 +483,41 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         return true;
     }
 
-    /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
-    internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
+    // CR 707.10: read the exact announcement under the stamp lock. A copy needs a
+    // committed entry, including when the stamp names no source incarnation.
+    internal bool TryReadCopyOccurrence(Guid entryId, out Simulation.TriggerOccurrence occurrence)
     {
-        var program = Program;
-        var supportsCopy = program switch
-        {
-            Simulation.TriggerProgram.TurnScopedProgram => true,
-            Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
-            Simulation.TriggerProgram.FrameProgram
-            {
-                Frame.Effect: Definitions.EffectDef.WhereX
-                {
-                    Amount: Definitions.QuantityDef.OpponentsAttackedThisTurn,
-                    Then: Definitions.EffectDef.ModifyPt { Who: Definitions.Affected.Each },
-                },
-            } when Source is Permanent => true,
-            Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
-            Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.ExileTopForPlay
-                { Count: Definitions.QuantityDef.OpponentsAttackedThisTurn } } when Source is Permanent => true,
-            Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
-                HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
-                || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
-                || Definition is { When: Definitions.TriggerDef.AttacksSelf, Effect: Definitions.EffectDef.AddFixedMana
-                    { Lasts: Mana.ManaDuration.Turn } or Definitions.EffectDef.AddManaOfChosenColor { Lasts: Mana.ManaDuration.Turn } }
-                || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
-                    or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },
-            _ => false,
-        };
-        if (!supportsCopy || !CarriesOnlyItsProgram || Source is not ICard source)
-            throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
-
+        occurrence = default;
         lock (_firingStamps)
         {
+            if (!_entryStamps.TryGetValue(entryId, out var stamp)) return false;
             var modal = ModalEntryOf(entryId);
-            if (!_entryStamps.TryGetValue(entryId, out var stamp) || HasTypedMode && modal is null)
-                throw new InvalidOperationException("The trigger has no stack entry to copy.");
-            var requests = modal is { } entry ? RequestsForMode(entry.Mode.Choice).Requests : TargetRequests;
-            if (!TargetCountsFit(requests))
-                throw new InvalidOperationException("The trigger entry does not hold its announced targets.");
-            if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
-                throw new InvalidOperationException("The copy needs a controller still in this game.");
-
-            // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-            var copy = program switch
-            {
-                Simulation.TriggerProgram.FrameProgram frame =>
-                    frame.Frame.Build(source, controller, restored: null, carriedProgram: frame),
-                Simulation.TriggerProgram.TurnScopedProgram delayed =>
-                    delayed.Build(new DelayedObjectOperands(source, ((DelayedTriggeredAbility)this).About,
-                        (stamp.Object, stamp.Transforms), ExpiresAtCleanup: true), controller, identity: null),
-                _ => Keywords.Demonstrate.Build(source, controller),
-            };
-            copy.SourceObject = stamp.Object;
-            copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
-            copy._sourceTransformCount = stamp.Transforms;
-            copy._held = _held;
-            copy.AnnouncedTargetCeilings = AnnouncedTargetCeilings;
-            copy.Firing = modal?.Firing ?? Firing;
-            copy.CopyEffect = modal?.CopyEffect ?? CopyEffect;
-            copy.CopiedFlipFace = modal is { } copied ? copied.CopiedFlipFace : CopiedFlipFace;
-            if (modal is { Mode: var mode })
-            {
-                copy._chosenModes = mode.Choice;
-                copy._modalState = new CopiedMode(
-                    mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
-                    stamp.Transforms);
-            }
-            return copy;
+            if (Simulation.TriggerProgram.Select(this, Simulation.TriggerSite.StackSeated, modal?.Mode) != Simulation.TriggerCarry.Build)
+                return false;
+            var (source, controller, transforms, history) = stamp;
+            occurrence = ReadOccurrence(entryId, source, controller, transforms, history, modal);
+            return DivisionFits(occurrence);
         }
     }
 
-    /// <summary>CR 707.10b. A typed reflexive copy keeps the creator's source and the paid amount in its program.</summary>
-    internal TriggeredAbility CopyReflexiveOnStack(Guid entryId, Player controller)
+    // Allocations are in declaration order, one for each position in the divided slot.
+    private bool DivisionFits(Simulation.TriggerOccurrence occurrence)
     {
-        if (Program is not Simulation.TriggerProgram.FrameProgram { IsReflexive: true } program
-            || !CarriesOnlyItsProgram || Source is not ICard source)
-            throw new InvalidOperationException("Only a typed reflexive trigger can be copied here.");
-        if (controller.HasLost || (Controller.Game is { } game && !ReferenceEquals(controller.Game, game)))
-            throw new InvalidOperationException("The copy needs a controller still in this game.");
-
-        var copy = program.Frame.Build(source, controller);
-        lock (_firingStamps)
+        if (DamageDivision is not { TargetSlotIndex: var index } spec) return occurrence.Division is null;
+        var slots = _held.Slots;
+        if ((uint)index >= (uint)slots.Count) return false;
+        var slot = slots[index];
+        if (occurrence.Division is not { } division) return slot.Count == 0;
+        if (division.Count != slot.Count) return false;
+        long total = 0;
+        for (var i = 0; i < division.Count; i++)
         {
-            if (!_entryStamps.TryGetValue(entryId, out var stamp))
-                throw new InvalidOperationException("The reflexive trigger has no stack entry to copy.");
-            copy.SourceObject = stamp.Object;
-            copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
-            copy._held = _held;
+            if (division[i] is not { Amount: > 0 } share || share.TargetSlotPosition != i
+                || !ReferenceEquals(share.Target, slot[i].Chosen))
+                return false;
+            total += share.Amount;
         }
-        return copy;
-    }
-
-    // CR 707.10b: a copy of the firing retains the original source and exact named objects.
-    internal DelayedTriggeredAbility CopyDelayedOnStack(Guid entryId, Player controller)
-    {
-        if (Program is Simulation.TriggerProgram.TurnScopedProgram)
-            return (DelayedTriggeredAbility)CopyAnnouncedOnStack(entryId, controller);
-        if (this is not DelayedTriggeredAbility delayed || Program is not Simulation.TriggerProgram.DelayedObjectProgram program
-            || !CarriesOnlyItsProgram || Source is not ICard source)
-            throw new InvalidOperationException("Only a typed delayed object trigger can be copied here.");
-        if (controller.HasLost || (Controller.Game is { } game && !ReferenceEquals(controller.Game, game)))
-            throw new InvalidOperationException("The copy needs a controller still in this game.");
-
-        lock (_firingStamps)
-        {
-            if (!_entryStamps.TryGetValue(entryId, out var stamp))
-                throw new InvalidOperationException("The delayed trigger has no stack entry to copy.");
-            var copy = program.Build(new DelayedObjectOperands(source, delayed.About, (stamp.Object, stamp.Transforms),
-                delayed.ExpiresAtCleanup), controller, identity: null);
-            copy.SourceObject = stamp.Object;
-            copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
-            copy.Firing = Firing;
-            return copy;
-        }
+        return slot.Count == 0 || spec.AnnouncementAmount is not null || total == spec.TotalDamage;
     }
 
     internal void DiscardModeAnnouncement()
@@ -674,9 +616,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 or Definitions.TriggerDef.SpellCastFromHand,
         };
 
-    private bool CapturesCastTargetCount => Program?.FiringFrame is
-        { When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
-
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
 
@@ -706,7 +645,20 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     public Player? DefendingPlayer => TriggeringAttack?.DefendingPlayer
         ?? (SourceObject is { } self ? Combat.CombatStatus.Of(Controller)?.DefendingPlayerOf(self) : null);
 
-    internal void RestoreFiring(TriggerFiring earlier) => Firing = earlier;
+    internal TriggerFiring FiringOfEntry(Guid? entryId)
+    {
+        lock (_firingStamps) return entryId is { } id ? ModalEntryOf(id)?.Firing ?? Firing : Firing;
+    }
+
+    internal void RestoreFiring(TriggerFiring firing)
+    {
+        lock (_firingStamps)
+        {
+            Firing = firing;
+            if (_modalState is ModalStackState { Entry: { } entry } state)
+                state.Entry = entry with { Firing = firing };
+        }
+    }
 
     /// <summary>CR 603.3 — "that spell": the condition of a cast trigger keeps the
     /// spell its event named (<see cref="ResolutionContext.TriggeringCastSpell"/>).</summary>
@@ -859,12 +811,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             var (source, controller, history) = _firingStamps.Count > 0
                 ? _firingStamps.Dequeue()
                 : (SourceObject, ControllerWhenTriggered, _sourceHistory);
-            var transforms = this is DelayedTriggeredAbility
-                ? SourceTransformsWhenCreated
+            var transforms = _modalState is CopiedTrigger copied ? copied.SourceTransforms
+                : this is DelayedTriggeredAbility ? SourceTransformsWhenCreated
                 : (Source as Card)?.MdfcState?.TransformCount;
             if (HasTypedMode)
             {
-                if (_modalState is CopiedMode copied) transforms = copied.SourceTransforms;
                 // CR 603.3c, 700.2b: the entry is committed. Copies and restored stack entries have
                 // a chosen mode of their own but never prepare a new use.
                 if (_modalState is PendingModeHistory { AnnouncementTurn: { } turn } pending
@@ -966,27 +917,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         _ = Condition.ZoneTiming; // Reject an unclassified zone-change condition at construction.
         ActiveWhen = activeWhen;
 
-        // PLAN 08 — per-game deterministic id. Reseeded from the ambient
-        // DeterministicIdSource inside a game scope; Guid.NewGuid() fallback
-        // outside one.
-        if (restored is { } saved)
-        {
-            // #6048 — the firing a copy of the game restores is the one it was: it takes nothing from
-            // the copy's id sequence, replay slots or clock.
-            (Id, ReplayTriggerSlot, Timestamp) = (saved.Id, saved.ReplaySlot, saved.Timestamp);
-        }
-        else
-        {
-            Id = DeterministicIdScope.NewId();
-            ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
-            // Determinism (PLAN 08 prerequisite): order-determining timestamp comes
-            // from the per-game logical clock, not wall-clock. Consumed by
-            // ApnapOrdering.Triggers (a player's abilities, in the order they
-            // triggered). The clock assigns in construction order
-            // (the same order UtcNow approximated) so trigger ordering is unchanged
-            // but now reproducible on replay.
-            Timestamp = LogicalClockScope.Current.NextTimestamp();
-        }
+        var identity = restored ?? FreshIdentity(Source);
+        (Id, ReplayTriggerSlot, Timestamp) = (identity.Id, identity.ReplaySlot, identity.Timestamp);
         _resolutionState = ResolutionState.NotResolving();
         _interveningIfFor = interveningIfFor;
         InterveningIf = interveningIfFor is null ? interveningIf : () => interveningIfFor(this);
@@ -1015,11 +947,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         }
     }
 
-    /// <summary>
-    /// What one firing of this ability is, as it waits for the stack (<paramref name="entryId"/>
-    /// null) or is on it as that entry (CR 603.3, 603.10a): its identity, the object and controller
-    /// it triggered for, and what its event named. Read-only; the firing is not changed.
-    /// </summary>
+    // The order is shared by normal construction and CR 707.10 copies, for replay.
+    internal static Simulation.TriggerIdentity FreshIdentity(object source)
+    {
+        var id = DeterministicIdScope.NewId();
+        var slot = (source as Card)?.NextReplayTriggerSlot();
+        return new(id, LogicalClockScope.Current.NextTimestamp(), slot);
+    }
+
+    /// <summary>The firing a fork carries, waiting or on the stack (CR 603.3, 603.10a).</summary>
     internal Simulation.TriggerOccurrence ExportOccurrence(Guid? entryId,
         ref Dictionary<TriggeredAbility, Queue<Simulation.TriggerOccurrence>>? remaining)
     {
@@ -1033,58 +969,63 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 (source, controller, transforms, history) = held;
             else if (entryId is null && _firingStamps.Count > 1)
             {
-                // EnqueuePending can queue one object several times. Read its FIFO once, without
-                // consuming a stamp in the source game or searching from the front for each firing.
+                // A reused registration can be waiting more than once. Read its FIFO without consuming stamps.
                 rest = new(_firingStamps.Count);
                 foreach (var stamp in _firingStamps)
-                    rest.Enqueue(new(Id, Timestamp, ReplayTriggerSlot, null, stamp.Object, stamp.Controller,
-                        null, stamp.History, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant));
+                    rest.Enqueue(ReadOccurrence(null, stamp.Object, stamp.Controller, null, stamp.History));
                 (remaining ??= new(ReferenceEqualityComparer.Instance)).Add(this, rest);
                 return rest.Dequeue();
             }
             else if (entryId is null && _firingStamps.TryPeek(out var waiting))
                 (source, controller, history) = waiting;
-            if (entryId is { } id && ModalEntryOf(id) is { } modal)
-                return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller, transforms, history,
-                    modal.Firing, modal.CopyEffect, modal.CopiedFlipFace, GrantedByConditionalSelfGrant);
-            return new(Id, Timestamp, ReplayTriggerSlot, entryId, source, controller,
-                transforms, history, Firing, CopyEffect, CopiedFlipFace, GrantedByConditionalSelfGrant);
+            return ReadOccurrence(entryId, source, controller, transforms, history, entryId is { } id ? ModalEntryOf(id) : null);
         }
     }
 
-    /// <summary>
-    /// This ability, built for a copy of the game, takes the firing <paramref name="occurrence"/>
-    /// (#6048): its stamps for the stack entry or the queue, its controller and what its event named,
-    /// mapped to the copy by the caller. It is a firing of <paramref name="registered"/>, the copy's
-    /// own registration of the ability, when the copy has one. <paramref name="targets"/> are the
-    /// ones its original chose as it went on the stack, held as they were and mapped to the copy
-    /// (CR 603.3d, 400.7); none for a firing still waiting.
-    /// </summary>
-    internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence, Player? controller,
-        TriggerFiring firing, TriggeredAbility? registered, HeldTargets? targets = null, AnnouncedMode? mode = null)
+    private Simulation.TriggerOccurrence ReadOccurrence(Guid? entryId, ObjectRef? source, Player? controller,
+        int? transforms, Layers.DurationHistory? history, ModalEntry? modal = null)
     {
-        _firingOf = registered;
-        // The restored shell did not pass through the registration rebinder. Even its empty
-        // target holder must belong to this game (CR 603.3d, #6048).
-        _held = targets ?? new HeldTargets([]);
-        IsRestoredOccurrence = true;
-        Firing = firing;
+        var stacked = entryId is not null;
+        return new(new(Id, Timestamp, ReplayTriggerSlot), entryId, source, controller, transforms, history,
+            modal?.Firing ?? Firing, modal?.CopyEffect ?? CopyEffect,
+            modal is { } announced ? announced.CopiedFlipFace : CopiedFlipFace,
+            GrantedByConditionalSelfGrant, IsGranted,
+            stacked ? _held : null, stacked ? AnnouncedTargetCeilings : null, modal?.Mode,
+            stacked ? _chosenDamageDivision : null, stacked ? CopyState?.AbilityId : null);
+    }
+
+    // CR 603.3d, 400.7, 707.10: the materializer imports the choices and their held objects.
+    // The caller then places the firing on its route (live push, restored entry or queue).
+    internal void ImportOccurrence(Simulation.TriggerOccurrence occurrence)
+    {
+        _held = occurrence.Targets ?? HeldTargets.None;
+        AnnouncedTargetCeilings = occurrence.Ceilings;
+        _chosenDamageDivision = occurrence.Division;
+        _chosenModes = occurrence.Mode?.Choice;
+        if (occurrence.CopiedAbilityId is { } id)
+            _modalState = new CopiedTrigger(occurrence.Mode?.Trace, occurrence.Transforms, id);
+        Firing = occurrence.Firing;
         SourceObject = occurrence.SourceObject;
-        ControllerWhenTriggered = controller;
+        ControllerWhenTriggered = occurrence.Controller;
         _sourceHistory = occurrence.History;
         CopyEffect = occurrence.CopyEffect;
         CopiedFlipFace = occurrence.CopiedFlipFace;
         GrantedByConditionalSelfGrant = occurrence.GrantedByConditionalSelfGrant;
-        lock (_firingStamps)
+        IsGranted = occurrence.IsGranted;
+    }
+
+    internal void RestoreOccurrencePlacement(Simulation.TriggerOccurrence occurrence, TriggeredAbility? registered)
+    {
+        _firingOf = registered;
+        IsRestoredOccurrence = true;
+        if (occurrence.EntryId is { } entry)
         {
-            if (occurrence.EntryId is { } entry)
-            {
-                _entryStamps[entry] = (occurrence.SourceObject, controller, occurrence.Transforms, occurrence.History);
-                if (mode is { } announced) SaveMode(entry, announced);
-            }
-            else
-                _firingStamps.Enqueue((occurrence.SourceObject, controller, occurrence.History));
+            _entryStamps[entry] = (occurrence.SourceObject, occurrence.Controller, occurrence.Transforms, occurrence.History);
+            if (occurrence.Mode is { } announced) SaveMode(entry, announced);
+            _chosenModes = null;
         }
+        else
+            _firingStamps.Enqueue((occurrence.SourceObject, occurrence.Controller, occurrence.History));
     }
 
     /// <summary>

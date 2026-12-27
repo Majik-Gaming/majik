@@ -130,6 +130,10 @@ other than the front has its own Flash only (`SpellFace.HasFlash`), never the fr
 alternative cost judges timing. A modal double-faced card's back spell face is built by a factory and declares no
 flash of its own.
 
+### Copying a triggered ability on the stack
+
+A copier offers the exact announced entry of a card-backed trigger whose typed program can rebuild it (CR 603.3, 707.10). The live copy and a game fork rebuild through that program and import the same stamped occurrence. The copy gets a fresh identity and controller, retains the event and announced choices, and can change targets when the copying effect allows it (CR 707.10b–c). Choices and intervening conditions at resolution are checked for each entry (CR 603.4–5). Only actual firings count toward Saga and Siege state-based actions (CR 704.5s, 704.5v, 715.4).
+
 ### Spell programs in simulations
 
 A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
