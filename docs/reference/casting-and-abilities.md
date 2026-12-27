@@ -931,3 +931,4 @@ A creation instruction that gives a token an X/X body reads its typed quantity o
 A copy keeps that determined body (CR 707.2). A 0/0 still enters and then dies at the state-based action check (CR 704.5f).
 A next-end-step exile holds the committed battlefield identities from the batch and fires once at the next beginning of an end
 step (CR 400.7, 513.1, 603.7). Copies of the trigger keep those identities. Copies of the tokens do not acquire the delayed exile.
+Both bots make such tokens only when they can still fight (`BriefTokenPolicy`, asked through `TurnChangePolicy`).

@@ -341,6 +341,62 @@ public sealed partial class VariableBodyTokensInAGameTests
         Assert.Equal([paid, free], await new HeuristicBotAgent().OrderTriggersAsync(game.Context(), [free, paid]));
     }
 
+    // CR 513.1-2: made after the attack, or on another turn with nothing to block, the tokens are gone before they can fight.
+    [Theory]
+    [InlineData("Feral Lightning", 2, 0, StepStateType.PreCombatMain, true)]
+    [InlineData("Feral Lightning", 2, 0, StepStateType.PostCombatMain, false)]
+    [InlineData("Rakdos Guildmage", 2, 0, StepStateType.PreCombatMain, true)]
+    [InlineData("Rakdos Guildmage", 2, 0, StepStateType.PostCombatMain, false)]
+    [InlineData("Rakdos Guildmage", 2, 0, StepStateType.End, false)]
+    [InlineData("Rakdos Guildmage", 2, 1, StepStateType.Upkeep, false)]
+    [InlineData("Rakdos Guildmage", 2, 1, StepStateType.PostCombatMain, false)]
+    [InlineData("Rakdos Guildmage", 2, 1, StepStateType.End, true)]
+    [InlineData("Rakdos Guildmage", 4, 1, StepStateType.End, false)]
+    [InlineData("Rakdos Guildmage", 4, 3, StepStateType.End, true)]
+    public async Task BothBotsMakeTheTokensOnlyWhenTheyCanFight(string card, int seats, int active, StepStateType step, bool makes)
+    {
+        foreach (var client in new[] { false, true })
+        {
+            using var game = CastWithTargetsInAGameTests.Table(seats);
+            for (var i = 0; i < 6; i++) game.Place(game.Alice, "Mountain");
+            var source = game.Place(game.Alice, card, card == "Feral Lightning" ? ZoneType.Hand : ZoneType.Battlefield);
+            game.SetTurn(game.Players[active], turn: 5);
+            game.SetAgent(game.Alice, client ? Majik.Bot.BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
+            if (!client && source.Zone == ZoneType.Battlefield)
+            {
+                // The engine's bot activates only from mana that is already in its pool: its judge is asked instead.
+                var make = source.Abilities.OfType<ActivatedAbility>().Last();
+                Assert.Equal(makes, TurnChangePolicy.WorthActivating(make, game.Context(game.Alice).AtStep(step)));
+                continue;
+            }
+
+            var entries = game.Record<CardMovedEvent>();
+            await game.BeginStepAsync(step);
+            Assert.Equal(makes, entries.Any(move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheBotMakesABlockerOnlyForAnAttackOnIt(bool attacked)
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Rakdos Guildmage");
+        var attacker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        attacker.ClearSummoningSickness();
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, attacked ? game.Alice : game.Carol)]));
+        game.SetAgent(game.Alice, Majik.Bot.BotSeat.Create(game.Alice, "Midrange", seed: 1));
+        var made = new List<StepStateType?>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true }) made.Add(game.Context().CurrentPhase);
+        });
+        await game.RunTurnAsync(game.Bob, 5);
+        Assert.Equal(attacked ? [StepStateType.DeclareAttackers] : [], made);
+    }
+
     private static Permanent[] Tokens(Player player) =>
         [.. player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken)];
 }
