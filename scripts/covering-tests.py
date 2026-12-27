@@ -1045,6 +1045,7 @@ def card_clauses(project, targets, scoped):
             clauses.update((f"{name}.{method}", True) for method in methods)
         else:
             clauses[name + "."] = False
+            clauses[name + "+"] = False
     return clauses
 
 
@@ -1107,7 +1108,9 @@ def list_tests(root, project, listed_file, env, runner, settings=None):
     if status != 0 or not listed:
         raise Problem(f"{project}: could not list the {'filtered tests' if settings else 'tests of the assembly'} "
                       f"(exit {status})")
-    return collections.Counter(listed)
+    # VSTest can emit the same fully qualified method in several discovery
+    # batches. The batches differ with a filter, so only the names are stable.
+    return set(listed)
 
 
 def show_mismatches(expected, actual):
@@ -1122,13 +1125,13 @@ def card_preflight(root, project, clauses, folder, env, runner, out, limit):
     settings = folder / f"{project}.runsettings"
     results = folder / f"{project}.results"
     command = card_command(project, clauses, settings, results)
+    print(f"# Discovering tests in {project}", file=out, flush=True)
     listed = list_tests(root, project, folder / f"{project}.tests", env, runner)
     prefixes = tuple(name for name, exact in clauses.items() if not exact)
-    expected = collections.Counter({name: count for name, count in listed.items()
-                                    if clauses.get(name) or name.startswith(prefixes)})
+    expected = {name for name in listed if clauses.get(name) or name.startswith(prefixes)}
     counts = collections.Counter()
-    for name, count in expected.items():
-        counts[name.rsplit(".", 1)[0]] += count
+    for name in expected:
+        counts[name.rsplit(".", 1)[0]] += 1
     heaviest = ", ".join(f"{name[len(project) + 1:]} ({count})" for name, count in counts.most_common(5))
     total = sum(counts.values())
     print(f"# {project}: {total} discovered cases (limit {limit}); largest classes: {heaviest}", file=out, flush=True)
@@ -1142,15 +1145,18 @@ def card_preflight(root, project, clauses, folder, env, runner, out, limit):
     actual = list_tests(root, project, folder / f"{project}.filtered", env, runner, settings)
     if actual != expected:
         raise Problem(f"{project}: discovery disagrees with the requested filter; it may be cut or ignored: "
-                      + show_mismatches(set(expected), set(actual)))
-    return command, results, set(expected)
+                      + show_mismatches(expected, actual))
+    return command, results, expected
 
 
 def card_project_run(root, project, preflight, rows, env, runner, out, limit):
     command, results, expected = preflight
     status = runner(root, command, env)
     failed = [f"{project} (exit {status})"] if status != 0 else []
-    reported, seconds = test_report(results)
+    try:
+        reported, seconds = test_report(results)
+    except (OSError, KeyError, ValueError, xml.etree.ElementTree.ParseError) as error:
+        return failed + [f"{project}: could not read the TRX report ({type(error).__name__})"]
     ran = set(reported)
     if not ran:
         failed.append(f"{project}: no test ran: vstest rejected the filter (see 'Incorrect format for TestCaseFilter' "

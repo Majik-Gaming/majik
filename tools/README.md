@@ -92,7 +92,7 @@ tools/card-guards.sh <base>   # or against another base
 - **It checks the filter and budget.** Before running any test, it lists each assembly's tests with and without
   the run settings. It prints the case count and largest classes and refuses a filter that selects different
   tests than intended or more than 2,000 discovered cases per project. Use `--max-cases N` to override.
-  Discovery counts a deferred theory as one entry. The TRX checks the actual results and reports when those rows
+  Discovery counts distinct method names. The TRX checks the actual results and reports when theory rows
   push a run over budget or a class takes more than triple or less than a third of its recorded time.
   `CardFilter` supplies the changed cards to the per-card helpers and theories.
 - **It refuses an out-of-date build**, since `--no-build` would pass on the old assemblies. `Directory.Build.targets`

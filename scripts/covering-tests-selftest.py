@@ -973,11 +973,12 @@ def card_filter_of(project, targets):
 
 def card_selection_cases():
     _, exact = card_filter_of("Majik.Core.Tests", {("class", "Zones.ZoneTests")})
-    check(exact == "FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests.", f"card run: the filter ({exact})")
+    check(exact == "FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests.|FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests+",
+          f"card run: the filter includes nested tests ({exact})")
     many = {("class", f"Zones.LongClassName{i:05}Tests") for i in range(1500)}
     for project in ("Majik.Core.Tests", "Majik.Core.Api.Tests"):
         command, long = card_filter_of(project, many)
-        check(long.count("FullyQualifiedName~") == 1500, f"card run: one filter of every class, {len(long)} characters")
+        check(long.count("FullyQualifiedName~") == 3000, f"card run: one filter of every class, {len(long)} characters")
         # Git Bash, started by Python, cuts an argument with a space, "(", "*" or the like at 8,186 characters.
         check("--filter" not in command and max(len(a) for a in command) < 1000,
               f"card run: no part of the command grows with the classes ({max(len(a) for a in command)})")
@@ -1243,7 +1244,7 @@ def card_run_cases():
 
             def apply_filter(names, settings):
                 text = xml.etree.ElementTree.parse(settings).findtext("RunConfiguration/TestCaseFilter")
-                terms = re.findall(r"FullyQualifiedName([=~])([\w.]+)", text)
+                terms = re.findall(r"FullyQualifiedName([=~])([\w.+]+)", text)
                 return [name for name in names if any(name == t if op == "=" else t in name for op, t in terms)]
 
             def runner(_, command, environment):
@@ -1265,6 +1266,8 @@ def card_run_cases():
                             names = names[:1]
                         if filter_fault == "missing":
                             names = []
+                    elif not settings and names:
+                        names = [*names, names[0]]  # VSTest can discover the same method in two batches.
                     target = next(a for a in command if a.startswith("--ListTestsTargetPath:")).split(":", 1)[1]
                     pathlib.Path(target).write_text("".join(f"{n}\n" for n in names), encoding="utf-8")
                     return 0
