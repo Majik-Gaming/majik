@@ -340,7 +340,7 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
         var rendered = LineText.Bare(line.RecordText);
         Assert.Equal(rendered, family.TryRender(reading));
         Assert.Equal(frame, Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(rendered, card, out _));
-        Assert.Single(DefinitionGenerator.Readers.Where(reader => reader.Read(card, line) is not null));
+        Assert.Single(DefinitionGenerator.Readers, reader => reader.Read(card, line) is not null);
 
         var tokenStart = rendered.IndexOf("create ", StringComparison.Ordinal);
         var separator = rendered.IndexOf(", ", StringComparison.Ordinal);
