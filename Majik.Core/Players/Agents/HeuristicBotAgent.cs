@@ -64,6 +64,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// only casts spells for their printed cost.
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
+    private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -221,11 +222,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // consuming the CR 305.2 land drop via the loop's LandDropTracker). The
         // lands read are the ones the offer reads (PlayPermissions.Lands): in
         // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
-        if (land == null)
+        if (ctx.AllPlayers.Any(static seat => seat.Zones.Exile.CardsView.Count > 0))
         {
             var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-                .FirstOrDefault(c => !_failedThisTurn.Contains(c.InstanceId));
-            if (exileLand != null) land = exileLand;
+                .Where(c => !_failedThisTurn.Contains(c.InstanceId)).MinBy(Keywords.ExilePlayPermission.PlayPriority);
+            if (exileLand != null && (land == null || Keywords.ExilePlayPermission.PlayPriority(exileLand) != int.MaxValue))
+                land = exileLand;
         }
 
         if (land == null) return null;
@@ -294,6 +296,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
             }
         }
+
+        // Of equal bids the card whose permission ends first comes first: the ranking below keeps the order of equals.
+        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
+            bids = [.. bids.OrderBy(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card))];
 
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
@@ -394,8 +400,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ICard card)
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
-        if (_altCostProbe == null) return altBids;
-        foreach (var alt in _altCostProbe.CandidatesFor(card, ctx.Self, ctx))
+        var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
+        if (probe == null) return altBids;
+        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).

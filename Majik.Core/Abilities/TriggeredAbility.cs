@@ -472,6 +472,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 },
             } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
+            Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.ExileTopForPlay
+                { Count: Definitions.QuantityDef.OpponentsAttackedThisTurn } } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
                 || TriggeringCastManaSpent is not null || Firing.CastTypes != 0

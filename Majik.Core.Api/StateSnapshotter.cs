@@ -368,6 +368,13 @@ public static class StateSnapshotter
                 && (physical?.Layout == Layout.Flip || selected.IsFlip || flipped.IsFlipped) ? flipped.IsFlipped : null,
             UnlockedDoorOrdinals: card is Permanent { Zone: ZoneType.Battlefield } room && selected.IsRoom
                 ? new SelectedFaces(selected.Definition, room.UnlockedDoors).Ordinals.ToArray() : null);
+        var abilities = f.Abilities;
+        if (concrete is { Zone: ZoneType.Exile, RuntimeExilePlayWindow: { } window, RuntimeExileCastAllowedCaster: { } holder }
+            && ReferenceEquals(holder, viewer))
+        {
+            var permission = $"You may play this card from exile {window.Words}.";
+            abilities = [.. abilities, new AbilityDto("Permission", permission, Text: permission, Added: true)];
+        }
         return new CardSnapshotDto(
             IsPlayable: playable.IsPlayable,
             NotPlayableReason: playable.Reason,
@@ -382,7 +389,7 @@ public static class StateSnapshotter
             Toughness: f.Toughness,
             Tapped: f.Tapped,
             SummoningSickness: f.SummoningSickness,
-            Abilities: f.Abilities,
+            Abilities: abilities,
             ProducedManaColors: f.ProducedManaColors,
             Counters: f.Counters,
             ImprintedCards: imprinted,
