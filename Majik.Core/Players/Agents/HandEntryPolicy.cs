@@ -1,5 +1,8 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -17,9 +20,36 @@ public static class HandEntryPolicy
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
     /// valuable where one must be chosen (CR 609.3).</summary>
-    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
-        BestFirst(candidates).FirstOrDefault()
-        ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
+    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true)
+    {
+        ManaTypes? missing = null;
+        ICard? best = null, bestFixingLand = null;
+        var bestValue = int.MinValue;
+        var bestFixingValue = int.MinValue;
+        foreach (var card in candidates)
+        {
+            if (!Worth(card)) continue;
+            var value = SacrificeTradePolicy.Value(card);
+            if (value > bestValue) (best, bestValue) = (card, value);
+            if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
+                || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
+
+            missing ??= ManaTypes.Colors & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true);
+            if (value > bestFixingValue && AddsColor(card, missing.Value))
+                (bestFixingLand, bestFixingValue) = (card, value);
+        }
+        if (bestFixingLand is not null && best is not null && CurrentCharacteristics.HasType(best, CardType.Land))
+            return bestFixingLand;
+        return best ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
+    }
+
+    private static bool AddsColor(ICard card, ManaTypes missing)
+    {
+        if (missing == ManaTypes.None) return false;
+        foreach (var ability in card.Abilities)
+            if (ability is IManaAbility mana && (ManaCouldProduce.TypesOf(mana.ManaGenerated) & missing) != 0) return true;
+        return false;
+    }
 
     private static IEnumerable<ICard> BestFirst(IEnumerable<ICard> candidates) =>
         candidates.Where(Worth).OrderByDescending(card => SacrificeTradePolicy.Value(card));
