@@ -1100,7 +1100,7 @@ public class TriggerManager
                     $"{trigger} needs a card's turn history.")).TurnLedger;
                 if (trigger.OnceEachTurnLine is not null && UsedUp(trigger, ledger)) return null;
             }
-            var count = ContinuousEffectsService.TriggerCountFor(trigger, occurrence, source);
+            var count = ContinuousEffectsService.TriggerCountFor(trigger, occurrence, source, lookingBack: before is not null);
             if (count.Denied) return null;
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences,
                 count.Additional);
@@ -1128,7 +1128,11 @@ public class TriggerManager
             if (AlreadyCountedInBatch(match)) return;
 
             // CR 603.2c–d. Deduplicate the cause, then announce each firing independently.
-            for (var firing = 0; firing <= match.AdditionalFirings; firing++)
+            var additional = match.AdditionalFirings;
+            if (match.Ability.Condition is IBatchedTriggerCondition)
+                additional += (match.Event as CardMovedEvent ?? (match.Event as PermanentSacrificedEvent)?.Move)
+                    ?.Simultaneous?.AdditionalFiringsFor(match.Ability) ?? 0;
+            for (var firing = 0; firing <= additional; firing++)
                 PublishOccurrence(match, zoneMatch);
         }
     }

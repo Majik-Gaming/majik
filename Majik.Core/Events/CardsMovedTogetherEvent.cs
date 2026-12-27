@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Effects;
 
 namespace Majik.Core.Events;
 
@@ -11,6 +12,20 @@ namespace Majik.Core.Events;
 public sealed class SimultaneousMoves
 {
     private HashSet<ITriggeredAbility>? _fired;
+    private Dictionary<ITriggeredAbility, HashSet<ContinuousEffect>>? _additionalFirings;
+
+    // CR 603.2c-d. A grouped trigger can match several members of a mixed event. Each live rule
+    // contributes once to the group, even if it qualified for more than one matching member.
+    internal void AddTriggerCountRule(ITriggeredAbility ability, ContinuousEffect rule)
+    {
+        _additionalFirings ??= new(ReferenceEqualityComparer.Instance);
+        if (!_additionalFirings.TryGetValue(ability, out var rules))
+            _additionalFirings.Add(ability, rules = new(ReferenceEqualityComparer.Instance));
+        rules.Add(rule);
+    }
+
+    internal int AdditionalFiringsFor(ITriggeredAbility ability) =>
+        _additionalFirings?.TryGetValue(ability, out var rules) == true ? rules.Count : 0;
 
     // CR 603.2c. Each one-or-more ability fires once for this event.
     internal bool FirstOccurrenceOf(ITriggeredAbility ability) =>

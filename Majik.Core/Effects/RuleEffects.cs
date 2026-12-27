@@ -69,12 +69,19 @@ public static class RuleEffects
     }
 
     /// <summary>CR 603.2d, 611.3a — a static rule for instant or sorcery spells its controller casts or copies.</summary>
-    internal static CastOrCopyTriggerCount StaticCastOrCopyTriggerCount(TriggerCountChange change = TriggerCountChange.AddOne) =>
-        new(Definition(Selector.Source, new RuleChange.TriggerCount(TriggerCountCause.InstantOrSorceryCastOrCopy,
-            TriggerCountSource.PermanentYouControl, change), DurationDef.WhileAbilityExists));
+    internal static TriggerCountFrame StaticCastOrCopyTriggerCount(TriggerCountChange change = TriggerCountChange.AddOne) =>
+        new(new TriggerCountCause.InstantOrSorceryCastOrCopy(), change);
 
-    internal sealed record CastOrCopyTriggerCount(ContinuousEffectDef Definition) : FrameDef
+    /// <summary>CR 603.2d, 603.6a, 603.10a — a static rule for qualifying battlefield moves.</summary>
+    internal static TriggerCountFrame StaticBattlefieldTriggerCount(TriggerCountObjects objects,
+        TriggerPlayer whose = TriggerPlayer.APlayer, bool includesDeparture = false) =>
+        new(new TriggerCountCause.BattlefieldMove(objects, whose, includesDeparture), TriggerCountChange.AddOne);
+
+    internal sealed record TriggerCountFrame(TriggerCountCause Cause, TriggerCountChange Change) : FrameDef
     {
+        internal ContinuousEffectDef Definition { get; } = RuleEffects.Definition(Selector.Source,
+            new RuleChange.TriggerCount(Cause, TriggerCountSource.PermanentYouControl, Change), DurationDef.WhileAbilityExists);
+
         internal override void Materialize(FrameBuildContext context) =>
             context.WhileOnBattlefield(this, source => [CreateSelectedRule(Definition, source)], requireAbility: true);
     }

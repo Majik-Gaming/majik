@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -662,7 +663,28 @@ internal enum AttackedKinds
     Any = Player | Planeswalker | Battle,
 }
 
-internal enum TriggerCountCause { InstantOrSorceryCastOrCopy }
+internal abstract record TriggerCountCause
+{
+    internal sealed record InstantOrSorceryCastOrCopy : TriggerCountCause;
+
+    internal sealed record BattlefieldMove(TriggerCountObjects Objects, TriggerPlayer Whose, bool IncludesDeparture)
+        : TriggerCountCause
+    {
+        internal bool MatchesOrdinaryLand => Whose != TriggerPlayer.AnOpponent
+            && (Objects & (TriggerCountObjects.Permanent | TriggerCountObjects.Land)) != 0;
+    }
+}
+
+[Flags]
+internal enum TriggerCountObjects
+{
+    Permanent = 1,
+    Land = 2,
+    Artifact = 4,
+    Creature = 8,
+    Bird = 16,
+    Legendary = 32,
+}
 
 internal enum TriggerCountSource { PermanentYouControl }
 
