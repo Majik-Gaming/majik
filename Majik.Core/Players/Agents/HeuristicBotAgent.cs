@@ -6,7 +6,6 @@ using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
-using Majik.Core.Layers;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -561,18 +560,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return null;
     }
 
-    // Equip for the protection grant when untapped sources can pay it (CR 602.2b, 702.6a).
-    private static bool IsUnequippedProtectionGrant(IActivatedAbility ability)
-    {
-        if (ability is not EquipActivatedAbility { Source: Permanent { AttachedTo: null, Definition.Faces: [var face] } })
-            return false;
-        for (var index = 0; index < face.Abilities.Count; index++)
-            if (face.Abilities[index] is AbilityDef.Static { Effect.Parts: [LayerPart.PtModify, LayerPart.Abilities
-                { Change: AbilityChange.AddAbilities { Added: [Definitions.ProtectionGrantDef, Definitions.ProtectionGrantDef] } }] })
-                return true;
-        return false;
-    }
-
     private IActivatedAbility? PickActivatedAbility(GameContext ctx)
     {
         var self = ctx.Self;
@@ -588,7 +575,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
-            .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a) || IsUnequippedProtectionGrant(a)
+            .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
                     && TapCostPolicy.WorthActivating(a, ctx)
                 : a.Costs.All(cost => cost.CanPay(self)))

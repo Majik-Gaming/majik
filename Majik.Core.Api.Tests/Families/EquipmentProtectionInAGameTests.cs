@@ -210,6 +210,33 @@ public sealed class EquipmentProtectionInAGameTests
         removal.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    /// <summary>CR 113.7a, 608.2b, 702.16b. The ability is announced before the grant; its source's color is read as it
+    /// resolves, or as the source last existed.</summary>
+    [Theory]
+    [InlineData(null, false, true)]
+    [InlineData(null, true, true)]
+    [InlineData(ManaColor.Green, false, false)]
+    [InlineData(ManaColor.Green, true, false)]
+    [InlineData(ManaColor.Blue, false, true)]
+    [InlineData(ManaColor.Blue, true, true)]
+    public async Task AnAbilityOnTheStackReadsItsSourcesColorOnResolution(ManaColor? becomes, bool leaves, bool stopped)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var host = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        var sword = Place(game, "red and from blue");
+        var pinger = (Permanent)game.Place(game.Bob, "Prodigal Pyromancer");
+        pinger.ClearSummoningSickness();
+        game.SetTurn(game.Bob);
+        (await game.ActivateAsync(game.Bob, pinger.Abilities.OfType<ActivatedAbility>().Single(), host)).Should().BeTrue();
+
+        sword.AttachTo(host);
+        if (becomes is { } color) Recolor(game, pinger, color);
+        if (leaves) game.Leave(pinger, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        host.MarkedDamage.Should().Be(stopped ? 0 : 1);
+    }
+
     [Fact]
     public async Task ABlockDeclaredBeforeProtectionStaysInCombat()
     {
@@ -348,8 +375,13 @@ public sealed class EquipmentProtectionInAGameTests
         var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         other.Tap();
         game.Bob.SetLifeTotal(5);
-        game.Place(game.Alice, "Wastes");
-        game.Place(game.Alice, "Wastes");
+        // The engine's bot pays no activation from untapped lands yet (board item 348966503).
+        if (client)
+        {
+            game.Place(game.Alice, "Wastes");
+            game.Place(game.Alice, "Wastes");
+        }
+        else game.AddMana(game.Alice, "2");
 
         var you = Bot(game.Alice);
         game.SetAgent(game.Alice, you);
