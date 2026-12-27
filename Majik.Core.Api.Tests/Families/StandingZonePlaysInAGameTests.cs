@@ -1,6 +1,5 @@
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
-using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -127,7 +126,6 @@ public sealed partial class StandingZonePlaysInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Augur, 0)]
     public async Task AugurPlaysEveryPrintedLine(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);

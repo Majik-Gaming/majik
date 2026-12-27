@@ -6,11 +6,15 @@ namespace Majik.Core.Players.Agents;
 
 public static class LandPlayPreference
 {
-    /// <summary>The physical card for either kind of land action (CR 305, 712.12).</summary>
+    /// <summary>The shared land candidate, including a modal land played from a standing permission (CR 305, 712.12).</summary>
     public static ICard? CardIn(PriorityAction action) => action switch
     {
         PriorityAction.PlayLand land => land.Land,
-        PriorityAction.CastSpell { MdfcBackFace: true, Card: Card { MdfcState.CastableBackFace.IsLand: true } } face => face.Card,
+        PriorityAction.CastSpell
+        {
+            MdfcBackFace: true,
+            Card: Card { Zone: ZoneType.Library or ZoneType.Graveyard, MdfcState.CastableBackFace.IsLand: true }
+        } face => face.Card,
         _ => null,
     };
 

@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Bot.Search;
 
@@ -75,13 +76,15 @@ internal static class LegalActionEnumerator
                     if (landIndex >= 0)
                     {
                         var prior = LandPlayPreference.CardIn(result[landIndex])!;
-                        if (LandPlayPreference.Order(land).CompareTo(LandPlayPreference.Order(prior)) < 0)
+                        if ((land.Zone is ZoneType.Library or ZoneType.Graveyard
+                             || prior.Zone is ZoneType.Library or ZoneType.Graveyard)
+                            && LandPlayPreference.Order(land).CompareTo(LandPlayPreference.Order(prior)) < 0)
                             result[landIndex] = action;
                         continue;
                     }
                     landIndex = result.Count;
                     break;
-                case PriorityAction.CastSpell { Card.Zone: Majik.Core.Zones.ZoneType.Library } hidden
+                case PriorityAction.CastSpell { Card.Zone: ZoneType.Library } hidden
                     when !SeatCardView.Of(self, hidden.Card).MayKnowFace:
                     continue;
                 case PriorityAction.CastSpell cast when GivenUp(cast) is not null:
@@ -89,6 +92,9 @@ internal static class LegalActionEnumerator
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // #4318 — nor a free cast whose effect is empty now.
                     if (IsEmptyCast(ctx, self, cast, pools ??= new())) continue;
+                    break;
+                // A modal land offered from the hand or exile keeps its own search action.
+                case PriorityAction.CastSpell { MdfcBackFace: true, Card: Card { MdfcState.CastableBackFace.IsLand: true } }:
                     break;
                 // An adventure, a half or a back face: judged as the spell it announces, not as the card.
                 case PriorityAction.CastSpell cast when CastJudge.CastsAFace(cast):
