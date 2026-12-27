@@ -219,14 +219,16 @@ public static class ZonePlayPermissions
 
     /// <summary>The player's grants for <paramref name="zone"/> whose
     /// "as long as" condition holds, in the order given.</summary>
-    internal static IReadOnlyList<Grant> Holding(Player player, ZoneType zone)
+    internal static IReadOnlyList<Grant> Holding(Player player, ZoneType zone, bool? landOnTheirTurn = null)
     {
         var store = _ambient.Current;
         List<Grant> grants;
         lock (store.Gate)
         {
             if (store.Grants.Count == 0) return [];
-            grants = store.Grants.Where(g => ReferenceEquals(g.Player, player) && g.Permission.From == zone).ToList();
+            grants = store.Grants.Where(g => ReferenceEquals(g.Player, player) && g.Permission.From == zone
+                && (landOnTheirTurn is null || g.Permission.Lands is not null
+                    && (landOnTheirTurn == true || !g.Permission.DuringYourTurnOnly))).ToList();
         }
         // Outside the lock: a condition reads the board.
         return grants.Where(g => !StandingSource.IsLost(g.Source) && g.Permission.While?.Invoke(player) != false)
@@ -247,7 +249,8 @@ public static class ZonePlayPermissions
             foreach (var grant in store.Grants)
             {
                 var permission = grant.Permission;
-                if (!ReferenceEquals(grant.Player, player) || permission.From != ZoneType.Library
+                if (permission.TopVisibility <= visibility
+                    || !ReferenceEquals(grant.Player, player) || permission.From != ZoneType.Library
                     || StandingSource.IsLost(grant.Source)) continue;
                 if (permission.While is null)
                 {
@@ -262,7 +265,7 @@ public static class ZonePlayPermissions
         try
         {
             for (var i = 0; i < count; i++)
-                if (conditional[i].While!(player) && conditional[i].TopVisibility > visibility)
+                if (conditional[i].TopVisibility > visibility && conditional[i].While!(player))
                     visibility = conditional[i].TopVisibility;
             return visibility;
         }

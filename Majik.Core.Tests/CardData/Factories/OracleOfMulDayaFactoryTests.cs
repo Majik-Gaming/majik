@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -10,6 +9,7 @@ using Majik.Core.Rules;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -42,7 +42,7 @@ public class OracleOfMulDayaFactoryTests : IDisposable
     [Fact]
     public void Identity_ElfShaman_2_2_At3G()
     {
-        var oracle = OracleOfMulDayaFactory.Create(_alice);
+        var oracle = (Creature)NamedCardFactory.Create("Oracle of Mul Daya", _alice);
 
         oracle.Name.Should().Be("Oracle of Mul Daya");
         oracle.ManaCost.Should().Be("{3}{G}");
@@ -64,15 +64,16 @@ public class OracleOfMulDayaFactoryTests : IDisposable
     [Fact]
     public void GrantsOneAdditionalLandPlay()
     {
-        var oracle = OracleOfMulDayaFactory.Create(_alice);
-        ((Permanent)oracle).AdditionalLandPlaysGranted.Should().Be(1);
+        using var game = new TestGame();
+        game.Place(game.Alice, "Oracle of Mul Daya");
+        game.Services.LandDrops.EffectiveMaxLandDropsThisTurn(game.Alice).Should().Be(2);
     }
 
     [Fact]
     public void OnBattlefield_TopLand_IsPlayable_AndRevealed()
     {
         var (zones, effects) = BuildEngine();
-        var oracle = OracleOfMulDayaFactory.Create(_alice, effects);
+        var oracle = (Creature)NamedCardFactory.Create("Oracle of Mul Daya", _alice);
         var land = new Land("Forest", subtypes: new[] { CardSubtype.Forest });
         land.SetOwner(_alice);
         _alice.Zones.Library.AddCard(land);
@@ -91,7 +92,7 @@ public class OracleOfMulDayaFactoryTests : IDisposable
     {
         // Oracle is a LANDS-only grant — it never makes a nonland castable.
         var (zones, effects) = BuildEngine();
-        var oracle = OracleOfMulDayaFactory.Create(_alice, effects);
+        var oracle = (Creature)NamedCardFactory.Create("Oracle of Mul Daya", _alice);
         var bolt = new Instant("Lightning Bolt", "{R}");
         bolt.SetOwner(_alice);
         _alice.Zones.Library.AddCard(bolt);

@@ -48,6 +48,7 @@ public sealed class CountedAmountsInAGameTests
     {
         ["Abominable Treefolk"] = (2, 2),           // itself and the Snow-Covered Swamp
         ["Awakened Amalgam"] = (3, 3),
+        ["Captain Pike, Fullness of Time"] = (3, 3),
         ["The Traveler"] = (3, 3),
         ["Benalish Honor Guard"] = (2, 2),     // no legendary creature
         ["Beast of Burden"] = (12, 12),            // all creatures: seven, four and itself

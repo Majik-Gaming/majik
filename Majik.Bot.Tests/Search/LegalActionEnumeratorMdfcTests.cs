@@ -45,6 +45,22 @@ public class LegalActionEnumeratorMdfcTests
     }
 
     [Fact]
+    public void ForPriority_KeepsAHandMdfcAlongsideAnOrdinaryLand()
+    {
+        var s = new BotTestScenario();
+        var forest = new Land("Forest");
+        var sink = SinkIntoStuporFactory.Create(s.Self);
+        s.AddCardToHand(s.Self, forest);
+        s.AddCardToHand(s.Self, sink);
+
+        var actions = LegalActionEnumerator.ForPriority(s.Context, s.Self);
+
+        Assert.Contains(actions, a => a is PriorityAction.PlayLand play && ReferenceEquals(play.Land, forest));
+        Assert.Contains(actions, a => a is PriorityAction.CastSpell { MdfcBackFace: true } face
+            && ReferenceEquals(face.Card, sink));
+    }
+
+    [Fact]
     public void ForPriority_NoMdfcBackLandCast_WhenLandDropUsed()
     {
         var s = new BotTestScenario();

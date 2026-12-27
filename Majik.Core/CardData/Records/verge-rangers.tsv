@@ -1,0 +1,6 @@
+card	line	proved by	text
+Verge Rangers	hash	365f23399e5e5e1f	
+Verge Rangers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Scout Ranger 3/3
+Verge Rangers	1	family:combat-keyword(first strike)	First strike
+Verge Rangers	2	family:library-top-look(private)	You may look at the top card of your library any time.
+Verge Rangers	3	family:standing-zone-play(fewer-lands)	As long as an opponent controls more lands than you, you may play lands from the top of your library.

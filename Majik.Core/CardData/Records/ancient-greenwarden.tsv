@@ -1,0 +1,6 @@
+card	line	proved by	text
+Ancient Greenwarden	hash	e69653d0e6adec4e	
+Ancient Greenwarden	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Elemental 5/7
+Ancient Greenwarden	1	AncientGreenwardenInAGameTests.ItIsCastPlaysAGraveyardLandForTwoTriggersAndBlocksAFlyer, family:combat-keyword(reach)	Reach
+Ancient Greenwarden	2	AncientGreenwardenInAGameTests.ItIsCastPlaysAGraveyardLandForTwoTriggersAndBlocksAFlyer, family:standing-zone-play(graveyard-land)	You may play lands from your graveyard.
+Ancient Greenwarden	3	AncientGreenwardenInAGameTests.ItIsCastPlaysAGraveyardLandForTwoTriggersAndBlocksAFlyer, family:additional-trigger-firings(a land entering)	If a land entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
