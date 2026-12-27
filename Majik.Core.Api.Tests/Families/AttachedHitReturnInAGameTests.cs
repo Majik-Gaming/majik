@@ -1,10 +1,11 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
-using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -25,22 +26,6 @@ public sealed partial class AttachedHitReturnInAGameTests
 {
     private const string Sword = "Sword of Light and Shadow";
 
-    [Fact]
-    public void JoinedReturnDeclaresOneOptionalTarget()
-    {
-        var (head, words) = new AttachedHitLifeReturnEffectGame().Example;
-        var grammar = Grammar.Engine.Start();
-        var step = new ReturnFromGraveyardRow().Read(new Phrase(words[(words.IndexOf(" and ", StringComparison.Ordinal) + 5)..]) { AsStep = true }, grammar);
-        Assert.IsType<EffectDef.ReturnFromGraveyard>(step);
-        var target = Assert.Single(grammar.Targets);
-        Assert.Equal("up to one target creature card from your graveyard", GraveyardTargetPhrase.Print(target));
-        grammar = Grammar.Engine.Start();
-        var effect = Assert.IsType<EffectDef.Instructions>(new JoinedRow().Read(new Phrase(words), grammar));
-        Assert.True(JoinedRow.IsLifeThenOptionalReturn(effect));
-        var trigger = Assert.IsType<TriggerDef.AttachedCreatureHitsAPlayer>(grammar.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head)));
-        Assert.True(TriggerProduct.Allows(new AttachedCombatDamageRow(), trigger, new JoinedRow(), effect, grammar.Targets));
-    }
-
     [Theory]
     [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life " + AttachedHitLifeReturnEffectGame.Return, true)]
     [InlineData("Whenever enchanted creature deals combat damage to a player", "you gain 7 life " + AttachedHitLifeReturnEffectGame.Return, false)]
@@ -54,6 +39,17 @@ public sealed partial class AttachedHitReturnInAGameTests
     }
 
     [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    public async Task TheJoinedProductPlaysWithItsOwnEventAndInstructionFixtures(int seats, bool stolen)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        await TriggerProductGame.Play(game, game.Alice, stolen ? game.Bob : game.Alice,
+            new AttachedCombatDamageEventGame(), AttachedCombatDamageEventGame.Equipped,
+            new JoinedInstructionGame(), JoinedInstructionGame.LifeThenReturn);
+    }
+
+    [Theory]
     [InlineData(2, false, false)]
     [InlineData(2, true, false)]
     [InlineData(2, true, true)]
@@ -62,14 +58,22 @@ public sealed partial class AttachedHitReturnInAGameTests
     [InlineData(4, true, true)]
     public async Task TheTargetAndTheLaterReturnAreSeparateChoices(int seats, bool targetIt, bool returnIt)
     {
-        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, carol: seats == 4 ? seat : null,
+            dave: seats == 4 ? seat : null, playersGame: true);
         var you = game.Alice;
         var host = (Permanent)game.Place(you, "Grizzly Bears");
-        var sword = (Permanent)game.Place(you, Sword);
+        var sword = (Permanent)game.Place(you, Sword, ZoneType.Hand);
         var target = game.Place(you, "Hill Giant", ZoneType.Graveyard);
         var rival = game.Place(game.Bob, "Serra Angel", ZoneType.Graveyard);
         var noncreature = game.Place(you, "Forest", ZoneType.Graveyard);
 
+        game.SetTurn(you);
+        game.AddMana(you, "3");
+        Assert.True(CardImplementation.IsPlayable(sword, out var refusal), refusal);
+        Assert.True(await game.CastAsync(you, sword));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, sword.Zone);
         await Equip(game, sword, host);
         Assert.Equal((4, 4), (host.GetEffectivePower(), host.GetEffectiveToughness()));
         Assert.True(Protection.HasProtectionFromColor(host, ManaColor.White));
@@ -85,19 +89,14 @@ public sealed partial class AttachedHitReturnInAGameTests
             Assert.Equal(20, you.LifeTotal);
             return targetIt ? [target] : [];
         };
-        var offered = 0;
-        game.Script(you).OtherDeclarativeYesNoAnswer = question =>
-        {
-            if (!question.Contains(target.Name, StringComparison.Ordinal)) return null;
-            offered++;
-            Assert.Equal(23, you.LifeTotal);
-            return returnIt;
-        };
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
+        if (targetIt) game.Script(you).QueueYesNo(returnIt);
 
         await KeywordLines.Fight(game, you, [host]);
 
         Assert.Equal(1, targeting);
-        Assert.Equal(targetIt ? 1 : 0, offered);
+        Assert.Equal(targetIt ? 1 : 0, decisions.Entries.Count(entry => entry.Decision is YesNo));
         Assert.Equal(23, you.LifeTotal);
         Assert.Equal(16, game.Bob.LifeTotal);
         Assert.Equal(returnIt ? ZoneType.Hand : ZoneType.Graveyard, target.Zone);
@@ -152,6 +151,8 @@ public sealed partial class AttachedHitReturnInAGameTests
     [InlineData(4, "prevented", 0)]
     [InlineData(2, "planeswalker", 0)]
     [InlineData(4, "planeswalker", 0)]
+    [InlineData(2, "battle", 0)]
+    [InlineData(4, "battle", 0)]
     public async Task OnlyPositiveCombatDamageToAPlayerFires(int seats, string combat, int times)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
@@ -170,12 +171,22 @@ public sealed partial class AttachedHitReturnInAGameTests
             var blocker = (Permanent)game.Place(foe, "Hill Giant");
             await KeywordLines.Fight(game, you, [host], (blocker, host));
         }
-        else if (combat == "planeswalker")
+        else if (combat is "planeswalker" or "battle")
         {
-            var walker = (Permanent)game.Place(foe, "Karn, the Great Creator");
-            game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(host, walker)]));
+            Permanent defender;
+            if (combat == "battle")
+            {
+                game.Script(you).QueueChoice(_ => [foe]);
+                defender = (Permanent)await game.EnterAsync(you, "Invasion of Gobakhan // Lightshield Array");
+                await game.ResolveAsync();
+                Assert.Equal(foe.Id, defender.BattleProtectorId);
+                defender.Counters.Add(CounterType.Defense, 4);
+            }
+            else defender = (Permanent)game.Place(foe, "Karn, the Great Creator");
+
+            game.Script(you).QueueAttackers(new CombatPlan([new AttackerDeclaration(host, defender)]));
             await game.RunTurnAsync(you);
-            Assert.Contains(hits, hit => hit.Source == host && hit.TargetPlayer is null && hit.Amount > 0);
+            Assert.Contains(hits, hit => hit.Source == host && hit.TargetCard == defender && hit.Amount > 0);
         }
         else
         {
@@ -259,23 +270,29 @@ public sealed partial class AttachedHitReturnInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsEquipAttackAndRecoverTheBetterCreature(bool client)
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 100)]
+    [InlineData(true, 100)]
+    public async Task BothBotsEquipAttackAndRecoverTheBetterCreature(bool client, int otherCreatures)
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var you = game.Alice;
         var sword = (Permanent)game.Place(you, Sword);
         var host = (Permanent)game.Place(you, "Grizzly Bears");
         host.ClearSummoningSickness();
-        var cheap = game.Place(you, "Ornithopter", ZoneType.Graveyard);
+        var cheap = Enumerable.Range(0, otherCreatures)
+            .Select(_ => game.Place(you, "Ornithopter", ZoneType.Graveyard)).ToArray();
         var expensive = game.Place(you, "Serra Angel", ZoneType.Graveyard);
         game.SetTurn(you);
         // The engine bot needs floating activation mana (Project item 348966503).
         game.AddMana(you, "2");
         IPlayerAgent bot = client ? BotSeat.Create(you, "Default", 1, "heuristic") : new HeuristicBotAgent();
         game.SetAgent(you, bot);
+        string Fingerprint() => StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+        var before = Fingerprint();
         var equip = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Equal(before, Fingerprint());
         Assert.Same(sword, equip.Ability.Source);
         Assert.True(await game.ActAsync(you, equip));
         await game.ResolveAsync();
@@ -286,8 +303,58 @@ public sealed partial class AttachedHitReturnInAGameTests
         await game.RunTurnAsync(you);
 
         Assert.Equal(23, you.LifeTotal);
-        Assert.Equal(ZoneType.Graveyard, cheap.Zone);
+        Assert.All(cheap, card => Assert.Equal(ZoneType.Graveyard, card.Zone));
         Assert.Equal(ZoneType.Hand, expensive.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AReplacementDoublesTheGainOnceAndLeavesTheReturnAvailable(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var host = (Permanent)game.Place(you, "Grizzly Bears");
+        var sword = (Permanent)game.Place(you, Sword);
+        var target = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        await ScenarioKit.PutReplacement(game, you, ScenarioKit.LifeGainReplacement);
+        await Equip(game, sword, host);
+        game.Script(you).QueueTargets([target]);
+        game.Script(you).QueueYesNo(true);
+
+        await KeywordLines.Fight(game, you, [host]);
+
+        Assert.Equal(26, you.LifeTotal);
+        Assert.Equal(ZoneType.Hand, target.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartureOnlyRemovesTheTriggerWhenItsControllerLeaves(bool controllerLeaves)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
+        var you = game.Alice;
+        var sword = (Permanent)game.Place(you, Sword);
+        var host = (Permanent)game.Place(you, "Grizzly Bears");
+        var target = game.Place(you, "Hill Giant", ZoneType.Graveyard);
+        await Equip(game, sword, host);
+        game.Script(you).QueueTargets([target]);
+        game.Script(you).QueueYesNo(true);
+        var leaving = controllerLeaves ? you : game.Bob;
+        Task? departed = null;
+        game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            departed = game.Game.ConcedeWhenNextChecked(leaving);
+            return PriorityAction.Pass;
+        });
+
+        await KeywordLines.Fight(game, you, game.Carol, [host]);
+        await Assert.IsAssignableFrom<Task>(departed).WaitAsync(HangGuard.Bound);
+
+        Assert.True(leaving.HasLost);
+        Assert.Equal(controllerLeaves ? 20 : 23, you.LifeTotal);
+        Assert.Equal(!controllerLeaves, you.Zones.Hand.GetCards().Contains(target));
     }
 
     [Theory]
@@ -330,6 +397,7 @@ public sealed partial class AttachedHitReturnInAGameTests
         Assert.True(await game.ActivateAsync(player, Assert.Single(sword.Abilities.OfType<EquipActivatedAbility>()), host));
         await game.ResolveAsync();
         Assert.Same(host, sword.AttachedTo);
+        game.CheckStateBasedActions();
         host.ClearSummoningSickness();
     }
 

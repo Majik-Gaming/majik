@@ -1180,7 +1180,8 @@ internal static partial class TriggeredLineGames
     private static void Attach(Permanent source, TriggeredWords words, Board board)
     {
         var aura = source.GetEffectiveSubtypes().Contains(CardSubtype.Aura);
-        if (!IsHost(words.Subject) && !aura) return;
+        if (!IsHost(words.Subject) && !aura
+            && words.Trigger is not (AttachedCombatDamageEventGame.Equipped or AttachedCombatDamageEventGame.Enchanted)) return;
         // CR 303.4c: an Aura that taps its host goes on one its enchant words allow, such as a creature without flying.
         var host = aura && words.Own is TapHostEffectGame
             ? board.Yours.First(p => AuraEnchant.CanEnchant(source, p))

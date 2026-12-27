@@ -60,7 +60,7 @@ public abstract partial record EffectDef
         {
             var you = context.Controller;
             // CR 608.2d: choosing zero targets leaves no possible action to offer.
-            if (you.HasLost || picks is not [ICard chosen]) return;
+            if (you.HasLost || picks is not [ICard { Zone: ZoneType.Graveyard } chosen]) return;
             var resolution = context.Resolution;
             if (await resolution.Decisions.MayAsync(you, resolution.Game,
                     $"Return {chosen.Name} to your hand?", Intent, context.SourceName, resolution.Ct).ConfigureAwait(false)

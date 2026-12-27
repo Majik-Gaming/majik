@@ -4,8 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
-using Majik.Core.Random;
-using Majik.Core.Simulation;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -15,9 +14,10 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class AttachedHitReturnInAGameTests
 {
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task SavingAtTheReturnQuestionReplaysTheGainAndTheChosenObject(int seats)
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task SavingAtTheReturnQuestionRestoresTheChoice(int seats, bool leavesDuringChoice)
     {
         const int seed = 623;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
@@ -67,6 +67,15 @@ public sealed partial class AttachedHitReturnInAGameTests
         while (prompts.Reader.TryRead(out var later)) restored = later;
         Assert.Equal(asked, restored.YesNoView);
         Assert.Equal(23, replay.Alice.LifeTotal);
+
+        if (leavesDuringChoice)
+        {
+            await replay.ConcedeAsync(restored.PlayerId).WaitAsync(HangGuard.Bound);
+            Assert.True(replay.Alice.HasLost);
+            Assert.DoesNotContain(replay.Alice.Zones.Hand.GetCards(), card => card.InstanceId == liveTarget.InstanceId);
+            Assert.Equal(3, replay.Seats.Count(seat => !seat.HasLost));
+            return;
+        }
 
         await replay.SubmitAsync(new ChooseYesNoCommand(true) { PlayerId = restored.PlayerId }).WaitAsync(HangGuard.Bound);
         await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);

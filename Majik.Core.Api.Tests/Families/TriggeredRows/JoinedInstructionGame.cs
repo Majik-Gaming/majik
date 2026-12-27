@@ -55,6 +55,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
         if (words is Unblockable or LifeGain or SourcePowerDamage) return at.CannotChangeSource;
+        if (words == LifeThenReturn && head != AttachedCombatDamageEventGame.Equipped)
+            return "CR 301.5f, 608.2b–d: this joined choice is proved for an equipped creature's hit.";
         if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
         if (at is PlayerDrawsEventGame
             && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
@@ -69,7 +71,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
-    private const string LifeThenReturn = "you gain 3 life " + AttachedHitLifeReturnEffectGame.Return;
+    internal const string LifeThenReturn = "you gain 3 life " + AttachedHitLifeReturnEffectGame.Return;
 
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
