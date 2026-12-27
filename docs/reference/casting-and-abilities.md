@@ -141,6 +141,8 @@ An instant or sorcery that reads differently when kicked holds that reading as a
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).
 
+A spell that divides a fixed amount among any number of targets declares its own optional damage-target slot. The cast records one positive share per chosen target, summing to the printed total (CR 601.2c–d). An empty slot needs no division prompt. The spell deals all surviving shares in one damage event. The share of an illegal target is lost, and a copy's new target inherits the share of the position it replaces (CR 120.4, 608.2b, 707.10c).
+
 An Offspring trigger checks the paid choice for its own printed instance at
 entry and again at resolution (CR 603.4, 607.2i, 702.175). It can read that
 incarnation's last known payment and copy its last known copiable values

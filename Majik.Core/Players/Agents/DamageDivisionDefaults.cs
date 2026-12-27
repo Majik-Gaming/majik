@@ -124,12 +124,12 @@ public static class DamageDivisionDefaults
     }
 
     internal static async Task<IReadOnlyList<DamageAllocation>> PromptThroughAsync(
-        IDecisions decisions, Player controller, GameContext ctx, ICard source, int totalDamage,
+        IDecisions decisions, Player controller, GameContext ctx, ICard source, DamageDivisionSpec spec, int totalDamage,
         IReadOnlyList<object> targets, DepartureBoundary retryAt, CancellationToken ct)
     {
         var proposed = await decisions.Ask(new Distribute(controller,
             new DecisionContext(DecisionReason.DivideDamage) { Source = source, View = ctx },
-            totalDamage, targets) { RetryAt = retryAt }, ct).ConfigureAwait(false);
+            totalDamage, targets) { RetryAt = retryAt, ValidateOnSubmit = spec.ValidateOnSubmit }, ct).ConfigureAwait(false);
         return Allocations(proposed, totalDamage, targets);
     }
 

@@ -240,6 +240,9 @@ public sealed record DamageDivisionSpec(
     int TotalDamage,
     int TargetSlotIndex = 0)
 {
+    /// <summary>CR 601.2d — accept only a legal split into the announcement log.</summary>
+    internal bool ValidateOnSubmit { get; init; }
+
     /// <summary>CR 601.2d — a characteristic quantity read when the division is announced.</summary>
     internal Layers.Quantity? AnnouncementAmount { get; init; }
 

@@ -2409,6 +2409,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         CancellationToken ct = default) =>
         PresentDivision(source, totalDamage, targets, combat: null, correction: null, ct);
 
+    Task<IReadOnlyList<int>> INumberPromptScreen.ShowDivisionAsync(Distribute division, CancellationToken ct) =>
+        PresentDivision(division.Context.Source!, division.Total, division.Recipients, combat: null, correction: null, ct,
+            announced: division);
+
     /// <summary>CR 510.1c-d, 702.19b — the controller assigns combat damage and
     /// confirms or edits a proposed correction before any damage is dealt.</summary>
     public Task<IReadOnlyList<int>> ChooseCombatDamageAssignmentAsync(
@@ -2515,7 +2519,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
     private Task<IReadOnlyList<int>> PresentDivision(
         ICard source, int total, IReadOnlyList<object> targets, CombatDamageChoice? combat,
-        DecisionCorrection<IReadOnlyList<int>>? correction, CancellationToken ct)
+        DecisionCorrection<IReadOnlyList<int>>? correction, CancellationToken ct, Distribute? announced = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(targets);
@@ -2545,6 +2549,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 return correction.Check(answer);
             });
         }
+        else if (announced is not null)
+            Judge<IReadOnlyList<int>>(announced.Check);
         else if (combat?.PromptNote is { } note)
             label = $"{label}. {note}";
 
