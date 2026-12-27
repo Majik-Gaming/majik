@@ -34,7 +34,7 @@ internal static class CountedSizeGame
         "Forest", "Swamp", "Island", "Mountain", "Plains", "Snow-Covered Swamp", "Snow-Covered Forest", "Memnite",
         "Grizzly Bears", "Hill Giant", "Darksteel Relic", "Darksteel Citadel", "Shock", "Divination", "Murder",
         "Llanowar Elves", "Typhoid Rats", "Walking Corpse", "Elite Vanguard", "Storm Crow", "Phantasmal Bear",
-        "Goblin Piker", "Pacifism", "Flight", "Swiftfoot Boots", "Wall of Stone",
+        "Goblin Piker", "Pacifism", "Flight", "Swiftfoot Boots", "Wall of Stone", "Isamaru, Hound of Konda", "Scurrid Colony",
     ];
 
     /// <summary>One thing put where the count can look.</summary>

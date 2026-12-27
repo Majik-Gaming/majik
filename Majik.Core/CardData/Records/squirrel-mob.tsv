@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squirrel Mob	hash	19f165948d6e679f	
+Squirrel Mob	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Squirrel 2/2
+Squirrel Mob	1	family:self-count-bonus(+1/+1 other Squirrel on the battlefield)	This creature gets +1/+1 for each other Squirrel on the battlefield.

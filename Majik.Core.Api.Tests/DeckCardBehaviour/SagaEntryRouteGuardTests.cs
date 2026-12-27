@@ -73,6 +73,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Sheltered by Ghosts"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Thran Temporal Gateway"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Wiccan, Rising Magician"] = nameof(ReadAheadEntryInAGameTests.WiccanReturnsTheExiledSagaToItsOwnerAndAsksForItsChapter),
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Oblivion Ring"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Leonin Relic-Warder"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
