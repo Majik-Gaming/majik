@@ -1,8 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
-using Majik.Core.Game;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Zones;
 
@@ -14,14 +14,14 @@ public static partial class CastJudge
     public static int ExtraLandfallFirings(GameContext game, ICard card)
     {
         var you = game.Self;
-        if (card is not Permanent permanent || card.IsVanillaShell || LegendRulePolicy.WouldBeASecond(card, you))
+        if (card is not Permanent { IsFaceDown: false } permanent || card.IsVanillaShell || LegendRulePolicy.WouldBeASecond(card, you))
             return 0;
 
         var landfalls = RepeatableLandfall(permanent);
         var modifiers = 0;
         foreach (var registration in permanent.BattlefieldRegistrationsMade)
         {
-            if (registration.IsOnFace(permanent.BattlefieldFaceOrdinal)
+            if (registration.IsOnFace(permanent.UpFaceOrdinal)
                 && registration.PrintedFrame is RuleEffects.TriggerCountFrame
                 {
                     Cause: TriggerCountCause.BattlefieldMove { MatchesOrdinaryLand: true },
@@ -45,13 +45,13 @@ public static partial class CastJudge
     private static int RepeatableLandfall(Permanent permanent)
     {
         var count = 0;
-        foreach (var ability in permanent.Abilities)
+        var abilities = permanent.Zone == ZoneType.Battlefield ? permanent.EffectiveAbilities : permanent.Abilities;
+        foreach (var ability in abilities)
             if (ability is TriggeredAbility
                 {
                     OnceEachTurnLine: null,
                     Definition: { When: TriggerDef.ObjectEnters { IsLandfall: true }, If: null }
-                } trigger && trigger.ActiveZones.Contains(ZoneType.Battlefield)
-                && (permanent.Zone != ZoneType.Battlefield || permanent.HasAttachedAbility(trigger)))
+                } trigger && trigger.ActiveZones.Contains(ZoneType.Battlefield))
                 count++;
         return count;
     }

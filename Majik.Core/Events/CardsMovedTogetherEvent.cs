@@ -24,8 +24,8 @@ public sealed class SimultaneousMoves
         rules.Add(rule);
     }
 
-    internal int AdditionalFiringsFor(ITriggeredAbility ability) =>
-        _additionalFirings?.TryGetValue(ability, out var rules) == true ? rules.Count : 0;
+    internal int TakeAdditionalFirings(ITriggeredAbility ability) =>
+        _additionalFirings?.Remove(ability, out var rules) == true ? rules.Count : 0;
 
     // CR 603.2c. Each one-or-more ability fires once for this event.
     internal bool FirstOccurrenceOf(ITriggeredAbility ability) =>

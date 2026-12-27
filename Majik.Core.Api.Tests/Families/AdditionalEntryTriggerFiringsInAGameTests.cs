@@ -24,8 +24,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class AdditionalEntryTriggerFiringsInAGameTests
 {
-    private const string Panharmonicon = "Panharmonicon";
-    private const string Yarok = "Yarok, the Desecrated";
+    internal const string Panharmonicon = "Panharmonicon";
+    internal const string Yarok = "Yarok, the Desecrated";
 
     [Theory]
     [InlineData(2)]
@@ -276,12 +276,64 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     }
 
     [Fact]
+    public async Task OneOfTwoLandfallFiringsCanBeDeclinedOnResolution()
+    {
+        using var game = new TestGame();
+        Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
+        Synthetic(game, game.Alice, new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
+            new EffectDef.GainLife(new QuantityDef.Fixed(1))) { Optional = true });
+        game.Enter(game.Alice, "Forest");
+        Assert.Equal(2, game.Services.Triggers.PendingCount);
+
+        game.Script(game.Alice).QueueYesNo(false);
+        game.Script(game.Alice).QueueYesNo(true);
+        await game.ResolveAsync();
+        Assert.Equal(21, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FourSeatsKeepApnapOrderAndDropADepartingSeatsFirings(bool concede)
+    {
+        using var floor = TestGame.AtLeastSeats(4);
+        using var game = new TestGame();
+        var active = game.Players[3];
+        game.SetTurn(active);
+        Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
+        foreach (var seat in game.Players)
+            Synthetic(game, seat, new TriggeredAbilityDef(
+                new TriggerDef.ObjectEnters(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Land)),
+                new EffectDef.GainLife(new QuantityDef.Fixed(1))));
+        Task? departure = null;
+        if (concede)
+            game.Script(game.Alice).QueueTriggerOrder(order =>
+            {
+                departure = game.Game.ConcedeWhenNextChecked(game.Alice);
+                return order;
+            });
+
+        game.Enter(active, "Forest");
+        Assert.Equal(5, game.Services.Triggers.PendingCount);
+        Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(active,
+            game.Players.ToDictionary(seat => seat, seat => (IPlayerAgent)game.Script(seat)), game.Context()));
+        if (departure is not null) await departure.WaitAsync(HangGuard.Bound);
+
+        var expected = concede ? new[] { active, game.Bob, game.Carol }
+            : new[] { active, game.Alice, game.Alice, game.Bob, game.Carol };
+        Assert.Equal(expected, game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(ability => ability.Controller));
+        Assert.Equal(concede, game.Alice.HasLost);
+    }
+
+    [Fact]
     public async Task ReplacementSuppressionAndFrequencyLimitsStillApply()
     {
         using var game = new TestGame();
         Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Permanent));
         Watch(game, new TriggerDef.ObjectEnters(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature)));
-        var orb = game.Place(game.Alice, "Torpor Orb");
+        // The pool's current factory route does not wire the legacy suppression (majik#5310).
+        var orb = game.Enter(game.Alice, CardData.Factories.TorporOrbFactory.Create(game.Alice, game.Services.Triggers,
+            game.Services.EventBus));
         var fired = game.Record<TriggeredAbilityTriggeredEvent>();
 
         game.Enter(game.Bob, "Grizzly Bears");
@@ -301,6 +353,7 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
         var delayed = new DelayedTriggeredAbility(source, game.Alice,
             Triggers.AfterZoneChange((move, _) => move.ToZone == ZoneType.Battlefield), About.NoObject);
         game.Services.Triggers.RegisterTriggeredAbility(delayed);
+        game.Script(game.Alice).QueueMode(0);
         Together(game, ZoneType.Battlefield, ["Forest", "Island"]);
         await game.ResolveAsync();
         Assert.Single(fired, e => ReferenceEquals(e.Ability, limited));
@@ -322,17 +375,23 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     public async Task BothBotsCastTheLandfallPermanentAndOrderAllItsFirings(bool externalBot)
     {
         using var game = new TestGame();
+        game.SetTurn(game.Alice);
         game.Place(game.Alice, Yarok);
         game.Place(game.Alice, Panharmonicon);
         Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
+        var other = Hand(game, CardDefinition.Creature("Other 3/3", "{3}{G}{G}", 3, 3)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
+                new EffectDef.GainLife(new QuantityDef.Fixed(1)))));
         var sporemound = game.Place(game.Alice, "Sporemound", ZoneType.Hand);
+        for (var i = 0; i < 5; i++) game.Place(game.Alice, "Forest");
+        game.AddMana(game.Alice, "3GG");
         var context = game.Context();
+        Assert.Equal(0, CastJudge.ExtraLandfallFirings(context, other));
         Assert.Equal(2, CastJudge.ExtraLandfallFirings(context, sporemound));
         IPlayerAgent bot = externalBot
             ? Majik.Bot.BotSeat.Create(game.Alice, "Default", 72)
             : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
-        game.AddMana(game.Alice, "3GG");
 
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(context));
         Assert.Same(sporemound, cast.Card);

@@ -18,6 +18,8 @@ public sealed partial class ContinuousEffectsService
 
     private List<(DefinedStaticEffect Effect, RuleChange.TriggerCount Rule)>? _triggerCountRules;
 
+    internal bool HasTriggerCountRules => _triggerCountRules is { Count: > 0 };
+
     private void NoteTriggerCountRule(ContinuousEffect effect)
     {
         if (effect is not DefinedStaticEffect ruleEffect || DefinedEffects.RuleOf(effect) is not RuleChange.TriggerCount rule)

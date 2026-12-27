@@ -34,10 +34,23 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
     public static IPlaysLine LineGame => CardLineGame.OfCard(PlayLine);
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name == Veyran;
+    public static bool Selects(CardEntity card) => card.Name is Veyran
+        or AdditionalEntryTriggerFiringsInAGameTests.Panharmonicon or AdditionalEntryTriggerFiringsInAGameTests.Yarok;
 
     private static async Task PlayLine(string name)
     {
+        var entries = new AdditionalEntryTriggerFiringsInAGameTests();
+        if (name == AdditionalEntryTriggerFiringsInAGameTests.Panharmonicon)
+        {
+            await entries.PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce(2);
+            return;
+        }
+        if (name == AdditionalEntryTriggerFiringsInAGameTests.Yarok)
+        {
+            await entries.YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink(2);
+            return;
+        }
+
         using var game = new TestGame();
         game.SetTurn(game.Alice);
         game.Place(game.Alice, name);
@@ -91,21 +104,27 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
         Assert.Equal(14, game.Bob.LifeTotal);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation)]
-    public async Task SeparateFiringsChooseDifferentTargetsAndOneCanBeCountered()
+    public async Task SeparateFiringsChooseDifferentTargetsAndOneCanBeCountered(bool entry)
     {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
         var first = (Creature)game.Place(game.Alice, "Grizzly Bears");
         var second = (Creature)game.Place(game.Alice, "Grizzly Bears");
-        var rule = Synthetic(game, game.Alice, RuleEffects.StaticCastOrCopyTriggerCount());
-        var trigger = new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
+        var rule = Synthetic(game, game.Alice, entry
+            ? RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land)
+            : RuleEffects.StaticCastOrCopyTriggerCount());
+        TriggerDef when = entry ? TriggerDef.ObjectEnters.Landfall : new TriggerDef.SpellCast(TriggerPlayer.You, null);
+        var trigger = new TriggeredAbilityDef(when,
             new EffectDef.ModifyPt(new Affected.Target(0), new QuantityDef.Fixed(1), new QuantityDef.Fixed(1),
                 DurationDef.UntilEndOfTurn), Seq.Of(TargetSpec.Creature()));
         var source = Synthetic(game, game.Alice, trigger);
 
-        await Cast(game, game.Alice, "Lightning Bolt", game.Bob);
+        if (entry) game.Enter(game.Alice, "Forest");
+        else await Cast(game, game.Alice, "Lightning Bolt", game.Bob);
         game.Leave(source, ZoneType.Exile);
         game.Leave(rule, ZoneType.Exile);
         game.Script(game.Alice).QueueTargets([first]);
