@@ -379,16 +379,18 @@ public sealed partial class PumpUntilEndOfTurnProof
         game.SetTurn(you);
         var face = actual is null ? null
             : FaceCast.Printing(actual, PrintedLines.Of(actual).First(line => Family.Read(actual, line) == node));
-        game.AddMana(you, face is null ? "R" : SpellLines.Mana(face.ManaCost));
         var target = (Permanent)scene.Facts["target"]!;
         object[] targets = frame.Targets.Count == 0 ? [] : [target];
-        if (face is { IsInset: true })
+        if (face is null)
         {
-            game.Script(you).QueueTargets(targets);
-            (await game.ActAsync(you, face.Cast((Card)card))).Should().BeTrue();
+            game.AddMana(you, "R");
+            (await game.CastAsync(you, card, targets)).Should().BeTrue();
         }
         else
-            (await game.CastAsync(you, card, targets)).Should().BeTrue();
+        {
+            game.AddMana(you, face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost));
+            (await face.CastAsync(game, you, card, targets)).Should().BeTrue();
+        }
         PumpUntilEndOfTurnProofTests.Stats(target).Should().Be((2, 2));
         await game.ResolveAsync();
     }
