@@ -3,6 +3,8 @@ using Majik.Core.CardText;
 using Majik.Core.Effects;
 using Majik.Core.Keywords;
 
+using Majik.Core.Cards;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -27,6 +29,9 @@ public abstract partial record EffectDef
         public QuantityDef Count { get; }
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Math.Min(Count.Evaluate(context), context.Controller.Zones.Library.Count);
 
         // CR 603.5: "you may surveil 1". Asked before anybody looks.
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>

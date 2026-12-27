@@ -52,6 +52,18 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override string Id => "joined";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (words is Unblockable or LifeGain or SourcePowerDamage) return at.CannotChangeSource;
+        if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
+        if (at is PlayerDrawsEventGame
+            && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
+                || Steps.TryGetValue(words, out var step) && step.Draws > 0))
+            return PlayerDrawsEventGame.DrawAgain(head);
+        return at is WatchedEntryEventGame && words.Contains(" creature token", StringComparison.Ordinal)
+            ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
+    }
+
     private const string Counter = "put a +1/+1 counter on this creature";
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";

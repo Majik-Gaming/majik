@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ragefire Hellkite	hash	6e8614079e9e5fc6	
+Ragefire Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 5/3
+Ragefire Hellkite	1	family:combat-keyword(flying)	Flying
+Ragefire Hellkite	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature. If you do^ ~ gains double strike until end of turn.)	Whenever this creature attacks, you may sacrifice another creature. If you do, this creature gains double strike until end of turn.

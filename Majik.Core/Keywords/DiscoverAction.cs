@@ -39,6 +39,7 @@ internal readonly record struct DiscoverResult(int Amount, DiscoveredCard? Disco
         Discovered is { } card ? Cast?.ManaValueAt(context) ?? card.ManaValue : null;
 }
 
+[CastsWhileResolving]
 internal static class DiscoverAction
 {
     private readonly record struct Exiled(Card Card, ObjectRef Object)

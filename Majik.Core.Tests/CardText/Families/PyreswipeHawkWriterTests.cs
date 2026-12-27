@@ -37,7 +37,7 @@ public sealed class PyreswipeHawkWriterTests
             target.Filter.Should().Be(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)));
             (target.Min, target.Max).Should().Be((0, 1));
             var duration = frame.Effect.Should().BeOfType<EffectDef.GainControl>().Which.Duration;
-            duration!.Conditions.Should().Equal(new DurationCondition(DurationObject.Source, DurationState.ControlledByYou));
+            duration.Should().BeOfType<DurationDef.Conditional>().Which.Conditions.Should().Equal(new DurationCondition(DurationObject.Source, DurationState.ControlledByYou));
         }
         else
         {

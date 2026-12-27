@@ -50,6 +50,11 @@ internal sealed class TurnChangeThatInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "turn-change-that";
 
+    internal override string GameFile => "TurnChangeGames.cs";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is not WatchedEntryEventGame ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+
     internal override IReadOnlyList<string> Words =>
     [
         "that creature gets +2/+1 until end of turn", "that creature gains flying until end of turn",
@@ -91,6 +96,8 @@ internal sealed class TurnChangeTargetInstructionGame : TriggerInstructionGame
 
     internal override string Id => "turn-change-target";
 
+    internal override string GameFile => "TurnChangeGames.cs";
+
     internal override IReadOnlyList<string> Words =>
     [
         "target creature gets +2/+2 until end of turn", "target creature gains flying until end of turn",
@@ -129,6 +136,8 @@ internal sealed class TurnChangeGroupInstructionGame : TriggerInstructionGame
     private readonly Dictionary<TestGame, (Permanent[] In, Permanent[] Out)> _board = [];
 
     internal override string Id => "turn-change-group";
+
+    internal override string GameFile => "TurnChangeGames.cs";
 
     internal override IReadOnlyList<string> Words =>
     [

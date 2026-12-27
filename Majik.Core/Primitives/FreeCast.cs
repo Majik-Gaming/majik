@@ -10,6 +10,7 @@ namespace Majik.Core.Primitives;
 /// CR 608.2g — "you may cast one of them without paying its mana cost", done while the ability that
 /// says so resolves, or not at all.
 /// </summary>
+[CastsWhileResolving]
 internal static class FreeCast
 {
     /// <summary>A free resolving cast with no mana-value limit (CR 118.9, 608.2g).</summary>

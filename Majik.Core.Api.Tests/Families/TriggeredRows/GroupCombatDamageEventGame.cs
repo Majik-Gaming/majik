@@ -8,6 +8,8 @@ internal sealed class GroupCombatDamageEventGame : TriggerEventGame
 {
     internal override string Id => "group-combat-damage";
 
+    internal override bool NamesPlayer(string head) => true;
+
     internal override IReadOnlyList<string> Heads =>
     [
         "Whenever one or more artifact creatures you control deal combat damage to a player",

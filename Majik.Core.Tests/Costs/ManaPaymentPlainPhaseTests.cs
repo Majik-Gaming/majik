@@ -331,7 +331,7 @@ public sealed class ManaPaymentPlainPhaseTests(ITestOutputHelper output)
         answer.States.Should().BeLessThan(5_000);
     }
 
-    // 15 — Opaque.
+    // 15 — Mana price and a declared exert.
     [Fact]
     public void ArenaOfGloryExerts_BesideTwelveLands()
     {
@@ -343,6 +343,25 @@ public sealed class ManaPaymentPlainPhaseTests(ITestOutputHelper output)
 
         answer.Ok.Should().BeFalse("twelve lands and two Arenas make at most fourteen mana");
         answer.States.Should().BeLessThan(5_000);
+    }
+
+    [Fact]
+    public void SimianSpiritGuidesOpaqueCost_BesideTwelveLands()
+    {
+        using var game = new TestGame();
+        var guide = game.Place(game.Alice, "Simian Spirit Guide", ZoneType.Hand);
+        var lands = Place(game, "Forest", 12);
+        var cost = ManaCost.Parse("{12}{R}");
+        var search = PaymentContext.For(game.Alice).Search;
+        var options = lands.Cast<ICard>().Append(guide)
+            .Select(card => search.ManualAbilities(game.Alice, card, null, cost)).ToArray();
+
+        ManaPaymentState.ReasonFor(options[^1].Single()).Should().Be(OrderedReason.Opaque);
+        var before = ManaPaymentResolver.OrderedSearchStatesTotal;
+        var payment = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
+
+        payment.Should().NotBeNull().And.HaveCount(13);
+        (ManaPaymentResolver.OrderedSearchStatesTotal - before).Should().BeLessThan(1_500);
     }
 
     // 16 — Repeatable. The Elves pay Heritage Druid's cost, so they are not plain.

@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -25,6 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<see cref="Card.PrintedGraveyardCastCost"/>), so it has nothing here.
 /// </summary>
 [CardName("Demilich")]
+[CastsWhileResolving]
 public static class DemilichFactory
 {
     public const string CardName = "Demilich";

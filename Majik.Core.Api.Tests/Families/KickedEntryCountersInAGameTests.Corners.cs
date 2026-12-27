@@ -148,14 +148,8 @@ public sealed partial class KickedEntryCountersInAGameTests
         using var game = new TestGame();
         var titan = await Kicked(game, "Kavu Titan");
         game.SetTurn(game.Bob);
-        // Act of Treason is still refused at cast time (#4229), so its bound spell goes on the stack.
-        var treason = game.Place(game.Bob, "Act of Treason", ZoneType.Hand);
-        var definition = game.Context(game.Bob).SpellDefinitions!(treason, game.Bob)!;
-        IReadOnlyList<IReadOnlyList<object>> targets = [[titan]];
-        var spell = game.PushSpell(game.Bob, treason, definition.EffectFactory(new ChosenSpellParams(
-            null, null, targets, PaymentPlan.Empty, AllPlayers: game.Players, Caster: game.Bob)).ToArray());
-        spell.AnnouncedTargets = targets;
-        spell.RetargetRequests = definition.TargetRequests;
+        game.AddMana(game.Bob, "2R");
+        (await game.CastAsync(game.Bob, game.Place(game.Bob, "Act of Treason", ZoneType.Hand), titan)).Should().BeTrue();
         await game.ResolveAsync();
         titan.Controller.Should().BeSameAs(game.Bob);
         titan.HasEffectiveKeyword("Trample").Should().BeTrue();

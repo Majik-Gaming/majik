@@ -13,6 +13,8 @@ internal sealed class AttachedAttackEventGame : TriggerEventGame
     internal const string Enchanted = "Whenever enchanted creature attacks";
 
     internal override string Id => "attached-attack";
+
+    internal override string? CannotChangeSource => "CR 301.5, 303.4: the source is the attachment, and these words refer to the creature.";
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

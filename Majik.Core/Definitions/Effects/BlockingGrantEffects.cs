@@ -8,6 +8,8 @@ using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.CardText;
 
+using Majik.Core.Players.Agents;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -29,6 +31,12 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent => CounterIntent(Counter);
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Counter == CounterType.PlusOnePlusOne
+                ? CreatureSacrificeActivationPolicy.CounterBonus * Count
+                    * Who.Resolve(context).OfType<Permanent>().Count(p => p.Controller == context.Controller && p != fodder)
+                : null;
 
         internal override ValueTask Resolve(EffectContext context) => PutOnSelected(context, Who, Counter, Count);
     }

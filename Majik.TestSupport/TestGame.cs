@@ -59,10 +59,12 @@ public sealed class TestGame : IDisposable
     /// that is not proved in a real game is refused (#4884). False, the
     /// harness's own: such a card is cast, so that it can be developed and proved.</param>
     /// <param name="seatTeams">Team ids by setup seat index.</param>
+    /// <param name="orderedManaSearchStateLimit">A lower ordered mana search limit for this game.</param>
     public TestGame(TestSeat? alice = null, TestSeat? bob = null, TestSeat? carol = null, int seed = 1,
         GameFormat format = GameFormat.Modern, TestSeat? dave = null, TestSeat? erin = null, int? seatingSeed = null,
         bool playersGame = false, System.Collections.Immutable.ImmutableDictionary<int, int>? seatTeams = null,
-        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? definitions = null)
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? definitions = null,
+        int? orderedManaSearchStateLimit = null)
     {
         if ((dave is not null && carol is null) || (erin is not null && dave is null))
             throw new ArgumentException("Seats are filled in order: carol, then dave, then erin.");
@@ -79,6 +81,7 @@ public sealed class TestGame : IDisposable
             Format = format,
             SeatTeams = seatTeams,
             DefinitionOverrides = definitions,
+            OrderedManaSearchStateLimit = orderedManaSearchStateLimit,
             // #4884 — the harness is where cards are developed and proved:
             // a card may be cast before its record is complete.
             UnprovedCardsArePlayable = !playersGame,

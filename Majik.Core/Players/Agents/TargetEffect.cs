@@ -34,12 +34,13 @@ public enum TargetPolarity
 /// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses;
 /// <paramref name="Returns"/> is the instruction when it exiles the target and returns it;
 /// <paramref name="Destroys"/> is a defined "destroy", which an indestructible permanent survives;
-/// <paramref name="Holds"/> is "doesn't untap during its controller's next untap step".
+/// <paramref name="Holds"/> is "doesn't untap during its controller's next untap step";
+/// <paramref name="Borrowing"/> is the whole instruction when it takes the target until end of turn.
 /// </summary>
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
-    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null)
+    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null, EffectDef? Borrowing = null)
 {
     public static TargetEffect Unknown => default;
 
@@ -116,6 +117,10 @@ public readonly record struct TargetEffect(
         if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
+        // A change of control takes the creature away from its current controller. The following untap and
+        // grants happen under its new controller (CR 608.2c), so those riders do not change the target's side.
+        if (effect?.DescribeBorrowedTarget() == slot)
+            return new TargetEffect(TargetPolarity.Harmful, Borrowing: effect);
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

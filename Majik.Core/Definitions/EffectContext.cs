@@ -48,31 +48,41 @@ public class EffectContext
 
     /// <summary>CR 608.2h. The frozen facts of the enclosing reveal, shared only by its child instructions.</summary>
     internal ImmutableArray<RevealedTopCard> RevealedTopCards =>
-        this is WithTopCards reveal ? reveal.Cards : [];
+        this is WithCardResults result ? result.Revealed : [];
 
-    // Keep the extra storage off contexts that are unrelated to a reveal.
-    private sealed class WithTopCards(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
-        VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> cards)
+    /// <summary>CR 608.2h, 614.6. The types of the cards the enclosing graveyard instruction actually exiled.</summary>
+    internal ReadOnlyMemory<uint> ExiledGraveyardTypes =>
+        this is WithCardResults result ? result.Exiled : default;
+
+    // Keep result storage off contexts that are unrelated to either instruction.
+    private sealed class WithCardResults(ResolutionContext resolution, ICard? card, int? discoveredManaValue,
+        VoteTally? votes, Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled)
         : EffectContext(resolution, card, discoveredManaValue, votes, chosenPlayer)
     {
-        internal ImmutableArray<RevealedTopCard> Cards { get; } = cards;
+        internal ImmutableArray<RevealedTopCard> Revealed { get; } = revealed;
+        internal ReadOnlyMemory<uint> Exiled { get; } = exiled;
     }
 
     private EffectContext Derive(ResolutionContext resolution, int? discoveredManaValue, VoteTally? votes,
-        Player? chosenPlayer, ImmutableArray<RevealedTopCard> cards) => cards.IsDefaultOrEmpty
+        Player? chosenPlayer, ImmutableArray<RevealedTopCard> revealed, ReadOnlyMemory<uint> exiled) =>
+        revealed.IsDefaultOrEmpty && exiled.IsEmpty
         ? new EffectContext(resolution, _card, discoveredManaValue, votes, chosenPlayer)
-        : new WithTopCards(resolution, _card, discoveredManaValue, votes, chosenPlayer, cards);
+        : new WithCardResults(resolution, _card, discoveredManaValue, votes, chosenPlayer, revealed, exiled);
 
     internal EffectContext WithRevealedTopCards(ImmutableArray<RevealedTopCard> cards) =>
         cards.IsDefaultOrEmpty && RevealedTopCards.IsEmpty ? this
-            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, cards);
+            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, cards, ExiledGraveyardTypes);
+
+    internal EffectContext WithExiledGraveyard(ReadOnlyMemory<uint> types) =>
+        types.IsEmpty && ExiledGraveyardTypes.IsEmpty ? this
+            : Derive(_resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, types);
 
     /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
     private EffectContext With(ResolutionContext resolution) =>
-        Derive(resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards);
+        Derive(resolution, DiscoveredManaValue, Votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes);
 
     internal EffectContext WithChosenPlayer(Player player) =>
-        Derive(_resolution, DiscoveredManaValue, Votes, player, RevealedTopCards);
+        Derive(_resolution, DiscoveredManaValue, Votes, player, RevealedTopCards, ExiledGraveyardTypes);
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -142,11 +152,15 @@ public class EffectContext
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
     internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 
+    // CR 118.12, 608.2h: only the paid instruction sees this cost's receipt.
+    internal EffectContext WithPaidObjects(ImmutableArray<Costs.PaidObjectCost> paid) =>
+        With(_resolution with { PaidObjects = paid });
+
     internal EffectContext WithDiscoveredManaValue(int? value) =>
-        Derive(_resolution, value, Votes, ChosenPlayer, RevealedTopCards);
+        Derive(_resolution, value, Votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes);
 
     internal EffectContext WithVotes(VoteTally votes) =>
-        Derive(_resolution, DiscoveredManaValue, votes, ChosenPlayer, RevealedTopCards);
+        Derive(_resolution, DiscoveredManaValue, votes, ChosenPlayer, RevealedTopCards, ExiledGraveyardTypes);
 
     internal EffectContext ForTargetlessPlayer(Player player) => With(_resolution.ForTargetlessPlayer(player));
 

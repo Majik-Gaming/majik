@@ -103,7 +103,11 @@ public abstract partial record EffectDef
                 TriggeringPlayer = context.Resolution.TriggeringPlayer,
             };
             var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context, probe), other)
-                with { ConditionalEffect = probe is null ? null : (this, probe) };
+                with
+                {
+                    ConditionalEffect = probe is null ? null : (this, probe),
+                    SacrificeBenefit = Price is CostDef.Sacrifice ? context : null,
+                };
             // CR 118.12: the receipt records whether the player paid, whatever the resulting events did.
             if (await ResolutionPayment.PayWithReceiptAsync(offer, context.Resolution).ConfigureAwait(false) is not { Paid: true } paid)
                 return;
@@ -111,6 +115,8 @@ public abstract partial record EffectDef
             var bound = ChoosesX
                 ? context.WithX(paid.PaidObjects.Where(part => part.Action == ObjectCostAction.Tap).Sum(part => part.Objects.Length))
                 : context;
+            if (Price is CostDef.Sacrifice)
+                bound = bound.WithPaidObjects(paid.PaidObjects);
             await Then.Resolve(bound).ConfigureAwait(false);
         }
 

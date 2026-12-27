@@ -1,0 +1,6 @@
+card	line	proved by	text
+High-Society Hunter	hash	25add9aaabceefde	
+High-Society Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Noble 5/3
+High-Society Hunter	1	family:combat-keyword(flying)	Flying
+High-Society Hunter	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature. If you do^ put a +1/+1 counter on ~.)	Whenever this creature attacks, you may sacrifice another creature. If you do, put a +1/+1 counter on this creature.
+High-Society Hunter	3	family:triggered(watched-event;Whenever another nontoken creature dies^ draw a card.)	Whenever another nontoken creature dies, draw a card.

@@ -30,7 +30,7 @@ namespace Majik.Core.Effects;
 /// cheats, Aether Vial puts, and every other "put onto the battlefield"
 /// path. Containment Priest and similar effects consult this flag.
 /// </summary>
-public sealed record ZoneMoveIntent(
+public record ZoneMoveIntent(
     ICard Card,
     ZoneType FromZone,
     ZoneType ToZone,
@@ -135,13 +135,18 @@ public sealed record ZoneMoveIntent(
     Player? IReplaceableEvent.AffectedPlayer =>
         ToZone == ZoneType.Battlefield ? Controller ?? Card.Owner
         : FromZone == ZoneType.Battlefield ? Card.Controller ?? Card.Owner
-        : Card.Owner;
+        : this is Keywords.Rebound.Move rebound ? rebound.Caster : Card.Owner;
 
     string IReplaceableEvent.Outcome
     {
         get
         {
-            if (ToZone != ZoneType.Battlefield) return $"{Card.Name} goes to {ToZone.ToString().ToLowerInvariant()}";
+            if (ToZone != ZoneType.Battlefield)
+            {
+                var destination = $"{Card.Name} goes to {ToZone.ToString().ToLowerInvariant()}";
+                return this is Keywords.Rebound.Move { Rebounded: true, ToZone: ZoneType.Exile }
+                    ? $"{destination} with an optional cast at your next upkeep" : destination;
+            }
             var counters = EntryAmounts.Select(c => CounterWording.Counted(c.Amount, c.Type)).ToList();
             return $"{Card.Name} enters the battlefield{(EntersTapped ? " tapped" : "")}"
                 + (counters.Count == 0 ? "" : $" with {string.Join(" and ", counters)}");

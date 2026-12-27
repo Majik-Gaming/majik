@@ -44,6 +44,10 @@ public sealed class BuybackAdditionalCost : IAddsManaToTotalCost
     {
         if (caster == null) throw new ArgumentNullException(nameof(caster));
         if (_card.Zone != ZoneType.Stack) return;
+        // CR 616.1. In a game, buyback of a rebounding spell is offered by the
+        // stack resolver along with the other replacements of that spell's move.
+        if (caster.Game?.Services.Stack is { ZoneService.Replacements: not null, CurrentlyResolving: Spells.Spell resolving }
+            && ReferenceEquals(resolving.Card, _card) && Spells.SpellStackExit.CanRebound(resolving)) return;
         // CR 702.27a — to its OWNER's hand, out of the stack zone list.
         if (_card.Owner is null) { caster.Zones.Hand.AddCard(_card); _card.SetZone(ZoneType.Hand); return; }
         Majik.Core.Spells.SpellStackExit.MoveWithoutEvents(_card, ZoneType.Hand);

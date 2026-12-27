@@ -16,6 +16,9 @@ internal sealed class AttackLookForSubtypeCreatureInstructionGame : TriggerInstr
     internal const string Witness = "Universal Automaton";
 
     internal override string Id => AttackLookForSubtypeCreatureRow.Name;
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is SelfAttackEventGame ? null : "CR 508.3a, 603.3a: this product proves the look on the source creature's own attack.";
     internal override IReadOnlyList<string> Words => [Example];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
