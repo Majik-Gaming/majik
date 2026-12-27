@@ -40,7 +40,8 @@ public sealed record CopyExceptions(
     string? ManaCost = null,
     CardSupertype[]? AddSupertypes = null)
 {
-    // CR 604.3a, 707.9a: the quoted ability defines both stats and is itself copiable.
+    // CR 604.3a, 707.9a: the quoted ability defines both stats and is itself copiable. It overrides the copied
+    // numbers and does not remove them (CR 604.3, 707.2): a copy that loses its abilities has the size it copied.
     internal Quantity? CountedSize { get; init; }
 
     internal bool SetsSize => PowerToughness is not null || CountedSize is not null;
@@ -72,8 +73,8 @@ public sealed record CopyExceptions(
                 Names = Name is null ? values.Names : new(Name),
                 ManaCost = ManaCost ?? values.ManaCost,
                 Colors = Colors?.ToImmutableHashSet() ?? values.Colors,
-                Power = CountedSize is null ? PowerToughness?.Power ?? values.Power : null,
-                Toughness = CountedSize is null ? PowerToughness?.Toughness ?? values.Toughness : null,
+                Power = PowerToughness?.Power ?? values.Power,
+                Toughness = PowerToughness?.Toughness ?? values.Toughness,
                 Types = types,
                 Subtypes = subtypes,
                 Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []).Union(AddSupertypes ?? []),

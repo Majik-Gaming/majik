@@ -74,8 +74,7 @@ public sealed class CountedCopyInAGameTests
         clone.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
         clone.HasEffectiveKeyword("Flying").Should().BeTrue();
         var copied = CopyEffects.CopiableValuesOf(clone).Spec.Values;
-        copied.Power.Should().BeNull("the quoted ability supplies power");
-        copied.Toughness.Should().BeNull("the quoted ability supplies toughness");
+        (copied.Power, copied.Toughness).Should().Be((8, 5), "the quoted ability overrides the copied numbers (CR 604.3, 707.2)");
         Size(clone).Should().Be((1, 1));
     }
 
@@ -247,30 +246,6 @@ public sealed class CountedCopyInAGameTests
 
         game.Services.Effects.Compute(clone).Name.Should().Be("Storm Crow");
         Size(clone).Should().Be((2, 2));
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsRankAbilitiesAsTheyAreAtTheCopyOffer(bool mainBot)
-    {
-        using var game = Table(2);
-        game.Place(game.Alice, "Island");
-        var crow = (Permanent)game.Place(game.Bob, "Storm Crow");
-        var wurm = (Permanent)game.Place(game.Bob, "Craw Wurm");
-        game.Services.Effects.Register(AbilityEffects.LoseAll(crow));
-        await ResolveCast(game, game.Bob, "Flight", "U", wurm);
-        crow.HasEffectiveKeyword("Flying").Should().BeFalse();
-        wurm.HasEffectiveKeyword("Flying").Should().BeTrue();
-
-        game.SetTurn(game.Alice);
-        var clone = (Permanent)await ScenarioKit.Cast(game, game.Alice, CloneMaster, "5U");
-        game.SetAgent(game.Alice, mainBot ? new BotPlayerAgent(game.Alice, new BotConfig("Default", PrioritySearchEnabled: false)) : new HeuristicBotAgent());
-        await game.ResolveAsync();
-
-        game.Services.Effects.Compute(clone).Name.Should().Be("Craw Wurm");
-        Size(clone).Should().Be((1, 1));
-        clone.HasEffectiveKeyword("Flying").Should().BeFalse("the Aura is a separate effect");
     }
 
     [Theory]

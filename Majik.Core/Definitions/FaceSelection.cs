@@ -82,8 +82,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
             {
                 Name = v.Name, ManaCost = v.ManaCost, Power = v.Power, Toughness = v.Toughness,
                 Types = new(v.Types.Order()), Subtypes = new(v.Subtypes.Order()), Supertypes = new(v.Supertypes.Order()),
-                PrintedPower = except.CountedSize is null ? except.PowerToughness?.Power.ToString() ?? p.PrintedPower : "*",
-                PrintedToughness = except.CountedSize is null ? except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness : "*",
+                PrintedPower = except.PowerToughness?.Power.ToString() ?? p.PrintedPower,
+                PrintedToughness = except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness,
                 PrintedColors = except.Colors is null ? p.PrintedColors : new(v.Colors.Order()),
                 TypeLine = except.AddTypes is null && except.SetTypeLine is null && except.AddSubtypes is null && except.RemoveSupertypes is null
                     && except.AddSupertypes is null

@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
@@ -55,8 +56,8 @@ public static class CopyActivationPolicy
         return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
-    // Rate each candidate as it stands (CR 613.1f), with the entrant's projected size.
-    // The replacement itself supplies the copiable values (CR 707.2, 707.5).
+    // The same combat judgment for a copy that is about to enter: the count, read once for the receiving player, and what
+    // the copy would have (CR 707.2, 707.5). An ability, a type or a loss another effect gave the candidate is not copied.
     internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
     {
         var you = choice.For;
@@ -68,13 +69,10 @@ public static class CopyActivationPolicy
 
         int Score(Permanent candidate)
         {
-            var abilities = candidate.Abilities;
-            var keywords = effects?.EffectiveKeywords(candidate);
-            var defender = keywords?.Contains("Defender") ?? CombatAbilities.HasKeyword(candidate, "Defender");
-            var body = candidate.IsEffectivelyCreature() ? Fighting(count, count, defender, attacking) : 0;
-            var abilityWorth = keywords is null ? abilities.Count
-                : keywords.Count + abilities.Count(ability => ability is not KeywordAbility);
-            return body + abilityWorth;
+            var copied = CopyEffects.CopiableValuesOf(candidate).Spec.Values;
+            var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count, count, defender, attacking) : 0;
+            return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;
         }
     }
 
