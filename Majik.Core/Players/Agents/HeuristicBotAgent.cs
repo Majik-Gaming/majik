@@ -747,6 +747,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
+        if (request.CopyRetarget is { } retarget)
+        {
+            var foe = OpponentThreat.Top(ctx, ctx.Self);
+            return Task.FromResult(SpellCopyPolicy.Retarget(ctx, ctx.Self, request, retarget,
+                (target, effect) => AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, ctx)
+                    ? Score(target, ctx.Self, foe, effect.Polarity == TargetPolarity.Beneficial,
+                        request.Description, request.Intent)
+                    : 0, out _));
+        }
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;

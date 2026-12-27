@@ -48,7 +48,9 @@ public static class CastJudge
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
-        if (!HasPayableAim(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
+        if (!HasPayableAim(game, card, definition, alternative, additional: null,
+                fixedX: free ? 0 : null, withoutPayingManaCost: free))
+            return false;
         // CR 107.3b: a free cast's X is 0.
         if (free && definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && !AimedByXPolicy.Applies(definition)
@@ -103,7 +105,7 @@ public static class CastJudge
             {
                 if (dry.Inspect(way, forecastPermission: true) is not { Total: { } cost } future
                     || future.Definition.Effect is EffectDef.GrantGraveyardFlashback
-                    || !CanFund(cost)) continue;
+                    || !CanFundFollowUp(payment, self, reserved, cost)) continue;
                 if (CastOptions.FromGraveyard(card, self, game).Any(existing => existing.SelectedFace == way.SelectedFace
                     && dry.Inspect(existing) is not null)) continue;
                 if (As(game, card, way.Alternative, way.BackFace == true, way.Additional,
@@ -114,20 +116,57 @@ public static class CastJudge
             }
         }
         return false;
-
-        // A shared mana source can pay only once. Forecast an automatic payment for the combined
-        // bill with unrestricted mana, since the two spells need not accept the same restricted units.
-        bool CanFund(Payments.TotalCost cost) => reserved.IsZero
-            || payment.CanAutoPay(self, reserved.Combine(cost.Match), spend: Mana.ManaSpendContext.None);
     }
 
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
     /// instruction a spell worth copying (CR 707.10c), and an exile-for-play spell cards to exile (CR 406).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
+        HasPayableAim(game, card, definition, alternative, additional, fixedX, withoutPayingManaCost: false);
+
+    /// <summary>Judge the aim of a cast that may be offered without paying mana.</summary>
+    public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
+        IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, int? fixedX,
+        bool withoutPayingManaCost) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
+            || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
+    private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
+        bool withoutPayingManaCost)
+    {
+        if (game.CurrentPhase == StepStateType.Cleanup) return false;
+        var self = game.Self;
+        var reserved = withoutPayingManaCost ? ManaCost.Zero
+            : CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
+                activePlayer: game.ActivePlayer);
+        var dry = new OfferDryRun(game, self.Game?.Services.Effects);
+        var payment = Payments.PaymentContext.For(self).Search;
+        foreach (var way in CastOptions.Candidates(self, game))
+        {
+            if (way.Card == source || way.Kind == CastOptions.SuspendKind
+                || dry.Inspect(way) is not { Total: { } total } cast
+                || cast.Definition.Effect is EffectDef.CopyNextInstantOrSorcery
+                || !CanFundFollowUp(payment, self, reserved, total))
+                continue;
+            if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
+                view => Triggers.CastMatches(way.Card, EffectDef.CopyNextInstantOrSorcery.CastFilter)
+                    && WorthMaking(view, way.Card, way.Alternative, free: false)
+                    && (cast.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, way.Card, cast.X ?? 0, view, [self]), self) ?? 0)
+                        <= self.Zones.Library.Count / 2))
+                return true;
+        }
+        return false;
+    }
+
+    // A shared mana source can pay only once. Use unrestricted mana for the combined bill,
+    // since the two spells need not accept the same restricted units.
+    private static bool CanFundFollowUp(ManaPaymentResolver payment, Player payer, ManaCost reserved,
+        Payments.TotalCost followUp) => reserved.IsZero
+        || payment.CanAutoPay(payer, reserved.Combine(followUp.Match), spend: Mana.ManaSpendContext.None);
 
     /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>
     public static bool WastedAtZero(ICard card)

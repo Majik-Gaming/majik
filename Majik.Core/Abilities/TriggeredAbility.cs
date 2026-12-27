@@ -1262,7 +1262,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // CR 400.7, 608.2h, 707.10. Bind only a matching, genuine cast. This firing keeps the
         // exact spell even if its card leaves the stack and is cast again before resolution.
         if (e is Domain.DomainEvents.SpellCastEvent castEvent
-            && Program is Simulation.TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })
+            && Program is { CopiesTriggeringCast: true })
         {
             if (castEvent.Spell is not Spells.Spell
                 { IsCopy: false, Card: Card { Zone: ZoneType.Stack, HasLeftTheGame: false } castCard, SourceObject: { } castObject } exact

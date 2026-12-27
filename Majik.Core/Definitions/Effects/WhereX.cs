@@ -14,6 +14,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;
 
+        internal override bool CopiesTriggeringCast => Then.CopiesTriggeringCast;
+
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;
 
         internal override IEnumerable<LinkDef> Links => Then.Links;
@@ -30,8 +32,13 @@ public abstract partial record EffectDef
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Then.LifeChange(probe with { X = Math.Max(0, Amount.Evaluate(probe.Context())) }, player);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Amount.SourceIn(writer) is { } amount && Then.SourceIn(writer) is { } effect
+        internal override string? SourceIn(DefinitionSourceWriter writer) => Write(writer, Then.SourceIn(writer));
+
+        internal override string? SourceInCastTrigger(DefinitionSourceWriter writer) =>
+            Write(writer, Then.SourceInCastTrigger(writer));
+
+        private string? Write(DefinitionSourceWriter writer, string? effect) =>
+            effect is not null && Amount.SourceIn(writer) is { } amount
                 ? $"new EffectDef.WhereX({amount},\n                {effect})"
                 : null;
 

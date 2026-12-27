@@ -136,14 +136,8 @@ public class TriggerWiringAuditTests
             ["Pact of the Titan"] =
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
 
-            // ── Galvanic Iteration ──
-            // Sorcery (spell). "When you next cast an instant or sorcery spell
-            // this turn, copy that spell." is a DELAYED triggered ability placed
-            // on the stack when the sorcery resolves (via DelayedTriggeredAbility
-            // in the factory's BuildDefinition). The card shape carries no
-            // resident ITriggeredAbility — same pattern as the Pact cycle.
             ["Galvanic Iteration"] =
-                "Sorcery (spell). Delayed copy trigger registered at spell resolution; " +
+                "Instant. Delayed copy trigger registered at spell resolution; " +
                 "no resident ITriggeredAbility on the card shape.",
 
             // ── City of Brass ──

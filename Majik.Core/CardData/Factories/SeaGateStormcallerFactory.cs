@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Card.ManaCostValue"/>.<see cref="ManaCost.TotalValue"/> ≤ 2;
 ///   on match, <see cref="SpellCopier.PushCopyOfTopSpell"/> re-executes the
 ///   captured spell's effect list (CR 707.10 — copy primitive, lossy v1
-///   stub). Mirrors <see cref="GalvanicIterationFactory.BuildResolveEffect"/>.
+///   stub).
 /// - <b>Kicked → copy twice (CR 707.10)</b>: the kicked-ness is snapshotted
 ///   into the delayed trigger at ETB-resolution time (the ETB reads
 ///   <see cref="Card.WasKicked"/> when it registers the delayed rider). On a
