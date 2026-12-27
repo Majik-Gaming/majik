@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	inserted-combat-untap	Baseline	passed	InsertedCombatUntapInAGameTests.TheReadingWaitsForItsOwnCombat	-
+spell-instruction	inserted-combat-untap	ControlChange	passed	InsertedCombatUntapInAGameTests.UntapReadsCurrentObjectsWhenTheTriggerResolves	-
+spell-instruction	inserted-combat-untap	LastKnownInformation	passed	InsertedCombatUntapInAGameTests.TheDelayedAbilityCanBeCounteredAfterTheSpellLeavesTheStack	-
+spell-instruction	inserted-combat-untap	ThreeSeats	passed	InsertedCombatUntapInAGameTests.TheTriggerUntapsACreatureControlledByTheThirdSeat	-
+spell-instruction	inserted-combat-untap	Replacement	passed	InsertedCombatUntapInAGameTests.ReboundsExileReplacementKeepsTheTrigger	-
+spell-instruction	inserted-combat-untap	Copy	passed	InsertedCombatUntapInAGameTests.TheCopyAndOriginalEachBookTheirOwnCombat	-

@@ -53,11 +53,14 @@ public sealed class AdditionalCombatQueue
     /// <summary>Insert combat and its following main after this main, if one is in progress (CR 500.8).</summary>
     internal long? EnqueueAfterThisMain() => InMain ? Enqueue(_pending, followedByMainPhase: true) : null;
 
+    internal bool CanEnqueueAfterSecondMain => _phase != PhaseStateType.TurnEnding
+        && (_mainOrdinal < 2 || _mainOrdinal == 2 && InMain);
+
     /// <summary>Insert combat and its following main after the second main this turn (CR 505.1b).
     /// Return the grant's identity, or null once the anchor has passed.</summary>
     internal long? EnqueueAfterSecondMain()
     {
-        if (_phase == PhaseStateType.TurnEnding || _mainOrdinal > 2) return null;
+        if (!CanEnqueueAfterSecondMain) return null;
         if (_mainOrdinal == 2) return EnqueueAfterThisMain();
         return Enqueue(_afterSecondMain ??= [], followedByMainPhase: true);
     }
