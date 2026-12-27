@@ -208,9 +208,7 @@ public sealed partial class NamedTargetCountersInAGameTests
         var opponent = (Permanent)game.Place(game.Players[^1], "Everflowing Chalice");
         var tube = PrintedActivation(game, "Jefferies Tube", 1);
         game.AddMana(game.Alice, "CC");
-        IPlayerAgent bot = strategy == "heuristic"
-            ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
-            : new HeuristicBotAgent();
+        var bot = Bot(game, strategy);
         game.SetAgent(game.Alice, bot);
 
         (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().NotBeOfType<PriorityAction.ActivateAbility>();
@@ -226,6 +224,77 @@ public sealed partial class NamedTargetCountersInAGameTests
         idle.Counters.Count(CounterType.Charge).Should().Be(0);
         opponent.Counters.Count(CounterType.Charge).Should().Be(0);
     }
+
+    [Theory]
+    [InlineData(2, "engine")]
+    [InlineData(4, "engine")]
+    [InlineData(2, "heuristic")]
+    [InlineData(4, "heuristic")]
+    public async Task BothBotsTapCoretapperEachTurnAndKeepIt(int seats, string strategy)
+    {
+        using var game = Table(seats);
+        game.SetTurn(game.Alice);
+        var source = (Permanent)game.Place(game.Alice, "Coretapper");
+        source.ClearSummoningSickness();
+        var chalice = (Permanent)game.Place(game.Alice, "Everflowing Chalice");
+        var bot = Bot(game, strategy);
+
+        var action = (await bot.ChoosePriorityActionAsync(game.Context(game.Alice)))
+            .Should().BeOfType<PriorityAction.ActivateAbility>().Subject;
+        action.Ability.Should().BeSameAs(Placement(source, 1));
+        game.SetAgent(game.Alice, bot);
+        (await game.ActAsync(game.Alice, action)).Should().BeTrue();
+        game.SetAgent(game.Alice, game.Script(game.Alice));
+        await game.ResolveAsync();
+        chalice.Counters.Count(CounterType.Charge).Should().Be(1);
+
+        (await bot.ChoosePriorityActionAsync(game.Context(game.Alice))).Should().NotBeOfType<PriorityAction.ActivateAbility>(
+            "the sacrifice would end the counters of every later turn");
+    }
+
+    // Adaptive Training Post spends three counters at a time.
+    [Theory]
+    [InlineData("engine", 0, false)]
+    [InlineData("engine", 1, true)]
+    [InlineData("engine", 3, false)]
+    [InlineData("heuristic", 0, false)]
+    [InlineData("heuristic", 1, true)]
+    [InlineData("heuristic", 3, false)]
+    public async Task ABotSacrificesTheSourceOnlyForCountersThatOpenAUse(string strategy, int held, bool sacrifices)
+    {
+        using var game = Table(4);
+        game.SetTurn(game.Alice);
+        var source = (Permanent)game.Place(game.Alice, "Coretapper");
+        var post = (Permanent)game.Place(game.Alice, "Adaptive Training Post");
+        using (game.Game.EnterScope())
+        {
+            source.Tap();
+            if (held > 0) post.Counters.Add(CounterType.Charge, held);
+        }
+
+        var action = await Bot(game, strategy).ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        (action is PriorityAction.ActivateAbility chosen && chosen.Ability == Placement(source, 2)).Should().Be(sacrifices);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASourceThatIsLeavingAnywayIsWorthSacrificing(int seats)
+    {
+        using var game = Table(seats);
+        var source = (Permanent)game.Place(game.Alice, "Coretapper");
+        game.Place(game.Alice, "Everflowing Chalice");
+        NamedCounterTargetPolicy.Worth(Placement(source, 2), game.Context(game.Alice)).Should().BeFalse();
+
+        await ScenarioKit.Cast(game, game.Bob, "Shatter", "1R", source);
+
+        NamedCounterTargetPolicy.Worth(Placement(source, 2), game.Context(game.Alice)).Should().BeTrue();
+    }
+
+    private static IPlayerAgent Bot(TestGame game, string strategy) => strategy == "heuristic"
+        ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+        : new HeuristicBotAgent();
 
     private static Permanent PrintedActivation(TestGame game, string name, int number)
     {

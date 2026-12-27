@@ -13,21 +13,34 @@ namespace Majik.Core.Players.Agents;
 /// <summary>CR 122.1: a named marker is worth putting on a permanent when its public abilities can use it.</summary>
 public static class NamedCounterTargetPolicy
 {
-    internal static bool? Worth(ActivatedAbility ability, ActivatedAbilityDef frame, ICard source, GameContext game)
+    /// <summary>A use the counters open now: a station symbol reached, or a cost that could not be paid before.</summary>
+    private const int Opens = 3;
+
+    /// <summary>Whether <paramref name="ability"/> is worth activating for the marker it puts on a target; null for every
+    /// other ability. One that sacrifices its source gives up what the source would do in later turns, so it waits until the
+    /// counters open a use, or until the source is leaving anyway (CR 701.21a).</summary>
+    public static bool? Worth(IActivatedAbility ability, GameContext game)
     {
-        if (MarkerAt(frame.Effect, 0) is not { } put || frame.Targets is not [var target]) return null;
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(game);
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef { Targets: [var target] } frame, Source: ICard source }
+            || MarkerAt(frame.Effect, 0) is not { } put) return null;
         var self = game.Self;
         var remainingOnSource = put.Count;
+        var least = 1;
         foreach (var cost in ability.Costs)
         {
             if (cost is AdditionalCost { CostType: AdditionalCostType.Sacrifice, Permanent: { } paid } && paid == source)
+            {
                 remainingOnSource = 0;
+                if (!SacrificeSituation.IsDoomed(paid)) least = Opens;
+            }
             if (cost is AdditionalCost { CostType: AdditionalCostType.RemoveCounters } remove && remove.CounterType == put.Counter)
                 remainingOnSource -= remove.CounterAmount;
         }
 
         foreach (var candidate in TargetEvaluator.Candidates(target, game, new TargetChooser(self, source)))
-            if (Value(candidate, candidate == source ? remainingOnSource : put.Count, put.Counter, self) > 0)
+            if (Value(candidate, candidate == source ? remainingOnSource : put.Count, put.Counter, self) >= least)
                 return true;
         return false;
     }
@@ -59,7 +72,7 @@ public static class NamedCounterTargetPolicy
         var value = 0;
         var before = permanent.Counters.Count(kind);
         if (kind == CounterType.Charge && StationPolicy.NextSymbol(permanent, before) is { } station)
-            value = before + count >= station ? 3 : 1;
+            value = before + count >= station ? Opens : 1;
 
         foreach (var ability in permanent.EffectiveAbilities)
         {
@@ -77,7 +90,7 @@ public static class NamedCounterTargetPolicy
                     RemoveChargeCounterCost charge when kind == CounterType.Charge => charge.Amount,
                     _ => 0,
                 };
-                if (need > 0) value = Math.Max(value, before + count >= need ? 2 : 1);
+                if (need > 0) value = Math.Max(value, before >= need ? 2 : before + count >= need ? Opens : 1);
             }
         }
         return value > 0 && self.Replacements?.Prohibits(new CounterAddIntent(permanent, kind, count) { PutBy = self }) == true
