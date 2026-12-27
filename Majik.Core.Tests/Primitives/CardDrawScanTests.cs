@@ -44,7 +44,6 @@ public class CardDrawScanTests
         // A searched card put into hand, on the path with no zone service (#4616).
         ["CardData/Definitions/CardDefRuntime.cs"] = 1,
         ["CardData/Factories/DarkConfidantFactory.cs"] = 1,
-        ["CardData/Factories/ExpressiveIterationFactory.cs"] = 1,
         ["CardData/Factories/FierceEmpathFactory.cs"] = 1,
         ["CardData/Factories/GoblinGuideFactory.cs"] = 1,
         ["CardData/Factories/GrimTutorFactory.cs"] = 1,
@@ -60,7 +59,6 @@ public class CardDrawScanTests
         ["CardData/OracleActivatedAbilityBinder.cs"] = 1,
         ["CardData/OracleTriggeredAbilityBinder.cs"] = 1,
         ["CardData/SagaBinder.cs"] = 1,
-        ["CardData/SpellTemplates/Templates/Bespoke/ExpressiveIterationTemplate.cs"] = 1,
         ["CardData/SpellTemplates/Templates/Search/SearchSpellFactory.cs"] = 1,
         // Opening hands (CR 103.5) are dealt before the game starts; no
         // draw trigger, miracle or turn tally applies to them.

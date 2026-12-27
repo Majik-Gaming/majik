@@ -40,7 +40,7 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
 }
 
 /// <summary>A committed move of an original object named by an awaited instruction (CR 400.7, 614.6).</summary>
-internal readonly record struct CommittedZoneMove(ObjectRef Original, ZoneType From, ZoneType To);
+internal readonly record struct CommittedZoneMove(ObjectRef Original, ZoneType From, ZoneType To, ObjectRef? Result);
 
 /// <summary>
 /// #5293 — cards that the rules move at the same time move as one event (CR
@@ -86,7 +86,7 @@ public partial class ZoneService
         CardMovedEvent Moved,
         IReadOnlyList<(CounterType Type, int Amount)> EntryCounters,
         PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null, Card.StackPowerSnapshot? StackPower = null,
-        SettledEntry? Entry = null);
+        SettledEntry? Entry = null, ObjectRef? Result = null);
 
     private readonly record struct SettledEntry(Permanent Entrant, ObjectRef Reference, Action<Permanent, ObjectRef> Notify);
 
@@ -215,14 +215,14 @@ public partial class ZoneService
     /// <summary>Commit a batch and report the moves of its original proposals, including destination redirects.
     /// A replacement's contributed instructions have their own outcomes, even when they move an original object.</summary>
     internal async ValueTask<IReadOnlyList<CommittedZoneMove>> MoveCardsReportingAsync(IReadOnlyList<ZoneMove> moves,
-        ResolutionContext ctx)
+        ResolutionContext ctx, Action? prepared = null)
     {
         if (_simultaneous is not null)
             throw new InvalidOperationException("A replacement contribution cannot read committed moves while its event is preparing.");
         var plan = Plan(moves);
-        if (plan.Count == 0) return [];
+        if (plan.Count == 0 && prepared is null) return [];
         var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
-        await MoveTogetherAsync(plan, ctx, reports: reports).ConfigureAwait(false);
+        await MoveTogetherAsync(plan, ctx, beforeCommit: prepared, reports: reports).ConfigureAwait(false);
         return reports.Committed;
     }
 
@@ -1193,6 +1193,10 @@ public partial class ZoneService
         private bool HasContributedCallback => _staged?.Groups.Exists(item => item.Prepared is not null) == true;
         private bool HasPreparedCallback => beforeCommit is not null || HasContributedCallback;
 
+        // A reporting instruction that also arranges cards needs the just-placed objects
+        // before zone callbacks can move them again (CR 400.7).
+        private bool ReportsAfterPlacement => reports is not null && beforeCommit is not null;
+
         public void Dispose()
         {
             if (_closed) return;
@@ -1211,7 +1215,7 @@ public partial class ZoneService
                         made = CommitTogether(_staged is null
                             ? _moves.OrderBy(entry => entry.Index).ToList()
                             : _moves.OrderBy(entry => entry.Position, Comparer<EntryBatch.Position>.Create(Batch!.Compare)).ToList());
-                    else if (_first is { } single && (_exchanges is not null || commitWrites is not null))
+                    else if (_first is { } single && (_exchanges is not null || commitWrites is not null || ReportsAfterPlacement))
                         made = CommitTogether([single]);
                     else
                     {
@@ -1249,7 +1253,7 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
-            var notifyAfterPlacement = _libraryOrder is not null || commitWrites is not null;
+            var notifyAfterPlacement = _libraryOrder is not null || commitWrites is not null || ReportsAfterPlacement;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
@@ -1338,7 +1342,7 @@ public partial class ZoneService
             if (moved.FromZone == moved.ToZone || moved.DepartingObject is not { } original
                 || original != report.Originals[entry.Index]
                 || !ReferenceEquals(MoveIdentity(entry.Move.Card), MoveIdentity(entry.Move.Intent.Card))) return;
-            report.Committed.Add(new CommittedZoneMove(original, moved.FromZone, moved.ToZone));
+            report.Committed.Add(new CommittedZoneMove(original, moved.FromZone, moved.ToZone, committed.Result));
         }
     }
 

@@ -68,7 +68,9 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
             return DecisionCheck.Illegal($"target request '{terms.Spec.Description}' must be a different target");
         var pool = Candidates();
         // CR 601.2c / 115.1 — each target is legal on its own.
-        if (answer.FirstOrDefault(target => !LegalAlone(pool, target)) is { } bad)
+        var unoffered = Request.CountIsX && answer.Count > 1 && pool.Count > 0
+            ? FirstUnoffered(pool, answer) : answer.FirstOrDefault(target => !LegalAlone(pool, target));
+        if (unoffered is { } bad)
         {
             return DecisionCheck.Illegal(Terms is null
                 ? "a target that is not a candidate"
@@ -146,6 +148,15 @@ public sealed record ChooseTargets(Player For, DecisionContext Context, TargetRe
     {
         if (pool.Count > 0) return Offered(pool, target);
         return Terms is null || (Terms.PoolUnknown && TargetEvaluator.Admits(Terms.Spec, target, Terms.Chooser));
+    }
+
+    // An exact X selection can be as large as the candidate pool.
+    private static object? FirstUnoffered(IReadOnlyList<object> pool, IReadOnlyList<object> picks)
+    {
+        var byReference = pool.ToHashSet(ReferenceEqualityComparer.Instance);
+        var stackEntries = picks.Any(static target => target is StackEntry) ? pool.OfType<StackEntry>().ToHashSet() : null;
+        return picks.FirstOrDefault(target => !byReference.Contains(target)
+            && (target is not StackEntry entry || stackEntries?.Contains(entry) != true));
     }
 
     private static bool Offered(IReadOnlyList<object> pool, object target) =>

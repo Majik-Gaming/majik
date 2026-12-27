@@ -42,6 +42,17 @@ public sealed record SpellDef : IDefinitionData
     /// (<see cref="SpellDefinition.AsAnnounced(IReadOnlyList{Costs.IAdditionalCost})"/>), so no condition is asked as the spell resolves.</summary>
     public SpellDef? Kicked { get; }
 
+    internal bool ReadsAnnouncedX
+    {
+        get
+        {
+            if (Effect.ReadsAnnouncedX) return true;
+            for (var slot = 0; slot < Targets.Count; slot++)
+                if (Targets[slot].CountIsX) return true;
+            return false;
+        }
+    }
+
     /// <summary>How the card prints the kicked part. Printed words only.</summary>
     public KickedWording Wording { get; }
 
@@ -87,7 +98,7 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select((spec, slot) => announcedVariant || SpellCopyPolicy.Of(effect, slot) is not null
+                TargetRequests: [.. Targets.Select((spec, slot) => announcedVariant || spec.EachOpponent || SpellCopyPolicy.Of(effect, slot) is not null
                     ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: (effect as EffectDef.DivideDamage)?.Division)

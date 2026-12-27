@@ -166,11 +166,17 @@ internal sealed partial class PrintedModeOutcome
 
     private Player You => _game.Alice;
 
+    private const string CounterExileClause = ". If that spell is countered this way, exile it instead of putting it into its owner's graveyard";
+
     private void Follow(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered)
     {
         var slot = 0;
         // Each sentence, and "A and B" of one ("you draw a card and gain 2 life"), in the order printed (CR 608.2c).
-        foreach (var sentence in words.TrimEnd('.').Split(". "))
+        var instructions = words.TrimEnd('.');
+        var sentences = instructions.StartsWith("Counter target ", StringComparison.Ordinal)
+            && instructions.EndsWith(CounterExileClause, StringComparison.Ordinal)
+                ? [instructions] : instructions.Split(". ");
+        foreach (var sentence in sentences)
             foreach (var step in JoinedSteps().Split(sentence))
                 Step(step, picks, offered, ref slot);
         slot.Should().Be(offered.Count, $"{_card}: every target slot is one \"target\" of the words \"{words}\"");
@@ -211,12 +217,14 @@ internal sealed partial class PrintedModeOutcome
 
         if (words.StartsWith("Counter target ", StringComparison.Ordinal))
         {
-            // The one spell on the stack of that kind goes to its owner's graveyard (CR 701.6a).
+            // The one spell on the stack of that kind goes to its owner's named zone (CR 701.6a).
             var countered = (Majik.Core.Spells.Spell)picks[slot];
             offered[slot].Should().ContainSingle().Which.Should().BeSameAs(countered, $"{_card}: \"{words}\"");
-            CounterSpellGame.Is(countered.Card.Name, words["Counter target ".Length..]).Should().BeTrue($"{_card}: \"{words}\"");
+            var noun = words["Counter target ".Length..].Split('.', 2)[0];
+            CounterSpellGame.Is(countered.Card.Name, noun).Should().BeTrue($"{_card}: \"{words}\"");
             slot++;
-            _rows.Add(new Row(countered.Card.Name, Table[countered.Card.Name], countered.Controller, ZoneType.Graveyard, null));
+            var zone = words.EndsWith(CounterExileClause, StringComparison.Ordinal) ? ZoneType.Exile : ZoneType.Graveyard;
+            _rows.Add(new Row(countered.Card.Name, Table[countered.Card.Name], countered.Controller, zone, null));
             return;
         }
         if (words == "Search your library for a basic land card, reveal it, put it into your hand, then shuffle")

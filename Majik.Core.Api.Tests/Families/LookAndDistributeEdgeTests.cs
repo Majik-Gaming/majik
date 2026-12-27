@@ -264,4 +264,33 @@ public sealed class LookAndDistributeEdgeTests
         sizes.Should().Equal(count == 3 ? new[] { count, count - 1 } : [count, count - 1, count - 2]);
         player.Zones.Library.CardsView.Should().Equal(cards.Skip(3).Append(cards[2]));
     }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(30)]
+    [InlineData(300)]
+    public async Task AChosenTailUsesOnePrivateOrderAtEveryScale(int count)
+    {
+        using var game = new TestGame(new(Deck: Enumerable.Repeat("Island", count + 1).ToArray()), carol: new());
+        var player = game.Alice;
+        var cards = player.Zones.Library.CardsView.ToArray();
+        var asks = new DecisionLog();
+        asks.Attach(game.Game);
+        game.Script(player).QueueChoice(options => options.Reverse().ToArray());
+        var definition = CardDefinition.Sorcery("Distribution Fixture", "{U}").Spell(static _ => { },
+            new EffectDef.LookAndDistribute(count, Seq.Of(EffectDef.LookDestination.Hand))
+            {
+                Remainder = EffectDef.LookRemainder.ChosenBottom,
+            }).Build();
+        var spell = game.Place(player, DefinitionBuild.Build(definition, player), ZoneType.Hand);
+        game.AddMana(player, "U");
+
+        (await game.CastAsync(player, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        asks.Entries.Select(entry => entry.Decision).OfType<ChooseOrder<ICard>>()
+            .Should().ContainSingle().Which.Items.Should().Equal(cards.Skip(1).Take(count - 1));
+        player.Zones.Hand.CardsView.Should().Equal(cards[0]);
+        player.Zones.Library.CardsView.Should().Equal(cards.Skip(count).Concat(cards.Skip(1).Take(count - 1).Reverse()));
+    }
 }

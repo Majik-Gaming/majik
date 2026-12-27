@@ -1,6 +1,7 @@
 using System.Reflection;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -74,9 +75,12 @@ public sealed class RemovalWithARiderIsJudgedTests
             if (pool.Count == 0 || pool.Contains(game.Bob)) continue;
 
             var engine = await new HeuristicBotAgent().ChoosePriorityActionAsync(context);
-            if (engine is PriorityAction.CastSpell cast && ReferenceEquals(cast.Card, card)) offered.Add($"engine bot: {name}");
+            // Suspend is a special action with no target. The later cast from exile is judged when it is offered (CR 702.62a).
+            if (engine is PriorityAction.CastSpell { AlternativeCost: not SuspendAlternativeCost } cast
+                && ReferenceEquals(cast.Card, card)) offered.Add($"engine bot: {name}");
             if (LegalActionEnumerator.ForPriority(context, game.Alice).OfType<PriorityAction.CastSpell>()
-                    .Any(c => ReferenceEquals(c.Card, card))) offered.Add($"client bot: {name}");
+                    .Any(c => ReferenceEquals(c.Card, card) && c.AlternativeCost is not SuspendAlternativeCost))
+                offered.Add($"client bot: {name}");
         }
         Assert.True(offered.Count == 0, "Offered with only the bot's own to take: " + string.Join(", ", offered));
     }

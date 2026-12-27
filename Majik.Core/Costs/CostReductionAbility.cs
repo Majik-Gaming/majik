@@ -310,12 +310,17 @@ public static class CostReduction
         int upTo,
         IAlternativeCost? alternative = null,
         IReadOnlyList<IAdditionalCost>? additional = null,
-        Player? activePlayer = null)
+        Player? activePlayer = null) =>
+        LargestAffordableX(card, caster, allPlayers, canPay, upTo, alternative, additional, activePlayer, int.MaxValue);
+
+    internal static int? LargestAffordableX(
+        ICard card, Player caster, IEnumerable<Player>? allPlayers, Func<ManaCost, bool> canPay,
+        int upTo, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, Player? activePlayer, int maximum)
     {
         ArgumentNullException.ThrowIfNull(canPay);
         // CR 601.2f — a cost that reduces the total pays for that much more X.
         if (additional is not null) upTo += additional.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
-        for (var x = Math.Max(0, upTo); x >= 0; x--)
+        for (var x = Math.Clamp(upTo, 0, maximum); x >= 0; x--)
             if (IsXAllowed(card, caster, x, alternative)
                 && canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer))) return x;
         return null;

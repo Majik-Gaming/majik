@@ -17,6 +17,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal const string EachPlayerCreates = "each player creates ";
     internal const string CannotBlock = " with \"This token can't block.\"";
 
+    private const string PerCounter = " for each ";
+
     private const string Color = "(?:white|blue|black|red|green)";
 
     [GeneratedRegex(@"\A[Cc]reate (?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
@@ -52,14 +54,24 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             && !phrase.Text.StartsWith("Create ", StringComparison.Ordinal)) return null;
         // CR 111.3: the words in quotes are an ability the token is created with.
         var split = QuotedAbility.TrySplit(phrase.Text, out var head, out var join, out var quoted);
-        var match = Printed().Match(split ? head : phrase.Text);
+        var body = split ? head : phrase.Text;
+        QuantityDef.SourceCounters? sourceCount = null;
+        var suffix = body.IndexOf(PerCounter, StringComparison.Ordinal);
+        if (suffix >= 0)
+        {
+            if (split || !phrase.AsStep || ReadSourceCount(body[(suffix + PerCounter.Length)..], phrase) is not { } counted)
+                return null;
+            sourceCount = counted;
+            body = body[..suffix];
+        }
+        var match = Printed().Match(body);
         // "with flying and", or "with" alone when no keyword is printed.
         if (!match.Success || split && match.Groups["keywords"].Success != (join == "and")) return null;
         var number = match.Groups["count"].Value;
         var eventCount = number == "that many";
         if (eventCount && (phrase.EventAmount != TriggerAmountKind.CombatDamage || split)) return null;
         var count = number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
-        if ((eventCount || count > 1) != match.Groups["plural"].Success
+        if (sourceCount is not null && count != 1 || (eventCount || count > 1) != match.Groups["plural"].Success
             || !int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
             || !int.TryParse(match.Groups["toughness"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var toughness)
             || count == 1 && number != Article(power)
@@ -80,7 +92,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             abilities = Seq.Of(frame);
         }
 
-        QuantityDef quantity = eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count);
+        QuantityDef quantity = sourceCount is { } measured ? measured
+            : eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count);
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
@@ -89,6 +102,17 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
                 : default,
         };
         return CanWrite(token) ? token : null;
+    }
+
+    private static QuantityDef.SourceCounters? ReadSourceCount(string words, Phrase phrase)
+    {
+        const string counterOn = " counter on ";
+        var split = words.IndexOf(counterOn, StringComparison.Ordinal);
+        if (split <= 0 || CounterWords.Of(words[..split]) is not { Kind: CounterWordKind.Marker } marker) return null;
+        var source = words[(split + counterOn.Length)..];
+        if (source == "it" ? phrase.Referent != Referent.Source : !SelfReference.IsWholeReference(source, phrase.Card))
+            return null;
+        return new(marker.Counter, source);
     }
 
     private static string Article(int power) => power is 8 or 11 or 18 ? "an" : "a";
@@ -203,8 +227,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node.EachPlayer
         ? IsEachPlayersBatch(node)
         : !node.CannotBlock && (IsOneColorToken(node)
-            || node is { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage, Abilities.Count: 0 }
-                && HasWritableCharacteristics(node));
+            || (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
+                || node.Count is QuantityDef.SourceCounters counted && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker })
+            && node.Abilities.Count == 0 && HasWritableCharacteristics(node));
 
     internal static bool IsEachPlayersBatch(EffectDef.CreateCreatureTokens node) =>
         node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,
@@ -212,12 +237,14 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
-        if (!CanWrite(node) || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage))
+        if (!CanWrite(node) || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters))
             throw new InvalidOperationException($"{Id} does not write {node}.");
-        var singular = node.Count is QuantityDef.Fixed { Value: 1 };
-        var number = node.Count is QuantityDef.Fixed fixedCount
-            ? singular ? Article(node.Power) : Counts[fixedCount.Value - 1]
-            : "that many";
+        var singular = node.Count is QuantityDef.Fixed { Value: 1 } or QuantityDef.SourceCounters;
+        var number = singular ? Article(node.Power)
+            : node.Count is QuantityDef.Fixed fixedCount ? Counts[fixedCount.Value - 1] : "that many";
+        var quantity = node.Count is QuantityDef.SourceCounters counted
+            ? $"{PerCounter}{CounterWords.Of(counted.Counter)!.Word} counter on {counted.PrintedReference}"
+            : "";
         var keywords = node.Keywords.Count == 0 ? "" : " with " + Listed([.. node.Keywords.Select(SliceInfo.Lower)]);
         var ability = node.Abilities.Count == 0 ? ""
             : $" {(keywords.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
@@ -226,6 +253,6 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var create = node.EachPlayer ? EachPlayerCreates : "create ";
         return $"{create}{number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
-            + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}";
+            + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}{quantity}";
     }
 }

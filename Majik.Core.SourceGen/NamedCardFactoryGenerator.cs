@@ -541,20 +541,19 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine($"    /// </summary>");
         sb.AppendLine($"    private static ICard? {DispatcherMethodName}(string name, Player owner)");
         sb.AppendLine("    {");
+        sb.AppendLine("        if (DeclaredDefinitionOf(name) is { } definition)");
+        sb.AppendLine("            return global::Majik.Core.Definitions.DefinitionBuild.Build(definition, owner);");
+        sb.AppendLine();
         sb.AppendLine("        return name switch");
         sb.AppendLine("        {");
         foreach (var kvp in map)
         {
+            if (kvp.Value.Entry.HasDefinition) continue;
             var literal = SymbolDisplay.FormatLiteral(kvp.Key, true);
             var arm = kvp.Value;
             string call;
 
-            if (arm.Entry.HasDefinition)
-            {
-                // A definition card: its one route is the definition build.
-                call = $"global::Majik.Core.Definitions.DefinitionBuild.Build({arm.Entry.FullyQualifiedName}.Definition, owner)";
-            }
-            else if (arm.Entry.HasArgsCreateOverload)
+            if (arm.Entry.HasArgsCreateOverload)
             {
                 // Parametric cycle factory — emit args[] with the printed
                 // name as args[0] and the per-card payload as args[1..].
@@ -661,13 +660,16 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine($"    /// </summary>");
         sb.AppendLine($"    private static ICard? {DispatcherMethodName}WithContext(string name, global::Majik.Core.CardData.CardBuildContext ctx)");
         sb.AppendLine("    {");
+        sb.AppendLine("        if (DeclaredDefinitionOf(name) is { } definition)");
+        sb.AppendLine("            return global::Majik.Core.Definitions.DefinitionBuild.Build(definition, ctx);");
+        sb.AppendLine();
         sb.AppendLine("        return name switch");
         sb.AppendLine("        {");
         foreach (var n in contextNames)
         {
-            sb.AppendLine(map[n].Entry.HasDefinition
-                ? $"            {SymbolDisplay.FormatLiteral(n, true)} => global::Majik.Core.Definitions.DefinitionBuild.Build({map[n].Entry.FullyQualifiedName}.Definition, ctx),"
-                : $"            {SymbolDisplay.FormatLiteral(n, true)} => {map[n].Entry.FullyQualifiedName}.Create(ctx),");
+            var entry = map[n].Entry;
+            if (entry.HasDefinition) continue;
+            sb.AppendLine($"            {SymbolDisplay.FormatLiteral(n, true)} => {entry.FullyQualifiedName}.Create(ctx),");
         }
         sb.AppendLine("            _ => null,");
         sb.AppendLine("        };");
@@ -704,14 +706,24 @@ public sealed class NamedCardFactoryGenerator : IIncrementalGenerator
         sb.AppendLine($"    /// <summary>The definition of <paramref name=\"name\"/>, or <c>null</c> when its card is built another way.</summary>");
         sb.AppendLine($"    internal static global::Majik.Core.Definitions.CardDefinition? DeclaredDefinitionOf(string name)");
         sb.AppendLine("    {");
-        sb.AppendLine("        return name switch");
+        sb.AppendLine("        var registered = true;");
+        sb.AppendLine("        var definition = name switch");
         sb.AppendLine("        {");
         foreach (var n in definitionNames)
         {
             sb.AppendLine($"            {SymbolDisplay.FormatLiteral(n, true)} => {map[n].Entry.FullyQualifiedName}.Definition,");
         }
-        sb.AppendLine("            _ => null,");
+        sb.AppendLine("            _ => Unregistered(out registered),");
         sb.AppendLine("        };");
+        // A registered definition that returns null used to fail in DefinitionBuild.
+        // Keep that failure distinct from a name missing from the registry.
+        sb.AppendLine("        return registered ? definition ?? throw new global::System.ArgumentNullException(\"definition\") : null;");
+        sb.AppendLine();
+        sb.AppendLine("        static global::Majik.Core.Definitions.CardDefinition? Unregistered(out bool registered)");
+        sb.AppendLine("        {");
+        sb.AppendLine("            registered = false;");
+        sb.AppendLine("            return null;");
+        sb.AppendLine("        }");
         sb.AppendLine("    }");
         sb.AppendLine("}");
 

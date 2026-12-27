@@ -99,14 +99,22 @@ internal sealed partial class TargetChange
         change.TryReplace(position, replacement, rc.Controller.Game?.Services.EventBus, chosen.Id);
     }
 
-    private object[] Candidates(int slot)
+    private object[] Candidates(int slot, Dictionary<TargetSpec, ILookup<Guid, object>>? partitions = null)
     {
         if (_game is not { } game) return [];
         if (Request(slot) is not { } request)
             return game.AllPlayers.Cast<object>()
                 .Concat(game.AllPlayers.SelectMany(player => player.Zones.Battlefield.GetCards()))
                 .Where(candidate => Admits(slot, candidate)).ToArray();
-        var candidates = TargetEvaluator.Candidates(request.Spec, game, _chooser);
+        var spec = request.Spec;
+        if (spec.OpponentSeat is { } seat && partitions is not null)
+        {
+            var clause = spec with { SeatBinding = null };
+            if (!partitions.TryGetValue(clause, out var groups))
+                partitions.Add(clause, groups = TargetEvaluator.ByController(clause, game, _chooser));
+            return [.. groups[seat]];
+        }
+        var candidates = TargetEvaluator.Candidates(spec, game, _chooser);
         // The same fallback as target collection for an implicit "any other target".
         if (candidates.Count == 0 && request.DistinctFromRequest is int other && Request(other) is { } earlier)
             candidates = TargetEvaluator.Candidates(request.Spec with { Filter = earlier.Spec.Filter }, game, _chooser);
@@ -252,12 +260,15 @@ internal sealed partial class TargetChange
     /// Keeping is available at each position where a completion still exists;
     /// otherwise an empty answer discards the whole proposal.</summary>
     internal async ValueTask ChooseAsync(Player player, IDecisions decisions, bool isCopy, CancellationToken ct,
-        TargetChangeKind kind = TargetChangeKind.ChooseNew, IEventBus? events = null, Guid? entryId = null)
+        TargetChangeKind kind = TargetChangeKind.ChooseNew, IEventBus? events = null, Guid? entryId = null,
+        DepartureBoundary retryAt = default)
     {
         if (_game is null || _positions.Length == 0 || !CountsFit()) return;
         var proposal = new object?[_positions.Length];
+        Dictionary<TargetSpec, ILookup<Guid, object>>? partitions =
+            _requests.Any(static request => request?.EachOpponent == true) ? [] : null;
         var pools = _original.Slots.Select((slot, i) => slot.Count == 0 || isCopy && Request(i) is null
-            ? [] : Candidates(i)).ToArray();
+            ? [] : Candidates(i, partitions)).ToArray();
 
         var offers = MatchOffers(pools, kind, out bool impossible);
         if (impossible) return;
@@ -310,8 +321,8 @@ internal sealed partial class TargetChange
                 CopyRetarget = bot,
             };
             var answer = await decisions.Ask(new ChooseTargets(player,
-                new DecisionContext(DecisionReason.Targets, description) { View = view, Intent = prompt.Intent }, prompt),
-                ct).ConfigureAwait(false);
+                new DecisionContext(DecisionReason.Targets, description) { View = view, Intent = prompt.Intent }, prompt)
+                { RetryAt = retryAt }, ct).ConfigureAwait(false);
 
             var selected = answer.SingleOrDefault();
             proposal[i] = selected is not null && !held.Names(selected) ? selected : null;

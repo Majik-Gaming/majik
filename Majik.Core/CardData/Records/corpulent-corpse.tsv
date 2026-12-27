@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corpulent Corpse	hash	5feb8204b2677241	
+Corpulent Corpse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Zombie 3/3
+Corpulent Corpse	1	family:color-evasion(fear)	Fear
+Corpulent Corpse	2	family:suspend-keyword(5—{B})	Suspend 5—{B}

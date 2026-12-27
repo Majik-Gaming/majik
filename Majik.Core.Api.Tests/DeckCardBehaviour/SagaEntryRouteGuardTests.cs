@@ -54,6 +54,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Extravagant Replication"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAtUpkeep_AsksForItsChapter),
         ["Flicker"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        [CopyTriggeringCastInAGameTests.CardName] = nameof(CopyTriggeringCastInAGameTests.ACopiedBlinkAsksForTheSagasReadAheadChapter),
         ["Displacer Kitten"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Felidar Guardian"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flickerwisp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),

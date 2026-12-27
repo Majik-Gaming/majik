@@ -99,9 +99,11 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
     {
         if (printed.Face is not { } label)
             return card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card) ? card : null;
-        return ReadsPrintedFaces && card.Faces.Where(f => f.Name == label).Take(2).ToArray() is [var face]
-            ? new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost }
-            : null;
+        var ordinarySplit = ReadsOrdinarySplitSpells && Game.SplitCards.IsOrdinarySpellPair(card);
+        if ((!ReadsPrintedFaces && !ordinarySplit) || card.Faces.Where(f => f.Name == label).Take(2).ToArray() is not [var face])
+            return null;
+        return ordinarySplit ? LineText.IndividualFace(face)
+            : new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost };
     }
 
     /// <summary>The words the grammar is asked, and a citation stands for: in lower case but for a name the paragraph begins
@@ -129,7 +131,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
         var self = SelfIn(spell, words);
         return Accepts(spell) && Says(spell, self ?? face.Name, words)
-            && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
+            && (!spell.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
                 ? (spell, self) : null;
     }
 

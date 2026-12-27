@@ -34,7 +34,11 @@ internal sealed class CopyTargetSpellGame : BoardSpellGame
             game.Place(game.Bob, "Shock", ZoneType.Hand), "R", game.Alice);
         var copied = game.Record<SpellCopiedEvent>();
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        await ScenarioKit.Cast(game, game.Alice, name, SpellLines.Mana(row.ManaCost), original);
+        var line = InstructionSpellInAGameTests.Family.LinesOf(name).Single(found =>
+            InstructionSpellFamily.PartitionOf(found.Reading) == Partition);
+        var face = FaceCast.Printing(row, PrintedLines.Of(row)[line.Line]);
+        game.AddMana(game.Alice, FaceCast.PoolMana(face.ManaCost));
+        (await face.CastAsync(game, game.Alice, game.Place(game.Alice, name, ZoneType.Hand), original)).Should().BeTrue();
         await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", original);
         await game.ResolveAsync();
 
@@ -79,8 +83,13 @@ public sealed class CopyTargetSpellProofTests(ITestOutputHelper output)
     private static InstructionSpellProof Proof() => new();
 
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
-    public Task Baseline() => ProofRunner.For(Proof()).Baseline(
-        new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{Game.Words}"));
+    public async Task Baseline()
+    {
+        var proof = ProofRunner.For(Proof());
+        await proof.Baseline(new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{Game.Words}"));
+        await proof.Baseline(new LineReading(InstructionSpellFamily.FamilyName,
+            $"{Partition};{BoundedSpellCopyInAGameTests.Instruction}"));
+    }
 
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task ControlChange() => Proof().Sweep(Partition, Variant.ControlChange,

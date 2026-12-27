@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 ///        exile <see cref="Result"/> so the host can drive the free cast
 ///        through <see cref="SpellCastFlow"/> with a
 ///        <see cref="CastFromExileAlternativeCost"/> at <see cref="ManaCost.Zero"/>
-///        (mirrors <see cref="CrashingFootfallsFactory"/>'s
+///        (mirrors Crashing Footfalls's
 ///        <c>onCascadeResolved</c> hook). The remaining exiled cards
 ///        stay in exile — printed oracle does NOT return them to the
 ///        library, unlike Cascade.

@@ -345,6 +345,9 @@ public class PriorityPolicy
             PriorityAction.CastSpell { AlternativeCost: Majik.Core.Costs.EvokeAlternativeCost evoke } cs =>
                 current + ProjectEvokeDelta(cs.Card, evoke, ctx, self),
 
+            PriorityAction.CastSpell half when CastJudge.HasSplitSpellFaces(half.Card) =>
+                CastJudge.AsAnnounced(ctx, half, view => ScoreCastSpell(half.Card, half.AlternativeCost, view, self, current)),
+
             // CR 702.33 — a kicked spell does more; credit the extra mana
             // spent like a bigger spell, so kicking wins when it can be paid.
             PriorityAction.CastSpell cs =>

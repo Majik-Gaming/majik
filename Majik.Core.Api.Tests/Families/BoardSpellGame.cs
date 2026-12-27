@@ -7,6 +7,8 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -116,8 +118,27 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
     {
         var family = InstructionSpellInAGameTests.Family;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = family.LinesOf(name);
+        if (SplitCards.IsOrdinarySpellPair(row))
+        {
+            foreach (var half in printed.GroupBy(line => line.Reading.Rest).Where(half =>
+                half.Any(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row)))
+            {
+                var face = FaceCast.Printing(row, PrintedLines.Of(row)[half.First().Line]);
+                await Play(row, face, [.. half], variant, seats, countered, restInPeace);
+            }
+            return;
+        }
+        await Play(row, FaceCast.Front(row), printed, variant, seats, countered, restInPeace);
+    }
+
+    private static async Task Play(CardEntity row, FaceCast face, IReadOnlyList<FoundLine> printed,
+        Variant variant, int seats, bool countered, bool restInPeace)
+    {
+        var name = row.Name;
         // A card of several instruction paragraphs is one spell: each line's own row arranges its part of the board.
-        var lines = family.LinesOf(name).Select(line => (
+        var lines = printed.Select(line => (
             Game: (BoardSpellGame)SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)),
             Words: line.Reading.Parameters[(line.Reading.Parameters.IndexOf(';') + 1)..])).ToList();
         var words = string.Join(". ", lines.Select(line => line.Words));
@@ -127,11 +148,10 @@ internal abstract class BoardSpellGame : SpellRowGame
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
         var foe = game.Players.First(p => !ReferenceEquals(p, caster));
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var printed = PrintedLines.Of(row);
-        var castsAgain = countered && !printed.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
+        var allLines = PrintedLines.Of(row);
+        var castsAgain = countered && !allLines.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
         // The first cast and Counterspell are both in the recast's turn history (CR 702.40).
-        var stormCopies = castsAgain ? 2 * printed.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
+        var stormCopies = castsAgain ? 2 * allLines.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
         var copies = countered ? game.Record<SpellCopiedEvent>() : null;
         IReadOnlyList<Player> casters = variant == Variant.Copy ? [owner, you] : [caster];
         if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
@@ -148,8 +168,11 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
-        var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
-            + (row.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
+        var cost = face.Half is not null ? face.ManaCost : row.ManaCost;
+        var hasManaCost = !string.IsNullOrEmpty(cost);
+        var mana = SpellLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
+            .Replace("X", "", StringComparison.Ordinal)
+            + (cost?.Contains("{X}", StringComparison.Ordinal) == true ? new string('C', X) : "");
         game.Script(caster).QueueX(X);
 
         if (variant == Variant.Copy)
@@ -157,7 +180,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (board.Chosen.Count > 0) game.Script(owner).QueueTargets(board.Chosen);
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
-            (await game.CastAsync(owner, spell)).Should().BeTrue($"{name} is cast");
+            (await Cast(owner, spell)).Should().BeTrue($"{name} is cast");
             var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
@@ -170,10 +193,13 @@ internal abstract class BoardSpellGame : SpellRowGame
         {
             // CR 108.3, 109.5: another player's card is a spell its caster controls.
             var spell = game.Place(owner, name, ZoneType.Exile);
-            ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+            ExilePlayPermission.Grant(spell, caster,
+                hasManaCost ? PermittedCastPrice.ItsManaCost : PermittedCastPrice.WithoutPayingItsManaCost);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-            var way = PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            var way = face.Half is null
+                ? PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost
+                : CastOptions.Candidates(caster, game.Context(caster)).Single(w => w.Card == spell && face.Matches(w)).Alternative;
             (await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
         }
         else
@@ -181,7 +207,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             var spell = game.Place(caster, name, ZoneType.Hand);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-            (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+            (await Cast(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             if (board.Named is { } named)
             {
                 var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
@@ -201,7 +227,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                     game.AddMana(caster, mana);
                     game.Script(caster).QueueX(X);
                     if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-                    (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+                    (await Cast(caster, spell)).Should().BeTrue($"{name} is cast again");
                     for (var i = 0; i < stormCopies * board.Chosen.Count; i++)
                         game.Script(caster).QueueTargets([]);
                 }
@@ -221,5 +247,14 @@ internal abstract class BoardSpellGame : SpellRowGame
                 StringComparison.Ordinal);
         board.Observe().Should().Be(expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
+
+        async Task<bool> Cast(Player player, Card spell)
+        {
+            if (hasManaCost) return await face.CastAsync(game, player, spell);
+
+            // CR 118.6, 118.9: the line of a spell with no mana cost is played under a free cast.
+            using var scope = game.Game.EnterScope();
+            return await game.Context(player).CastWhileResolving!(player, spell, EffectCast.WithoutPaying(), CancellationToken.None);
+        }
     }
 }

@@ -17,6 +17,11 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         } tokens
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
+    // Only JoinedRow can supply the preceding marker placement that this count follows.
+    internal static bool CountsSourceCounters(EffectDef effect) =>
+        effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.SourceCounters } tokens
+        && CreatureTokenEffectFamily.CanWrite(tokens);
+
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>

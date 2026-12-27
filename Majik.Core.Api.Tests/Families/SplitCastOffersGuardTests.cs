@@ -17,7 +17,9 @@ public sealed class SplitCastOffersGuardTests
     {
         using var game = new TestGame();
         var player = game.Alice;
+        game.Place(player, "Grizzly Bears");
         ((Permanent)game.Place(game.Bob, "Grizzly Bears")).Tap();
+        game.Place(game.Bob, "Wind Drake");
         game.Place(game.Bob, "Mind Stone");
         game.Place(game.Bob, "Glorious Anthem");
         game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
@@ -47,8 +49,9 @@ public sealed class SplitCastOffersGuardTests
         {
             // The legacy definitions must exist for both faces. Rule 702.127a
             // needs a separate route, and Rule 702.102a confines fuse to hand.
+            var authored = NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces.All(face => face.Spell is not null) == true;
             var defined = !row.ScryfallKeywords.Contains("Aftermath")
-                && row.Faces.All(face => NamedSpellDefinitions.TryGet(face.Name, out _));
+                && (authored || row.Faces.All(face => NamedSpellDefinitions.TryGet(face.Name, out _)));
             var fuse = defined && row.ScryfallKeywords.Contains("Fuse") && card.Zone == ZoneType.Hand;
             var ways = candidates[card.InstanceId];
             var why = $"{row.Name} in {card.Zone}";
@@ -62,8 +65,12 @@ public sealed class SplitCastOffersGuardTests
             else
             {
                 var offeredIds = offers[card.InstanceId].Select(option => option.Id).ToArray();
-                offeredIds.Should().HaveCount(fuse ? 3 : 2, why);
-                offeredIds.Should().Contain(id => id.EndsWith(CastOptions.SplitLeftId, StringComparison.Ordinal), why);
+                // A copy spell has no legal target with an empty stack.
+                var needsStack = NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces[0].Spell?.Targets
+                    .Any(target => target.Filter is Majik.Core.Targeting.SpellSelector or Majik.Core.Targeting.StackObjectSelector) == true;
+                offeredIds.Should().HaveCount(fuse ? 3 : needsStack ? 1 : 2, why);
+                if (!needsStack)
+                    offeredIds.Should().Contain(id => id.EndsWith(CastOptions.SplitLeftId, StringComparison.Ordinal), why);
                 offeredIds.Should().Contain(id => id.EndsWith(CastOptions.SplitRightId, StringComparison.Ordinal), why);
                 offeredIds.Contains(CastOptions.FuseId).Should().Be(fuse, why);
             }

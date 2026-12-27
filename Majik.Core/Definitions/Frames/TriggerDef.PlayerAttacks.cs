@@ -25,13 +25,31 @@ public abstract partial record TriggerDef
         /// <summary>"Whenever one or more [creatures] attack": any player's declaration, not "yours" only (CR 508.1).</summary>
         public bool ByAnyPlayer { get; init; }
 
-        internal override string Words => With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
+        /// <summary>"Whenever an opponent attacks with creatures" (CR 508.3): one firing names the declaration.</summary>
+        public bool ByOpponent { get; init; }
+
+        internal override Referent Referent => ByOpponent ? Referent.TriggeringPlayer : Referent.None;
+
+        internal override string Words => ByOpponent ? "an opponent attacks with creatures"
+            : With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
             : ByCreatures ? "creatures you control attack" : "you attack with creatures";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<AttackersDeclaredEvent>((declaration, ability) =>
             {
                 var you = Triggers.You(ability, builtFor);
+                if (ByOpponent)
+                {
+                    var combat = declaration.Combat;
+                    var attacker = combat.AttackingPlayer;
+                    if (!combat.Game.AreOpponents(you.Id, attacker.Id) || attacker.HasLost
+                        || ability is not TriggeredAbility firing || declaration.DeclaredObjects.Count == 0)
+                        return false;
+
+                    firing.SetTriggeringPlayer(attacker);
+                    firing.SetTriggeringObjects(declaration.DeclaredObjects);
+                    return true;
+                }
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
                 if (With is not { } filter) return true;
 

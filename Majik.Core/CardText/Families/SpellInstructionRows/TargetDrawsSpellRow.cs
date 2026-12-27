@@ -27,5 +27,12 @@ internal sealed class TargetDrawsSpellRow : SpellInstructionRow
         spell is { Targets: [var target], Effect: EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 0 }, CountedByDrawer: false } draw }
         && target == TargetSpec.Player() && DrawnCards.Words(draw.Count) is not null;
 
-    internal override string Render(SpellDef spell) => Before + DrawnCards.Words(((EffectDef.PlayersDraw)spell.Effect).Count);
+    internal override string Render(SpellDef spell) => Print(((EffectDef.PlayersDraw)spell.Effect).Count);
+
+    internal static string Print(QuantityDef count) => Before + DrawnCards.Words(count);
+
+    internal static EffectDef? ReadJoinedX(string text, IGrammar grammar) =>
+        text == "target player draws X cards"
+            ? new EffectDef.PlayersDraw(new Drawers.Target(grammar.DeclareTarget(TargetSpec.Player())), QuantityDef.AnnouncedX)
+            : null;
 }

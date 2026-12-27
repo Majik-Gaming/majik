@@ -61,6 +61,11 @@ public static class SplitCards
     public static IEnumerable<SplitCardSpec> All =>
         Index.Value.Where(entry => entry.Key == entry.Value.Name).Select(entry => entry.Value);
 
+    internal static bool IsOrdinarySpellPair(CardEntity row) =>
+        row is { Layout: "split", Faces: [var left, var right] }
+        && left.TypeLine is "Instant" or "Sorcery" && right.TypeLine is "Instant" or "Sorcery"
+        && !row.ScryfallKeywords.Contains("Fuse") && !row.ScryfallKeywords.Contains("Aftermath");
+
     internal static FrozenDictionary<string, SplitCardSpec> BuildIndex(IEnumerable<CardEntity> rows)
     {
         var entries = new Dictionary<string, SplitCardSpec>(StringComparer.Ordinal);

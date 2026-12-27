@@ -242,9 +242,12 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         // printed maximum is checked by the round trip for this shape.
         if (!HasTerm(filter, f => f is ObjectFilter.IsAttackingAlone))
             yield return node with { Max = node.Max == 1 ? 2 : node.Max - 1, Min = Math.Min(node.Min, node.Max == 1 ? 2 : node.Max - 1) };
-        // The tapped-creature fixture has declared no attacks. A counted ceiling of zero cannot fill its required slot.
+        // The fixture has neither an X cost nor declared attacks. Both mutations give the slot zero targets.
         if (node.Description == "target tapped creature you control")
+        {
             yield return node with { MaximumQuantity = new QuantityDef.OpponentsAttackedThisTurn() };
+            yield return node.ExactlyX();
+        }
         yield return node with { Filter = Selector.Permanents(ObjectFilter.Is(CardType.Land)) };
         foreach (var mutant in WithoutAWord(filter)) yield return node with { Filter = Selector.Permanents(mutant) };
         // CR 509.1g: a creature cannot block its own attack. In this shape,
@@ -253,6 +256,9 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         if (!HasTerm(filter, f => f is ObjectFilter.BlocksSource or ObjectFilter.ControlledByAnOpponent))
             yield return node with { Rules = node.Rules with { NotItsSource = !node.Rules.NotItsSource } };
         yield return node with { Description = player.Description };
+        // An opponent's partition cannot name the creature its caster controls (CR 601.2c).
+        if (node.Description == "target untapped creature you control")
+            yield return node with { SeatBinding = TargetSeatLayout.Binding.Declared };
     }
 }
 
