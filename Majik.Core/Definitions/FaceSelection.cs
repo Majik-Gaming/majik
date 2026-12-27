@@ -89,10 +89,10 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
                     && except.AddSupertypes is null
                     ? p.TypeLine : TypeWords(v),
             };
-            // CR 707.9d: the fixed size replaces the defining ability in the copy's face as well as in the layer values.
-            var abilities = except.PowerToughness is null
-                ? f.Abilities
-                : new Seq<AbilityDef>(f.Abilities.Where(ability => ability is not FrameDef { DefinesPowerToughness: true }));
+            // CR 707.9d: omit the old size ability. CopySpec carries the new one for either face.
+            var abilities = except.SetsSize
+                ? new Seq<AbilityDef>(f.Abilities.Where(ability => ability is not FrameDef { DefinesPowerToughness: true }))
+                : f.Abilities;
             return new FaceDef(changed, abilities, f.Spell);
         });
         return new(new CardDefinition(Definition.Name, Definition.Layout, new(faces), Definition.DefinitionKey)

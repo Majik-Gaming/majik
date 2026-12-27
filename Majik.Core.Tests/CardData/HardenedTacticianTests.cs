@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.HardenedTactician"/> — Creature — Human
+/// Unit tests for the generated "Hardened Tactician" — Creature — Human
 /// Warrior, {1}{W}{B}, 2/4.
 ///
 /// Oracle text (verified against Scryfall):

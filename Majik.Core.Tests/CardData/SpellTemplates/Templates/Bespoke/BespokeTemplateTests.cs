@@ -132,21 +132,9 @@ public class BespokeTemplateTests
     }
 
     [Fact]
-    public void RevealUntilNonlandToHandTemplate_MatchesTreasureHuntOracle()
-    {
-        new RevealUntilNonlandToHandTemplate().TryBind(
-            Ctx("Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand."))
-            .Should().NotBeNull();
-    }
-
-    [Fact]
-    public void RevealUntilFamily_DoesNotCrossMatch()
+    public void RevealUntilNonlandDamageDoesNotBindATakeAllInstruction()
     {
         var treasure = "Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand.";
-        var calibrated = "Reveal cards from the top of your library until you reveal a nonland card. Put the revealed cards on the bottom of your library in a random order. When you reveal a nonland card this way, Calibrated Blast deals damage equal to that card's mana value to any target.";
-
-        // Treasure Hunt should not match the Calibrated Blast template, and vice versa.
-        new RevealUntilNonlandToHandTemplate().TryBind(Ctx(calibrated)).Should().BeNull();
         new RevealUntilNonlandDamageTemplate().TryBind(Ctx(treasure)).Should().BeNull();
     }
 }
