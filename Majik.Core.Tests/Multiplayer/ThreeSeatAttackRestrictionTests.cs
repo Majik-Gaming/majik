@@ -79,6 +79,26 @@ public class ThreeSeatAttackRestrictionTests
         EveryoneButTheThirdSeat("Mogg Jailer", "Grizzly Bears");
     }
 
+    [Fact]
+    [ThreeSeatProof("Crown-Hunter Hireling", 2, Defending)]
+    public async Task TheHirelingCanAttackOnlyTheOpponentWhoTookTheCrown()
+    {
+        using var game = new TestGame(carol: new(Deck: ["Mountain", "Mountain"]));
+        var hireling = (Permanent)await game.EnterAsync(game.Alice, "Crown-Hunter Hireling");
+        await game.ResolveAsync();
+        game.Game.Monarch.Should().BeSameAs(game.Alice);
+        hireling.ClearSummoningSickness();
+
+        // CR 726.2: the other player becomes the monarch by hitting its holder.
+        var challenger = Put(game, game.Carol, "Hill Giant");
+        challenger.ClearSummoningSickness();
+        game.Script(game.Carol).QueueAttackers(new CombatPlan([new AttackerDeclaration(challenger, game.Alice)]));
+        await game.RunTurnAsync(game.Carol);
+        game.Game.Monarch.Should().BeSameAs(game.Carol);
+        MayAttack(game, hireling, game.Carol).Should().BeTrue();
+        MayAttack(game, hireling, game.Bob).Should().BeFalse();
+    }
+
     private static void OnlyTheThirdSeat(string card, string enabler)
     {
         var game = new TestGame(carol: new());

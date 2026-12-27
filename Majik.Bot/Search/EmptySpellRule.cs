@@ -119,9 +119,10 @@ internal static class EmptySpellRule
             || definition.AdditionalCostsOrEmpty.Count > 0) return false;
         var impact = new SpellImpact(ctx, self, card, definition, pools).Effect(effect);
         if ((impact & Impact.CouldHelp) != 0) return false;
-        // Storm repeats the announced effect (CR 702.40a). Only an independent cast effect can pay for an empty spell.
+        // Storm and demonstrate repeat the announced effect (CR 702.40a, 702.144a). Only an independent cast effect can
+        // pay for an empty spell.
         if (card.Abilities.Any(ability => OnACast(ability)
-            && ability is not TriggeredAbility { KeywordName: StormHelper.Keyword })) return false;
+            && ability is not TriggeredAbility { KeywordName: StormHelper.Keyword or Demonstrate.Keyword })) return false;
         return (impact & Impact.WrongSide) != 0 || !HasCastTrigger(self);
     }
 
@@ -218,6 +219,8 @@ internal static class EmptySpellRule
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.
             if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
+            if (effect is EffectDef.TokensForExiledCreatures { ExileStep.Who: Affected.Target targetSlot })
+                return Target(targetSlot.Slot, TargetEffect.OfSlot(effect, targetSlot.Slot)!.Value);
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>

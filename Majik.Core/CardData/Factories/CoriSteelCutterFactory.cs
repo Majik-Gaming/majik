@@ -87,6 +87,6 @@ public static class CoriSteelCutterFactory
         var you = ctx.You(cutter);
         var monks = await TokenFactory.CreateEntrantsAsync(Monk, you, ctx).ConfigureAwait(false);
         await EquipmentEntry.AttachToOneOfAsync(
-            ctx, cutter, monks, you, may: $"{CardName}: attach this Equipment to the Monk token?").ConfigureAwait(false);
+            ctx, cutter, monks.Entrants, you, may: $"{CardName}: attach this Equipment to the Monk token?").ConfigureAwait(false);
     }
 }

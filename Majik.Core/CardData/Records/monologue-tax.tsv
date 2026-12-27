@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monologue Tax	hash	565333854a906cdc	
+Monologue Tax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Monologue Tax	1	family:triggered(watched-event;Whenever an opponent casts their second spell each turn^ you create a Treasure token.)	Whenever an opponent casts their second spell each turn, you create a Treasure token.
