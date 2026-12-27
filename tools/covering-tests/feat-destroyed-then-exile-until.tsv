@@ -8,3 +8,4 @@ Majik.Core.Api.Tests/Families/SecondEffects/Games/DestroyThenExileUntilNonlandSe
 Majik.Core.Api.Tests/Families/SecondEffects/Reads/DestroyThenExileUntilNonlandReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The destruction and library operands are classified
 Majik.Core/Definitions/Effects/ExileFromLibraryUntil.cs	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	Each exiled card settles before choosing the next card to move
 Majik.Core/Players/Agents/SpellCopyPolicy.DemonstrateRemoval.cs	Majik.Core.Api.Tests	class	Families.DestroyThenExileUntilInAGameTests	-	Both bots judge a removal spell's two demonstrate copies against the public table
+Majik.Core/Definitions/Effects/DestroyThenExileUntilNonland.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	The nonland cast happens under its resolving instruction
