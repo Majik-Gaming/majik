@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -31,7 +30,7 @@ public sealed class VengefulAncestorInAGameTests
         for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
         var victim = game.Place(game.Bob, new Creature("Victim", "", 2, 2));
         victim.ClearSummoningSickness();
-        var ancestor = game.Place(game.Alice, VengefulAncestor.CardName, ZoneType.Hand);
+        var ancestor = game.Place(game.Alice, "Vengeful Ancestor", ZoneType.Hand);
         var hits = game.Record<DamageDealtEvent>();
         var attacks = game.Record<CreatureAttacksEvent>();
 
@@ -75,7 +74,7 @@ public sealed class VengefulAncestorInAGameTests
     public void OnlyAFlyingOrReachingCreatureCanBlockIt(string? keyword, bool canBlock)
     {
         using var game = new TestGame(playersGame: true);
-        var ancestor = (Permanent)game.Place(game.Alice, VengefulAncestor.CardName);
+        var ancestor = (Permanent)game.Place(game.Alice, "Vengeful Ancestor");
         var definition = CardDefinition.Creature("Blocker", "", 2, 2);
         if (keyword is not null) definition.WithKeyword(keyword);
         var blocker = game.Place(game.Bob, (Permanent)DefinitionBuild.Build(definition.Build(), game.Bob));

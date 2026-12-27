@@ -27,6 +27,7 @@ public class CopyExceptionPhraseTests
     [InlineData("it's an artifact in addition to its other types")]
     [InlineData("it's an enchantment in addition to its other types")]
     [InlineData("it has flying and it isn't legendary")]
+    [InlineData("it has \"This creature's power and toughness are each equal to the number of differently named lands you control.\"")]
     public void WhatIsRead_IsWrittenBackWordForWord(string words)
     {
         var read = CopyExceptionPhrase.Read(words, Own);
@@ -63,6 +64,7 @@ public class CopyExceptionPhraseTests
     [InlineData("its name is Sarkhan, Soul Aflame and it has this ability")]
     [InlineData("its name is Sarkhan, Soul Aflame, it's legendary in addition to its other types, and it has hexproof and this ability")]
     [InlineData("it has \"{2}{U}{U}: Draw a card.\"")]
+    [InlineData("it has \"This creature's power and toughness are each equal to the number of differently named lands you control plus one.\"")]
     [InlineData("it's a 1/1 white Spirit creature with flying in addition to its other types")]
     [InlineData("it's a 3/3 black Zombie creature in addition to its other types")]
     [InlineData("it enters with a +1/+1 counter on it if it's a creature")]

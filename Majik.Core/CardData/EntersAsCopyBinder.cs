@@ -230,8 +230,16 @@ public static class EntersAsCopyBinder
             else if (HasKeyword.Match(clause) is { Success: true } has)
                 keywords.Add(char.ToUpperInvariant(has.Groups["keyword"].Value[0]) + has.Groups["keyword"].Value[1..].ToLowerInvariant());
             else if (HasQuoted.Match(clause) is { Success: true } gains
-                && TapForMana.Match(quoted[int.Parse(gains.Groups["quote"].Value)]) is { Success: true } tap)
-                copied = copied with { AddTapMana = copied.AddTapMana.Add(tap.Groups["mana"].Value) };
+                && int.TryParse(gains.Groups["quote"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var index)
+                && index < quoted.Count)
+            {
+                var ability = quoted[index];
+                if (TapForMana.Match(ability) is { Success: true } tap)
+                    copied = copied with { AddTapMana = copied.AddTapMana.Add(tap.Groups["mana"].Value) };
+                else if (copied.PowerToughness is null && CopyExceptionPhrase.ReadCountedSize("it has " + ability) is { } count)
+                    copied = copied with { CountedSize = count };
+                else unread.Add(clause);
+            }
             else if (SetArtifact.Match(clause) is { Success: true } artifact
                 && (!artifact.Groups["subtype"].Success
                     || Word<CardSubtype>(artifact.Groups["subtype"].Value) is { } subtype && ArtifactSubtypes.All.Contains(subtype)))
@@ -260,7 +268,8 @@ public static class EntersAsCopyBinder
     private static bool ReadIs(string clause, ref CopyExceptions copied, List<CardType> types, List<CardSubtype> subtypes)
     {
         var m = Is.Match(clause);
-        if (!m.Success || !(m.Groups["power"].Success || m.Groups["types"].Success)) return false;
+        if (!m.Success || !(m.Groups["power"].Success || m.Groups["types"].Success)
+            || m.Groups["power"].Success && copied.CountedSize is not null) return false;
 
         var words = m.Groups["types"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (words.Any(w => Word<CardType>(w) is null && Word<CardSubtype>(w) is null)) return false;

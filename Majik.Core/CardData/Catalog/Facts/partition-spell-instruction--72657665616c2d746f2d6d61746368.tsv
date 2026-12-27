@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	reveal-to-match	Baseline	passed	RevealToMatchProofTests.EachReadingRevealsOnlyThePrefix	-
+spell-instruction	reveal-to-match	ControlChange	passed	RevealToMatchProofTests.UsesTheCastersLibrary	-
+spell-instruction	reveal-to-match	LastKnownInformation	passed	RevealToMatchProofTests.CounteredThenCastAgain	-
+spell-instruction	reveal-to-match	ThreeSeats	passed	RevealToMatchProofTests.AtThreeSeats	-
+spell-instruction	reveal-to-match	Replacement	passed	RevealUntilInAGameTests.HarvestOffersTheKindThenHonorsAReplacementOfTheFoundCard	-
+spell-instruction	reveal-to-match	Copy	passed	RevealToMatchProofTests.CopyUsesItsControllersLibrary	-

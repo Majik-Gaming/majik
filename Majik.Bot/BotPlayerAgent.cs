@@ -196,8 +196,9 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], 1) is [var mode, ..]
-            ? mode : _strategy.PickMode(ctx, _self, modes), ct);
+        => WrapAsync(() => ModeJudge.ChooseLibraryKind(_self, modes)
+            ?? (JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], 1) is [var mode, ..]
+                ? mode : _strategy.PickMode(ctx, _self, modes)), ct);
 
     /// <summary>
     /// CR 601.2c / 700.2 (#3900) - the bot chooses only among the modes the

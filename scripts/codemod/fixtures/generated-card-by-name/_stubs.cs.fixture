@@ -1,0 +1,17 @@
+namespace Majik.Core.CardData.Defined.Generated
+{
+    public static class TwoFaces
+    {
+        public const string CardName = "First // Second";
+        public static object Definition => new();
+        public static object Create(object owner) => new();
+    }
+}
+namespace Majik.TestSupport
+{
+    public static class RequiredCard
+    {
+        public static object Definition(string name) => new();
+        public static T Build<T>(string name, object owner) => default!;
+    }
+}

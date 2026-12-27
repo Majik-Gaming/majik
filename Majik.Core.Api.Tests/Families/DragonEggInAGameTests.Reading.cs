@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -26,7 +27,7 @@ public sealed partial class DragonEggInAGameTests
         Assert.Equal(Line, Grammar.Engine.Start().Render(NodeKind.Ability, frame));
         var tokens = Assert.IsType<EffectDef.CreateCreatureTokens>(frame.Effect);
         Assert.IsType<ActivatedAbilityDef>(Assert.Single(tokens.Abilities));
-        Assert.Contains(frame, Majik.Core.CardData.Defined.Generated.DragonEgg.Definition.Faces[0].Abilities);
+        Assert.Contains(frame, RequiredCard.Definition("Dragon Egg").Faces[0].Abilities);
     }
 
     // Read whole or not at all: any other quote leaves the line unread.

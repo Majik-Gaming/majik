@@ -5,7 +5,6 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -29,7 +28,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed class BelloCombatDrawInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    private const string Bello = BelloBardOfTheBrambles.CardName;
+    private const string Bello = "Bello, Bard of the Brambles";
     private const string Archive = "Hedron Archive";
 
     [Theory]

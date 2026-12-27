@@ -1,9 +1,11 @@
+using System.Collections;
 using Majik.Core.Abilities;
 using Majik.Core.Counters;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -113,12 +115,25 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                         ? BotIntent.EntersAsCopy
                         : BotIntent.None,
             },
-            candidates,
+            _line.Except.CountedSize is { } size
+                ? new CountedChoices(candidates, (Permanent)_card, size) : candidates,
             Optional: true)
         {
             // A seat that does not answer takes the first one rather than none.
             Suggested = candidates[0],
         };
+
+    // The bot needs the proposed size, but a person answers the same optional card prompt.
+    internal sealed class CountedChoices(IReadOnlyList<ICard> cards, Permanent entrant, Quantity size) : IReadOnlyList<ICard>
+    {
+        public Permanent Entrant { get; } = entrant;
+        public Quantity Size { get; } = size;
+
+        public int Count => cards.Count;
+        public ICard this[int index] => cards[index];
+        public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     private ZoneMoveIntent Enter(ZoneMoveIntent intent, Permanent target, Permanent? source)
     {

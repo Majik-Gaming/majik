@@ -18,6 +18,16 @@ namespace Majik.Core.Players.Agents;
 /// </summary>
 public static class ModeJudge
 {
+    /// <summary>"Choose land or nonland" as a spell resolves: a land while the player is short of them. The player's hand is
+    /// visible to that player. The library is still hidden when the decision is made (CR 401.2, 608.2c).</summary>
+    public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options)
+    {
+        if (player is null || !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
+        var hasLandInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
+        return !hasLandInHand && lands < 4 ? 0 : 1;
+    }
+
     // Worth less than any effect known to do good.
     private const double Unread = 0.1;
 
