@@ -105,7 +105,7 @@ public static partial class CastJudge
         return false;
     }
 
-    private static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
+    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);

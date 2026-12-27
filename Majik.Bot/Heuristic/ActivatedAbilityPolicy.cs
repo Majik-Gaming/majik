@@ -114,6 +114,9 @@ public static class ActivatedAbilityPolicy
         if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
             return 0;
 
+        if (TreasureExileActivationPolicy.Worth(ability, ctx) is { } exile)
+            return exile ? weights.Tempo : 0;
+
         // CR 701.21a — a cost that sacrifices permanents the bot chooses is
         // weighed by what it gives up against what it buys
         // (CreatureSacrificeActivationPolicy, shared with the engine's bot).
