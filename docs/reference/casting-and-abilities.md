@@ -235,6 +235,14 @@ A static ability that gives a keyword to the spells its controller casts (`Stati
 
 ### Changing targets
 
+A generated counter instruction that can name an ability uses a typed stack selector. It offers the permitted kinds from
+the live stack and holds each activation or firing by its entry ID (CR 115.1a, 601.2c). Mana abilities resolve without
+using the stack (CR 605.3b, 605.4a). A copy has its own entry. A source leaving or changing control does not change an
+ability already on the stack (CR 113.7a, 707.10). Resolution rechecks the selected entry before countering it (CR 608.2b).
+Countering an ability removes that entry and leaves its source where it is (CR 701.6a). A live effect that protects
+a spell or ability from counters is checked when the counter resolves. The protected entry is still a legal target
+(CR 101.2, 608.2b).
+
 A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 734.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
 
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,

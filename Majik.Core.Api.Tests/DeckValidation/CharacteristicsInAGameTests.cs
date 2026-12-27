@@ -258,6 +258,7 @@ public sealed partial class CharacteristicsInAGameTests
         CardSnapshotDto? onStack = null;
         var sent = false;
         var first = SpellToAnswer(t, printed);
+        t.Observe += _ => first.ObserveAbility();
         // CR 614.12, 707.5: line 0 shows the card as printed, so the player of a card that may enter as a copy copies nothing.
         var mayCopy = FamilyRegistry.LineFamily("enters-as-copy").LinesOf(printed.Name).Any();
         if (mayCopy)
@@ -291,7 +292,7 @@ public sealed partial class CharacteristicsInAGameTests
             return null;
         }
 
-        await t.RunAsync(Alice, maxTurns: 1);
+        await t.RunAsync(Alice, p => first.Activate(t, printed, p), maxTurns: 1);
         t.Problems.Should().BeEmpty($"{printed.Name} is cast for exactly its printed cost");
         first.WasAnswered(t, printed);
         offered.Should().BeTrue($"{printed.Name} is offered with lands that make {printed.ManaCost}");
@@ -381,7 +382,7 @@ public sealed partial class CharacteristicsInAGameTests
             sent = true;
             offered = IsOffered(p, card, printed);
             return LiveTable.Cast(card, x);
-        }, maxTurns: 1);
+        }, p => first.Activate(t, printed, p), maxTurns: 1);
 
         if (printed.XSymbols == 0 || why != "one mana short")
             offered.Should().BeFalse($"{printed.Name} is not offered: {why} ({string.Join(", ", lands)} for {printed.ManaCost})");
@@ -741,12 +742,13 @@ public sealed partial class CharacteristicsInAGameTests
                 or "Tishana, Voice of Thunder" or "Masumaro, First to Live" or "Maro"
             ? new[] { "Grizzly Bears" } : [];
         var answer = SpellItAnswers(printed);
+        string[] abilitySource = AnswersAnActivation(printed) ? [CounterAbilityGame.PumpSource, "Mountain"] : [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. answer is { } spell ? new[] { spell.Name } : [], .. held],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. answer?.Lands ?? [], .. counting], Graveyard: [.. counted, .. own]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. NeedsBlocker(printed) && !removal ? new[] { "Craw Wurm" } : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. abilitySource, .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
             || text.Contains("Return target tapped creature", StringComparison.Ordinal)
@@ -848,7 +850,12 @@ public sealed partial class CharacteristicsInAGameTests
             var (spec, effect) = declaration;
             if (spec is { Min: 1, Max: 1, Filter: SpellOrPermanentSelector both })
                 spec = spec with { Filter = new SpellSelector(both.Spell) };
-            if (StackTargetPhrase.Print(spec) is { } words)
+            if (spec.Filter is StackObjectSelector stack)
+            {
+                if (!stack.Kinds.HasFlag(StackObjectKind.Spell)) return null;
+                spec = spec with { Filter = new SpellSelector(ObjectFilter.Any) };
+            }
+            if (spec.Filter is SpellSelector && StackTargetPhrase.Print(spec) is { } words)
             {
                 var (name, lands) = SampleSpell(words["target ".Length..]);
                 var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
@@ -861,6 +868,11 @@ public sealed partial class CharacteristicsInAGameTests
             ? new SpellAnswer(legacy.Name, legacy.Lands, ZoneType.Graveyard)
             : null;
     }
+
+    // Every ability-only counter admitted by this reader accepts an activation (CR 602.2).
+    private static bool AnswersAnActivation(Printed printed) =>
+        DeclaredStackTarget(NamedCardFactory.DefinitionOf(printed.Name)?.Faces[0]) is
+        { Target.Filter: StackObjectSelector { Kinds: StackObjectKind.Activated or StackObjectKind.Ability } };
 
     private static (TargetSpec Target, EffectDef Effect)? DeclaredStackTarget(FaceDef? face)
     {
@@ -905,13 +917,15 @@ public sealed partial class CharacteristicsInAGameTests
         ("Phyrexian Obliterator", ["Swamp", "Swamp", "Swamp", "Swamp"]),
     ];
 
-    /// <summary>The spell cast before the card of the proof, if it needs one.</summary>
-    private sealed class Answered(ICard? spell, ZoneType destination = ZoneType.Graveyard)
+    /// <summary>The stack entry put up before the card of the proof, if it needs a target.</summary>
+    private sealed class Answered(ICard? spell, ZoneType destination = ZoneType.Graveyard, Permanent? source = null)
     {
         private bool _sent;
+        private bool _pumpResolved;
+        private readonly int _powerBefore = source?.GetEffectivePower() ?? 0;
 
         /// <summary>How many objects are on the stack when the card is cast.</summary>
-        public int StackBefore => spell is null ? 0 : 1;
+        public int StackBefore => spell is null && source is null ? 0 : 1;
 
         /// <summary>The cast of the first spell, once, with an empty stack.</summary>
         public GameCommand? Cast(LiveTable table)
@@ -921,16 +935,38 @@ public sealed partial class CharacteristicsInAGameTests
             return LiveTable.Cast(spell);
         }
 
-        /// <summary>Choose the fixture when the declaration also allows a permanent.</summary>
+        /// <summary>Bob supplies an activation without spending any of Alice's test mana.</summary>
+        public GameCommand? Activate(LiveTable table, Printed printed, PromptDto prompt)
+        {
+            if (source is null || _sent || !table.AliceTurn || !AtCastStep(table, printed) || table.StackCount != 0)
+                return null;
+            var offer = prompt.LegalActions?.ActivatableAbilities?
+                .SingleOrDefault(a => a.PermanentInstanceId == source.InstanceId && a.Kind == "Activated");
+            if (offer is null) return null;
+            _sent = true;
+            return new ActivateAbilityCommand(source.InstanceId, offer.AbilityId);
+        }
+
+        /// <summary>Prefer the entry chosen as the fixture before answering the cast's target prompt.</summary>
         public void PreferStackTarget(LiveTable table)
         {
-            if (spell is null) return;
-            var entry = table.Facade.GetStateFor(table.Alice.Id)!.Stack.Single(s => s.Card?.InstanceId == spell.InstanceId);
+            if (spell is null && source is null) return;
+            var entry = table.Facade.GetStateFor(table.Alice.Id)!.Stack.Single(s => spell is not null
+                ? s.Card?.InstanceId == spell.InstanceId
+                : s.Kind == "ActivatedAbility" && s.SourceCardId == source!.InstanceId);
             table.PreferTargets.Insert(0, entry.Id);
         }
 
+        // The pump wears off at cleanup. Observe its result when the next prompt gives a player priority.
+        public void ObserveAbility() => _pumpResolved |= _sent && source is not null && source.GetEffectivePower() != _powerBefore;
+
         public void WasAnswered(LiveTable table, Printed printed)
         {
+            if (source is not null)
+            {
+                source.Zone.Should().Be(ZoneType.Battlefield);
+                _pumpResolved.Should().BeFalse($"{printed.Name} counters the pump without removing its source (CR 113.7a, 701.6a)");
+            }
             if (spell is null) return;
             spell.Zone.Should().Be(destination, $"{printed.Name} sends {spell.Name} to {destination} (CR 400.3, 701.6a, 608.2n)");
             table.Alice.Zones.GetZone(destination).GetCards().Should().Contain(spell,
@@ -941,6 +977,8 @@ public sealed partial class CharacteristicsInAGameTests
     private static Answered SpellToAnswer(LiveTable t, Printed printed) =>
         SpellItAnswers(printed) is { } answer
             ? new Answered(t.In(t.Alice, ZoneType.Hand, answer.Name), answer.Destination)
+            : AnswersAnActivation(printed)
+            ? new Answered(null, source: (Permanent)t.In(t.Bob, ZoneType.Battlefield, CounterAbilityGame.PumpSource))
             : new Answered(null);
 
     private static CardSnapshotDto Snapshot(LiveTable t, ICard card)

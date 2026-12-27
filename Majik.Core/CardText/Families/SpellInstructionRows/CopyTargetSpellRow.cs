@@ -36,7 +36,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         var length = words.Length - (policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget.Length : 0);
         return length == Copy.Length + continuation.Length
             && words.AsSpan(Copy.Length, continuation.Length).SequenceEqual(continuation)
-            && StackTargetPhrase.Read(Subject) is { } spec
+            && StackTargetPhrase.ReadSpell(Subject) is { } spec
             ? new EffectDef.CopySpell(new SpellCopySubject.Target(grammar.DeclareTarget(spec)), policy) : null;
     }
 
@@ -45,7 +45,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         && (Takes(target) || TakesAtMost(target));
 
     internal static bool Takes(Targeting.TargetSpec target) =>
-        StackTargetPhrase.Print(target) == Subject && StackTargetPhrase.Read(Subject) == target;
+        StackTargetPhrase.ReadSpell(Subject) == target;
 
     private static bool TakesAtMost(TargetSpec target) =>
         target.Filter is SpellSelector { Filter: ObjectFilter.And(_, ObjectFilter.SpellManaValue { Value: >= 0, AtLeast: false }) }

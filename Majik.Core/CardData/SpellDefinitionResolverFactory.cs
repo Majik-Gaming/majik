@@ -149,12 +149,15 @@ public static class SpellDefinitionResolverFactory
         return source == origin.Route ? definition : null;
     }
 
-    private static SpellDefinition? FromFace(ICard card, FaceDef face)
-    {
-        if (face.Spell is { } spell) return spell.ToSpellDefinition(card, face.Printed);
-        // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
-        return face.Printed.Subtypes.Contains(CardSubtype.Aura)
-            && face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().FirstOrDefault() is { } enchant
-            ? AuraEnchant.Definition(enchant.Words) : null;
-    }
+    internal static bool HasDefinedSpell(FaceDef face) => face.Spell is not null || EnchantOf(face) is not null;
+
+    private static SpellDefinition? FromFace(ICard card, FaceDef face) =>
+        face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
+        : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
+
+    // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
+    private static EnchantCreatureFamily.EnchantCreatureDef? EnchantOf(FaceDef face) =>
+        face.Printed.Subtypes.Contains(CardSubtype.Aura)
+            ? face.Abilities.OfType<EnchantCreatureFamily.EnchantCreatureDef>().FirstOrDefault()
+            : null;
 }

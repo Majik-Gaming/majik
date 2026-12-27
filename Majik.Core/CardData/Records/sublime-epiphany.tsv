@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sublime Epiphany	hash	04fbf4ee5748582d	
+Sublime Epiphany	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Sublime Epiphany	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one-or-more;spell-instruction~Counter target spell|spell-instruction~Counter target activated or triggered ability|spell-instruction~Return target nonland permanent to its owner's hand|spell-instruction~Create a token that's a copy of target creature you control|spell-instruction~Target player draws a card)	Choose one or more — • Counter target spell. • Counter target activated or triggered ability. • Return target nonland permanent to its owner's hand. • Create a token that's a copy of target creature you control. • Target player draws a card.
