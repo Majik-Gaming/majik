@@ -1,0 +1,5 @@
+card	line	proved by	text
+Powder Ganger	hash	553b51f339e290f8	
+Powder Ganger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Rogue 2/2
+Powder Ganger	1	family:printed-squad({2})	Squad {2}
+Powder Ganger	2	family:triggered(watched-event;When ~ enters^ destroy up to one target artifact.)	When this creature enters, destroy up to one target artifact.

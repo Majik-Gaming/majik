@@ -208,9 +208,12 @@ and alternative or free casts (CR 118.9d, 702.51a, 702.126a).
 
 Only the committed spell records the paid counts. A resolving permanent
 spell or spell copy takes those counts onto the battlefield (CR 400.7d,
-707.10). A copy of a permanent or a card that has left and returned has a
-new cast history (CR 400.7, 707.2). The squad entry trigger still needs its
-own proof before strict games can admit the cards.
+707.10). The linked entry trigger reads its own count from the entering
+object. If that object has left, the trigger reads its departed cast record
+and last known copiable values (CR 608.2h, 702.157b). It creates a single
+batch of full copies, so token replacements see the whole count and the
+tokens enter together (CR 701.7, 707.2). A copy of a permanent or a card
+that has left and returned has a new cast history (CR 400.7, 707.2).
 
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
