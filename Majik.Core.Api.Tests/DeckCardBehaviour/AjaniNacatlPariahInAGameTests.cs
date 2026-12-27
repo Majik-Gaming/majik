@@ -235,8 +235,7 @@ public sealed class AjaniNacatlPariahInAGameTests
     public async Task PlusTwo_CountsACatYouControlButDoNotOwn()
     {
         var t = LiveTable.Create(
-            // Zealous Conscripts takes the Cat (Traitorous Blood is refused since #4839:
-            // its template drops "Untap it.").
+            // Zealous Conscripts takes the Cat.
             new Seat(Hand: [Ajani, Bolt, "Zealous Conscripts"], Battlefield: Lands("Mountain", "Mountain", "Mountain", "Mountain")),
             new Seat(Battlefield: ["Wild Nacatl"]));
         var ajani = t.In(t.Alice, ZoneType.Hand, Ajani);
