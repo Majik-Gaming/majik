@@ -15,7 +15,7 @@ namespace Majik.Core.CardText.Families;
 ///
 /// <para>The line is read by <see cref="EntersAsCopyBinder.Read"/>, the one reader of these words, and claimed only when
 /// nothing is left unread and the data prints back as the exact line: the printer writes from the data, so a word the
-/// reader drops refuses the line. A counter, a quoted ability, a duration and a power condition are not claimed here.</para>
+/// reader drops refuses the line. A counter, a quoted ability other than counted size, a duration and a power condition are not claimed here.</para>
 ///
 /// <para>Parameters: <c>label;subject;tapped;article;where;kinds;pronoun;exceptions</c>. The label is the ability word
 /// (CR 207.2c), the subject <c>this creature</c> or <c>~</c> for the card's name, the pronoun what the exceptions call it.</para>
@@ -30,7 +30,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
 
     private static readonly Regex Sentence = new(
         @"\A(?:(?<label>[^.;—""]{1,40}) — )?You may have (?<subject>[^,.;]+?) enter (?<tapped>tapped )?as a copy of (?<article>any|an|a) "
-        + @"(?<what>[^,.;]+?)(?:, except (?<except>[^;""]+?))?\.\z",
+        + @"(?<what>[^,.;]+?)(?:, except (?<except>[^;]+?))?(?:\.|(?<=""))\z",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Subject = new(@"\Athis (?<noun>creature|artifact|enchantment|land|Equipment)\z",
@@ -104,11 +104,11 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         var subtypes = copied.AddSubtypes ?? [];
         var keywords = copied.AddKeywords ?? [];
         var removed = copied.RemoveSupertypes ?? [];
-        return name is null && copied.PowerToughness is null && types.Length == 0 && subtypes.Length == 0
+        return name is null && !copied.SetsSize && types.Length == 0 && subtypes.Length == 0
             && keywords.Length == 0 && removed.Length == 0
             ? null
             : new CopyExceptionsDef(name is null ? null : self, copied.PowerToughness, new(types), new(subtypes),
-                RemoveSupertypes: new(removed), AddKeywords: new(keywords));
+                RemoveSupertypes: new(removed), AddKeywords: new(keywords), CountedSize: copied.CountedSize);
     }
 
     // ── The printed words, from the data ────────────────────────────────────
@@ -143,18 +143,26 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         if (where is null) return null;
         var article = shape.Any ? "any" : Article(noun);
         var except = "";
+        var punctuation = ".";
         if (shape.Except is { } exceptions)
         {
             if (ExceptionWords(exceptions, shape, cardName ?? OwnName) is not { } words) return null;
             except = $", except {words}";
+            if (words.EndsWith('"')) punctuation = "";
         }
 
         var label = shape.Label.Length > 0 ? $"{shape.Label} — " : "";
-        return $"{label}You may have {subject} enter {(shape.Tapped ? "tapped " : "")}as a copy of {article} {noun} {where}{except}.";
+        return $"{label}You may have {subject} enter {(shape.Tapped ? "tapped " : "")}as a copy of {article} {noun} {where}{except}{punctuation}";
     }
 
     private static string? ExceptionWords(CopyExceptionsDef except, Shape shape, string self)
     {
+        if (except.CountedSize is not null)
+            return shape.Pronoun == "it" && !shape.CreatureTypes
+                ? CopyExceptionPhrase.Write(except, self,
+                    new CopyExceptionWording(NotLegendaryFirst: except.RemoveSupertypes.Count > 0))
+                : null;
+
         var possessive = shape.Pronoun switch { "he" => "his", "she" => "her", _ => "its" };
         var clauses = new List<string>(3);
         if (except.Name is not null) clauses.Add($"{possessive} name is {self}");
@@ -212,6 +220,8 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
         {
             if (e.Name is not null) exceptions.Add("name");
             if (e.PowerToughness is var (p, t)) exceptions.Add(string.Create(CultureInfo.InvariantCulture, $"size={p}/{t}"));
+            if (e.CountedSize is { } count && CountNoun.Print(count, plural: true) is { } noun)
+                exceptions.Add($"count={noun}");
             exceptions.AddRange(e.AddTypes.Select(type => $"type={type}"));
             exceptions.AddRange(e.AddSubtypes.Select(subtype => $"sub={subtype}"));
             exceptions.AddRange(e.AddKeywords.Select(keyword => $"kw={keyword}"));
@@ -252,6 +262,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
 
         string? name = null;
         (int, int)? size = null;
+        Quantity? countedSize = null;
         List<CardType> types = [];
         List<CardSubtype> subtypes = [];
         List<string> keywords = [];
@@ -264,6 +275,8 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             else if (key == "sub" && Named(value, out CardSubtype subtype)) subtypes.Add(subtype);
             else if (key == "kw" && GrantedAbility.WorksFromItsMarker(value)) keywords.Add(value);
             else if (key == "not" && Named(value, out CardSupertype super)) removed.Add(super);
+            else if (key == "count" && countedSize is null && CountNoun.Read(value, plural: true) is { } count)
+                countedSize = count;
             else if (key == "size" && value.Split('/') is [var p, var t]
                 && int.TryParse(p, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
                 && int.TryParse(t, NumberStyles.None, CultureInfo.InvariantCulture, out var toughness))
@@ -271,9 +284,11 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             else return null;
         }
 
-        var except = name is null && size is null && types.Count + subtypes.Count + keywords.Count + removed.Count == 0
+        if (size is not null && countedSize is not null) return null;
+        var except = name is null && size is null && countedSize is null && types.Count + subtypes.Count + keywords.Count + removed.Count == 0
             ? null
-            : new CopyExceptionsDef(name, size, new(types), new(subtypes), RemoveSupertypes: new(removed), AddKeywords: new(keywords));
+            : new CopyExceptionsDef(name, size, new(types), new(subtypes), RemoveSupertypes: new(removed),
+                AddKeywords: new(keywords), CountedSize: countedSize);
         return new Shape(label, subject, tapped.Length > 0, article == "any", zone, from, new(anyOf),
             flags[0], flags.Contains("subject"), flags.Contains("creature"), except);
 
@@ -288,7 +303,7 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
             ? Seq.Of<AbilityDef>(new EntersAsCopyDef(card.Name, shape.Zone, shape.From, shape.AnyOf,
                 shape.Except is { Name: not null } named
                     ? new CopyExceptionsDef(card.Name, named.PowerToughness, named.AddTypes, named.AddSubtypes,
-                        RemoveSupertypes: named.RemoveSupertypes, AddKeywords: named.AddKeywords)
+                        RemoveSupertypes: named.RemoveSupertypes, AddKeywords: named.AddKeywords, CountedSize: named.CountedSize)
                     : shape.Except,
                 shape.Tapped))
             : null;
