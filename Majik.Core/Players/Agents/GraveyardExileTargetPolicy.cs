@@ -8,6 +8,9 @@ namespace Majik.Core.Players.Agents;
 /// <summary>Value the visible graveyard cards and the life loss the exile could produce.</summary>
 public static class GraveyardExileTargetPolicy
 {
+    // More than any graveyard is worth: a player the loss puts at 0 life is out (CR 704.5a).
+    private const double Wins = 1000;
+
     private static double? Worth(TargetRequest request, Player self, object candidate)
     {
         var (effect, slot) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
@@ -27,7 +30,11 @@ public static class GraveyardExileTargetPolicy
 
         // Denial and the cost of giving up one's own cards depend most on what can be reused.
         var yardValue = reusable + yard.Count * 0.5;
-        return matching + (ContextOpponents.AreOpposed(self, target) ? yardValue : -yardValue);
+        var defeated = 0;
+        if (matching > 0 && self.Game is { } game)
+            foreach (var opponent in ContextOpponents.Of(game.Players, self))
+                if (opponent.LifeTotal <= matching) defeated++;
+        return defeated * Wins + matching + (ContextOpponents.AreOpposed(self, target) ? yardValue : -yardValue);
     }
 
     public static IReadOnlyList<object>? Pick(Player self, TargetRequest request)

@@ -24,9 +24,21 @@ public abstract partial record EffectDef
         internal override bool HasChapterGame => GraveyardExileCountFamily.Reads(this);
         public override bool DrawsAnnouncedX() => Then.DrawsAnnouncedX();
         public override bool TakesLife() => Then.TakesLife();
-        public override int LifeChange(LibraryTakeProbe probe, Player player) => Then.LifeChange(probe, player);
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => Then.LifeChange(Supposing(probe), player);
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
-            Then.CardsTakenFromLibrary(probe, player);
+            Then.CardsTakenFromLibrary(Supposing(probe), player);
+
+        // The follow-up is judged as if every card now in the targeted graveyard were exiled (CR 608.2h).
+        private static LibraryTakeProbe Supposing(LibraryTakeProbe probe) => probe.Targeted is [{ IsInGame: true } target, ..]
+            ? probe with
+            {
+                ExiledGraveyardTypes = target.Zones.Graveyard.CardsView.Where(IsCard)
+                    .Select(card => CardTypeRules.Mask(CurrentCharacteristics.Types(card))).ToArray(),
+            }
+            : probe;
+
+        // CR 111.6: a token is no card.
+        private static bool IsCard(ICard card) => card is not Permanent { IsToken: true };
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Then.SourceIn(writer) is { } then
@@ -48,7 +60,7 @@ public abstract partial record EffectDef
             {
                 if (item is not Card card) continue;
                 moves.Add(new ZoneMove(card, ZoneType.Exile) { ExpectedObject = card.Ref });
-                if (card is not Permanent { IsToken: true })
+                if (IsCard(card))
                     typesByObject.Add(card.Ref, CardTypeRules.Mask(CurrentCharacteristics.Types(card)));
             }
 

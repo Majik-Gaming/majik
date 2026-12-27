@@ -27,10 +27,13 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
     /// <summary>The publicly committed mana total of the cast that fired the ability.</summary>
     public int? TriggeringCastManaSpent { get; init; }
 
+    /// <summary>The types of the cards a graveyard exile would count for the instruction being judged (CR 608.2h).</summary>
+    internal ReadOnlyMemory<uint> ExiledGraveyardTypes { get; init; }
+
     // Every slot names the same players: an instruction here reads only players from a slot.
     private const int Slots = 4;
 
-    internal EffectContext Context() => new(ResolutionContext.For(Controller, agent: null, Game,
+    internal EffectContext Context() => new EffectContext(ResolutionContext.For(Controller, agent: null, Game,
         [.. Enumerable.Range(0, Slots).Select(IReadOnlyList<object> (_) => [.. Targeted])],
         chosenX: X, sourceCard: Source) with
         {
@@ -38,7 +41,7 @@ public sealed record LibraryTakeProbe(Player Controller, ICard Source, int X, Ga
             TriggeringAmount = TriggeringAmount,
             TriggeringCastManaSpent = TriggeringCastManaSpent,
             TriggeringPlayer = TriggeringPlayer,
-        }, Source);
+        }, Source).WithExiledGraveyard(ExiledGraveyardTypes);
 }
 
 public abstract partial record EffectDef
