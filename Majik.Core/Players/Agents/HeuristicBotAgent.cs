@@ -305,7 +305,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var ordered = bids.Exists(static b => CastJudge.PreparesOwnCast(b.Card))
+            ? bids.OrderByDescending(static b => CastJudge.PreparesOwnCast(b.Card)).ThenByDescending(static b => b.Priority)
+            : bids.OrderByDescending(static b => b.Priority);
+        var best = ordered.FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;

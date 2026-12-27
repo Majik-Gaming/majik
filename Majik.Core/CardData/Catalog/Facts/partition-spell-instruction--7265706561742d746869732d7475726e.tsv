@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	repeat-this-turn	Baseline	passed	RepeatThisTurnSpellProofTests.Baseline	-
+spell-instruction	repeat-this-turn	ControlChange	passed	RepeatThisTurnSpellProofTests.ControlChange	-
+spell-instruction	repeat-this-turn	LastKnownInformation	passed	RepeatThisTurnSpellProofTests.Countered	-
+spell-instruction	repeat-this-turn	ThreeSeats	passed	RepeatThisTurnSpellProofTests.ThreeSeats	-
+spell-instruction	repeat-this-turn	Replacement	passed	RepeatThisTurnSpellProofTests.GraveyardReplacement	-
+spell-instruction	repeat-this-turn	Copy	passed	RepeatThisTurnSpellProofTests.Copy	-

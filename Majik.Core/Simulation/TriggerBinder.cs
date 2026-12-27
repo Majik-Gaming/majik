@@ -62,14 +62,15 @@ internal struct TriggerBinder(
     internal TriggeredAbility? Rebind(TriggeredAbility firing) =>
         CanRebind(firing) ? (TriggeredAbility)rebinder.Rebind(firing)! : null;
 
-    internal DelayedTriggeredAbility? BindDelayedRegistration(DelayedTriggeredAbility original) =>
-        original.Program is TriggerProgram.DelayedObjectProgram program
-        && original.CarriesOnlyItsProgram
-        && Seat(original.BuiltFor) is { } builtFor
-        && MapDelayedOperands(original) is { } operands
-            ? program.Build(operands, builtFor,
-                new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot))
-            : null;
+    internal DelayedTriggeredAbility? BindDelayedRegistration(DelayedTriggeredAbility original)
+    {
+        if (original.Program is not TriggerProgram.DelayedProgram program || !original.CarriesOnlyItsProgram
+            || Seat(original.BuiltFor) is not { } builtFor || MapDelayedOperands(original) is not { } operands)
+            return null;
+        var copy = program.Build(operands, builtFor, new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot));
+        if (program is TriggerProgram.TurnScopedProgram) rebinder.RememberRegistration(original, copy);
+        return copy;
+    }
 
     private DelayedObjectOperands? MapDelayedOperands(DelayedTriggeredAbility original)
     {
@@ -106,7 +107,7 @@ internal struct TriggerBinder(
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         object? bearer = original.Source switch
         {
-            ICard when program is TriggerProgram.DelayedObjectProgram => MapDelayedOperands((DelayedTriggeredAbility)original),
+            ICard when program is TriggerProgram.DelayedProgram => MapDelayedOperands((DelayedTriggeredAbility)original),
             // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
             ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
             // Cast keywords can also have a nonpermanent bearer (CR 702.40a, 702.85a, 702.144a).

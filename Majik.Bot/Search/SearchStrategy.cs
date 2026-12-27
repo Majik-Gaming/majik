@@ -778,7 +778,11 @@ internal sealed class SearchStrategy : IBotStrategy
         }
 
         // Step 4 — map the chosen SimMove back to a LIVE PriorityAction by InstanceId.
-        return RemapPriorityAction(chosen, ctx, self);
+        var selected = RemapPriorityAction(chosen, ctx, self);
+        if (selected is PriorityAction.CastSpell followUp)
+            for (var i = 0; i < legal.Count; i++)
+                if (CastJudge.SetsUpTurnWatcher(ctx, legal[i], followUp)) return legal[i];
+        return selected;
     }
 
     /// <summary>
