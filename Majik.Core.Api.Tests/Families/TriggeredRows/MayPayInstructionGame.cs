@@ -20,6 +20,9 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
 
     internal override string Id => "may-pay";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is PlayerDrawsEventGame && Paid(words).StartsWith("draw ", StringComparison.Ordinal) ? PlayerDrawsEventGame.DrawAgain(head) : null;
+
     internal override IReadOnlyList<string> Words =>
     [
         "you may pay {1}. If you do, draw a card",

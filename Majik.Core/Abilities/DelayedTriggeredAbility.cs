@@ -88,6 +88,9 @@ public class DelayedTriggeredAbility : TriggeredAbility
     internal (ObjectRef? Object, int? Transforms) CreationSource =>
         (SourceObjectWhenCreated, SourceTransformsWhenCreated);
 
+    internal DelayedObjectOperands OperandsFor(ICard source, About? about = null) =>
+        new(source, about ?? About, CreationSource, ExpiresAtCleanup);
+
     /// <summary>CR 603.7b — a delayed ability of "this turn" ("at the beginning of the next main phase
     /// this turn") that has not triggered by cleanup is gone with the turn (CR 514.2).</summary>
     public bool ExpiresAtCleanup { get; init; }

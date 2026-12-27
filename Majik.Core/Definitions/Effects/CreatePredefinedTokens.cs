@@ -5,6 +5,9 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Tokens;
 
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -29,6 +32,9 @@ public abstract partial record EffectDef
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Creator is null ? 1
             : (view.Recipients(this) ?? 0) * (Count is QuantityDef.Fixed amount ? amount.Value : 1);
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
+            Creator is null ? Count.Evaluate(context) * CreatureSacrificeActivationPolicy.PointsPerCard : null;
 
         public override RecipientChange? DescribeRecipientChange() => Creator is { } target
             ? new(target, Helps: true, Temporary: false) : null;

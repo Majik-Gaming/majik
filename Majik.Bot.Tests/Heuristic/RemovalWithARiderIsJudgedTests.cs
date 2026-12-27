@@ -127,10 +127,11 @@ public sealed class RemovalWithARiderIsJudgedTests
     }
 
     private static bool HarmsTheFirstTarget(EffectDef effect) =>
-        effect is EffectDef.Instructions steps
+        effect.DescribeBorrowedTarget() == 0
+        || (effect is EffectDef.Instructions steps
             ? steps.Steps.Any(HarmsTheFirstTarget)
             : effect is not EffectDef.ExileThenReturn
-                && effect.DescribeRecipientChange() is { Helps: false, Who: Affected.Target { Slot: 0 } };
+                && effect.DescribeRecipientChange() is { Helps: false, Who: Affected.Target { Slot: 0 } });
 
     [Theory]
     [InlineData("Lich's Caress")]
@@ -171,7 +172,10 @@ public sealed class RemovalWithARiderIsJudgedTests
     [Fact]
     public void EveryDefinedHelpWithARider_WithOnlyTheOtherSidesToHelp_IsHeld()
     {
-        var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change => change.Helps)).Select(d => d.Name).ToList();
+        var spells = DefinedSteps().Where(d => Targeted(d.Spell).Any(change =>
+            change is { Helps: true, Who: Affected.Target target }
+            // The untap and grants help the caster once this slot's creature is under their control (CR 608.2c).
+            && d.Spell.DescribeBorrowedTarget() != target.Slot)).Select(d => d.Name).ToList();
 
         using var game = WithLibraries();
         foreach (var theirs in new[] { "Wind Drake", "Craw Wurm" }) game.Place(game.Bob, theirs);

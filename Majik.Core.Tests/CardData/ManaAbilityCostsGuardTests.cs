@@ -175,7 +175,6 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
         foreach (var entry in callbackOnly) output.WriteLine($"CALLBACK {entry}");
         callbackOnly.Should().BeEquivalentTo(new[]
         {
-            "Arena of Glory | Costs {R} from your mana pool; exerts it",
             "Simian Spirit Guide | Exiles it from your hand",
         }, "every callback-only cost or rider must be accounted for in the planner inventory");
         undeclared.Should().BeEmpty("every mana ability with a cost beyond {T} declares it (ManaAbilityCosts)");

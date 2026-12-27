@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
@@ -517,17 +518,23 @@ public sealed class CopyChosenTriggerModeTests
         source.GetEffectivePower().Should().Be(power);
     }
 
-    [Fact]
-    public async Task CopyingAfterTheSourceTransformsKeepsTheAnnouncedTransformationStamp()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CopyingAfterTheSourceTransformsKeepsTheAnnouncedTransformationStamp(bool modal)
     {
         using var game = NewGame();
         var source = (Permanent)game.Place(game.Alice, "Delver of Secrets");
-        var frame = new TriggeredAbilityDef(new TriggerDef.DiesSelf(), Choice());
+        var effect = new EffectDef.Sequence(Seq.Of<EffectDef>(
+            new EffectDef.TransformSelf(), new EffectDef.GainLife(QuantityDef.Of(3))));
+        var frame = new TriggeredAbilityDef(new TriggerDef.DiesSelf(), modal
+            ? new EffectDef.Modal(1, 1, Seq.Of(new ModeDef("Transform and gain life.", default, effect), Choice().Modes[1]))
+            : effect);
         var trigger = frame.Build(source, game.Alice);
         var sourceObject = source.Ref;
         var announcedTransforms = source.MdfcState!.TransformCount;
         game.Services.Triggers.EnqueuePending(trigger);
-        game.Script(game.Alice).QueueMode(0);
+        if (modal) game.Script(game.Alice).QueueMode(0);
         await Announce(game);
         source.MdfcState.Transform();
         source.MdfcState.TransformCount.Should().NotBe(announcedTransforms);
@@ -536,11 +543,9 @@ public sealed class CopyChosenTriggerModeTests
         var stack = game.Services.Stack;
         var original = stack.TargetableEntries().OfType<StackEntry>().Single();
         var copy = OntoTheStack.CopyTriggeredMode(stack, original, game.Bob, game.Services.EventBus);
-        Dictionary<TriggeredAbility, Queue<TriggerOccurrence>>? cursor = null;
-        var stamp = copy.ExportOccurrence(copy.Id, ref cursor);
-        stamp.SourceObject.Should().Be(sourceObject);
-        stamp.Transforms.Should().Be(announcedTransforms);
+        copy.SourceObject.Should().Be(sourceObject);
         await game.ResolveAsync();
+        source.MdfcState.TransformCount.Should().Be(announcedTransforms + 1);
         Outcome(game.Bob).Should().Be((23, 0));
     }
 
@@ -627,7 +632,7 @@ public sealed class CopyChosenTriggerModeTests
     }
 
     [Fact]
-    public async Task RefusesAWaitingOrRemovedEntryAndAnOrdinaryTrigger()
+    public async Task RefusesWaitingRemovedForeignAndOpaqueEntriesButCopiesAnOrdinaryTrigger()
     {
         using var game = NewGame();
         var source = PlaceSource(game);
@@ -636,6 +641,8 @@ public sealed class CopyChosenTriggerModeTests
         var events = game.Services.EventBus;
         game.Leave(source, ZoneType.Graveyard);
         var guessed = new StackEntry(trigger, trigger.Id);
+        OntoTheStack.CanCopyTrigger(stack, guessed, game.Alice).Should().BeFalse();
+        OntoTheStack.TryCopyTrigger(stack, guessed, game.Alice, events).Should().BeNull();
         var unannounced = () => OntoTheStack.CopyTriggeredMode(stack, guessed, game.Alice, events);
         unannounced.Should().Throw<InvalidOperationException>();
         game.Script(game.Alice).QueueMode(0);
@@ -643,20 +650,101 @@ public sealed class CopyChosenTriggerModeTests
         var announced = stack.TargetableEntries().OfType<StackEntry>().Single();
         using (var other = new TestGame())
         {
+            OntoTheStack.CanCopyTrigger(stack, announced, other.Alice).Should().BeFalse();
             var foreign = () => OntoTheStack.CopyTriggeredMode(stack, announced, other.Alice, events);
             foreign.Should().Throw<InvalidOperationException>();
         }
         stack.Remove(announced).Should().BeTrue();
+        OntoTheStack.TryCopyTrigger(stack, announced, game.Alice, events).Should().BeNull();
         var removed = () => OntoTheStack.CopyTriggeredMode(stack, announced, game.Alice, events);
         removed.Should().Throw<InvalidOperationException>();
 
         var ordinary = new TriggeredAbilityDef(new TriggerDef.DiesSelf(),
             new EffectDef.GainLife(new QuantityDef.Fixed(1))).Build(source, game.Alice);
+        var opaque = ReflexiveTrigger.Create(source, game.Alice, "Opaque action", []);
         game.Services.Triggers.EnqueuePending(ordinary);
+        game.Services.Triggers.EnqueuePending(opaque);
         await Announce(game);
-        var unsupported = () => OntoTheStack.CopyTriggeredMode(stack, new StackEntry(ordinary, ordinary.Id), game.Alice, events);
-        unsupported.Should().Throw<InvalidOperationException>();
-        stack.GetAll().Should().Equal(ordinary);
+        var opaqueEntry = new StackEntry(opaque, opaque.Id);
+        OntoTheStack.TryCopyTrigger(stack, opaqueEntry, game.Bob, events).Should().BeNull();
+        var available = OntoTheStack.CopyableTriggerEntries(stack, game.Bob).Should().ContainSingle().Which;
+        available.Object.Should().BeSameAs(ordinary);
+        var copy = OntoTheStack.TryCopyTrigger(stack, available, game.Bob, events);
+        copy.Should().NotBeNull();
+        copy!.IsFiringOf(ordinary).Should().BeFalse();
+        copy.ResolutionAbilityId.Should().Be(ordinary.ResolutionAbilityId);
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(21);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyActsOnTheObjectNamedByTheEventAndIgnoresItsNextIncarnation(bool returns)
+    {
+        using var game = NewGame();
+        var frame = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature)),
+            new EffectDef.Destroy(new Affected.TriggeringPermanent()));
+        var source = game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Enchantment("Entry Watcher", "").WithAbility(frame).Build(), game.Alice));
+        var creature = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        await Announce(game);
+        var stack = game.Services.Stack;
+        var entry = stack.TargetableEntries().OfType<StackEntry>().Single();
+
+        if (returns)
+        {
+            game.Leave(source, ZoneType.Graveyard);
+            game.Leave(creature, ZoneType.Exile);
+            await game.EnterAsync(game.Alice, creature);
+        }
+        OntoTheStack.TryCopyTrigger(stack, entry, game.Bob, game.Services.EventBus).Should().NotBeNull();
+        stack.Remove(entry).Should().BeTrue();
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(returns ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyKeepsTheDividedSharesWhenAnEarlierTargetBlinks(bool retarget)
+    {
+        using var game = NewGame();
+        var first = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        var second = (Permanent)game.Place(game.Carol, "Colossal Dreadmaw");
+        var replacement = (Permanent)game.Place(game.Alice, "Colossal Dreadmaw");
+        game.Script(game.Alice).QueueTargets([first, second]);
+        game.Script(game.Alice).QueueDamageDivision(3, 2);
+        await game.EnterAsync(game.Alice, "Dragonlord Atarka");
+        await Announce(game);
+
+        var stack = game.Services.Stack;
+        var entry = stack.TargetableEntries().OfType<StackEntry>().Single();
+        var original = (TriggeredAbility)entry.Object;
+        var shares = original.ChosenDamageDivision!;
+        original.SetChosenDamageDivision([shares[0], shares[1] with { TargetSlotPosition = 0 }]);
+        OntoTheStack.CanCopyTrigger(stack, entry, game.Bob).Should().BeFalse();
+        original.SetChosenDamageDivision(shares);
+
+        game.Leave(first, ZoneType.Exile);
+        await game.EnterAsync(game.Bob, first);
+        var targeted = game.Record<TargetsChosenEvent>();
+        var script = game.Script(game.Bob);
+        script.QueueTargets([replacement]);
+        script.QueueTargets([]);
+        var copy = await OntoTheStack.TryCopyTriggerAsync(stack, entry, game.Bob, game.Services.EventBus,
+            game.Context(), retarget ? AgentDecisions.Of(script) : null);
+        copy.Should().NotBeNull();
+        original.ChosenDamageDivision.Should().BeSameAs(shares);
+        targeted.SelectMany(e => e.Targets).OfType<Target>().Select(t => t.TargetObject)
+            .Should().BeEquivalentTo(retarget ? new[] { replacement, second } : [second]);
+
+        stack.Remove(entry).Should().BeTrue();
+        await game.ResolveAsync();
+        first.MarkedDamage.Should().Be(0);
+        second.MarkedDamage.Should().Be(2);
+        replacement.MarkedDamage.Should().Be(retarget ? 3 : 0);
     }
 
     private static TestGame NewGame(bool fourthSeat = false) => new(new(Deck: ["Forest", "Forest"]), new(Deck: ["Island", "Island"]),

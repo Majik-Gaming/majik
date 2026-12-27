@@ -1,0 +1,5 @@
+Majik.Core/Costs/ManaPaymentChoice*.cs	Majik.Core.Tests	class	Costs.ManaPaymentChoosingCostTests	-	Choice classes, repeatable capacity and exhaustive small payment boards
+Majik.Core.Tests/Costs/ManaPaymentChoosingCostTests.cs	Majik.Core.Tests	class	Costs.ManaPaymentChoosingCostTests	-	Choice classes and search limits
+Majik.Bot.Tests/BotPlay/ManaPaymentPoolScanTests.cs	Majik.Bot.Tests	class	BotPlay.ManaPaymentPoolScanTests	-	Nightly payment search scan
+Majik.Core/Abilities/ManaAbilityCost.cs	Majik.Core.Tests	class	CardData.ManaAbilityCostsGuardTests	-	Declared activation costs and callback inventory
+Majik.Core.Api.Tests/ProcessWideStateInventoryTests.cs	Majik.Core.Api.Tests	class	ProcessWideStateInventoryTests	-	Scope of the production limit test override

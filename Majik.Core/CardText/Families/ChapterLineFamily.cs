@@ -9,7 +9,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A whole chapter line (<see cref="ChapterFrameFamily"/>) of a one-face Saga that is no creature, whose effect has a game
 /// in a chapter: one or two fixed creature tokens, plain or flying (CR 111.2), or damage from the Saga to each creature
-/// and each opponent (CR 120.1). Another effect joins <see cref="IsProved"/> only with such a game. A card the
+/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a).
+/// Another effect joins <see cref="IsProved"/> only with such a game. A card the
 /// hand-written chapter bodies drive is not read (<see cref="SagaBinder.LegacyBodyNames"/>): its chapters are not what
 /// this reading says. The parameters are the chapter numbers joined by "+" and the effect, with "; " for each ", "
 /// (a citation parameter holds no comma), such as "I+II;create a 1/1 white Soldier creature token". The words the line
@@ -52,23 +53,30 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         && LineText.IsA(card, CardType.Enchantment.ToString()) && !LineText.IsA(card, CardType.Creature.ToString());
 
     /// <summary>The effect nodes this family claims. A node joins only with a real game of it in a chapter.</summary>
-    private static bool IsProved(ChapterDef frame) => frame.Targets.Count == 0 && frame.Effect?.HasChapterGame == true;
+    private static bool IsProved(ChapterDef frame) => frame.Effect is EffectDef.ExileGraveyard { TargetSlot: 0 } exile
+        ? exile.HasChapterGame && frame.Targets is [var target] && target == TargetSpec.Player()
+        : frame.Targets.Count == 0 && frame.Effect?.HasChapterGame == true;
 
     private static string Render(ChapterDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
-    private static string Parameters(ChapterDef frame) =>
-        $"{ChapterDef.LabelOf(frame.Chapters).Replace(", ", "+", StringComparison.Ordinal)};"
-        + Grammar.Engine.Start().Render(NodeKind.Effect, frame.Effect!).Replace(", ", "; ", StringComparison.Ordinal);
+    private static string Parameters(ChapterDef frame)
+    {
+        var renderer = Grammar.Engine.Start();
+        renderer.UseTargets([.. frame.Targets]);
+        return $"{ChapterDef.LabelOf(frame.Chapters).Replace(", ", "+", StringComparison.Ordinal)};"
+            + renderer.Render(NodeKind.Effect, frame.Effect!).Replace(", ", "; ", StringComparison.Ordinal);
+    }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
     private ChapterDef? NodeOf(LineReading reading)
     {
         if (reading.Family != Name || reading.Rest is not null) return null;
         var parts = reading.Parameters.Split(';', 2);
+        var grammar = Grammar.Engine.Start();
         if (parts.Length != 2 || ChapterDef.TryNumbersOf(parts[0].Replace("+", ", ", StringComparison.Ordinal)) is not { } chapters
-            || Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect,
+            || grammar.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(parts[1].Replace("; ", ", ", StringComparison.Ordinal), null)) is not { } effect) return null;
-        var frame = new ChapterDef(chapters, effect) { PrintedReference = reading.Self };
+        var frame = new ChapterDef(chapters, effect, new Seq<TargetSpec>(grammar.Targets)) { PrintedReference = reading.Self };
         if (!IsProved(frame) || Parameters(frame) != reading.Parameters) return null;
         // The line has the self-reference exactly when the reading says what it prints as.
         return Render(frame).Contains(SelfReference.Mark, StringComparison.Ordinal) == (reading.Self is not null) ? frame : null;
@@ -97,12 +105,16 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (ability is not ChapterDef frame || !IsProved(frame)) return null;
         var writer = new DefinitionSourceWriter(cardName);
-        return frame.Effect!.SourceIn(writer) is { } effect
-            ? AbilitySourceCall.Needing(
-                $"WithAbility(new ChapterDef(Seq.Of({string.Join(", ", frame.Chapters.Select(n => DefinitionLiterals.Number(n)))}), {effect})"
-                    + (frame.PrintedReference is { } self ? $" {{ PrintedReference = {writer.Self(self)} }}" : "") + ")",
-                [.. writer.Namespaces.Union(["Majik.Core.Definitions"])])
-            : null;
+        if (frame.Effect!.SourceIn(writer) is not { } effect) return null;
+        var targets = frame.Targets.Select(spec => TargetSpecSource.TryWrite(spec, writer)).ToArray();
+        if (targets.Contains(null)) return null;
+        var targetSource = targets.Length == 0 ? "" : $", Seq.Of({string.Join(", ", targets)})";
+        var namespaces = writer.Namespaces.Append("Majik.Core.Definitions");
+        if (targets.Length != 0) namespaces = namespaces.Append("Majik.Core.Targeting");
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new ChapterDef(Seq.Of({string.Join(", ", frame.Chapters.Select(n => DefinitionLiterals.Number(n)))}), {effect}{targetSource})"
+                + (frame.PrintedReference is { } self ? $" {{ PrintedReference = {writer.Self(self)} }}" : "") + ")",
+            [.. namespaces.Distinct()]);
     }
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>

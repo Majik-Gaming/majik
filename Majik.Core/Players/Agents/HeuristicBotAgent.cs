@@ -435,11 +435,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
+        var rebound = CastJudge.ReboundValue(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue
                 + SequencingBonus(card, ctx, sorceryWindow, intent)
+                + rebound
                 + vanillaPenalty));
         }
         // Alt-cost bids: cheapest alt strictly cheaper than printed cost
@@ -451,7 +453,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
-            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + vanillaPenalty));
+            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + rebound + vanillaPenalty));
         }
     }
 
@@ -584,7 +586,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
             // Judge library activations from public information and keep the reveal source for combat.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
-                && RevealDamageActivationPolicy.Worth(a, ctx) is not false)
+                && RevealDamageActivationPolicy.Worth(a, ctx) is not false
+                && TreasureExileActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
@@ -810,6 +813,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                 .OrderByDescending(candidate => exchange.ExchangeWorth(candidate, ctx.Self)).Take(request.MinTargets).ToArray());
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
+        if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker)
+            return Task.FromResult<IReadOnlyList<object>>([attacker]);
         if (DividedDamagePolicy.Pick(ctx.Self, request) is { } recipients) return Task.FromResult(recipients);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
@@ -820,6 +825,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);
@@ -829,6 +835,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                         request.Description, request.Intent)
                     : 0, out _));
         }
+        if (request.Effect is { } borrowing && borrowing.DescribeBorrowedTarget() == request.RequirementIndex)
+            return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
+                .OrderByDescending(candidate => BorrowedCreaturePolicy.Worth(candidate, ctx.Self, borrowing)).Take(request.MinTargets).ToArray());
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a

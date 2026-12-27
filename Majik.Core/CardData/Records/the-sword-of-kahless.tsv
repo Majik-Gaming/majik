@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Sword of Kahless	hash	3f0ecb811b4c408c	
+The Sword of Kahless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact — Equipment
+The Sword of Kahless	1	family:static-grant(Equipped creature;+2/+2;;Whenever this creature attacks%2C look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.)	Equipped creature gets +2/+2 and has "Whenever this creature attacks, look at the top five cards of your library. You may put a Klingon or Warrior creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order."
+The Sword of Kahless	2	family:equip({2})	Equip {2}

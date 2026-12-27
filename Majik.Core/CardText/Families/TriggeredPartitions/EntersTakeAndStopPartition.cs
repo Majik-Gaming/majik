@@ -43,7 +43,7 @@ internal sealed class EntersTakeAndStopPartition : TriggeredLinePartition
     private static bool Matches(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.EntersSelf,
-        Effect: EffectDef.Together { Changes: [EffectDef.GainControl { Duration: { Conditions: [var term], SourceWords: not null } lasts }, ..] },
+        Effect: EffectDef.Together { Changes: [EffectDef.GainControl { Duration: DurationDef.Conditional { Conditions: [var term], SourceWords: not null } lasts }, ..] },
         Targets: [var target],
         Optional: false, If: null, Word: null, RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,
     } && term == SourceRemains && target == HumanOrArtifact && frame.Effect == Instruction(lasts);

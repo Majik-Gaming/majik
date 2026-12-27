@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Game;
 using Xunit;
 
@@ -25,8 +26,17 @@ public sealed class InstructionSpellInAGameTests
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(Plays);
 
-    public static bool Plays(CardEntity card, PrintedLine line) =>
-        !SplitCards.IsOrdinarySpellPair(card) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
+    private static readonly BorrowCreatureSpellRow BorrowCreature = new();
+
+    public static bool Plays(CardEntity card, PrintedLine line)
+    {
+        if (SplitCards.IsOrdinarySpellPair(card))
+            return NamedCardFactory.DeclaredDefinitionOf(card.Name) is { HasSplitSpellFaces: true };
+
+        // The legacy control verb checks the object's type again before granting haste and P/T.
+        // The borrow row proves the ordered definition, which follows the original object (CR 608.2c, 611.2c).
+        return !BorrowCreature.Candidate(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+    }
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

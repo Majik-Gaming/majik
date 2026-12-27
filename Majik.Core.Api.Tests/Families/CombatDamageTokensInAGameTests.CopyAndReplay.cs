@@ -6,9 +6,8 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
-using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -57,31 +56,32 @@ public sealed partial class CombatDamageTokensInAGameTests
     }
 
     [Fact]
-    public async Task TheCopiedCombatTriggerModeKeepsTheDamageCountForItsNewController()
+    public async Task TheCopiedPrintedCombatTriggerKeepsTheDamageCountForItsNewController()
     {
         using var game = NewGame(threeSeats: true);
-        var row = game.Services.Cards!.GetByName(Bandit)!;
-        var line = PrintedLines.Of(row).Single(line => line.RecordText.StartsWith("Whenever ", StringComparison.Ordinal));
-        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line.RecordText, row, out _)!;
-        var modes = new EffectDef.Modal(1, 1, Seq.Of(
-            new ModeDef("Create that many tapped Treasure tokens.", default, frame.Effect),
-            new ModeDef("Draw a card.", default, new EffectDef.Draw(QuantityDef.Of(1)))));
-        var attacker = Put(game, new TriggeredAbilityDef(frame.When, modes));
-        game.Script(game.Alice).QueueMode(0);
-        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        var attacker = (Permanent)game.Place(game.Alice, Bandit);
+        var hits = game.Record<CombatDamageDealtEvent>();
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        Exception? copyFailure = null;
+        TriggeredAbility? copy = null;
+        var attempted = false;
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
         {
-            var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
-            var firing = Assert.IsType<TriggeredAbility>(entry.Object);
-            var copy = OntoTheStack.CopyTriggeredMode(game.Services.Stack, entry, game.Carol, game.Services.EventBus);
-            Assert.Equal((firing.SourceObject, game.Bob, 2), (copy.SourceObject, copy.TriggeringPlayer, copy.TriggeringAmount));
-            Assert.Same(game.Carol, copy.Controller);
-            return PriorityAction.Pass;
+            if (added.StackObject is not TriggeredAbility firing || !ReferenceEquals(firing.Source, attacker)
+                || attempted || added.EntryId is not { } id) return;
+            attempted = true;
+            copyFailure = Record.Exception(() =>
+                copy = OntoTheStack.CopyTriggeredMode(game.Services.Stack, new StackEntry(firing, id), game.Carol, game.Services.EventBus));
         });
 
         await Attack(game, attacker, game.Bob);
 
+        Assert.Null(copyFailure);
+        Assert.NotNull(copy);
         AssertTokens(game.Alice, 2, tapped: true);
         AssertTokens(game.Carol, 2, tapped: true);
+        Assert.Single(hits);
+        Assert.Single(firings);
         AssertTokens(game.Bob, 0, tapped: true);
     }
 

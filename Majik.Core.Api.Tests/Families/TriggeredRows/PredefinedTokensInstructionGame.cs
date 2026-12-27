@@ -9,6 +9,12 @@ internal sealed class PredefinedTokensInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "predefined-tokens";
 
+    internal override bool MakesDamageCountedTokens(string words) =>
+        words.StartsWith("create that many ", StringComparison.Ordinal);
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null);
+
     internal override IReadOnlyList<string> Words =>
         ["create a Treasure token", "you create a Treasure token", "create two Food tokens", "investigate",
             "create that many Treasure tokens", "create that many tapped Treasure tokens", "create that many Blood tokens"];

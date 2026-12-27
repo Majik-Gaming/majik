@@ -1,0 +1,4 @@
+card	line	proved by	text
+Traitorous Blood	hash	f349f61d88683a74	
+Traitorous Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Sorcery
+Traitorous Blood	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap it. It gains trample and haste until end of turn)	Gain control of target creature until end of turn. Untap it. It gains trample and haste until end of turn.

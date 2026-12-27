@@ -67,6 +67,7 @@ public sealed record PaymentOffer(
     object? AtStake,
     BotIntent Intent)
 {
+    internal EffectContext? SacrificeBenefit { get; init; }
     internal ManaSpendContext Spend { get; init; }
 
     /// <summary>The typed instruction and public inputs of the conditional payment, when known (CR 118.12).</summary>

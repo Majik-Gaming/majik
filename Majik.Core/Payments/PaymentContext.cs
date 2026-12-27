@@ -20,6 +20,7 @@ namespace Majik.Core.Payments;
 public sealed record PaymentContext(Player Payer, ContinuousEffectsService? Layers = null, IEventBus? Bus = null)
 {
     internal Decisions.IDecisions? Decisions { get; init; }
+    internal ResolutionContext? Resolution { get; init; }
 
     /// <summary>The permanent the cost itself taps (an
     /// activated ability's own source, CR 602.2b): it makes no mana for this

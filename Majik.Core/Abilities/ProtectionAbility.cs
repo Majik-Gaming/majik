@@ -1,3 +1,5 @@
+using Majik.Core.Rules;
+
 namespace Majik.Core.Abilities;
 
 /// <summary>
@@ -97,6 +99,16 @@ public sealed class ProtectionAbility : IAbility
     /// closure.
     /// </summary>
     public bool IsCurrentlyActive => IsActive?.Invoke() ?? true;
+
+    // CR 702.16g–i. Keep each individual ability, without copying a donor's gate or re-reading a choice.
+    internal IEnumerable<(ProtectionQuality Quality, string Text)> IndividualQualities()
+    {
+        var labels = Qualities.Count > 1 ? ProtectionQuality.IndividualLabels(Quality) : null;
+        foreach (var quality in Qualities)
+            if (quality.IsKnown)
+                foreach (var individual in ProtectionQuality.IndividualColors(quality, labels?.GetValueOrDefault(quality) ?? Quality))
+                    yield return individual;
+    }
 
     public string Description => $"Protection from {Quality}";
 }

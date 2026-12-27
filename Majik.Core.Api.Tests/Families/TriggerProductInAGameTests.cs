@@ -17,90 +17,35 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class TriggerProductInAGameTests
 {
-    // The events of the source itself, after which "it" is the source (CR 603.2).
-    private static readonly string[] SelfEvents =
-        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death", "self-cycles"];
-
     public static TheoryData<string, string, string, string> Pairs()
     {
         var data = new TheoryData<string, string, string, string>();
-        foreach (var on in TriggerEventGame.All)
-        foreach (var then in TriggerInstructionGame.All)
-        foreach (var words in then.Words)
-        foreach (var head in then.Hosted(words) ? on.HostedHeads : on.Heads)
-            // A copy the product refuses may have no frame at all: a departure, and "you may" after an entry, have no other reader.
-            if (!(then.Id == "token-copy" && TriggerProductGame.TryFrame(head, words) is null)
-                && TriggerProductGame.Allowed(head, words)) data.Add(on.Id, head, then.Id, words);
+        foreach (var (at, then, head, words) in TriggerProductGame.Candidates())
+            if (TriggerProductGame.Allowed(head, words)) data.Add(at.Id, head, then.Id, words);
         return data;
     }
 
-    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7),
-    // "that player" and "defending player" need an event that names one (CR 603.2, 508.5), and a token that could be the
-    // next entry the head watches would trigger it again without end (CR 104.4b).
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
-        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords", "reveal-top-counters"];
-        var left = (from at in TriggerEventGame.All
-                    from then in TriggerInstructionGame.All
-                    from words in then.Words
-                    from head in then.Hosted(words) ? at.HostedHeads : at.Heads
-                    where then.Id != "token-copy" && !TriggerProductGame.Allowed(head, words)
-                    select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
+        var mismatches = new List<string>();
+        foreach (var (at, then, head, words) in TriggerProductGame.Candidates())
+        {
+            var played = TriggerProductGame.Allowed(head, words);
+            var instructionReason = then.Excludes(at, head, words);
+            var eventReason = at.Excludes(then, head, words);
+            var pair = $"{at.Id}/{then.Id}: {head}, {words}";
+            var eventFile = at.GetType().Name + ".cs";
+            if (played && instructionReason is not null)
+                mismatches.Add($"{then.GameFile} excludes a playable pair ({instructionReason}). Narrow it there, or correct "
+                    + $"what {eventFile} says the event supplies: {pair}");
+            if (played && eventReason is not null)
+                mismatches.Add($"{eventFile} excludes a playable pair ({eventReason}): {pair}");
+            if (!played && instructionReason is null && eventReason is null)
+                mismatches.Add($"Declare the excluded pair in {then.GameFile} or {eventFile}: {pair}");
+        }
 
-        // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
-        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death", "self-cycles"];
-        Assert.All(left, pair => Assert.True(
-            pair.On == "attached-combat-damage"
-            || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
-            || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
-            || pair.Words == ExileCreatedTokensEffectGame.VariableWords && pair.On != "your-cast"
-            || pair.Then == "conditional-goad-pair" && pair.Head != "When this creature enters"
-            || pair.Then == "produced-mana-stays" && pair.On != "self-attack"
-            || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
-            || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
-                && pair.Words.Contains("this creature", StringComparison.Ordinal)
-            || noChangeableSource.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
-            || pair.Then is "restrict-combat" or "hold-untap"
-                && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
-            // "That player" is one the event names (CR 603.2): your own draw names nobody.
-            || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
-                || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
-            // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
-            || pair.On == "player-draws" && pair.Then == "players-draw"
-            // The separate cast-entry game includes the required intervening condition.
-            || pair.Then == "counter-then-cast"
-            || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
-            // "that creature" needs an event about one other permanent.
-            || pair.Then == "turn-change-that" && pair.On != "entry"
-            || pair.Then == "copy-cast" && pair.On != "your-cast"
-            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
-                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
-            || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
-            // CR 121.2: each draw of yours would be the next event.
-            || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
-            || pair.On == "player-draws" && pair.Then == "reveal-top-counters"
-            || (pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
-                || pair.Then is "creature-tokens" or "predefined-tokens"
-                    && pair.Words.StartsWith("create that many ", StringComparison.Ordinal))
-                && pair.On != "self-combat-damage"
-                && !pair.Head.StartsWith("Whenever a creature you control deals combat damage to ", StringComparison.Ordinal)
-                && !pair.Head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
-            || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
-            || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
-            || pair.Then == CountedAttackPumpRow.Name && pair.On != "self-attack"
-            || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
-            // A copy of the source would be its own next entry (CR 104.4b).
-            || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)
-               && pair.On.StartsWith("self-entry", StringComparison.Ordinal),
-            $"{pair.On}: {pair.Words}"));
-        Assert.Equal(
-            TriggerEventGame.All.Where(on => noChangeableSource.Contains(on.Id)).Sum(on => on.Heads.Count)
-                * TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id))
-                .Sum(then => then.Words.Count),
-            left.Count(pair => changesTheSource.Contains(pair.Then) && noChangeableSource.Contains(pair.On)));
-        Assert.DoesNotContain(left, pair => pair.On == "attached-attack"
-            && pair.Words.EndsWith("defending player", StringComparison.Ordinal));
+        Assert.True(mismatches.Count == 0, string.Join(Environment.NewLine, mismatches));
     }
 
     // CR 303.4f: only an Aura has a host as it enters, so no other event of a creature offers one.

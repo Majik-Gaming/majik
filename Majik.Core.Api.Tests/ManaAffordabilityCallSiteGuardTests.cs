@@ -20,6 +20,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
 {
     private const string AutoPay = "auto-pay: choosing sources for an empty answer, or the prompt's AutoPayAvailable flag";
     private const string AnySource = "offer or refusal: may any source pay (the player names a sacrifice source)";
+    private const string ManualOnLimit = "cast offer or declaration: a remote seat may still plan its own mana payment after the search limit";
     private const string BotNames = "bot: names a source made to be spent for mana";
 
     private static readonly Dictionary<(string File, string Call), (int Count, string Role)> Expected = new()
@@ -29,14 +30,17 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
         [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, AnySource), // Can the bot pay for a card in hand, alone and together with the offer?
+        [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, AnySource), // What can the bot still cast after the chosen Treasure is gone?
         [("Majik.Core/Players/Agents/CopyActivationPolicy.cs", "CanAutoPay")] = (1, AutoPay),     // whether the bot pays for a copy without its source's own mana; no offer or refusal
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TrySelectSourcesAllowing")] = (4, AnySource), // #3916: why auto-pay is unavailable (a sacrifice source, the last life #4023, restricted mana, the source the cost spends)
         [("Majik.Core/Costs/ManaPaymentCostedSources.cs", "TryAutoSelectSources")] = (1, AutoPay),          // #4023: does auto-pay decline only for the last life?
         [("Majik.Core/Costs/ManaPaymentCostedSources.cs", "TrySelectSourcesAllowing")] = (1, AnySource),   // #4023: ... and do the last-life sources pay?
-        [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayWithAnySource")] = (3, AnySource),  // escalate pre-check; #3923: does mana alone pay a convoke announcement, listed first; the largest X suggested for a spell with X targets
-        [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayWithAnySource")] = (2, AnySource), // #3923: which remainder of convoke the mana pays. The offer and cost options share the total check: mana alone first (#4604, #5454).
+        [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayWithAnySource")] = (2, AnySource),  // #3923: does mana alone pay a convoke announcement, listed first; the largest X suggested for a spell with X targets
+        [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // escalate pre-check
+        [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayWithAnySource")] = (1, AnySource), // #3923: which remainder of convoke the mana pays
+        [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // mana alone first in the shared cast offer and cost check
         [("Majik.Core/Costs/TotalCostPayments.cs", "CanPayWithAnySource")] = (1, AnySource),       // #5985: the one question PartPaymentSearch asks the resolver, for the offer and a bot's answer
-        [("Majik.Core/Game/Casting/ChooseTargets.cs", "CanPayWithAnySource")] = (1, AnySource),    // #4604: the targets whose price can be paid, where the price reads the target
+        [("Majik.Core/Game/Casting/ChooseTargets.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit),    // #4604: the targets whose price can be paid, where the price reads the target
         [("Majik.Core/Game/Casting/SuspendFromHand.cs", "CanPayWithAnySource")] = (1, AnySource),  // #4604: suspend's cost, for the offer and the action alike (CR 702.62a)
         [("Majik.Core/Payments/Payment.cs", "TryAutoSelectSources")] = (1, AutoPay),               // the engine's proposal (Payment.Propose), for every payment prompt
         [("Majik.Core/Primitives/ResolutionPayment.cs", "CanPayWithAnySource")] = (1, AnySource),   // a variable payment amount can use a named sacrifice source (CR 118.3, 605.3a)
@@ -47,7 +51,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
     };
 
     private static readonly Regex Call = new(
-        @"\b(TryAutoSelectSources|CanAfford|CanProduce|CanPayWithAnySource|TrySelectSourcesAllowing|CanAutoPay|SelectSourcesAllowing)\(");
+        @"\b(TryAutoSelectSources|CanAfford|CanProduce|CanPayWithAnySource|CanPayOrAnnounceManually|TrySelectSourcesAllowing|CanAutoPay|SelectSourcesAllowing)\(");
 
     [Fact]
     public void EveryAffordabilityCallSite_IsClassified()

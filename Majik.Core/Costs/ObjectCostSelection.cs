@@ -103,8 +103,14 @@ internal sealed class ObjectCostSelection
         }
     }
 
+    internal bool SourceHasLeft { get; set; }
+
     private LiveScope Scope(Player payer) =>
-        new(Source as Permanent, payer, (Source as Permanent)?.ActiveEffects) { CostSource = Source };
+        new(Source as Permanent, payer, (Source as Permanent)?.ActiveEffects)
+        {
+            CostSource = Source,
+            SourceHasLeft = SourceHasLeft,
+        };
 
     private ICard? Source => _payment?.Cause.Source ?? _source;
 
@@ -238,7 +244,7 @@ internal sealed class ObjectCostSelection
     }
 
     internal IEnumerable<IReadOnlyList<Card>> Groups(
-        Player payer, IReadOnlyList<Card> candidates, IReadOnlyList<Card> prefix)
+        Player payer, IReadOnlyList<Card> candidates, IReadOnlyList<Card> prefix, Func<bool>? canContinue = null)
     {
         if (candidates.Count < Count || prefix.Count > MaximumCount || prefix.Distinct().Count() != prefix.Count)
             yield break;
@@ -262,6 +268,7 @@ internal sealed class ObjectCostSelection
             // Unordered groups need combinations, while separate slots need permutations.
             for (int i = start; i < candidates.Count; i++)
             {
+                if (canContinue?.Invoke() == false) yield break;
                 var candidate = candidates[i];
                 if (selected.Contains(candidate) || !FitsSlot(selected.Count, candidate, scope)) continue;
                 selected.Add(candidate);
