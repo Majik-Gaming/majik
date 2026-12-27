@@ -86,10 +86,10 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
 
     public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
         || SelfCyclesEventGame.HasTypedFrame(card)
-        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
-            is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null }
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line));
+        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line))
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
+            is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null };
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
