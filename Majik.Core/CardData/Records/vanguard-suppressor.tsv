@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vanguard Suppressor	hash	fcd281c099af13e7	
+Vanguard Suppressor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Astartes Warrior 3/2
+Vanguard Suppressor	1	family:printed-squad({2})	Squad {2}
+Vanguard Suppressor	2	family:combat-keyword(flying)	Flying
+Vanguard Suppressor	3	family:triggered(watched-event;Suppressing Fire — Whenever ~ deals combat damage to a player^ draw a card.)	Suppressing Fire — Whenever this creature deals combat damage to a player, draw a card.

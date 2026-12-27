@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galadhrim Brigade	hash	ffde4afe553ef5cc	
+Galadhrim Brigade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Soldier 2/2
+Galadhrim Brigade	1	family:printed-squad({1}{G})	Squad {1}{G}
+Galadhrim Brigade	2	family:static-bonus(group-pt-other Elf +1/+1)	Other Elves you control get +1/+1.

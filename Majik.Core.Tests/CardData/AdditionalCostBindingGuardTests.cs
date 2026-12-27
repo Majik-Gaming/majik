@@ -104,6 +104,15 @@ public sealed class AdditionalCostBindingGuardTests
     }
 
     [Theory]
+    [InlineData("", null)]
+    [InlineData("\nAs an additional cost to cast this spell, discard a card.", "discard a card")]
+    public void AKeywordReminderIsNotASeparateCost(string rulesText, string? cost)
+    {
+        const string reminder = "Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times.)";
+        AdditionalCostSentence.Find(reminder + rulesText).Should().Be(cost);
+    }
+
+    [Theory]
     [InlineData("sacrifice a creature", typeof(SacrificeACreatureAdditionalCost))]
     [InlineData("Sacrifice an artifact", typeof(SacrificeAnArtifactAdditionalCost))]
     [InlineData("sacrifice a land", typeof(SacrificeALandAdditionalCost))]

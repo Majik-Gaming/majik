@@ -2585,6 +2585,17 @@ public partial class Card : ICard
         if (!paid.IsEmpty) CastWrite.SquadPaid = paid;
     }
 
+    /// <summary>CR 400.7d, 608.2h, 702.157b. The count for this instance on the exact entrant.</summary>
+    internal int SquadPaidOn(ObjectRef? reference, SquadInstance instance)
+    {
+        if (reference is not { } named || named.CardId != Ref.CardId) return 0;
+        var paid = named == Ref && Zone == ZoneType.Battlefield ? SquadPaid
+            : Memory?.Of(named) is { Zone: ZoneType.Battlefield } departed ? ((IObjectView)departed).Cast.SquadPaid : [];
+        foreach (var payment in paid)
+            if (payment.Instance == instance) return payment.Times;
+        return 0;
+    }
+
     /// <summary>CR 400.7d and 702.175a. This object carries at least one Offspring payment.</summary>
     public bool WasOffspringPaid => _object?.Cast is { OffspringPaid.IsEmpty: false };
 
