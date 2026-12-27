@@ -32,11 +32,11 @@ internal readonly record struct DurationHistory(bool Tapped, int Untaps, int Con
         : null;
 
     /// <summary>The history a copy starts with: the original's, but for another player's own control of the source.</summary>
-    internal static DurationHistory? ForCopy(DurationHistory? original, object? source, Players.Player? from, Players.Player to) =>
-        original is { } history && !ReferenceEquals(from, to) && source is Cards.Permanent permanent
+    internal static DurationHistory? ForCopy(DurationHistory? original, object? source, Guid from, Guid to) =>
+        original is { } history && from != to && source is Cards.Permanent permanent
             ? history with
             {
-                CopyControlChanges = ReferenceEquals(permanent.Controller, to) ? permanent.LiveState.ControlChangeCount : -1,
+                CopyControlChanges = permanent.Controller?.Id == to ? permanent.LiveState.ControlChangeCount : -1,
             }
             : original;
 

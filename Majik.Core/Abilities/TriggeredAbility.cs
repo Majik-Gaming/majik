@@ -493,7 +493,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 : Keywords.Demonstrate.Build(source, controller);
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, stamp.Controller ?? _builtFor, controller);
+            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
             copy._sourceTransformCount = stamp.Transforms;
             copy._held = _held;
             copy.AnnouncedTargetCeilings = AnnouncedTargetCeilings;
@@ -527,7 +527,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 throw new InvalidOperationException("The reflexive trigger has no stack entry to copy.");
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, stamp.Controller ?? _builtFor, controller);
+            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
             copy._held = _held;
         }
         return copy;
@@ -550,7 +550,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 delayed.ExpiresAtCleanup), controller, identity: null);
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
-            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, stamp.Controller ?? _builtFor, controller);
+            copy._sourceHistory = Layers.DurationHistory.ForCopy(stamp.History, source, (stamp.Controller ?? _builtFor).Id, controller.Id);
             copy.Firing = Firing;
             return copy;
         }
