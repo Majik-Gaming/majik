@@ -186,7 +186,11 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
 }
 
 /// <summary>A slot that gives up a card or keeps it, with the candidates the chooser can play if saved for exile.</summary>
-public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> PlayableFromExile);
+public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> PlayableFromExile)
+{
+    /// <summary>The chosen card enters directly, so its mana cost does not limit its value.</summary>
+    public bool ToBattlefield { get; init; }
+}
 
 // CR 800.4f–h. An each-player instruction has no remaining choice for
 // a departed participant. Unclassified procedures keep their own boundary.

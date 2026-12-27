@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Bot.Heuristic;
@@ -45,6 +46,7 @@ public static class LibraryPickPolicy
         ArchetypeWeights weights,
         GameContext? ctx = null)
     {
+        if (ctx?.LibraryDistribution?.ToBattlefield == true) return HandEntryPolicy.Best(candidates);
         if (candidates.Count == 0) return null;
         if (candidates.Count == 1) return candidates[0];
 
