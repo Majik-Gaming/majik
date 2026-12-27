@@ -56,7 +56,7 @@ public sealed class ConditionalGoadPairInAGameTests
     [InlineData(4)]
     public void CardsWithFurtherUnprovedLinesRemainRefused(int seats)
     {
-        string[] names = ["Kang, Suspicious Captain", "The War Games", "Vislor Turlough"];
+        string[] names = ["The War Games", "Vislor Turlough"];
         Assert.Equal(names.Length, CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats).Count);
     }
 

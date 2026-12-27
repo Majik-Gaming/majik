@@ -1,0 +1,41 @@
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstructionGame
+{
+    internal override string Id => "controlled-creature-counter";
+
+    internal override IReadOnlyList<string> Words => [GoadedDeclarationInAGameTests.Words];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        var target = TriggerEventGame.Creature(game, you);
+        var other = TriggerEventGame.Creature(game, Opponents(game, you)[0]);
+        game.Script(you).OtherTargets = request =>
+        {
+            Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
+            Assert.Contains(target, request.LegalCandidates);
+            Assert.DoesNotContain(other, request.LegalCandidates);
+            return [target];
+        };
+    }
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        var counters = game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView)
+            .OfType<Permanent>().ToDictionary(creature => creature, Count);
+        return firings =>
+        {
+            var changed = Assert.Single(counters, before => Count(before.Key) != before.Value);
+            Assert.Same(you, changed.Key.Controller);
+            Assert.Equal(changed.Value + firings, Count(changed.Key));
+        };
+    }
+
+    private static int Count(Permanent creature) => creature.Counters.Count(CounterType.PlusOnePlusOne);
+}

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Karok Wrangler	hash	56c3d201f087d9a4	
+Karok Wrangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elf Druid 3/3
+Karok Wrangler	1	family:triggered(watched-event;Magecraft — Whenever you cast or copy an instant or sorcery spell^ put a +1/+1 counter on target creature you control.)	Magecraft — Whenever you cast or copy an instant or sorcery spell, put a +1/+1 counter on target creature you control.

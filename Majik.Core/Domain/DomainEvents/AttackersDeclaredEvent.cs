@@ -18,6 +18,9 @@ public class AttackersDeclaredEvent : GameEvent
     /// resolution it answers for then, not for the declaration.</summary>
     public CombatState Combat { get; }
 
+    /// <summary>Whether any declared attacker was goaded (CR 508.1m, 508.4, 701.15).</summary>
+    internal bool HasGoadedAttacker { get; }
+
     // Most declarations need neither projection. Keep the same storage for games that use just one.
     private object? _captured;
 
@@ -46,8 +49,11 @@ public class AttackersDeclaredEvent : GameEvent
     }
 
     public AttackersDeclaredEvent(CombatState combat)
-        : base()
+        : this(combat, combat?.Game.HasGoadedAttacker(combat, declared: null) ?? false) { }
+
+    internal AttackersDeclaredEvent(CombatState combat, bool hasGoadedAttacker)
     {
         Combat = combat ?? throw new ArgumentNullException(nameof(combat));
+        HasGoadedAttacker = hasGoadedAttacker;
     }
 }

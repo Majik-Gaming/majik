@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Effects;
@@ -129,6 +130,8 @@ public sealed class MyriadInAGameTests
         script.QueueAttackers(new CombatPlan([new(scurry, table.Bob)]));
         script.QueueYesNo(true);
         script.QueueYesNo(true);
+        // Its second line: the creature and both of its copies hit a player, and each hit has its own target (CR 603.3d).
+        for (var hit = 0; hit < 3; hit++) script.QueueTargets([scurry]);
         var fires = table.Record<TriggeredAbilityTriggeredEvent>();
         var entries = table.Record<CardMovedEvent>();
 
@@ -138,6 +141,7 @@ public sealed class MyriadInAGameTests
         Assert.Equal(2, fires.Count(f => f.Ability is DelayedTriggeredAbility));
         Assert.Equal(2, entries.Count(e => e.ToZone == ZoneType.Exile
             && e.Card is Permanent { IsToken: true } token && token.Name == scurry.Name));
+        Assert.Equal(3, scurry.Counters.Count(CounterType.PlusOnePlusOne));
     }
 
     [Fact]

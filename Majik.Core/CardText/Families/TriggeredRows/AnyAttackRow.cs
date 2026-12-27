@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>"Whenever one or more [creatures] attack" (CR 508.1, 508.3): any player's declaration, once.</summary>
+/// <summary>"Whenever one or more [creatures] attack", including goaded attackers (CR 508.1, 508.3): any player's declaration, once.</summary>
 internal sealed class AnyAttackRow : TriggerEventRow
 {
     internal override string Id => "any-attack";

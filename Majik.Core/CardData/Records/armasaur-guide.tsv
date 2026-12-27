@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armasaur Guide	hash	209a4a0a7fd7fdc5	
+Armasaur Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Dinosaur 4/4
+Armasaur Guide	1	family:combat-keyword(vigilance)	Vigilance
+Armasaur Guide	2	family:triggered(watched-event;Whenever you attack with three or more creatures^ put a +1/+1 counter on target creature you control.)	Whenever you attack with three or more creatures, put a +1/+1 counter on target creature you control.
