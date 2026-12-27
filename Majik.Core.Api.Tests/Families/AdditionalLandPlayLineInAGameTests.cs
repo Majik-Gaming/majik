@@ -30,7 +30,8 @@ public sealed class AdditionalLandPlayLineInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     // The line alone, and Loot, whose other line has a game of its own.
-    public static bool Selects(CardEntity card) => card.OracleText == Line || card.Name == "Loot, Exuberant Explorer";
+    public static bool Selects(CardEntity card) => card.OracleText == Line || card.Name == "Loot, Exuberant Explorer"
+        || StandingZonePlayFamilyGames.Selects(card);
 
     [Theory]
     [InlineData("Exploration", 2)]

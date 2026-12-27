@@ -1,0 +1,4 @@
+Majik.Core/Definitions/Frames/LibraryTopPermissionsDef.cs	Majik.Core.Api.Tests	class	Families.StandingZonePlayFamilyGames	-	Whole printed permissions at two and four seats
+Majik.Core/Rules/ZonePlayPermissions.cs	Majik.Core.Api.Tests	class	Families.StandingZonePlaysInAGameTests	-	CR 401.5, 601.3 and 712.9: controller visibility, condition and chosen face
+Majik.Core/Players/Agents/LandPlayPreference.cs	Majik.Core.Api.Tests	class	Families.StandingZonePlaysInAGameTests	-	Both bots prefer a visible top land and consider the next legal cast
+Majik.Core/CardData/Defined/Generated/AncientGreenwarden.cs	Majik.Core.Api.Tests	class	Families.AncientGreenwardenInAGameTests	-	The whole card: graveyard land plays, extra firings and reach together

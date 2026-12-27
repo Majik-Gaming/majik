@@ -440,7 +440,7 @@ public sealed class RepeatableManaPaymentProbes
         var available = new ManaAvailability(PaymentContext.For(game.Alice));
 
         available.Potential.Should().Be(256);
-        available.CanPayWithAnySource(ManaCost.Parse("{257}"), ManaSpendContext.None).Should().BeTrue();
+        available.CanPayWithAnySource(ManaCost.Parse("{257}"), ManaSpendContext.None).Should().Be(ManaAffordability.Payable);
         game.Alice.ManaPool.Green.Should().Be(1);
     }
 
@@ -462,7 +462,7 @@ public sealed class RepeatableManaPaymentProbes
         var available = new ManaAvailability(PaymentContext.For(game.Alice));
         // Potential is an upper bound across modes. The exact check spends each card once.
         available.Potential.Should().BeInRange(2, 4);
-        available.CanPayWithAnySource(ManaCost.Parse("{3}"), ManaSpendContext.None).Should().BeFalse();
+        available.CanPayWithAnySource(ManaCost.Parse("{3}"), ManaSpendContext.None).Should().Be(ManaAffordability.Impossible);
         var costToPay = TotalCost.OfMana(ManaCost.Parse("{U}{B}"), ManaSpendContext.None);
         var context = PaymentContext.For(game.Alice);
         Payment.Propose(costToPay, context).Should().BeNull();
