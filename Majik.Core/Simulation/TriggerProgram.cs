@@ -158,7 +158,6 @@ internal abstract record TriggerProgram
     internal TriggeredAbility Materialize(object bearer, Player builtFor, TriggerOccurrence occurrence)
     {
         var shell = Build(bearer, builtFor, occurrence.Identity);
-        shell.Program = this;
         shell.ImportOccurrence(occurrence);
         return shell;
     }

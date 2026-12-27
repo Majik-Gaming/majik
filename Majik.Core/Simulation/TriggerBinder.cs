@@ -130,7 +130,11 @@ internal struct TriggerBinder(
         if (occurrence.Division is { } announced && !TryMapDivision(original.DamageDivision, announced, targets, out division))
             return null;
 
-        occurrence = occurrence with { Controller = controller, Firing = firing, Targets = targets, Division = division };
+        // HeldTargets can reach game objects. Even an empty holder belongs to this fork.
+        occurrence = occurrence with
+        {
+            Controller = controller, Firing = firing, Targets = targets ?? new HeldTargets([]), Division = division,
+        };
         var shell = program.Materialize(bearer, builtFor, occurrence);
         var registered = occurrence.CopiedAbilityId is null ? rebinder.Held(original.RegisteredOriginal) as TriggeredAbility : null;
         shell.RestoreOccurrencePlacement(occurrence, registered);
