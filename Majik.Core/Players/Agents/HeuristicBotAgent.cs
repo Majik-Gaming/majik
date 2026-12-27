@@ -274,8 +274,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             var dry = new OfferDryRun(ctx, ctx.Self.Game?.Services.Effects);
             foreach (var way in CastOptions.Candidates(ctx.Self, ctx))
             {
-                if (way.Kind != CastOptions.SplitHalfKind || way.Card is not Card { Definition.HasSplitSpellFaces: true }
-                    || !pool.Contains(way.Card) || dry.Offer(way) is null) continue;
+                if (way.Card is not Card { Definition.HasSplitSpellFaces: true } || !pool.Contains(way.Card)
+                    || dry.Offer(way) is null) continue;
                 var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
                 if (ownCombat && !CastJudge.AsAnnounced(ctx, cast, view => TurnChangePolicy.IsForCombat(way.Card, view))) continue;
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.TotalValue));

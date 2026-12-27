@@ -339,12 +339,14 @@ public sealed class BotCastJudgeTests
     {
         await ExplosionWithOrWithoutACopyTarget(clientBot, seats, false);
         await ExplosionWithOrWithoutACopyTarget(clientBot, seats, true);
+        await ExplosionWithOrWithoutACopyTarget(clientBot, seats, false, ZoneType.Graveyard);
     }
 
-    private static async Task ExplosionWithOrWithoutACopyTarget(bool clientBot, int seats, bool copyTarget)
+    private static async Task ExplosionWithOrWithoutACopyTarget(bool clientBot, int seats, bool copyTarget, ZoneType zone = ZoneType.Hand)
     {
         using var game = Seated(clientBot, seats);
-        var pair = game.Place(game.Alice, "Expansion // Explosion", ZoneType.Hand);
+        var pair = game.Place(game.Alice, "Expansion // Explosion", zone);
+        if (zone == ZoneType.Graveyard) pair.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost);
         game.Bob.LoseLife(18);
         Lands(game, "Island", 3);
         Lands(game, "Mountain", 3);
@@ -366,7 +368,7 @@ public sealed class BotCastJudgeTests
         await game.ResolveAsync();
 
         names.Should().Equal("Explosion");
-        pair.Zone.Should().Be(ZoneType.Graveyard);
+        pair.Zone.Should().Be(zone == ZoneType.Graveyard ? ZoneType.Exile : ZoneType.Graveyard);
     }
 
     [Fact]
