@@ -18,8 +18,7 @@ internal static class LinkedEntryCopies
             [new Effect(description, async rc =>
             {
                 var source = rc.Source ?? bearer;
-                if (source is not Card entrant) return;
-                await TokenFactory.CreateCopiesAsync(source, rc.You(source), rc, copyCount(entrant, rc.SourceObject),
+                await TokenFactory.CreateCopiesAsync(source, rc.You(source), rc, copyCount(source, rc.SourceObject),
                     except: exceptions, sourceObject: rc.SourceObject).ConfigureAwait(false);
             })],
             activeZones: [ZoneType.Battlefield],

@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -93,9 +94,15 @@ public sealed partial class SquadPaymentInAGameTests
         while (stackedPrompts.Reader.TryRead(out var later)) stackedTrigger = later;
         Assert.IsType<TriggeredAbility>(stackedReplay.LiveStack.Top);
 
+        var liveEntries = RecordSquadEntries(live);
+        var replayEntries = RecordSquadEntries(replay);
+        var stackedEntries = RecordSquadEntries(stackedReplay);
         await Resolve(live, prompts, liveTrigger);
         await Resolve(replay, replayPrompts, replayTrigger);
         await Resolve(stackedReplay, stackedPrompts, stackedTrigger);
+        Assert.Equal(2, liveEntries.Count);
+        Assert.Equal(liveEntries, replayEntries);
+        Assert.Equal(liveEntries, stackedEntries);
         Assert.Equal(2, Assert.Single(BattlefieldBear(live).SquadPaid).Times);
         Assert.Equal(2, SquadCopiesInAGameTests.Copies(live.Alice, name).Length);
         foreach (var restored in new[] { replay, stackedReplay })
@@ -121,6 +128,17 @@ public sealed partial class SquadPaymentInAGameTests
                 game.Place(game.Alice, land, ZoneType.Battlefield);
             game.Place(game.Alice, game.Alice.Zones.Library.CardsView.Single(c => c.Name == name), ZoneType.Hand);
             return game;
+        }
+
+        static List<(Guid Card, int BatchSize)> RecordSquadEntries(GameFacade game)
+        {
+            var entries = new List<(Guid, int)>();
+            game.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true, Name: name } })
+                    entries.Add((move.Card.InstanceId, move.Simultaneous?.Moves.Count ?? 1));
+            });
+            return entries;
         }
 
         static Card Bear(GameFacade game) => Assert.IsAssignableFrom<Card>(

@@ -1,4 +1,5 @@
 using Majik.Core.Targeting;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
@@ -89,8 +90,12 @@ public static class AdditionalCostSentence
     /// <see langword="null"/> when the text has none.</summary>
     public static string? Find(string? oracleText)
     {
-        var m = Sentence.Match(oracleText ?? string.Empty);
-        return m.Success ? m.Groups[1].Value.Trim() : null;
+        if (oracleText is null) return null;
+        var match = Sentence.Match(oracleText);
+        // CR 207.2: a keyword's reminder text is not a separate printed cost.
+        if (match.Success && oracleText.Contains('('))
+            match = Sentence.Match(LineText.Bare(oracleText));
+        return match.Success ? match.Groups[1].Value.Trim() : null;
     }
 
     private static readonly Regex GraveyardCast = new(

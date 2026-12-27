@@ -53,10 +53,10 @@ public sealed class SquadCopiesInAGameTests(ITestOutputHelper output)
     [ProvesFamily(Family, Scenario.Baseline)]
     public async Task EveryPrintedManaPriceCreatesCopiesAndNeedsItsLine()
     {
+        Assert.Empty(await FamilyAudit.RegisteredReadings(Family));
         var proof = ProofRunner.For(new PrintedSquadProof());
         foreach (var reading in proof.Cases)
         {
-            await proof.Baseline(reading);
             Assert.True(await proof.KillsLineRemoval(reading));
             foreach (var mutant in proof.Mutations(reading))
                 Assert.True(await proof.Kills(reading, mutant));
