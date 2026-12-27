@@ -5,3 +5,4 @@ Majik.Core/Definitions/Quantities/OtherAttackingCreaturesSharingType.cs	Majik.Co
 Majik.Core.Api.Tests/Families/TriggeredRows/AttackerPumpGame.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpProofTests	-	Project 352460973: per-card game and mutations
 Majik.Core.Api.Tests/Families/SecondEffects/Reads/OtherAttackingCreaturesSharingTypeReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352460973: counted attacker subtype evidence
 Majik.Core.Api.Tests/Families/SecondEffects/Games/AttackerPumpSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352460973: the printed ability beside changeling
+Majik.Core/Combat/AttackerPumpForecast.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpForecastTests	-	Project 352460973: both bots count the bonus as its controller and against it
