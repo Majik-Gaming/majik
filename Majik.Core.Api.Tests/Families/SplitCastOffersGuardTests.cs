@@ -17,6 +17,7 @@ public sealed class SplitCastOffersGuardTests
     {
         using var game = new TestGame();
         var player = game.Alice;
+        game.Place(player, "Grizzly Bears");
         ((Permanent)game.Place(game.Bob, "Grizzly Bears")).Tap();
         game.Place(game.Bob, "Mind Stone");
         game.Place(game.Bob, "Glorious Anthem");
@@ -65,7 +66,7 @@ public sealed class SplitCastOffersGuardTests
                 var offeredIds = offers[card.InstanceId].Select(option => option.Id).ToArray();
                 // A copy spell has no legal target with an empty stack.
                 var needsStack = NamedCardFactory.DeclaredDefinitionOf(row.Name)?.Faces[0].Spell?.Targets
-                    .Any(target => target.Filter is Majik.Core.Targeting.SpellSelector) == true;
+                    .Any(target => target.Filter is Majik.Core.Targeting.SpellSelector or Majik.Core.Targeting.StackObjectSelector) == true;
                 offeredIds.Should().HaveCount(fuse ? 3 : needsStack ? 1 : 2, why);
                 if (!needsStack)
                     offeredIds.Should().Contain(id => id.EndsWith(CastOptions.SplitLeftId, StringComparison.Ordinal), why);

@@ -29,6 +29,7 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
     internal const string Collision = "Collision // Colossus";
     internal const string Expansion = "Expansion // Explosion";
     internal const string Integrity = "Integrity // Intervention";
+    internal const string Repudiate = "Repudiate // Replicate";
     private const string Tax = "Thalia, Guardian of Thraben";
 
     [ReleaseCardTheory]
@@ -36,6 +37,7 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
     [InlineData(Collision, "Collision", "Colossus")]
     [InlineData(Expansion, "Expansion", "Explosion")]
     [InlineData(Integrity, "Integrity", "Intervention")]
+    [InlineData(Repudiate, "Repudiate", "Replicate")]
     public void BothPrintedFacesGenerateOneDefinition(string name, string left, string right)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
@@ -329,6 +331,67 @@ public sealed partial class OrdinarySplitSpellsInAGameTests
         Assert.Equal(23, game.Alice.LifeTotal);
         Assert.Equal(Integrity, pair.Name);
         Assert.Equal(2, moves.Count(move => ReferenceEquals(move.Card, pair) && move.ToZone == ZoneType.Graveyard));
+    }
+
+    [Theory, InlineData(2, false), InlineData(2, true), InlineData(4, false), InlineData(4, true)]
+    public async Task RepudiateCountersOnlyTheChosenAbilityThroughTheTax(int seats, bool chooseTrigger)
+    {
+        using var game = NewGame(seats);
+        var pair = game.Place(game.Alice, Repudiate, ZoneType.Hand);
+        var foe = game.Players[^1];
+        game.SetTurn(foe);
+        game.Place(foe, Tax);
+        var (_, triggered) = await CounterAbilityGame.Draw(game, foe);
+        var dragon = Assert.IsAssignableFrom<Permanent>(game.Place(foe, CounterAbilityGame.PumpSource));
+        var activated = await CounterAbilityGame.Pump(game, foe, dragon);
+        var handBefore = foe.Zones.Hand.Count;
+        var powerBefore = dragon.GetEffectivePower();
+        game.AddMana(game.Alice, "1UG");
+
+        Assert.True(await game.CastAsync(game.Alice, pair, chooseTrigger ? triggered : activated));
+        Assert.Equal("Repudiate", pair.Name);
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal((2, 3), (SpellManaValue.Of(spell), spell.ManaSpent.Total));
+        var offered = Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates;
+        Assert.Equal(2, offered.Count);
+        Assert.Contains(triggered, offered);
+        Assert.Contains(activated, offered);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(handBefore + (chooseTrigger ? 0 : 1), foe.Zones.Hand.Count);
+        Assert.Equal(powerBefore + (chooseTrigger ? 1 : 0), dragon.GetEffectivePower());
+        Assert.Equal(Repudiate, pair.Name);
+        Assert.Same(pair, Assert.Single(game.Alice.Zones.Graveyard.GetCards(), card => card.InstanceId == pair.InstanceId));
+    }
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task ReplicateCopiesYourCreatureAndItsEntersAbilityThroughTheTax(int seats)
+    {
+        using var game = NewGame(seats);
+        var pair = game.Place(game.Alice, Repudiate, ZoneType.Hand);
+        const string creature = "Elvish Visionary";
+        var original = game.Place(game.Alice, creature);
+        game.Place(game.Bob, creature);
+        game.Place(game.Bob, Tax);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "2GU");
+        game.Script(game.Alice).QueueTargets([original]);
+        var right = new SplitCardCastCost(SplitCards.For(pair)!, fused: false);
+
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(pair, [], AlternativeCost: right)));
+        Assert.Equal("Replicate", pair.Name);
+        var spell = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.Equal((3, 4), (SpellManaValue.Of(spell), spell.ManaSpent.Total));
+        Assert.Same(original, Assert.Single(Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates));
+
+        await game.ResolveAsync();
+
+        var token = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
+        Assert.Equal(creature, token.Name);
+        Assert.Equal(1, game.Alice.Zones.Hand.Count);
+        Assert.Equal(Repudiate, pair.Name);
+        Assert.Same(pair, Assert.Single(game.Alice.Zones.Graveyard.GetCards()));
     }
 
     [Fact]

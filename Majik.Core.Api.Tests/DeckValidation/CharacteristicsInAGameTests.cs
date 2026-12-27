@@ -463,6 +463,15 @@ public sealed partial class CharacteristicsInAGameTests
         Printed whole, Printed half, IReadOnlyList<string> lands)
     {
         var text = Repo.GetByName(whole.Name)!.Faces.FirstOrDefault(face => face.Name == half.Name)?.OracleText;
+        if (text?.StartsWith("Counter target activated or triggered ability", StringComparison.Ordinal) == true)
+        {
+            var abilityTable = Table(whole, lands, CounterAbilityGame.PumpSource, "Mountain");
+            var answer = new Answered(null, source: (Permanent)abilityTable.In(abilityTable.Bob, ZoneType.Battlefield,
+                CounterAbilityGame.PumpSource));
+            return (abilityTable, p => answer.Activate(abilityTable, half, p));
+        }
+        if (text?.Contains("target creature you control", StringComparison.OrdinalIgnoreCase) == true)
+            return (LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands, "Grizzly Bears"]), new Seat()), null);
         if (text?.Contains("target instant or sorcery spell", StringComparison.OrdinalIgnoreCase) != true)
             return (Table(whole, lands, "Glorious Anthem", "Air Elemental"), null);
 

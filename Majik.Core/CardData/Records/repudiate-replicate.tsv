@@ -1,0 +1,5 @@
+card	line	proved by	text
+Repudiate // Replicate	hash	f6f38b83b036ba2c	
+Repudiate // Replicate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G/U}{G/U} // {1}{G}{U} Instant // Sorcery
+Repudiate // Replicate	1	family:spell-instruction(counter;counter target activated or triggered ability)	Repudiate: Counter target activated or triggered ability.
+Repudiate // Replicate	2	family:spell-instruction(token-copy;create a token that's a copy of target creature you control)	Replicate: Create a token that's a copy of target creature you control.

@@ -1,3 +1,4 @@
 Collision // Colossus
 Expansion // Explosion
 Integrity // Intervention
+Repudiate // Replicate
