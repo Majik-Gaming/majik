@@ -12,6 +12,15 @@ internal sealed class CopyTriggeringCastInstructionGame : TriggerInstructionGame
     internal override string Id => "copy-triggering-cast-or-draw";
     internal override IReadOnlyList<string> Words => [CopyTriggeringCastInAGameTests.Instruction];
 
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    {
+        if (head != CastWithTargetsInAGameTests.Head) return;
+
+        // The event offers two qualifying casts. Keep each copy's original target (CR 707.10c).
+        game.Script(you).QueueTargets([]);
+        game.Script(you).QueueTargets([]);
+    }
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var copies = game.Record<SpellCopiedEvent>();
