@@ -314,12 +314,11 @@ public sealed class SacrificeDrawAndPumpInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ACopyOfThePaymentFrameChoosesAgainAfterTheSourceLeaves(int seats)
+    public async Task ACopyOfKorsTriggerChoosesAgainAfterKorLeaves(int seats)
     {
         using var game = New(seats);
-        var head = OpponentAttackThresholdInAGameTests.Head;
-        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Artifact("Fixture Source", "")
-            .WithAbility(TriggerProductGame.Frame(head, Paid)).Build(), game.Alice));
+        game.SetTurn(game.Alice);
+        var kor = (Permanent)game.Place(game.Alice, Kor);
         var warrior = Put(game, CardSubtype.Warrior);
         var first = game.Place(game.Alice, "Grizzly Bears");
         var second = game.Place(game.Alice, "Goblin Piker");
@@ -329,19 +328,19 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         game.Script(game.Alice).QueueChoice(options => { Assert.DoesNotContain(first, options); return [second]; });
         var hand = game.Alice.Zones.Hand.Count;
 
-        await new OpponentAttackEventGame().Cause(game, game.Alice, source, head, () =>
+        LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, warrior));
+        using (game.Game.EnterScope())
         {
-            using var scope = game.Game.EnterScope();
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+                game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
             var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
             OntoTheStack.CopyTriggeredMode(game.Services.Stack, original, game.Alice, game.Services.EventBus);
-            game.Leave(source, ZoneType.Exile);
-            return _ =>
-            {
-                Assert.Equal(hand + 2, game.Alice.Zones.Hand.Count);
-                Assert.Equal(6, warrior.GetEffectivePower());
-            };
-        });
+            game.Leave(kor, ZoneType.Exile);
+        }
+        await game.ResolveAsync();
 
+        Assert.Equal(hand + 2, game.Alice.Zones.Hand.Count);
+        Assert.Equal(6, warrior.GetEffectivePower());
         Assert.Equal(ZoneType.Graveyard, first.Zone);
         Assert.Equal(ZoneType.Graveyard, second.Zone);
     }
