@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
+using Majik.Core.Game;
 using Majik.Core.Players;
 
 namespace Majik.Core.Primitives;
@@ -13,6 +14,7 @@ namespace Majik.Core.Primitives;
 /// It is a card, not a copy of a spell: it is cast, and it ceases to exist
 /// once it is neither a spell nor a permanent (CR 704.5e).
 /// </summary>
+[CastsWhileResolving]
 internal static class CardCopies
 {
     public static async Task MayCastCopyAsync(ResolutionContext ctx, Player player, ICard original)

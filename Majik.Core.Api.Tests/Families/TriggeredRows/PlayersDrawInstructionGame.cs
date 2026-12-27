@@ -13,6 +13,11 @@ internal sealed class PlayersDrawInstructionGame : TriggerInstructionGame
 
     internal override string Id => "players-draw";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is PlayerDrawsEventGame
+            ? PlayerDrawsEventGame.DrawAgain(head, drawsForOtherPlayers: true)
+            : null;
+
     internal override IReadOnlyList<string> Words =>
         ["each player draws a card", "each player draws two cards", "each opponent draws a card"];
 

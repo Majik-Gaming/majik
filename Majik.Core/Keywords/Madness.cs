@@ -17,6 +17,7 @@ namespace Majik.Core.Keywords;
 /// half, the discard into exile, is the discard funnel's
 /// (<see cref="Primitives.Fx.DiscardCard"/>).
 /// </summary>
+[CastsWhileResolving]
 internal static class Madness
 {
     /// <summary>Queue the trigger for <paramref name="card"/>, just exiled. It waits

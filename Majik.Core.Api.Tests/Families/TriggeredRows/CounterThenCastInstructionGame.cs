@@ -21,6 +21,9 @@ internal sealed class CounterThenCastInstructionGame : TriggerInstructionGame
     internal const string Witness = "Dark Ritual";
 
     internal override string Id => "counter-then-cast";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        "CR 603.4, 608.2g: the separate cast-entry game supplies the required caster condition.";
     internal override IReadOnlyList<string> Words => [Instruction];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

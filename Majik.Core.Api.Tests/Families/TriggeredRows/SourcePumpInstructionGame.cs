@@ -9,6 +9,8 @@ internal sealed class SourcePumpInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "source-pump";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
+
     internal override IReadOnlyList<string> Words => ["this creature gets +2/+1 until end of turn"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

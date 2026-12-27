@@ -10,6 +10,11 @@ internal sealed class SelfEntryEventGame : TriggerEventGame
 {
     internal override string Id => "self-entry";
 
+    internal override bool ItNamesSource => true;
+
+    internal override string? CopyEntersAgain(string head) =>
+        "CR 104.4b, 707.2: the copy would have this ability and trigger on its own entry.";
+
     internal override IReadOnlyList<string> Heads => ["When this creature enters"];
 
     internal override IReadOnlyList<string> HostedHeads => ["When this Aura enters"];
