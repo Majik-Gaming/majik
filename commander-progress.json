@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "48f0c0b599c8d73421f4359e4249cf126001f50b",
-    "measured": "2026-12-27T12:52Z",
+    "revision": "0f1b8080dd9ad3865d3c65cbd02d6fbbb5c0a2fa",
+    "measured": "2026-12-27T13:49Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -61,5 +61,5 @@
   ],
   "missingCards": 1323,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"48f0c0b599c8d73421f4359e4249cf126001f50b","measured":"2026-12-27T12:52Z","count":7,"names":["Act of Aggression","Act of Treason","Limits of Solidarity","Lose Calm","Traitorous Blood","Traitorous Instinct","Unwilling Recruit"],"currentDeckCount":0}
+  "beingChecked": {"revision":"0f1b8080dd9ad3865d3c65cbd02d6fbbb5c0a2fa","measured":"2026-12-27T13:49Z","count":18,"names":["Act of Aggression","Act of Treason","Bloodmist Infiltrator","Brawl-Bash Ogre","Dire Fleet Warmonger","Harvester Troll","Heroes for Hire","High-Society Hunter","Limits of Solidarity","Lose Calm","Professional Face-Breaker","Ragefire Hellkite","Right of Vengeance","Traitorous Blood","Traitorous Instinct","Undercity Scavenger","Unwilling Recruit","Vampire Gourmand"],"currentDeckCount":2}
 }
