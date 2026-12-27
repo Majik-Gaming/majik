@@ -55,6 +55,10 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     {
         ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
+        ["Relic Crush | Spell 0: up to one other target artifact or enchantment"] =
+            "\"Destroy target artifact or enchantment\": the first, required target",
+        ["Return to Dust | Spell 0: up to one other target artifact or enchantment"] =
+            "\"Exile target artifact or enchantment\": the first, required target",
     };
 
     private static readonly string[] BoardPermanents =
