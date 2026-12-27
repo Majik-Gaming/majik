@@ -27,16 +27,20 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts["printed face"] = node.Rest;
-        if (Game(node) is CastFromHandSpellGame handCast)
+        var game = Game(node);
+        if (game is CastFromHandSpellGame handCast)
             scene.Facts[BoardSpellGame.FixtureBoard] = handCast.ArrangeOriginal(scene, Family.DefineSpell(node)!);
+        else if (game is BoardSpellGame board && game is TurnChangeSpellGame or HoldUntapSpellGame)
+            scene.Facts[BoardSpellGame.FixtureBoard] = board.ArrangeFixture(scene, Words(node));
     }
+
+    private static string Words(LineReading node) => node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
         if (!Equals(scene.Facts["printed face"], node.Rest))
             throw new NotSupportedException("The reading must identify the face played by this game.");
-        // A board is arranged for the words of the reading played.
-        scene.Facts["words"] = node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
+        scene.Facts["words"] = Words(node);
         scene.Facts["self"] = node.Self;
         return Game(node).PlaySpell(omitLine ? null : Family.DefineSpell(node)!, scene);
     }
@@ -55,6 +59,7 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
         var row = PartitionOf(node);
         yield return node with { Parameters = "zz" + node.Parameters[row.Length..] };
         yield return node with { Parameters = row };
-        foreach (var words in Game(node).OtherWords) yield return node with { Parameters = $"{row};{words}" };
+        foreach (var words in Game(node).OtherWords)
+            if (words != Words(node)) yield return node with { Parameters = $"{row};{words}" };
     }
 }

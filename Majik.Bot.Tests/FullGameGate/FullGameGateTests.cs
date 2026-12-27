@@ -2,6 +2,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using FluentAssertions;
 using Majik.Bot.Tests.Invariants;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
@@ -93,6 +96,23 @@ public class FullGameGateTests
 
     private readonly ITestOutputHelper _out;
     public FullGameGateTests(ITestOutputHelper output) => _out = output;
+
+    [Fact]
+    public async Task GuideOfSoulsPumpsItsControllersCreaturesAgainstEsperBlink()
+    {
+        var game = new GateGame("EsperBlink", "BorosEnergy", 0);
+        var choices = new List<(string? Target, bool ControlledByActivator)>();
+        var result = await FullGameGateRunner.RunAsync(game, MaxTurns, GameTimeout,
+            facade => facade.EventBus.Subscribe<AbilityActivatedEvent>(e =>
+            {
+                if (e.Ability is not ActivatedAbility { Source: ICard { Name: "Guide of Souls" } } guide) return;
+                var target = guide.ChosenTargets.SelectMany(group => group).OfType<ICard>().SingleOrDefault();
+                choices.Add((target?.Name, target is not null && target.Controller == guide.Controller));
+            }), shadow: IsShadowed(game) ? static () => new LayerShadow() : null);
+
+        choices.Should().NotBeEmpty().And.OnlyContain(choice => choice.ControlledByActivator);
+        result.NoChange.Should().NotContainKey("NoChange|Activation|Guide of Souls");
+    }
 
     [Fact]
     public async Task YawgmothMirrorSpymastersVaultResolvesWithAnEffect()

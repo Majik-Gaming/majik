@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -54,6 +55,12 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
         var read = Change().Match(words);
         if (!read.Success) throw new InvalidOperationException($"The turn-change games do not know \"{words}\".");
         var who = read.Groups["who"].Value.Replace(" each", "", StringComparison.Ordinal);
+        const string withCounter = " with a +1/+1 counter on it";
+        var countered = who.EndsWith(withCounter, StringComparison.Ordinal);
+        if (countered) who = who[..^withCounter.Length];
+        const string withEquipment = "equipped ";
+        var equipped = who.StartsWith(withEquipment, StringComparison.Ordinal);
+        if (equipped) who = who[withEquipment.Length..];
         var mine = who.EndsWith(" you control", StringComparison.Ordinal);
         if (mine) who = who[..^" you control".Length];
         var theirs = who.EndsWith(" you don't control", StringComparison.Ordinal);
@@ -63,14 +70,31 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
             : who.StartsWith("two ", StringComparison.Ordinal) || who.StartsWith("up to two ", StringComparison.Ordinal)
                 || who.StartsWith("one or two ", StringComparison.Ordinal) ? 2 : 1;
         // "all white creatures" and "target attacking creatures" are what is left once the choosing words are gone.
-        var nouns = who.Split(' ').Where(word => word is not ("all" or "target" or "up" or "to" or "four" or "two" or "one" or "or"))
+        var nouns = who.Split(' ').Where(word => word is not ("all" or "each" or "target" or "up" or "to" or "four" or "two" or "one" or "or"))
             .Select(word => word.TrimEnd('s')).ToArray();
 
         var subjects = new List<Subject>();
         foreach (var player in game.Players.OrderByDescending(p => ReferenceEquals(p, foe)))
             foreach (var kind in Kinds)
-                subjects.Add(new($"{player.Name} {kind.Name}", (Permanent)Put(game, player, kind.Name), player,
-                    kind.Power, kind.Toughness, kind.Is));
+            {
+                var card = (Permanent)Put(game, player, kind.Name);
+                var (basePower, baseToughness) = (kind.Power, kind.Toughness);
+                if (kind.Name == "Hill Giant")
+                {
+                    if (countered)
+                    {
+                        card.Counters.Add(CounterType.PlusOnePlusOne);
+                        basePower++;
+                        baseToughness++;
+                    }
+                    if (equipped)
+                    {
+                        ((Permanent)Put(game, player, "Shuko")).AttachTo(card);
+                        basePower++; // Shuko gives +1/+0.
+                    }
+                }
+                subjects.Add(new($"{player.Name} {kind.Name}", card, player, basePower, baseToughness, kind.Is));
+            }
 
         var attackers = new List<Subject>();
         var blockers = new List<Subject>();
@@ -87,7 +111,7 @@ internal sealed partial class TurnChangeSpellGame : BoardSpellGame
             LiveAttack.Block(blockers[1].Card, attackers[1].Card);
         }
 
-        bool Named(Subject subject) => nouns.All(noun => noun switch
+        bool Named(Subject subject) => (!(countered || equipped) || subject.Card.Name == "Hill Giant") && nouns.All(noun => noun switch
         {
             "attacking" => attackers.Contains(subject),
             "blocking" => blockers.Contains(subject),
