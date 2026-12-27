@@ -43,6 +43,7 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         game.Place(you, saga, ZoneType.Hand);
         game.SetTurn(you);
         game.AddMana(you, "1W");
+        if (frame.Chapters.Contains(1)) effect.BeforeChapter();
         (await game.CastAsync(you, saga)).Should().BeTrue("the fixture Saga is cast");
         await game.ResolveAsync();
         // One entry per lore count: what the chapter of that count did.
@@ -50,6 +51,7 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         var final = omitLine ? 1 : frame.Chapters.Max();
         for (var lore = 2; lore <= final && saga.Zone == ZoneType.Battlefield; lore++)
         {
+            if (frame.Chapters.Contains(lore)) effect.BeforeChapter();
             await game.RunTurnAsync(you, turn: lore);
             made.Add(effect.Done() - made.Sum());
         }
