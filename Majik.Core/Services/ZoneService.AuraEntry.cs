@@ -171,11 +171,8 @@ public partial class ZoneService
         return chosen;
     }
 
+    // An effect the text reader has no side for goes to an opponent, as it does when the Aura is cast (CR 303.4a, 303.4f).
     private static BotIntent AttachmentIntent(Permanent aura, DecisionReason reason) =>
-        reason != DecisionReason.Player ? BotIntent.None : TargetEffect.PlayerAuraPolarity(aura) switch
-        {
-            TargetPolarity.Beneficial => BotIntent.BenefitsTarget,
-            TargetPolarity.Harmful => BotIntent.Removal,
-            _ => BotIntent.None,
-        };
+        reason != DecisionReason.Player ? BotIntent.None
+        : TargetEffect.PlayerAuraPolarity(aura) == TargetPolarity.Beneficial ? BotIntent.BenefitsTarget : BotIntent.Removal;
 }
