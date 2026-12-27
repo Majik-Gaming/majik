@@ -356,31 +356,6 @@ public sealed class TurnDriver
         }
     }
 
-    // -----------------------------------------------------------------
-    // Resume-point enum — coarse phases a sim can resume at.
-    // Used by RunTurnFromPhaseAsync to decide which helpers to call.
-    // -----------------------------------------------------------------
-
-    private enum ResumePoint { PreCombatMain, Combat, PostCombatMain, Ending }
-
-    /// <summary>
-    /// Maps a <see cref="PhaseStateType"/> to the coarse <see cref="ResumePoint"/>
-    /// at which <see cref="RunTurnFromPhaseAsync"/> should re-enter.
-    /// Beginning-phase inputs (<see cref="PhaseStateType.TurnBeginning"/>) map to
-    /// <see cref="ResumePoint.PreCombatMain"/> because the beginning phase is
-    /// always skipped on resume (untap/upkeep/draw and turn-tracker resets are
-    /// the caller's responsibility in a cloned mid-game position).
-    /// </summary>
-    private static ResumePoint NormalizeResumePhase(PhaseStateType phase) => phase switch
-    {
-        PhaseStateType.TurnBeginning  => ResumePoint.PreCombatMain,
-        PhaseStateType.PreCombatMain  => ResumePoint.PreCombatMain,
-        PhaseStateType.Combat         => ResumePoint.Combat,
-        PhaseStateType.PostCombatMain => ResumePoint.PostCombatMain,
-        PhaseStateType.TurnEnding     => ResumePoint.Ending,
-        _                             => ResumePoint.PreCombatMain,
-    };
-
     public async Task RunTurnAsync(Player activePlayer, int turnNumber, CancellationToken ct = default)
     {
         if (activePlayer == null) throw new ArgumentNullException(nameof(activePlayer));
@@ -447,22 +422,8 @@ public sealed class TurnDriver
         _currentTurnState = null;
 
 
-        // CR 104.1 / 104.2a — the game ends IMMEDIATELY when at most one
-        // player remains. Each phase block can end the game (lethal burn in
-        // a main phase, combat damage, an upkeep trigger), so re-check
-        // between blocks and abandon the rest of the turn instead of
-        // marching a finished game through more phases (where step actions /
-        // stale stack objects would resolve into a player who has left the
-        // game, CR 800.4a).
         await RunBeginningPhaseAsync(activePlayer, turnNumber, ct);
-        if (GameIsOver()) return;
-        await RunPreCombatMainAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        await RunCombatPhaseAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        await RunPostCombatMainAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        await RunEndingPhaseAsync(activePlayer, ct);
+        await RunRemainingPhasesAsync(activePlayer, PhaseStateType.PreCombatMain, ct);
     }
 
     /// <summary>
@@ -491,38 +452,22 @@ public sealed class TurnDriver
         _resumedIn = within == StepStateType.Untap ? null : within;
         _declaring = declaring;
         _leftOut = TakeLeftOutTriggers();
-        var resume = NormalizeResumePhase(_resumedIn?.ToPhaseStateType() ?? resumePhase);
+        var resume = _resumedIn?.ToPhaseStateType() ?? resumePhase;
+        if (resume == PhaseStateType.TurnBeginning) resume = PhaseStateType.PreCombatMain;
         // A copy has its source game's combat (Game.Combat). It goes on with
         // it only when it was made inside that combat phase; anywhere else
         // it runs its combat phases from their beginning, with no creature
         // attacking until one is declared (CR 506.1, 508.1).
-        if (!(_resumedIn is not null && resume == ResumePoint.Combat)) activePlayer.Game?.EndCombat();
+        if (!(_resumedIn is not null && resume == PhaseStateType.Combat)) activePlayer.Game?.EndCombat();
         // CR 725.2d — resumed past the combat phase that was being ended, there is none left to end.
-        if (resume != ResumePoint.Combat && activePlayer.Game is { PeriodEnding: EndedPeriod.CombatPhase } resumed)
+        if (resume != PhaseStateType.Combat && activePlayer.Game is { PeriodEnding: EndedPeriod.CombatPhase } resumed)
             resumed.PeriodEnding = null;
         // CR 725.1d, 500.5 — the step that was being ended is in progress: its mana empties as it ends.
         if (_resumedIn is { } ended && PeriodEnded(activePlayer))
             (_currentTurnState, _currentPhase, _stepInProgress) = (ended.ToPhaseStateType(), ended, true);
-        // CR 104.1 / 104.2a — same between-phase game-over halt as
-        // RunTurnAsync (this is the bot-search resume path; a cloned position
-        // can end mid-turn too).
         if (_resumedIn is StepStateType.Upkeep or StepStateType.Draw)
             await RunBeginningStepsAsync(activePlayer, turnNumber, _resumedIn.Value, ct);
-        if (GameIsOver()) return;
-        if (resume <= ResumePoint.PreCombatMain) await RunPreCombatMainAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        if (resume <= ResumePoint.Combat) await RunCombatPhaseAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        if (resume == ResumePoint.PostCombatMain && _additionalCombats.IsRunningAddedMain)
-        {
-            await RunPostCombatMainAsync(activePlayer, ct);
-            if (GameIsOver()) return;
-            await RunAddedCombatPhasesAsync(activePlayer, ct);
-            if (GameIsOver()) return;
-        }
-        if (resume <= ResumePoint.PostCombatMain) await RunPostCombatMainAsync(activePlayer, ct);
-        if (GameIsOver()) return;
-        await RunEndingPhaseAsync(activePlayer, ct);
+        await RunRemainingPhasesAsync(activePlayer, resume, ct);
     }
 
     // The step a copy was made in, until it is entered; and whether its declaration is still to be made.
@@ -653,43 +598,51 @@ public sealed class TurnDriver
         await PriorityRound(activePlayer, ct);
     }
 
-    /// <summary>
-    /// Pre-combat main phase (CR 505).
-    /// Preserves: Saga lore-counter tick, SetTurnState, SetPhase, PriorityRound.
-    /// </summary>
-    private async Task RunPreCombatMainAsync(Player activePlayer, CancellationToken ct)
+    /// <summary>CR 500.8 — run inserted phases at each boundary, then return to the next ordinary phase.</summary>
+    private async Task RunRemainingPhasesAsync(Player activePlayer, PhaseStateType phase, CancellationToken ct)
     {
-        if (TurnEnded(activePlayer)) return;
-        // Main 1 (CR 505 — precombat main phase).
-        // CR 715.2 — Saga lore-counter tick fires at the precombat main.
-        if (Begin(StepStateType.PreCombatMain)) AdvanceSagas(activePlayer);
-        await PriorityRound(activePlayer, ct);
-    }
-
-    /// <summary>
-    /// The turn's combat phase (CR 506-511) and every additional combat phase
-    /// granted during it.
-    /// </summary>
-    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct)
-    {
-        // A copy made in the combat that was being ended still has to leave it (CR 725.1d).
-        if (TurnEnded(activePlayer) && _resumedIn?.ToPhaseStateType() != PhaseStateType.Combat) return;
-        await RunOneCombatPhaseAsync(activePlayer, ct);
-        // CR 104.1 / 104.2a — combat is the most common game-ender;
-        // GameDriver finalizes the result from the survivor count.
-        if (!GameIsOver()) await RunAddedCombatPhasesAsync(activePlayer, ct);
-    }
-
-    /// <summary>CR 500.8 — select each phase only after the current phase has finished and its insertions are known.</summary>
-    private async Task RunAddedCombatPhasesAsync(Player activePlayer, CancellationToken ct)
-    {
-        // CR 725.1d — a turn that was ended skips the added phases too.
-        while (!TurnEnded(activePlayer) && _additionalCombats.TryStartNextPhase(out var phase))
+        var schedule = _additionalCombats;
+        var added = schedule.AddedPhase == phase;
+        while (true)
         {
-            if (phase == PhaseStateType.Combat) await RunOneCombatPhaseAsync(activePlayer, ct);
-            else await RunPostCombatMainAsync(activePlayer, ct);
-            if (GameIsOver()) return;
+            // CR 104.1, 104.2a — a finished game has no later phases.
+            if (GameIsOver())
+            {
+                schedule.Reset();
+                return;
+            }
+            if (phase == PhaseStateType.TurnEnding) break;
+            // CR 725.1d — a copy inside the combat being ended still has to leave it.
+            if (TurnEnded(activePlayer) && _resumedIn?.ToPhaseStateType() != PhaseStateType.Combat) break;
+
+            var ordinarySuccessor = added ? schedule.OrdinarySuccessor : phase switch
+            {
+                PhaseStateType.PreCombatMain => PhaseStateType.Combat,
+                PhaseStateType.Combat => PhaseStateType.PostCombatMain,
+                _ => PhaseStateType.TurnEnding,
+            };
+
+            if (phase == PhaseStateType.Combat)
+            {
+                schedule.EnterCombat();
+                await RunOneCombatPhaseAsync(activePlayer, ct);
+            }
+            else
+            {
+                schedule.EnterMain(phase);
+                var step = phase == PhaseStateType.PreCombatMain ? StepStateType.PreCombatMain : StepStateType.PostCombatMain;
+                // CR 715.3c — lore advances at the precombat main, including on turns with other mains.
+                if (Begin(step) && step == StepStateType.PreCombatMain) AdvanceSagas(activePlayer);
+                await PriorityRound(activePlayer, ct);
+            }
+
+            schedule.LeavePhase();
+            added = !TurnEnded(activePlayer) && schedule.TryStartNextPhase(ordinarySuccessor, out phase);
+            if (!added) phase = ordinarySuccessor;
         }
+
+        schedule.EnterEnding();
+        await RunEndingPhaseAsync(activePlayer, ct);
     }
 
     /// <summary>
@@ -825,17 +778,6 @@ public sealed class TurnDriver
         }
         // CR 500.5a, 511.2 — "this combat" ends with the combat phase, whether or not anything attacked.
         _continuousEffects?.ExpireEndOfCombat();
-    }
-
-    /// <summary>
-    /// Post-combat main phase (CR 505).
-    /// </summary>
-    private async Task RunPostCombatMainAsync(Player activePlayer, CancellationToken ct)
-    {
-        if (TurnEnded(activePlayer)) return;
-        // Main 2 (CR 505 — postcombat main phase).
-        Begin(StepStateType.PostCombatMain);
-        await PriorityRound(activePlayer, ct);
     }
 
     /// <summary>
