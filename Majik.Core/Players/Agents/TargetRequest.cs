@@ -84,6 +84,10 @@ public sealed record TargetRequest(
     private bool BoundedPool { get; init; }
 
     internal Majik.Core.Definitions.QuantityDef? MaximumQuantity { get; init; }
+    internal Targeting.TargetSeatLayout.Binding? SeatBinding { get; init; }
+    internal bool EachOpponent => SeatBinding?.EachOpponent == true;
+    internal Guid? OpponentSeat => SeatBinding?.Seat;
+    internal int? PrintedSlot => SeatBinding?.PrintedSlot;
 
     // The announced count may be one even though the instruction acts on a variable number of targets.
     internal bool HasBoundCeiling { get; init; }
@@ -142,6 +146,7 @@ public sealed record TargetRequest(
         {
             Description = Description,
             MaximumQuantity = MaximumQuantity,
+            SeatBinding = SeatBinding,
         };
 
     private Majik.Core.Targeting.Selector FieldFilter() =>
@@ -212,6 +217,7 @@ public sealed record TargetRequest(
             BoundedPool = spec.CountIsX,
             NotItsSource = spec.Rules.NotItsSource,
             BringsItsPool = bringsItsPool,
+            SeatBinding = spec.SeatBinding,
         };
     }
 

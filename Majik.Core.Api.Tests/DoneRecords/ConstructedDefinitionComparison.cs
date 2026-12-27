@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Zones;
 
@@ -377,6 +378,17 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         if (build.Card.Definition is { } definition)
         {
             if (definition.Faces[side].Spell != spell) problems.Add("not declared: the definition's spell ability is another");
+            if (definition.HasSplitSpellFaces)
+            {
+                var half = side == 0 ? SplitCardCast.Half.Left : SplitCardCast.Half.Right;
+                var reference = SplitCards.HalfReference(build.Card, half);
+                var gameServices = build.Seat.Game!.Services;
+                var resolved = SpellDefinitionResolverFactory.Create(EmbeddedCardRepository.Shared, gameServices)!
+                    (reference, build.Seat, gameServices.Stack);
+                if (resolved is null || resolved.Effect != spell.Effect
+                    || !resolved.TargetRequests.Select(request => request.Spec).SequenceEqual(spell.Targets))
+                    problems.Add("the split half resolves to another spell instruction");
+            }
             return true;
         }
         var services = build.Seat.Game!.Services;

@@ -30,6 +30,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
             new PumpUntilEndOfTurnFamily()];
 
     private protected override IReadOnlyList<WholeLineFamily> Earlier => Narrower;
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     /// <summary>The partition of a reading: its row.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading);
@@ -69,11 +70,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         return null;
     }
 
-    // A row must explicitly handle a reference to the casting or to another action in the paragraph.
+    // Only a row that takes the dependent clause together with its instruction may read it.
     private protected override bool ReadsLeaning(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)
-            if (row.ReadsLeaning && row.Candidate(paragraph)) return true;
+            if (row.ReadsLeaning(paragraph)) return true;
         return false;
     }
 

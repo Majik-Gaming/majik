@@ -4,8 +4,10 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Primitives;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Players.Agents;
 
@@ -25,6 +27,10 @@ public static class ModeJudge
     private sealed record Score(int Mode, double Worth, int Draws = 0, int Life = 0,
         List<(Permanent Card, double Worth)>? Removed = null);
 
+    // What the modal spell itself is cast for (CR 601.2b): it leaves less for a spell its mode would let the bot cast. A cast
+    // under way for free has an alternative of {0}; the question before it has only the flag (CR 118.9).
+    private readonly record struct Price(IAlternativeCost? Alternative, bool Free);
+
     /// <summary>The best legal distinct modes, with optional modes added only when they improve the choice.</summary>
     /// <param name="holds">Whether the bot would hold the mode read as a spell of its own.</param>
     public static IReadOnlyList<int>? Choose(GameContext ctx, Player self, ICard card, SpellDefinition definition,
@@ -34,7 +40,8 @@ public static class ModeJudge
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(offered);
         if (definition.Effect is not EffectDef.Modal modal || definition.Modes.Count != modal.Modes.Count) return null;
-        return Select(ctx, self, card, definition, modal, offered, count, maximum ?? count, holds, forecastX)?.Modes;
+        return Select(ctx, self, card, definition, modal, offered, count, maximum ?? count, holds, forecastX,
+            new(ctx.Stack.FindCast(card)?.Alternative, Free: false))?.Modes;
     }
 
     /// <summary>The choice for the spell <paramref name="self"/> is casting now; null when it is casting no modal spell
@@ -53,9 +60,10 @@ public static class ModeJudge
     }
 
     /// <summary>Whether a full legal choice is beneficial, or neutral when the cast itself has value.</summary>
+    /// <param name="free">The spell would be cast without paying its mana cost (CR 118.9).</param>
     public static bool Worthwhile(GameContext ctx, Player self, ICard card, SpellDefinition definition,
         Func<SpellDefinition, bool>? holds = null, bool forTheCast = false, IAlternativeCost? alternative = null,
-        IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null)
+        IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null, bool free = false)
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (definition.Effect is not EffectDef.Modal modal) return true;
@@ -63,18 +71,18 @@ public static class ModeJudge
         var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
         var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
         var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
-        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x) is { } choice
+        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free)) is { } choice
             && (choice.Worth > 0 || forTheCast && choice.Worth >= 0);
     }
 
     private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,
         SpellDefinition definition, EffectDef.Modal modal, IReadOnlyList<int> offered, int min, int max,
-        Func<SpellDefinition, bool>? holds, int? forecastX)
+        Func<SpellDefinition, bool>? holds, int? forecastX, Price price)
     {
         min = Math.Max(1, min);
         if (max < min || offered.Count < min) return null;
         var remaining = offered.Where(index => (uint)index < (uint)modal.Modes.Count).Distinct()
-            .Order().Select(index => Value(ctx, self, card, definition, modal, index, holds, max > 1, forecastX)).ToList();
+            .Order().Select(index => Value(ctx, self, card, definition, modal, index, holds, offered, max > 1, forecastX, price)).ToList();
         if (remaining.Count < min) return null;
         var chosen = new List<int>(max);
         var removed = new HashSet<Permanent>();
@@ -116,7 +124,8 @@ public static class ModeJudge
     }
 
     private static Score Value(GameContext ctx, Player self, ICard card, SpellDefinition definition, EffectDef.Modal modal,
-        int index, Func<SpellDefinition, bool>? holds, bool trackRemoved, int? forecastX)
+        int index, Func<SpellDefinition, bool>? holds, IReadOnlyList<int> offered, bool canChooseSeveral, int? forecastX,
+        Price price)
     {
         var mode = modal.Modes[index];
         var chooser = new TargetChooser(self, card, SourceIsSpell: true, X: forecastX);
@@ -139,14 +148,41 @@ public static class ModeJudge
         if (LifeLossRule.RefusesCast(ctx, self, card, asSpell, free: false)
             || TurnChangePolicy.HoldsSpell(asSpell, card, self, ctx)) return new(index, Never);
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
-        var pricedSweep = trackRemoved && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
+        var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep);
+        if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
+            return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
+        // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
+        if (mode.Effect is EffectDef.GrantGraveyardFlashback)
+            return new(index, FlashbackWorth(ctx, self, card, modal, index, offered, canChooseSeveral, price));
         var worth = mode.Effect.ModeWorth(view) + life * 0.05;
         if (!pricedSweep && (worth != 0 || draws > 0 || life < 0)
             && (holds?.Invoke(asSpell) == true || CastJudge.OnlyReachesTheWrongSide(asSpell, card, ctx,
                 forecastX is { } x ? (spec, aim) => TargetEvaluator.Candidates(spec, ctx, aim with { X = x }) : null)))
             return new(index, Never);
         return new(index, worth, draws, Math.Min(0, life), view.Removed);
+    }
+
+    private static bool WantsRedraw(Player self, ICard card, EffectDef.OptionalHandRedraw redraw) =>
+        Fx.MayChooseToDraw(self, redraw.Count) && DiscardForDrawPolicy.ShouldRedraw(self, redraw.Count, card);
+
+    private static double FlashbackWorth(GameContext ctx, Player self, ICard source, EffectDef.Modal modal,
+        int index, IReadOnlyList<int> offered, bool mayAddModes, Price price)
+    {
+        if (CastJudge.OpensOwnManaFlashback(ctx, source, price.Alternative, price.Free)) return 1;
+        if (!mayAddModes || Effects.ContinuousEffectsService.HasStaticFlashbackProvider(self)
+            || !offered.Any(i => (uint)i < (uint)index
+                && modal.Modes[i].Effect is EffectDef.OptionalHandRedraw redraw && WantsRedraw(self, source, redraw)))
+            return 0;
+
+        // CR 608.2c: an earlier redraw stocks the graveyard for this grant. Forecast with only our own held cards.
+        var reserved = price.Free ? ManaCost.Zero : CostReduction.GetEffectiveCost(source, self, ctx.AllPlayers,
+            price.Alternative?.AlternativeManaCost, activePlayer: ctx.ActivePlayer);
+        var payment = Payments.PaymentContext.For(self).Search;
+        return self.Zones.Hand.CardsView.Any(card => card is Card held && !ReferenceEquals(held, source)
+            && EffectDef.GrantGraveyardFlashback.Includes(held)
+            && CastJudge.CanFundBoth(payment, self, reserved, ManaCost.Parse(held.ManaCost ?? "")))
+            ? 0.5 : 0;
     }
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>

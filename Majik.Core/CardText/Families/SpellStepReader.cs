@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -34,6 +35,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         foreach (var row in SpellInstructionRow.All)
             if (row.JoinsSteps && row.Read(words, grammar) is { } listed) return listed;
+        if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
         // The claim's effect names slot 0: it is read so only as the spell's first and only target.
@@ -49,12 +51,14 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
+        if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, Count: QuantityDef.X, CountedByDrawer: false }
+            && renderer.Target(target.Slot) == TargetSpec.Player()) return TargetDrawsSpellRow.Print(QuantityDef.AnnouncedX);
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)
         {
             if (family is not SpellLineFamily spells) continue;
             if (spells.StepWords(new SpellDef(default, step), face) is { } plain) return Named(plain);
-            if (targets.Count == 1 && spells.StepWords(new SpellDef(new Seq<TargetSpec>(targets), step), face) is { } aimed)
+            if (targets.Count > 0 && spells.StepWords(new SpellDef(Seq.Of(targets[0]), step), face) is { } aimed)
                 return Named(aimed);
         }
 

@@ -1,4 +1,6 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.ValueObjects;
 using Majik.Core.Game;
@@ -16,6 +18,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("Names, printed mana costs, mana values and colours in zones outside the stack.")]
 public sealed class SplitCardNameAndCostOutsideTheStackTests
 {
     public static TheoryData<string> Cards()
@@ -60,7 +63,9 @@ public sealed class SplitCardNameAndCostOutsideTheStackTests
         t.Alice.Game!.Services.Zones.MoveCard(inExile, ZoneType.Library, ZoneType.Exile);
         var me = facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id);
 
-        var expectedCost = $"{spec.Left.Cost.ToBraceString()} // {spec.Right.Cost.ToBraceString()}";
+        var expectedCost = NamedCardFactory.DeclaredDefinitionOf(name) is { HasSplitSpellFaces: true }
+            ? $"{spec.Left.ManaCost} // {spec.Right.ManaCost}"
+            : $"{spec.Left.Cost.ToBraceString()} // {spec.Right.Cost.ToBraceString()}";
         var expectedValue = spec.FusedCost.TotalValue;
         foreach (var (card, snap, where) in new[]
         {
