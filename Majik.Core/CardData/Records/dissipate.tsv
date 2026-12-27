@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dissipate	hash	4e9c6dd787e85e05	
+Dissipate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Dissipate	1	family:spell-instruction(counter;counter target spell. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard)	Counter target spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard.
