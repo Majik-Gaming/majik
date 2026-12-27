@@ -34,6 +34,8 @@ public sealed class TargetedRemovalSpellFamily : SpellLineFamily
     /// <summary>The partition of a reading.</summary>
     public static string PartitionOf(LineReading reading) => Head(reading) == Destroys ? Destroys : Exiles;
 
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["target "];
+
     private protected override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Destroy ", StringComparison.Ordinal) || paragraph.StartsWith("Exile ", StringComparison.Ordinal);
 

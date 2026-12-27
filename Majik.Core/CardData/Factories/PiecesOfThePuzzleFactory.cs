@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///        <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>, then a
 ///        deterministic pre-agent fallback (first eligible cards, up to two —
 ///        consistent with <see cref="AugurOfBolasFactory"/> /
-///        <see cref="AnticipateFactory"/>). "Up to two" is a maximum, never a
+///        <c>Anticipate</c>). "Up to two" is a maximum, never a
 ///        requirement (CR 122.1c "up to") — an agent that declines (returns
 ///        <c>null</c>) stops the picking early.
 ///     4. "…and the rest into your graveyard." Every revealed card NOT put
@@ -67,7 +67,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Reveal event</b>: same gap as <see cref="AugurOfBolasFactory"/> /
-///   <see cref="AnticipateFactory"/> — the cards move zones without publishing
+///   <c>Anticipate</c> — the cards move zones without publishing
 ///   a <see cref="Majik.Core.Events.CardRevealedEvent"/> (behind the
 ///   reveal-event plumbing pass).
 /// - <b>"In any order" to graveyard</b>: the printed text fixes no order for

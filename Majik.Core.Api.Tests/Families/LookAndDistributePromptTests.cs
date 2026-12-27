@@ -141,9 +141,94 @@ public sealed class LookAndDistributePromptTests
         facade.LiveStack.GetAll().Should().BeEmpty();
     }
 
-    private static LiveTable Position(int seats = 4)
+    [Theory]
+    [InlineData("Impulse", false)]
+    [InlineData("Shimmer of Possibility", true)]
+    public async Task BottomOrderIsPrivateAndReplaysFromThePendingLook(string name, bool random)
     {
-        var caster = new Seat(Hand: [Name], Battlefield: ["Island", "Island"], Library: ScenarioKit.Library);
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = Position(name: name).Facade;
+        var livePrompts = Channel.CreateUnbounded<PromptDto>();
+        using var watching = live.SubscribePrompts(prompt => livePrompts.Writer.TryWrite(prompt));
+        var card = live.Alice.Zones.Hand.CardsView.Single();
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
+        var offer = await Next(livePrompts);
+        for (var step = 0; !IsPick(offer) && step < 60; step++)
+        {
+            var command = card.Zone == ZoneType.Hand && offer.LegalActions?.CastableCardIds.Contains(card.InstanceId) == true
+                ? LiveTable.Cast(card)
+                : offer.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, offer);
+            await Submit(live, offer, command);
+            offer = await Next(livePrompts);
+        }
+        Assert.True(IsPick(offer));
+        var top = live.Alice.Zones.Library.CardsView.Take(4).ToArray();
+        var rest = live.Alice.Zones.Library.CardsView.Skip(4).Select(c => c.InstanceId).ToArray();
+        offer.Candidates!.Select(candidate => candidate.InstanceId).Should().Equal(top.Select(c => c.InstanceId));
+        var before = Fingerprint(live);
+        var forkPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var fork = await Restore(live, forkPrompts);
+        var forkOffer = await FindPick(forkPrompts);
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await Restore(fork, replayPrompts);
+        var replayOffer = await FindPick(replayPrompts);
+
+        var forkOrder = await Finish(fork, forkPrompts, forkOffer);
+        Fingerprint(live).Should().Be(before);
+        Fingerprint(replay).Should().Be(before);
+        (await Finish(replay, replayPrompts, replayOffer)).Should().Equal(forkOrder);
+        (await Finish(live, livePrompts, offer)).Should().Equal(forkOrder);
+
+        async Task<GameFacade> Restore(GameFacade source, Channel<PromptDto> prompts)
+        {
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(source.SaveSnapshot()))!;
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+            return await GameFacade.FromSnapshot(saved, () => Position(name: name).Facade,
+                onFacadeCreated: facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt)))
+                .WaitAsync(HangGuard.Bound);
+        }
+
+        async Task<Guid[]> Finish(GameFacade facade, Channel<PromptDto> prompts, PromptDto prompt)
+        {
+            var shuffles = new List<LibraryShuffledEvent>();
+            facade.EventBus.Subscribe<LibraryShuffledEvent>(shuffles.Add);
+            await Submit(facade, prompt, new ChooseLibraryPickCommand(top[3].InstanceId));
+            var next = await Next(prompts);
+            if (!random)
+            {
+                next.PlayerId.Should().Be(facade.Alice.Id);
+                next.ExpectedKinds.Should().Contain(nameof(ChoiceCommand));
+                next.ChoiceOptions.Should().HaveCount(3);
+                foreach (var hidden in facade.Alice.Zones.Library.CardsView.Take(4))
+                    foreach (var viewer in facade.Seats.Skip(1))
+                        HiddenZoneReveals.GrantsSight(hidden, viewer).Should().BeFalse();
+                await Submit(facade, next, new ChoiceCommand(next.ChoiceView!.Kind,
+                    next.ChoiceOptions!.Select(option => option.Id).Reverse().ToArray()));
+                next = await Next(prompts);
+            }
+            next.ExpectedKinds.Should().Contain(nameof(PassPriorityCommand));
+            shuffles.Should().BeEmpty();
+            var library = facade.Alice.Zones.Library.CardsView.Select(c => c.InstanceId).ToArray();
+            library.Take(rest.Length).Should().Equal(rest);
+            var bottom = library.Skip(rest.Length).ToArray();
+            var others = top.Take(3).Select(c => c.InstanceId).ToArray();
+            if (random) bottom.Should().BeEquivalentTo(others);
+            else bottom.Should().Equal(others.Reverse());
+            return bottom;
+        }
+
+        static async Task<PromptDto> FindPick(Channel<PromptDto> prompts)
+        {
+            PromptDto prompt;
+            do { prompt = await Next(prompts); } while (!IsPick(prompt));
+            return prompt;
+        }
+    }
+
+    private static LiveTable Position(int seats = 4, string name = Name)
+    {
+        var caster = new Seat(Hand: [name], Battlefield: ["Island", "Island"], Library: ScenarioKit.Library);
         return seats == 3 ? LiveTable.Create(caster, new Seat(), new Seat())
             : LiveTable.Create(caster, new Seat(), new Seat(), new Seat());
     }

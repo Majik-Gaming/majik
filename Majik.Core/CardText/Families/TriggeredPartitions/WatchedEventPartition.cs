@@ -51,7 +51,10 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && (frame.If is null || TriggerProduct.Asks(on, frame.When, frame.If))
         && TriggerProduct.InstructionOf(frame.Effect) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
-        && (!frame.Optional || then.MayBeOptional(frame.Effect));
+        && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (!JoinedRow.IsCounterThenTokens(frame.Effect) || frame is { If: null, When:
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 }
+            or TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep } });
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(
         Phrase phrase, Grammar.Session session, TriggerDef trigger, string effect, string? word, ConditionDef? condition = null)

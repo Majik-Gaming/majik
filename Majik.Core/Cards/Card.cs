@@ -108,6 +108,16 @@ public partial class Card : ICard
     /// <see cref="IObjectView"/>.</summary>
     internal CastStamps CastOfThisObject => _object?.Cast ?? new CastStamps();
 
+    internal Guid? CasterSeatId => _object?.Cast?.CasterSeatId;
+
+    // CR 601.2i, 400.7d. The cast belongs to the object and survives as it resolves into a permanent.
+    internal void StampCast(Guid casterSeatId)
+    {
+        var cast = CastWrite;
+        cast.WasCast = true;
+        cast.CasterSeatId = casterSeatId;
+    }
+
     internal void SetPermanentGiftRecipient(Guid recipient) => CastWrite.PermanentGiftRecipientId = recipient;
 
     // CR 400.7d, 608.2h. The choice belongs to the named permanent, including after a later reentry.

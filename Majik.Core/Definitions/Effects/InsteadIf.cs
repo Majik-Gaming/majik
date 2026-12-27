@@ -22,6 +22,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsCastSpellPower => Usually.ReadsCastSpellPower || Instead.ReadsCastSpellPower;
 
+        internal override bool CopiesTriggeringCast => Usually.CopiesTriggeringCast || Instead.CopiesTriggeringCast;
+
         internal override TriggerOffer EventAmountNeeds => Usually.EventAmountNeeds | Instead.EventAmountNeeds;
 
         internal override bool ContainsModalChoice => Usually.ContainsModalChoice || Instead.ContainsModalChoice;

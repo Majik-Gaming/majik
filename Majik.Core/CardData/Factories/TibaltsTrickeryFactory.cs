@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>"May cast that card without paying its mana cost"</b>: the actual
 ///   alternative-cost free cast is driven by the caller via
 ///   <see cref="Costs.CastFromExileAlternativeCost"/> + <see cref="SpellCastFlow"/>,
-///   mirroring how <see cref="CrashingFootfallsFactory"/> drives cascade's
+///   mirroring how Crashing Footfalls drives cascade's
 ///   free-cast through an <c>onTrickeryResolved</c> callback. The default
 ///   (no callback) leaves the eligible card in exile briefly, then bottoms
 ///   it alongside the rest — i.e. the "structural" reading where no cast

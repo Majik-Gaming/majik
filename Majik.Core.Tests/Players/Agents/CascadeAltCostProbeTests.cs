@@ -40,7 +40,7 @@ public class CascadeAltCostProbeTests
     public void HasCascade_CrashingFootfalls_And_LivingEnd_AreFalse_TheyHaveSuspendNotCascade()
     {
         var probe = new CascadeAltCostProbe();
-        probe.HasCascade(CrashingFootfallsFactory.Create(_alice)).Should().BeFalse();
+        probe.HasCascade(_game.Place(_alice, "Crashing Footfalls", ZoneType.Hand)).Should().BeFalse();
         probe.HasCascade(LivingEndFactory.Create(_alice)).Should().BeFalse();
     }
 
@@ -56,8 +56,7 @@ public class CascadeAltCostProbeTests
     public void CandidatesFor_AlwaysEmpty()
     {
         var probe = new CascadeAltCostProbe();
-        var card = CrashingFootfallsFactory.Create(_alice);
-        _game.Place(_alice, card, ZoneType.Hand);
+        var card = _game.Place(_alice, "Crashing Footfalls", ZoneType.Hand);
 
         var ctx = new GameContext(_alice, new[] { _alice, _bob }, _alice,
             1, StepStateType.PreCombatMain, _stack);

@@ -301,7 +301,7 @@ internal sealed class PermanentStateValue : FieldValue<PermanentState>
 
 internal sealed class CastStampsValue : FieldValue<CastStamps>
 {
-    protected override CastStamps Make(FieldPosition p) => new() { WasKicked = true };
+    protected override CastStamps Make(FieldPosition p) => new() { WasKicked = true, CasterSeatId = p.Other.Id };
 }
 
 internal sealed class OffspringPaymentsValue : FieldValue<ImmutableArray<OffspringPayment>>

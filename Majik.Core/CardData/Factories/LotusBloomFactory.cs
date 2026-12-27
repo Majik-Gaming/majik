@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///   chosen colour (3 × Petal output, single-colour per activation).
 /// - Suspend 3—{0} surfaced via <see cref="BuildSuspendCost"/> →
 ///   <see cref="SuspendAlternativeCost"/> (3 time counters, mana cost {0}).
-///   Mirrors <see cref="RiftBoltFactory"/> / <see cref="SearchForTomorrowFactory"/>.
+///   Mirrors Rift Bolt / Search for Tomorrow.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>"Three mana of any one color" as a modal single ability</b>: bound

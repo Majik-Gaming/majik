@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Cast trigger (CR 603.6a / CR 603.10)</b>: triggered ability over
 ///   <see cref="SpellCastEvent"/> filtered to <c>e.Spell.Card == card</c>
 ///   so the ability lands on the stack when Ulamog is cast (mirrors
-///   <see cref="CrashingFootfallsFactory"/>'s Cascade self-cast detection
+///   Crashing Footfalls's Cascade self-cast detection
 ///   — the trigger is registered with <see cref="ZoneType.Stack"/> in its
 ///   active zones because Ulamog is on the stack at cast time). One 2..2
 ///   "target permanent" <see cref="TargetRequest"/>; on resolution each

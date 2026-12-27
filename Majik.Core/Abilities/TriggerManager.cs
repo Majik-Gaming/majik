@@ -1073,7 +1073,7 @@ public class TriggerManager
                 && CurrentCharacteristics.HasType(moved.Card, CardType.Creature)) return null;
             trigger?.NameSourceObject(occurrence, before);
             var source = MatchSource(ability, before);
-            if (!(trigger?.CanBePutOnStack(source) ?? ability.CanBePutOnStack())) return null;
+            if (!(trigger?.CanBePutOnStack(source, occurrence) ?? ability.CanBePutOnStack())) return null;
             // CR 603.2 — "triggers only once each turn", of the object that is
             // the source now: one that looks back at its own departure is
             // matched before the move and counted after it (CR 603.10a).

@@ -119,7 +119,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true, intervening: true) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read
                 || !TriggerProduct.HasCompatibleAmount(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)
@@ -264,7 +264,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
         // A return from the graveyard is played after the events of the product only.
-        if (read is EffectDef.ReturnFromGraveyard) return null;
+        if (read is EffectDef.ReturnFromGraveyard || JoinedRow.IsCounterThenTokens(read)) return null;
         if (read is EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.
         if (read is EffectDef.PutCounters { Who: Affected.Each or Affected.AttachedHost }) return null;

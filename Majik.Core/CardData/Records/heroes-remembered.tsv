@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heroes Remembered	hash	73f512fe6ea5cdde	
+Heroes Remembered	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W}{W} Sorcery
+Heroes Remembered	1	family:spell-instruction(gain-life;you gain 20 life)	You gain 20 life.
+Heroes Remembered	2	family:suspend-keyword(10—{W})	Suspend 10—{W}
