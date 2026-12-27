@@ -12,6 +12,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -242,6 +243,87 @@ public sealed class CountedAttackPumpInAGameTests
         Assert.DoesNotContain(result.Attackers, attack => attack.DefendingPlayerOrPlaneswalker == unsafeDefender);
         Assert.Equal(before, StateFingerprint.Of(table.Players, table.Services.Stack, table.Services.Triggers.PendingCount));
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotKeepsTheKillItHasOnTheBiggestThreat(bool clientBot)
+    {
+        using var table = Table(4);
+        var attackers = new[] { PutSource(table) }.Concat(Enumerable.Range(0, 5).Select(_ => Put(table, table.Alice))).ToArray();
+        for (var i = 0; i < 8; i++) table.Place(table.Bob, "Forest");
+        table.Place(table.Bob, "Grizzly Bears");
+        table.Bob.LifeTotal = 3;
+
+        var plan = await AskAsync(table, clientBot, attackers);
+
+        // One blocker stops one creature with 1 power.
+        Assert.True(plan.Attackers.Count(attack => attack.DefendingPlayerOrPlaneswalker == table.Bob) >= 4);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotKeepsABlockerHomeAcrossFromABoardThatKillsIt(bool clientBot)
+    {
+        using var table = Table(4);
+        var (source, ally) = (PutSource(table), Put(table, table.Alice));
+        table.Place(table.Bob, "Vulpine Goliath");
+        table.Alice.LifeTotal = 6;
+
+        var plan = await AskAsync(table, clientBot, source, ally);
+
+        Assert.True(plan.Attackers.Count < 2);
+    }
+
+    [Theory]
+    [InlineData(4, 1)]
+    [InlineData(5, 2)]
+    public void AKillTheBonusMakesIsNotTradedForABiggerBonus(int life, int attacked)
+    {
+        using var table = Table(4);
+        var (source, ally) = (PutSource(table), Put(table, table.Alice));
+        table.Bob.LifeTotal = life;
+
+        var improved = Improve(table, (source, table.Bob), (ally, table.Bob));
+
+        Assert.Equal(attacked, improved.Attackers.Select(attack => attack.DefendingPlayerOrPlaneswalker).Distinct().Count());
+    }
+
+    [Fact]
+    public void ACommandersLethalDamageIsNotSentElsewhere()
+    {
+        TestSeat Seat() => new(Deck: [.. Enumerable.Repeat("Plains", 12)], Commanders: ["Korok, Liberated Rage"]);
+        using var table = new TestGame(Seat(), Seat(), Seat(), format: GameFormat.Commander, dave: Seat());
+        var korok = (Permanent)table.Alice.Zones.Command.GetCards().Single();
+        table.Services.Zones.MoveCard(korok, ZoneType.Command, ZoneType.Battlefield);
+        korok.ClearSummoningSickness();
+        table.Game.Commanders!.NoteCombatDamage(korok, table.Bob, 18);
+
+        var improved = Improve(table, (korok, table.Bob), (Put(table, table.Alice), table.Bob));
+
+        // 18, its 2 power and the bonus of 1 are the 21 of CR 704.6c.
+        Assert.Contains(improved.Attackers, attack => attack.Attacker == korok && attack.DefendingPlayerOrPlaneswalker == table.Bob);
+    }
+
+    private static CombatPlan Improve(TestGame table, params (Permanent Creature, Player Defender)[] attacks)
+    {
+        table.SetTurn(table.Alice);
+        var request = Request(table, [.. attacks.Select(attack => attack.Creature)]);
+        return CountedAttackPumpPolicy.Improve(table.Context(table.Alice).Declaring(request),
+            new CombatPlan([.. attacks.Select(attack => new AttackerDeclaration(attack.Creature, attack.Defender))]));
+    }
+
+    private static Task<CombatPlan> AskAsync(TestGame table, bool clientBot, params Permanent[] eligible)
+    {
+        IPlayerAgent bot = clientBot ? BotSeat.Create(table.Alice, "Midrange", seed: 1) : new HeuristicBotAgent();
+        table.SetTurn(table.Alice);
+        var request = Request(table, eligible);
+        return bot.DeclareAttackersAsync(table.Context(table.Alice).Declaring(request), request.Eligible);
+    }
+
+    private static AttackRequest Request(TestGame table, Permanent[] eligible) =>
+        new(table.Alice, eligible, table.Players, table.Services.Effects, table.Services.AttackRestrictions);
 
     private static TestGame Table(int seats)
     {

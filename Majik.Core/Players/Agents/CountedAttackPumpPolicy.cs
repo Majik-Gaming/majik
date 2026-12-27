@@ -11,13 +11,16 @@ namespace Majik.Core.Players.Agents;
 /// A safe diversion uses the same attackers, so the base policy still decides how many to send or hold back.</summary>
 public static class CountedAttackPumpPolicy
 {
-    internal static Player SaferFocus(AttackRequest request, Player focus, IReadOnlyList<OpponentThreat.Rating> ranked)
+    /// <summary>Another opponent for the whole attack when <paramref name="focus"/> can block the creature with the pump.
+    /// A focus this attack can kill, or one whose board can kill the bot, stays the one the attack is weighed against.</summary>
+    internal static Player SaferFocus(Player self, AttackRequest request, Player focus, IReadOnlyList<OpponentThreat.Rating> ranked)
     {
         if (ranked.Count < 2) return focus;
         for (var i = 0; i < request.Eligible.Count; i++)
         {
             var attacker = request.Eligible[i];
             if (!HasPump(attacker) || !CanBeBlocked(attacker, focus, request)) continue;
+            if (Kills(request.Eligible, focus, bonus: 0) || OpponentThreat.CanWinSoon(self, focus)) return focus;
             var legal = request.DefendersFor(attacker);
             foreach (var rating in ranked)
             {
@@ -34,34 +37,31 @@ public static class CountedAttackPumpPolicy
         if (plan.Attackers.Count == 0 || context.AttackDeclaration is not { } request
             || request.Players.Count < 3 || context.Self.Game is not { } game) return plan;
 
-        var fires = false;
+        var pumps = 0;
         for (var i = 0; i < plan.Attackers.Count; i++)
-        {
-            if (HasPump(plan.Attackers[i].Attacker))
-            {
-                fires = true;
-                break;
-            }
-        }
-        if (!fires) return plan;
+            if (HasPump(plan.Attackers[i].Attacker)) pumps++;
+        if (pumps == 0) return plan;
 
         var self = context.Self;
         var history = game.Services.TurnState;
-        var pressure = PressureByDefender(plan);
+        var sentTo = AttackersByDefender(plan);
         var result = plan;
         foreach (var opponent in OpponentThreat.Rank(context, self))
         {
             var defender = opponent.Opponent;
-            if (pressure.ContainsKey(defender) || history.HasAttackedThisTurn(self, defender)) continue;
+            if (sentTo.ContainsKey(defender) || history.HasAttackedThisTurn(self, defender)) continue;
 
             var current = result.Attackers;
+            // X as the declaration stands: a kill it makes is not traded for a bigger X.
+            var bonus = pumps * (history.OpponentsAttackedThisTurnBy(self)
+                + sentTo.Keys.Count(player => !history.HasAttackedThisTurn(self, player)));
             for (var i = 0; i < current.Count; i++)
             {
                 var attack = current[i];
                 if (attack.DefendingPlayerOrPlaneswalker is not Player original) continue;
-                var sent = pressure[original];
-                if (sent.Harm.Kills(original)
-                    || sent.Attackers == 1 && !history.HasAttackedThisTurn(self, original)
+                var sent = sentTo[original];
+                if (Kills(sent, original, bonus)
+                    || sent.Count == 1 && !history.HasAttackedThisTurn(self, original)
                     || CanBeBlocked(attack.Attacker, defender, request)) continue;
 
                 var redirected = current.ToArray();
@@ -69,24 +69,38 @@ public static class CountedAttackPumpPolicy
                 var candidate = new CombatPlan(redirected);
                 if (request.CostOf(candidate) is not null || request.Check(candidate) is not null) continue;
                 result = candidate;
-                pressure = PressureByDefender(result);
+                sentTo = AttackersByDefender(result);
                 break;
             }
         }
         return result;
     }
 
-    private static Dictionary<Player, (int Attackers, OpponentThreat.Harm Harm)> PressureByDefender(CombatPlan plan)
+    private static Dictionary<Player, List<Permanent>> AttackersByDefender(CombatPlan plan)
     {
-        var pressure = new Dictionary<Player, (int Attackers, OpponentThreat.Harm Harm)>();
+        var sentTo = new Dictionary<Player, List<Permanent>>();
         foreach (var attack in plan.Attackers)
         {
             if (attack.DefendingPlayerOrPlaneswalker is not Player defender) continue;
-            var sent = pressure.GetValueOrDefault(defender);
-            var harm = OpponentThreat.HarmOf(attack.Attacker, OpponentThreat.AttackDamage(attack.Attacker));
-            pressure[defender] = (sent.Attackers + 1, sent.Harm + harm);
+            if (!sentTo.TryGetValue(defender, out var sent)) sentTo[defender] = sent = [];
+            sent.Add(attack.Attacker);
         }
-        return pressure;
+        return sentTo;
+    }
+
+    /// <summary>Whether the attackers, each with <paramref name="bonus"/> more power, kill the player unblocked: by life,
+    /// poison or one commander's damage (CR 704.5a, 704.5c, 704.6c).</summary>
+    private static bool Kills(IReadOnlyList<Permanent> attackers, Player defender, int bonus)
+    {
+        var harm = new OpponentThreat.Harm();
+        foreach (var attacker in attackers)
+        {
+            var strikes = CombatAbilities.HasDoubleStrike(attacker) ? 2 : 1;
+            var damage = OpponentThreat.AttackDamage(attacker) + bonus * strikes;
+            if (OpponentThreat.CommanderKills(defender, attacker, damage)) return true;
+            harm += OpponentThreat.HarmOf(attacker, damage);
+        }
+        return harm.Kills(defender);
     }
 
     private static bool CanBeBlocked(Permanent attacker, Player defender, AttackRequest request) =>
