@@ -130,6 +130,15 @@ trace_run() {
 
 check "with no change there is nothing to check" 0 "$(run "$root/tools/full-check.sh")"
 
+# The compiler's error log option splits at a comma or a semicolon.
+# Copied: Git Bash rewrites a semicolon in a path it passes to git.
+cp -r "$repo" "$work/odd, a;b"
+cd "$work/odd, a;b"
+echo '// changed' >>Lib/Value.cs
+check "a checkout path with a comma and a semicolon is checked" 0 "$(run "$root/tools/full-check.sh")"
+cd "$repo"
+rm -rf "$work/odd, a;b"
+
 # Change the reference's API and its consumer, add a file and remove one from
 # the clean fixture. The consumer cannot compile against the previous API.
 sed -i 's/One/NewValue/' Lib/Value.cs

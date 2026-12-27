@@ -7,7 +7,9 @@
     <Error Condition="'$(_SkipAnalyzers)' == 'true' Or '$(EnforceCodeStyleInBuild)' != 'true' Or '$(SkipCompilerExecution)' == 'true'"
            Text="Full-check requires the compiler and analyzers for $(MSBuildProjectName)." />
     <PropertyGroup>
-      <ErrorLog>$(MAJIK_FULL_CHECK_DIR)/$(MSBuildProjectName).sarif</ErrorLog>
+      <!-- Relative to the project: the compiler's option splits at a comma or a
+           semicolon, which the path of a checkout may hold. -->
+      <ErrorLog>$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)/', '$(MAJIK_FULL_CHECK_DIR)/$(MSBuildProjectName).sarif'))</ErrorLog>
     </PropertyGroup>
     <Error Condition="Exists('$(ErrorLog)')" Text="Full-check scheduled $(MSBuildProjectName) more than once." />
     <ItemGroup>
