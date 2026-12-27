@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Tokens;
@@ -14,6 +15,7 @@ public abstract partial record EffectDef
     public sealed record TokensForExiledCreatures(Exile ExileStep, CreateCreatureTokens Token) : EffectDef
     {
         internal override BotIntent Intent => ExileStep.Intent;
+        internal override TriggerOffer EventAmountNeeds => ExileStep.EventAmountNeeds | Token.EventAmountNeeds;
         public override RecipientChange? DescribeRecipientChange() => ExileStep.DescribeRecipientChange();
 
         // Exile and token creation change the battlefield. Any resulting triggers are separate instructions.
