@@ -75,7 +75,9 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
             if (Family.Reads(row, other.RecordText) || combat.Reads(row, other.RecordText) || tapped.Reads(row, other.RecordText)
                 || ProvedBeside.Contains((row.Name, other.Number))
                 || FixedCreatureTokenSpellInAGameTests.Selects(row)
-                    && FamilyRegistry.LineFamily("fixed-creature-token-spell").Reads(row, other.RecordText)) continue;
+                    && FamilyRegistry.LineFamily("fixed-creature-token-spell").Reads(row, other.RecordText)
+                || DividedSpellStepsInAGameTests.ReadsDivision(other.Text)
+                    && OrderedStepsSpellInAGameTests.Family.Reads(row, other.RecordText)) continue;
             return false;
         }
         return true;

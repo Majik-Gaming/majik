@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.ValueObjects;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -462,9 +463,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var supportsCopy = program switch
         {
             Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
+            Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
-                || TriggeringCastManaSpent is not null
+                || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
                 || Definition is { When: Definitions.TriggerDef.AttacksSelf, Effect: Definitions.EffectDef.AddFixedMana
                     { Lasts: Mana.ManaDuration.Turn } or Definitions.EffectDef.AddManaOfChosenColor { Lasts: Mana.ManaDuration.Turn } }
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
@@ -1306,6 +1308,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
+            // CR 205.2a, 601.2i, 608.2h: keep the announced face's types, even if the spell leaves the stack.
+            CastTypes = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastTypes: true }
+                && e is Domain.DomainEvents.SpellCastEvent castTypes
+                ? (ushort)CardTypeRules.Mask(CurrentCharacteristics.Types(castTypes.Spell.Card)) : (ushort)0,
             EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
                 && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
                 ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
@@ -1390,6 +1396,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringCastManaSpent = TriggeringCastManaSpent,
+                TriggeringCastTypes = (ResolvingSpellKinds)Firing.CastTypes,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
@@ -1575,11 +1582,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // nothing but their own permanents made smaller does too: the answer a bot reads.
         if (TurnChangeHurtsTheController(context, controller, program.Frame.Effect))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        // A removal or a tap the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
-        // answer a bot reads (CR 603.5).
+        // A removal, damage or a tap the controller may decline, with nothing but their own permanents chosen, helps only an
+        // opponent: the answer a bot reads (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.Tap { Who: Definitions.Affected.Target }
+                or Definitions.EffectDef.DealDamage { Recipient: Definitions.Affected.Target, Players: Definitions.DamagedPlayers.None }
                 or Definitions.EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };

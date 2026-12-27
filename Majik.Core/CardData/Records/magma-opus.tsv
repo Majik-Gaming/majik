@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magma Opus	hash	aa68b1bdc2b224a0	
+Magma Opus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{R} Instant
+Magma Opus	1	family:ordered-steps-spell(Magma Opus deals 4 damage divided as you choose among any number of targets. Tap two target permanents. Create a 4/4 blue and red Elemental creature token. Draw two cards)	Magma Opus deals 4 damage divided as you choose among any number of targets. Tap two target permanents. Create a 4/4 blue and red Elemental creature token. Draw two cards.
+Magma Opus	2	family:zone-ability(hand;{U/R}{U/R};Discard this card)	{U/R}{U/R}, Discard this card: Create a Treasure token.

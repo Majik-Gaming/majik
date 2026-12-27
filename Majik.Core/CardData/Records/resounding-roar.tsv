@@ -1,0 +1,6 @@
+card	line	proved by	text
+Resounding Roar	hash	8cedf5817afe7028	
+Resounding Roar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Resounding Roar	1	family:target-creature-gets(+3/+3)	Target creature gets +3/+3 until end of turn.
+Resounding Roar	2	family:cycling({5}{R}{G}{W})	Cycling {5}{R}{G}{W}
+Resounding Roar	3	family:triggered(watched-event;When you cycle this card^ target creature gets +6/+6 until end of turn.)	When you cycle this card, target creature gets +6/+6 until end of turn.

@@ -67,12 +67,19 @@ public static class ModeJudge
     {
         ArgumentNullException.ThrowIfNull(definition);
         if (definition.Effect is not EffectDef.Modal modal) return true;
+        var worth = ForecastWorth(ctx, self, card, definition, modal, holds, alternative, additional, fixedX, free);
+        return worth > 0 || forTheCast && worth >= 0;
+    }
+
+    internal static double ForecastWorth(GameContext ctx, Player self, ICard card, SpellDefinition definition,
+        EffectDef.Modal modal, Func<SpellDefinition, bool>? holds, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? additional, int? fixedX, bool free)
+    {
         var unavailable = SpellCastFlow.ModeUnavailableReasons(definition, ctx, card);
         var offered = BotModeChoice.Choosable(modal.Modes.Count, unavailable);
         var max = modal.Limit is { } limit && !limit.Condition.HoldsFor(self, (Card)card) ? limit.Otherwise : modal.Max;
         var (reachable, x) = AimedByXPolicy.ForecastModes(ctx, card, definition, offered, modal.Min, alternative, additional, fixedX);
-        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free)) is { } choice
-            && (choice.Worth > 0 || forTheCast && choice.Worth >= 0);
+        return Select(ctx, self, card, definition, modal, reachable, modal.Min, max, holds, x, new(alternative, free))?.Worth ?? Never;
     }
 
     private static (IReadOnlyList<int> Modes, double Worth)? Select(GameContext ctx, Player self, ICard card,

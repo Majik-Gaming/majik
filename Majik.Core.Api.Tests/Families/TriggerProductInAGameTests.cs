@@ -19,7 +19,7 @@ public sealed class TriggerProductInAGameTests
 {
     // The events of the source itself, after which "it" is the source (CR 603.2).
     private static readonly string[] SelfEvents =
-        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death"];
+        ["self-entry", "self-death", "self-attack", "self-combat-damage", "self-entry-or-attack", "self-entry-or-death", "self-cycles"];
 
     public static TheoryData<string, string, string, string> Pairs()
     {
@@ -49,11 +49,12 @@ public sealed class TriggerProductInAGameTests
                     select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
 
         // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
-        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death"];
+        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death", "self-cycles"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
+            || pair.Words == ExileCreatedTokensEffectGame.VariableWords && pair.On != "your-cast"
             || pair.Then == "produced-mana-stays" && pair.On != "self-attack"
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
@@ -66,9 +67,14 @@ public sealed class TriggerProductInAGameTests
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
             // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
             || pair.On == "player-draws" && pair.Then == "players-draw"
+            // The separate cast-entry game includes the required intervening condition.
+            || pair.Then == "counter-then-cast"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
+            || pair.Then == "copy-cast" && pair.On != "your-cast"
+            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
+                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
@@ -185,6 +191,8 @@ public sealed class TriggerProductInAGameTests
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {
+        // CR 702.29a: only the owner of the card in hand can cycle it.
+        if (on == "self-cycles") return;
         for (var half = 0; half < Halves(on); half++)
         {
             using var game = Seats(4);
@@ -201,10 +209,10 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
+    // CR 603.5, 608.2c: declining skips the optional action and still follows a printed fallback.
     [SlicedTheory]
     [MemberData(nameof(OptionalPairs))]
-    public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
+    public async Task ADeclineDoesWhatTheInstructionSays(string on, string head, string then, string words)
     {
         for (var half = 0; half < Halves(on); half++)
         {

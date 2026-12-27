@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/SpellStepReader.cs	Majik.Core.Api.Tests	class	Families.DividedSpellStepsInAGameTests	-	Project item 352984333 divided damage beside a separate tap group
+Majik.Core/CardText/Families/SpellInstructionRows/FixedDividedDamageSpellRow.cs	Majik.Core.Api.Tests	class	Families.DividedSpellStepsInAGameTests	-	Project item 352984333 divided damage beside a separate tap group
+Majik.Core.Api.Tests/Families/OrderedStepsSpellInAGameTests.Objects.cs	Majik.Core.Api.Tests	class	Families.OrderedStepsSpellInAGameTests	-	Project item 352984333 divided damage beside a separate tap group
+Majik.Core.Api.Tests/Families/SecondEffects/Games/DividedSpellStepsSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project item 352984333 divided damage beside a separate tap group
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/EffectDefDivideDamageReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project item 352984333 divided damage beside a separate tap group

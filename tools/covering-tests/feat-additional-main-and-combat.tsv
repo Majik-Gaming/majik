@@ -1,0 +1,4 @@
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverNamedMainTests	-	Named main boundaries, nested pairs and continuation
+Majik.Core/Game/AdditionalCombatQueue.cs	Majik.Core.Tests	class	Game.TurnDriverNamedMainTests	-	Pending second-main grants, ordering and forks
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AddedPhasesSaveReplayTests	-	Save and replay each inserted phase and handle a departure
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	EndPeriodInAGameTests	-	Early turn and combat endings across phase boundaries

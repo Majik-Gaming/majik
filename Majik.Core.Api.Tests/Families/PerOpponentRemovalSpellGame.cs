@@ -65,6 +65,6 @@ public sealed class PerOpponentRemovalRowProofTests
         var definition = family.DefineSpell(line)!;
         TargetSpecSource.TryWrite(definition.Targets[0]).Should().EndWith(".ForEachOpponent()");
         new TargetedRemovalSpellFamily().Read(card, words).Should().BeNull();
-        card.IsImplemented.Should().BeFalse("the cycling trigger still needs its own implementation");
+        card.IsImplemented.Should().BeTrue();
     }
 }

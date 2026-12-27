@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stir the Sands	hash	9fe7700f61736cc3	
+Stir the Sands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Sorcery
+Stir the Sands	1	family:fixed-creature-token-spell(Create three 2/2 black Zombie creature tokens.)	Create three 2/2 black Zombie creature tokens.
+Stir the Sands	2	family:cycling({3}{B})	Cycling {3}{B}
+Stir the Sands	3	family:triggered(watched-event;When you cycle this card^ create a 2/2 black Zombie creature token.)	When you cycle this card, create a 2/2 black Zombie creature token.

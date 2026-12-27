@@ -153,7 +153,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -188,6 +188,10 @@ public sealed class TriggeredMayInventoryTests
         if (line.Contains("Whenever you cast your second spell each turn, ", StringComparison.Ordinal)
             && line.EndsWith(CopyTriggeringCastRow.Words + ".", StringComparison.Ordinal))
             return Drive.RetargetSecondCast;
+        if (line.StartsWith("Whenever you cast your first instant or sorcery spell each turn, ", StringComparison.Ordinal)
+            && (line.EndsWith(CopyCastRow.Words + ".", StringComparison.Ordinal)
+                || line.Contains(LesserSharedTypeCastRow.Prefix, StringComparison.Ordinal)))
+            return Drive.FirstInstantOrSorcery;
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
         if (Regex.IsMatch(line, @"^When(?:ever)? this(?: [a-z]+)? enters, you may behold a Dragon\."))
@@ -236,6 +240,7 @@ public sealed class TriggeredMayInventoryTests
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
+        if (drive == Drive.FirstInstantOrSorcery) hand.Add("Lightning Strike");
         if (ownCast is not null) hand.Add(ownCast);
         // Something for "you may put a Soldier creature card from your hand" to choose.
         if (name == "Preeminent Captain") hand.Add("Elite Vanguard");
@@ -355,6 +360,10 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Lightning Bolt")));
                 break;
+            case Drive.FirstInstantOrSorcery:
+                t.PreferTargets.Add(t.Bob.Id);
+                steps.Add(() => LiveTable.Cast(H("Lightning Strike")));
+                break;
             case Drive.EquipmentEnters:
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });
                 break;
@@ -424,6 +433,11 @@ public sealed class TriggeredMayInventoryTests
         {
             var (name, line) = candidate;
             if (line.StartsWith("permission:", StringComparison.Ordinal)) return (name, line, verdict: "permission", drive: Drive.Unmeasured, problems: "");
+            if (CounterThenCastInventoryGame.Applies(name))
+            {
+                var result = await CounterThenCastInventoryGame.Play(name, bounceSource: false);
+                return (name, line, verdict: result.Asked ? "asks" : "not-asked", drive: Drive.Cast, problems: "");
+            }
             var card = repo.GetByName(name)!;
             var stationAt = StationAttackAt(card, line);
             var drive = stationAt is not null ? Drive.StationAttack : DriveFor(line);

@@ -50,7 +50,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (GroupedOpponentModalPartition.Read(phrase) is { } modal) return modal;
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
-        if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
+        if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
+            && !m.Groups["body"].ValueSpan.StartsWith(SelfCyclesTriggerFamily.Head + Comma, StringComparison.Ordinal)) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
         if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
@@ -63,7 +64,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
-                && !MayPayRow.MayBindX(body)) return null;
+                && !MayPayRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
@@ -80,6 +81,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node)
+                && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
                 && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))
                 continue;
             if (found is { } first && first.Node != read.Node)
@@ -157,7 +159,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         // A departure has no owner but the watched events. An entry has several, asked first.
         // A player's draw has no owner but the watched events either.
-        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws
+        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws or TriggerDef.SelfCycles
             or TriggerDef.ObjectAttacks { Host: not null } or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)

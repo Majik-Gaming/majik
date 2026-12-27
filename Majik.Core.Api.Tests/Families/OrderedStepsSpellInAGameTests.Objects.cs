@@ -132,7 +132,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
         line.Contains(" deals X damage to ", StringComparison.Ordinal)
         && line.Contains(". You may cast a spell with mana value X or less ", StringComparison.Ordinal);
 
-    private static bool ActsOnAnObject(string line) => AnnouncedXHandCast(line) || Clauses(line).Any(words =>
+    private static bool ActsOnAnObject(string line) => AnnouncedXHandCast(line)
+        || DividedSpellStepsInAGameTests.ReadsDivision(line) || Clauses(line).Any(words =>
         Removes().IsMatch(words) || Returns().IsMatch(words) || Deals().IsMatch(words) || Changes(words) || words is Chooses or Sweeps or UntapsTheTeam);
 
     // "gets +1/+0 and gains first strike" is one instruction.

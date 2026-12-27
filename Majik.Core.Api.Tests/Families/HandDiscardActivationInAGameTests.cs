@@ -55,7 +55,7 @@ public sealed class HandDiscardActivationInAGameTests
         frame.Effect.Should().BeOfType<EffectDef.CreatePredefinedTokens>();
         AbilitySource.PrintedLine(frame, out _).Should().Be(line.RecordText);
         var generated = DefinitionGenerator.Generate(row);
-        if (name == Masterpiece) generated.Refusals.Should().BeEmpty();
+        if (name is Masterpiece or DividedSpellStepsInAGameTests.Opus) generated.Refusals.Should().BeEmpty();
         else generated.Refusals.Should().NotBeEmpty().And.OnlyContain(reason => reason.StartsWith("line 1", StringComparison.Ordinal));
     }
 

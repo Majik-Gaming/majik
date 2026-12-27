@@ -28,6 +28,34 @@ public sealed class StaticBonusFamilyWriterTests
     // ── The reader ───────────────────────────────────────────────────────
 
     [Theory]
+    [InlineData("During your turn, this Spacecraft and creatures you control have hexproof.", "Artifact — Spacecraft")]
+    [InlineData("During your turn, creatures you control have hexproof.", "Creature — Turtle")]
+    [InlineData("During your turn, Spacecraft you control have hexproof.", "Creature — Aenar")]
+    [InlineData("During your turn, Mounts and Vehicles you control have hexproof.", "Creature — Elf")]
+    [InlineData("During your turn, this creature has hexproof.", "Creature — Human")]
+    [InlineData("During your turn, Fixture Blade has hexproof.", "Artifact")]
+    public void WritesTurnHexproofWithItsExactSubject(string line, string type)
+    {
+        var card = Row("Fixture Blade", type, text: line, cost: "{2}", power: null, toughness: null);
+        var reading = Family.Read(card, line);
+        reading.Should().NotBeNull();
+        Family.TryRender(reading!).Should().Be(line);
+        Family.Uncite(Family.Cite(reading!), card).Should().Be(reading);
+        _writer.TryWriteAbility(Family.Define(reading!)!.Value.Single(), card.Name)!.Value.Call.Should()
+            .Contain("ObjectFilter.DuringYourTurn").And.Contain("AbilityChange.AddKeywords(\"Hexproof\")");
+    }
+
+    [Theory]
+    [InlineData("During your turn, you and this creature have hexproof.")]
+    [InlineData("During your turn, equipped creature has hexproof.")]
+    [InlineData("During your turn, enchanted creature has hexproof.")]
+    [InlineData("During your turn, creatures you control have hexproof from blue.")]
+    [InlineData("During your turn, as long as you control a land, this creature has hexproof.")]
+    [InlineData("During your turn, tapped creatures you control have hexproof.")]
+    public void LeavesOtherFormsOfTurnHexproofUnread(string line) =>
+        Read(line, "Creature — Human").Should().BeNull();
+
+    [Theory]
     [InlineData("Equipped creature gets +1/+1 and has trample.", "equipped +1/+1 trample")]
     [InlineData("Equipped creature has deathtouch and lifelink.", "equipped deathtouch|lifelink")]
     [InlineData("Equipped creature gets +2/+2 and has vigilance, trample, and lifelink.", "equipped +2/+2 vigilance|trample|lifelink")]

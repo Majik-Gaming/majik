@@ -1,0 +1,8 @@
+Majik.Core.Api.Tests/Families/VariableBodyTokensInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.VariableBodyTokensInAGameTests	-	Project 350919877: variable body and delayed token exile
+Majik.Core.Api.Tests/Families/TriggeredEffects/ExileCreatedTokensEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	next-end-step token wording proof
+Majik.Core.Api.Tests/Families/SecondEffects/*/ExileCreatedTokens*.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	replacement, identity and delayed token evidence
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/CreateCreatureTokensReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	classification of delayed token operands
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.VariableBodyTokensInAGameTests	-	next-end-step token exile
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.VariableBodyTokensInAGameTests	-	determined token body and disposition
+Majik.Core/Players/Agents/TokenTriggerValue.cs	Majik.Core.Api.Tests	class	Families.VariableBodyTokensInAGameTests	-	bot ordering uses actual payment and duration
+Majik.Core/Players/Agents/BriefTokenPolicy.cs	Majik.Core.Api.Tests	class	Families.VariableBodyTokensInAGameTests	-	both bots make one-turn tokens only when they can fight

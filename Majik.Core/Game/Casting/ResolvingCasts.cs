@@ -29,7 +29,8 @@ internal static class ResolvingCasts
         ICard card, Player caster, EffectCast effect, GameContext ctx, ContinuousEffectsService? layers,
         out string? whyNot)
     {
-        if ((effect.LibrarySelection is not null || effect.ExiledObject is not null) && !StillOffered(card, effect))
+        if ((effect.LibrarySelection is not null || effect.ExiledObject is not null || effect.HandObject is not null)
+            && !StillOffered(card, effect))
         {
             whyNot = "The card is no longer the object the effect offered (CR 400.7, 701.20d).";
             return [];
@@ -100,6 +101,8 @@ internal static class ResolvingCasts
         (effect.LibrarySelection is null || effect.LibrarySelection.Shows(card))
         && (effect.RevealedLibraryObject is not { } library
             || card is Card { Zone: ZoneType.Library } shown && shown.Ref == library)
+        && (effect.HandObject is not { } hand
+            || card is Card { Zone: ZoneType.Hand } held && held.Ref == hand)
         && (effect.ExiledObject is not { } exile
             || card is Card { Zone: ZoneType.Exile, IsExiledFaceDown: false } exiled && exiled.Ref == exile);
 

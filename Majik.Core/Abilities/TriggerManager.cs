@@ -3,6 +3,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -865,11 +866,28 @@ public class TriggerManager
         }
         try
         {
+            if (gameEvent is CardCycledEvent cycled) MatchCycledCard(cycled);
             EvaluateTriggers(gameEvent, snapshot, anotherTriggering, matchesAfterChange);
         }
         finally
         {
             if (anotherTriggering is not null && _triggeringDepth > 0) _triggeringDepth--;
+        }
+    }
+
+    // CR 702.29c. Only the paid card is inspected, in the zone the discard actually sent it to.
+    // These frames have no standing registration. Ordinary cycling watchers use the snapshot above.
+    private void MatchCycledCard(CardCycledEvent cycled)
+    {
+        var card = cycled.Card;
+        if (card is Card { HasRawSelfCycleTrigger: false }) return;
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+        {
+            if (abilities[i] is not TriggeredAbility { Definition.When: TriggerDef.SelfCycles } trigger
+                || !trigger.IsActiveFace()) continue;
+            var source = new TriggerSourceAtMove((card as Card)?.Ref, cycled.Player, Majik.Core.Layers.DurationHistory.Of(card));
+            if (Match(trigger, cycled, source) is { } match) PublishMatch(match);
         }
     }
 
