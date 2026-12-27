@@ -255,7 +255,7 @@ internal struct TriggerBinder(
             attack = declared with { DefendingPlayer = defending, Attacked = attacked };
         }
 
-        // The paid-mana total is part of the firing and needs no stack object to restore.
+        // Cast mana value, paid mana and card types are values in the firing. No stack object is needed to restore them.
         mapped = firing with
         {
             Player = player, PreviousMonarch = previousMonarch, Object = named, Objects = together, Attack = attack,

@@ -69,6 +69,9 @@ public sealed class TriggerProductInAGameTests
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
+            || pair.Then == "copy-cast" && pair.On != "your-cast"
+            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
+                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
@@ -203,10 +206,10 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
+    // CR 603.5, 608.2c: declining skips the optional action and still follows a printed fallback.
     [SlicedTheory]
     [MemberData(nameof(OptionalPairs))]
-    public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
+    public async Task ADeclineDoesWhatTheInstructionSays(string on, string head, string then, string words)
     {
         for (var half = 0; half < Halves(on); half++)
         {

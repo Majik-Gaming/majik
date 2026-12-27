@@ -1,0 +1,4 @@
+Majik.Core/Definitions/Effects/CastLesserSharedTypeFromHand.cs	Majik.Core.Api.Tests	class	Families.LesserSharedTypeCastInAGameTests	-	CR 608.2g: private resolving casts pay additional costs and create a token only when no spell is cast
+Majik.Core/Players/Agents/CastJudge.cs	Majik.Core.Api.Tests	class	Families.LesserSharedTypeCastInAGameTests	-	Both bots compare the available resolving casts with the token
+Majik.Core/CardText/Families/TriggeredRows/CopyCastRow.cs	Majik.Core.Api.Tests	class	Families.FirstCastCopyInAGameTests	-	CR 707.10c: a first qualifying cast is copied with the choice of new targets
+Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Definitions.EventAmountNeedsGuardTests	-	Trigger operands are declared by the effects that consume them

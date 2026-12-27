@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.ValueObjects;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -467,7 +468,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 { Count: Definitions.QuantityDef.OpponentsAttackedThisTurn } } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
-                || TriggeringCastManaSpent is not null
+                || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
                     or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },
             _ => false,
@@ -1307,6 +1308,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
+            // CR 205.2a, 601.2i, 608.2h: keep the announced face's types, even if the spell leaves the stack.
+            CastTypes = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastTypes: true }
+                && e is Domain.DomainEvents.SpellCastEvent castTypes
+                ? (ushort)CardTypeRules.Mask(CurrentCharacteristics.Types(castTypes.Spell.Card)) : (ushort)0,
             EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
                 && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
                 ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
@@ -1391,6 +1396,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringCastManaSpent = TriggeringCastManaSpent,
+                TriggeringCastTypes = (ResolvingSpellKinds)Firing.CastTypes,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,
