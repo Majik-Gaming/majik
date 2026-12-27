@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -85,7 +87,7 @@ public sealed class PutAttackingGuardTests
         var inventory = Inventory();
         var unaccounted = inventory
             .Where(c => IsPlayable(c.Key)
-                && !ProvenInAGame.Contains(c.Key))
+                && !ProvenInAGame.Contains(c.Key) && !HasProvedAttackingBatch(c.Key))
             .Select(c => c.Key)
             .Order(StringComparer.Ordinal)
             .ToList();
@@ -101,6 +103,11 @@ public sealed class PutAttackingGuardTests
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
+
+    private static bool HasProvedAttackingBatch(string card) =>
+        NamedCardFactory.DefinitionOf(card)?.Faces.Any(face => face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+            frame.Effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
+            && TriggeredLineFamily.ProofOf(frame) is not null)) == true;
 
     /// <summary>The source side: a factory or binder for a card of the class
     /// calls the shared mechanism, and no card code splices into a combat any

@@ -108,6 +108,7 @@ public partial class ZoneService
         public bool IsPrepared { get; init; }
         public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
         public Action<Permanent, ObjectRef>? OnSettledEntry { get; init; }
+        public Predicate<ICard>? EntryAllowed { get; init; }
         public bool IsCurrent => IsCurrentMove(Card, From, Expected);
     }
 
@@ -266,6 +267,7 @@ public partial class ZoneService
     {
         public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
         public Action<Permanent, ObjectRef>? OnSettledEntry { get; init; }
+        public Predicate<ICard>? EntryAllowed { get; init; }
     }
 
     private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
@@ -284,11 +286,13 @@ public partial class ZoneService
     /// </summary>
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
         bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null,
-        bool chooseLibraryOrder = false)
+        bool chooseLibraryOrder = false, Func<IReadOnlyList<NewEntry>, ValueTask>? chooseEntry = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
         {
+            if (chooseEntry is not null)
+                throw new InvalidOperationException("A batch with entry choices needs its own awaited move.");
             preparing.Include(moves, ctx, beforeCommit, singleOrigin: singleOrigin);
             return;
         }
@@ -327,6 +331,8 @@ public partial class ZoneService
                 }
                 // Entry payments and the returns they cause precede the modified event.
                 await batch.ApplyPaymentsAsync(ctx.Ct).ConfigureAwait(false);
+                if (chooseEntry is not null)
+                    await chooseEntry(together.EntriesForChoices()).ConfigureAwait(false);
                 if (chooseLibraryOrder)
                     await together.ChooseLibraryOrderAsync(ctx, moves[0].Direct?.Index == 0).ConfigureAwait(false);
             }
@@ -374,6 +380,7 @@ public partial class ZoneService
         public EntryBatch.Position Position => new(Index, Order);
         public Player? Chooser => ((IReplaceableEvent)Move.Intent).AffectedPlayer;
         public bool IsCurrent => IsCurrentMove(Move.Intent.Card, Move.Intent.FromZone, Stamp)
+            && Move.EntryAllowed?.Invoke(Move.Intent.Card) != false
             && !RefusedForALeaver(Move.Intent.Card, Move.Intent.ToZone, Move.Intent.Controller);
     }
 
@@ -1174,10 +1181,28 @@ public partial class ZoneService
         private bool IsReadyToCommit(PendingMove move)
         {
             if (move.IsCurrent && !RefusedForALeaver(move.Card, move.Intent.ToZone, move.Intent.Controller)
-                && (Batch is null || CanCommit(move))) return true;
+                && move.EntryAllowed?.Invoke(move.Card) != false && (Batch is null || CanCommit(move))) return true;
             if (Batch is not null) ReleasePreparedReservation(move);
             Abandon(move);
             return false;
+        }
+
+        // CR 508.4. A choice about how an object enters uses the replacement-adjusted move before it commits.
+        public IReadOnlyList<NewEntry> EntriesForChoices()
+        {
+            var result = new List<NewEntry>();
+            if (_moves is not null)
+                foreach (var entry in _moves) Add(entry.Move);
+            else if (_first is { } only) Add(only.Move);
+            return result;
+
+            void Add(PendingMove move)
+            {
+                if (move.Intent is { ToZone: ZoneType.Battlefield, Controller: { } controller }
+                    && move.Card is Card card && move.IsCurrent && !RefusedForALeaver(card, ZoneType.Battlefield, controller)
+                    && move.EntryAllowed?.Invoke(card) != false)
+                    result.Add(new(card, controller));
+            }
         }
 
         public void After(Action after)

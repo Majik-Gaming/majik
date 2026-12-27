@@ -47,7 +47,8 @@ public abstract partial record EffectDef
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
-            OpponentMultiplier is not null ? view.TokensPerOpponent(Count) : 1;
+            OpponentMultiplier is not null || Count is QuantityDef.OpponentsAttackedThisTurn
+                ? view.TokenCount(Count) : 1;
 
         internal int? OpponentMultiplier => Count.OpponentMultiplier;
 
@@ -80,6 +81,9 @@ public abstract partial record EffectDef
 
         /// <summary>Printed wording when the creator makes tokens for each opponent (CR 111.2, 608.2h).</summary>
         public OpponentTokenWording? OpponentWording { get; init; }
+
+        /// <summary>The tokens enter tapped and attacking (CR 110.5b, 508.4).</summary>
+        public bool TappedAndAttacking { get; init; }
 
         /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
         public bool EachPlayer { get; init; }
@@ -126,6 +130,7 @@ public abstract partial record EffectDef
             if (Legendary) properties.Add("Legendary = true");
             if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
             if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
+            if (TappedAndAttacking) properties.Add("TappedAndAttacking = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)
@@ -150,6 +155,11 @@ public abstract partial record EffectDef
             if (count <= 0) return;
             // CR 111.3, 707.2: the determined size is in the copiable token spec. Zero is an actual body.
             var spec = TokenSpec(BodySize?.Evaluate(context));
+            if (TappedAndAttacking)
+            {
+                await EntersAttacking.CreateTokensAsync(context.Resolution, context.Controller, spec, count).ConfigureAwait(false);
+                return;
+            }
             if (HasteUntilEndOfTurn is not null || ExileAtNextEndStep is not null)
             {
                 var source = ExileAtNextEndStep is null ? null : context.SourceCard

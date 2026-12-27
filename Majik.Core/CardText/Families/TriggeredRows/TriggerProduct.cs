@@ -96,6 +96,9 @@ internal enum TriggerOffer
     /// <summary>The firing names a directly attacked player, so resolution can find their current attackers' controllers (CR 508.6).</summary>
     OpponentsAttackingThatPlayer = 1048576,
 
+    /// <summary>The controller declared an attack (CR 508.3, 508.6).</summary>
+    ControllerAttacks = 16777216,
+
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,
 }

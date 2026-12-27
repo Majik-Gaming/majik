@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -49,12 +50,12 @@ public static class EntersAttacking
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(spec);
 
-        var tokens = TokenFactory.CreateOnBattlefield(
-            spec, controller, count, ResolvingGame.Zones(ctx, null), ResolvingGame.Replacements(ctx),
-            entersTapped: tapped);
-        foreach (var token in tokens)
-            await JoinAsync(ctx, token, against, defender: null).ConfigureAwait(false);
-        return tokens;
+        var entries = await TokenFactory.PrepareNewEntriesAsync(spec, controller, count, ctx).ConfigureAwait(false);
+        if (entries.Length == 0) return [];
+        var zones = ResolvingGame.Zones(ctx, ZoneServiceRegistry.Get(entries[0].Controller))
+            ?? Game.GameBuilder.BuildDetached().Services.Zones;
+        var committed = await PutBatchAsync(ctx, zones, entries, tapped, against, originalOpponents: null).ConfigureAwait(false);
+        return [.. committed.Select(entry => (Creature)entry.Card)];
     }
 
     /// <summary>CR 702.116a. Each accepted opponent's token creation is replaced for that
@@ -66,10 +67,8 @@ public static class EntersAttacking
         var zones = combat.Game.Services.Zones;
         var copied = CopyEffects.CopiableValuesOf(source, sourceObject: ctx.SourceObject);
         var prepared = new List<TokenFactory.PreparedCopy>();
-        var entries = new List<(ZoneService.NewEntry Entry, Player Opponent)>();
-        var defenders = new Dictionary<Permanent, ChosenDefender>();
-        var committed = new List<TriggeringObject>();
-        var validator = new CombatValidator();
+        var entries = new List<ZoneService.NewEntry>();
+        var originalOpponents = new Dictionary<ICard, Player>();
         try
         {
             foreach (var opponent in ApnapOrdering.Players(combat.Game.Players, controller))
@@ -79,38 +78,110 @@ public static class EntersAttacking
                 prepared.AddRange(group);
                 foreach (var copy in group)
                 {
-                    if (opponent.HasLost) break;
-                    entries.Add((new(copy.Token, copy.Controller), opponent));
-
-                    // Snapshot each offered object before awaiting the answer (CR 400.7).
-                    // CR 508.4b: an entrant under anyone else cannot join this combat.
-                    if (copy.Controller.Id != combat.AttackingPlayerId || copy.Controller.HasLost) continue;
-                    var legal = CombatDeclarationRules.LegalDefenders(copy.Controller, [opponent], includeBattles: false);
-                    if (legal.Count == 0) continue;
-                    var offered = legal.ToDictionary(candidate => candidate, candidate => AttackTarget.From(candidate)!.Value);
-                    var choice = await ChooseDefenderAsync(ctx, copy.Controller, copy.Token.Name, legal).ConfigureAwait(false);
-                    defenders.Add(copy.Token, new(opponent, choice, offered[choice]));
+                    entries.Add(new(copy.Token, copy.Controller));
+                    originalOpponents.Add(copy.Token, opponent);
                 }
             }
 
-            var remaining = entries.Where(e => !e.Opponent.HasLost).Select(e => e.Entry).ToArray();
-            await zones.PutNewObjectsOntoBattlefieldAsync(remaining, ctx, entersTapped: true, auraEntry: null,
-                onSettledEntry: (entrant, reference) =>
-                {
-                    committed.Add(new(entrant, reference));
-                    if (TrackedObject.StillNames(entrant, reference) && defenders.TryGetValue(entrant, out var defender)
-                        && defender.IsStillLegal(validator, controller)
-                        && ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat))
-                        combat.PutAttacking(entrant, defender.Target);
-                }).ConfigureAwait(false);
+            var committed = await PutBatchAsync(ctx, zones, entries, tapped: true, against: null, originalOpponents)
+                .ConfigureAwait(false);
+            if (committed.Count > 0)
+                ExileAtEndOfCombat(ctx, source, controller, About.Objects(committed));
         }
         finally
         {
             foreach (var copy in prepared) copy.Dispose();
         }
+    }
 
-        if (committed.Count > 0)
-            ExileAtEndOfCombat(ctx, source, controller, About.Objects(committed));
+    // CR 508.4, 603.6a. Ask for the replacement-adjusted entries, then attach their attacks
+    // once the whole battlefield is in place and before any arrival is announced.
+    private static async ValueTask<IReadOnlyList<TriggeringObject>> PutBatchAsync(ResolutionContext ctx, ZoneService zones,
+        IReadOnlyList<ZoneService.NewEntry> entries, bool tapped, Player? against, Dictionary<ICard, Player>? originalOpponents)
+    {
+        if (entries.Count == 0) return [];
+        var members = entries.Select(entry => entry.Object).ToHashSet();
+        var choices = new Dictionary<Permanent, (CombatState Combat, EntryDestination Destination)>();
+        var pendingDamage = new Dictionary<object, int>();
+        var committed = new List<TriggeringObject>();
+        var validator = new CombatValidator();
+        await zones.PutNewObjectsOntoBattlefieldAsync(entries, ctx, tapped, auraEntry: null,
+            onSettledEntry: (entrant, reference) =>
+            {
+                committed.Add(new(entrant, reference));
+                if (TrackedObject.StillNames(entrant, reference)
+                    && choices.TryGetValue(entrant, out var chosen)
+                    && ReferenceEquals(CombatStatus.Of(entrant), chosen.Combat) && CanJoin(entrant, chosen.Combat)
+                    && DestinationOf(chosen.Combat, chosen.Destination.Choice, validator) == chosen.Destination)
+                    chosen.Combat.PutAttacking(entrant, chosen.Destination.Target);
+            },
+            chooseEntry: async ready =>
+            {
+                choices.Clear();
+                pendingDamage.Clear();
+                foreach (var (card, controller) in ready)
+                {
+                    if (card is not Permanent entrant || !members.Contains(card)
+                        || CombatStatus.Of(controller) is not { } combat || combat.AttackingPlayerId != controller.Id
+                        || !MayEnter(card)) continue;
+                    var only = originalOpponents?.GetValueOrDefault(card) ?? against;
+                    var chosen = await ChooseEntryDefenderAsync(ctx, combat, controller, entrant, only, pendingDamage)
+                        .ConfigureAwait(false);
+                    if (chosen is not { } destination || !MayEnter(card)
+                        || DestinationOf(combat, destination.Choice, validator) != destination) continue;
+                    choices.Add(entrant, (combat, destination));
+                    pendingDamage[destination.Choice] = pendingDamage.GetValueOrDefault(destination.Choice)
+                        + OpponentThreat.AttackDamage(entrant);
+                }
+            },
+            entryAllowed: originalOpponents is null ? null : MayEnter).ConfigureAwait(false);
+        return committed;
+
+        bool MayEnter(ICard card) => originalOpponents?.GetValueOrDefault(card)?.HasLost != true;
+    }
+
+    private static async ValueTask<EntryDestination?> ChooseEntryDefenderAsync(ResolutionContext ctx, CombatState combat,
+        Player controller, Permanent entrant, Player? against, IReadOnlyDictionary<object, int> pendingDamage)
+    {
+        var offered = Offer();
+        if (offered.Count == 0) return null;
+        if (offered.Count == 1 || ctx.DecisionsOf(controller) is not { } decisions) return offered.Values.First();
+        var question = DeclarativeChoice.Of(controller, ctx.Game?.AsSeenBy(controller), Request());
+        var chosen = await decisions.Ask(question with
+        {
+            Context = ctx.ForObject(question.Context),
+            RebuildAfterDeparture = original =>
+            {
+                offered = Offer();
+                return offered.Count > 0 ? (DeclarativeChoice)original with { Request = Request() } : null;
+            },
+        }, ctx.Ct).ConfigureAwait(false);
+        return chosen is [var to] && offered.TryGetValue(to, out var target) ? target : null;
+
+        ChoiceRequest Request() => new(ChoiceKind.PickOne, $"{entrant.Name} enters attacking: choose what it attacks",
+            Min: 1, Max: 1, Candidates: offered.Keys.ToArray()) { AttackEntry = new(entrant, pendingDamage) };
+
+        Dictionary<object, EntryDestination> Offer()
+        {
+            var options = new Dictionary<object, EntryDestination>(ReferenceEqualityComparer.Instance);
+            if (controller.HasLost || !ReferenceEquals(CombatStatus.Of(controller), combat) || against?.HasLost == true)
+                return options;
+            var validator = new CombatValidator();
+            var players = against is null ? combat.Game.Players : (IReadOnlyList<Player>)[against];
+            foreach (var option in CombatDeclarationRules.LegalDefenders(controller, players, includeBattles: against is null))
+                if (DestinationOf(combat, option, validator) is { } destination) options.Add(option, destination);
+            return options;
+        }
+    }
+
+    private static EntryDestination? DestinationOf(CombatState combat, object choice, CombatValidator validator)
+    {
+        var attacker = combat.AttackingPlayer;
+        if (DefendingPlayerOf(choice) is not { } defender || !combat.Game.AreOpponents(attacker.Id, defender.Id)
+            || !validator.CanAttackPlayer(defender, attacker)) return null;
+        if (choice is Permanent permanent && (permanent.Zone != ZoneType.Battlefield
+            || !permanent.IsBattle && !validator.CanAttackPlaneswalker(permanent, attacker))) return null;
+        return AttackTarget.From(choice) is { } target ? new(choice, target) : null;
     }
 
     /// <summary>CR 508.4. Move an existing object through the awaited entry pipeline and join
@@ -153,14 +224,7 @@ public static class EntersAttacking
                 return null;
             }
 
-            EntryDestination? DestinationOf(object choice)
-            {
-                if (DefendingPlayerOf(choice) is not { } opponent || !combat.Game.Players.Contains(opponent)
-                    || !validator.CanAttackPlayer(opponent, controller)) return null;
-                if (choice is Permanent permanent && (permanent.Zone != ZoneType.Battlefield
-                    || (!permanent.IsBattle && !validator.CanAttackPlaneswalker(permanent, controller)))) return null;
-                return AttackTarget.From(choice) is { } target ? new EntryDestination(choice, target) : null;
-            }
+            EntryDestination? DestinationOf(object choice) => EntersAttacking.DestinationOf(combat, choice, validator);
         }
 
         if (CanMove())
@@ -171,15 +235,6 @@ public static class EntersAttacking
 
     // The answer for one pending entrant, with its target identity held through commitment.
     private readonly record struct EntryDestination(object Choice, AttackTarget Target);
-
-    private readonly record struct ChosenDefender(Player Opponent, object Choice, AttackTarget Target)
-    {
-        internal bool IsStillLegal(CombatValidator validator, Player attacker) =>
-            validator.CanAttackPlayer(Opponent, attacker)
-            && (Choice is not Permanent walker || (!walker.IsBattle && walker.Controller == Opponent
-                && TrackedObject.StillNames(walker, Target.Permanent!.Value)
-                && validator.CanAttackPlaneswalker(walker, attacker)));
-    }
 
     /// <summary>Put a card onto the battlefield attacking: a return from a
     /// graveyard (Phoenix Chick) or ninjutsu (CR 702.49c).

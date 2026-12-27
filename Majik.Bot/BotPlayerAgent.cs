@@ -460,6 +460,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
             if (VotePolicy.TryChoose(req, out var voteAnswer))
                 return voteAnswer;
             // CR 508.7 — where an attack is moved to: the policy shared by both bots.
+            if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender) return entryDefender;
             if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
                 return reselected;
             // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
