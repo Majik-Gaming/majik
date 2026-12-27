@@ -63,13 +63,14 @@ public sealed class TriggerProductInAGameTests
             || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
             // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
-            || pair.On == "player-draws" && pair.Then is "players-draw" or "reveal-top-counters"
+            || pair.On == "player-draws" && pair.Then == "players-draw"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
             || pair.Words.EndsWith("that player", StringComparison.Ordinal) && pair.On != "self-combat-damage"
             // CR 121.2: each draw of yours would be the next event.
             || pair.On == "player-draws" && pair.Then is "draw" or "joined" or "counted" or "where-x" or "may-pay" && pair.Words.Contains("draw", StringComparison.OrdinalIgnoreCase)
+            || pair.On == "player-draws" && pair.Then == "reveal-top-counters"
             || (pair.Then == "draw" && pair.Words.EndsWith("that many cards", StringComparison.Ordinal)
                 || pair.Then is "creature-tokens" or "predefined-tokens"
                     && pair.Words.StartsWith("create that many ", StringComparison.Ordinal))
