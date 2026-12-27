@@ -485,7 +485,7 @@ the player who puts the counter.
 
 When a static ability retains a color as steps and phases end, `Player.EmptyManaPool` keeps each unit of that color with its original source, spend restriction, snow quality and rider. An unexpired duration stays in force. Mana retained past its own expiry empties at the next step or phase boundary without an active retention rule. The boundary reads who controls the active ability at that moment (CR 106.4, 500.5, 611.3a).
 
-An attack ability can give the units it produces `ManaDuration.Turn`. `AddFixedMana` and `AddManaOfChosenColor` carry that duration through mana replacement and deposit. The triggered ability uses the stack, and each resolution of a color choice asks independently (CR 508.3a, 605.1b, 608.2d, 707.10). Payment prefers ordinary units when they pay the same cost. The mana payment prompt exposes the duration of selectable units.
+An attack ability can give the units it produces `ManaDuration.Turn`. `AddFixedMana` and `AddManaOfChosenColor` carry that duration through mana replacement and deposit. The triggered ability uses the stack, and each resolution of a color choice asks independently (CR 508.3a, 605.1b, 608.2d, 707.10). Automatic payment spends unrestricted ordinary units first, then units that stay for the combat, then units that stay for the turn, when they pay the same cost. The mana payment prompt exposes the duration of selectable units.
 
 ### The prompt for what pays part of the total (CR 601.2h, 702.51a, 702.66a, 702.126a; #5985)
 

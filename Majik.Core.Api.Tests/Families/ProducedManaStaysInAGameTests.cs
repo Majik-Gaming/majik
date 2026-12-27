@@ -165,21 +165,82 @@ public sealed partial class ProducedManaStaysInAGameTests
         Assert.True(you.ManaPool.IsEmpty);
     }
 
+    // The deck holds only Swamps, so nothing but the attack's mana can pay for the green or blue symbol.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task EachBotChoosesManaItCanSpendInTheSecondMain(bool shippedBot)
+    [InlineData(false, "Llanowar Elves", ManaColor.Green)]
+    [InlineData(true, "Llanowar Elves", ManaColor.Green)]
+    [InlineData(false, "Divination", ManaColor.Blue)]
+    [InlineData(true, "Divination", ManaColor.Blue)]
+    public async Task EachBotChoosesTheColorItsHandNeedsAndTheShippedBotSpendsItInTheSecondMain(
+        bool shippedBot, string spell, ManaColor needed)
     {
-        using var game = Table();
+        using var game = new TestGame(alice: new(Deck: ["Swamp", "Swamp", "Swamp", "Swamp"]), bob: new(Deck: ["Island", "Island"]));
         var you = game.Alice;
         var source = (Permanent)game.Place(you, Quartermaster);
         source.ClearSummoningSickness();
-        var creature = game.Place(you, "Llanowar Elves", ZoneType.Hand);
+        for (var i = 0; i < 2; i++) game.Place(you, "Swamp");
+        var card = game.Place(you, spell, ZoneType.Hand);
         game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", 1)) : new HeuristicBotAgent());
+        ManaPool? main = null;
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.PostCombatMain) main = you.ManaPool;
+        });
 
         await game.RunTurnAsync(you);
 
-        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.NotNull(main);
+        var unit = Assert.Single(main.Value.Units);
+        Assert.Equal((needed, ManaDuration.Turn), (unit.Color, unit.Lasts));
+        // The baseline agent counts sources only and casts nothing from floating mana, whatever made it.
+        if (shippedBot) Assert.NotEqual(ZoneType.Hand, card.Zone);
+    }
+
+    // CR 500.5, 601.2h: paying automatically keeps the mana that would stay longest.
+    [Theory]
+    [InlineData(ManaDuration.Step, ManaDuration.Turn)]
+    [InlineData(ManaDuration.Combat, ManaDuration.Turn)]
+    [InlineData(ManaDuration.Step, ManaDuration.Combat)]
+    public async Task AutomaticPaymentSpendsTheManaThatEmptiesFirst(ManaDuration shorter, ManaDuration longer)
+    {
+        foreach (var (spent, kept) in new[] { ("{R}", "{G}"), ("{G}", "{R}"), ("{R}", "{R}") })
+        foreach (var keptFirst in new[] { false, true })
+        {
+            using var game = Table();
+            var you = game.Alice;
+            game.SetTurn(you);
+            if (keptFirst) you.DepositMana(ManaCost.Parse(kept), default, longer);
+            you.DepositMana(ManaCost.Parse(spent), default, shorter);
+            if (!keptFirst) you.DepositMana(ManaCost.Parse(kept), default, longer);
+
+            Assert.True(await game.CastAsync(you, game.Place(you, "Sol Ring", ZoneType.Hand)));
+
+            Assert.Equal(longer, Assert.Single(you.ManaPool.Units).Lasts);
+        }
+    }
+
+    // CR 602.2b: the same choice for the cost of an activated ability.
+    [Fact]
+    public async Task AnActivatedAbilityCanBePaidWithTheLastingMana()
+    {
+        using var game = Table();
+        var you = game.Alice;
+        var equipment = (Permanent)game.Place(you, "Bonesplitter");
+        var bearer = (Permanent)game.Place(you, "Grizzly Bears");
+        game.SetTurn(you);
+        you.DepositMana(ManaCost.Parse("{R}"), default, ManaDuration.Turn);
+        you.DepositMana(ManaCost.Parse("{G}"), default, ManaDuration.Step);
+        game.Script(you).QueueMana(request =>
+        {
+            var lasting = Assert.Single(request.FloatingChoice!.Units, unit => unit.Lasts == ManaDuration.Turn);
+            return PaymentAnswer.Of(new PaymentPlan([], [new UnitAssignment(lasting, CostSymbol.Generic)], []));
+        });
+
+        Assert.True(await game.ActivateAsync(you, equipment.Abilities.OfType<IActivatedAbility>().First(), bearer));
+        await game.ResolveAsync();
+
+        Assert.Same(bearer, equipment.AttachedTo);
+        Assert.Equal(ManaDuration.Step, Assert.Single(you.ManaPool.Units).Lasts);
     }
 
     [Theory]

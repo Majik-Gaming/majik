@@ -13,7 +13,8 @@ namespace Majik.Core.Mana;
 /// <item>mana with no rider: restricted mana that may pay this goes before
 /// flexible mana of any colour, and restricted units before plain ones of the
 /// same colour. Unrestricted mana that outlasts the step (Birgi's, firebending)
-/// goes after mana that empties as the step ends (CR 500.5);</item>
+/// goes after mana that empties as the step ends, and mana that stays for the
+/// turn after mana that stays for the combat (CR 500.5);</item>
 /// <item>mana whose rider does nothing here (the exert mana for an instant or
 /// an ability), only when nothing else can pay.</item>
 /// </list>
@@ -39,8 +40,10 @@ internal static class ManaUnitSelection
         Restricted,
         /// <summary>No rider, no restriction, empties with the step.</summary>
         Plain,
-        /// <summary>No rider, no restriction, outlasts the step.</summary>
-        Lasting,
+        /// <summary>No rider, no restriction, stays until end of combat.</summary>
+        LastsCombat,
+        /// <summary>No rider, no restriction, stays until end of turn.</summary>
+        LastsTurn,
         /// <summary>Its rider would be wasted here.</summary>
         Unwanted,
     }
@@ -63,12 +66,13 @@ internal static class ManaUnitSelection
         if (!offered.CanPay(cost)) return null;
 
         // Hold back what the cost does not need, the least wanted first: mana
-        // whose rider would be wasted, then mana that would be kept anyway,
+        // whose rider would be wasted, then mana that would be kept longest,
         // then flexible mana, then restricted mana. Snow mana and other mana
         // of a type are held back apart (CR 107.4h), snow mana first.
         var free = offered;
         foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.Unwanted));
-        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.Lasting));
+        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.LastsTurn));
+        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.LastsCombat));
         UseFirst((type, snow) => Count(type, snow, Rank.Wanted) + Count(type, snow, Rank.Restricted));
         UseFirst((type, snow) => Count(type, snow, Rank.Wanted));
 
@@ -239,6 +243,11 @@ internal static class ManaUnitSelection
     {
         if (unit.Rider is not null) return unit.RiderAppliesTo(spentOn) ? Rank.Wanted : Rank.Unwanted;
         if (unit.Restriction is not null) return Rank.Restricted;
-        return unit.Lasts == ManaDuration.Step ? Rank.Plain : Rank.Lasting;
+        return unit.Lasts switch
+        {
+            ManaDuration.Step => Rank.Plain,
+            ManaDuration.Combat => Rank.LastsCombat,
+            _ => Rank.LastsTurn,
+        };
     }
 }
