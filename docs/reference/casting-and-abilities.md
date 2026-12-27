@@ -10,6 +10,8 @@ The casting journal shares the dispatcher's checkpoint for the physical card. Re
 
 Discover binds its resolving cast permission to the face-up exile incarnation (CR 400.7, 608.2g, 701.57a). The cast checkpoint checks it after the choice of ways, after announcement, and before committing the spell. Reversal leaves a later incarnation in its current zone.
 
+A counter followed by an optional cast uses the committed exile result (CR 400.7j, 608.2g, 701.6a). The resolving ability's controller can cast that exact card through the ordinary resolving cast offer. The caster declares a new spell, including its face, targets and additional costs, while the ability is still resolving.
+
 A Discover follow-up receives the discovered card's mana value after the cast or hand choice, the random bottom move, and the completion event. A spell cast this way supplies its chosen face's value through its exact stack entry, with the observed stack value as last-known information if it leaves. A card put into hand or returned with the misses uses its exile value. The follow-up's count is scoped to that instruction (CR 400.7h, 608.2c, 608.2h, 701.57c).
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.

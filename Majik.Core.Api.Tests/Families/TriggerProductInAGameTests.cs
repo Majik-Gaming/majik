@@ -66,6 +66,8 @@ public sealed class TriggerProductInAGameTests
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
             // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
             || pair.On == "player-draws" && pair.Then == "players-draw"
+            // The separate cast-entry game includes the required intervening condition.
+            || pair.Then == "counter-then-cast"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
