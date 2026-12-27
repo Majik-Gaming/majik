@@ -17,7 +17,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class TreasureExileInAGameTests
 {
     [Fact]
-    public async Task TwoForksCanSpendDifferentTreasuresWithoutChangingTheParent()
+    public async Task TwoForksCanSpendDifferentTreasuresWhenAnotherSeatLeavesWithoutChangingTheParent()
     {
         using var game = Table(4, ["Forest", "Island"]);
         var source = game.Place(game.Alice, FaceBreaker);
@@ -29,20 +29,29 @@ public sealed partial class TreasureExileInAGameTests
                 game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
             Assert.True(fork.State.IsComplete);
             var you = fork.State.Players[0];
+            var departing = fork.State.Players[2];
             var chosen = fork.State.CardMap[treasures[i].InstanceId];
             var kept = fork.State.CardMap[treasures[1 - i].InstanceId];
             var activation = Assert.Single(fork.State.CardMap[source.InstanceId].Abilities.OfType<ActivatedAbility>());
-            agent.QueueChoice(options => [Assert.Single(options, option => ReferenceEquals(option, chosen))]);
             using (fork.Driver.Open())
             {
+                // CR 800.4a. A bystander leaving before or during payment does not take either eligible Treasure.
+                if (i == 0) fork.Game.Leave(departing, LeaveReason.Conceded);
+                agent.QueueChoice(options =>
+                {
+                    if (i == 1) fork.Game.Leave(departing, LeaveReason.Conceded);
+                    return [Assert.Single(options, option => ReferenceEquals(option, chosen))];
+                });
                 Assert.True(await fork.Driver.ActAsync(you, new PriorityAction.ActivateAbility(activation, [])));
                 await fork.Driver.PriorityRoundAsync();
             }
+            Assert.False(departing.IsInGame);
             Assert.Contains(chosen, you.Zones.Graveyard.CardsView);
             Assert.Contains(kept, you.Zones.Battlefield.CardsView);
             Assert.Single(you.Zones.Exile.CardsView);
         }
 
+        Assert.True(game.Carol.IsInGame);
         Assert.All(treasures, card => Assert.Equal(ZoneType.Battlefield, card.Zone));
         Assert.Empty(game.Alice.Zones.Exile.CardsView);
     }
