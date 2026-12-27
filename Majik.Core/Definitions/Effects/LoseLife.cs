@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
@@ -104,9 +105,15 @@ public abstract partial record EffectDef
                     if (target is Player player) Fx.LoseLife(player, amount);
                 }
             else
-                foreach (var opponent in ContextOpponents.Of(
-                    ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller))
-                    Fx.LoseLife(opponent, amount);
+            {
+                // CR 119.3, 614.1: prepare every loss against the same position and announce after all writes.
+                var pending = ContextOpponents.Of(ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller)
+                    .Select(opponent => (Opponent: opponent, Amount: opponent.PrepareLifeLoss(amount))).ToArray();
+                var losses = new List<LifeChangedEvent>(pending.Length);
+                foreach (var (opponent, lossAmount) in pending)
+                    if (opponent.CommitLifeLoss(lossAmount) is { } loss) losses.Add(loss);
+                foreach (var loss in losses) loss.Player.AnnounceLifeChange(loss);
+            }
             return ValueTask.CompletedTask;
         }
     }

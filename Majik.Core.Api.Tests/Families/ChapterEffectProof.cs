@@ -11,8 +11,10 @@ using Majik.TestSupport;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>What a chapter of one effect does in the proof game: how to set it up, what to count and what to check.</summary>
-internal abstract class ChapterEffectProof
+internal abstract partial class ChapterEffectProof
 {
+    internal virtual void BeforeChapter() { }
+
     /// <summary>What <see cref="Done"/> rises by when a chapter of <paramref name="expected"/> resolves.</summary>
     internal abstract int EachTime(EffectDef expected);
 
@@ -25,6 +27,7 @@ internal abstract class ChapterEffectProof
 
     internal static ChapterEffectProof For(ChapterDef frame, Scene scene) => frame.Effect switch
     {
+        EffectDef.ExileGraveyard => new GraveyardExile(scene),
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
@@ -34,7 +37,12 @@ internal abstract class ChapterEffectProof
     /// <summary>Wordings near <paramref name="words"/> that the family does not read.</summary>
     internal static IEnumerable<string> Mutations(EffectDef effect, string words)
     {
-        if (effect is EffectDef.CreateCreatureTokens token)
+        if (effect is EffectDef.ExileGraveyard)
+        {
+            yield return words.Replace("target player's", "each player's", StringComparison.Ordinal);
+            yield return words.Replace("exiled this way", "in that graveyard", StringComparison.Ordinal);
+        }
+        else if (effect is EffectDef.CreateCreatureTokens token)
         {
             string Sized(int power, int toughness) => words.Replace($"{token.Power}/{token.Toughness}",
                 $"{power.ToString(CultureInfo.InvariantCulture)}/{toughness.ToString(CultureInfo.InvariantCulture)}",

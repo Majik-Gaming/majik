@@ -25,6 +25,7 @@ public static class TargetPolicy
         GameContext ctx, Player self, TargetRequest request,
         IBotDecisionSink? sink = null)
     {
+        if (GraveyardExileTargetPolicy.Pick(self, request) is { } graveyard) return graveyard;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;

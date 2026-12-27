@@ -278,12 +278,11 @@ internal abstract record TriggerProgram
     /// the copy's Saga is the same ability. A line with targets is not restored: no game proves one yet.</summary>
     internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number) : TriggerProgram
     {
-        internal override bool CanBuild => Chapter.Targets.Count == 0;
-        internal override int Targets => 0;
+        internal override bool CanBuild => true;
+        internal override int Targets => Chapter.Targets.Count;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Chapter.Build((Permanent)bearer, builtFor, Number,
-                identity ?? throw new ArgumentNullException(nameof(identity)));
+            Chapter.Build((Permanent)bearer, builtFor, Number, identity);
     }
 
     // The ordinary frame route also restores triggers whose source is a nonpermanent card.

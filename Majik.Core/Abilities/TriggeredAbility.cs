@@ -459,6 +459,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
+        if (Program is Simulation.TriggerProgram.ChapterProgram chapter)
+            return CopyChapterOnStack(chapter, entryId, controller);
+
         var program = Program;
         var supportsCopy = program switch
         {
@@ -505,6 +508,29 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                     mode.Trace ?? ModalResolutionTrace.Capture(source, controller, copy.ModeRequest!.Modes.Count, mode.Choice),
                     stamp.Transforms);
             }
+            return copy;
+        }
+    }
+
+    // CR 707.10b: a chapter copy holds the same source incarnation and the original firing's targets.
+    private TriggeredAbility CopyChapterOnStack(Simulation.TriggerProgram.ChapterProgram chapter, Guid entryId, Player controller)
+    {
+        if (!CarriesOnlyItsProgram || Source is not Permanent saga)
+            throw new InvalidOperationException("Only a typed chapter can be copied here.");
+
+        lock (_firingStamps)
+        {
+            if (!_entryStamps.TryGetValue(entryId, out var stamp) || !TargetCountsFit(TargetRequests))
+                throw new InvalidOperationException("The chapter entry does not hold its announced targets.");
+            if (!controller.IsInGame || !ReferenceEquals(controller.Game, (stamp.Controller ?? _builtFor).Game))
+                throw new InvalidOperationException("The copy needs a controller still in this game.");
+
+            var copy = chapter.Build(saga, controller, identity: null);
+            copy.SourceObject = stamp.Object;
+            copy.ControllerWhenTriggered = controller;
+            copy._sourceHistory = stamp.History;
+            copy._sourceTransformCount = stamp.Transforms;
+            copy._held = _held;
             return copy;
         }
     }
