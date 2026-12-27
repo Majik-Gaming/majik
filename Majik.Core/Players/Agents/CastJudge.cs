@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
@@ -33,6 +34,37 @@ public static class CastJudge
     /// for (CR 118.9d) is worth it, it does not take the last life (CR 704.5a), and no required target or harmful group
     /// could only be on the wrong side.</summary>
     public static bool WouldCast(GameContext game, ICard card) => WorthMaking(game, card, null, free: true);
+
+    /// <summary>Hold a normally cast sorcery for a possible attack discount when combat can lower its price.</summary>
+    public static bool WaitsForAttackedOpponentDiscount(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? additional = null)
+    {
+        var self = game.Self;
+        if (game.CurrentPhase != StepStateType.PreCombatMain || self != game.ActivePlayer || alternative is not null
+            || card.Zone != ZoneType.Hand || !CurrentCharacteristics.HasType(card, CardType.Sorcery)
+            || !HasAttackedOpponentDiscount(card.Abilities))
+            return false;
+
+        var cost = CostReduction.TotalCost(card, self, game.AllPlayers, additional: additional, activePlayer: self);
+        if (cost.Generic == 0 || cost.CheapestTotal <= cost.MinimumTotal) return false;
+
+        var state = self.Game;
+        var opponents = game.AllPlayers.Where(opponent => opponent.IsInGame && opponent != self
+            && state?.AreOpponents(self.Id, opponent.Id) != false).ToArray();
+        var effects = state?.Services.Effects;
+        return self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(creature =>
+            CombatDeclarationRules.AttackerReason(creature, self, effects) is null
+            && CombatDeclarationRules.DefendersFor(creature, opponents, effects).Count > 0);
+    }
+
+    private static bool HasAttackedOpponentDiscount(IReadOnlyList<IAbility> abilities)
+    {
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is CostModifierAbility
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Amount: CostAmount.OpponentsAttackedThisTurn } })
+                return true;
+        return false;
+    }
 
     private static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
     {

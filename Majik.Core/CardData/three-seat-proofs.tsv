@@ -193,6 +193,8 @@ Falkenrath Perforator	1	defending player	ThreeSeatDamageTriggerTests.FalkenrathP
 Falkenrath Pit Fighter	1	an opponent	-	{1}{R}, Discard a card, Sacrifice a Vampire: Draw two cards. Activate only if an opponent lost life this turn.
 Famine	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Famine deals 3 damage to each creature and each player.
 Fanatic of the Harrowing	1	each player	ThreeSeatEachPlayerTests.FanaticOfTheHarrowing_EachPlayerDiscards_AndYouDraw	When this creature enters, each player discards a card. If you discarded a card this way, draw a card.
+Fast Forward	1	each opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	This spell costs {1} less to cast for each opponent you attacked this turn.
+Fast Forward	2	an opponent	AttackedOpponentsReductionThreeSeatTests.FastForwardDiscountsBothOpponentsAndGoadsBothSides	Goad all creatures your opponents control.
 Fate Unraveler	1	an opponent	ThreeSeatEachOpponentTests.AnOpponentsDraw_DamagesThatOpponent	Whenever an opponent draws a card, this creature deals 1 damage to that player.
 Fault Line	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Fault Line deals X damage to each creature without flying and each player.
 Fear of Falling	2	defending player	ThreeSeatDefendingPlayerTests.FearOfFalling_TargetsACreatureOfTheAttackedPlayer	Whenever this creature attacks, target creature defending player controls gets -2/-0 and loses flying until your next turn.
