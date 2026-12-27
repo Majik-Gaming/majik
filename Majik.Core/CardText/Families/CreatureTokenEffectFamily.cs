@@ -25,6 +25,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
 
     private const string PerCounter = " for each ";
     private const string ForEachOpponent = "for each opponent";
+    private const string OpponentAttacked = "opponent you attacked this turn";
+    private const string AttackHistoryPrefix = "for each " + OpponentAttacked + ", ";
+    private const string TappedAndAttacking = "tapped and attacking ";
     private const string ForEachOpponentPrefix = ForEachOpponent + ", ";
     private const string ForEachOpponentSuffix = " " + ForEachOpponent;
     private const string YouHave = " you have";
@@ -34,6 +37,10 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         || text.StartsWith("For each opponent, ", StringComparison.Ordinal)
         || text.EndsWith(ForEachOpponentSuffix, StringComparison.Ordinal)
         || text.EndsWith(ForEachOpponentSuffix + YouHave, StringComparison.Ordinal);
+
+    internal static bool MayCountAttackHistory(ReadOnlySpan<char> text) =>
+        text.StartsWith(AttackHistoryPrefix, StringComparison.Ordinal)
+        || text.StartsWith("For each " + OpponentAttacked + ", ", StringComparison.Ordinal);
 
     private const string Color = "(?:white|blue|black|red|green)";
 
@@ -66,7 +73,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     public FamilyInfo Info { get; } = new()
     {
         Item = "Majik-Gaming/majik#6546",
-        Rules = ["CR 111.2", "CR 111.3", "CR 614.16", "CR 701.7a"],
+        Rules = ["CR 111.2", "CR 111.3", "CR 508.4", "CR 614.16", "CR 701.7a"],
         // The enclosing whole-line family's games prove the effect and its entry conditions together.
         Form = ProofForm.PerCardGames,
     };
@@ -74,6 +81,15 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     public EffectDef.CreateCreatureTokens? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        var historical = MayCountAttackHistory(text);
+        if (historical)
+        {
+            var creation = text.AsSpan(AttackHistoryPrefix.Length);
+            var entryAt = creation.StartsWith("create a " + TappedAndAttacking, StringComparison.Ordinal) ? "create a ".Length
+                : creation.StartsWith("create an " + TappedAndAttacking, StringComparison.Ordinal) ? "create an ".Length : 0;
+            if (entryAt == 0) return null;
+            text = string.Concat(creation[..entryAt], creation[(entryAt + TappedAndAttacking.Length)..]);
+        }
         var creates = text.StartsWith("create ", StringComparison.Ordinal)
             || text.StartsWith("Create ", StringComparison.Ordinal);
         var opponents = ReadOpponentWording(ref text, creates);
@@ -155,9 +171,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             abilities = Seq.Of(frame);
         }
 
-        QuantityDef quantity = opponents is not null ? CountForOpponents(count)
+        if (historical && (count != 1 || opponents is not null || sourceCount is not null)) return null;
+        var history = historical ? grammar.Read<QuantityDef>(NodeKind.Quantity,
+            new Phrase("the number of opponents you attacked this turn", phrase.Card)) : null;
+        if (historical && history is not QuantityDef.OpponentsAttackedThisTurn) return null;
+        QuantityDef quantity = history ?? (opponents is not null ? CountForOpponents(count)
             : sourceCount is { } measured ? measured
-            : eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count);
+            : eventCount ? new QuantityDef.TriggeringCombatDamage() : QuantityDef.Of(count));
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
@@ -166,6 +186,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             Named = name,
             Legendary = name is not null,
             OpponentWording = opponents,
+            TappedAndAttacking = historical,
             HasteUntilEndOfTurn = haste,
             ExtraTypes = match.Groups["type"] is { Success: true } type
                 ? Seq.Of(Enum.Parse<CardType>(type.Value, ignoreCase: true))
@@ -277,7 +298,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     /// <summary>A fixed token of one colour and one subtype with no ability in quotes: what the games of the older token
     /// readers prove.</summary>
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
-        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, EachPlayer: false, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
+        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, EachPlayer: false, TappedAndAttacking: false, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
         && IsOneColorToken(node);
 
     /// <summary>The one ability in quotes a token can be written with: "{cost}: This token gets +P/+T until end of turn."
@@ -333,6 +354,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     // An ability in quotes is written only on the older shape, whose games play it.
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node)
     {
+        if (node.TappedAndAttacking || node.Count is QuantityDef.OpponentsAttackedThisTurn)
+            return IsAttackHistoryBatch(node);
         if (node.OpponentMultiplier is not null || node.OpponentWording is not null) return IsOpponentBatch(node);
         if (node.EachPlayer) return IsEachPlayersBatch(node);
         if (node.Named is { } name)
@@ -350,19 +373,26 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             && node.Abilities.Count == 0 && HasWritableCharacteristics(node));
     }
 
+    internal static bool IsAttackHistoryBatch(EffectDef.CreateCreatureTokens node) => node is
+    {
+        Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true, OpponentWording: null,
+        EachPlayer: false, CannotBlock: false, Abilities.Count: 0, BodySize: null,
+        ExileAtNextEndStep: null, HasteUntilEndOfTurn: null, Named: null, Legendary: false,
+    } && HasWritableCharacteristics(node);
+
     internal static bool IsOpponentBatch(EffectDef.CreateCreatureTokens node) =>
         node is
         {
             OpponentMultiplier: >= 1 and <= 10 and var count,
             OpponentWording: OpponentTokenWording.BeforeCreation or OpponentTokenWording.BeforeYouCreate
                 or OpponentTokenWording.AfterCreation or OpponentTokenWording.AfterCreationYouHave,
-            EachPlayer: false, CannotBlock: false, Abilities.Count: 0, BodySize: null,
+            EachPlayer: false, TappedAndAttacking: false, CannotBlock: false, Abilities.Count: 0, BodySize: null,
             ExileAtNextEndStep: null, HasteUntilEndOfTurn: null,
         } && HasWritableCharacteristics(node)
         && (node.Named is { } name ? node.Legendary && count == 1 && IsStatedName(name) : !node.Legendary);
 
     private static bool IsOrdinary(EffectDef.CreateCreatureTokens node) =>
-        node.Named is null && node is { Legendary: false, HasteUntilEndOfTurn: null, BodySize: null, ExileAtNextEndStep: null };
+        node.Named is null && node is { Legendary: false, TappedAndAttacking: false, HasteUntilEndOfTurn: null, BodySize: null, ExileAtNextEndStep: null };
 
     internal static bool IsStatedName(string name) => name.Trim() == name && PrintedName().IsMatch(name);
 
@@ -383,10 +413,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
         if (!CanWrite(node) || node.OpponentMultiplier is null
-            && node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters))
+            && node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters
+                or QuantityDef.OpponentsAttackedThisTurn))
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var printedCount = node.OpponentMultiplier ?? node.Count.Printed;
-        var singular = printedCount == 1 || node.Count is QuantityDef.SourceCounters;
+        var singular = printedCount == 1 || node.Count is QuantityDef.SourceCounters or QuantityDef.OpponentsAttackedThisTurn;
         var number = node.Named is { } name ? $"{name}, a legendary"
             : singular ? node.BodySize is null ? Article(node.Power) : "an"
             : printedCount is > 1 ? Counts[printedCount.Value - 1] : "that many";
@@ -402,7 +433,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         {
             OpponentTokenWording.BeforeCreation => ForEachOpponentPrefix + "create ",
             OpponentTokenWording.BeforeYouCreate => ForEachOpponentPrefix + "you create ",
-            _ => node.EachPlayer ? EachPlayerCreates : "create ",
+            _ => node.TappedAndAttacking ? AttackHistoryPrefix + "create " : node.EachPlayer ? EachPlayerCreates : "create ",
         };
         quantity += node.OpponentWording switch
         {
@@ -428,7 +459,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             CreatedTokenHasteReference.ThatToken => ThatTokenGainsHaste,
             _ => "",
         };
-        return $"{create}{number} {body} "
+        return $"{create}{number} {(node.TappedAndAttacking ? TappedAndAttacking : "")}{body} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
             + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}{quantity}"
             + (node.BodySize is null ? "" : ManaSpentSize) + haste

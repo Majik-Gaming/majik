@@ -38,10 +38,12 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override string Id => "creature-tokens";
 
     internal override IReadOnlyList<string> Words =>
-        [.. Wordings.Keys, ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords];
+        [.. Wordings.Keys, AttackingTokenBatchInAGameTests.Words,
+            ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (AttackingTokensEffectGame.TokenOf(words) is { } attacking) return WatchAttacking(game, you, attacking);
         if (!Wordings.TryGetValue(words, out var token))
         {
             var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
@@ -89,6 +91,21 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                     Assert.DoesNotContain("Haste", card.TokenDefinition?.Keywords ?? []);
                 }
                 Assert.False(card.IsTapped);
+            });
+        };
+    }
+
+    private static Action<int> WatchAttacking(TestGame game, Player you, TriggeredCreatureToken token)
+    {
+        var count = AttackingTokensEffectGame.Count(you);
+        return firings =>
+        {
+            var entrants = you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken).ToArray();
+            token.Compare(you, entrants, count * firings);
+            Assert.All(entrants, card =>
+            {
+                Assert.True(card.IsTapped);
+                Assert.False(Assert.IsType<Majik.Core.Combat.Attack>(game.Game.Combat?.AttackOf(card)).Declared);
             });
         };
     }

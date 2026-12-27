@@ -1480,8 +1480,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
-        return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
+        return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
+            TollJudge.Attacks(declaring, new CombatPlan(attacks)))));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1878,6 +1878,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
         // CR 508.7 — where an attack is moved to: the policy shared by both bots.
+        if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
+            return Task.FromResult(entryDefender);
         if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
             return Task.FromResult(reselected);
         // What a tap cost taps: the policy shared by both bots.

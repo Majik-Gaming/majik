@@ -13,7 +13,7 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
         {
             EachPlayer: false, Abilities.Count: 0,
-        } tokens && (tokens.OpponentMultiplier is not null
+        } tokens && (tokens.OpponentMultiplier is not null || tokens.Count is QuantityDef.OpponentsAttackedThisTurn
             || tokens.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage)
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
@@ -23,12 +23,14 @@ internal sealed class CreatureTokensRow : TriggerInstructionRow
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     internal override bool Joins(EffectDef effect) =>
-        effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: null } && base.Joins(effect);
+        effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: null, TappedAndAttacking: false } && base.Joins(effect);
 
-    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds;
+    internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.NewToken | effect.EventAmountNeeds
+        | (effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true } ? TriggerOffer.ControllerAttacks : TriggerOffer.None);
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
         (CreatureTokenEffectFamily.MayCountOpponents(phrase.Text)
+            || CreatureTokenEffectFamily.MayCountAttackHistory(phrase.Text)
             || phrase.EventAmount == TriggerAmountKind.CombatDamage && phrase.Text.StartsWith("create that many ", StringComparison.Ordinal)
             || phrase.Text.StartsWith("create ", StringComparison.Ordinal)
                 && phrase.Text.Contains(CreatureTokenEffectFamily.EndStepExile, StringComparison.Ordinal))

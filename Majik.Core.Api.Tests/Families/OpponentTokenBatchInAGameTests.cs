@@ -342,7 +342,7 @@ public sealed partial class OpponentTokenBatchInAGameTests
 
     [Theory]
     [InlineData("for each opponent who attacked you, create a 1/1 white Human creature token")]
-    [InlineData("for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste")]
+    [InlineData("for each opponent you attacked this turn, create a 2/1 red Klingon Warrior creature token with haste")]
     [InlineData("for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player")]
     [InlineData("for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice")]
     [InlineData("for each opponent, that player creates a 1/1 white Human creature token")]

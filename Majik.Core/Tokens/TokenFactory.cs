@@ -230,6 +230,13 @@ public static class TokenFactory
         return entries;
     }
 
+    // CR 111.2, 614.16: the replacing effect sees the whole creation before the entrants are built.
+    internal static async ValueTask<ZoneService.NewEntry[]> PrepareNewEntriesAsync(TokenSpec spec, Player controller,
+        int count, ResolutionContext ctx) =>
+        count > 0 && controller.IsInGame &&
+        await PrepareCreationAsync(spec, controller, count, ctx).ConfigureAwait(false) is { Controller.IsInGame: true } intent
+            ? NewEntries(intent) : [];
+
     // CR 111.1, 614.6. An instruction or replacement may contribute entries before any move commits.
     internal static ZoneService.NewEntry[] PrepareNewEntries(TokenSpec spec, Player controller)
     {

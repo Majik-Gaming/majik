@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/AttackingTokenBatchInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.AttackingTokenBatchInAGameTests	-	CR 508.4 and 508.6: the historical batch and defender choices in live games and replay
+Majik.Core.Api.Tests/Families/TriggeredEffects/AttackingTokensEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	The generated trigger uses its own game proof
+Majik.Core.Api.Tests/Families/SecondEffects/Games/AttackingTokenBatchSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Attack history reads a departed opponent and creation replacements affect the batch
+Majik.Core/Players/Agents/AttackingTokenPolicy.cs	Majik.Core.Api.Tests	class	Families.AttackingTokenBatchInAGameTests	-	Both bots use the typed attack-entry choice
+Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	Families.AttackingTokenBatchInAGameTests	-	Combat snapshots show newly entered attackers and their defenders
+Majik.Core.Tests/Multiplayer/AttackingTokenBatchThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.AttackingTokenBatchThreeSeatTests	-	Three-seat admission for the historical count and separate destinations

@@ -1,0 +1,2 @@
+# CR 508.4, 508.6: tokens enter attacking, counted from this turn's declarations.
+Rite of Ascension
