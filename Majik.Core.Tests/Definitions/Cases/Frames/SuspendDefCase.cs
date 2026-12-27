@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Simulation;
@@ -16,7 +17,8 @@ internal sealed class SuspendDefCase : FrameCase<SuspendDef>
 
     protected override Shown<BuiltAbility> Built(SuspendDef frame) =>
         Shown<BuiltAbility>.Of(
-            BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Arg), ("Suspend", (int?)2)),
+            BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Arg, marker.Parameter),
+                (SuspendAbility.Keyword, (int?)frame.TimeCounters, SuspendOracleParser.Parameters(frame.TimeCounters, frame.Mana))),
             BuiltAbility.Of<TriggeredAbility>(ability => Kind(ability), SuspendTrigger.Upkeep),
             BuiltAbility.Of<TriggeredAbility>(ability => Kind(ability), SuspendTrigger.LastCounter));
 
