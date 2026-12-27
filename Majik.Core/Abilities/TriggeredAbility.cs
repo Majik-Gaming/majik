@@ -467,6 +467,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
                 || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
+                || Definition is { When: Definitions.TriggerDef.AttacksSelf, Effect: Definitions.EffectDef.AddFixedMana
+                    { Lasts: Mana.ManaDuration.Turn } or Definitions.EffectDef.AddManaOfChosenColor { Lasts: Mana.ManaDuration.Turn } }
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
                     or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },
             _ => false,
