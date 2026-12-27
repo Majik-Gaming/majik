@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "c243f5a24f390bc9c69b4820c2481a2a65a2c9f2",
-    "measured": "2026-12-27T05:30Z",
+    "revision": "8ef9d5eb4e6dd48a0ef5164698841d99ede58aa0",
+    "measured": "2026-12-27T05:57Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":9,"deckProblems":0},"fourSeats":{"refusedCards":9,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -50,7 +50,7 @@
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
-      {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}},
+      {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}}
     ]
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1346,
+  "missingCards": 1345,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"c243f5a24f390bc9c69b4820c2481a2a65a2c9f2","measured":"2026-12-27T05:30Z","count":31,"names":["Choking Tethers","Curse of the Swine","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":4}
+  "beingChecked": {"revision":"8ef9d5eb4e6dd48a0ef5164698841d99ede58aa0","measured":"2026-12-27T05:57Z","count":30,"names":["Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":3}
 }
