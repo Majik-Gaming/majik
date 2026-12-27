@@ -57,10 +57,12 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
+    private const string LifeThenReturn = "you gain 3 life " + AttachedHitLifeReturnEffectGame.Return;
+
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -70,6 +72,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             var foe = game.Players.Last(seat => seat != you);
             for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([foe]);
+            return;
+        }
+        if (words == LifeThenReturn)
+        {
+            var creature = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+            game.Script(you).QueueTargets([creature]);
+            game.Script(you).QueueYesNo(true);
             return;
         }
         if (words == ThatPlayerAndYou) return;
@@ -111,6 +120,18 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 var damage = body is { } power ? Enumerable.Range(1, times).Sum(i => Math.Max(0, power + i)) : 0;
                 Assert.Equal(life - damage, foe.LifeTotal);
                 Assert.Equal(times, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+            };
+        }
+
+        if (words == LifeThenReturn)
+        {
+            var life = Life(game, seat => seat == you ? 3 : 0);
+            var creature = Assert.Single(you.Zones.Graveyard.GetCards());
+            return times =>
+            {
+                life(times);
+                Assert.Equal(1, times);
+                Assert.Contains(creature, you.Zones.Hand.GetCards());
             };
         }
 

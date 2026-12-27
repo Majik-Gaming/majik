@@ -267,7 +267,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // What a row of the product holds has its games. The exclusions below are of what no row holds.
         if (WatchedEventPartition.Matches(mandatory)) return (mandatory, targets);
         // A return from the graveyard is played after the events of the product only.
-        if (read is EffectDef.ReturnFromGraveyard || JoinedRow.IsCounterThenTokens(read)) return null;
+        if (read is EffectDef.ReturnFromGraveyard || JoinedRow.IsCounterThenTokens(read)
+            || JoinedRow.IsLifeThenOptionalReturn(read)) return null;
         if (read is EffectDef.Goad { Who: Affected.Target { JoinedSource: not null } }) return null;
         if (read is EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.

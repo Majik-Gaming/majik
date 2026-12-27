@@ -68,6 +68,7 @@ public static class TargetPolicy
         // Score every candidate so we can both rank-pick and emit alternatives.
         var threat = Threat(ctx, self);
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => threat ?? OpponentThreat.Weights(ctx, self));
+        var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
@@ -82,7 +83,7 @@ public static class TargetPolicy
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 if (TurnChangePolicy.ServesNow(request, c, ctx)) score += 1000;
-                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard back)
+                if (graveyardReturn is { } back)
                     score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);
             })

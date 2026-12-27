@@ -30,6 +30,17 @@ public static class GraveyardReturnPolicy
         return gains - frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
     }
 
+    /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
+    public static EffectDef.ReturnFromGraveyard? ForTarget(TargetRequest request)
+    {
+        if (request.Effect is EffectDef.ReturnFromGraveyard back) return back;
+        if (request.Effect is EffectDef.Sequence sequence)
+            for (var slot = 0; slot < sequence.Steps.Count; slot++)
+                if (sequence.Steps[slot] is EffectDef.ReturnFromGraveyard { Who: Affected.Target target } step
+                    && target.Slot == request.RequirementIndex) return step;
+        return null;
+    }
+
     /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j).</summary>
     public static int Value(EffectDef.ReturnFromGraveyard effect, object candidate, Player self) =>
         candidate is ICard card && (effect.To is not ReturnTo.Battlefield || !LegendRulePolicy.WouldBeASecond(card, self))
