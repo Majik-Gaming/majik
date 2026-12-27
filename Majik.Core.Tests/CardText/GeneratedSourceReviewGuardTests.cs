@@ -45,6 +45,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
     [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
+    [InlineData("new QuantityDef.SourceCounters(CounterType.Muster, \"for each muster counter on this enchantment\");", "string")]
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"return this enchantment to its owner's hand\");", "string")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
@@ -192,6 +193,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectLeaves(PrintedReference: \"this creature\", Whose: player, What: filter, To: to);")]
     [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
+    [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Rally, \"it\");")]
+    [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(\"this creature\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(Keyword: \"Flying\", PrintedReference: \"this creature\", Power: 5, Toughness: 5, Subtype: CardSubtype.Dragon);")]
     public void ASourceReferenceIsBuilderDataForTheRightCard(string typeLine, string source) =>
@@ -203,6 +206,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.EntersSelf(PrintedReference: \"Zz Other Card\");")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this land\" };")]
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"this enchantment\");")]
+    [InlineData("new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
     [InlineData("new EffectDef.BecomeCreatureForm(\"this land\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
     public void ASourceReferenceIsCheckedAgainstTheCardsOwnNameAndTypes(string source) =>
         Assert.Contains(UnexpectedText(source, WriterTestKit.Row("Zz Fixture")), issue => issue.Contains("unexpected string", StringComparison.Ordinal));

@@ -14,9 +14,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      # No checkout: this reads commits only. A checkout of the whole history downloads every
+      # branch, takes minutes on a slow day, and one that ran into the time limit above took a
+      # pull request out of the merge queue, where nothing is read at all.
       - name: Verify Signed-off-by on every commit
         # Skipped for runs Dependabot triggers, so its PRs can always satisfy
         # the required `dco` status check (the job still runs and reports
@@ -34,7 +34,10 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
-          missing=$(git log --no-merges --invert-grep --grep='^Signed-off-by:' --format='%H %an <%ae> %s' "$BASE_SHA..$HEAD_SHA" || true)
+          git init --quiet .
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA" "$HEAD_SHA"
+          missing=$(git log --no-merges --invert-grep --grep='^Signed-off-by:' --format='%H %an <%ae> %s' "$BASE_SHA..$HEAD_SHA")
           if [ -n "$missing" ]; then
             echo "::error::The following commits are missing a 'Signed-off-by' trailer (DCO):"
             echo "$missing"

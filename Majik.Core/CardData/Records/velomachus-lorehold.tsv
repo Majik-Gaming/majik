@@ -1,0 +1,5 @@
+card	line	proved by	text
+Velomachus Lorehold	hash	9381b3cd298a5b72	
+Velomachus Lorehold	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{W} Legendary Creature — Elder Dragon 5/5
+Velomachus Lorehold	1	family:combat-keyword(flying;vigilance;haste)	Flying, vigilance, haste
+Velomachus Lorehold	2	family:triggered(watched-event;Whenever ~ attacks^ look at the top seven cards of your library. You may cast an instant or sorcery spell with mana value less than or equal to ~'s power from among them without paying its mana cost. Put the rest on the bottom of your library in a random order.)	Whenever Velomachus Lorehold attacks, look at the top seven cards of your library. You may cast an instant or sorcery spell with mana value less than or equal to Velomachus Lorehold's power from among them without paying its mana cost. Put the rest on the bottom of your library in a random order.

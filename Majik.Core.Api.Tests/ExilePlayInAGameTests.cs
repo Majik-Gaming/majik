@@ -256,9 +256,7 @@ public sealed class ExilePlayInAGameTests
         var two = game.Place(game.Alice, "Mountain", ZoneType.Library);
         var three = game.Place(game.Alice, "Forest", ZoneType.Library);
         game.SetTurn(game.Alice);
-        // The card is not castable yet (#3942, PartialTemplateBinds): its resolution is the real one.
-        game.PushSpell(game.Alice, game.Game.CreateCard(game.Alice, "Expressive Iteration"),
-            [.. ExpressiveIterationFactory.BuildResolveEffect(game.Alice)]);
+        await Families.ScenarioKit.Cast(game, game.Alice, "Expressive Iteration", "UR");
 
         await game.ResolveAsync();
 

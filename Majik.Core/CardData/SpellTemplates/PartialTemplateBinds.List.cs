@@ -891,7 +891,6 @@ public static partial class PartialTemplateBinds
         @"Imp's Mischief",
         @"Impede Momentum",
         @"Impossible Inferno",
-        @"Impulse",
         @"In Oketra's Name",
         @"In Thrall to the Pit",
         @"In the Presence of Ages",
@@ -1599,7 +1598,6 @@ public static partial class PartialTemplateBinds
         @"Shell Shield",
         @"Sheltering Word",
         @"Sheoldred's Restoration",
-        @"Shimmer of Possibility",
         @"Shivan Meteor",
         @"Shoot Down",
         @"Show of Confidence",
@@ -2124,7 +2122,6 @@ public static partial class PartialTemplateBinds
     /// item that fixes each and the dropped text.</summary>
     private static readonly Dictionary<string, PartialBind> BuiltInDeck = new(StringComparer.Ordinal)
     {
-        [@"Expressive Iteration"] = new(3942, @"You may play the exiled card this turn."),
         [@"Galvanic Blast"] = new(4232, @"~ deals 4 damage instead if you control three or more artifacts."),
         [@"Glimpse the Impossible"] = new(3943, @"Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then … for each card put into your graveyard this way. Those tokens have ""Sacrifice this token: Add {C}."""),
         [@"Kozilek's Return"] = new(3944, @"Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard. If you do, this card deals 5 damage to each creature."),

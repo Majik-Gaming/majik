@@ -52,7 +52,7 @@ public abstract partial record EffectDef
             var moved = await game.Services.Zones.MoveCardsReportingAsync(
                 [new ZoneMove(chosen, ZoneType.Battlefield, you) { ExpectedObject = offeredRef }], resolution)
                 .ConfigureAwait(false);
-            if (you.HasLost || !moved.Contains(new CommittedZoneMove(offeredRef, ZoneType.Command, ZoneType.Battlefield))) return;
+            if (you.HasLost || !moved.Any(move => move.Original == offeredRef && move is { From: ZoneType.Command, To: ZoneType.Battlefield })) return;
 
             // CR 400.7, 614.6. Notifications may already have moved the permanent again.
             // The grant and delayed trigger refer only to the object that actually entered.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shimmer of Possibility	hash	ae2e9f6884b05af1	
+Shimmer of Possibility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Shimmer of Possibility	1	family:spell-instruction(look-and-distribute;look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order)	Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in a random order.

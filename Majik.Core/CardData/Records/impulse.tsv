@@ -1,0 +1,4 @@
+card	line	proved by	text
+Impulse	hash	6c016ac4bcc79c8f	
+Impulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Impulse	1	family:spell-instruction(look-and-distribute;look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order)	Look at the top four cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.

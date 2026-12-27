@@ -15,10 +15,19 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Instructions;
 
-    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined && joined.Steps.All(MayJoin);
+    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
+        && (IsCounterThenTokens(joined) || joined.Steps.All(MayJoinIndependently));
+
+    // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
+    internal static bool IsCounterThenTokens(EffectDef effect) => effect is EffectDef.Instructions
+    {
+        Joins: [EffectDef.StepJoin.SentenceThen],
+        Steps: [EffectDef.PutCounters put, EffectDef.CreateCreatureTokens { Count: QuantityDef.SourceCounters count } tokens],
+    } && SourceCountersRow.IsMarkerPlacement(put) && CreatureTokensRow.CountsSourceCounters(tokens)
+        && put.Counter == count.Counter;
 
     // A joined effect is no step of another.
-    private static bool MayJoin(EffectDef step) => step is not EffectDef.Instructions
+    private static bool MayJoinIndependently(EffectDef step) => step is not EffectDef.Instructions
         && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
 
     // Discard and mill have no row of one instruction: a lone line of one is another reader's.
@@ -41,6 +50,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var joined = (EffectDef.Instructions)effect;
+        if (IsCounterThenTokens(joined)) return TriggerOffer.SourcePermanent | TriggerOffer.NewToken;
         var needs = TriggerOffer.None;
         var it = Referent.None;
         foreach (var step in joined.Steps)
@@ -54,7 +64,14 @@ internal sealed class JoinedRow : TriggerInstructionRow
         return needs;
     }
 
-    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => OrderedSteps.Read(phrase, session, Steps);
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        var before = session.Targets.Count;
+        if (OrderedSteps.Read(phrase, session, Steps) is { } joined && Matches(joined)) return joined;
+        // A refused combination must leave the next reader's target slots alone.
+        if (session.Targets.Count != before) session.UseTargets(session.Targets.Take(before).ToArray());
+        return null;
+    }
 
     internal override string? Render(EffectDef effect, IRenderer renderer) =>
         OrderedSteps.Render((EffectDef.Instructions)effect, renderer, Steps);
@@ -75,6 +92,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
         public string? Render(EffectDef step, IRenderer renderer) =>
             TriggerProduct.RenderOwnWords(step, renderer) ?? renderer.Render(NodeKind.Effect, step);
 
-        public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => MayJoin(step);
+        public bool Joins(EffectDef step, IReadOnlyList<TargetSpec> targets) => MayJoinIndependently(step)
+            || SourceCountersRow.IsMarkerPlacement(step) || CreatureTokensRow.CountsSourceCounters(step);
     }
 }

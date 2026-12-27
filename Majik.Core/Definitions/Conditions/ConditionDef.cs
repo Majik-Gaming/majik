@@ -103,6 +103,24 @@ public abstract partial record ConditionDef : IDefinitionData
         }
     }
 
+    /// <summary>CR 400.7d, 603.4, 109.5. The ability's controller cast the spell that became its source.</summary>
+    public sealed record SourceWasCastByYou : ConditionDef
+    {
+        internal override bool AsksTheSource => true;
+
+        internal override ObjectFilter AsFilter() =>
+            throw new NotSupportedException("The caster is checked for the exact source of the ability.");
+
+        internal override bool Holds(EffectContext context) => context.Source is Card source
+            && ObjectViews.CasterOf(source, context.Resolution.SourceObject) == context.Controller.Id;
+
+        internal override bool Holds(Permanent source, Player you) => ObjectViews.CasterOf(source, source.Ref) == you.Id;
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() =>
+            static firing => firing.Source is Card source
+                && ObjectViews.CasterOf(source, firing.SourceObject) == firing.Controller.Id;
+    }
+
     /// <summary>CR 702.174b, 400.7d. The spell that became this permanent had a promised recipient.</summary>
     public sealed record GiftWasPromised : ConditionDef
     {

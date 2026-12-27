@@ -21,7 +21,7 @@ internal sealed class YourCastEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),
             "Whenever an opponent casts a creature spell", "Whenever a player casts a noncreature spell",
-            CastWithTargetsInAGameTests.Head,
+            CastWithTargetsInAGameTests.Head, CopyTriggeringCastInAGameTests.Head,
             .. OrdinalCastGame.Heads];
 
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
