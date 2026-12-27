@@ -132,6 +132,10 @@ other than the front has its own Flash only (`SpellFace.HasFlash`), never the fr
 alternative cost judges timing. A modal double-faced card's back spell face is built by a factory and declares no
 flash of its own.
 
+### Copying a triggered ability on the stack
+
+A copier offers the exact announced entry of a card-backed trigger whose typed program can rebuild it (CR 603.3, 707.10). The live copy and a game fork rebuild through that program and import the same stamped occurrence. The copy gets a fresh identity and controller, retains the event and announced choices, and can change targets when the copying effect allows it (CR 707.10b–c). Choices and intervening conditions at resolution are checked for each entry (CR 603.4–5). Only actual firings count toward Saga and Siege state-based actions (CR 704.5s, 704.5v, 715.4).
+
 ### Spell programs in simulations
 
 A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
@@ -618,7 +622,7 @@ Clifftop Lookout's enter effect reveals the library through the first land to al
 
 An owned self-entry trigger can use `SearchForLands` to find up to two basic lands. The search moves the chosen lands onto the battlefield tapped as one event and shuffles once even if none are found (CR 701.23b, 701.23h, 701.24a). A Dragon entry can return the resolving ability's source to its owner's hand. This move requires the original source object to still be on the battlefield (CR 400.3, 400.7). The whole-line reader reserves the non-self entry form spelled “When” for this exact Dragon-return frame (CR 603.1, 603.6a).
 
-A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one creature that has any of the listed subtypes onto the battlefield through the awaited move. Changeling counts as every creature subtype (CR 702.73a). The instruction reader can be used independently of the ability that grants it. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
+A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one creature that has any of the listed subtypes onto the battlefield through the awaited move. Changeling counts as every creature subtype (CR 702.73a). The self-attack row reads and writes the same instruction inside a quoted grant. Declaring the bearer as an attacker fires its trigger. The selected creature enters without becoming an attacker (CR 508.3a, 508.4). The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
 
@@ -774,6 +778,10 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 ### Protection from a chosen quality
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
+
+### Sharing keyword abilities until end of turn
+
+`EffectDef.ShareKeywords` reads the effective abilities of its donors once as the instruction resolves (CR 608.2h, 613.1f). It then grants the distinct abilities to the recipients selected at that point (CR 611.2c). Ordinary keywords and landwalk variants use their existing markers. Qualified hexproof retains its marker, and each protection quality becomes its own typed grant (CR 702.11, 702.14, 702.16). The grants follow each recipient through control changes and expire at cleanup or when the recipient becomes a new object (CR 400.7, 514.2).
 
 ### Casting from a single exile event
 

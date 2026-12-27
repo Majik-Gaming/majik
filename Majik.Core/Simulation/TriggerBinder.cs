@@ -65,16 +65,17 @@ internal struct TriggerBinder(
     internal DelayedTriggeredAbility? BindDelayedRegistration(DelayedTriggeredAbility original)
     {
         if (original.Program is not TriggerProgram.DelayedProgram program || !original.CarriesOnlyItsProgram
-            || Seat(original.BuiltFor) is not { } builtFor || MapDelayedOperands(original) is not { } operands)
+            || Seat(original.BuiltFor) is not { } builtFor || original.Source is not ICard source
+            || CopyCard(source) is not { } mapped || MapDelayedAbout(original) is not { } about)
             return null;
-        var copy = program.Build(operands, builtFor, new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot));
+        var copy = program.Build(original.OperandsFor(mapped, about), builtFor,
+            new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot));
         if (program is TriggerProgram.TurnScopedProgram) rebinder.RememberRegistration(original, copy);
         return copy;
     }
 
-    private DelayedObjectOperands? MapDelayedOperands(DelayedTriggeredAbility original)
+    private About? MapDelayedAbout(DelayedTriggeredAbility original)
     {
-        if (original.Source is not ICard bearer || CopyCard(bearer) is not { } source) return null;
         var named = original.About.Named;
         var copied = new TrackedObject[named.Count];
         for (var i = 0; i < named.Count; i++)
@@ -83,7 +84,7 @@ internal struct TriggerBinder(
             if (CopyCard(item.Card) is not Card card) return null;
             copied[i] = item.CopyFor(card);
         }
-        return new(source, original.About.CopyWith(copied), original.CreationSource, original.ExpiresAtCleanup);
+        return original.About.CopyWith(copied);
     }
 
     private bool CanRebindTargets(TriggeredAbility firing)
@@ -107,54 +108,48 @@ internal struct TriggerBinder(
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         object? bearer = original.Source switch
         {
-            ICard when program is TriggerProgram.DelayedProgram => MapDelayedOperands((DelayedTriggeredAbility)original),
-            // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
-            ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
-            // Cast keywords can also have a nonpermanent bearer (CR 702.40a, 702.85a, 702.144a).
-            ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.Demonstrate.Keyword or Keywords.CascadeHelper.Keyword } => CopyCard(spell),
-            Permanent permanent => CopyCard(permanent) as Permanent,
+            ICard card when CopyCard(card) is { } mapped => PrepareCardBearer(original, program, mapped),
             Dungeons.Dungeon dungeon when program is TriggerProgram.RuleProgram { Kind: RuleTrigger.DungeonRoom }
                 && Seat(dungeon.Owner) is not null => rebinder.Rebind(dungeon),
             string source when program is TriggerProgram.RuleProgram => source,
             Player source when program is TriggerProgram.RuleProgram => Seat(source),
             _ => null,
         };
-        if (bearer is null) return null;
-        if (Seat(original.BuiltFor) is not { } builtFor) return null;
+        if (bearer is null || Seat(original.BuiltFor) is not { } builtFor) return null;
 
         var occurrence = original.ExportOccurrence(entryId, ref _remaining);
-        TriggeredAbility.AnnouncedMode? mode = null;
-        if (entryId is { } entry && original.HasTypedMode && (mode = original.ModeOfEntry(entry)) is null) return null;
-        Player? controller = null;
-        if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
-        if (!TryMap(occurrence.Firing, out var firing)) return null;
-
-        // CR 603.3d, 115.1: only a stacked firing has chosen targets. A registration reused after
-        // a counter can still hold the earlier firing's choices while the next firing waits.
-        HeldTargets? targets = null;
-        if (entryId is not null && original.HeldTargetsForChange.Slots.Count > 0
-            && !TryMapTargets(original.HeldTargetsForChange, out targets))
+        if (entryId is not null && original.HasTypedMode && occurrence.Mode is null) return null;
+        var controller = Seat(occurrence.Controller);
+        if (occurrence.Controller is not null && controller is null || !TryMap(occurrence.Firing, out var firing))
             return null;
 
+        HeldTargets? targets = null;
+        if (occurrence.Targets is { Slots.Count: > 0 } held && !TryMapTargets(held, out targets)) return null;
+
         IReadOnlyList<DamageAllocation>? division = null;
-        if (entryId is not null && original.ChosenDamageDivision is { } announced
-            && !TryMapDivision(original.DamageDivision, announced, targets, out division)) return null;
+        if (occurrence.Division is { } announced && !TryMapDivision(original.DamageDivision, announced, targets, out division))
+            return null;
 
-        var shell = program.Build(bearer, builtFor, new TriggerIdentity(occurrence.Id, occurrence.Timestamp, occurrence.ReplaySlot));
-
-        // A firing the registration of its ability made, or the registered object itself: either way
-        // the copy's registration is the one the copy carried. A source that has left has none.
-        var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
-        shell.ImportOccurrence(occurrence, controller, firing, registered, targets, mode);
-        if (entryId is not null) shell.AnnouncedTargetCeilings = original.AnnouncedTargetCeilings;
+        // HeldTargets can reach game objects. Even an empty holder belongs to this fork.
+        occurrence = occurrence with
+        {
+            Controller = controller, Firing = firing, Targets = targets ?? new HeldTargets([]), Division = division,
+        };
+        var shell = program.Materialize(bearer, builtFor, occurrence);
+        var registered = occurrence.CopiedAbilityId is null ? rebinder.Held(original.RegisteredOriginal) as TriggeredAbility : null;
+        shell.RestoreOccurrencePlacement(occurrence, registered);
         if (entryId is null && original.ModeTurnLedger is { } ledger && bearer is Card copy)
             shell.HoldModeTurnLedger(original.Source is Card source && occurrence.SourceObject == source.Ref
                 ? copy.TurnLedger : CopyDetachedModeLedger(ledger));
-        if (division is not null) shell.SetChosenDamageDivision(division);
         if (program is TriggerProgram.RuleProgram { Kind: RuleTrigger.IncreaseSpeed })
             Keywords.SpeedRules.CopyUndo(original, shell);
         return shell;
     }
+
+    private object? PrepareCardBearer(TriggeredAbility original, TriggerProgram program, ICard card) =>
+        original is DelayedTriggeredAbility delayed
+            ? MapDelayedAbout(delayed) is { } about ? program.PrepareCardBearer(original, card, about) : null
+            : program.PrepareCardBearer(original, card);
 
     // CR 400.7: all waiting firings of an old source incarnation share one ledger inside this fork.
     private ObjectState CopyDetachedModeLedger(ObjectState original)
@@ -266,11 +261,11 @@ internal struct TriggerBinder(
     }
 
     // CR 603.3, 608.2h: the operands are restored only after every selected stack entry has a shell.
-    internal bool BindStackOperands(TriggeredAbility original, TriggeredAbility copy, ForkEntryIndex? entries)
+    internal bool BindStackOperands(TriggeredAbility original, TriggeredAbility copy, ForkEntryIndex? entries, Guid? entryId = null)
     {
-        if (!original.NamesStackObject) return true;
-        if (original.ReadsCastSpellPower) return BindCastPower(original.Firing, copy, entries);
-        var firing = original.Firing;
+        var firing = original.HasStackedMode ? original.FiringOfEntry(entryId) : original.Firing;
+        if (original.ReadsCastSpellPower && firing.Object is not null) return BindCastPower(firing, copy, entries);
+        if (firing is { CastSpell: null, TargetingEntry: null }) return true;
 
         IStackObject? targeting = null;
         if (firing.TargetingEntry is { } target)

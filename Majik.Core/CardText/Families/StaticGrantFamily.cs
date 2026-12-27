@@ -81,6 +81,11 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     private static (string Get, string Have) Verbs(string subject) =>
         IsAttached(subject) ? (" gets ", " has ") : (" get ", " have ");
 
+    internal override string? Refusal(CardEntity card, PrintedLine line) =>
+        line.Text.StartsWith(Equipped + " gets ", StringComparison.Ordinal)
+        && line.Text.Contains(" and has \"", StringComparison.Ordinal) && CanAttach(card, Equipped)
+            ? $"unproved static grant in '{line.Text}'" : null;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !text.Contains('"', StringComparison.Ordinal) || !CanRead(card)) return null;

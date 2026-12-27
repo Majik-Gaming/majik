@@ -1,0 +1,8 @@
+Majik.Core/CardText/Families/ChapterLineFamily.cs	Majik.Core.Api.Tests	class	Families.RemovalChapterInAGameTests	-	Project item 348736817: required chapter targets
+Majik.Core.Api.Tests/Families/ChapterEffectProof.Removal.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	Project item 348736817: chapter removal readings
+Majik.Core.Api.Tests/Families/ChapterLineInAGameTests.WholeCard.cs	Majik.Core.Api.Tests	class	Families.SinsOfTheFatherInAGameTests	-	Project item 348736817: chapter games on the printed Saga
+Majik.Core.Api.Tests/Families/RemovalChapterInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RemovalChapterInAGameTests	-	Project item 348736817: required chapter targets
+Majik.Core.Api.Tests/Families/SinsOfTheFatherInAGameTests.cs	Majik.Core.Api.Tests	class	Families.SinsOfTheFatherInAGameTests	-	Project item 348736817: whole Saga at two to four seats
+Majik.Core.Tests/Multiplayer/SinsOfTheFatherThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.SinsOfTheFatherThreeSeatTests	-	Project item 348736817: each opponent in the printed chapters
+Majik.Core/CardData/Defined/Generated/SinsOfTheFather.cs	Majik.Core.Api.Tests	class	Families.SinsOfTheFatherInAGameTests	-	Project item 348736817: whole Saga at two to four seats
+Majik.Core/CardData/Defined/Generated/SinsOfTheFather.cs	Majik.Core.Tests	class	Multiplayer.SinsOfTheFatherThreeSeatTests	-	Project item 348736817: each opponent in the printed chapters

@@ -15,8 +15,11 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The cells of <see cref="ReadAheadFamily"/>, each a real game of a generated Saga with read ahead.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[PlaysFamily(ReadAheadFamily.FamilyName)]
 public sealed class ReadAheadProofTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+
     private const string F = "line." + ReadAheadFamily.FamilyName;
 
     private static readonly string Text = "Read ahead\n" + Chapters;
