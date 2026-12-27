@@ -3,7 +3,6 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
-using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
@@ -12,12 +11,11 @@ namespace Majik.Core.Players.Agents;
 /// can no longer make. One that gives neither is not worth the card.</summary>
 public static class BorrowedCreaturePolicy
 {
-    /// <summary>Whether the spell has a creature worth taking now, with this turn's attack still ahead.</summary>
+    /// <summary>Whether the spell has a creature worth taking now, with a combat of this turn still ahead.</summary>
     internal static bool HasAim(GameContext game, ICard card, TargetSpec spec, EffectDef effect)
     {
         var self = game.Self;
-        if (game.ActivePlayer != self
-            || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)) return false;
+        if (game.ActivePlayer != self || !game.CanPrepareForCombat) return false;
         var chooser = new TargetChooser(self, card, SourceIsSpell: true);
         return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
             candidate => Worth(candidate, self, effect) > 0);
@@ -48,7 +46,7 @@ public static class BorrowedCreaturePolicy
 
     // It will be untapped, unless a stun counter goes instead (CR 122.1d), and have haste.
     private static bool Attacks(Permanent creature, Effects.ContinuousEffectsService? effects) =>
-        BlockLegality.CanEverAttack(creature, effects)
+        BlockLegality.CanAttackAfterUntap(creature, effects, withHaste: true)
         && !(creature.IsTapped && creature.Counters.Count(CounterType.Stun) > 0);
 
     // X is not announced yet, so it counts as nothing.

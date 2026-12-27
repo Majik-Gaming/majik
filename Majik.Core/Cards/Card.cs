@@ -111,12 +111,19 @@ public partial class Card : ICard
     internal Guid? CasterSeatId => _object?.Cast?.CasterSeatId;
 
     // CR 601.2i, 400.7d. The cast belongs to the object and survives as it resolves into a permanent.
-    internal void StampCast(Guid casterSeatId)
+    internal void StampCast(Guid casterSeatId, bool duringOwnMainPhase)
     {
         var cast = CastWrite;
         cast.WasCast = true;
         cast.CasterSeatId = casterSeatId;
+        cast.WasCastDuringOwnMainPhase = duringOwnMainPhase;
     }
+
+    // CR 109.5, 400.7, 601.2i. Read the cast of this stack object for its resolving controller.
+    internal bool WasCastInOwnMainBy(ObjectRef? spell, Player controller) =>
+        Zone == ZoneType.Stack && spell == Ref
+        && _object?.Cast is { WasCastDuringOwnMainPhase: true, CasterSeatId: { } caster }
+        && caster == controller.Id;
 
     internal void SetPermanentGiftRecipient(Guid recipient) => CastWrite.PermanentGiftRecipientId = recipient;
 
@@ -1536,6 +1543,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastNotAsInset = false;
+        PermissionWrite.RuntimeExilePlayWindows = [];
     }
 
     /// <summary>
@@ -1573,6 +1581,53 @@ public partial class Card : ICard
         private set => PermissionWrite.RuntimeExileCastNotAsInset = value;
     }
 
+    internal Keywords.ExilePlayWindow? RuntimeExilePlayWindow
+    {
+        get
+        {
+            var windows = _object?.Permissions?.RuntimeExilePlayWindows ?? default;
+            if (windows.IsDefaultOrEmpty) return null;
+            var latest = windows[0];
+            for (var i = 1; i < windows.Length; i++)
+                if (windows[i].Priority > latest.Priority) latest = windows[i];
+            return latest;
+        }
+    }
+
+    internal int AddExilePlayWindow(Keywords.ExilePlayExpiry expiry, bool finalTurn)
+    {
+        var permissions = PermissionWrite;
+        var id = ++permissions.NextExilePlayWindow;
+        var window = new Keywords.ExilePlayWindow(id, expiry, finalTurn);
+        permissions.RuntimeExilePlayWindows = [.. permissions.RuntimeExilePlayWindows, window];
+        return id;
+    }
+
+    internal void StartFinalExilePlayTurn(int id)
+    {
+        var windows = PermissionWrite.RuntimeExilePlayWindows;
+        if (windows.IsDefaultOrEmpty) return;
+        for (var i = 0; i < windows.Length; i++)
+        {
+            if (windows[i].Id != id || windows[i].FinalTurn) continue;
+            PermissionWrite.RuntimeExilePlayWindows = windows.SetItem(i, windows[i] with { FinalTurn = true });
+            return;
+        }
+    }
+
+    internal bool RemoveExilePlayWindow(int id)
+    {
+        var windows = PermissionWrite.RuntimeExilePlayWindows;
+        if (windows.IsDefaultOrEmpty) return false;
+        for (var i = 0; i < windows.Length; i++)
+        {
+            if (windows[i].Id != id) continue;
+            PermissionWrite.RuntimeExilePlayWindows = windows.RemoveAt(i);
+            return windows.Length == 1;
+        }
+        return false;
+    }
+
     /// <summary>CR 712.6a — the object standing in for a double-faced card while
     /// its back face is cast or played is that card: the permissions to cast it
     /// are its too.</summary>
@@ -1589,6 +1644,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastNotAsInset = false;
+        PermissionWrite.RuntimeExilePlayWindows = [];
     }
 
     /// <summary>

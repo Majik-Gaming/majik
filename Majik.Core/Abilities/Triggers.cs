@@ -544,6 +544,13 @@ public static class Triggers
             && ReferenceEquals(e.Player, You(ability, controller)));
     }
 
+    /// <summary>CR 505.1b. The second main of your turn, including an inserted main when it is second.</summary>
+    internal static ITriggerCondition OnSecondMainBegin(Player controller) =>
+        new EventTriggerCondition<Majik.Core.Events.StepStartedEvent>((e, ability) =>
+            e.StepType == Majik.Core.StateMachine.StepStateType.PostCombatMain
+            && ReferenceEquals(e.Player, You(ability, controller))
+            && e.Player.Game?.Services.Registries.AdditionalCombats.IsSecondMain != false);
+
     /// <summary>#4225 — "you" for <paramref name="ability"/> now: its source
     /// permanent's controller (CR 108.4); once it has left the battlefield, the
     /// player who controlled it as it left (CR 603.10a: a condition that looks

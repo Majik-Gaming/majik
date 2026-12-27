@@ -12,6 +12,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Tests.Simulation;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -362,6 +363,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(IReadOnlyDictionary<ManaColor, int>) ? new Dictionary<ManaColor, int> { [ManaColor.Red] = 1 }
                 : type == typeof(ImmutableArray<OffspringPayment>)
                     ? ImmutableArray.Create(new OffspringPayment("Goblin", 0, ManaCost.Parse("{2}")))
+                : type == typeof(ImmutableArray<ExilePlayWindow>)
+                    ? ImmutableArray.Create(new ExilePlayWindow(1, ExilePlayExpiry.EndOfYourNextTurn, false))
                 : type == typeof(IReadOnlyList<IReadOnlyList<object>>) ? new IReadOnlyList<object>[] { [] }
                 : throw new InvalidOperationException($"teach this test to set {record.Name}.{field.Name} ({type.Name})");
             field.SetValue(filled, value);
@@ -416,8 +419,10 @@ public class ObjectStateClassificationTests
         // has announced. CR 400.7d — a resolving permanent: how it was cast.
         if (to == ZoneType.Stack)
         {
-            next.Cast.Should().BeEquivalentTo(old.Cast!, options => options.Excluding(cast => cast.CasterSeatId));
+            next.Cast.Should().BeEquivalentTo(old.Cast!, options => options
+                .Excluding(cast => cast.CasterSeatId).Excluding(cast => cast.WasCastDuringOwnMainPhase));
             next.Cast!.CasterSeatId.Should().BeNull("only the committed cast names its caster (CR 601.2i)");
+            next.Cast.WasCastDuringOwnMainPhase.Should().BeFalse("the new spell has not been cast yet (CR 601.2i)");
             old.Cast!.CasterSeatId.Should().NotBeNull("the old object's cast is still known (CR 608.2h)");
         }
         else

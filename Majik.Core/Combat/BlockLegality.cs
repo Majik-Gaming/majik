@@ -30,7 +30,7 @@ public static class BlockLegality
     }
 
     internal static bool CanAttack(Permanent creature, out string reason, ContinuousEffectsService? effects,
-        ref DeclarationAnswers answers)
+        ref DeclarationAnswers answers, bool afterUntap = false, bool withHaste = false)
     {
         if (creature.IsBattle)
         {
@@ -52,12 +52,12 @@ public static class BlockLegality
             reason = "creature has defender";
             return false;
         }
-        if (creature.IsTapped)
+        if (!afterUntap && creature.IsTapped)
         {
             reason = "creature is tapped";
             return false;
         }
-        if (creature.HasSummoningSickness && !CombatAbilities.HasHaste(creature))
+        if (!withHaste && creature.HasSummoningSickness && !CombatAbilities.HasHaste(creature))
         {
             reason = "creature has summoning sickness";
             return false;
@@ -66,10 +66,12 @@ public static class BlockLegality
         return true;
     }
 
-    /// <summary>Whether nothing but being tapped or summoning sick keeps <paramref name="creature"/> from attacking.</summary>
-    internal static bool CanEverAttack(Permanent creature, ContinuousEffectsService? effects) =>
-        !creature.IsBattle && creature.IsEffectivelyCreature() && !DefenderStopsAttack(creature, effects)
-        && (effects ?? creature.ActiveEffects)?.HasRestriction(creature, CombatRestriction.CannotAttack) != true;
+    // Use the same declaration rules when the bot considers a spell that untaps the attacker, and may give it haste.
+    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects, bool withHaste = false)
+    {
+        var answers = default(DeclarationAnswers);
+        return CanAttack(creature, out _, effects, ref answers, afterUntap: true, withHaste);
+    }
 
     /// <summary>
     /// CR 509.1a / 509.1b — whether <paramref name="blocker"/> may block

@@ -248,6 +248,31 @@ public sealed class BorrowCreatureInAGameTests
         }
     }
 
+    // CR 500.8: another combat is still to come after this second main phase, so the creature can attack in it.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task BothBotsBorrowAfterCombatOnlyWhenAnotherCombatFollows(bool client, bool another)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        if (another) game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        game.Place(game.Bob, "Hill Giant");
+        var spell = game.Place(game.Alice, "Act of Treason", ZoneType.Hand);
+        for (var land = 0; land < 3; land++) game.Place(game.Alice, "Mountain");
+        IPlayerAgent bot = client
+            ? new Majik.Bot.BotPlayerAgent(game.Alice, new Majik.Bot.BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 183))
+            : new HeuristicBotAgent();
+        game.SetAgent(game.Alice, bot);
+        using var scope = game.Game.EnterScope();
+
+        var action = await bot.ChoosePriorityActionAsync(game.Context(game.Alice));
+
+        (action is PriorityAction.CastSpell cast && cast.Card == spell).Should().Be(another);
+    }
+
     // CR 613.7, 514.2, 800.4a: the later borrower has it until cleanup, or until that player leaves.
     [Theory]
     [InlineData(false)]

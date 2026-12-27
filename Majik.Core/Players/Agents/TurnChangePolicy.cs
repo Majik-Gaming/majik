@@ -124,7 +124,7 @@ public static class TurnChangePolicy
                 && Helps(permanent, change, sorcerySpeed: true, game, effects, tapped: false))) return true;
 
         return game.Self == game.ActivePlayer
-            && game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat
+            && game.CanPrepareForCombat
             && (change.Keywords.Contains("Haste") || CombatAbilities.HasKeyword(entrant, "Haste"))
             && spec?.Rules.NotItsSource != true
             && (filter is null || LiveDefinition.Matches(filter.Filter, scope, entrant));
@@ -294,7 +294,7 @@ public static class TurnChangePolicy
         if (game.Self != game.ActivePlayer) return false;
         if (game.CurrentPhase == StepStateType.DeclareAttackers)
             return game.Combat?.IsAttacking(creature) == true && gained.Any(Evasion.Contains);
-        if (tapped || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)) return false;
+        if (tapped || !game.CanPrepareForCombat) return false;
         if (gained.Contains("Haste") && creature.HasSummoningSickness && !creature.IsTapped && creature.GetEffectivePower() + change.Power > 0) return true;
         return CombatDeclarationRules.AttackerReason(creature, game.Self, effects) is null
             // A sorcery-speed one has no later moment. Haste is for a creature that lacks it (above).

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glimpse of Nature	hash	8b82540ed5a5e4c6	
+Glimpse of Nature	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Sorcery
+Glimpse of Nature	1	family:spell-instruction(repeat-this-turn;whenever you cast a creature spell this turn%2C draw a card)	Whenever you cast a creature spell this turn, draw a card.

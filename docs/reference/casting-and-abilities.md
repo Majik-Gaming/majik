@@ -76,6 +76,8 @@ A lesser shared-type cast uses the triggering spell's announced mana value and c
 
 A play permission supplies a source zone and may supply a price (CR 601.3, 118.9). A price of its own, such as a free exile cast or the life paid for a library-top cast, replaces the mana cost and excludes other alternative costs (CR 118.9a). A permission without a price lets the caster choose any of the card's costs legal in that zone. An additional cost, such as life or a land discarded for a graveyard cast, is paid with the chosen price. "Mana of any type can be spent" goes with the permission and leaves the cost as it is (CR 118.14). The offer's label names the source zone before a cost told in words. Once-per-turn use is recorded when the cast commits. A spell with no mana cost can be cast only for an alternative cost (CR 118.6, 118.6a).
 
+An attack trigger that exiles the top X cards using the number of opponents attacked reads the controller's turn history as it resolves (CR 508.6, 608.2h, 800.4i). `ExilePlayPermission.GrantUntil` keeps the play window on each exiled object through that player's next actual turn. The holder's snapshot describes the window and both bots use it to break ties between legal plays. An exiled land uses the normal timing and land allowance, and a spell goes through the normal cast offer and payment (CR 305.2, 400.7, 601.3, 611.2a).
+
 A flashback or escape an effect gives a card keeps no price: the card holds the grant (`RuntimeFlashbackChargesItsManaCost`, `RuntimeFreeFlashback`, `RuntimeEscapeExileCount`) and its cost is read from the spell being cast, a split half, an Adventure or a back face included (CR 709.3, 712.6, 716.3a). `CastOptions.Granted` is the one list of those casts, read by the offer and by the bot's probes; a face's cost (`SplitCardCastCost`, `AdventureAlternativeCost`, `RoomDoorCastCost`) carries the ability as its `PermissionCost`, so anything that asks what kind of cost a cast pays reads `PermissionCost`. A flashback casts only an instant or sorcery spell (CR 702.34a) and fuse stays with the hand. Temporary grants are kept on the card and priced when it is cast.
 
 A resolving group flashback instruction reads the controller's graveyard once (CR 611.2c). Each qualifying object gets its price for the current cleanup interval, so moving it ends the grant and copying the game carries its current expiry (CR 400.7, 514.2). Cleanup advances that interval after the active player's discard. The bot can dry-run a prospective grant with the cast stages and check that it has mana for both casts.
@@ -99,6 +101,14 @@ Primeval Bounty uses the caster and committed spell characteristics for its crea
 A cast trigger for a spell with one or more targets captures the number of announced occurrences. Separate clauses or chosen modes can each count the same object, and an empty optional clause adds zero (CR 115.3, 115.9a, 601.2c, 700.2). The count belongs to the firing and survives changes to the spell or the legality of its targets. Each cast trigger frame supplies one event amount, determined by its trigger definition (CR 603.2, 707.10, 707.12).
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
+
+### Spells that ask when you cast them
+
+At CR 601.2i the cast stamp records the caster and whether they were the active player in a main phase.
+An added main phase is still a main phase (CR 505.1a). The stack may already hold an object.
+`IfCastDuringOwnMain` reads that spell's cast when resolving and compares the caster with its resolving controller
+(CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
+meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
 
 ### Adventures and Omens (CR 716, 721)
 
@@ -394,6 +404,8 @@ An unrestricted fixed-mana self pump uses the same activation pipeline each time
 An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 
 ### Damage sweeps by flying status
+
+`ActivatedRevealDamageFamily` reads the tap activation that reveals every live player's top card, then has each player draw. The greatest mana value is taken from the saved reveal. If it is positive, the resolving effect picks one remaining opponent from the game's public random stream. The damage uses the source's current or last known characteristics and goes through ordinary prevention (CR 101.4, 113.7a, 115.10a, 120.4, 120.8, 608.2h, 701.20, 800.4a).
 
 `ActivatedFlyingSweepFamily` reads fixed mana activations that have their creature deal a printed amount to each creature with or without flying. The typed effect checks effective creature type and flying at resolution. A printed “other” excludes the activating source's incarnation. The qualifying creatures receive damage in one batch under CR 120.4 and 608.2c.
 
@@ -755,6 +767,13 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
 
+### Tokens counted per opponent
+
+A token instruction can count each remaining opponent of the resolving controller (CR 102.2, 109.5, 608.2h, 800.4a).
+Multiply that count by the printed number per opponent and create one batch for the controller (CR 111.2, 701.7a).
+Apply creation replacements to that batch. The token description uses the same reader as an ordinary creature token.
+Spells, Saga chapters and supported trigger frames use this count for unconditional creation.
+
 ### Tokens counted from a combat hit
 
 The triggered product binds "create that many" when its event supplies the actual damage dealt to a player in one
@@ -895,6 +914,8 @@ A triggered instruction can place a named marker on its source and then create o
 between those steps, using its last battlefield state if it has left. The batch goes to the resolving trigger's controller.
 
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
+
+A spell or ability can resolve `EffectDef.RepeatThisTurn` to register a delayed frame for the rest of the turn (CR 603.7b–e). It records the resolving controller, source incarnation, and announced X. Each later matching event supplies its own operands and queues an independent firing. Countering or copying that firing leaves the registration active. A fork rebuilds the registration and its firings with the fork's seats and objects. The controller's departure or cleanup removes the registration. Firings already waiting when cleanup ends the duration can still go on the stack during cleanup (CR 514.2–3a, 800.4a).
 
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).
 

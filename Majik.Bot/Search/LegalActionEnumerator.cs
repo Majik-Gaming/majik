@@ -168,7 +168,8 @@ internal static class LegalActionEnumerator
                     continue;
                 // No mill, and no scry or surveil of an empty library.
                 case PriorityAction.ActivateAbility { Ability: var look }
-                    when !LibraryActivationPolicy.WorthActivating(look, self):
+                    when !LibraryActivationPolicy.WorthActivating(look, self)
+                        || RevealDamageActivationPolicy.Worth(look, ctx) is false:
                     continue;
                 // #4219 — graveyard hate (Relic of Progenitus, Tormod's Crypt)
                 // is held until there is a graveyard threat to answer.
@@ -210,7 +211,7 @@ internal static class LegalActionEnumerator
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)
-                : null, pools: pools, additional: cast.AdditionalCosts, alternative: cast.AlternativeCost);
+                : null, pools: pools, additional: cast.AdditionalCosts, alternative: cast.AlternativeCost, canWaitForOwnMain: true);
 
     /// <summary>The card an evoke or pitch cost exiles from hand, if any.</summary>
     private static string OffspringSelection(PriorityAction.CastSpell cast) =>

@@ -101,7 +101,7 @@ public static class CrewAndSaddle
         return ReferenceEquals(game.ActivePlayer, p.Controller)
             // CR 302.6 — one that just arrived could not attack anyway.
             ? (!p.HasSummoningSickness || p.HasEffectiveKeyword("Haste"))
-                && step is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat
+                && game.CanPrepareForCombat
             : step is StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers;
     }
 }

@@ -64,6 +64,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// only casts spells for their printed cost.
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
+    private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -221,11 +222,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // consuming the CR 305.2 land drop via the loop's LandDropTracker). The
         // lands read are the ones the offer reads (PlayPermissions.Lands): in
         // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
-        if (land == null)
+        if (ctx.AllPlayers.Any(static seat => seat.Zones.Exile.CardsView.Count > 0))
         {
             var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-                .FirstOrDefault(c => !_failedThisTurn.Contains(c.InstanceId));
-            if (exileLand != null) land = exileLand;
+                .Where(c => !_failedThisTurn.Contains(c.InstanceId)).MinBy(Keywords.ExilePlayPermission.PlayPriority);
+            if (exileLand != null && (land == null || Keywords.ExilePlayPermission.PlayPriority(exileLand) != int.MaxValue))
+                land = exileLand;
         }
 
         if (land == null) return null;
@@ -295,11 +297,18 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // Of equal bids the card whose permission ends first comes first: the ranking below keeps the order of equals.
+        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
+            bids = [.. bids.OrderBy(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card))];
+
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var ordered = bids.Exists(static b => CastJudge.PreparesOwnCast(b.Card))
+            ? bids.OrderByDescending(static b => CastJudge.PreparesOwnCast(b.Card)).ThenByDescending(static b => b.Priority)
+            : bids.OrderByDescending(static b => b.Priority);
+        var best = ordered.FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
@@ -394,8 +403,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ICard card)
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
-        if (_altCostProbe == null) return altBids;
-        foreach (var alt in _altCostProbe.CandidatesFor(card, ctx.Self, ctx))
+        var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
+        if (probe == null) return altBids;
+        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
@@ -572,8 +582,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            // No mill, and no look into an empty library.
-            .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
+            // Judge library activations from public information and keep the reveal source for combat.
+            .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
+                && RevealDamageActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
@@ -1125,9 +1136,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
         || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
+            && (CastJudge.WaitsForOwnMainBonus(ctx, card, definition)
+                || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
+                || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback
                     && !CastJudge.OpensOwnManaFlashback(ctx, card, alternative)))
@@ -1376,6 +1389,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
+        defender = CountedAttackPumpPolicy.SaferFocus(ctx.Self, request, defender, targets);
         object AimOf(Permanent attacker)
         {
             var legal = request.DefendersFor(attacker, attackable);
@@ -1468,8 +1482,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
-            new CombatPlan(attacks)));
+        var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
+        return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
+            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
