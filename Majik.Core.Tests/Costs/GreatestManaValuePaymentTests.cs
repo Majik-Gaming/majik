@@ -6,6 +6,7 @@ using Majik.Core.Costs;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -141,6 +142,57 @@ public sealed class GreatestManaValuePaymentTests(ITestOutputHelper output)
         Payment.IsPayable(verdict, PaymentContext.For(game.Alice)).Should().BeTrue();
         Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse("{12}"), ManaSpendContext.None),
             PaymentContext.For(game.Alice)).Should().BeFalse();
+    }
+
+    // CR 605.2, 106.5. The player may tap for zero. A payment and a bot have no use for it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ZeroIsNotOfferedToAPaymentUnlessAnEarlierActivationCanRaiseIt(bool canRise)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var chair = Chair(game);
+        game.Place(game.Alice, "Phyrexian Tower");
+        var keeper = game.Place(game.Alice, new Creature("Keeper", "{G}", 1, 1));
+        if (canRise) game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(Commander(game), game.Bob, keeper));
+        else Commander(game, owner: game.Bob);
+
+        var request = new PaymentRequest(TotalCost.OfMana(ManaCost.Parse("{R}{R}{R}"), ManaSpendContext.None),
+            PaymentContext.For(game.Alice), null);
+        request.Abilities.Count(offer => offer.Source == chair && offer.Makes.Count == 0).Should().Be(canRise ? 5 : 0);
+        request.Abilities.Count(offer => offer.Source == chair && offer.Makes.Count == 3).Should().Be(5);
+        request.Options.Sources.Single(option => option.Source == chair).Produces.Contains("{?}").Should().Be(canRise);
+
+        var zero = chair.Abilities.OfType<ManaAbility>().First();
+        ManaAbility.TapsForNothing(zero).Should().BeTrue();
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(chair, zero))).Should().BeTrue();
+        chair.IsTapped.Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    // CR 601.2g. While control and mana values stay fixed, the opening amount bounds a maximum that can fall.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(8)]
+    [InlineData(40)]
+    public void ACostOutOfReachBesideAnAltarNeedsNoSearch(int creatures)
+    {
+        using var game = new TestGame();
+        using var faults = EngineDiagnostics.Collect();
+        Chair(game);
+        var commander = Commander(game);
+        for (var i = 1; i < creatures; i++) game.Place(game.Alice, new Creature($"Creature {i}", "{G}", i, 1));
+        game.Place(game.Alice, "Phyrexian Altar");
+        var before = ManaPaymentResolver.OrderedSearchStatesTotal;
+        Payable(4 + creatures + 1).Should().BeFalse();
+        (ManaPaymentResolver.OrderedSearchStatesTotal - before).Should().Be(0);
+        Payable(4 + creatures).Should().BeTrue("the chair is tapped before the commander is sacrificed");
+        faults.Faults.Should().BeEmpty();
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+
+        bool Payable(int amount) => Payment.IsPayable(
+            TotalCost.OfMana(ManaCost.Parse($"{{{amount}}}"), ManaSpendContext.None), PaymentContext.For(game.Alice));
     }
 
     [Theory]

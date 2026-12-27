@@ -113,11 +113,14 @@ public sealed partial class ManaPaymentResolver
 
                 if (postCost is GreatestManaValueTapOutput greatest)
                 {
-                    // A lower candidate, or a tied candidate with a survivor, cannot change the maximum.
-                    // First prove that no payment can change the surviving cards' control or mana value.
-                    if (PaymentCharacteristicStability.IsFixed(payer, greatest.Characteristics, changes, departures: departures,
+                    // While no payment can change the surviving cards' control or mana value, a departure can only
+                    // lower the maximum, so the opening amount bounds it. A lower candidate, or a tied candidate
+                    // with a survivor, cannot change it at all.
+                    if (!PaymentCharacteristicStability.IsFixed(payer, greatest.Characteristics, changes, departures: departures,
                             counterWrites: counterWrites)
-                        && greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
+                        || greatest.In(ManaPaymentState.Start(payer).WithTap(source)) is null) continue;
+                    proof._boundedPostCostOutputs.Add(postCost);
+                    if (greatest.AmountIfUnchanged(payer, departures) is { } countedAmount)
                         proof._postCostAmounts.Add(postCost, countedAmount);
                     continue;
                 }

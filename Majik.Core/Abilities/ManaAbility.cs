@@ -45,7 +45,12 @@ public class ManaAbility : IManaAbility
     public static bool TapsForNothing(IManaAbility ability) =>
         Payments.ManaPaymentState.BaseAbility(ability) is ChosenColorManaAbility { HasLinkedColor: false }
             or ManaAbility { ForEmptySet: true }
-            or ManaAbility { _countedTapOutput: not null, ManaGenerated.IsZero: true };
+            or ManaAbility { HasCountedTapOutput: true, ManaGenerated.IsZero: true };
+
+    /// <summary>Whether no payment can use <paramref name="ability"/>: it <see cref="TapsForNothing"/>, and no earlier
+    /// activation of the payment can change that (CR 601.2g, 605.3a).</summary>
+    internal static bool CannotFundAPayment(IManaAbility ability) => TapsForNothing(ability)
+        && Payments.ManaPaymentState.BaseAbility(ability) is not ManaAbility { PostCostOutput: GreatestManaValueTapOutput { CanRise: true } };
 
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
     internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;

@@ -338,6 +338,11 @@ internal sealed record GreatestManaValueTapOutput(Permanent Source, Quantity.Gre
     internal override CharacteristicSet Characteristics => Amount.Reads;
     protected override ManaCost PreviewFallback => ManaCost.Zero;
 
+    /// <summary>Whether paying a cost could raise the maximum: only the end of a control, copy or type effect
+    /// can, on a commander that is on the battlefield now.</summary>
+    internal bool CanRise => Source.Controller is { Game: { } game } payer && ManaPaymentState.HasTypeEffects(payer)
+        && game.Players.Any(player => player.Zones.Battlefield.CardsView.Any(game.Commanders.IsCommander));
+
     internal ManaCost? AmountIfUnchanged(Player controller, IReadOnlySet<ICard> departures)
     {
         var amount = LiveMaximum(controller);

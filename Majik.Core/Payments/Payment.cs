@@ -589,7 +589,7 @@ public static class Payment
             for (var i = 0; i < abilities.Count; i++)
             {
                 var ability = abilities[i];
-                if (spend.Withholds(ability) || Abilities.ManaAbility.TapsForNothing(ability)
+                if (spend.Withholds(ability) || Abilities.ManaAbility.CannotFundAPayment(ability)
                     || !ManaPaymentResolver.CouldActivate(ability, context.Payer)) continue;
                 foreach (var output in ProjectedManaAbility.For(ability, spend: null, demand: cost.Match.MaximumManaPayment))
                 {
