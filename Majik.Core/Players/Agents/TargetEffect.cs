@@ -39,7 +39,7 @@ public enum TargetPolarity
 public readonly record struct TargetEffect(
     TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0,
     EffectDef.ExileThenReturn? Returns = null, bool? LeavesTapped = null, bool Destroys = false,
-    bool Holds = false)
+    bool Holds = false, EffectDef.CreateCreatureTokens? ExchangeToken = null)
 {
     public static TargetEffect Unknown => default;
 
@@ -122,9 +122,40 @@ public readonly record struct TargetEffect(
         }
         if (effect?.DescribeRecipientChange() is { } read)
             return read.Who is Affected.Target { Slot: var index } && index == slot
-                ? Of(read) with { Returns = effect as EffectDef.ExileThenReturn }
+                ? Of(read) with
+                {
+                    Returns = effect as EffectDef.ExileThenReturn,
+                    ExchangeToken = (effect as EffectDef.TokensForExiledCreatures)?.Token,
+                }
                 : null;
         return null;
+    }
+
+    /// <summary>The value of an exile that gives its target's controller a token, from the visible battlefield.</summary>
+    public int? ExchangeWorth(object candidate, Player self)
+    {
+        if (ExchangeToken is not { } token || candidate is not Permanent { Controller: { } creator } creature)
+            return null;
+        var count = 1;
+        if (creator.Replacements is { } replacements && replacements.Has<TokenCreationIntent>())
+        {
+            var intent = new TokenCreationIntent(creator, token.TokenSpec(), count);
+            foreach (var effect in replacements.Registered<TokenCreationIntent>())
+            {
+                // A known public doubler can be forecast without applying replacements or asking for a choice.
+                if (effect is TokenDoublerReplacement { Source: Permanent { Zone: ZoneType.Battlefield, IsFaceDown: false } source }
+                    && !ReferenceEquals(source, creature) && !replacements.IsGatedByItsSource(effect)
+                    && effect.Applies(intent, []))
+                    count = (int)Math.Min(2L * count, int.MaxValue);
+            }
+        }
+        var tokenValue = (long)token.Power + token.Toughness + 2 * token.Keywords.Count;
+        var creatureValue = creature.IsFaceDown
+            ? Math.Max(0, creature.GetEffectivePower()) + Math.Max(0, creature.GetEffectiveToughness())
+            : SacrificeTradePolicy.GiveUpValue(creature);
+        var taken = creatureValue - count * tokenValue;
+        var opposed = !ReferenceEquals(creator, self) && self.Game?.AreOpponents(self.Id, creator.Id) != false;
+        return (int)Math.Clamp(opposed ? taken : -taken, int.MinValue, int.MaxValue);
     }
 
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;

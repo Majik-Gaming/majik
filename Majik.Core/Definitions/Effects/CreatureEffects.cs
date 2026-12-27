@@ -100,8 +100,7 @@ public abstract partial record EffectDef
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
-            var spec = CreatureTokenSpec(Power, Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
+            var spec = TokenSpec();
             if (!EachPlayer)
             {
                 await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
@@ -110,6 +109,12 @@ public abstract partial record EffectDef
             }
 
             await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
+        }
+
+        internal TokenFactory.TokenSpec TokenSpec()
+        {
+            var keywords = CannotBlock ? Seq.Of([.. Keywords, CombatAbilities.CantBlock]) : Keywords;
+            return CreatureTokenSpec(Power, Toughness, Colors, Subtypes, keywords, TokenAbilities(), ExtraTypes);
         }
 
         // Null without allocating for a plain token: the closures are in a method of their own.

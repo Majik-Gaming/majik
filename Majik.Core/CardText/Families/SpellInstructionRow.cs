@@ -32,6 +32,9 @@ internal abstract class SpellInstructionRow
     /// <summary>Whether the row's spells are those with a kicked form; no other row takes one.</summary>
     internal virtual bool ReadsKicked => false;
 
+    /// <summary>The row reads words that refer to an earlier action within the same paragraph.</summary>
+    internal virtual bool ReadsLeaning => ReadsKicked;
+
     /// <summary>Whether the spell's effect and targets are the row's.</summary>
     internal abstract bool Accepts(SpellDef spell);
 

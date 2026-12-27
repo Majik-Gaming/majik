@@ -69,11 +69,11 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         return null;
     }
 
-    // A paragraph that says how it was cast is read only by the row that reads both ways of casting it.
+    // A row must explicitly handle a reference to the casting or to another action in the paragraph.
     private protected override bool ReadsLeaning(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)
-            if (row.ReadsKicked && row.Candidate(paragraph)) return true;
+            if (row.ReadsLeaning && row.Candidate(paragraph)) return true;
         return false;
     }
 

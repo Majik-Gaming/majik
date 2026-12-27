@@ -51,6 +51,8 @@ public static class RequiredTargetsPolicy
     private static bool Worth(EffectDef effect, int slots, Func<int, TargetSpec> spec, int atLeast, TargetChooser chooser,
         GameContext ctx)
     {
+        // The exact X and the value of each exchange are judged together by AimedByXPolicy.
+        if (effect is EffectDef.TokensForExiledCreatures) return true;
         var changes = Changes(effect);
         foreach (var change in changes)
         {
