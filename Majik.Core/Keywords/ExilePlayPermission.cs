@@ -256,9 +256,8 @@ public static class ExilePlayPermission
         Action<StepStartedEvent>? onStep = null;
         onTurn = e =>
         {
-            if (!ReferenceEquals(e.Player, caster)) return;
             laterTurnBegan = true;
-            onFinalTurn?.Invoke();
+            if (ReferenceEquals(e.Player, caster)) onFinalTurn?.Invoke();
         };
         onStep = e =>
         {
