@@ -1004,6 +1004,29 @@ def card_selection_cases():
         text = (root / factory).read_text(encoding="utf-8")
         check(ct.borrowed_names(root, (None, text)) == {"Ada"}, "cards: a factory takes its name from the definition class")
 
+        api = "Majik.Core.Api.Tests"
+        guard = '// [Trait("Category", "Guard")] "Fire"\n'
+        for name in ("CardInAGameTests", "PoolGuardTests", "FamilyMutantCountTests"):
+            write(root, f"{api}/Families/{name}.cs", csfile(f"{api}.Families", name) + guard)
+        named = ct.naming_tests(root, ["Fire // Ice"], [], PROJECTS)
+        check(named == {api: {("class", "Families.CardInAGameTests")}},
+              f"card run: a family game tagged Guard that names a face runs, no pool guard, no reader ({dict(named)})")
+
+        trait = '    [Trait("ReleaseCohortFiltered", "check")]\n'
+        source = csfile(f"{api}.Families", "NewFamilyTests", "HalfReadTests", "NoCheckTests")
+        source = source.replace("    [Fact]\n", trait + "    [Fact]\n", 2)
+        source = source.replace("public class NoCheckTests", '    [Trait("ReleaseCohortFiltered", "check")] public void U() { }\n'
+                                "public class NoCheckTests")
+        write(root, f"{api}/Families/NewFamilyTests.cs", source)
+        checked = ct.checked_families(root, PROJECTS)
+        check(checked == {api: {("class", "Families.NewFamilyTests"), ("class", "Families.HalfReadTests")}},
+              f"card run: a family class with a per-card check needs no row ({dict(checked)})")
+        index, notes = ct.selected_index(root, checked), []
+        check(ct.card_methods(api, "Families.NewFamilyTests", index, notes) == ["T"] and not notes,
+              f"card run: the check methods of a class are read ({notes})")
+        check(ct.card_methods(api, "Families.HalfReadTests", index, notes) == [] and len(notes) == 1,
+              f"card run: a check that cannot be read runs the whole class and says so ({notes})")
+
 
 def card_row_cases(real_rows):
     for what, row in (("a touched @cards row", tsv("@cards", "Majik.Core.Tests", "touched", "-", "-", "e")),
@@ -1229,6 +1252,9 @@ def card_run_cases():
         write(root, family, csfile("Majik.Core.Api.Tests.Families", "OneFamilyTests", "SentinelTests")
               .replace("    public void T()", "    public void One()")
               .replace("    public void One()", '    [Trait("ReleaseCohortFiltered", "check")]\n    public void One()', 1))
+        write(root, "Majik.Core.Api.Tests/Families/RowlessTests.cs",
+              csfile("Majik.Core.Api.Tests.Families", "RowlessTests")
+              .replace("    [Fact]", '    [Trait("ReleaseCohortFiltered", "check")]\n    [Fact]'))
         write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
         projects_of(root)
         repo.commit("cards")
@@ -1255,7 +1281,7 @@ def card_run_cases():
                     project = pathlib.Path(command[2]).stem
                     names = [] if unlisted else [f"{project}.Zones.ZoneTests.One", f"{project}.Cards.BeaTests.One",
                                                  f"{project}.Families.OneFamilyTests.One", f"{project}.Families.OneFamilyTests.Other",
-                                                 f"{project}.Families.SentinelTests.One"]
+                                                 f"{project}.Families.SentinelTests.One", f"{project}.Families.RowlessTests.T"]
                     if project == "Majik.Core.Api.Tests":
                         names = [n for n in names if ".Families." in n]
                     listed_names[project] = names
@@ -1313,6 +1339,7 @@ def card_run_cases():
         status, calls, out, err = card_run()
         check(status == 0 and all(c[1] == ["Bea"] for c in calls)
               and "FullyQualifiedName=Majik.Core.Api.Tests.Families.OneFamilyTests.One" in calls[0][2]
+              and "FullyQualifiedName=Majik.Core.Api.Tests.Families.RowlessTests.T" in calls[0][2]
               and "SentinelTests" not in calls[0][2] and "TRX 4.00 s" in out,
               f"card run: one card runs its scoped family check and reports timing, excluding the sentinel ({out}, {err})")
         write(root, "Majik.Core/CardData/Cards/fire.json", '{"name": "Fire"}')

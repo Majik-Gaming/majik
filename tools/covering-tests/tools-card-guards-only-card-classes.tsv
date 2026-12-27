@@ -1,228 +1,36 @@
 # path	project	kind	target	seconds	evidence
 # Card timings are the larger summed class times from the one-card and two-card Windows probes (rounded to 0.01 s).
-@cards	Majik.Core.Api.Tests	class	Families.ActivatedLootProofTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.ActivatedRestrictionPoolGuardTests	1.64	Project item 358571476: red on #7136
-@cards	Majik.Core.Api.Tests	class	Families.AdditionalLandPlaySpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	0.03	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.AttachedAttackInAGameTests	0.83	Project item 358571476: red on #7168
-@cards	Majik.Core.Api.Tests	class	Families.AttachedAttackReleasedCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.AttackEachCombatProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.AttackPermissionProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.AttackedPlayerRewardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BackupLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BasicLandSearchLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BlockingPairProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BlockingRestrictionProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	0.46	Project item 358571476: red on #7086; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BushidoLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.BushidoProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.CastFromHandSpellInAGameTests	5.83	Project item 358571476: red on #7065; changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.CastManaDrawProofTests	8.37	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CastManaValueBounceInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ChangelingInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ChangelingProofTests	0.33	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	1.82	Project item 358571476: red on #7060
-@cards	Majik.Core.Api.Tests	class	Families.CombatDeclarationProofTests	0.09	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CombatRestrictionProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CombatRestrictionSpellsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CommanderChoiceSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CommanderIdentityLifeDrawLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CommanderIdentityManaLinesInAGameTests	4.31	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CommanderIdentityScryManaLinesInAGameTests	0.12	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ConditionalCombatRestrictionProofTests	0.34	Project item 358571476: red on #7084; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ControllerAuraCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ConvokeProofTests	0.04	Project item 358571476: red on #7164; changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.CopiedPermanentAbilitiesInAGameTests	1.83	Project item 358571476: red on #7163
 @cards	Majik.Core.Api.Tests	class	Families.CopyTargetSpellProofTests	0.02	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CostRowActivationInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CouldProduceManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.CountedAmountRowProofTests	0.02	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	5.79	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CounterExileInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CrewLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.CyclingLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DamageToAnyTargetLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DemonstrateInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DestroyTargetLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	0.05	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DiesDrawProofTests	0.1	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DiscardThenDrawSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	0.68	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DrawCardsLinesInAGameTests	0.01	Project item 358571476: red on #7106, #7109; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	5.46	Project item 358571476: red on #7106, #7109; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersAsCopyInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersDamageTargetOpponentLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersDamageTargetOpponentProofTests	0.04	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersDrawLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersGainLifeLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersGainLifeProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedProofTests	1.28	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessOpponentCountProofTests	4.27	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessOpponentsLandsProofTests	0.13	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessOpponentsLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessPlayerLifeLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EntersTappedUnlessPlayerLifeProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EquipLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EquippedCreatureGetsLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.EquippedCreatureGetsProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ExaltedProofTests	0.08	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ExileTopForPlaySpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ExileTopForPlaySpellProofTests	0.04	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ExpendGraveyardReturnInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FabricateLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FetchLandLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FilterManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.FixedDividedDamageProofTests	0.07	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FlashLinesInAGameTests	2.64	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FlashPermissionLinesInAGameTests	0.15	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.FlashbackProofTests	0.94	Project item 358571476: red on #7106; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GeneratedCyclingInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GraveyardReturnActivationInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GroupDamageLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.GroupGoadSpellProofTests	0.09	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GroupRemovalLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.GroupTapManaInAGameTests	0.3	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.HarmonizeProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.HeldManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.HideawayLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.IndestructibleLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.InfectLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	1.89	Project item 358571476: red on #7086, #7185; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.InstructionSpellProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.IntrinsicColorProtectionInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.KeigaDeathControlInAGameTests	11.67	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.KeywordActionLinesInAGameTests	0.01	Project item 358571476: red on #7106; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.KickedSpellProofTests	7.56	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.KindSpellsCannotBeCounteredInAGameTests	0.06	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandCountEntersTappedLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandEntersReturnALandLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandSearchActivationCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandSearchActivationProofTests	2.7	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandSearchSeveralCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandSearchSpellCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandSearchSpellProofTests	0.12	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandTokenActivationGrantInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandfallPumpInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandfallPumpProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LandwalkLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LastExiledCharacteristicsLinesInAGameTests	0.02	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LeavesReturnExiledLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeLibraryInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.LookAndDistributeProofTests	0.04	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LoyaltyLineInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	0.17	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.MeleeFamilyInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ModalSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.NoMaximumHandSizeLinesInAGameTests	1.96	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.OpportunisticDragonInAGameTests	20.75	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.OrderedStepsSpellInAGameTests	0.01	Project item 358571476: red on #7106, #7109; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.OrdinaryCreatureAuraInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PaidManaDefinitionInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PaidManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PainManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PartnerLinesInAGameTests	3.31	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PayAndTapTargetProofTests	3.11	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PayAndTapToSurveilLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PayLifeOrEntersTappedLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PlayExiledCardActivationLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.PlayersDrawRowProofTests	5.88	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PrintedZoneAbilityLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ProwessLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ProwessProofTests	0.15	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PumpActivationProofTests	2.26	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	1.86	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PutCountersSpellInAGameTests	0.01	Project item 358571476: red on #7109; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	0.08	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.QualifiedCreatureEntryCopyInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.RegenerateSelfLineProofTests	0.29	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.RenownLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.ReorderLibraryTopProofTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.ReselectAttackProofTests	0.08	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.ReturnTargetSpellProofTests	0.41	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.RevealOrEntersTappedLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	0.26	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.SelfCostReductionCardsInAGameTests	2.79	Project item 358571476: red on #7143
-@cards	Majik.Core.Api.Tests	class	Families.SelfCostReductionLinesInAGameTests	0.26	Project item 358571476: red on #7109; changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.SelfEntryOrAttackExileCountPartitionTests	5.03	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.SelfEntryPowerDrawInAGameTests	0.29	Project item 358571476: red on #7068
-@cards	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	0.01	Project item 358571476: red on #7079; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	0.46	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.SelfTriggerCreatureTokenInAGameTests	8.17	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ShufflePermanentAndRevealLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	4.6	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SoulshiftLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SoulshiftProofTests	1.1	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	0.01	Project item 358571476: red on #7086; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SpellCostReductionLinesInAGameTests	0.18	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	0.01	Project item 358571476: red on #7106; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticBaseAndTypeLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	0.55	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionProofTests	0.22	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticCountBonusInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.StaticDoesNotUntapProofTests	25.63	Project item 358571476: red on #7108; changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.StaticFlashbackGrantInAGameTests	9.85	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.StaticGoadLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticGrantLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticGrantProofTests	0.18	Project item 358571476: red on #7079; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StaticKeywordProofTests	0.15	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StationSymbolLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.StormKeywordProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	9.86	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.SuspendDefinitionsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TapCostEffectProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TapForManaLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TapForManaProofTests	49.36	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TappedForManaInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetCreatureGetsLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedDamageActivationProofTests	0.7	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedDamageLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedDamageProofTests	0.2	Project item 358571476: red on #7086, #7185; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedRemovalActivationProofTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellProofTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	20.28	Project item 358571476: red on #7064
-@cards	Majik.Core.Api.Tests	class	Families.TemporaryCreatureEntryCopyInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TendershootDryadInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ThisSpellCannotBeCounteredInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.TokenCopyOriginalsInAGameTests	1.39	Project item 358571476: red on #7163
-@cards	Majik.Core.Api.Tests	class	Families.TokensPerPlacedCounterInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.ToxicLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.TriggerConditionsOnCardsInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.TriggerProductClosedTableTests	10.29	Project item 358571476: red on #7110, #7119
-@cards	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	0.75	Project item 358571476: red on #7149; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.UndyingLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.UnleashLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.UnreadKeywordListGuardTests	7.73	Project item 358571476: red on #7185
-@cards	Majik.Core.Api.Tests	class	Families.VoteSpellInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.WatchedDeathCornersInAGameTests	0.43	Project item 358571476: red on #7126
-@cards	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	13.99	Project item 358571476: red on #7149, #7179; changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
-@cards	Majik.Core.Api.Tests	class	Families.WitherLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 @cards	Majik.Core.Api.Tests	class	Families.YourEndStepTokenInAGameTests	5.96	Project item 358571476: red on #7168
-@cards	Majik.Core.Api.Tests	class	Families.ZoneKeywordLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	reader edits change the proof inventory
 Majik.Core.Api.Tests/Families/**	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	family proof and game edits change the proof inventory
 Majik.Core/Cards/Permanent.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#7083: copying changes the source used in proof games

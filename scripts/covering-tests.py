@@ -70,6 +70,8 @@ CARDS_COMMAND = "tools/card-guards.sh"
 REMOTE = "tools/test-remote.sh"
 # The test projects whose tests play single cards: a test that names a changed card there is run.
 NAMING_PROJECTS = ("Majik.Core.Tests", "Majik.Core.Api.Tests")
+# Family tests that judge the families' readers, not cards: each takes minutes.
+READER_LANES = ("Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.Fixtures.")
 GUARD_TRAIT = re.compile(r'\[\s*Trait\(\s*"Category"\s*,\s*"Guard"\s*\)')
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 # [CardName(Ident)] names the card of a const of the same file.
@@ -102,6 +104,7 @@ CLASS_RE = re.compile(
 NAMESPACE_RE = re.compile(rf"^namespace\s+({IDENT}(?:\.{IDENT})*)\s*;", re.M)
 BLOCK_NAMESPACE_RE = re.compile(rf"^namespace\s+{IDENT}(?:\.{IDENT})*\s*(?:\{{|$)", re.M)
 TEST_ATTR_RE = re.compile(r"\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)\b")
+CHECK_TRAIT = 'Trait("ReleaseCohortFiltered", "check")'
 CARD_CHECK = re.compile(
     rf'^    \[Trait\("ReleaseCohortFiltered", "check"\)\][^\n]*\n'
     rf'(?:    (?:\[[^\n]+|//[^\n]*)\n)*    public (?:async )?(?:void|Task) ({IDENT})\(', re.M)
@@ -841,14 +844,22 @@ def grep_files(root, how, where):
     return sorted(p.decode("utf-8", "surrogateescape") for p in raw.stdout.split(b"\0") if p.endswith(b".cs"))
 
 
+def plays_its_cards(target):
+    """Whether a Guard class that names a card is that card's game test: the family games carry the trait
+    for their CI leg. A *GuardTests class and a reader lane judge the whole pool."""
+    return (target.startswith("Families.") and not target.endswith("GuardTests")
+            and not target.startswith(READER_LANES))
+
+
 def naming_tests(root, cards, paths, projects):
     """{project: {("class", target)}}: the test classes whose source names a changed card ("Name") or
-    a changed factory or definition class. A guard class is left out: it judges the whole pool and has
-    its own @cards row when it can be narrowed."""
+    a changed factory or definition class. A guard class is left out unless plays_its_cards: it judges the
+    whole pool and has its own @cards row when it can be narrowed."""
     where = [f"{project}/" for project in NAMING_PROJECTS if project in projects]
     literals = []
-    for card in cards:
-        literals += ["-e", '"' + card.replace("\\", "\\\\").replace('"', '\\"') + '"']
+    # A test may name one face of a card (CR 712, 709).
+    for name in dict.fromkeys(name for card in cards for name in (card, *card.split(" // "))):
+        literals += ["-e", '"' + name.replace("\\", "\\\\").replace('"', '\\"') + '"']
     stems = sorted({pathlib.PurePosixPath(p).stem for p in paths
                     if FACTORY_PATH.fullmatch(p) or DEFINED_PATH.fullmatch(p)})
     found = set()
@@ -860,14 +871,15 @@ def naming_tests(root, cards, paths, projects):
     for path in sorted(found):
         project = path.split("/", 1)[0]
         text = read_text(pathlib.Path(root) / path)
-        if text is None or GUARD_TRAIT.search(text):
+        if text is None:
             continue
+        guard = GUARD_TRAIT.search(text)
         namespace, classes, has_tests, problem = parse_cs(text)
         if problem or not has_tests or not namespace:
             continue
         for name in classes:
             target = relative_target(project, namespace, name)
-            if target is not None:
+            if target is not None and (not guard or plays_its_cards(target)):
                 selection[project].add(("class", target))
     return selection
 
@@ -1049,16 +1061,50 @@ def card_clauses(project, targets, scoped):
     return clauses
 
 
-def card_methods(project, target, index):
-    """Read the filtered-check methods declared in this class, including its partial files."""
-    methods = set()
+def class_bodies(source):
+    """(class name, start, end) of each top-level class of a source file."""
+    declarations = list(CLASS_RE.finditer(source))
+    ends = [match.start() for match in declarations[1:]] + [len(source)]
+    return [(match[1], match.end(), end) for match, end in zip(declarations, ends)]
+
+
+def checked_families(root, projects):
+    """{project: {("class", target)}}: every family class that declares a per-card check. They are read
+    from the sources, so a new one needs no @cards row."""
+    where = [f"{project}/" for project in NAMING_PROJECTS if project in projects]
+    selection = collections.defaultdict(set)
+    for path in grep_files(root, ["-F", "-e", CHECK_TRAIT], where):
+        project = path.split("/", 1)[0]
+        text = read_text(pathlib.Path(root) / path)
+        if text is None:
+            continue
+        namespace, _, _, problem = parse_cs(text)
+        if problem or not namespace:
+            raise Problem(f"{show(path)}: it declares a per-card check, but its classes cannot be read")
+        for name, start, end in class_bodies(text):
+            target = relative_target(project, namespace, name)
+            if target and target.startswith("Families.") and CHECK_TRAIT in text[start:end]:
+                selection[project].add(("class", target))
+    return selection
+
+
+def card_methods(project, target, index, notes):
+    """Read the filtered-check methods declared in this class, including its partial files. [] runs the
+    whole class: it declares none, or one that cannot be read."""
+    methods, unread = set(), False
     for path in index.classes.get((project, target), ()):
         source = index.texts[path]
-        declarations = list(CLASS_RE.finditer(source))
-        for number, match in enumerate(declarations):
-            if match[1] == target.rsplit(".", 1)[-1]:
-                end = declarations[number + 1].start() if number + 1 < len(declarations) else len(source)
-                methods.update(CARD_CHECK.findall(source, match.end(), end))
+        for name, start, end in class_bodies(source):
+            if name != target.rsplit(".", 1)[-1]:
+                continue
+            checks = list(CARD_CHECK.finditer(source, start, end))
+            methods.update(check[1] for check in checks)
+            unread = unread or any(
+                not any(check.start() <= trait.start() < check.end() for check in checks)
+                for trait in re.compile(re.escape(CHECK_TRAIT)).finditer(source, start, end))
+    if unread:
+        notes.append(f"{target}: a per-card check could not be read, so the whole class runs")
+        return []
     return sorted(methods)
 
 
@@ -1167,7 +1213,8 @@ def card_project_run(root, project, preflight, rows, env, runner, out, limit):
     total = sum(reported.values())
     print(f"# {project}: {total} results in TRX (includes deferred theory rows)", file=out)
     if total > limit:
-        failed.append(f"{project}: {total} reported cases exceed the {limit}-case limit after theory expansion")
+        failed.append(f"{project}: {total} reported cases exceed the {limit}-case limit after theory expansion; "
+                      "use --max-cases N to override")
     for row in rows:
         observed = seconds.get(f"{project}.{row.target}")
         if observed is not None and (observed > 3 * row.seconds or row.seconds > 3 * observed):
@@ -1218,8 +1265,9 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
         for row in card_rows:
             selection[row.project].add((row.kind, row.target))
         named = naming_tests(root, cards, paths, projects)
-        for project, targets in named.items():
-            selection[project].update(targets)
+        for found in (named, checked_families(root, projects)):
+            for project, targets in found.items():
+                selection[project].update(targets)
         index = selected_index(root, selection)
         errors = table_source_errors(card_rows, index)
         if errors:
@@ -1244,9 +1292,12 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, li
             pathlib.Path(f"{listing}.card-guards").touch()
             prepared = {}
             for project in sorted(selection):
-                scoped = {target: card_methods(project, target, index)
-                          for kind, target in selection[project] - named.get(project, set())
+                unread = []
+                scoped = {target: card_methods(project, target, index, unread)
+                          for kind, target in sorted(selection[project] - named.get(project, set()))
                           if target.startswith("Families.")}
+                for note in unread:
+                    print(f"card-guards: {note}", file=err)
                 clauses = card_clauses(project, selection[project], scoped)
                 prepared[project] = card_preflight(root, project, clauses, pathlib.Path(folder), env, runner, out, limit)
             failed = []
