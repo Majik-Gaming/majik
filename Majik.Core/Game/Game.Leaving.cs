@@ -188,6 +188,15 @@ public sealed partial class Game
         lock (_departures)
         {
             var leaving = players.Where(p => !p.HasLost).Distinct().ToList();
+            // CR 800.4i. Snapshot all named seats before any simultaneous departure changes the game.
+            if (Memory.TracksAnyBattlefield && leaving.Exists(player => Memory.TracksBattlefieldOf(player.Ref))
+                && Players.Count(p => !p.HasLost) - leaving.Count >= 2)
+            {
+                using var scope = EnterScope();
+                var last = Layers.Legacy.LegacyBoard.Capture(this).Compute();
+                foreach (var player in leaving)
+                    Memory.RecordBattlefieldOf(player.Ref, last);
+            }
             var order = _departures.Count == 0 ? 1 : _departures[^1].Order + 1;
             foreach (var player in leaving)
             {

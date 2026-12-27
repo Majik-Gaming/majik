@@ -7,6 +7,7 @@ internal sealed class EachStepRow : TriggerEventRow
 {
     internal override string Id => "each-step";
     internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
-    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent | TriggerOffer.TurnPlayer;
+    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords
+        or EffectDef.PutCountedCounters { Count: QuantityDef.ControlledByNamedPlayer { Who: QuantityDef.CountedPlayer.TurnPlayer } };
 }

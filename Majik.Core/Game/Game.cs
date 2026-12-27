@@ -108,7 +108,9 @@ public sealed partial class Game
     }
 
     /// <summary>CR 603.10a / 608.2h — the last known information of this game.</summary>
-    internal LastKnownStore Memory { get; } = new();
+    internal LastKnownStore Memory { get; set; } = new();
+
+    internal void TrackDepartureBattlefield(Player player) => Memory = Memory.TrackingBattlefieldOf(player.Ref);
 
     /// <summary>CR 607.2a — which cards each object of this game has exiled.</summary>
     internal ExileLinks ExileLinks { get; } = new();

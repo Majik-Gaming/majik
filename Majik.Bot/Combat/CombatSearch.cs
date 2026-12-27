@@ -72,6 +72,13 @@ internal static class CombatSearch
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
+        Dictionary<Permanent, double>? hitRewards = null;
+        foreach (var attacker in usable)
+        {
+            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
+            if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+        }
+
         var memo = new BlockLegalityMemo();
         var sharedBlocks = SurvivalBlocks.ExtraCapacity(usable.Count, oppBlockers) is not null;
         // Spread the forecast's work over the attacker subsets; each forecast
@@ -87,9 +94,9 @@ internal static class CombatSearch
         // Pass 1: greedy block projection over all attacker subsets.
         var (best, bestScore) = SearchSubsets(
             usable, oppBlockers, opp, weights,
-            (subset, blockers) => sharedBlocks
+            WithHitRewards((subset, blockers) => sharedBlocks
                 ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, pump?.Project(subset))
-                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -104,7 +111,8 @@ internal static class CombatSearch
             var deepScored = new List<(IReadOnlyList<Permanent> subset, double score, bool deep)>();
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
-                (subset, blockers) => ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
+                WithHitRewards((subset, blockers) =>
+                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -113,6 +121,21 @@ internal static class CombatSearch
 
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
+    }
+
+    private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
+        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards)
+    {
+        return rewards is null ? score : AddRewards(score, rewards);
+
+        static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
+            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double> rewards) =>
+            (attackers, blockers) =>
+            {
+                var worth = score(attackers, blockers);
+                for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
+                return worth;
+            };
     }
 
     /// <summary>CR 506.5 — it can't attack alone.</summary>

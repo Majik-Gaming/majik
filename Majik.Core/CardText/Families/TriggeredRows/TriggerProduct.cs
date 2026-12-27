@@ -99,6 +99,9 @@ internal enum TriggerOffer
     /// <summary>The controller declared an attack (CR 508.3, 508.6).</summary>
     ControllerAttacks = 16777216,
 
+    /// <summary>The active player named by the step that fired this ability (CR 102.1, 603.2).</summary>
+    TurnPlayer = 1 << 25,
+
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,
 }

@@ -1286,6 +1286,18 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
+        // CR 603.2, 800.4i. Bind the player from this event, and keep their last battlefield if they leave.
+        if (DefinedEffect is Definitions.EffectDef.PutCountedCounters { Count: Definitions.QuantityDef.ControlledByNamedPlayer count })
+        {
+            var countedPlayer = count.Who switch
+            {
+                Definitions.QuantityDef.CountedPlayer.AttackedPlayer => Firing.Attack?.Attacked as Player,
+                Definitions.QuantityDef.CountedPlayer.TurnPlayer => (e as StepStartedEvent)?.Player,
+                _ => Firing.Player,
+            };
+            SetTriggeringPlayer(countedPlayer);
+            if (countedPlayer?.Game is { } countedGame) countedGame.TrackDepartureBattlefield(countedPlayer);
+        }
         // CR 608.2h. Only an interested frame keeps the exact spell and asks its card to freeze power at departure.
         if (ReadsCastSpellPower && e is Domain.DomainEvents.SpellCastEvent
             { Spell: Spells.Spell { IsCopy: false, Card: Card { Zone: ZoneType.Stack } spellCard, SourceObject: { } named } spell }
