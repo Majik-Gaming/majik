@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// shape as <see cref="CharmingPrinceFactory"/>:
 /// <list type="number">
 ///   <item>CR 121.1 — the controller draws one card (always), routed through
-///   <see cref="Fx.DrawCards(Player, int)"/> so draw-replacements (Dredge etc.)
+///   <see cref="Fx.DrawCardsAsync"/> so draw-replacements (Dredge etc.)
 ///   and the empty-library SBA flag (CR 104.3c / 704.5b) apply.</item>
 ///   <item>CR 701.8 — "unless you control another creature with power 2 or
 ///   less": the discard is SKIPPED when the controller controls at least one
@@ -105,7 +105,7 @@ public static class SplitskinDollFactory
                 var controller = rc.You(abilitySource);
 
                 // CR 121.1 — always draw one card first.
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
                 // CR 701.8 — "unless you control another creature with power 2
                 // or less". "another" (CR 109.5) excludes the Doll itself; the

@@ -87,9 +87,9 @@ public static class PuresteelPaladinFactory
 
         var drawEffect = new Effect(
             "Puresteel Paladin — may draw a card when an Equipment enters under your control",
-            () =>
+            async rc =>
             {
-                Fx.DrawCards(owner, 1);
+                await Fx.DrawCardsAsync(owner, 1, rc).ConfigureAwait(false);
             });
 
         var drawTrigger = new TriggeredAbility(

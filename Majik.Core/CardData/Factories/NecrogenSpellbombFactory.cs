@@ -131,7 +131,7 @@ public static class NecrogenSpellbombFactory
             {
                 await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
 
-                Fx.DrawCards(owner, 1);
+                await Fx.DrawCardsAsync(owner, 1, rc).ConfigureAwait(false);
             });
 
         var drawAbility = new ActivatedAbility(

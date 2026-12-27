@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR 205.3) with mana value 4 or greater (CR 202.3 — mana value is the printed
 /// cost's <see cref="ManaCost.TotalValue"/>). On resolution it runs the printed
 /// three-part effect (CR 608.2 — resolved as one instruction in order):
-///   * the controller draws a card (CR 120) via <see cref="Fx.DrawCards"/>;
+///   * the controller draws a card (CR 120) via <see cref="Fx.DrawCardsAsync"/>;
 ///   * the controller gains 1 life (CR 119.3) via <see cref="Fx.GainLife"/>;
 ///   * a +1/+1 counter is placed on Helga (CR 122 / CR 121.2) via
 ///     <see cref="Majik.Core.Services.CountersService.Add"/>, routed through the replacement bus so
@@ -169,14 +169,14 @@ public static class HelgaSkittishSeerFactory
             return ManaCost.Parse(e.Spell.Card.ManaCost).TotalValue >= ManaValueThreshold;
         });
 
-        var effect = Effect.WithContext(
+        var effect = new Effect(
             $"{CardName} — draw a card, gain 1 life, and put a +1/+1 counter on Helga",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(card);
 
                 // CR 120 — you draw a card.
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
                 // CR 119.3 — you gain 1 life.
                 Fx.GainLife(controller, 1);

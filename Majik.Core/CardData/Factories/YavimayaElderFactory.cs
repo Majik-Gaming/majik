@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AdditionalCost.Sacrifice"/> on the elder itself (NO {T} pip —
 ///   the printed line is just "{2}, Sacrifice this creature:"). Resolution
 ///   moves the elder to its owner's graveyard and draws one card for the
-///   controller via <see cref="Fx.DrawCards"/>. Same sac-draw shape as Pyrite
+///   controller via <see cref="Fx.DrawCardsAsync"/>. Same sac-draw shape as Pyrite
 ///   Spellbomb's {R} cantrip mode. Sacrificing the elder this way naturally
 ///   triggers its own dies ability (CR 603.6c) when registered with a
 ///   TriggerManager.
@@ -149,7 +149,7 @@ public static class YavimayaElderFactory
             async rc =>
             {
                 await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
-                Fx.DrawCards(rc.You(abilitySource), 1); // CR 109.5, 113.8
+                await Fx.DrawCardsAsync(rc.You(abilitySource), 1, rc).ConfigureAwait(false); // CR 109.5, 113.8
             });
 
         var drawAbility = new ActivatedAbility(

@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   its evoke cost was paid, sacrifice it") is attached here via
 ///   <see cref="EvokeFactory.Build"/>.
 /// - <b>ETB triggered ability</b>: when Mulldrifter enters, its controller
-///   draws two cards. Routed through <see cref="Fx.DrawCards"/> so the
+///   draws two cards. Routed through <see cref="Fx.DrawCardsAsync"/> so the
 ///   replacement bus (Dredge / Alms Collector / future "draw → reveal"
 ///   replacements) gets a shot per-draw and an empty library stamps the
 ///   SBA loss flag (CR 704.5b) on draw #1 without crashing draw #2.
@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 /// per-trigger stack ordering, which is what matters for correctness.
 ///
 /// ## Deferred (v1 gaps)
-/// - <b>"Draw cards" replacement bus integration</b>: <see cref="Fx.DrawCards"/>
+/// - <b>"Draw cards" replacement bus integration</b>: <see cref="Fx.DrawCardsAsync"/>
 ///   already routes per-draw through <c>Player.Replacements</c> — no
 ///   additional plumbing here. The trigger body is a thin wrapper.
 /// </summary>
@@ -111,14 +111,14 @@ public static class MulldrifterFactory
         // ----------------------------------------------------------------
         // ETB triggered ability (CR 603.6a).
         //   "When Mulldrifter enters, draw two cards."
-        // Routed through Fx.DrawCards so the replacement bus + empty-
+        // Routed through Fx.DrawCardsAsync so the replacement bus + empty-
         // library SBA flag fire per CR 121.1 + CR 704.5b. No targets.
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: draw {DrawAmount} cards",
-            rc => Fx.DrawCards(rc.You(abilitySource), DrawAmount));
+            async rc => await Fx.DrawCardsAsync(rc.You(abilitySource), DrawAmount, rc).ConfigureAwait(false));
 
         var etb = new TriggeredAbility(
             source: card,

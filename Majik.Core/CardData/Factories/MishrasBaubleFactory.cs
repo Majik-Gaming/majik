@@ -151,11 +151,11 @@ public static class MishrasBaubleFactory
                 // ability was set up — is what we go with here.
                 var activatedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
                 DelayedTriggeredAbility? delayed = null;
-                var drawEffect = Effect.WithContext(
+                var drawEffect = new Effect(
                     "Mishra's Bauble: draw a card (delayed upkeep)",
-                    drawing =>
+                    async drawing =>
                     {
-                        Fx.DrawCards(drawing.YouOf(you), 1); // CR 603.7d
+                        await Fx.DrawCardsAsync(drawing.YouOf(you), 1, drawing).ConfigureAwait(false); // CR 603.7d
                     });
 
                 delayed = new DelayedTriggeredAbility(

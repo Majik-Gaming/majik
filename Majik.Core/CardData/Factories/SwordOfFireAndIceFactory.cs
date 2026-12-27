@@ -178,7 +178,7 @@ public static class SwordOfFireAndIceFactory
         TriggeredAbility? combatTrigger = null;
         var combatEffect = new Effect(
             $"{CardName}: deal 2 damage to any target and draw a card",
-            () =>
+            async rc =>
             {
                 // 1) Deal 2 damage to the chosen "any target". No-op when
                 //    no target was supplied (CR 608.2b — do as much as
@@ -193,7 +193,7 @@ public static class SwordOfFireAndIceFactory
 
                 // 2) Draw a card. Empty-library flags the loss-condition
                 //    SBA stamp (CR 704.5b / 120.3).
-                DrawOne(owner);
+                await DrawOneAsync(owner, rc).ConfigureAwait(false);
             });
 
         combatTrigger = new TriggeredAbility(
@@ -237,8 +237,8 @@ public static class SwordOfFireAndIceFactory
     /// simple-draw shape used by other shape-only factory paths
     /// (see <see cref="SkullclampFactory"/>).
     /// </summary>
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }

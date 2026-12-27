@@ -129,8 +129,8 @@ public static class FireProphecyFactory
                         if (creature.Zone != ZoneType.Battlefield) return;
                         Fx.DealDamage(creature, Damage);
                     }),
-                    Fx.Inline("Fire Prophecy: may bottom a card, then draw", () =>
-                        ResolveRummage(controller, mayBottom, cardChooser)),
+                    Fx.Inline("Fire Prophecy: may bottom a card, then draw", async rc =>
+                        await ResolveRummageAsync(controller, mayBottom, cardChooser, rc).ConfigureAwait(false)),
                 };
             });
     }
@@ -140,10 +140,10 @@ public static class FireProphecyFactory
     /// you do, draw a card." (CR 608.2 — sequential; the draw is gated on a
     /// card actually being bottomed.)
     /// </summary>
-    private static void ResolveRummage(
+    private static async ValueTask ResolveRummageAsync(
         Player controller,
         Func<bool>? mayBottom,
-        Func<IReadOnlyList<ICard>, ICard?>? cardChooser)
+        Func<IReadOnlyList<ICard>, ICard?>? cardChooser, ResolutionContext rc)
     {
         // "You may" — decline by default (v1 conservative posture).
         if (mayBottom == null || !mayBottom()) return;
@@ -162,6 +162,6 @@ public static class FireProphecyFactory
         // "If you do, draw a card." A single top-of-library draw; an empty
         // library flags the player for SBA loss (CR 704.5b), mirroring
         // IzzetCharmFactory's loot draw.
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
     }
 }

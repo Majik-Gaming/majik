@@ -177,7 +177,7 @@ public static class HighwayRobberyFactory
                 // ----------------------------------------------------------
                 if (!paid) return;
 
-                Fx.DrawCards(caster, DrawCount);
+                await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
             }),
         };
     }

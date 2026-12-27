@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///        default (matches v1 picker policy of
 ///        <see cref="InsolentNeonateFactory"/>).</item>
 ///    </list>
-///    Effect: <see cref="TokenFactory.CreateFood"/> + <see cref="Fx.DrawCards"/>(1).
+///    Effect: <see cref="TokenFactory.CreateFood"/> + <see cref="Fx.DrawCardsAsync"/>(1).
 ///    Per Modern's Cookbook combo lines, the draw is a single top-of-library
 ///    draw (CR 121.1).
 ///
@@ -129,9 +129,9 @@ public static class UnderworldCookbookFactory
         Player owner,
         ZoneService? zoneService)
     {
-        var foodEffect = Effect.WithContext(
+        var foodEffect = new Effect(
             $"{CardName}: create a Food token, then draw a card",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(card);
                 // CR 111.10 — Food token shape stamped by TokenFactory.
@@ -140,7 +140,7 @@ public static class UnderworldCookbookFactory
                 // token creation (oracle uses "then"); resolves to a
                 // single top-of-library draw (CR 120 / CR 614 replacement
                 // bus routing handled inside Fx.DrawCards).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var ability = new ActivatedAbility(

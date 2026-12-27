@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Rogue's Passage installs (Demonic Dread installs the
 ///   mirror-image <see cref="CombatRestriction.CannotBlock"/>).
 /// - <b>"Draw a card" (CR 121.1)</b> — routed through
-///   <see cref="Fx.DrawCards"/> so any active replacement effect (Dredge
+///   <see cref="Fx.DrawCardsAsync"/> so any active replacement effect (Dredge
 ///   etc.) gets a shot; an empty library flags the SBA-driven loss
 ///   (CR 704.5b) inside Fx. Same cantrip path as
 ///   <see cref="SerumVisionsFactory"/>.

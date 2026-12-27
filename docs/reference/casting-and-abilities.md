@@ -679,6 +679,11 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
+Legacy spell, activated and triggered effects await the same primitive before
+continuing. The draw step supplies its turn context (CR 504.1), and an
+off-stack mana activation can supply its payment context (CR 605.3b). The draw
+loop stops for a seat that leaves during a choice (CR 800.4a).
+
 A draw by anyone else is `EffectDef.PlayersDraw`: `Drawers.Target` (a chosen player or opponent, `TargetSpec.Player()` or
 `TargetSpec.Opponent()`) or `Drawers.Each` (each player or each opponent). The number is evaluated once for the resolving
 controller, then each named player in turn order makes all their draws before the next starts (CR 109.5, 121.2c, 608.2h).

@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{1}{R}, Discard a card: Draw a card (CR 602)</b> — an ordinary
 ///   activated ability with a <see cref="ManaCostCost"/> of {1}{R} + a
 ///   <see cref="DiscardACardCost"/> (CR 117.1 / 701.16a). On resolution the
-///   controller draws a card (CR 121.3 via <see cref="Fx.DrawCards"/>). The
+///   controller draws a card (CR 121.3 via <see cref="Fx.DrawCardsAsync"/>). The
 ///   discard cost routes through the central discard chokepoint
 ///   (<see cref="Fx.DiscardCard"/>) so it ALSO feeds the "whenever you discard"
 ///   trigger above — activating this ability both draws AND pings each opponent.
@@ -184,9 +184,9 @@ public static class GlintHornBuccaneerFactory
         Permanent card,
         Player owner)
     {
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card (CR 121.3)",
-            rc => Fx.DrawCards(rc.You(card), 1));
+            async rc => await Fx.DrawCardsAsync(rc.You(card), 1, rc).ConfigureAwait(false));
 
         var loot = new ActivatedAbility(
             source: card,

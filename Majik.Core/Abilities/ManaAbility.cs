@@ -19,6 +19,9 @@ public class ManaAbility : IManaAbility
 
     internal bool RequiresAttachment { get; set; }
 
+    /// <summary>CR 605.3b — draws resolved with this off-stack activation after its costs.</summary>
+    internal int DrawsAfterCosts { get; init; }
+
     /// <summary>CR 106.7 — the condition says which mana the line makes (a color in your
     /// commander's identity, a type a land could produce), not whether it may be activated:
     /// what the ability could produce asks it, and skips every other condition
@@ -516,11 +519,11 @@ public class ManaAbility : IManaAbility
         return true;
     }
 
-    public ManaCost Activate() => ActivateWithPayment(null);
+    public ManaCost Activate() => ActivateWithPayment(null, detached: true);
 
     ManaCost IManaAbility.ActivateWithPayment(IReadOnlyList<Mana.ManaUnit>? units) => ActivateWithPayment(units);
 
-    private ManaCost ActivateWithPayment(IReadOnlyList<Mana.ManaUnit>? units)
+    private ManaCost ActivateWithPayment(IReadOnlyList<Mana.ManaUnit>? units, bool detached = false)
     {
         if (!CanActivate())
         {
@@ -530,6 +533,9 @@ public class ManaAbility : IManaAbility
         // CR 109.5, 605.3 — the activating player remains the ability's
         // controller through payment, even when a cost moves the source.
         var controller = Controller;
+        if (detached && DrawsAfterCosts > 0 && controller.Game is not null)
+            throw new InvalidOperationException("Use the game mana activator for an ability that draws cards.");
+
         var mana = PostCostOutput is null && _countedTapOutput is null ? _manaGenerator() : null;
 
         // #4492 — CR 601.2h, 602.2b, 605.3: the costs that can be refused are
@@ -569,6 +575,9 @@ public class ManaAbility : IManaAbility
         // CR 502.3 — the source is held in the next untap step of the player who activated it ("your").
         if (ExtraCost is { HoldsSource: true } && Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } held)
             Majik.Core.Effects.UntapStepRestrictions.SkipNextUntapStepOf(held, controller);
+
+        if (detached && DrawsAfterCosts > 0)
+            Majik.Core.Primitives.Fx.DrawForDetachedManaAbility(controller, DrawsAfterCosts);
 
         if (mana is not null) return mana;
         var resolved = PostCostOutput?.Live(controller) ?? _countedTapOutput!(controller);

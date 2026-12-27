@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -26,7 +27,7 @@ public class CyclingTests
         _alice.AddManaToPool(ManaCost.Parse("1U"));
         var cycle = new CyclingAbility(card, ManaCost.Parse("1U"));
 
-        cycle.Activate(_alice).Should().BeTrue();
+        cycle.ActivateAsync(_alice, ResolutionContext.Legacy).Sync().Should().BeTrue();
 
         card.Zone.Should().Be(ZoneType.Graveyard);
         _alice.Zones.Hand.GetCards().Should().Contain(topOfLibrary);
@@ -40,7 +41,7 @@ public class CyclingTests
         _alice.AddManaToPool(ManaCost.Parse("1U"));
 
         new CyclingAbility(card, ManaCost.Parse("1U"))
-            .Activate(_alice).Should().BeFalse();
+            .ActivateAsync(_alice, ResolutionContext.Legacy).Sync().Should().BeFalse();
     }
 
     [Fact]
@@ -50,7 +51,7 @@ public class CyclingTests
         _game.Place(_alice, card, ZoneType.Hand);
 
         new CyclingAbility(card, ManaCost.Parse("1U"))
-            .Activate(_alice).Should().BeFalse();
+            .ActivateAsync(_alice, ResolutionContext.Legacy).Sync().Should().BeFalse();
 
         card.Zone.Should().Be(ZoneType.Hand); // not discarded
     }
@@ -63,7 +64,7 @@ public class CyclingTests
         _alice.AddManaToPool(ManaCost.Parse("1U"));
 
         new CyclingAbility(card, ManaCost.Parse("1U"))
-            .Activate(_alice).Should().BeTrue();
+            .ActivateAsync(_alice, ResolutionContext.Legacy).Sync().Should().BeTrue();
 
         _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue();
     }

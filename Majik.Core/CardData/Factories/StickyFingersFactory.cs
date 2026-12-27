@@ -175,13 +175,13 @@ public static class StickyFingersFactory
         // left, or moved elsewhere, does not match. Draw is for the aura's
         // controller (CR 121.3).
         // ----------------------------------------------------------------
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: enchanted creature died — draw a card",
-            rc =>
+            async rc =>
             {
                 // CR 109.5, 603.3a, 603.10a — "you" is the Aura's controller as it resolves.
                 var drawFor = rc.You(abilitySource);
-                DrawOne(drawFor);
+                await DrawOneAsync(drawFor, rc).ConfigureAwait(false);
             });
 
         var diesTrigger = new TriggeredAbility(
@@ -231,8 +231,8 @@ public static class StickyFingersFactory
     /// <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> so the SBA loop notes
     /// the loss condition (CR 704.5c / 120.3). Mirrors Curiosity's simple-draw shape.
     /// </summary>
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }

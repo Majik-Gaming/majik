@@ -194,7 +194,7 @@ public static class CollectiveDefianceFactory
     private static IEffect BuildWheelEffect(
         ChosenSpellParams p,
         Func<object, object> resolver) =>
-        new Effect("Collective Defiance — target player wheels their hand", () =>
+        new Effect("Collective Defiance — target player wheels their hand", async rc =>
         {
             if (p.Targets.Count <= ModeWheel) return;
             var slot = p.Targets[ModeWheel];
@@ -207,7 +207,7 @@ public static class CollectiveDefianceFactory
 
             // CR 121 — "then draws that many cards." Each top-of-library draw;
             // an empty library mid-draw flags the SBA loss (CR 704.5b).
-            Fx.DrawCards(target, count);
+            await Fx.DrawCardsAsync(target, count, rc).ConfigureAwait(false);
         });
 
     // -----------------------------------------------------------------------

@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   no draw. If payment is impossible (X = 0 is treated as auto-paid —
 ///   CR 117.5: paying {0} succeeds trivially) or the opponent's pool can't
 ///   cover the cost, the Sentinel's controller draws 1 card via
-///   <see cref="Fx.DrawCards"/>.
+///   <see cref="Fx.DrawCardsAsync"/>.
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Agent "would you like to pay {X}?" Yes/No surface</b>: no
@@ -175,7 +175,7 @@ public static class EsperSentinelFactory
                 }
 
                 // Opponent declined / can't pay → controller draws 1.
-                Fx.DrawCards(owner, 1);
+                await Fx.DrawCardsAsync(owner, 1, ctx).ConfigureAwait(false);
             });
 
         var trigger = new TriggeredAbility(

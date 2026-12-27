@@ -200,7 +200,7 @@ public static class SeasonedPyromancerFactory
     {
         var controller = ctx.You(card);
         var discarded = await DiscardNAsync(controller, ctx.Decisions, EtbDiscardCount).ConfigureAwait(false);
-        DrawN(controller, EtbDrawCount);
+        await DrawNAsync(controller, EtbDrawCount, ctx).ConfigureAwait(false);
 
         // CR 305.1 / CR 205.2a — only nonland discards create a token.
         foreach (var discardedCard in discarded)
@@ -236,11 +236,11 @@ public static class SeasonedPyromancerFactory
             .ConfigureAwait(false);
     }
 
-    private static void DrawN(Player controller, int count)
+    private static async ValueTask DrawNAsync(Player controller, int count, ResolutionContext rc)
     {
         // CR 121.1. Empty library: stamp the SBA loss flag (CR 704.5b)
         // and short-circuit remaining draws.
-        Fx.DrawCards(controller, count);
+        await Fx.DrawCardsAsync(controller, count, rc).ConfigureAwait(false);
     }
 
     // --- Graveyard-activated body (CR 113.6 / 307.5) ----------------------

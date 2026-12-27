@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   self-ETB via <see cref="Triggers.OnEnterBattlefieldSelf"/> (no
 ///   intervening-if — CR 603.4 does not apply). On resolution:
 ///   <list type="number">
-///     <item>The controller draws two cards via <see cref="Fx.DrawCards"/>
+///     <item>The controller draws two cards via <see cref="Fx.DrawCardsAsync"/>
 ///       (count routed once through the replacement bus per CR 121.1; an empty
 ///       library stamps the SBA loss flag per CR 704.5b without crashing).</item>
 ///     <item>"Then discard two cards unless you discard [a qualifying card]"
@@ -156,7 +156,7 @@ public static class SteamcoreScholarFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         // CR 121.1 — draw two, routed through the replacement bus + SBA flag.
-        Fx.DrawCards(controller, DrawAmount);
+        await Fx.DrawCardsAsync(controller, DrawAmount, rc).ConfigureAwait(false);
 
         // CR 701.9a — "discard two cards unless you discard [a qualifying
         // card]": the controller chooses, either one qualifying card or two.

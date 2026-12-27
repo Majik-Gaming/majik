@@ -3,7 +3,7 @@ using Majik.Core.Players;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 614 / CR 121 — "would draw a card" intent. <see cref="Primitives.Fx.DrawCards"/>
+/// CR 614 / CR 121 — "would draw a card" intent. <see cref="Primitives.Fx.DrawCardsAsync"/>
 /// builds one of these per individual draw and routes it through the
 /// drawing player's attached <see cref="ReplacementBus"/> (when present)
 /// before mutating the library / hand. Replacement effects can:
@@ -16,7 +16,7 @@ namespace Majik.Core.Effects;
 ///         the caller commits the draw normally).</item>
 /// </list>
 /// Players without an attached bus continue to draw by the direct path —
-/// every pre-existing caller of <see cref="Primitives.Fx.DrawCards"/> works
+/// every pre-existing caller of <see cref="Primitives.Fx.DrawCardsAsync"/> works
 /// unchanged in the unwired posture (the intent is only constructed when
 /// <see cref="Player.Replacements"/> is non-null).
 /// </summary>

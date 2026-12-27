@@ -95,14 +95,14 @@ public static class DefiantStrikeFactory
                 var target = resolver(chosen.Targets[0][0]);
                 return new IEffect[]
                 {
-                    new Effect("Defiant Strike: target creature gets +1/+0 until end of turn, then draw a card", () =>
+                    new Effect("Defiant Strike: target creature gets +1/+0 until end of turn, then draw a card", async rc =>
                     {
                         // CR 608.2e step 1 — pump the target +1/+0 until end of turn.
                         Pump(target);
 
                         // CR 608.2e step 2 / CR 121.1 — "Draw a card." Independent
                         // of the pump; still happens when the pump body no-ops.
-                        DrawOne(caster);
+                        await DrawOneAsync(caster, rc).ConfigureAwait(false);
                     }),
                 };
             });
@@ -121,10 +121,10 @@ public static class DefiantStrikeFactory
             PtEffects.PumpUntilEndOfTurn(creature, PumpPower, PumpToughness));
     }
 
-    private static void DrawOne(Player caster)
+    private static async ValueTask DrawOneAsync(Player caster, ResolutionContext rc)
     {
         // CR 121.1 — simple top-of-library draw. Empty library flags the
         // caster for the SBA-driven loss (CR 704.5b).
-        Fx.DrawCards(caster, 1);
+        await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
     }
 }

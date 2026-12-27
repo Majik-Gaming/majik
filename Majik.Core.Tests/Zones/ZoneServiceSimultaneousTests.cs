@@ -496,7 +496,7 @@ public sealed class ZoneServiceSimultaneousTests
         game.Services.EventBus.Subscribe<Majik.Core.Domain.DomainEvents.PermanentTappedEvent>(_ =>
         {
             attempted = true;
-            Assert.Empty(Fx.DrawCards(game.Alice, 3));
+            Assert.Empty(Fx.DrawCardsForTests(game.Alice, 3));
         });
 
         await zones.MoveCardsToAsync([new ZoneMove(side, ZoneType.Graveyard)],
@@ -541,7 +541,7 @@ public sealed class ZoneServiceSimultaneousTests
         {
             if (from != ZoneType.Library || to != ZoneType.Exile) return;
             notifications.Add((game.Alice.Zones.Library.ContainsCard(forest), game.Alice.Zones.Exile.ContainsCard(forest)));
-            Fx.DrawCards(game.Alice, 1);
+            Fx.DrawCardsForTests(game.Alice, 1);
             game.Alice.Zones.Hand.AddCard(forest);
             zones.MoveCardTo(forest, ZoneType.Graveyard);
         };
@@ -604,7 +604,7 @@ public sealed class ZoneServiceSimultaneousTests
         side.ZoneChanged += (from, to) =>
         {
             if (sideFirst && from == ZoneType.Hand && to == ZoneType.Exile)
-                Fx.DrawCards(game.Alice, 1);
+                Fx.DrawCardsForTests(game.Alice, 1);
         };
 
         await zones.MoveCardsToAsync(sideFirst ? [sideMove, forestMove] : [forestMove, sideMove],
@@ -615,7 +615,7 @@ public sealed class ZoneServiceSimultaneousTests
                 game.Alice.Zones.Battlefield.AddCard(forest);
                 game.Alice.Zones.Battlefield.InsertCardAt(0, forest);
                 Assert.Equal(ZoneType.Library, forest.Zone);
-                Fx.DrawCards(game.Alice, 1);
+                Fx.DrawCardsForTests(game.Alice, 1);
             });
 
         Assert.Equal(!sideFirst, attempted);
@@ -809,7 +809,7 @@ public sealed class ZoneServiceSimultaneousTests
             if (from != ZoneType.Hand || to != ZoneType.Exile) return;
             placementsAtNotification.Add((game.Bob.Zones.Exile.ContainsCard(mountain),
                 game.Alice.Zones.GetZone(destination).ContainsCard(forest)));
-            Fx.DrawCards(game.Alice, 1);
+            Fx.DrawCardsForTests(game.Alice, 1);
         };
 
         await zones.MoveCardsToAsync([new ZoneMove(mountain, ZoneType.Exile)],
@@ -1658,7 +1658,7 @@ public sealed class ZoneServiceSimultaneousTests
 
         await zones.MoveCardsToAsync([new ZoneMove(side, ZoneType.Exile), new ZoneMove(land, ZoneType.Battlefield)],
             new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []),
-            prepared: () => Assert.Empty(Fx.DrawCards(game.Alice, 1)));
+            prepared: () => Assert.Empty(Fx.DrawCardsForTests(game.Alice, 1)));
 
         Assert.Equal(oldLife - (cancelManifest ? 2 : 0), game.Alice.LifeTotal);
         Assert.Equal(initial.Incarnation + 1, land.Ref.Incarnation);

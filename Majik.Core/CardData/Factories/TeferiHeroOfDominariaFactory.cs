@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - <b>+1: Draw a card; at the beginning of the next end step, untap up to two
 ///   lands (CR 606 + CR 121 + CR 603.7 + CR 603.3)</b>: draws one card for the
-///   controller (<see cref="Fx.DrawCards"/>) and unconditionally schedules a
+///   controller (<see cref="Fx.DrawCardsAsync"/>) and unconditionally schedules a
 ///   one-shot <see cref="DelayedTriggeredAbility"/> on the next End-step
 ///   <see cref="StepStartedEvent"/> (CR 603.7 — "at the beginning of the next
 ///   end step"); the TriggerManager auto-unregisters the delayed ability after
@@ -148,13 +148,13 @@ public static class TeferiHeroOfDominariaFactory
             {
                 Fx.Inline(
                     $"{CardName} +1: draw a card; schedule next-end-step untap of up to two lands",
-                    rc =>
+                    async rc =>
                     {
                         var triggersInPlay = ResolvingGame.Triggers(rc, triggers);
                         var controller = rc.You(teferi);
-                        Fx.DrawCards(controller, Plus1DrawCount);
+                        await Fx.DrawCardsAsync(controller, Plus1DrawCount, rc).ConfigureAwait(false);
 
-                        if (triggersInPlay == null) return default;
+                        if (triggersInPlay == null) return;
 
                         // "untap up to two lands" — the activating player chooses
                         // which lands AT THE END STEP, when the delayed trigger is
@@ -214,7 +214,6 @@ public static class TeferiHeroOfDominariaFactory
 
                         teferi.AddAbility(delayed);
                         triggersInPlay.RegisterDelayed(delayed);
-                        return default;
                     }),
             }));
     }

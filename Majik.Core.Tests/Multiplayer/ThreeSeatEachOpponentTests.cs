@@ -564,7 +564,7 @@ public class ThreeSeatEachOpponentTests
     private async Task DrawAsync(Player player, int count)
     {
         GiveLibrary(player, count);
-        using (_game.Game.EnterScope()) Fx.DrawCards(player, count);
+        using (_game.Game.EnterScope()) Fx.DrawCardsForTests(player, count);
         await _game.ResolveAsync();
     }
 

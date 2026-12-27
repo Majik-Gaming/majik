@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   card's controller, whose power is 4 or greater (read at trigger time off
 ///   <see cref="Creature.Power"/> — CR 603.2, the printed "power 4 or greater"
 ///   gate, same read shape as Big Game Hunter / Reprisal). On resolution the
-///   controller draws a card (<see cref="Fx.DrawCards"/>). Outcaster
+///   controller draws a card (<see cref="Fx.DrawCardsAsync"/>). Outcaster
 ///   Trailblazer itself is power 4, but the printed "ANOTHER creature" clause
 ///   excludes it (the self-exclusion is the !ReferenceEquals guard), so its
 ///   own ETB does not draw.
@@ -170,12 +170,12 @@ public static class OutcasterTrailblazerFactory
             && e.Card is Creature entering
             && entering.Power >= PowerThreshold);
 
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: draw a card (another creature you control with power {PowerThreshold}+ entered)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         var drawTrigger = new TriggeredAbility(

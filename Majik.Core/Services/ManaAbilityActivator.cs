@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Domain.Exceptions;
 using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Rules;
@@ -103,6 +104,11 @@ public class ManaAbilityActivator
         try
         {
             var produced = ability.ActivateWithPayment(activationPayment);
+            if (Payments.ManaPaymentState.BaseAbility(ability) is ManaAbility { DrawsAfterCosts: > 0 } draw)
+            {
+                var resolution = ResolutionContext.For(player, null, view, chosenTargets: null, ct);
+                await Fx.DrawCardsAsync(player, draw.DrawsAfterCosts, resolution).ConfigureAwait(false);
+            }
             if (player.Game is { } game)
             {
                 await game.Services.Triggers.DrainReturnsAsync(ct: ct).ConfigureAwait(false);
@@ -125,14 +131,14 @@ public class ManaAbilityActivator
 
     private static (ManaCost Mana, IReadOnlyList<ManaFiring> Firings)? ProduceBase(
         IManaAbility ability, Player player, IEventBus? eventBus, TriggerManager? triggers = null,
-        IReadOnlyList<ManaUnit>? activationPayment = null, Queue<ManaSelection>? choices = null)
+        Queue<ManaSelection>? choices = null)
     {
         // A sacrifice cost moves the source to a new zone object. The unit
         // belongs to the object whose ability was activated (CR 106.3, 400.7).
         var (source, snowOutsideBattlefield) = SourceBeforeCosts(ability);
         using var libraryTopSight = player.Game?.BeginLibraryTopManaActivation() ?? default;
         return Deposit(ability, player, eventBus, triggers, choices, source, snowOutsideBattlefield,
-            ability.ActivateWithPayment(activationPayment), libraryTopSight);
+            ability.Activate(), libraryTopSight);
     }
 
     // Retain the characteristics of an ability's card in hand or graveyard

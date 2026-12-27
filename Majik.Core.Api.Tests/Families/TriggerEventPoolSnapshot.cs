@@ -91,7 +91,7 @@ public sealed class TriggerEventPoolSnapshot
             WriteFingerprint();
             await game.ResolveAsync();
             Assert.Equal(ZoneType.Graveyard, trinket.Zone);
-            using (game.Game.EnterScope()) Fx.DrawCards(you, 1);
+            using (game.Game.EnterScope()) Fx.DrawCardsForTests(you, 1);
             await game.ResolveAsync();
             Assert.Equal(2, draw.Counters.Count(CounterType.PlusOnePlusOne));
             WriteFingerprint();

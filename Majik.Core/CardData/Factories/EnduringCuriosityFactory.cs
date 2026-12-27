@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>e.Source == self</c>), this keys off <c>e.Source.Controller ==
 ///   controller</c> — ANY creature the controller controls, including this
 ///   one, fires it. On resolution the controller draws one card
-///   (<see cref="Fx.DrawCards"/>; empty library flags the player for the
+///   (<see cref="Fx.DrawCardsAsync"/>; empty library flags the player for the
 ///   state-based loss per CR 704.5b).
 ///
 /// - <b>Dies → return as an enchantment (CR 603.4, 603.10a, 205.1a, 613.1d)</b>:
@@ -130,9 +130,9 @@ public static class EnduringCuriosityFactory
             }),
             effects: new IEffect[]
             {
-                Effect.WithContext(
+                new Effect(
                     $"{CardName}: a creature you control hit a player — draw {DrawCount}",
-                    rc => Fx.DrawCards(rc.You(abilitySource), DrawCount)),
+                    async rc => await Fx.DrawCardsAsync(rc.You(abilitySource), DrawCount, rc).ConfigureAwait(false)),
             },
             activeZones: new[] { ZoneType.Battlefield });
         card.AddAbility(drawTrigger);

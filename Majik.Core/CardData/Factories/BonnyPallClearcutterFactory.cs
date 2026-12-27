@@ -60,7 +60,7 @@ namespace Majik.Core.CardData.Factories;
 ///   card, then you may put a land card from your hand or graveyard onto the
 ///   battlefield." Fires on <see cref="AttackersDeclaredEvent"/> when Bonny
 ///   Pall's controller is the attacking player ("Whenever you attack"). On
-///   resolution: CR 121.1 draw a card (<see cref="Fx.DrawCards"/>), then the
+///   resolution: CR 121.1 draw a card (<see cref="Fx.DrawCardsAsync"/>), then the
 ///   optional "you may put a land card from your hand or graveyard onto the
 ///   battlefield" — a single land card (CR 113.6c — alt-zone "play", NOT a
 ///   land drop, so <see cref="Majik.Core.Game.LandDropTracker"/> is untouched).
@@ -230,7 +230,7 @@ public static class BonnyPallClearcutterFactory
     {
         // CR 121.1 — "draw a card". An empty library stamps the CR 704.5b
         // pending-loss flag (no throw).
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
 
         // "then you may put a land card from your hand or graveyard onto the
         // battlefield." Candidates: land cards in hand OR graveyard.

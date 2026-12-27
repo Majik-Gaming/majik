@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB cantrip — CR 603.6e / CR 121.1</b>: a
 ///   <see cref="TriggeredAbility"/> gated on
 ///   <see cref="Triggers.OnEnterBattlefieldSelf"/> whose effect routes the
-///   draw through <see cref="Fx.DrawCards"/> (replacement-aware; empty-library
+///   draw through <see cref="Fx.DrawCardsAsync"/> (replacement-aware; empty-library
 ///   loss flagged via the SBA path, CR 704.5c). Same cantrip path as every
 ///   ETB-draw artifact (Bygone Bishop's Clue, Faerie Mastermind).
 /// - <b>"Target creature can't be blocked this turn" — CR 509.1c</b>: a
@@ -116,12 +116,12 @@ public static class WeddingInvitationFactory
         // ETB cantrip — CR 603.6e / CR 121.1.
         //   "When this artifact enters, draw a card."
         // Fires on a CardMovedEvent → Battlefield matching this card; the
-        // draw routes through Fx.DrawCards (replacement-aware; empty-library
+        // draw routes through Fx.DrawCardsAsync (replacement-aware; empty-library
         // loss flagged by the SBA path, CR 704.5c).
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: draw a card on enter (CR 121.1)",
-            ctx => Fx.DrawCards(ctx.You(abilitySource), 1));
+            async ctx => await Fx.DrawCardsAsync(ctx.You(abilitySource), 1, ctx).ConfigureAwait(false));
 
         var etbTrigger = new TriggeredAbility(
             source: card,

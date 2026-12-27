@@ -298,15 +298,15 @@ public class ThreeSeatAnOpponentTests
         _game.Place(Alice, card);
         foreach (var player in Everyone) GiveLibrary(player, 2);
 
-        await DoAsync(() => Fx.DrawCards(Bob, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Bob, 1));
         Bob.LifeTotal.Should().Be(20 - hurt);
         Carol.LifeTotal.Should().Be(20, "Bob drew");
 
-        await DoAsync(() => Fx.DrawCards(Carol, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Carol, 1));
         Carol.LifeTotal.Should().Be(20 - hurt, "Carol is an opponent too");
         Bob.LifeTotal.Should().Be(20 - hurt);
 
-        await DoAsync(() => Fx.DrawCards(Alice, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Alice, 1));
         Alice.LifeTotal.Should().BeGreaterThanOrEqualTo(20, "Alice is not her own opponent");
     }
 
@@ -318,15 +318,15 @@ public class ThreeSeatAnOpponentTests
         foreach (var player in Everyone) GiveLibrary(player, 2);
 
         _game.Script(Alice).QueueTargets([Bob]);
-        await DoAsync(() => Fx.DrawCards(Bob, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Bob, 1));
         Bob.LifeTotal.Should().Be(19);
 
         _game.Script(Alice).QueueTargets([Carol]);
-        await DoAsync(() => Fx.DrawCards(Carol, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Carol, 1));
         Carol.LifeTotal.Should().Be(19, "Carol is an opponent too");
 
         // No answer is queued: a trigger for Alice's own draw would throw.
-        await DoAsync(() => Fx.DrawCards(Alice, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Alice, 1));
     }
 
     [Fact]
@@ -336,11 +336,11 @@ public class ThreeSeatAnOpponentTests
         _game.Place(Alice, "Faerie Mastermind");
         foreach (var player in Everyone) GiveLibrary(player, 3);
 
-        await DoAsync(() => Fx.DrawCards(Bob, 2));
+        await DoAsync(() => Fx.DrawCardsForTests(Bob, 2));
         Alice.Zones.Hand.Count.Should().Be(1);
-        await DoAsync(() => Fx.DrawCards(Carol, 2));
+        await DoAsync(() => Fx.DrawCardsForTests(Carol, 2));
         Alice.Zones.Hand.Count.Should().Be(2, "Carol is an opponent too, with a second card of her own");
-        await DoAsync(() => Fx.DrawCards(Alice, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Alice, 1));
         Alice.Zones.Hand.Count.Should().Be(3, "Alice's own second card draws nothing more");
     }
 
@@ -351,10 +351,10 @@ public class ThreeSeatAnOpponentTests
         _game.Enter(Alice, "Sheoldred, the Apocalypse");
         foreach (var player in Opponents) GiveLibrary(player, 1);
 
-        await DoAsync(() => Fx.DrawCards(Bob, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Bob, 1));
         (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 20));
 
-        await DoAsync(() => Fx.DrawCards(Carol, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Carol, 1));
         (Alice.LifeTotal, Bob.LifeTotal, Carol.LifeTotal).Should().Be((20, 18, 18));
     }
 
@@ -952,7 +952,7 @@ public class ThreeSeatAnOpponentTests
         _game.Place(Alice, "Razorkin Needlehead");
         foreach (var player in Everyone) GiveLibrary(player, 2);
 
-        await DoAsync(() => { Fx.DrawCards(Bob, 1); Fx.DrawCards(Carol, 1); });
+        await DoAsync(() => { Fx.DrawCardsForTests(Bob, 1); Fx.DrawCardsForTests(Carol, 1); });
 
         Bob.LifeTotal.Should().Be(19);
         Carol.LifeTotal.Should().Be(19);
@@ -1095,7 +1095,7 @@ public class ThreeSeatAnOpponentTests
         await _game.ResolveAsync();
         _game.Script(Alice).QueueTargets([each[Carol]]);
 
-        await DoAsync(() => Fx.DrawCards(Alice, 1));
+        await DoAsync(() => Fx.DrawCardsForTests(Alice, 1));
 
         OnlyTheOpponentsPermanentsWereOffered(each);
         each[Carol].Zone.Should().Be(ZoneType.Exile, "Carol's permanent was the target");

@@ -158,7 +158,7 @@ public static class ThrillOfPossibilityFactory
                 // short-circuits the remaining draws — same handling as
                 // Cathartic Reunion.
                 // ----------------------------------------------------------
-                Fx.DrawCards(caster, DrawCount);
+                await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
             }),
         };
     }

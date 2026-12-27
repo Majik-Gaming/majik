@@ -221,7 +221,7 @@ public static class CultivatorColossusFactory
             // CR 704.5b pending-loss flag (no throw) and the loop continues to
             // its next "you may" (which finds no new land unless one is in
             // hand), so this terminates naturally.
-            Fx.DrawCards(controller, 1);
+            await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
 
             // "...and repeat this process." — loop continues.
         }

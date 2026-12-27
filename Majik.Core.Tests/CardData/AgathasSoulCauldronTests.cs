@@ -1784,7 +1784,7 @@ public class AgathasSoulCauldronTests
         // shape "{cost}: Target player draws a card." (Endbringer's
         // "{C}, {T}: Target player draws a card."). Unlike self-draw the CHOSEN
         // player draws — re-homing is sound because a draw references the chosen
-        // player's OWN library (Fx.DrawCards on ChosenTargets), never the exiled
+        // player's OWN library (Fx.DrawCardsAsync on ChosenTargets), never the exiled
         // card (CR 121 / 613.1f). The BEARER is only the source / cost-payer.
         var alice = _game.Alice;
         var bob = _game.Bob;

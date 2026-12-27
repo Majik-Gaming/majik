@@ -1602,7 +1602,7 @@ public static class CardDefRuntime
                     // fixed amount; an unknown / unavailable count ⇒ 0 (Fx.ConniveAsync
                     // no-ops on amount <= 0).
                     var x = ResolveConniveAmount(amountSource, amount, ctx);
-                    await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
+                    await Fx.ConniveAsync(target, target.Ref, x, ctx).ConfigureAwait(false);
                 }
             });
     }

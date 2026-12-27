@@ -37,7 +37,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {U}{B} (blue + black, MV 2).
 /// - <see cref="BuildSpellDefinition"/>: no modes, no X, no targets.
-/// - <see cref="BuildResolveEffect"/>: draws 2 via <see cref="Fx.DrawCards"/>,
+/// - <see cref="BuildResolveEffect"/>: draws 2 via <see cref="Fx.DrawCardsAsync"/>,
 ///   then evaluates the unless-condition; if fewer than
 ///   <see cref="UnlessThreshold"/> distinct mana values are in the
 ///   controller's graveyard, discards one card.
@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - Agent-driven discard target prompt (currently last-card-in-hand pick).
 /// - Replacement-bus interactions on individual draws (e.g. Dredge) route
-///   through <see cref="Fx.DrawCards"/> so they fire automatically.
+///   through <see cref="Fx.DrawCardsAsync"/> so they fire automatically.
 /// </summary>
 [CardName("Tainted Indulgence")]
 public static class TaintedIndulgenceFactory
@@ -94,7 +94,7 @@ public static class TaintedIndulgenceFactory
 
     /// <summary>
     /// Build the resolve effect:
-    /// 1. Draw two cards (CR 121.1, via <see cref="Fx.DrawCards"/>).
+    /// 1. Draw two cards (CR 121.1, via <see cref="Fx.DrawCardsAsync"/>).
     /// 2. Unless the controller's graveyard contains ≥5 distinct mana
     ///    values, discard one card (CR 701.16).
     /// </summary>
@@ -112,12 +112,12 @@ public static class TaintedIndulgenceFactory
                 async ctx =>
                 {
                     // -------------------------------------------------------
-                    // CR 121.1 — draw 2. Routes through Fx.DrawCards so the
+                    // CR 121.1 — draw 2. Routes through Fx.DrawCardsAsync so the
                     // replacement bus (Dredge, etc.) fires per draw; empty
                     // library stamps the SBA loss flag (CR 704.5b) and stops
                     // drawing without throwing.
                     // -------------------------------------------------------
-                    Fx.DrawCards(caster, 2);
+                    await Fx.DrawCardsAsync(caster, 2, ctx).ConfigureAwait(false);
 
                     // -------------------------------------------------------
                     // Unless-clause check (CR 202.3 / printed oracle text):

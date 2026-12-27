@@ -147,7 +147,7 @@ public static class DisturbingMirthFactory
                 var offer = PaymentOffer.MayPay(controller, Majik.Core.ValueObjects.ManaCost.Zero, abilitySource,
                     "draw two cards", BotIntent.Draw | BotIntent.CardAdvantage, [sacCost]);
                 if (!await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false)) return;
-                Fx.DrawCards(controller, DrawCount);
+                await Fx.DrawCardsAsync(controller, DrawCount, ctx).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

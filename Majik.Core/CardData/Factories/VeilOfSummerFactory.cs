@@ -80,10 +80,8 @@ public static class VeilOfSummerFactory
             TargetRequests: Array.Empty<TargetRequest>(),
             EffectFactory: _ => new IEffect[]
             {
-                new Effect("Veil of Summer — conditional draw + uncounterable + hexproof UB", () =>
-                {
-                    Resolve(caster, turnState, continuousEffects);
-                }),
+                new Effect("Veil of Summer — conditional draw + uncounterable + hexproof UB",
+                    rc => ResolveAsync(caster, turnState, continuousEffects, rc)),
             });
 
     /// <summary>
@@ -91,10 +89,10 @@ public static class VeilOfSummerFactory
     /// (internal-only) so tests can drive resolution without standing up
     /// the full <see cref="SpellCastFlow"/>.
     /// </summary>
-    internal static void Resolve(
+    internal static async ValueTask ResolveAsync(
         Player caster,
         TurnState? turnState,
-        ContinuousEffectsService? continuousEffects)
+        ContinuousEffectsService? continuousEffects, ResolutionContext rc)
     {
         if (caster == null) return;
 
@@ -102,7 +100,7 @@ public static class VeilOfSummerFactory
         if (turnState != null
             && turnState.OpponentCastSpellOfColor(caster, ManaColor.Blue, ManaColor.Black))
         {
-            DrawOne(caster);
+            await Fx.DrawCardsAsync(caster, 1, rc).ConfigureAwait(false);
         }
 
         // 2. Uncounterable rider for the turn (structural — see class doc).
@@ -128,8 +126,4 @@ public static class VeilOfSummerFactory
         }
     }
 
-    private static void DrawOne(Player p)
-    {
-        Fx.DrawCards(p, 1);
-    }
 }

@@ -94,12 +94,12 @@ public static class PearlOfWisdomFactory
         ArgumentNullException.ThrowIfNull(caster);
         return new IEffect[]
         {
-            new Effect("Pearl of Wisdom: draw two cards.", () =>
+            new Effect("Pearl of Wisdom: draw two cards.", async rc =>
             {
                 // CR 121.1 — two simple top-of-library draws. Empty library
                 // mid-draw flags the SBA loss (CR 704.5b) and short-circuits the
                 // remaining draws.
-                Fx.DrawCards(caster, 2);
+                await Fx.DrawCardsAsync(caster, 2, rc).ConfigureAwait(false);
             }),
         };
     }
