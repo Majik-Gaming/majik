@@ -112,18 +112,29 @@ public static class SpellCopyPolicy
     public static bool? AcceptDemonstrate(GameContext? game)
     {
         if (game is null || Demonstrating(game) is not { } spell) return null;
-        return game.Opponents.Count > 0
-            && BestToken(game, spell, game.Self) > game.Opponents.Min(player => BestToken(game, spell, player));
+        var opponents = game.Opponents;
+        return opponents.Count > 0
+            && BestToken(game, spell, game.Self) > opponents.Min(player => BestToken(game, spell, player));
     }
 
     /// <summary>Give the copy to the opponent who can gain least from it.</summary>
     public static IReadOnlyList<object>? ChooseDemonstrateOpponent(GameContext game, ChoiceRequest request)
     {
         if (request is not { Kind: ChoiceKind.PickOne, Candidates: { Count: > 0 } candidates }
-            || candidates[0] is not Player || Demonstrating(game) is not { } spell)
+            || Demonstrating(game) is not { } spell)
             return null;
-        var opponent = candidates.OfType<Player>().MinBy(player => BestToken(game, spell, player));
-        return opponent is null ? null : [opponent];
+
+        Player? recipient = null;
+        var leastBenefit = int.MaxValue;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not Player opponent) return null;
+            var benefit = BestToken(game, spell, opponent);
+            if (recipient is not null && benefit >= leastBenefit) continue;
+            recipient = opponent;
+            leastBenefit = benefit;
+        }
+        return recipient is null ? null : [recipient];
     }
 
     // Read the spell instruction, not its name. Only forecast a payoff we can see on the public battlefield.
@@ -133,7 +144,8 @@ public static class SpellCopyPolicy
 
     private static int BestToken(GameContext game, Spell spell, Player controller)
     {
-        if (spell.RetargetRequests is not [{ } request] || !TokenCopySlot(spell, 0)) return 0;
+        if (spell.RetargetRequests is not [{ Spec.Filter: ZoneSelector { Zone: ZoneType.Battlefield } } request]
+            || !TokenCopySlot(spell, 0)) return 0;
         var chooser = new TargetChooser(controller, spell.Card, SourceIsSpell: true, X: spell.ChosenX)
             { Self = NotYetMade, SourceObject = spell.SourceObject };
         var best = 0;
