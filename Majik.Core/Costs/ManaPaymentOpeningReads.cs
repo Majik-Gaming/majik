@@ -37,6 +37,7 @@ public sealed partial class ManaPaymentResolver
         private readonly HashSet<PostCostManaOutput> _boundedPostCostOutputs = [];
         internal bool HasClosedConditions => _conditions.ContainsValue(false);
         internal bool StableDepartures { get; private init; }
+        internal bool StableLandTypes { get; private init; }
 
         internal bool? Condition(IManaAbility ability) =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { } read }
@@ -90,7 +91,7 @@ public sealed partial class ManaPaymentResolver
                 && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players);
             var stableDepartures = fixedTypes && passiveDepartures && stableDeposits
                 && (!changes.HasFlag(PaymentReadInputs.Life) || !game.Services.Replacements.Has<DamageIntent>());
-            var proof = new OpeningReads { StableDepartures = stableDepartures };
+            var proof = new OpeningReads { StableDepartures = stableDepartures, StableLandTypes = fixedTypes };
             var reflected = fixedTypes && !MayChangeTheLands(steps);
             foreach (var step in steps)
             {
