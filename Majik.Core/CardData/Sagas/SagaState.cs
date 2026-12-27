@@ -26,10 +26,8 @@ public sealed class SagaState(Permanent source)
         _ => 0,
     }).DefaultIfEmpty().Max();
 
-    // CR 715.4, 707.10: a chapter copy does not trigger, so it cannot delay the Saga's sacrifice.
     public bool ChapterTriggerOnStack =>
-        (source.Controller ?? source.Owner)?.Game?.Services.Triggers.HasUnresolvedAbility(source.Ref,
-            static ability => ability.Condition is SagaChapter && ability.Program is not Simulation.TriggerProgram.ChapterProgram { IsCopy: true }) == true;
+        (source.Controller ?? source.Owner)?.Game?.Services.Triggers.HasUnresolvedAbility(source.Ref, static ability => ability.Condition is SagaChapter) == true;
 
     public bool ShouldBeSacrificed() =>
         CurrentCharacteristics.HasSubtype(source, CardSubtype.Saga) && FinalChapter is > 0 and var final

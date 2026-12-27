@@ -66,13 +66,12 @@ public sealed record ChapterDef : FrameDef
 
     /// <summary>The ability of one chapter of this line, for <paramref name="saga"/>. With <paramref name="restored"/>,
     /// it is the firing a copy of the game carries, with the identity that firing had (CR 715.2, 603.3).</summary>
-    internal TriggeredAbility Build(Permanent saga, Player owner, int number, TriggerIdentity? restored,
-        TriggerProgram.ChapterProgram? carriedProgram = null)
+    internal TriggeredAbility Build(Permanent saga, Player owner, int number, TriggerIdentity? restored)
     {
         var effect = Effect ?? throw new InvalidOperationException("An unread chapter has no ability to build.");
         return (TriggeredAbility)SagaState.Chapter(saga, owner, number,
             (_, resolution) => effect.Resolve(new EffectContext(resolution, saga)),
-            Targets.Select(spec => TargetRequest.For(spec, effect)), restored, carriedProgram ?? TriggerProgram.OfChapter(this, number));
+            Targets.Select(spec => TargetRequest.For(spec, effect)), restored, TriggerProgram.OfChapter(this, number));
     }
 
     /// <summary>The numbers a chapter symbol list names, "I, II" (CR 715.2a).</summary>

@@ -275,14 +275,15 @@ internal abstract record TriggerProgram
     }
 
     /// <summary>A definition's chapter ability (CR 715.2): the line is the whole of it, so the same chapter built over
-    /// the copy's Saga is the same ability. A line with targets is not restored: no game proves one yet.</summary>
-    internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number, bool IsCopy = false) : TriggerProgram
+    /// the fork's Saga has the same ability with its target requirements.</summary>
+    internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number) : TriggerProgram
     {
         internal override bool CanBuild => true;
         internal override int Targets => Chapter.Targets.Count;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Chapter.Build((Permanent)bearer, builtFor, Number, identity, this);
+            Chapter.Build((Permanent)bearer, builtFor, Number,
+                identity ?? throw new ArgumentNullException(nameof(identity)));
     }
 
     // The ordinary frame route also restores triggers whose source is a nonpermanent card.

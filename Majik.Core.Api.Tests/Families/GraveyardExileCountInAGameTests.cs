@@ -5,7 +5,6 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -13,8 +12,8 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
-using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -258,56 +257,60 @@ public sealed partial class GraveyardExileCountInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ACopyUsesItsOwnYardAndController(bool changesTarget)
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ASagaCopyHasItsOwnChapterTargetAndController(int seats)
     {
-        using var game = Table(4);
+        using var game = Table(seats);
         var alice = game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard);
         var bob = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(game.Bob, "Serra Angel", ZoneType.Graveyard);
         var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
-        await StartChapter(game, game.Alice);
-        await CounterAbilityGame.PutPending(game, game.Alice);
-
+        var saga = await StartChapter(game, game.Alice);
+        game.Script(game.Bob).QueueTargets([game.Bob]);
+        Permanent copy;
         using (game.Game.EnterScope())
-        {
-            var entry = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
-            if (changesTarget)
-            {
-                game.Script(game.Bob).QueueTargets([game.Bob]);
-                await OntoTheStack.CopyTriggeredModeAsync(game.Services.Stack, entry, game.Bob, game.Services.EventBus,
-                    game.Context(game.Bob), AgentDecisions.Of(game.Script(game.Bob)));
-            }
-            else OntoTheStack.CopyTriggeredMode(game.Services.Stack, entry, game.Bob, game.Services.EventBus);
-        }
+            copy = TokenFactory.CreateCopies(saga, game.Bob, 1, game.Services.Zones).Single();
+        Assert.Equal(1, ChapterSagaGame.Lore(copy));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Exile, alice.Zone);
+        Assert.Equal(ZoneType.Exile, bob.Zone);
+        foreach (var player in game.Players)
+            Assert.Equal(life[player] - (player == game.Alice ? 2 : player == game.Bob ? 1 : 3), player.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ASpellCopyCountsItsOwnExiles(int seats, bool changesTarget)
+    {
+        using var game = Table(seats);
+        var alice = game.Place(game.Alice, "Ornithopter", ZoneType.Graveyard);
+        var bob = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Bob, "Serra Angel", ZoneType.Graveyard);
+        var life = game.Players.ToDictionary(player => player, player => player.LifeTotal);
+        var chapter = Assert.IsType<ChapterDef>(Assert.Single(ChapterSagaGame.Definition(Chapter).Faces[0].Abilities));
+        var definition = CardDefinition.Sorcery("Fixture graveyard exile", "{1}")
+            .WithSpell(new SpellDef(chapter.Targets, chapter.Effect!)).Build();
+        var card = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        game.AddMana(game.Alice, "1");
+        Assert.True(await game.CastAsync(game.Alice, card, game.Alice));
+        await ScenarioKit.Cast(game, game.Bob, "Twincast", "UU", game.Services.Stack.Top!);
+        game.Script(game.Bob).QueueTargets([changesTarget ? game.Bob : game.Alice]);
+
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Exile, alice.Zone);
         Assert.Equal(changesTarget ? ZoneType.Exile : ZoneType.Graveyard, bob.Zone);
-        Assert.Equal(life[game.Alice] - (changesTarget ? 2 : 1), game.Alice.LifeTotal);
-        Assert.Equal(life[game.Bob] - (changesTarget ? 1 : 0), game.Bob.LifeTotal);
-        Assert.Equal(life[game.Carol] - (changesTarget ? 3 : 1), game.Carol.LifeTotal);
-    }
-
-    [Fact]
-    public async Task ACopyDoesNotHoldTheSagaOnTheBattlefieldAfterTheOriginalWasCountered()
-    {
-        using var game = Table(2);
-        var creature = game.Place(game.Bob, "Ornithopter", ZoneType.Graveyard);
-        var saga = await StartChapter(game, game.Bob);
-        await CounterAbilityGame.PutPending(game, game.Alice);
-        var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
-        using (game.Game.EnterScope())
-            OntoTheStack.CopyTriggeredMode(game.Services.Stack, original, game.Alice, game.Services.EventBus);
-        await ScenarioKit.Cast(game, game.Bob, "Stifle", "U", original);
-        var moves = game.Record<CardMovedEvent>();
-
-        await game.ResolveAsync();
-
-        Assert.Collection(moves.Where(move => move.Card == saga || move.Card == creature),
-            sacrifice => { Assert.Same(saga, sacrifice.Card); Assert.Equal(ZoneType.Graveyard, sacrifice.ToZone); },
-            exile => { Assert.Same(creature, exile.Card); Assert.Equal(ZoneType.Exile, exile.ToZone); });
+        foreach (var player in game.Players)
+        {
+            var originalLoss = changesTarget && player != game.Alice ? 1 : 0;
+            var copiedLoss = player != game.Bob ? (changesTarget ? 2 : 1) : 0;
+            Assert.Equal(life[player] - originalLoss - copiedLoss, player.LifeTotal);
+        }
     }
 
     [Theory]
@@ -335,7 +338,7 @@ public sealed partial class GraveyardExileCountInAGameTests
     }
 
     [Fact]
-    public void ThePrintedChapterAndItsCitationRoundTripButTheCardIsStillIncomplete()
+    public void ThePrintedChapterAndItsCitationRoundTripWithOnlyThePlayerTarget()
     {
         var card = EmbeddedCardRepository.Shared.GetByName("Sins of the Father")!;
         var family = new ChapterLineFamily();
@@ -344,10 +347,11 @@ public sealed partial class GraveyardExileCountInAGameTests
         Assert.Equal(text, family.TryRender(reading));
         Assert.Equal(reading, family.Uncite(family.Cite(reading), card));
         var frame = Assert.IsType<ChapterDef>(Assert.Single(family.Define(reading)!.Value));
-        Assert.Single(frame.Targets);
+        Assert.Equal(TargetSpec.Player(), Assert.Single(frame.Targets));
         Assert.Null(family.Read(ChapterSagaGame.Row(Chapter.Replace("exiled this way", "in that graveyard")),
             Chapter.Replace("exiled this way", "in that graveyard")));
-        Assert.NotEmpty(DefinitionGenerator.Generate(card).Refusals);
+        var opponent = Chapter.Replace("target player's", "target opponent's", StringComparison.Ordinal);
+        Assert.Null(family.Read(ChapterSagaGame.Row(opponent), opponent));
     }
 
     private static TestGame Table(int seats)
