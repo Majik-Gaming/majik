@@ -26,5 +26,5 @@ internal sealed class OrdinarySplitSpellSecondEffects : ISecondEffectGames
     ];
 
     private static ObjectFilter SpellFilter() =>
-        ((SpellSelector)StackTargetPhrase.Read("target instant or sorcery spell with mana value 4 or less")!.Filter).Filter;
+        ((SpellSelector)StackTargetPhrase.ReadSpell("target instant or sorcery spell with mana value 4 or less")!.Filter).Filter;
 }

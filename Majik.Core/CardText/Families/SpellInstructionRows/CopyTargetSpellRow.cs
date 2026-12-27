@@ -23,7 +23,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         if (!text.StartsWith(Copy, StringComparison.Ordinal)) return null;
         var retarget = text.EndsWith(Retarget, StringComparison.Ordinal);
         var subject = retarget ? text[Verb.Length..^Retarget.Length] : text[Verb.Length..];
-        return StackTargetPhrase.Read(subject) is { } target && (Takes(target) || TakesAtMost(target))
+        return StackTargetPhrase.ReadSpell(subject) is { } target && (Takes(target) || TakesAtMost(target))
             ? new EffectDef.CopySpell(new SpellCopySubject.Target(grammar.DeclareTarget(target)),
                 retarget ? SpellCopyTargetPolicy.MayChooseNew : SpellCopyTargetPolicy.Keep)
             : null;
@@ -50,7 +50,7 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
     private static bool TakesAtMost(TargetSpec target) =>
         target.Filter is SpellSelector { Filter: ObjectFilter.And(_, ObjectFilter.SpellManaValue { Value: >= 0, AtLeast: false }) }
         && StackTargetPhrase.Print(target) is { } printed && printed.StartsWith(Subject + " with mana value ", StringComparison.Ordinal)
-        && StackTargetPhrase.Read(printed) == target;
+        && StackTargetPhrase.ReadSpell(printed) == target;
 
     internal override string Render(SpellDef spell) => Verb + StackTargetPhrase.Print(spell.Targets[0])
         + (((EffectDef.CopySpell)spell.Effect).Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "");
