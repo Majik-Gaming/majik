@@ -16,7 +16,7 @@
   </Target>
 
   <Target Name="MajikFullCheckGuardOutput" AfterTargets="Build"
-          Condition="'$(MAJIK_FULL_CHECK_GUARD)' != '' And '$(_MajikFullCheckRoot)' != '' And '$(MSBuildProjectFullPath)' == '$([MSBuild]::NormalizePath('$(_MajikFullCheckRoot)', '$(MAJIK_FULL_CHECK_GUARD)'))'">
+          Condition="'$(MSBuildProjectFullPath)' == '$(_MajikFullCheckGuard)'">
     <Error Condition="!Exists('$(TargetPath)')" Text="Full-check guard output is missing: $(TargetPath)." />
     <WriteLinesToFile File="$(MAJIK_FULL_CHECK_DIR)/guards-built" Lines="$(TargetPath)" Overwrite="true" />
   </Target>

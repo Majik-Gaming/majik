@@ -28,7 +28,9 @@
        the listed top-level projects. Match the path as well as the project name. -->
   <PropertyGroup Condition="'$(MAJIK_FULL_CHECK_DIR)' != '' And '$(MAJIK_FULL_CHECK_PROJECTS)' != ''">
     <_MajikFullCheckRoot>$([MSBuild]::NormalizeDirectory('$(MAJIK_FULL_CHECK_DIR)', '..', '..'))</_MajikFullCheckRoot>
-    <_MajikFullCheck Condition="$(MAJIK_FULL_CHECK_PROJECTS.Contains('|$(MSBuildProjectName)|')) And '$(MSBuildProjectFullPath)' == '$([MSBuild]::NormalizePath('$(_MajikFullCheckRoot)', '$(MSBuildProjectName)', '$(MSBuildProjectName).csproj'))'">true</_MajikFullCheck>
+    <_MajikFullCheckProject>$([MSBuild]::NormalizePath('$(_MajikFullCheckRoot)', '$(MSBuildProjectName)', '$(MSBuildProjectName).csproj'))</_MajikFullCheckProject>
+    <_MajikFullCheck Condition="$(MAJIK_FULL_CHECK_PROJECTS.Contains('|$(MSBuildProjectName)|')) And '$(MSBuildProjectFullPath)' == '$(_MajikFullCheckProject)'">true</_MajikFullCheck>
+    <_MajikFullCheckGuard Condition="'$(MAJIK_FULL_CHECK_GUARD)' != ''">$([MSBuild]::NormalizePath('$(_MajikFullCheckRoot)', '$(MAJIK_FULL_CHECK_GUARD)'))</_MajikFullCheckGuard>
     <MajikFullBuild Condition="'$(_MajikFullCheck)' == 'true'">true</MajikFullBuild>
   </PropertyGroup>
 

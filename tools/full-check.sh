@@ -120,7 +120,7 @@ fi
 
 solution=(*.sln)
 in_solution() {
-    grep -Fq ", \"${1//\//\\}\", " "${solution[0]}"
+    grep -Fq -e ", \"${1//\//\\}\", " -e ", \"$1\", " "${solution[0]}"
 }
 
 can_build_graph() {

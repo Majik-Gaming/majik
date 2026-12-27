@@ -10,7 +10,8 @@ trap 'rm -rf "$work"' EXIT
 # below does not start a testhost, so the suite itself uses a light slot.
 export MAJIK_TEST_SLOT_DIR="$(cygpath -w "$work/slots" 2>/dev/null || echo "$work/slots")"
 # Every case starts as a local machine, whatever runs this.
-unset GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild BannedApiReport EntryBaselineReport
+unset GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild MajikSkipAnalyzers BannedApiReport EntryBaselineReport
+unset RunAnalyzers RunAnalyzersDuringBuild SkipCompilerExecution MAJIK_FOCUS_PROJECT MAJIK_FOCUS_KEY
 
 failures=0
 check() { # <what> <expected> <actual>
@@ -99,7 +100,10 @@ git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m base
 git update-ref refs/remotes/origin/main HEAD
 
-analyzed() { sed -n 's/^full-check: \(.*\) with analyzers.*/\1/p' "$work/out" | tr -d '\r' | paste -sd, -; }
+analyzed() {
+    sed -n 's/^full-check: \(.*\) with analyzers.*/\1/p' "$work/out" |
+        sed 's/^analyzers, props or solution changed: //' | tr -d '\r' | paste -sd, -
+}
 
 run() { # <command...>: its exit status, output in $work/out
     local status=0
@@ -137,9 +141,6 @@ check "two dirty roots take one build slot" 1 "$(grep -c . "$TRACE_BUILDS")"
 check "each dirty root compiles once" Lib,App "$(cat Lib/obj/compile-count App/obj/compile-count | tr -d '\r' | paste -sd, -)"
 check "the referenced assembly is copied to the consumer" yes \
     "$(cmp -s Lib/bin/Debug/net10.0/Lib.dll App/bin/Debug/net10.0/Lib.dll && echo yes || echo no)"
-if [[ ${1-} == --count-requests ]]; then
-    exit "$failures"
-fi
 git checkout -q -- Lib/Value.cs Lib/Removed.cs App/Use.cs
 rm Lib/Added.cs
 cp Lib/bin/Debug/net10.0/Lib.dll "$work/stale.dll"
@@ -269,9 +270,16 @@ case $1 in
         [[ $2 == --nologo && $3 == -v && $4 == quiet ]] || exit 2
         printf '%s\n' "$5" >>"$GUARD_BUILDS"
         if [[ $5 == obj/full-check.*/build.slnf ]]; then
-            [[ $6 == -m:1 && $MAJIK_FULL_CHECK_GUARD == Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj ]] || exit 2
-            printf 'compiler receipt\n' >"$MAJIK_FULL_CHECK_DIR/Majik.Core.Api.Tests.sarif"
-            printf 'guard build receipt\n' >"$MAJIK_FULL_CHECK_DIR/guards-built"
+            [[ $6 == -m:1 ]] || exit 2
+            printf '%s\n' "$MAJIK_FULL_CHECK_DIR" >"$GUARD_BUILDS.graph"
+            IFS='|' read -ra projects <<<"$MAJIK_FULL_CHECK_PROJECTS"
+            for project in "${projects[@]}"; do
+                [[ ! $project ]] || printf 'compiler receipt\n' >"$MAJIK_FULL_CHECK_DIR/$project.sarif"
+            done
+            if [[ $MAJIK_FULL_CHECK_GUARD ]]; then
+                [[ $MAJIK_FULL_CHECK_GUARD == Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj ]] || exit 2
+                printf 'guard build receipt\n' >"$MAJIK_FULL_CHECK_DIR/guards-built"
+            fi
             exit
         fi
         [[ $5 == */*.csproj ]] || exit 2
@@ -415,6 +423,29 @@ check "a renamed guard method is named" "$renamed" "$(undeclared "FullyQualified
 moved=Majik.Core.Api.Tests.Moved.GuardTraitTests.EveryGuardClass_CarriesTheGuardTrait
 check "a guard of another namespace is named" "$moved" "$(undeclared "FullyQualifiedName=$moved")"
 rm Majik.Core/CardData/Records/card.tsv Majik.Core.Api.Tests/NewGuardTests.cs Majik.Bot/pick.cs
+
+# Two worktrees can request a graph for the same project at the same time.
+# This uses the build and guard stand-ins above.
+git worktree add -q --detach "$work/second-repo" HEAD
+probe_checkout() (
+    cd "$1"
+    echo '// new test' >Majik.Core.Api.Tests/Isolation.cs
+    PATH="$work/bin:$PATH" GUARD_CALLS="$work/$2-calls" GUARD_BUILDS="$work/$2-builds" GUARD_FAILURE= \
+        "$guard_tools/full-check.sh" HEAD >"$work/$2-out" 2>&1
+)
+probe_checkout "$repo" first &
+first=$!
+probe_checkout "$work/second-repo" second &
+second=$!
+status=0
+wait "$first" || status=$?
+check "the first worktree finds its graph receipts" 0 "$status"
+status=0
+wait "$second" || status=$?
+check "the second worktree finds its graph receipts" 0 "$status"
+check "worktrees use separate graph directories" yes \
+    "$( [[ -s $work/first-builds.graph && -s $work/second-builds.graph ]] &&
+        ! cmp -s "$work/first-builds.graph" "$work/second-builds.graph" && echo yes || echo no )"
 
 if ((failures)); then
     echo "full-check tests: $failures failed"
