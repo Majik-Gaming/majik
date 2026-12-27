@@ -802,6 +802,8 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 A spell paragraph can include one fixed divided-damage step and a separate pair of mandatory tap targets. The damage and tap steps declare their own slots, and a permanent can be in both groups (CR 115.3, 601.2c–d). Only the damage slot contributes to the division. Later instructions resolve in printed order whenever at least one target across the spell is still legal (CR 608.2b–c). A copy keeps the share for each announced position when either group is retargeted (CR 115.7f, 707.10).
 
+A fixed draw followed by an optional hand entry uses two ordered effects (CR 121.2, 608.2c). Each draw runs through the draw replacement path before the entry asks about the current hand. A printed "up to" limit uses the same single private choice and simultaneous move as other bounded entries (CR 603.6a, 614.12).
+
 ### Protection from a chosen quality
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
