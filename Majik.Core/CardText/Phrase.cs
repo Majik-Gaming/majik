@@ -25,4 +25,7 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
 
     // The event can name the exact spell cast (CR 601.2i, 608.2h).
     internal bool HasExactCast { get; init; }
+
+    // The event supplies the spell's announced mana value and card types (CR 202.3e, 601.2i).
+    internal bool HasAnnouncedCastCharacteristics { get; init; }
 }

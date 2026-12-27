@@ -53,6 +53,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
     /// An entry that no longer changes anything must leave.</summary>
     private static readonly Dictionary<string, string> ChangedByOtherText = new(StringComparer.Ordinal)
     {
+        ["Magma Opus | Spell 0: any target"] = "\"Tap two target permanents\" and \"draw two cards\"",
         ["Priest of Forgotten Gods | Activated 0: any number of target players"] = "\"You add {B}{B} and draw a card\"",
     };
 

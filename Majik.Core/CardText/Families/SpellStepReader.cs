@@ -9,8 +9,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// The steps of a spell paragraph: the ones <see cref="OrderedSteps.Independent"/> lists, read by the grammar, and any
 /// instruction that a line family claims alone as a whole paragraph of the same card (CR 113.3a). The family's own reading
-/// is taken as it is, so a family's step needs no game beyond its own; only the joining is new (CR 608.2c). A spell with a
-/// family's step has at most that one target (slot 0), and a step that reads what an earlier one did is refused.
+/// is taken as it is unless the step can declare its own slot in the paragraph (CR 601.2c). A step that reads what an
+/// earlier one did is refused.
 /// </summary>
 internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets) : IStepReader
 {
@@ -38,7 +38,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
-        // The claim's effect names slot 0: it is read so only as the spell's first and only target.
+        if (spell is { Targets: [{ Min: 2, Max: 2 } spec], Effect: EffectDef.Tap { Who: Affected.Target tap } })
+            return new EffectDef.Tap(tap with { Slot = grammar.DeclareTarget(spec) });
+        // Other claimed effects refer to slot 0 only.
         if (grammar.Targets.Count != 0) return null;
         grammar.DeclareTarget(spell.Targets[0]);
         return spell.Effect;
@@ -53,6 +55,9 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
         if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, Count: QuantityDef.X, CountedByDrawer: false }
             && renderer.Target(target.Slot) == TargetSpec.Player()) return TargetDrawsSpellRow.Print(QuantityDef.AnnouncedX);
+        if (step is EffectDef.DivideDamage damage) return FixedDividedDamageSpellRow.RenderStep(damage, renderer, face);
+        if (step is EffectDef.Tap { Who: Affected.Target { Slot: > 0 } })
+            return renderer.Render(NodeKind.Effect, step);
         // The words a family writes the step as, then the grammar's.
         foreach (var family in Families.Value)
         {
