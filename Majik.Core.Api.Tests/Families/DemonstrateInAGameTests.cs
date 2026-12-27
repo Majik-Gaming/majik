@@ -18,6 +18,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(DemonstrateKeywordFamily.FamilyName)]
 public sealed partial class DemonstrateInAGameTests
 {

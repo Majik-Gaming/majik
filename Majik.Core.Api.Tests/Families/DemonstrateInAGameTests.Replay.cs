@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Random;
@@ -16,6 +17,43 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class DemonstrateInAGameTests
 {
     private const int ReplaySeed = 107;
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EachSagaTokenAsksItsControllerForItsOwnReadAheadChapter(int seats)
+    {
+        const string sagaName = "The Elder Dragon War";
+        var alice = new Seat(Hand: [Technique], Battlefield: [sagaName, .. Enumerable.Repeat("Island", 5)]);
+        var bob = new Seat(Battlefield: [sagaName]);
+        var table = seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat(), new Seat());
+        using var game = table.Facade;
+        var card = table.In(table.Alice, ZoneType.Hand, Technique);
+        var aliceSaga = table.In(table.Alice, ZoneType.Battlefield, sagaName);
+        var bobSaga = table.In(table.Bob, ZoneType.Battlefield, sagaName);
+        table.TargetOrder.Enqueue(aliceSaga.InstanceId);
+        table.TargetAnswer = prompt => prompt.Label?.Contains("(copy)", StringComparison.Ordinal) == true
+            ? new ChooseTargetsCommand(prompt.PlayerId == table.Bob.Id ? [bobSaga.InstanceId] : []) : null;
+        table.ChoiceAnswer = prompt => prompt.Label?.StartsWith("Demonstrate", StringComparison.Ordinal) == true
+            ? GiveCopy(prompt, table.Bob.Id) : null;
+        table.Observe = prompt =>
+        {
+            if (prompt.Label?.Contains("Read ahead", StringComparison.Ordinal) == true)
+                table.ModeAnswer = prompt.PlayerId == table.Bob.Id ? 1 : 0;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(card)));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal([table.Bob.Id, table.Alice.Id, table.Alice.Id],
+            table.Prompts.Where(prompt => prompt.Label?.Contains("Read ahead", StringComparison.Ordinal) == true)
+                .Select(prompt => prompt.PlayerId));
+        Assert.Equal([1, 1], Lore(table.Alice));
+        Assert.Equal([2], Lore(table.Bob));
+
+        static IEnumerable<int> Lore(Majik.Core.Players.Player controller) => controller.Zones.Battlefield.GetCards()
+            .OfType<Permanent>().Where(permanent => permanent.IsToken).Select(permanent => permanent.SagaState!.LoreCounters);
+    }
 
     [Fact]
     public async Task SaveBeforeAcceptingAndBetweenRetargetsReplaysOffersCopiesAndResolutionOrder()
