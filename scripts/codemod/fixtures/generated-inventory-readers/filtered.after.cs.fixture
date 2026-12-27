@@ -1,0 +1,5 @@
+class Readers
+{
+    object Names() => typeof(CardDefinition).Assembly.GetTypes()
+        .Select(DefinitionGenerator.CardOfGenerated).Where(IsWanted).OfType<string>();
+}

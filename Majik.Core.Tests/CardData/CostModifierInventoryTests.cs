@@ -165,7 +165,7 @@ public sealed class CostModifierInventoryTests
     }
 
     private static readonly Lazy<HashSet<string>> FactoriesBuildingReducingCost = new(() =>
-        typeof(CardNameAttribute).Assembly.GetTypes()
+        GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)
                 .Any(m => typeof(IReducesTotalCost).IsAssignableFrom(m.ReturnType)))
             .SelectMany(t => t.GetCustomAttributes(typeof(CardNameAttribute), false).Cast<CardNameAttribute>())

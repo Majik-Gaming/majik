@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Text;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -90,8 +89,8 @@ public class FilelessJsonDispatchTests
 
         // No fileless name may collide with a [CardName] factory: if it did,
         // the generator would have skipped it (factory arm wins), so the
-        // generated set and the reflected attribute set must be disjoint.
-        var attributeNames = ReflectedCardNameAttributes();
+        // generated JSON set and the registered factory set must be disjoint.
+        var attributeNames = GeneratedCardInventory.RegisteredNames().ToHashSet(StringComparer.Ordinal);
         NamedCardFactory.GeneratedJsonCardNames
             .Should().OnlyContain(n => !attributeNames.Contains(n),
                 "fileless arms are only emitted for names with no [CardName] wrapper");
@@ -110,18 +109,7 @@ public class FilelessJsonDispatchTests
         return null;
     }
 
-    private static HashSet<string> ReflectedCardNameAttributes()
-    {
-        var set = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var type in typeof(CardNameAttribute).Assembly.GetTypes())
-        {
-            foreach (var attr in type.GetCustomAttributes<CardNameAttribute>(inherit: false))
-            {
-                if (!string.IsNullOrWhiteSpace(attr.Name)) set.Add(attr.Name);
-            }
-        }
-        return set;
-    }
+
 
     private const string ResourcePrefix = "Majik.Core.CardData.Cards.";
     private const string ResourceSuffix = ".json";

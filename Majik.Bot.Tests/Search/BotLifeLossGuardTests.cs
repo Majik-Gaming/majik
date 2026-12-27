@@ -24,10 +24,7 @@ public sealed class BotLifeLossGuardTests
     private const int Much = 500;
 
     private static IEnumerable<string> DefinedCards() =>
-        typeof(EffectDef).Assembly.GetTypes()
-            .Where(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static) is not null)
-            .SelectMany(t => t.GetCustomAttributes<CardNameAttribute>().Select(a => a.Name))
-            .Distinct().Order(StringComparer.Ordinal);
+        NamedCardFactory.GeneratedDefinitionNames.Order(StringComparer.Ordinal);
 
     private static int Lost(TestGame game, ICard source, IReadOnlyList<EffectDef> effects)
     {

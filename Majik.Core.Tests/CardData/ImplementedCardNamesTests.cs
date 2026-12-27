@@ -87,7 +87,8 @@ public class ImplementedCardNamesTests
     public void All_Equals_AttributeNames_Plus_JsonNames_Plus_Inline()
     {
         var expected = new HashSet<string>(System.StringComparer.Ordinal);
-        foreach (var type in typeof(CardNameAttribute).Assembly.GetTypes())
+        expected.UnionWith(CompiledDefinitionDump.CompiledNames());
+        foreach (var type in GeneratedCardInventory.HandWrittenTypes)
         {
             foreach (var attr in type.GetCustomAttributes<CardNameAttribute>(inherit: false))
             {

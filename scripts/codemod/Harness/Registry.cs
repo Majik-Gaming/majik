@@ -30,6 +30,7 @@ public static class Registry
         new CombatDamageAmount(),
         new FactoryByName(),
         new GeneratedCardByName(),
+        new GeneratedInventoryReaders(),
         new TokenNames(),
         new CurrentTypeReads(),
     ];

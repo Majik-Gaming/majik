@@ -144,8 +144,9 @@ public sealed class CastingRestrictionWiringGuardTests
 
         var direct = calls.Where(c => c.Value.Any(m => m.DeclaringType == typeof(CastingRestrictions) && registrars.Contains(m.MetadataToken)))
             .Select(c => c.Key).ToHashSet();
-        var lifecycles = direct.Where(t => !IsFactory(t)).ToHashSet();
-        var factories = calls.Keys.Where(IsFactory)
+        var registeredFactories = GeneratedCardInventory.HandWrittenTypes.Where(IsFactory).ToHashSet();
+        var lifecycles = direct.Where(t => !registeredFactories.Contains(t)).ToHashSet();
+        var factories = registeredFactories.Where(calls.ContainsKey)
             .Where(t => direct.Contains(t) || calls[t].Any(m => m.DeclaringType is { } d && lifecycles.Contains(Outermost(d))))
             .ToList();
 

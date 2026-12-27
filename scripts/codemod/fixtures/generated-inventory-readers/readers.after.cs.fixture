@@ -1,0 +1,8 @@
+class Readers
+{
+    object Names() => GeneratedCardInventory.Names;
+
+    object Definitions() => BotDefinitionCards.InDefinedNamespace();
+
+    object Other() => typeof(OtherType).Assembly.GetTypes().OfType<CardDefinition>();
+}

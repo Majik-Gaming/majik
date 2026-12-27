@@ -32,12 +32,9 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private static readonly StaticBonusFamily Bonus = new();
     private static readonly TriggeredLineFamily Trigger = new();
     private static readonly SuspendKeywordFamily Suspend = new();
-    private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
-        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     internal static bool Selects(CardEntity card)
     {
-        if (!Generated.Value.Contains(card.Name)) return false;
+        if (!GeneratedCardInventory.Contains(card.Name)) return false;
         var printed = PrintedLines.Of(card);
         var enchantIndex = printed.Count > 1 && printed[1] is { Face: null, Text: "Flash" } ? 2 : 1;
         if (printed.Count < enchantIndex + 2 || printed.Count > enchantIndex + 3) return false;

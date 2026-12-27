@@ -109,7 +109,7 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
         // Deflecting Palm is bound by DeflectingPalmFamilyTemplate, which
         // takes the casting game's bus.
         var exempt = new HashSet<string>(StringComparer.Ordinal) { "DeflectingPalmFactory" };
-        var offenders = typeof(CardNameAttribute).Assembly.GetTypes()
+        var offenders = GeneratedCardInventory.HandWrittenTypes
             .Where(t => t.GetCustomAttributes<CardNameAttribute>().Any())
             .Where(t => t.GetMethods(BindingFlags.Static | BindingFlags.Public)
                 .Any(m => m.Name == "BuildSpellDefinition" && m.GetParameters().Any(p => p.ParameterType == typeof(ReplacementBus))))
@@ -159,7 +159,7 @@ public sealed class ReplacementRegistrationInventoryTests(ITestOutputHelper outp
 
     internal static IEnumerable<(string Name, MethodInfo Method, string[] Args)> BusOverloads()
     {
-        foreach (var type in typeof(CardNameAttribute).Assembly.GetTypes())
+        foreach (var type in GeneratedCardInventory.HandWrittenTypes)
         {
             var names = type.GetCustomAttributes<CardNameAttribute>().ToList();
             if (names.Count == 0) continue;

@@ -98,12 +98,9 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
 
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
     private static readonly IntrinsicColorProtectionFamily Family = new();
-    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardNameAttribute).Assembly.GetTypes()
-        .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Plays(CardEntity row, PrintedLine line) => Generated.Value.Contains(row.Name);
+    public static bool Plays(CardEntity row, PrintedLine line) => GeneratedCardInventory.Contains(row.Name);
 
     public static TheoryData<string> Cards() => Family.Cards();
 

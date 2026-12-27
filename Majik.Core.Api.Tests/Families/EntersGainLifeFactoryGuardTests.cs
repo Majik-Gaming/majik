@@ -34,8 +34,7 @@ public sealed class EntersGainLifeFactoryGuardTests
     {
         if (Ratchet.Base is not { } baseline) return;
         // Use the compiled attributes for new code, including names assembled from constants.
-        var now = Count(typeof(CardNameAttribute).Assembly.GetTypes()
-            .Where(type => DefinitionGenerator.CardOfGenerated(type) is null)
+        var now = Count(GeneratedCardInventory.HandWrittenTypes
             .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>(inherit: false)
                 .Select(a => (a.Name, type.Namespace?.EndsWith(".Defined", StringComparison.Ordinal) == true))));
         var cardNames = string.Join('|', Readers.Value.Order(StringComparer.Ordinal).Select(Regex.Escape));

@@ -47,7 +47,10 @@ internal static class CardSeed
     /// Strings that repeat across the pool (set codes, dates, layouts,
     /// keywords) and the few hundred distinct legality maps are shared, so the
     /// one in-memory pool holds each once.</summary>
-    public static List<CardEntity> ToEntities(IReadOnlyList<CardSeedRow> rows)
+    public static List<CardEntity> ToEntities(IReadOnlyList<CardSeedRow> rows) =>
+        ToEntities(rows, deriveImplemented: true);
+
+    internal static List<CardEntity> ToEntities(IReadOnlyList<CardSeedRow> rows, bool deriveImplemented)
     {
         var shared = new Dictionary<string, string>(StringComparer.Ordinal);
         string? Share(string? value)
@@ -80,7 +83,7 @@ internal static class CardSeed
             entity.JoinedPool = Share(entity.JoinedPool);
             if (entity.ScryfallKeywords.Count > 0)
                 entity.ScryfallKeywords = entity.ScryfallKeywords.Select(k => Share(k)!).ToArray();
-            entities.Add(EmbeddedCardRepository.DeriveImplemented(entity));
+            entities.Add(deriveImplemented ? EmbeddedCardRepository.DeriveImplemented(entity) : entity);
         }
         var ordinary = entities.Where(row => row.Layout != "reversible_card" && row.OracleId is not null)
             .ToLookup(row => row.OracleId, StringComparer.Ordinal);

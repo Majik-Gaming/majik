@@ -56,7 +56,7 @@ public sealed class GeneratedCardReferencesGuardTests
                 {
                     var reference = token.ValueText switch
                     {
-                        "CardOfGenerated" or "GeneratedNamespace" when token.IsKind(SyntaxKind.IdentifierToken) => token.ValueText,
+                        "GeneratedNamespace" when token.IsKind(SyntaxKind.IdentifierToken) => token.ValueText,
                         "Generated" when token.Parent is SimpleNameSyntax name
                             && IsGeneratedNamespace(name, model ??= compilation.GetSemanticModel(tree)) => "namespace",
                         var value when !token.IsKind(SyntaxKind.XmlTextLiteralToken)
@@ -66,6 +66,10 @@ public sealed class GeneratedCardReferencesGuardTests
                     };
                     if (reference is null) continue;
                     var key = (tree.FilePath, reference);
+                    // The compiled adapter and the independent test witness are the two intentional readers.
+                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "GeneratedNamespace")
+                        or ("Majik.Core.Tests/CardData/CompiledDefinitionDump.cs", "namespace literal" or "Definition reflection"))
+                        continue;
                     var count = seen[key] = seen.GetValueOrDefault(key) + 1;
                     if (count > exceptions.GetValueOrDefault(key))
                         errors.Add($"{tree.FilePath}:{token.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {reference}");
