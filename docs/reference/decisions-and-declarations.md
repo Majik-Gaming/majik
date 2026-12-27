@@ -106,6 +106,11 @@ battlefield attacking produces no such event (CR 508.4). The firing keeps the at
 and the host's attack, so it can use that attack's defending player even if the attachment moves or
 leaves before resolution (CR 508.5, 603.3a, 113.7a).
 
+An opponent's declaration can give a single firing the attacking player and the original cohort (CR 508.3–4).
+An intervening threshold about the creatures attacking you or your planeswalkers checks that cohort again against
+the current combat at resolution (CR 506.4, 508.7, 603.4). It uses the firing's controller and the original battlefield
+identities, so a new object that enters attacking cannot replace an attacker that left (CR 400.7, 603.3a).
+
 ## APNAP order (CR 101.4, 603.3b)
 
 `Majik.Core/Services/ApnapOrdering.cs` is the one place players, and what belongs to them, are put in APNAP order (the active player, then each other player in turn order), at any number of seats: `Players`, `Opponents`, `By` (anything that has a player) and `Triggers` (CR 603.3b: each player's pending triggers in APNAP order, then, in a second pass, the abilities whose condition is another ability triggering, `IAbilityTriggeredCondition`). Do not sort or group by the active player, and do not find a seat by arithmetic on the number of players, anywhere else.

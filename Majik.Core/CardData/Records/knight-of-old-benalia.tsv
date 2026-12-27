@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight of Old Benalia	hash	39017a18d737b21d	
+Knight of Old Benalia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Knight 3/3
+Knight of Old Benalia	1	family:suspend-keyword(5—{W})	Suspend 5—{W}
+Knight of Old Benalia	2	family:triggered(enters;When ~ enters^ other creatures you control get +1/+1 until end of turn.)	When this creature enters, other creatures you control get +1/+1 until end of turn.

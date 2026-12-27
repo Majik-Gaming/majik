@@ -366,6 +366,7 @@ internal static class ConstructedTriggers
                     }
                     else if (name == KickerAbilityDetector.KickerKeyword) KickerMana();
                     else if (name == OffspringAbility.Keyword) OffspringMana();
+                    else if (name == SuspendAbility.Keyword) SuspendCostAndTriggers();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     // CR 702.124a: partner changes deck construction only, so its marker is all a game holds of it.
@@ -420,6 +421,37 @@ internal static class ConstructedTriggers
                     Count(found.Compared, "kicker mana");
                 else
                     Report($"expected Kicker {printed.ManaText}, found {actual?.KickerCost.ToBraceString() ?? "no installed cost"}");
+            }
+
+            // CR 702.62a: one special action from hand and two distinct triggered abilities in exile.
+            void SuspendCostAndTriggers()
+            {
+                if (keywords.Count != 1 || definitions.OfType<SuspendDef>().SingleOrDefault() is not { } printed)
+                {
+                    Report("Suspend has no supported fixed cost to compare");
+                    return;
+                }
+
+                var parameter = SuspendOracleParser.Parameters(printed.TimeCounters, printed.Mana);
+                Marker(SuspendAbility.Keyword, printed.TimeCounters, parameter);
+                var installed = PrintedCastCosts.Suspend(card);
+                if (installed is not null && installed.TimeCounters == printed.TimeCounters
+                    && LiveBinding.SameMana(ManaCost.Parse(printed.Mana), installed.AlternativeManaCost))
+                    Count(found.Compared, "suspend cost");
+                else
+                    Report($"expected Suspend {parameter}, found {installed?.Description ?? "no installed cost"}");
+
+                foreach (var kind in Enum.GetValues<SuspendTrigger>())
+                {
+                    var expected = TriggerProgram.OfKeyword(kind);
+                    var live = Open().FirstOrDefault(t => t.Program == expected && Difference(expected.Frame, card, t) is null);
+                    if (live is null) Report($"no installed Suspend {kind} trigger");
+                    else
+                    {
+                        consumed.Add(live);
+                        Count(found.Compared, "suspend trigger");
+                    }
+                }
             }
 
             // CR 702.175b, 607.2i: the marker, offered price and entry trigger are one occurrence.

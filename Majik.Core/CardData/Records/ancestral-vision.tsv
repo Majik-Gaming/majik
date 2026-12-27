@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ancestral Vision	hash	0cf06a97f6e01df3	
+Ancestral Vision	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Sorcery
+Ancestral Vision	1	family:suspend-keyword(4—{U})	Suspend 4—{U}
+Ancestral Vision	2	family:spell-instruction(target-draws;target player draws three cards)	Target player draws three cards.

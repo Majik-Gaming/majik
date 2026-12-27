@@ -14,7 +14,7 @@ namespace Majik.Core.Costs;
 ///
 /// <para>The optional <see cref="IsSuspendCast"/> flag is set <c>true</c>
 /// when this alt-cost represents the CR 702.62d "cast for free" payoff
-/// triggered by <see cref="SuspendedCardRegistry"/>. Downstream
+/// triggered when the last time counter is removed. Downstream
 /// consumers (the cast flow's haste-grant for suspended creatures;
 /// trigger gates that branch on "cast from suspend") read the flag off
 /// the alt-cost or off the resulting
