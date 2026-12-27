@@ -35,6 +35,7 @@ internal static class ActivationCostSource
             return start + (tap.ExcludeSource ? ", excludeSource: true)" : ")");
         }
         if (cost is CostDef.SacrificeSelf self) return WriteSacrificeSelf(self, cardName);
+        if (ActivationCostRows.DiscardSelf.Accepts(cost)) return "new CostDef.DiscardSelf()";
         if (cost is CostDef.Discard { Count: 1, Filter: null, Group: null }) return "new CostDef.Discard(1)";
         if (cost is CostDef.ReturnPermanents returned)
             return $"new CostDef.ReturnPermanents({DefinitionLiterals.Number(returned.Count)}, {DefinitionLiterals.Literal(returned.Noun)})";

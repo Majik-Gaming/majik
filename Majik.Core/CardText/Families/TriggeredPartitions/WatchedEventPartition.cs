@@ -61,12 +61,16 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
             ? TriggerProduct.ReadOwnMay(TriggerProduct.EffectWords(effect, phrase.Card, trigger), session) : null;
         var optional = own is null && effect.StartsWith(MayWords, StringComparison.Ordinal);
         var words = optional ? effect[MayWords.Length..] : effect;
+        var referent = trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, IsInstantOrSorcery: true }
+            && condition is ConditionDef.SelfHasFewerCounters { PrintedReference: not "it" }
+                ? Referent.Source : trigger.Referent;
+        var body = new Phrase(words, phrase.Card, referent);
         var read = own ?? TriggerProduct.ReadOwnWords(TriggerProduct.EffectWords(words, phrase.Card, trigger), session)
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(words, phrase.Card, trigger.Referent))
-            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(SliceInfo.Sentence(words), phrase.Card, trigger.Referent));
+            ?? session.Read<EffectDef>(NodeKind.Effect, body)
+            ?? session.Read<EffectDef>(NodeKind.Effect, body with { Text = SliceInfo.Sentence(words) });
         if (read is null) return null;
         var targets = session.Targets.ToArray();
         var frame = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition, Optional = optional };
-        return Matches(frame) ? (frame, targets) : null;
+        return Matches(frame) || MarkerCounterRow.AcceptsInstantOrSorcery(frame) ? (frame, targets) : null;
     }
 }

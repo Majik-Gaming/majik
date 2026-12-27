@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { DAY } from './estimate.mjs';
-import { bars, daily, monthRange, renderProgress } from './progress.mjs';
+import { bars, daily, monthRange, renderCurrentDeckChart, renderProgress } from './progress.mjs';
 
 const start = Date.parse('2027-01-01T12:00:00Z');
 const reading = (day, playable, total = 10_000) => ({ time: start + day * DAY, playable, total });
@@ -151,4 +151,24 @@ test('the keys start on the newest reading, and the values read as sentences', (
   assert.match(read('chart-playable', 'End'), /estimate: all 10,000$/);
   assert.match(read('chart-finished', 'Home'), /: 1 deck finished$/);
   assert.match(read('chart-finished', 'End'), /: 4 decks finished$/);
+});
+
+test('the current deck uses the shared chart styles and keeps its figures available in a table', () => {
+  const result = renderCurrentDeckChart([
+    { time: start, left: 40 }, { time: start + DAY, left: 36 }, { time: start + DAY + 1000, left: 32 },
+  ]);
+  assert.equal(result.daily, 8);
+  assert.match(result.html, /id="chart-current-deck" class="chart"/);
+  assert.match(result.html, /<table[\s\S]*>32<\/td>/);
+  assert.deepEqual(result.readings.map(reading => reading.left), [40, 36, 32]);
+});
+
+test('the deck\'s last day ends at the page, not at an older reading, and a run of equal readings is listed once', () => {
+  const hour = DAY / 24;
+  const readings = [40, 36, 36, 36, 35, 35].map((left, i) => ({ time: start + i * hour, left }));
+  const result = renderCurrentDeckChart(readings, start + 5 * hour);
+  assert.equal(result.daily, undefined, 'no reading is a day old');
+  assert.deepEqual(result.readings.map(r => [(r.time - start) / hour, r.left]), [[0, 40], [1, 36], [4, 35], [5, 35]]);
+  assert.equal(renderCurrentDeckChart(readings, start + DAY + 2 * hour).daily, 1);
+  assert.equal(renderCurrentDeckChart(readings, start + 3 * DAY).daily, 0, 'nothing finished in the last day');
 });

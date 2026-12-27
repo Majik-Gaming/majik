@@ -6,6 +6,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -123,7 +124,14 @@ internal abstract class BoardSpellGame : SpellRowGame
         var caster = variant == Variant.Copy ? owner : you;
         game.SetTurn(caster);
         var foe = game.Players.First(p => !ReferenceEquals(p, caster));
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var printed = PrintedLines.Of(row);
+        var castsAgain = countered && !printed.Any(line => line.Number > 0 && UncounterableSibling.Is(row, line));
+        // The first cast and Counterspell are both in the recast's turn history (CR 702.40).
+        var stormCopies = castsAgain ? 2 * printed.Count(line => StormKeywordProofTests.ReadsStorm(row, line)) : 0;
+        var copies = countered ? game.Record<SpellCopiedEvent>() : null;
         IReadOnlyList<Player> casters = variant == Variant.Copy ? [owner, you] : [caster];
+        if (stormCopies > 0) casters = Enumerable.Repeat(caster, 1 + stormCopies).ToArray();
         // CR 608.2b: a copy that keeps "target opponent" on its own controller does nothing at all, on every line.
         if (lines.Any(line => line.Game.TargetsAnOpponent))
             casters = [.. casters.Where(c => !ReferenceEquals(c, foe))];
@@ -137,7 +145,6 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
             + (row.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
         game.Script(caster).QueueX(X);
@@ -184,13 +191,15 @@ internal abstract class BoardSpellGame : SpellRowGame
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
                 await game.ResolveAsync();
                 // CR 101.2: a spell that can't be countered has resolved; the board below is what it left.
-                if (!PrintedLines.Of(row).Any(line => line.Number > 0 && UncounterableSibling.Is(row, line)))
+                if (castsAgain)
                 {
                     using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
                     game.AddMana(caster, mana);
                     game.Script(caster).QueueX(X);
                     if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
                     (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+                    for (var i = 0; i < stormCopies * board.Chosen.Count; i++)
+                        game.Script(caster).QueueTargets([]);
                 }
             }
         }
@@ -198,6 +207,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         // CR 614.1: in force as the spell resolves, and no candidate of its targets.
         if (restInPeace) Put(game, foe, ScenarioKit.GraveyardReplacement);
         await game.ResolveAsync();
+        copies?.Should().HaveCount(stormCopies);
         await board.Then();
         originalAsked.Should().BeFalse("an original with no legal target does not resolve");
         var expected = board.Expected;

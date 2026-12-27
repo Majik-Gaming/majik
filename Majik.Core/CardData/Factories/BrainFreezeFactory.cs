@@ -24,9 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="MillAction.Apply"/>. Matches the
 ///   <see cref="Majik.Core.CardData.SpellTemplates.Templates.Library.LibrarySpellFactory"/>
 ///   <c>MillTargetSpell</c> shape used by template-bound mill spells.
-/// - <b>Storm (CR 702.40a)</b> — <see cref="StormHelper.Build"/>: one copy for
-///   each other spell cast before it this turn, by any player; the copies'
-///   controller may choose new targets for them (CR 707.10c).
+/// - Storm is bound from the card data (CR 702.40).
 /// </summary>
 [CardName("Brain Freeze")]
 public static class BrainFreezeFactory
@@ -36,7 +34,7 @@ public static class BrainFreezeFactory
     public const int MillCount = 3;
 
     /// <summary>
-    /// Brain Freeze as an Instant card with its storm trigger.
+    /// Brain Freeze as an Instant card before printed keywords are bound.
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -45,28 +43,6 @@ public static class BrainFreezeFactory
         var card = new Instant(CardName, PrintedManaCost);
         card.SetOwner(owner);
         card.SetController(owner);
-
-        card.AddAbility(StormHelper.Build(card, owner));
-
-        return card;
-    }
-
-    /// <summary>
-    /// <see cref="Create(Player)"/> with the storm trigger registered on
-    /// <paramref name="triggers"/>.
-    /// </summary>
-    public static Instant Create(Player owner, TriggerManager triggers)
-    {
-        ArgumentNullException.ThrowIfNull(owner);
-        ArgumentNullException.ThrowIfNull(triggers);
-
-        var card = new Instant(CardName, PrintedManaCost);
-        card.SetOwner(owner);
-        card.SetController(owner);
-
-        var storm = StormHelper.Build(card, owner);
-        card.AddAbility(storm);
-        triggers.RegisterTriggeredAbility(storm);
 
         return card;
     }

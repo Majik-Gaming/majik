@@ -1,5 +1,5 @@
 card	line	proved by	text
 Empty the Warrens	hash	aab0cbc99b732d46	
 Empty the Warrens	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
-Empty the Warrens	1	StormInAGameTests.EmptyTheWarrens_AfterTwoSpells_MakesSixGoblins	Create two 1/1 red Goblin creature tokens.
-Empty the Warrens	2	StormInAGameTests.EmptyTheWarrens_AfterTwoSpells_MakesSixGoblins	Storm
+Empty the Warrens	1	StormInAGameTests.EmptyTheWarrens_AfterTwoSpells_MakesSixGoblins, family:fixed-creature-token-spell(Create two 1/1 red Goblin creature tokens.)	Create two 1/1 red Goblin creature tokens.
+Empty the Warrens	2	StormInAGameTests.EmptyTheWarrens_AfterTwoSpells_MakesSixGoblins, family:storm(1)	Storm
