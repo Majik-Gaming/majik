@@ -7,7 +7,7 @@ namespace Majik.Core.Abilities;
 
 /// <summary>CR 701.15, 608.2b — goad the creatures selected by this instruction.
 /// The result is the set newly goaded by the resolving controller.</summary>
-internal sealed record GoadEffect(DurationDef Duration) : IEffect
+internal sealed record GoadEffect(DurationDef Duration, bool IncludesSource = false) : IEffect
 {
     public string Description => "Goad";
 
@@ -25,8 +25,11 @@ internal sealed record GoadEffect(DurationDef Duration) : IEffect
         if (Duration is DurationDef.Conditional && context.Source is { } permanent
             && context.SourceIsStillThatPermanent(permanent)) source = permanent;
         List<Permanent>? affected = null;
+        // CR 611.2b, 707.10: the pair's duration starts as its own controller resolves the ability.
+        var durationHistory = IncludesSource ? null : context;
         foreach (var item in selected)
-            if (item is Permanent creature && game.Goad(context.Controller, creature, Duration, source, namedPlayer, context))
+            if (item is Permanent creature && game.Goad(context.Controller, creature, Duration, source, namedPlayer,
+                durationHistory, includeNoncreatureSource: IncludesSource))
                 (affected ??= []).Add(creature);
         return affected is null ? [] : affected;
     }

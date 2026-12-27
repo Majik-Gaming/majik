@@ -826,6 +826,11 @@ A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, E
 
 A self-entry or declared-attack goad trigger announces one unrestricted creature target through the trigger drain (CR 115, 603.3d). After the target recheck, the typed goad effect applies that slot through the game's shared goad designation until the firing controller's next turn (CR 608.2b, 701.15). A creature entering attacking has an entry, but makes no attack declaration (CR 508.4).
 
+A creature's entry trigger can goad the entrant and one creature an opponent controls for as long as the resolving
+controller controls the entrant (CR 603.3d, 608.2b, 611.2b). The target must still be legal for either designation to
+start. The game tracks each conditional duration in its existing goad state. A seat still contributes only one set of
+combat requirements when multiple durations apply (CR 701.15).
+
 "Whenever a goaded creature attacks" is `TriggerDef.ObjectAttacks` for any player's creature that is goaded as it is declared: one firing for each, never re-asked at resolution (CR 508.3a, 603.2c, 701.15). "It deals N damage to its controller" uses that creature as the dealer and reads its controller as the ability resolves, or its last known controller (`Affected.TriggeringPermanentController`, CR 608.2h).
 
 A Vehicle's attack trigger can announce one target, create a cohort, then deal damage from a live subtype count. The sole target must still be legal before either instruction runs. The entry batch completes before the damage instruction counts the firing controller's permanents (CR 603.3d, 608.2b–c, 608.2h).
