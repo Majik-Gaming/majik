@@ -26,23 +26,8 @@ public static class DefinitionSource
     {
         ArgumentNullException.ThrowIfNull(card);
         var imports = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Definitions" };
-        string expression;
-        if (card.Definition.Layout is Layout.Adventure or Layout.Split)
-        {
-            // Each face is a definition of its own (CR 716.2b, 721.2b); a face's self-reference is its own name.
-            var faces = card.Definition.Faces.Select(face =>
-            {
-                var (entry, calls) = Face(face, face.Printed.Name, DefinitionLiterals.Literal(face.Printed.Name), writers, imports);
-                return $"\n        CardDefinition.{entry}{string.Concat(calls.Select(call => "\n            ." + call))}";
-            });
-            var entry = card.Definition.Layout == Layout.Split ? "Split" : "Adventurer";
-            expression = $"CardDefinition.{entry}(CardName,{string.Join(",", faces)})";
-        }
-        else
-        {
-            var (entry, calls) = Face(card.Definition.Faces[0], card.Card, "CardName", writers, imports);
-            expression = $"CardDefinition.{entry}{string.Concat(calls.Select(call => "\n        ." + call))}";
-        }
+        var expression = DefinitionLayoutSource.Write(card,
+            (face, self, name, indent) => Face(face, self, name, indent, writers, imports));
 
         var file = new StringBuilder();
         void Line(string text = "") => file.Append(text).Append('\n');
@@ -62,7 +47,7 @@ public static class DefinitionSource
     }
 
     // The builder call that begins one face and the calls after it.
-    private static (string Entry, IReadOnlyList<string> Calls) Face(FaceDef face, string selfName, string name,
+    private static string Face(FaceDef face, string selfName, string name, string indent,
         IReadOnlyList<AbilitySource.Candidate> writers, SortedSet<string> imports)
     {
         var printed = face.Printed;
@@ -113,6 +98,6 @@ public static class DefinitionSource
                 $"Vehicle({name}, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
             _ => $"{primary}({name}, {cost})",
         };
-        return (entry, calls);
+        return $"CardDefinition.{entry}{string.Concat(calls.Select(call => $"\n{indent}.{call}"))}";
     }
 }
