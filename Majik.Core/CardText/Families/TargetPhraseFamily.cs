@@ -57,8 +57,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var prefix = text[..target];
         var body = text[(target + "target ".Length)..];
         var exactX = prefix == ExactX;
-        // This slice reads the unqualified removal nouns. Other exact-X wordings need their own proof.
-        if (exactX && body is not ("artifacts" or "creatures" or "lands" or "nonland permanents")) return null;
+        // Only a reader that asks for it takes exactly X targets, and only of the unqualified removal nouns: other
+        // exact-X wordings need their own proof.
+        if (exactX && !phrase.ExactX || exactX && body is not ("artifacts" or "creatures" or "lands" or "nonland permanents")) return null;
         var count = maximum is null ? ReadCount(prefix)
             : prefix switch { UpToX => (0, int.MaxValue, false), "up to X other " => (0, int.MaxValue, true), _ => null };
         // Only one creature can be attacking alone (CR 506.5), so those words count no plural.

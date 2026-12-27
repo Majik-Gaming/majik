@@ -230,7 +230,9 @@ public sealed class TargetSpecSourceTests
     [InlineData("X target nonland permanents")]
     public void ExactXTargetsRoundTripThroughTheWriter(string wording)
     {
-        var spec = Read(wording);
+        // A reader without games for the count is not given it.
+        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(wording)).Should().BeNull();
+        var spec = Read(new Phrase(wording) { ExactX = true });
         spec.CountIsX.Should().BeTrue();
         Grammar.Engine.Start().Render(NodeKind.Filter, spec).Should().Be(wording);
         var source = TargetSpecSource.TryWrite(spec);
@@ -247,7 +249,9 @@ public sealed class TargetSpecSourceTests
     public void AnUnsupportedFilterHasNoSource() =>
         TargetSpecSource.TryWrite(Read("target creature that's attacking alone")).Should().BeNull();
 
-    private static TargetSpec Read(string phrase) =>
-        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(phrase))
-        ?? throw new InvalidOperationException($"The target grammar did not read {phrase}.");
+    private static TargetSpec Read(string phrase) => Read(new Phrase(phrase));
+
+    private static TargetSpec Read(Phrase phrase) =>
+        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, phrase)
+        ?? throw new InvalidOperationException($"The target grammar did not read {phrase.Text}.");
 }

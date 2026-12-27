@@ -81,6 +81,15 @@ public sealed class ExactXRemovalInAGameTests
         Assert.Null(new TargetedRemovalSpellFamily().Read(card, text));
     }
 
+    /// <summary>CR 601.2c: a counter spell with this count has no game yet, so its family leaves the line unread.</summary>
+    [Fact]
+    public void AFamilyWithoutGamesForTheCountDoesNotReadIt()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Thrive")!;
+        Assert.Null(new PutCountersSpellFamily().Read(card, card.OracleText!));
+        Assert.Null(DefinitionGenerator.Generate(card).Card);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]
@@ -134,6 +143,50 @@ public sealed class ExactXRemovalInAGameTests
         Assert.Equal(ZoneType.Battlefield, first.Zone);
         Assert.Equal(protectBoth ? ZoneType.Battlefield : ZoneType.Graveyard, second.Zone);
         Assert.Equal(!protectBoth, resolved.Any(entry => ReferenceEquals(entry.StackObject, spell)));
+    }
+
+    /// <summary>CR 601.2c, 702.11b: what can't be targeted is not counted, so a greater X is refused.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task HexproofArtifactsDoNotRaiseTheLargestX(int seats)
+    {
+        using var game = Table(seats);
+        game.Place(game.Bob, "Leonin Abunas");
+        game.Place(game.Bob, "Mind Stone");
+        var own = game.Place(game.Alice, "Memnite");
+        var removal = game.Place(game.Alice, Name, ZoneType.Hand);
+        game.AddMana(game.Alice, "3R");
+        game.Script(game.Alice).QueueX(2);
+        game.Script(game.Alice).QueueX(1);
+        game.Script(game.Alice).QueueTargets([own]);
+
+        Assert.True(await game.CastAsync(game.Alice, removal));
+        Assert.Equal(1, Assert.IsType<Spell>(game.Services.Stack.Top).ChosenX);
+        Assert.Equal([own], Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates);
+    }
+
+    /// <summary>CR 601.2c, 601.2g, 608.2b: a target sacrificed for the spell's own mana leaves the cast legal and is
+    /// an illegal target as the spell resolves.</summary>
+    [Theory]
+    [InlineData(1, "R")]
+    [InlineData(2, "1R")]
+    public async Task ATargetSacrificedForManaLeavesTheSpellCast(int x, string mana)
+    {
+        using var game = Table(4);
+        var petal = game.Place(game.Alice, "Lotus Petal");
+        var other = game.Place(game.Bob, "Ornithopter");
+        var removal = game.Place(game.Alice, Name, ZoneType.Hand);
+        game.Script(game.Alice).QueueTargets(x == 1 ? [petal] : [petal, other]);
+        game.Script(game.Alice).QueueManaFrom(petal);
+        var spell = await ScenarioKit.CastForX(game, game.Alice, removal, x, mana);
+        Assert.Equal(ZoneType.Graveyard, petal.Zone);
+        var resolved = game.Record<StackObjectResolvedEvent>();
+        await game.ResolveAsync();
+
+        Assert.Equal(x == 2, resolved.Any(entry => ReferenceEquals(entry.StackObject, spell)));
+        Assert.Equal(x == 2 ? ZoneType.Graveyard : ZoneType.Battlefield, other.Zone);
+        Assert.Equal(ZoneType.Graveyard, removal.Zone);
     }
 
     [Theory]

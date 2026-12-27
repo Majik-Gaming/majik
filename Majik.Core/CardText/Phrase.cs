@@ -17,6 +17,9 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
     // One instruction of a line of several (CR 608.2c). A reader whose words no frame has games for reads only these.
     internal bool AsStep { get; init; }
 
+    // The reader has games for exactly X targets, with X in the cost (CR 601.2b-c). No other reader is given that count.
+    internal bool ExactX { get; init; }
+
     // The meaning of a single event amount supplied by the trigger before this instruction.
     internal TriggerAmountKind EventAmount { get; init; }
 }
