@@ -45,7 +45,12 @@ public class ManaAbility : IManaAbility
     public static bool TapsForNothing(IManaAbility ability) =>
         Payments.ManaPaymentState.BaseAbility(ability) is ChosenColorManaAbility { HasLinkedColor: false }
             or ManaAbility { ForEmptySet: true }
-            or ManaAbility { _countedTapOutput: not null, ManaGenerated.IsZero: true };
+            or ManaAbility { HasCountedTapOutput: true, ManaGenerated.IsZero: true };
+
+    /// <summary>Whether no payment can use <paramref name="ability"/>: it <see cref="TapsForNothing"/>, and no earlier
+    /// activation of the payment can change that (CR 601.2g, 605.3a).</summary>
+    internal static bool CannotFundAPayment(IManaAbility ability) => TapsForNothing(ability)
+        && Payments.ManaPaymentState.BaseAbility(ability) is not ManaAbility { PostCostOutput: GreatestManaValueTapOutput { CanRise: true } };
 
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
     internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;
@@ -79,9 +84,9 @@ public class ManaAbility : IManaAbility
     public bool IsDynamic { get; }
     internal ManaRead<bool>? ConditionRead => _canActivateCheck?.Target as ManaRead<bool>;
     internal ManaRead<ManaCost>? OutputRead => _manaGenerator.Target as ManaRead<ManaCost>;
-    internal PostCostManaOutput? PostCostOutput { get; }
+    internal PostCostManaRead? PostCostOutput { get; }
     internal ManaDuration Lasts { get; }
-    internal bool HasCountedTapOutput => _countedTapOutput is not null;
+    internal bool HasCountedTapOutput => _countedTapOutput is not null || PostCostOutput is GreatestManaValueTapOutput;
     internal bool HasOpaqueCondition => ConditionRead == null && !ManaRead.IsCost(_canActivateCheck);
     internal bool OpaqueConditionHolds() => _canActivateCheck?.Invoke() ?? true;
     internal bool HasOpaqueOutput => IsDynamic && OutputRead == null && PostCostOutput == null;
@@ -219,15 +224,21 @@ public class ManaAbility : IManaAbility
     {
     }
 
-    internal ManaAbility(Cards.Permanent source, Player owner, Func<Player, ManaCost> countedOutput,
+    internal ManaAbility(Cards.Permanent source, Player owner, CountedTapAmount countedOutput,
         SpendRestriction? restriction, ManaDuration lasts)
-        : this(source, owner, ManaRead.FixedChoice(() => countedOutput(
-            source is { Zone: Zones.ZoneType.Battlefield, Controller: { } controller } ? controller : owner)),
+        : this(source, owner, countedOutput.Fixed is { } read ? FixedTapPreview(source, owner, read)
+                : static () => ManaCost.Zero,
             canActivateCheck: null, printedManaGenerated: null, spendRestriction: restriction)
     {
-        _countedTapOutput = countedOutput;
+        _countedTapOutput = countedOutput.Fixed;
+        if (countedOutput.Greatest is { } greatest)
+            PostCostOutput = new GreatestManaValueTapOutput(source, greatest, countedOutput.Type);
         Lasts = lasts;
     }
+
+    private static Func<ManaCost> FixedTapPreview(Cards.Permanent source, Player owner, Func<Player, ManaCost> read) =>
+        ManaRead.FixedChoice(() => read(
+            source is { Zone: Zones.ZoneType.Battlefield, Controller: { } controller } ? controller : owner));
 
     internal ManaAbility(PostCostManaOutput output, Player controller)
         : this(output.Source, controller, output.Single)
