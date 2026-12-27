@@ -62,6 +62,12 @@ The declaration checks vigilance for the whole group before any attacker taps (C
 
 An enchanted player is attacked once per declaration that sends a creature directly at that player (CR 508.3b, 508.4). The declaration builds its set of directly attacked players when the first such listener asks. The firing keeps the player it named at declaration. An instruction that refers to opponents attacking that player reads direct attacks in live combat from the firing controller's perspective (CR 508.6).
 
+An enchanted-player attack reward resolves as two instructions (CR 508.6, 608.2c/e).
+The ability's controller creates the first batch. After that batch commits, the engine
+checks current direct attacks against the defender recorded by the trigger. Each
+eligible opponent applies their own creation replacements in APNAP order before
+the opponents' tokens enter together (CR 101.4, 111.2, 614.16).
+
 An existing card can join combat during its awaited zone move through `EntersAttacking` (CR 508.4). The defender choice holds the offered incarnation and asks again if that answer becomes stale. The zone service captures the committed entrant's incarnation, registers the entrants' static abilities, and assigns the attack before matching or publishing arrivals. The same order applies to simultaneous Myriad entries. A redirected move, a different combat, or an unavailable defender leaves no attack for the entrant. The committed object must still be present and be a creature after the entry effects apply (CR 400.7, 506.3, 508.4a, 613).
 
 Ordinary goad (CR 701.15, 508.1d) stores one contribution per original seat on the affected battlefield object. Each goader with an active contribution registers two attack requirements for the game. Any attack satisfies the first. An attack on a player other than that goader satisfies the second. The declaration judge still accounts for defender legality and optional payments. The contribution ends before the goader's next turn begins, or when that turn would begin if the seat has left (CR 800.4m).
