@@ -31,6 +31,7 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private static readonly EnchantCreatureFamily Enchant = new();
     private static readonly StaticBonusFamily Bonus = new();
     private static readonly TriggeredLineFamily Trigger = new();
+    private static readonly SuspendKeywordFamily Suspend = new();
     private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
         .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
 
@@ -46,7 +47,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
             && Bonus.Read(card, bonus) is { } reading
             && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
             && !parts.Keywords.Contains("flash")
-            && (printed.Count == enchantIndex + 2 || EnchantedCreatureMakesTokens(card, printed[^1]));
+            && (printed.Count == enchantIndex + 2 || EnchantedCreatureMakesTokens(card, printed[^1])
+                || Suspend.Read(card, printed[^1]) is not null && SuspendDefinitionsInAGameTests.Selects(card));
     }
 
     private static bool EnchantedCreatureMakesTokens(CardEntity card, PrintedLine printed) =>

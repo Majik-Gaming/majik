@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   combo) so the printed type-line is `Artifact Creature`.
 /// - <b>Cascade triggered ability (CR 702.85)</b> on
 ///   <see cref="SpellCastEvent"/> for this card — mirrors
-///   <see cref="CrashingFootfallsFactory"/>'s shape. Mana value for the
+///   Crashing Footfalls's shape. Mana value for the
 ///   exile-until-less filter is 3 (the printed total of {1}{G}{U} —
 ///   Shardless Agent's cascade can hit cards with mana value ≤ 2).
 ///   Resolution invokes <see cref="CascadeAction.Cascade"/> with

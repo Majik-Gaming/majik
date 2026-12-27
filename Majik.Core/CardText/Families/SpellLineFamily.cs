@@ -129,7 +129,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, I
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
         var self = SelfIn(spell, words);
         return Accepts(spell) && Says(spell, self ?? face.Name, words)
-            && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
+            && (!spell.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true)
                 ? (spell, self) : null;
     }
 

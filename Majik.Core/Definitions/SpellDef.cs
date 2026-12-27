@@ -42,6 +42,17 @@ public sealed record SpellDef : IDefinitionData
     /// (<see cref="SpellDefinition.AsAnnounced(IReadOnlyList{Costs.IAdditionalCost})"/>), so no condition is asked as the spell resolves.</summary>
     public SpellDef? Kicked { get; }
 
+    internal bool ReadsAnnouncedX
+    {
+        get
+        {
+            if (Effect.ReadsAnnouncedX) return true;
+            for (var slot = 0; slot < Targets.Count; slot++)
+                if (Targets[slot].CountIsX) return true;
+            return false;
+        }
+    }
+
     /// <summary>How the card prints the kicked part. Printed words only.</summary>
     public KickedWording Wording { get; }
 

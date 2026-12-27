@@ -79,8 +79,13 @@ public sealed class CopyTargetSpellProofTests(ITestOutputHelper output)
     private static InstructionSpellProof Proof() => new();
 
     [Fact, ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
-    public Task Baseline() => ProofRunner.For(Proof()).Baseline(
-        new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{Game.Words}"));
+    public async Task Baseline()
+    {
+        var proof = ProofRunner.For(Proof());
+        await proof.Baseline(new LineReading(InstructionSpellFamily.FamilyName, $"{Partition};{Game.Words}"));
+        await proof.Baseline(new LineReading(InstructionSpellFamily.FamilyName,
+            $"{Partition};{BoundedSpellCopyInAGameTests.Instruction}"));
+    }
 
     [Fact, ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task ControlChange() => Proof().Sweep(Partition, Variant.ControlChange,
