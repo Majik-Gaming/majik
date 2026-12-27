@@ -41,6 +41,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     protected override CardEntity Host(LineReading node) => StaticBonusFamily.Parse(node.Parameters) switch
     {
+        { Subject: StaticBonusFamily.TurnHexproof } => new CardEntity
+        {
+            Name = node.Self?.StartsWith("this ", StringComparison.Ordinal) == false ? node.Self : GroupSource,
+            TypeLine = node.Self == "this Spacecraft" ? "Artifact — Spacecraft" : "Creature — Human",
+            OracleText = Family.TryRender(node),
+        },
         { IsGroup: true } => new CardEntity { Name = GroupSource, TypeLine = "Enchantment", OracleText = Family.TryRender(node) },
         { Equipment: true } => Equipment,
         _ => Aura,
@@ -89,6 +95,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         using var scope = game.Game.EnterScope();
         var creature = (Permanent)scene.Facts[Attached]!;
         if (!parts.IsGroup) card.AttachTo(creature);
+        else if (parts.Subject == StaticBonusFamily.TurnHexproof) game.SetTurn(scene.You);
         else if (parts.GroupSubtype is null && parts.Group is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
         scene.Facts[Bearer] = card;
         game.CheckStateBasedActions();
@@ -101,6 +108,27 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
         var host = (Permanent)scene.Facts[Attached]!;
+        if (parts.Subject == StaticBonusFamily.TurnHexproof)
+        {
+            var world = scene.Facts.GetValueOrDefault(World) as StaticBonusGroupWorld;
+            Keywords(card).Should().Equal(parts.IncludesSource ? ["hexproof"] : Array.Empty<string>());
+            Keywords(host).Should().Equal(node.Parameters.EndsWith("creatures_you_control", StringComparison.Ordinal)
+                ? ["hexproof"] : Array.Empty<string>());
+            world?.Expect(true, "the printed group gets hexproof on the source controller's turn");
+            var marker = card.Abilities.Should().ContainSingle().Subject;
+            var turnGrant = game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>()
+                .Should().ContainSingle(e => e.Anchor == card).Subject;
+            var (boundCard, boundAbility) = turnGrant.RequiredAbility.GetValueOrDefault();
+            boundCard.Should().BeSameAs(card);
+            boundAbility.Should().BeSameAs(marker);
+            turnGrant.Def.Parts.Select(Describe).Should().Equal("keywords hexproof");
+            game.SetTurn(game.Bob);
+            Keywords(card).Should().BeEmpty();
+            Keywords(host).Should().BeEmpty();
+            world?.Expect(false, "the grant ends on another player's turn");
+            ScenarioKit.Unchanged(before, after, 1);
+            return;
+        }
         if (parts.Group is not null)
         {
             CheckAnyGroup(parts, scene, card);
@@ -218,6 +246,15 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        if (parts.Subject == StaticBonusFamily.TurnHexproof)
+        {
+            var other = parts.IncludesSource ? "creatures_you_control" : WholeLineFamily.OwnName;
+            yield return new LineReading(node.Family, $"{StaticBonusFamily.TurnHexproof} {other}",
+                Self: parts.IncludesSource ? null : "this creature");
+            if (parts is { IncludesSource: true, Group: not null })
+                yield return new LineReading(node.Family, $"{StaticBonusFamily.TurnHexproof} {WholeLineFamily.OwnName}", Self: node.Self);
+            yield break;
+        }
         if (parts.Group is not null)
         {
             foreach (var mutant in GroupMutations(node, parts)) yield return mutant;

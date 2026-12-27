@@ -2,13 +2,14 @@ using System.Collections.Frozen;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// The activated frame, "[cost], [cost]: [effect]." (CR 602.1): the costs are the comma-separated parts in printed order,
-/// the effect one sentence. Each part is read by the grammar; the targets are those the sentence names, in the order
+/// the effect the instruction after the colon. Each part is read by the grammar; the targets are those the sentence names, in the order
 /// the grammar declared them (CR 602.2b). The frame reads the Boast and Max speed prefixes and supported
 /// activation restrictions (CR 602.5b, 602.5d).
 /// </summary>
@@ -97,7 +98,12 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
             costs.Add(cost);
         }
 
-        if (readEffect(phrase with { Text = m.Groups["effect"].Value }, grammar) is not { } effect) return null;
+        var instruction = m.Groups["effect"].Value;
+        var effect = (instruction.StartsWith("When you next cast ", StringComparison.Ordinal)
+                ? CopyNextInstantOrSorceryRow.ReadActivated(SliceInfo.Lower(instruction))
+                : null)
+            ?? readEffect(phrase with { Text = instruction }, grammar);
+        if (effect is null) return null;
         return new ActivatedAbilityDef(new Seq<CostDef>(costs), new Seq<Targeting.TargetSpec>(grammar.Targets), effect,
             timing, boast || maxSpeed ? null : word) { Boast = boast, MaxSpeed = maxSpeed, CostsLess = reduction };
     }
@@ -114,7 +120,10 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
         var word = node.Boast ? Keywords.BoastAbility.Keyword : node.MaxSpeed ? Keywords.SpeedRules.MaxSpeed : node.FlavorWord;
         var restriction = ActivationRestrictionText.Print(node.Timing, renderer);
         var reduction = node.CostsLess is { } less ? PrintReduction(less) : "";
-        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(renderEffect(node.Effect, renderer))}.{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
+        var instruction = node.Effect is EffectDef.CopyNextInstantOrSorcery copy
+            ? CopyNextInstantOrSorceryRow.Print(copy.UsesIt, copy.Joined)
+            : renderEffect(node.Effect, renderer);
+        return $"{(word is null ? "" : word + " — ")}{costs}: {SliceInfo.Sentence(instruction)}.{(restriction.Length == 0 ? "" : " ")}{restriction}{reduction}";
     }
 
     // These counts have activation games. A noun read for another purpose has no claim here until a game pays its reduced cost.

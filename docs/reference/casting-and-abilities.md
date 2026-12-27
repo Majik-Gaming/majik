@@ -10,6 +10,8 @@ The casting journal shares the dispatcher's checkpoint for the physical card. Re
 
 Discover binds its resolving cast permission to the face-up exile incarnation (CR 400.7, 608.2g, 701.57a). The cast checkpoint checks it after the choice of ways, after announcement, and before committing the spell. Reversal leaves a later incarnation in its current zone.
 
+A counter followed by an optional cast uses the committed exile result (CR 400.7j, 608.2g, 701.6a). The resolving ability's controller can cast that exact card through the ordinary resolving cast offer. The caster declares a new spell, including its face, targets and additional costs, while the ability is still resolving.
+
 A Discover follow-up receives the discovered card's mana value after the cast or hand choice, the random bottom move, and the completion event. A spell cast this way supplies its chosen face's value through its exact stack entry, with the observed stack value as last-known information if it leaves. A card put into hand or returned with the misses uses its exile value. The follow-up's count is scoped to that instruction (CR 400.7h, 608.2c, 608.2h, 701.57c).
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
@@ -39,6 +41,12 @@ Madness (CR 702.35a) is two things. `Fx.DiscardCard` exiles the card instead, an
 Filtered discard and sacrifice use the same selection in activation, additional casting, ward, and payments during resolution. An object filter sees the payer and the source, with the card's own characteristics in hand and its effective characteristics on the battlefield (CR 118.3, 701.9, 701.21). A selection may have a count, distinct slots with separate filters, and requirements on the group's names or total power. The planner reserves distinct objects across parts of the total, including mana abilities that fund it. A sequential prompt offers only objects that leave a legal way to finish the payment. The payer alone sees the hand choices. Payment rechecks the chosen object references and moves the group together. Sacrifice eligibility goes through `SacrificeChoice.CanSacrifice`.
 
 An activated ability pays all of its costs as it is activated (CR 602.2b applying 601.2h) and resolves on its own (CR 113.7a): what it does as it resolves never repeats a cost. The source may have come back as a new object (CR 400.7), may be under another player's control (CR 109.5), and a copy of the ability pays nothing (CR 707.10), so an effect reads "you" with `ResolutionContext.YouOf`, and a cost that moved the source is not moved again by a zone check or an incarnation check. `Definitions/Frames/ArtifactSacrificeDraw.cs` builds the fixed draw after any printed mana and tap costs and the sacrifice of that exact source. The ability draws for its controller when it resolves, and countering it leaves the costs paid (CR 109.5, 118.12, 121.1).
+
+An activated instruction to copy the next instant or sorcery uses the same delayed trigger as the spell
+instruction (CR 603.7, 707.10c). The activation pays through its cost rows, then resolution registers the
+trigger for the activation's controller. The first qualifying cast after registration consumes it. Any unused
+registration expires at cleanup (CR 514.2). A copied activation can register its own trigger through the same
+resolution path (CR 707.10).
 
 A fixed marker placed on the source as an activation cost binds to `AddCounterCost` on that permanent. The offer checks prohibitions for the payer, kind and amount. Payment places the markers in one event through `CountersService` with `ByEffect` false. A replacement may change the amount to zero and still pay the cost (CR 118.3, 118.11, 614.16). The simple activation family admits the placement alongside {T} and optional fixed mana for draw and scry.
 
@@ -943,6 +951,11 @@ A resolved effect can also end several changes with its source: `EffectDef.GainC
 Each row of the turn's damage (`TurnState.DamageDealt`) records the controller of the source as the damage was dealt (`SourceController`, CR 109.5, 608.2h). `QuantityDef.DamageDealtToSourceByThatPlayer` sums the rows dealt to the object that was the ability's source (CR 400.7) for one player, and `EffectDef.PlayersDraw` fixes each drawer's number before anyone draws (CR 121.2c). `LeavesDamageDrawPartition` reads the leaves-the-battlefield line that uses them (CR 603.10a).
 
 An instruction that draws, mills, or carries out another instruction overrides `EffectDef.CardsTakenFromLibrary` beside its `Resolve` (guard: `LibraryTakeGuardTests`). The bot reads it through `DrawRule`, which keeps one card for its next draw step unless the action wins, and takes a draw that finishes an opponent (CR 121.4, 704.5b).
+
+Reveal-trigger instructions that count nonlands keep their counter placement and
+draw inside the same reveal batch. The sequence preserves the printed order,
+and counters affect only the source permanent that generated the ability
+(CR 400.7, 608.2c, 608.2h, 701.20).
 
 For casts with fewer than 20 cards in the bot's library, `DrawRule` also checks typed mandatory upkeep draws through its next draw step (CR 503.1, 504.1). It reads the abilities of the proposed permanent and visible permanents at every seat, so an opponent's group draw can already have committed one of the bot's cards. It uses public library sizes and the current battlefield to project draw steps and upkeep triggers in order. Optional draws are decisions at resolution. A draw that wins first or a working empty-library replacement can make the cast worthwhile. The forecast also counts the life that typed "whenever ... draws a card" triggers take for each of those draws (CR 121.2, 704.5a): `LibraryTakeProbe.TriggeringPlayer` supposes their firing. A cast is held only when it is what loses the game: a bot that is lost at its next draw step anyway keeps looking for an answer.
 

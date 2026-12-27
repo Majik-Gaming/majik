@@ -114,6 +114,8 @@ internal sealed partial record PrintedActivation(
     /// <summary>The cost whose objects are chosen, when the line has one.</summary>
     internal ChosenCost? Chosen { get; init; }
 
+    internal bool CopiesNextCast { get; init; }
+
     /// <summary>"Remove a charge counter from ...", as printed.</summary>
     internal string? Removes { get; init; }
     internal (CounterType Type, int Count)? Places { get; init; }
@@ -149,6 +151,8 @@ internal sealed partial record PrintedActivation(
         static int Word(string n) => n switch { "a" => 1, "two" => 2, "three" => 3, "four" => 4, _ => 5 };
         static int Digits(Regex shape, string words) => shape.Match(words) is { Success: true } match
             ? int.Parse(match.Groups["n"].Value, CultureInfo.InvariantCulture) : 0;
+        var copiesNextCast = instruction.StartsWith("When you next cast an instant or sorcery spell this turn, copy ",
+            StringComparison.Ordinal);
         var draws = Draw().Match(instruction) is { Success: true } draw ? Word(draw.Groups["n"].Value) : 0;
         var (life, scry, surveil) = (Digits(Gain(), instruction), Digits(Scrying(), instruction), Digits(Surveilling(), instruction));
         var milling = Milling().Match(instruction);
@@ -167,7 +171,7 @@ internal sealed partial record PrintedActivation(
         (string, bool)? fromHand = putting.Success ? (putting.Groups["noun"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && TokenWords.Of(instruction) is null)
+            && TokenWords.Of(instruction) is null && !copiesNextCast)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -201,6 +205,7 @@ internal sealed partial record PrintedActivation(
         {
             Removal = removal,
             Chosen = chosen,
+            CopiesNextCast = copiesNextCast,
             Removes = removes,
             Places = places,
             Taps = taps,
@@ -435,6 +440,8 @@ internal sealed partial class SimpleActivationGame
     internal ActivatedAbility? Ability()
     {
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
+        if (_printed.CopiesNextCast)
+            return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery });
         if (_printed.Copies is not null)
             return activated.SingleOrDefault(a => a.Definition is ActivatedAbilityDef { Effect: EffectDef.BecomeCopy });
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
@@ -608,6 +615,7 @@ internal sealed partial class SimpleActivationGame
         CheckFromHand(redirected);
         CheckCopy(sourceLeft: false);
         CheckTokens(tokens);
+        CheckNextCastRegistration();
     }
 
     // CR 701.26a, 502.3: the chosen permanents are tapped or untapped, or held for their controller's next untap step.
@@ -713,6 +721,7 @@ internal sealed partial class SimpleActivationGame
         CheckCopy(sourceLeft);
         CheckFromHand(redirected: false);
         CheckTokens();
+        CheckNextCastRegistration();
         CheckTaps();
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
@@ -722,6 +731,15 @@ internal sealed partial class SimpleActivationGame
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;
         CheckGroup(redirected: false);
+    }
+
+    private void CheckNextCastRegistration()
+    {
+        if (_printed.CopiesNextCast)
+            _game.Services.Triggers.WaitingOrDelayed
+                .Where(trigger => trigger is DelayedTriggeredAbility { Program: TriggerProgram.NextInstantOrSorceryCopyProgram }
+                    && ReferenceEquals(trigger.Controller, _you))
+                .Should().ContainSingle();
     }
 
     private static Seen Look(Player seat) => new(seat.LifeTotal, seat.Zones.Hand.Count, seat.Zones.Library.Count,

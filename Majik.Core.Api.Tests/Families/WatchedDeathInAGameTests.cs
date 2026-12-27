@@ -152,6 +152,13 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     {
         var line = TriggeredLineProof.Line(printed);
         var you = game.Alice;
+        if (line == "When ~ enters, " + CounterThenCastInstructionGame.WordsWithCondition + ".")
+        {
+            var fixture = CardDefinition.Creature("Fixture Source", "{1}", 3, 8).WithKeyword("Flash");
+            if (frame is not null) fixture.WithAbility(frame);
+            return new CounterThenCastInstructionGame().Play(game, you, game.Bob,
+                game.Place(you, (Card)DefinitionBuild.Build(fixture.Build(), you), ZoneType.Hand), sourceLeaves);
+        }
         if (TriggeredLineFamily.Frame(printed)?.Effect is EffectDef.AttackedPlayerRewards reward)
         {
             var aura = CardDefinition.Enchantment("Fixture Source", "").WithSubtype(CardSubtype.Aura)
@@ -267,6 +274,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.CounterThenCast)
+                {
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await new CounterThenCastInstructionGame().Play(game, at.You, at.Foe,
+                        (Card)game.Place(at.You, card, ZoneType.Hand),
+                        steal: at.Variant == Variant.ControlChange, copy: at.Variant == Variant.Copy);
+                    continue;
+                }
                 var line = TriggeredLineProof.Line(lines[i].Reading);
                 if (TriggeredLineFamily.Frame(lines[i].Reading)?.Effect is EffectDef.AttackedPlayerRewards reward)
                 {

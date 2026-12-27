@@ -54,7 +54,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     // others keep the proofs of their own ability.
     public static bool Plays(CardEntity card, PrintedLine line) =>
         // A token line of a card with no definition is not built by that card: the card stays refused.
-        Family.Read(card, line) is { } token && Family.PartitionOf(token) == Token
+        Family.Read(card, line) is { } readingWithoutDefinition
+            && Family.PartitionOf(readingWithoutDefinition) is Token or SimpleInstructionRows.NextCastCopy
             && NamedCardFactory.DeclaredDefinitionOf(card.Name) is null
         ? false
         : !EmbeddedCardRepository.HasFactory(card.Name)
@@ -106,6 +107,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = HandEntry)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.NextCastCopy)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);

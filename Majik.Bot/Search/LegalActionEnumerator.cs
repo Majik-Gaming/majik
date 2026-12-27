@@ -106,6 +106,9 @@ internal static class LegalActionEnumerator
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
                     when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
                     continue;
+                case PriorityAction.ActivateAbility { Ability: var setup }
+                    when SpellCopyPolicy.IsNextCastCopyActivation(setup) && !CastJudge.WorthActivatingNextCastCopy(setup, ctx):
+                    continue;
                 // Nor a group sized by X that no X it could pay is worth (XSweep).
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
                     when !XCastRule.WorthActivating(ctx, self, sizing):

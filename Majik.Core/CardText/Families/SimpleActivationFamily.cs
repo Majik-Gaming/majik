@@ -23,7 +23,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
         "CR 701.25", "CR 701.26a", "CR 701.26b", "CR 502.3", "CR 701.8", "CR 701.13", "CR 603.10a", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1",
-        "CR 707.2", "CR 707.4", "CR 707.9", "CR 514.2", "CR 613.2a", "CR 118.7a", "CR 601.2f") => Info = Info with
+        "CR 707.2", "CR 707.4", "CR 707.9", "CR 603.7", "CR 707.10c", "CR 514.2", "CR 613.2a", "CR 118.7a", "CR 601.2f") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
@@ -58,6 +58,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
         if (SimpleInstructionRows.Of(frame) is not { } row) return false;
+        if (row.Partition == SimpleInstructionRows.NextCastCopy)
+            return frame.Timing == TimingDef.AnyTime && frame.CostsLess is null
+                && frame.Costs.All(cost => cost is CostDef.Mana or CostDef.TapSelf or CostDef.RemoveCounters)
+                && frame.Costs.Select(cost => cost.GetType()).Distinct().Count() == frame.Costs.Count;
         if (!frame.Costs.Any(cost => cost is CostDef.PutCounters)) return true;
 
         // CR 602.2b. Only the proved combinations of {T}, optional fixed mana and one placement.

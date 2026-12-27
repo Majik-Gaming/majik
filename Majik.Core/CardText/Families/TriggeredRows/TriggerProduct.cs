@@ -66,6 +66,9 @@ internal enum TriggerOffer
     /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
     Attack = 8192,
 
+    /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
+    CastSource = 4194304,
+
     /// <summary>The damage actually dealt in one combat hit to a player (CR 120.4b, 510.2).</summary>
     CombatDamageAmount = Amount | 16384,
 

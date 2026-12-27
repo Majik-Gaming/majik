@@ -67,7 +67,8 @@ public sealed class StaticBonusLinesInAGameTests
     }, containedFaults: true);
 
     private static bool IsOfAGroup(FoundLine line) =>
-        StaticBonusFamily.Parse(line.Parameters) is { } parts && (parts.IsGroup || parts.Group is not null);
+        StaticBonusFamily.Parse(line.Parameters) is { } parts && parts.Subject != StaticBonusFamily.TurnHexproof
+        && (parts.IsGroup || parts.Group is not null);
 
     /// <summary>A card with a factory or a definition has the ability; a card built from its text alone has none, so no
     /// family plays or claims its line. The Aura games cover ordinary hosts and the controller-restricted cohort.</summary>
@@ -80,7 +81,8 @@ public sealed class StaticBonusLinesInAGameTests
             || HasExactBonus(card, line));
 
     private static bool IsAnyGroup(CardEntity card, PrintedLine line) =>
-        Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters)!.Group is not null;
+        Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
+            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof };
 
     // A factory may install its own effect for these lines, so only a definition that holds the family's ability is played.
     private static bool IsWholeTeamBonus(string text) => text.StartsWith("Creatures you control get ", StringComparison.Ordinal);
@@ -109,10 +111,43 @@ public sealed class StaticBonusLinesInAGameTests
         }
         var lines = Family.LinesOf(name);
         lines.Should().NotBeEmpty();
-        var parts = lines.Select(line => StaticBonusFamily.Parse(line.Parameters)!).ToList();
+        var ordinary = new List<FoundLine>();
+        foreach (var line in lines)
+        {
+            var parts = StaticBonusFamily.Parse(line.Parameters)!;
+            if (parts.Subject == StaticBonusFamily.TurnHexproof) PlayTurnHexproof(name, variant, parts);
+            else ordinary.Add(line);
+        }
         // A card with a line for any group is played with all its lines at once: their groups can overlap.
-        if (parts.Any(p => p.Group is not null)) PlayAnyGroup(name, variant, lines);
-        else foreach (var line in parts) await PlayLine(name, variant, line);
+        if (ordinary.Any(line => StaticBonusFamily.Parse(line.Parameters)!.Group is not null)) PlayAnyGroup(name, variant, ordinary);
+        else foreach (var line in ordinary) await PlayLine(name, variant, StaticBonusFamily.Parse(line.Parameters)!);
+    }
+
+    private static void PlayTurnHexproof(string name, Variant variant, StaticBonusFamily.Parts parts)
+    {
+        using var game = Table.New(variant, deck: ScenarioKit.Library);
+        var table = Table.Of(game);
+        var world = parts.Group is { } group
+            ? new StaticBonusGroupWorld(game, table.You, table.Foe, [new(group, null, parts.Keywords)])
+            : null;
+        game.SetTurn(table.Foe);
+        var source = table.Arrive(name);
+        source.HasEffectiveKeyword("Hexproof").Should().BeFalse();
+        world?.Expect(false, "the source controller is not active");
+
+        game.SetTurn(table.You);
+        world?.Expect(true, "the source controller is active");
+        world?.Later("a later permanent receives the grant too");
+        var holder = parts.IncludesSource ? source : world?.Holder("hexproof");
+        holder.Should().NotBeNull().And.BeAssignableTo<Permanent>();
+        using (game.Game.EnterScope())
+        {
+            Rules.Targetability.CanTarget(holder!, table.You, null).Should().BeTrue();
+            foreach (var opponent in game.Players.Where(p => p != table.You))
+                Rules.Targetability.CanTarget(holder!, opponent, null).Should().BeFalse();
+        }
+        ScenarioKit.Leave(game, source);
+        world?.Expect(false, "the grant ends when the source leaves");
     }
 
     private static async Task PlayLine(string name, Variant variant, StaticBonusFamily.Parts parts)
