@@ -904,7 +904,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 && (change is not { } does || RequiredTargetsPolicy.Touches(does, p)))
             .Take(request.MaxTargets).ToList();
         if (wanted.Count < request.MinTargets)
-            wanted.AddRange(ranked.Except(wanted).Take(request.MinTargets - wanted.Count));
+            // A harm fills its count with other players' first, then with what it does nothing to (a tapped one for "tap").
+            wanted.AddRange(ranked.Except(wanted)
+                .OrderBy(c => helps || c is not Permanent { Controller: { } controller } p || controller != self ? 0
+                    : change is { } harm && !RequiredTargetsPolicy.Touches(harm, p) ? 1 : 2)
+                .Take(request.MinTargets - wanted.Count));
         return wanted;
     }
 

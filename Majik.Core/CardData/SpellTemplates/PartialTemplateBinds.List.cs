@@ -1040,7 +1040,6 @@ public static partial class PartialTemplateBinds
         @"Mage Duel",
         @"Mage Hunters' Onslaught",
         @"Magic Damper",
-        @"Magma Opus",
         @"Magmatic Chasm",
         @"Majestic Metamorphosis",
         @"Make Mischief",
