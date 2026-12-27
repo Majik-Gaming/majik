@@ -219,7 +219,7 @@ if ((${#guards[@]})); then
     # The test slots are Windows only: elsewhere the wrapper runs a build as it is,
     # and a test run not at all.
     run=(env)
-    [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --)
+    [[ $OSTYPE != msys* && $OSTYPE != cygwin* ]] || run=("$slot" --full "full-check.sh selected Api guards" --)
     # The run fails only if the whole filter matches no test. A renamed guard would
     # drop out unnoticed: full-check.tests.sh checks each name against the sources.
     filter=$(printf 'FullyQualifiedName=Majik.Core.Api.Tests.%s|' "${guards[@]}")
