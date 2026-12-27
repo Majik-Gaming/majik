@@ -502,7 +502,7 @@ internal static partial class TriggeredLineGames
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<TestGame, List<Majik.Core.Events.PermanentSacrificedEvent>>
         SacrificePayments = [];
 
-    private static void FundSacrifice(TestGame game, Player you, string noun, bool keepGroupWitnesses)
+    private static void FundSacrifice(TestGame game, Player you, string noun, bool keepGroupWitnesses = false)
     {
         for (var index = 0; index < 8; index++)
         {

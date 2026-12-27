@@ -133,40 +133,49 @@ public static class SacrificeAttackPolicy
                 if (abilities[j] is not TriggeredAbility
                     {
                         Definition: { If: null, Optional: false, Targets.Count: 0, When: var when,
-                            Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } price } paid },
+                            Effect: EffectDef.MayPay { Price: CostDef.Sacrifice { Count: 1 } } paid },
                     }) continue;
                 var selfAttack = when is TriggerDef.AttacksSelf { While: null };
                 if (!selfAttack && when is not TriggerDef.PlayerAttacks
                     { With: null, ByAnyPlayer: false, ByOpponent: false, AgainstEnchantedPlayer: false }) continue;
 
-                var (effect, draws) = paid.Then is EffectDef.Sequence
-                    { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed cards }, var next] }
-                    ? (next, cards.Value) : (paid.Then, 0);
-                if (draws > you.Zones.Library.Count || ChangeOf(effect) is not { } change
-                    || change.Who is not (Affected.ThisObject or Affected.Each)) continue;
-                var cost = (SacrificeFilteredCost)price.Bind(new CostContext(permanent, you) { Resolving = true });
-                if (cost.EligiblePermanents(you).FirstOrDefault() is not { } fodder) continue;
-
-                bool Helps(Permanent attacker) => change.Who is Affected.Each group
-                    ? group.Includes(attacker, you) : attacker == permanent;
-                var defenders = request.Defenders;
-                foreach (var defender in defenders.OfType<Player>())
-                {
-                    var eligible = request.Eligible.Where(a => a != fodder && request.DefendersFor(a, defenders).Contains(defender)).ToArray();
-                    if (selfAttack && !eligible.Contains(permanent)) continue;
-                    // Try the trigger's own attacker first so a lethal evasive attacker can go alone.
-                    if (selfAttack && Wins(defender, [permanent]) is { } solo) return solo;
-                    if (eligible.Length > 0 && Wins(defender, eligible) is { } groupAttack) return groupAttack;
-                }
-
-                CombatPlan? Wins(Player defender, Permanent[] attackers)
-                {
-                    if (AddedDamage(defender, attackers, fodder, change, Helps) != SacrificeGain.Win) return null;
-                    var proposal = new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToArray());
-                    return request.CostOf(proposal) is null && request.Check(proposal) is null ? proposal : null;
-                }
+                if (WinningAttack(request, permanent, paid, selfAttack) is { } wins) return wins;
             }
         }
         return plan;
+    }
+
+    // Candidate construction stays off the path for a battlefield with no matching trigger.
+    private static CombatPlan? WinningAttack(AttackRequest request, Permanent source, EffectDef.MayPay paid, bool selfAttack)
+    {
+        var you = request.Attacker;
+        var (effect, draws) = paid.Then is EffectDef.Sequence
+            { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed cards }, var next] }
+            ? (next, cards.Value) : (paid.Then, 0);
+        if (draws > you.Zones.Library.Count || ChangeOf(effect) is not { } change
+            || change.Who is not (Affected.ThisObject or Affected.Each)) return null;
+        var cost = (SacrificeFilteredCost)paid.Price.Bind(new CostContext(source, you) { Resolving = true });
+        if (cost.EligiblePermanents(you).FirstOrDefault() is not { } fodder) return null;
+
+        bool Helps(Permanent attacker) => change.Who is Affected.Each group
+            ? group.Includes(attacker, you) : attacker == source;
+        var defenders = request.Defenders;
+        foreach (var defender in defenders.OfType<Player>())
+        {
+            var eligible = request.Eligible.Where(a => a != fodder && request.DefendersFor(a, defenders).Contains(defender)).ToArray();
+            if (selfAttack && !eligible.Contains(source)) continue;
+            // Try the trigger's own attacker first so a lethal evasive attacker can go alone.
+            if (selfAttack && Wins(defender, [source]) is { } solo) return solo;
+            if (eligible.Length > 0 && Wins(defender, eligible) is { } groupAttack) return groupAttack;
+        }
+
+        return null;
+
+        CombatPlan? Wins(Player defender, Permanent[] attackers)
+        {
+            if (AddedDamage(defender, attackers, fodder, change, Helps) != SacrificeGain.Win) return null;
+            var proposal = new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToArray());
+            return request.CostOf(proposal) is null && request.Check(proposal) is null ? proposal : null;
+        }
     }
 }
