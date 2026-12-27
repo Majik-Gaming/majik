@@ -1,4 +1,6 @@
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Abilities;
@@ -36,5 +38,14 @@ public sealed class RepeatingDelayedTriggeredAbility : DelayedTriggeredAbility
         // False for one with a longer duration ("until your next turn, whenever …"): whatever creates it
         // unregisters it when that ends (CR 603.7b, 611.2a).
         ExpiresAtCleanup = true;
+    }
+
+    internal RepeatingDelayedTriggeredAbility(TriggerIdentity? identity, DelayedObjectOperands operands,
+        Player controller, ITriggerCondition condition, IEnumerable<IEffect> effects,
+        IReadOnlyList<TargetRequest> targets, OptionalTriggerPrompt? prompt, Func<TriggeredAbility, bool>? interveningIf)
+        : base(identity, operands.Source, controller, condition, operands.About, effects, operands.CreationSource,
+            targets, prompt, interveningIf)
+    {
+        ExpiresAtCleanup = operands.ExpiresAtCleanup;
     }
 }

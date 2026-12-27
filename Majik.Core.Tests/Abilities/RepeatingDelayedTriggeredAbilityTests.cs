@@ -81,7 +81,7 @@ public class RepeatingDelayedTriggeredAbilityTests
     }
 
     [Fact]
-    public void ExpireTurnScoped_AlsoDropsAlreadyQueuedPendingInstances()
+    public void ExpireTurnScoped_LeavesAlreadyQueuedFiringsForCleanup()
     {
         var ability = BuildCountingTrigger(out var fires);
         _manager.RegisterDelayed(ability);
@@ -90,10 +90,12 @@ public class RepeatingDelayedTriggeredAbilityTests
         _bus.Publish(new CardDrawnEvent(new Instant("X", "1"), _alice, 1));
         _manager.PendingCount.Should().Be(1);
 
-        // Cleanup drops the pending, un-resolved instance too.
+        // CR 514.3a: cleanup still puts a firing that is already waiting onto the stack.
         _manager.ExpireTurnScopedDelayedTriggers();
-        _manager.PendingCount.Should().Be(0);
-        fires().Should().Be(0);
+        _manager.PendingCount.Should().Be(1);
+        _manager.PutPendingTriggersOnStack(_alice);
+        _stack.Pop()!.Resolve();
+        fires().Should().Be(1);
     }
 
     [Fact]

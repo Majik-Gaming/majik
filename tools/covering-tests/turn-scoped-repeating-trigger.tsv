@@ -1,0 +1,8 @@
+Majik.Core/Definitions/Effects/RepeatThisTurn.cs	Majik.Core.Api.Tests	class	Families.TurnScopedTriggerInAGameTests	-	turn-scoped registration, independent firings and lifetime
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.TurnScopedTriggerInAGameTests	-	fork and replay of registrations and stacked firings
+Majik.Core/CardText/Families/RepeatThisTurnFamily.cs	Majik.Core.Api.Tests	class	Families.RepeatThisTurnSpellProofTests	-	proves the printed duration frames through existing event and instruction rows
+Majik.Core.Api.Tests/Families/TurnScopedTriggerInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.TurnScopedTriggerInAGameTests	-	scenarios for a repeating watcher
+Majik.Core.Api.Tests/Families/RepeatThisTurnSpellGame.cs	Majik.Core.Api.Tests	class	Families.RepeatThisTurnSpellProofTests	-	spell instruction proof
+Majik.Core.Tests/Definitions/Cases/EffectDefRepeatThisTurnCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	record discovery
+Majik.Core/Players/Agents/CastJudge.TurnScopedTriggers.cs	Majik.Core.Api.Tests	class	Families.TurnScopedTriggerInAGameTests	-	both bots plan an affordable follow-up
+Majik.Core.Api.Tests/Families/SecondEffects/*/RepeatThisTurn*.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	the registration game follows its original source identity
