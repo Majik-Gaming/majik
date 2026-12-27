@@ -56,7 +56,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     {
         if (words is Unblockable or LifeGain or SourcePowerDamage) return at.CannotChangeSource;
         if (words == LifeThenReturn && head != AttachedCombatDamageEventGame.Equipped)
-            return "CR 301.5f, 608.2b–d: this joined choice is proved for an equipped creature's hit.";
+            return "CR 301.5f, 608.2bâ€“d: this joined choice is proved for an equipped creature's hit.";
         if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
         if (at is PlayerDrawsEventGame
             && (Wordings.TryGetValue(words, out var change) && change.Draws > 0

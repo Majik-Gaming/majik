@@ -32,6 +32,11 @@ public sealed partial class AttachedHitReturnInAGameTests
     [InlineData("Whenever this creature attacks", "you gain 7 life " + AttachedHitLifeReturnEffectGame.Return, false)]
     [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life and you may return target creature card from your graveyard to your hand", false)]
     [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life and you may return up to one target artifact card from your graveyard to your hand", false)]
+    [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life", false)]
+    [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life and return up to one target creature card from your graveyard to your hand", false)]
+    [InlineData("Whenever equipped creature deals combat damage to a player", "you may return up to one target creature card from your graveyard to your hand", false)]
+    [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life and you may return up to two target creature cards from your graveyard to your hand", false)]
+    [InlineData("Whenever equipped creature deals combat damage to a player", "you gain 7 life and you may return up to one target creature card from your graveyard to the battlefield", false)]
     public void TheJoinedReadingIsLimitedToItsProvedEventAndInstructions(string head, string words, bool allowed)
     {
         var frame = TriggerProductGame.TryFrame(head, words);
