@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "40a34d949f6a4a50f9a5124ee57ba7467a022479",
-    "measured": "2026-12-27T18:08Z",
+    "revision": "e12c0db4c3fc41013372fa860f11881d6835829f",
+    "measured": "2026-12-27T18:12Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -30,6 +30,7 @@
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
@@ -39,7 +40,6 @@
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
-      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1312,
+  "missingCards": 1308,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"40a34d949f6a4a50f9a5124ee57ba7467a022479","measured":"2026-12-27T18:08Z","count":6,"names":["Concerted Effort","Grilka, Widowed Warrior","Kor, Cause of Vengeance","Majestic Myriarch","Odric, Lunarch Marshal","Thunderous Orator"],"currentDeckCount":3}
+  "beingChecked": {"revision":"e12c0db4c3fc41013372fa860f11881d6835829f","measured":"2026-12-27T18:12Z","count":6,"names":["Concerted Effort","Grilka, Widowed Warrior","Kor, Cause of Vengeance","Majestic Myriarch","Odric, Lunarch Marshal","Thunderous Orator"],"currentDeckCount":3}
 }
