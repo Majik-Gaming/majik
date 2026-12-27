@@ -71,7 +71,7 @@ internal static class PrintedCastOptions
 
         // CR 702.157a. The printed mana payments are independent of the entry trigger.
         if (built is Permanent squad && CurrentCharacteristics.HasType(squad, CardType.Creature))
-            Majik.Core.Definitions.PrintedSquadDef.RecordPrices(squad, entity?.OracleText);
+            RecordSquad(squad, entity?.OracleText);
 
         // CR 702.175b. The same attachment registers the linked trigger and its
         // additional cost. Named factories may already have attached that instance.
@@ -124,6 +124,22 @@ internal static class PrintedCastOptions
             withCosts.SetPrintedAlternativeCost(
                 Majik.Core.Costs.PrintedAlternativeCostParser.TryParse(costText),
                 Majik.Core.Costs.PrintedAlternativeCostParser.LineOf(costText));
+        }
+    }
+
+    // Each printed squad is numbered in the order it is printed, a cost the engine can't read included.
+    private static void RecordSquad(Permanent card, string? text)
+    {
+        const string squad = Majik.Core.Definitions.PrintedSquadDef.NameOfKeyword;
+        if (text is null || !text.Contains(squad, StringComparison.OrdinalIgnoreCase)) return;
+        var ordinal = 0;
+        foreach (var keyword in PrintedKeywordLines.Parse(text))
+        {
+            if (keyword.Name != squad) continue;
+            if (Majik.Core.Definitions.PrintedSquadDef.ReadPrice(keyword.Parameter) is { } price)
+                card.AddPrintedSquad(price, ordinal);
+            else card.UnreadSquadCost ??= keyword.Printed;
+            ordinal++;
         }
     }
 }

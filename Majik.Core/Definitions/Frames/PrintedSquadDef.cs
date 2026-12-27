@@ -1,6 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
 using Majik.Core.ValueObjects;
 
@@ -30,19 +29,6 @@ internal sealed record PrintedSquadDef(CostDef.Mana Price) : FrameDef
         catch (OverflowException)
         {
             return null;
-        }
-    }
-
-    internal static void RecordPrices(Permanent card, string? text)
-    {
-        if (text is null || !text.Contains(NameOfKeyword, StringComparison.OrdinalIgnoreCase)) return;
-        var ordinal = 0;
-        foreach (var keyword in PrintedKeywordLines.Parse(text))
-        {
-            if (keyword.Name != NameOfKeyword) continue;
-            if (ReadPrice(keyword.Parameter) is { } price) card.AddPrintedSquad(price, ordinal);
-            else card.UnreadSquadCost ??= keyword.Printed;
-            ordinal++;
         }
     }
 }
