@@ -5,14 +5,18 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 500.8. Insert an additional combat phase immediately after the current phase.</summary>
-    public sealed record AdditionalCombat : EffectDef
+    /// <summary>CR 500.8. Insert an additional combat after the current phase, or a combat and main after this main phase.</summary>
+    public sealed record AdditionalCombat(bool CombatAndMainAfterThisMain = false) : EffectDef
     {
-        internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.AdditionalCombat()";
+        internal override string SourceIn(DefinitionSourceWriter writer) => CombatAndMainAfterThisMain
+            ? "new EffectDef.AdditionalCombat(CombatAndMainAfterThisMain: true)"
+            : "new EffectDef.AdditionalCombat()";
 
         internal override ValueTask Resolve(EffectContext context)
         {
-            AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+            var schedule = AdditionalCombatRegistryProvider.Current;
+            if (CombatAndMainAfterThisMain) schedule.EnqueueAfterThisMain();
+            else schedule.EnqueueAdditional();
             return ValueTask.CompletedTask;
         }
     }

@@ -8,7 +8,6 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -36,9 +35,8 @@ namespace Majik.Core.CardData.Factories;
 ///   controller wired.
 /// - <b>Survival — second-main-phase put-permanent-from-hand (CR 603.1 / 603.4 /
 ///   115.2)</b> — a <see cref="TriggeredAbility"/> on
-///   <see cref="Triggers.OnStepBegin"/> with
-///   <see cref="StepStateType.PostCombatMain"/> (the controller's own second /
-///   post-combat main phase). "Survival" is reminder-text flavour for the
+///   <see cref="Triggers.OnSecondMainBegin"/> (CR 505.1b).
+///   "Survival" is reminder-text flavour for the
 ///   CR 603.4 <b>intervening-if</b> "if Kona is tapped": the trigger's
 ///   <see cref="TriggeredAbility.InterveningIf"/> re-checks
 ///   <see cref="Permanent.IsTapped"/> both when it would be put on the stack AND
@@ -111,7 +109,7 @@ public static class KonaRescueBeastieFactory
         //    tapped, you may put a permanent card from your hand onto the
         //    battlefield."
         // "Survival" is reminder-text flavour for the intervening-if. The second
-        // main phase is StepStateType.PostCombatMain.
+        // main phase is counted by the turn's schedule (CR 505.1b).
         // ----------------------------------------------------------------
         var survivalEffect = new Effect(
             $"{CardName}: Survival — may put a permanent card from your hand onto the battlefield",
@@ -121,7 +119,7 @@ public static class KonaRescueBeastieFactory
         var survivalTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.OnStepBegin(owner, StepStateType.PostCombatMain),
+            condition: Triggers.OnSecondMainBegin(owner),
             effects: new IEffect[] { survivalEffect },
             // CR 603.4 — intervening-if "if Kona is tapped", re-checked both when
             // the trigger would be put on the stack (CanBePutOnStack) and on

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	attacker-untap-phase-pair	Baseline	passed	AttackerUntapPhasePairInAGameTests.TheReadingAddsAnExtraAttack	-
+spell-instruction	attacker-untap-phase-pair	ControlChange	passed	AttackerUntapPhasePairInAGameTests.UntapsAnAttackerNowControlledByAnOpponent	-
+spell-instruction	attacker-untap-phase-pair	LastKnownInformation	passed	AttackerUntapPhasePairInAGameTests.CounteredSpellDoesNotUntapOrBookThePair	-
+spell-instruction	attacker-untap-phase-pair	ThreeSeats	passed	AttackerUntapPhasePairInAGameTests.UntapsAnAttackerNowControlledByTheThirdSeat	-
+spell-instruction	attacker-untap-phase-pair	Replacement	passed	AttackerUntapPhasePairInAGameTests.ExilingTheResolvedSpellKeepsTheBookedPair	-
+spell-instruction	attacker-untap-phase-pair	Copy	passed	AttackerUntapPhasePairInAGameTests.CopyAndOriginalInsertTheirOwnPairs	-

@@ -43,17 +43,21 @@ public static class CastJudge
         IReadOnlyList<IAdditionalCost>? additional = null)
     {
         var self = game.Self;
-        if (game.CurrentPhase != StepStateType.PreCombatMain || self != game.ActivePlayer || alternative is not null
+        if (game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.PostCombatMain)
+            || self != game.ActivePlayer || alternative is not null
             || card.Zone != ZoneType.Hand || !CurrentCharacteristics.HasType(card, CardType.Sorcery)
-            || !HasAttackedOpponentDiscount(card.Abilities))
+            || !HasAttackedOpponentDiscount(card.Abilities) || !game.CombatStillAhead)
             return false;
 
         var cost = CostReduction.TotalCost(card, self, game.AllPlayers, additional: additional, activePlayer: self);
         if (cost.Generic == 0 || cost.CheapestTotal <= cost.MinimumTotal) return false;
 
         var state = self.Game;
+        var attacked = game.TurnState?.AttackedOpponentsOf(self);
         var opponents = game.AllPlayers.Where(opponent => opponent.IsInGame && opponent != self
+            && attacked?.Contains(opponent.Id) != true
             && state?.AreOpponents(self.Id, opponent.Id) != false).ToArray();
+        if (opponents.Length == 0) return false;
         var effects = state?.Services.Effects;
         return self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(creature =>
             CombatDeclarationRules.AttackerReason(creature, self, effects) is null
@@ -80,6 +84,7 @@ public static class CastJudge
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
+        if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;

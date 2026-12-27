@@ -32,7 +32,7 @@ public static class CopyActivationPolicy
         var source = (Permanent)ability.Source;
         if (source.IsTapped || game.Stack.GetAll().Any(o => o is ActivatedAbility pending && ReferenceEquals(pending.Source, source)))
             return false;
-        if (Attacks(game) ? source.HasSummoningSickness || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)
+        if (Attacks(game) ? source.HasSummoningSickness || !game.CanPrepareForCombat
             : game.CurrentPhase != StepStateType.DeclareAttackers || game.Combat?.AttackedPlayers.Contains(game.Self) != true) return false;
         var effect = ((ActivatedAbilityDef)((ActivatedAbility)ability).Definition!).Effect;
         var now = Fighting(source, game);

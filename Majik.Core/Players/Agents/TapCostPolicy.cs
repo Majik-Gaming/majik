@@ -43,7 +43,7 @@ public static class TapCostPolicy
 
     private static bool HelpsInCombat(ActivatedAbility activation, ActivatedAbilityDef frame, Permanent source, GameContext game)
     {
-        var beforeAttacks = game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat;
+        var beforeAttacks = game.CanPrepareForCombat;
         if (game.CurrentPhase != StepStateType.DeclareBlockers
             && (game.Self != game.ActivePlayer || !beforeAttacks && game.CurrentPhase != StepStateType.DeclareAttackers))
             return false;

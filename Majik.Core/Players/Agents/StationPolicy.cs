@@ -6,7 +6,6 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
-using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
@@ -45,7 +44,7 @@ internal static class StationPolicy
         var self = game.Self;
         var effects = self.Game?.Services.Effects;
         // Station is a sorcery (CR 702.184a): a main phase of the bot's own turn, before or after its combat.
-        var beforeCombat = game.CurrentPhase != StepStateType.PostCombatMain;
+        var beforeCombat = game.CombatStillAhead;
         var candidates = eligible.Where(p => p.GetEffectivePower() > 0 && !NeededToBlock(p, game, effects))
             .OrderBy(p => p.GetEffectivePower())
             .ToList();

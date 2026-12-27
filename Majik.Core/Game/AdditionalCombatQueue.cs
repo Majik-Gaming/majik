@@ -27,6 +27,12 @@ public sealed class AdditionalCombatQueue
 
     private bool InMain => _phase is PhaseStateType.PreCombatMain or PhaseStateType.PostCombatMain;
 
+    // CR 505.1b. A coarse postcombat step supplied without driving the turn stands for the ordinary second main.
+    internal bool IsSecondMain => _mainOrdinal == 0 || InMain && _mainOrdinal == 2;
+
+    internal bool CombatStillAhead => HasAdditional
+        || AddedPhase is not null && OrdinarySuccessor == PhaseStateType.Combat;
+
     /// <summary>Insert an additional combat after the running phase (CR 500.8, 506.4).
     /// A combat queued before driving the turn follows its ordinary combat.</summary>
     public void EnqueueAdditional(bool followedByMainPhase = false)
