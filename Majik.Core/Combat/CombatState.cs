@@ -461,6 +461,21 @@ public sealed class CombatState
         return count;
     }
 
+    /// <summary>CR 508.6. The opponents of this ability's controller who are directly attacking the named player now.</summary>
+    internal IReadOnlyList<object> OpponentsAttackingPlayer(Player controller, Player attacked)
+    {
+        List<object>? opponents = null;
+        foreach (var attack in _data.Attacks)
+        {
+            if (!attack.Target.IsPlayer || attack.Target.DefendingPlayer != attacked.Id
+                || OnBattlefield(attack.Attacker) is not { Controller: { IsInGame: true } attacker } creature
+                || !Game.AreOpponents(controller.Id, attacker.Id) || !creature.IsEffectivelyCreature()) continue;
+            opponents ??= [];
+            if (!opponents.Contains(attacker)) opponents.Add(attacker);
+        }
+        return opponents is null ? [] : opponents;
+    }
+
     /// <summary>The blocking creatures, each once, in the order they were
     /// declared or arrived.</summary>
     public IReadOnlyList<Permanent> BlockingCreatures()
@@ -537,9 +552,19 @@ public sealed class CombatState
         if (history.IsEmpty) return [];
         var attacks = ImmutableArray.CreateBuilder<(ObjectRef, Guid)>(history.Count);
         foreach (var (creature, attack) in history)
-            if (attack is { Declared: true, DeclaredTarget.IsPlayer: true }) attacks.Add((creature, attack.DeclaredTarget.DefendingPlayer));
+            if (DeclaredAtPlayer(attack)) attacks.Add((creature, attack.DeclaredTarget.DefendingPlayer));
         return attacks.ToImmutable();
     }
+
+    internal HashSet<Guid> DeclaredPlayerTargets()
+    {
+        var targets = new HashSet<Guid>();
+        foreach (var (_, attack) in _data.EverAttacking)
+            if (DeclaredAtPlayer(attack)) targets.Add(attack.DeclaredTarget.DefendingPlayer);
+        return targets;
+    }
+
+    private static bool DeclaredAtPlayer(Attack attack) => attack is { Declared: true, DeclaredTarget.IsPlayer: true };
 
     /// <summary>Build the declaration event payload without changing combat or turn history (CR 508.1m).</summary>
     public static IReadOnlyList<Events.GameEvent> PreviewDeclaration(Player attacker, CombatPlan plan)

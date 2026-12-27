@@ -466,7 +466,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
                 || TriggeringCastManaSpent is not null
-                || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true },
+                || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
+                    or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },
             _ => false,
         };
         if (!supportsCopy || !CarriesOnlyItsProgram || Source is not ICard source)
