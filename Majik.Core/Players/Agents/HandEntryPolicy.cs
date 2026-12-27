@@ -8,7 +8,8 @@ namespace Majik.Core.Players.Agents;
 /// <summary>The one bot policy for "you may put a card, or up to that many cards, from your hand onto the battlefield" (and
 /// for imprinting one), shared by both bot agents: take as many as allowed, the most valuable first
 /// (<see cref="SacrificeTradePolicy.Value"/>), and none that would be wasted. It reads only the chooser's own hand and what
-/// every player sees.</summary>
+/// every player sees. A looked-at library card that would enter directly is judged the same way
+/// (<see cref="Decisions.LibraryDistributionPick.ToBattlefield"/>).</summary>
 public static class HandEntryPolicy
 {
     /// <summary>Whether a pick of one card of a hand is for putting it in.</summary>

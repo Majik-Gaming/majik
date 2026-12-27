@@ -63,6 +63,21 @@ public sealed partial class LookForSubtypeCreatureInAGameTests
         Assert.Equal("Put a Klingon or Warrior creature card onto the battlefield", Assert.Single(script.LibraryPicksSeen).KindLabel);
     }
 
+    // CR 712.6a: in a library a double-faced card has only its front face's types.
+    [Fact]
+    public async Task OnlyTheFrontFaceOfADoubleFacedCardCounts()
+    {
+        using var game = new TestGame(seed: Seed);
+        var cards = Library(game, "Grub, Storied Matriarch", "Invasion of Lorwyn", "Tales of Master Seshiro", "Akoum Warrior", "Forest");
+        game.Script(game.Alice).QueueLibraryPick(options => Assert.Single(options));
+
+        await Activate(game, Effect());
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, cards[3].Zone);
+        Assert.All(cards.Where(card => card != cards[3]), card => Assert.Equal(ZoneType.Library, card.Zone));
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(2)]
@@ -176,11 +191,13 @@ public sealed partial class LookForSubtypeCreatureInAGameTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    [InlineData(true, true)]
-    public async Task BothBotsTakeTheBestFreeCreatureAndDeclineHarmfulEntry(bool search, bool harmful)
+    [InlineData("client", false)]
+    [InlineData("client", true)]
+    [InlineData("search", false)]
+    [InlineData("search", true)]
+    [InlineData("engine", false)]
+    [InlineData("engine", true)]
+    public async Task BothBotsTakeTheBestFreeCreatureAndDeclineHarmfulEntry(string bot, bool harmful)
     {
         using var game = new TestGame();
         var cards = harmful ? Library(game, "Flametongue Kavu", "Forest")
@@ -188,7 +205,7 @@ public sealed partial class LookForSubtypeCreatureInAGameTests
         var effect = harmful ? new EffectDef.LookForSubtypeCreatureToBattlefield(5, Seq.Of(CardSubtype.Kavu, CardSubtype.Klingon))
             : Effect();
         await Activate(game, effect);
-        if (search)
+        if (bot == "search")
         {
             var agent = new SearchAgent(game.Alice);
             game.SetAgent(game.Alice, agent);
@@ -204,7 +221,8 @@ public sealed partial class LookForSubtypeCreatureInAGameTests
         }
         else
         {
-            game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, new BotConfig("Default", PrioritySearchEnabled: false)));
+            game.SetAgent(game.Alice, bot == "engine" ? new HeuristicBotAgent()
+                : new BotPlayerAgent(game.Alice, new BotConfig("Default", PrioritySearchEnabled: false)));
             await game.ResolveAsync();
         }
 

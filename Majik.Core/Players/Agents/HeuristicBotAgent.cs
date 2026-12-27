@@ -1789,7 +1789,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<ICard?> ChooseLibraryPickAsync(
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
-        => Task.FromResult<ICard?>(candidates.Count > 0 ? candidates[0] : null);
+        => Task.FromResult(ctx?.LibraryDistribution?.ToBattlefield == true
+            ? HandEntryPolicy.Best(candidates, optional)
+            : candidates.Count > 0 ? candidates[0] : null);
 
     /// <summary>
     /// CR 701.15 — reveal-and-choose heuristic. Picks the highest-mana-

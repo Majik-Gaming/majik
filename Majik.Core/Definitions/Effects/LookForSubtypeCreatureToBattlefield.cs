@@ -41,8 +41,7 @@ public abstract partial record EffectDef
             using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var eligible = cards.Where(card => CurrentCharacteristics.HasType(card, CardType.Creature)
                 && MatchesSubtype(card) && !ZoneService.EntryIsProhibited(card, player)).ToArray();
-            var kind = Subtypes.Count == 1 ? $"a {Subtypes[0]}" : LookForSubtypeCreaturePhrase.Kind(Subtypes);
-            var label = $"Put {kind} creature card onto the battlefield";
+            var label = $"Put {LookForSubtypeCreaturePhrase.Kind(Subtypes)} creature card onto the battlefield";
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible, label,
                 distribution: Subtypes.Count > 1 ? BattlefieldPick : null).ConfigureAwait(false);
             if (!player.IsInGame) return;
