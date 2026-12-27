@@ -14,6 +14,7 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed class AttackerPumpProofTests(ITestOutputHelper output)
 {
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
