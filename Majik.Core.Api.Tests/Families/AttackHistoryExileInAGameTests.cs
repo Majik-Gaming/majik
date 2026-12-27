@@ -225,6 +225,67 @@ public sealed class AttackHistoryExileInAGameTests
         Assert.Equal(ZoneType.Hand, inHand.Zone);
     }
 
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(2, false)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task ASkippedTurnLeavesThePermissionOpenForTheTurnYouTake(int seats, bool plays)
+    {
+        using var game = Table(seats, [.. Enumerable.Repeat("Forest", 12)]);
+        var you = game.Alice;
+        game.Place(you, Worf);
+        game.Script(you).QueueAttackers(new CombatPlan([new(PutAttacker(game), game.Bob)]));
+        await game.RunTurnAsync(you);
+        var land = Assert.IsAssignableFrom<Card>(Assert.Single(you.Zones.Exile.GetCards()));
+
+        // CR 614.10: the turn between these two rounds is skipped, so nothing of it happens.
+        var turn = 3;
+        foreach (var opponent in game.Players.Skip(1).Concat(game.Players.Skip(1)).ToArray())
+        {
+            await game.RunTurnAsync(opponent, turn++);
+            Assert.Same(you, land.RuntimeExileLandPlayAllowedPlayer);
+            Assert.Contains("until the end of your next turn", Assert.Single(StateSnapshotter.SnapshotCard(land, you).Abilities,
+                ability => ability.Kind == "Permission").Description, StringComparison.Ordinal);
+        }
+
+        string? lastDay = null;
+        game.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
+        {
+            lastDay = Assert.Single(StateSnapshotter.SnapshotCard(land, you).Abilities, a => a.Kind == "Permission").Description;
+            return plays ? new PriorityAction.PlayLand(land) : PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(you, turn);
+
+        Assert.Contains("until end of turn", lastDay, StringComparison.Ordinal);
+        Assert.Equal(plays ? ZoneType.Battlefield : ZoneType.Exile, land.Zone);
+        Assert.Null(land.RuntimeExileLandPlayAllowedPlayer);
+        Assert.Null(land.RuntimeExileCastAllowedCaster);
+    }
+
+    [Theory]
+    [InlineData(false, "Forest")]
+    [InlineData(true, "Forest")]
+    [InlineData(false, "Grizzly Bears")]
+    [InlineData(true, "Grizzly Bears")]
+    public async Task BothBotsUseTheEarlierOfTwoDeadlinesFirst(bool client, string name)
+    {
+        using var game = Table(2, [.. Enumerable.Repeat("Forest", 12)]);
+        var you = game.Alice;
+        if (name != "Forest") foreach (var _ in Enumerable.Range(0, 2)) game.Place(you, "Forest");
+        game.SetTurn(you, turn: 3);
+        var later = (Card)game.Place(you, name, ZoneType.Exile);
+        var sooner = (Card)game.Place(you, name, ZoneType.Exile);
+        ExilePlayPermission.GrantUntil(later, you, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfYourNextTurn, game.Services.EventBus);
+        ExilePlayPermission.GrantUntil(sooner, you, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn, game.Services.EventBus);
+        game.SetAgent(you, client ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: 31)) : new HeuristicBotAgent());
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, sooner.Zone);
+        Assert.Equal(ZoneType.Exile, later.Zone);
+    }
+
     [Fact]
     public async Task TwoPermissionsForTheSameLandStillAllowOnlyOnePlay()
     {
