@@ -9,6 +9,12 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
 {
     internal override string Id => "entry";
 
+    internal override string? CopyEntersAgain(string head) => TokenEntersAgain(head);
+
+    internal static string? TokenEntersAgain(string head) =>
+        head.Contains("nontoken", StringComparison.Ordinal) ? null
+            : "CR 104.4b, 603.6a: a new creature token could be another watched entry.";
+
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
         "Whenever another nontoken creature you control enters",

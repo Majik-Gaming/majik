@@ -14,6 +14,9 @@ internal sealed class EachPlayerCreatureTokensInstructionGame : TriggerInstructi
 
     internal override string Id => "each-player-creature-tokens";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is WatchedEntryEventGame ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
+
     internal override IReadOnlyList<string> Words => [Plant, Goblins];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

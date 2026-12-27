@@ -49,6 +49,17 @@ internal sealed class DamageInstructionGame : TriggerInstructionGame
 
     internal override string Id => "damage";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (words.StartsWith("it ", StringComparison.Ordinal) && !at.ItNamesSource)
+            return "CR 603.2: 'it' needs an event that refers to the source.";
+        if (words.EndsWith("that player", StringComparison.Ordinal)) return at.NoNamedPlayer(head);
+        if (words.EndsWith("defending player", StringComparison.Ordinal) && at is not (SelfAttackEventGame or AttachedAttackEventGame))
+            return "CR 508.5: the instruction needs a defending player.";
+        return words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && at is not SelfAttackEventGame
+            ? "CR 508.7a: the instruction needs the source's own attack." : null;
+    }
+
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

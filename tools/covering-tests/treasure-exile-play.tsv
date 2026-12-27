@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TreasureExileActivationFamily.cs	Majik.Core.Api.Tests	class	Families.TreasureExileInAGameTests	-	CR 602.2b, 611.2a, 701.21a: Treasure payment and same-turn play permission
+Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.TreasureExileInAGameTests	-	Both bots reserve mana and play the exiled card
+Majik.Core.Api.Tests/Families/TreasureExile*.cs	Majik.Core.Api.Tests	class	Families.TreasureExileInAGameTests	-	Family readings and real-game playback

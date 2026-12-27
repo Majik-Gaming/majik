@@ -10,6 +10,8 @@ internal sealed class SourceKeywordsInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "source-keywords";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
+
     internal override IReadOnlyList<string> Words => ["this creature gains flying until end of turn"];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

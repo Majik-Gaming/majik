@@ -10,6 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CopyTriggeringCastInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "copy-triggering-cast-or-draw";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is not YourCastEventGame ? "CR 601.2i, 707.10: the instruction needs the exact spell cast in this event." : null;
     internal override IReadOnlyList<string> Words => [CopyTriggeringCastInAGameTests.Instruction];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

@@ -16,6 +16,9 @@ internal sealed class InsteadIfInstructionGame : TriggerInstructionGame
 
     internal override string Id => "instead-if";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        words.EndsWith(CopyInstead, StringComparison.Ordinal) ? at.CopyEntersAgain(head) : null;
+
     internal override IReadOnlyList<string> Words =>
     [
         Insect + "two" + CopyInstead, Insect + "nine" + CopyInstead, Lives + "two" + MoreLives, Lives + "nine" + MoreLives,

@@ -209,7 +209,8 @@ public static class CreatureSacrificeActivationPolicy
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(players);
-        if (CreatureCost(ability, self) is not { } cost) return null;
+        // A same-turn play trades against the mana and the land play still available.
+        if (TreasureExileActivationPolicy.Judges(ability) || CreatureCost(ability, self) is not { } cost) return null;
         var eligible = SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
         // Every cost of the kind is paid ("Sacrifice three Foods" is three of them), each with something else.
         var gives = eligible.Take(cost.SacrificeCount).ToList();

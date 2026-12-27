@@ -1,5 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Microsoft.CodeAnalysis.CSharp;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
 using Xunit;
 
 namespace Majik.Core.Api.Tests;
@@ -24,41 +26,62 @@ public sealed class CastPermissionGuardTests
     public void OnlyTheDriver_CastsASpell() =>
         Uses(@"\.CastAsync\(").Should().Equal("Majik.Core/Game/TurnDriver.cs");
 
-    /// <summary>A cast made while an effect resolves is not a cast made with
-    /// priority, so <c>CastFrom</c> leaves it to the effect that makes it
-    /// (CR 608.2g). The effect says so explicitly (<c>EffectCast</c>); it is
-    /// never inferred from how the cast is paid, and only cascade, suspend, the
-    /// cast of a copy (CR 707.12), a free cast from hand or from revealed or exiled cards,
-    /// and a play from a linked exile ability (CR 607.2a) make one. The player's own proposed cast
-    /// never can. Every cast, by whoever, is the driver's one call.
-    /// <c>CastJudge</c> names one only to ask whether a card a bot is looking at could be cast. It casts nothing.</summary>
-    [Fact]
-    public void OnlyTheListedEffects_CastWithoutPriority()
+    // A cast made while an effect resolves is not a cast made with priority, so CastFrom leaves it to the effect that makes
+    // it (CR 608.2g). The effect says so explicitly (EffectCast), and it is never inferred from how the cast is paid. Each
+    // type that makes one declares it. The player's own proposed cast never does.
+    private static bool IsResolvingCastUse(MemberAccessExpressionSyntax access)
     {
-        Uses(@"\bEffectCast\.(WithoutPaying|WithoutPayingUpTo|PayingItsCosts|FromSuspend)\b").Should().BeEquivalentTo(
-            "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
-            "Majik.Core/Definitions/Effects/DestroyThenExileUntilNonland.cs",
-            "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs",
-            "Majik.Core/Definitions/Effects/LookAndCastBySourcePower.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
-            "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
-            "Majik.Core/Definitions/Effects/CastLesserSharedTypeFromHand.cs",
-            "Majik.Core/Keywords/Rebound.cs",
-            "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
-            "Majik.Core/Definitions/Effects/CounterThenCast.cs",
-            "Majik.Core/Players/Agents/CastJudge.cs", "Majik.Core/Primitives/CardCopies.cs",
-            "Majik.Core/Primitives/FreeCast.cs");
-
-        var driver = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Game", "TurnDriver.cs"));
-        Regex.Matches(driver, @"\.CastAsync\(").Should().HaveCount(1);
-        Regex.Matches(driver, @"\bEffectCast\.").Should().BeEmpty();
-        var judge = File.ReadAllText(Path.Combine(RepoRoot(), "Majik.Core", "Players", "Agents", "CastJudge.cs"));
-        Regex.Matches(judge, @"\.CastAsync\(|(?<!WhyNot)(?:Cast|PlayLand)WhileResolving|\bResolvingCastOffer\b").Should().BeEmpty("it only asks");
+        var receiver = access.Expression switch
+        {
+            SimpleNameSyntax name => name.Identifier.ValueText,
+            MemberAccessExpressionSyntax qualified => qualified.Name.Identifier.ValueText,
+            _ => null,
+        };
+        return receiver == "EffectCast"
+            || receiver == "FreeCast" && access.Name.Identifier.ValueText is "Unrestricted" or "MayCastOneAsync"
+            || receiver == "CardCopies" && access.Name.Identifier.ValueText == "MayCastCopyAsync";
     }
 
     [Fact]
-    public void OnlyTheEachLibraryEffectUsesTheUnrestrictedFreeCastDirectly() =>
-        Uses(@"\bFreeCast\.Unrestricted\b").Should()
-            .Equal("Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs");
+    public void OnlyTheListedEffects_CastWithoutPriority()
+    {
+        var root = RepoRoot();
+        var issues = new List<string>();
+        foreach (var path in SourceFiles(root))
+        {
+            var source = File.ReadAllText(path);
+            if (!source.Contains("EffectCast", StringComparison.Ordinal)
+                && !source.Contains("FreeCast", StringComparison.Ordinal)
+                && !source.Contains("CardCopies", StringComparison.Ordinal)
+                && !source.Contains("CastsWhileResolving", StringComparison.Ordinal)) continue;
+
+            var file = Path.GetRelativePath(root, path).Replace('\\', '/');
+            var syntax = CSharpSyntaxTree.ParseText(source).GetRoot();
+            var uses = syntax.DescendantNodes().OfType<MemberAccessExpressionSyntax>()
+                .Where(access => IsResolvingCastUse(access))
+                .ToLookup(access => access.Ancestors().OfType<TypeDeclarationSyntax>().FirstOrDefault());
+            foreach (var type in syntax.DescendantNodes().OfType<TypeDeclarationSyntax>())
+            {
+                var declares = type.AttributeLists.SelectMany(list => list.Attributes)
+                    .Any(attr => attr.Name.ToString() is "CastsWhileResolving" or "CastsWhileResolvingAttribute");
+                // The bot only asks whether the copy could be cast.
+                var casts = uses[type].Any(access => !(file == "Majik.Core/Players/Agents/CastJudge.cs"
+                    && type.Identifier.ValueText == "CastJudge" && access.Name.Identifier.ValueText == "PayingItsCosts"));
+                if (casts && !declares)
+                    issues.Add($"{file}: {type.Identifier} uses a resolving-cast permission and needs [CastsWhileResolving] (CR 608.2g).");
+                if (declares && !casts)
+                    issues.Add($"{file}: remove [CastsWhileResolving] from {type.Identifier} or restore its resolving-cast use.");
+            }
+            if (uses[null].Any()) issues.Add($"{file}: put the resolving-cast use on a type declared with [CastsWhileResolving].");
+        }
+        Assert.True(issues.Count == 0, string.Join(Environment.NewLine, issues));
+
+        var driver = File.ReadAllText(Path.Combine(root, "Majik.Core", "Game", "TurnDriver.cs"));
+        Regex.Matches(driver, @"\.CastAsync\(").Should().HaveCount(1);
+        Regex.Matches(driver, @"\bEffectCast\.").Should().BeEmpty();
+        var judge = File.ReadAllText(Path.Combine(root, "Majik.Core", "Players", "Agents", "CastJudge.cs"));
+        Regex.Matches(judge, @"\.CastAsync\(|(?<!WhyNot)(?:Cast|PlayLand)WhileResolving|\bResolvingCastOffer\b").Should().BeEmpty("it only asks");
+    }
 
     /// <summary>#5147 — which costs a cast may be announced with is judged in
     /// one place (<c>CastCosts</c>, at CR 601.2b), and the costs a proposal
@@ -181,14 +204,17 @@ public sealed class CastPermissionGuardTests
     {
         var root = RepoRoot();
         var uses = new Regex(pattern);
-        return new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Server" }
-            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories))
-            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+        return SourceFiles(root)
             .Where(path => File.ReadLines(path).Any(line => !line.TrimStart().StartsWith("//") && uses.IsMatch(line)))
             .Select(path => Path.GetRelativePath(root, path).Replace('\\', '/'))
             .Order(StringComparer.Ordinal)
             .ToList();
     }
+
+    private static IEnumerable<string> SourceFiles(string root) =>
+        new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Server" }
+            .SelectMany(project => Directory.EnumerateFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
 
     private static string RepoRoot()
     {

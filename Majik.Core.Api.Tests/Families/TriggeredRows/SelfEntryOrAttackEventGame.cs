@@ -15,6 +15,11 @@ internal sealed class SelfEntryOrAttackEventGame : TriggerEventGame
 
     internal override string Id => "self-entry-or-attack";
 
+    internal override bool ItNamesSource => true;
+
+    internal override string? CopyEntersAgain(string head) =>
+        "CR 104.4b, 707.2: the copy's entry would trigger the entry half of its own ability.";
+
     internal override IReadOnlyList<string> Heads => ["Whenever this creature enters or attacks"];
 
     internal override int Halves => 2;

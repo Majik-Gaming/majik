@@ -15,6 +15,10 @@ internal sealed class SelfCyclesEventGame : TriggerEventGame
         && face.Abilities.Any(static ability => ability is TriggeredAbilityDef { When: TriggerDef.SelfCycles });
 
     internal override string Id => "self-cycles";
+
+    internal override string? CannotChangeSource => "CR 702.29a: the source was discarded from hand to cycle.";
+
+    internal override bool ItNamesSource => true;
     internal override IReadOnlyList<string> Heads => [SelfCyclingInAGameTests.Head];
     internal override ZoneType SourceStartsIn => ZoneType.Hand;
 
