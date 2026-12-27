@@ -108,6 +108,11 @@ CHECK_TRAIT = 'Trait("ReleaseCohortFiltered", "check")'
 CARD_CHECK = re.compile(
     rf'^    \[Trait\("ReleaseCohortFiltered", "check"\)\][^\n]*\n'
     rf'(?:    (?:\[[^\n]+|//[^\n]*)\n)*    public (?:async )?(?:void|Task) ({IDENT})\(', re.M)
+# A [ProvesFamily] test that sweeps: it plays the family's cards, filtered to the changed ones, with or without the trait.
+FAMILY_SWEEP = re.compile(
+    r'^    \[[^\n]*\bProvesFamily\([^\n]*\n(?:    (?:\[[^\n]+|//[^\n]*)\n)*'
+    r'    public [^\n]*?\([^\n]*\)\s*(?:=>[^;]*?\b(?:ScenarioSweep\.Run|Sweep)\(|\n    \{(?:(?!\n    \}).)*?\b(?:ScenarioSweep\.Run|Sweep)\()',
+    re.M | re.S)
 MAX_FILE = 4 * 1024 * 1024
 
 
@@ -1069,21 +1074,24 @@ def class_bodies(source):
 
 
 def checked_families(root, projects):
-    """{project: {("class", target)}}: every family class that declares a per-card check. They are read
-    from the sources, so a new one needs no @cards row."""
+    """{project: {("class", target)}}: every family class that declares a per-card check or a family sweep.
+    They are read from the sources, so a new one needs no @cards row."""
     where = [f"{project}/" for project in NAMING_PROJECTS if project in projects]
     selection = collections.defaultdict(set)
-    for path in grep_files(root, ["-F", "-e", CHECK_TRAIT], where):
+    for path in grep_files(root, ["-F", "-e", CHECK_TRAIT, "-e", "ProvesFamily("], where):
         project = path.split("/", 1)[0]
         text = read_text(pathlib.Path(root) / path)
         if text is None:
             continue
         namespace, _, _, problem = parse_cs(text)
         if problem or not namespace:
-            raise Problem(f"{show(path)}: it declares a per-card check, but its classes cannot be read")
+            if CHECK_TRAIT in text:
+                raise Problem(f"{show(path)}: it declares a per-card check, but its classes cannot be read")
+            continue
         for name, start, end in class_bodies(text):
             target = relative_target(project, namespace, name)
-            if target and target.startswith("Families.") and CHECK_TRAIT in text[start:end]:
+            if (target and target.startswith("Families.") and not target.startswith(READER_LANES)
+                    and (CHECK_TRAIT in text[start:end] or FAMILY_SWEEP.search(text, start, end))):
                 selection[project].add(("class", target))
     return selection
 

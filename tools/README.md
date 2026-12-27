@@ -80,8 +80,9 @@ tools/card-guards.sh <base>   # or against another base
   `CardData/Cards/*.json`. A face names its whole card; a factory or JSON card that is not in the pool is left out, and a
   factory that states no card name is reported, each with a note.
 - **Classes:** three sources, never a namespace.
-  - Every family class that declares a `[Trait("ReleaseCohortFiltered", "check")]` method runs those methods. They are
-    read from the sources, so a new family needs no row.
+  - Every family class that declares a `[Trait("ReleaseCohortFiltered", "check")]` method runs those methods, and
+    every family class with a `[ProvesFamily]` sweep and no such method runs whole. Both are read from the sources,
+    so a new family needs no row.
   - Every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card (`"Name"`, or
     one face of it) or a changed factory or definition class. A guard is left out, since it judges the whole pool,
     except a family game test that carries the trait for its CI leg (a `Families` class not named `*GuardTests`).

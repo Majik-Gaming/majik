@@ -1018,9 +1018,17 @@ def card_selection_cases():
         source = source.replace("public class NoCheckTests", '    [Trait("ReleaseCohortFiltered", "check")] public void U() { }\n'
                                 "public class NoCheckTests")
         write(root, f"{api}/Families/NewFamilyTests.cs", source)
+        swept = csfile(f"{api}.Families", "NewSweepProofTests", "NewBlockProofTests", "OneCardProvesTests")
+        swept = swept.replace("    [Fact]\n    public void T() { }", "    [Fact, ProvesFamily(F)]\n    public Task T() =>\n"
+                              "        Proof().Sweep(Variant.Copy);", 1)
+        swept = swept.replace("    [Fact]\n    public void T() { }", "    [ProvesFamily(F)]\n    public async Task T()\n    {\n"
+                              "        await ScenarioSweep.Run(F, Cards, v, Play, o);\n    }", 1)
+        swept = swept.replace("    [Fact]\n    public void T() { }", "    [Fact, ProvesFamily(F)]\n    public void T() { Play(); }", 1)
+        write(root, f"{api}/Families/NewSweepProofTests.cs", swept)
         checked = ct.checked_families(root, PROJECTS)
-        check(checked == {api: {("class", "Families.NewFamilyTests"), ("class", "Families.HalfReadTests")}},
-              f"card run: a family class with a per-card check needs no row ({dict(checked)})")
+        check(checked == {api: {("class", f"Families.{n}") for n in
+                                ("NewFamilyTests", "HalfReadTests", "NewSweepProofTests", "NewBlockProofTests")}},
+              f"card run: a family class with a per-card check or a family sweep needs no row ({dict(checked)})")
         index, notes = ct.selected_index(root, checked), []
         check(ct.card_methods(api, "Families.NewFamilyTests", index, notes) == ["T"] and not notes,
               f"card run: the check methods of a class are read ({notes})")
