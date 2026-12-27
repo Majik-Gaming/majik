@@ -23,7 +23,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private enum Rule
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
-        FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
+        FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
         HeldSubject,
     }
@@ -67,6 +67,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(AbilityDef.Keyword), nameof(AbilityDef.Keyword.Name), Rule.Keyword),
         Constructor(typeof(ProtectionGrantDef), "text", Rule.ProtectionQualityText),
         Constructor(typeof(GraveyardCreatureKeywordGrantDef), nameof(GraveyardCreatureKeywordGrantDef.KeywordName), Rule.PlainKeyword),
+        Constructor(typeof(EffectDef.ShareKeywords), "families", Rule.KeywordFamilySequence),
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.Vote), nameof(EffectDef.Vote.Options), Rule.VoteSequence),
         Constructor(typeof(QuantityDef.VotesFor), nameof(QuantityDef.VotesFor.Option), Rule.VoteWord),
@@ -154,6 +155,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.ProtectionQualityText => ProtectionGrantDef.Read(value) is not null,
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
             Rule.PlainKeyword => IsPlainKeyword(value),
+            Rule.KeywordFamily => EffectDef.ShareKeywords.SupportedFamily(value),
             Rule.FilterKeyword => Keywords.Contains(value),
             Rule.TargetCreature => value == "target creature",
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
@@ -255,6 +257,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return ConstructorRule(owner, parameters, sequence) switch
         {
             Rule.KeywordSequence => Rule.PlainKeyword,
+            Rule.KeywordFamilySequence => Rule.KeywordFamily,
             Rule.ManaSequence => Rule.ManaOutput,
             Rule.VoteSequence => Rule.VoteWord,
             _ => Rule.Refuse,
@@ -501,7 +504,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
         private static bool MatchesType(Type type, bool isParams, Rule rule) => rule switch
         {
-            Rule.KeywordSequence or Rule.ManaSequence or Rule.VoteSequence => type == typeof(Seq<string>),
+            Rule.KeywordSequence or Rule.KeywordFamilySequence or Rule.ManaSequence or Rule.VoteSequence => type == typeof(Seq<string>),
             Rule.SequenceItem => isParams && type.IsArray && type.GetElementType() is { IsGenericParameter: true },
             Rule.TargetsLambda => type == typeof(Action<TargetListBuilder>),
             Rule.CostsLambda => type == typeof(Action<CostListBuilder>),

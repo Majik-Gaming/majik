@@ -19,10 +19,12 @@ public sealed record AllowListVerdict(IReadOnlyList<string> Failures, IReadOnlyL
 /// reach each open defect, so a change in bot play can make it appear or disappear.
 /// <list type="bullet">
 /// <item>NEW (seen, not listed): fails.</item>
-/// <item>GONE (listed, not seen): a warning while its item is open, when it has
-/// no item (a legitimate no-op the games no longer reach); a failure when its
-/// item is closed (the entry is stale: remove it). When the item's state cannot
-/// be read, the daily gate on main fails, and a pull request, merge-queue or local run warns (#6206).
+/// <item>GONE (listed, not seen): a warning while its item is open, or when it has
+/// no item (a legitimate no-op the games no longer reach). When its item is closed
+/// the entry is stale (remove it), and when the item's state cannot be read nobody can
+/// tell. Both fail the daily gate on main and warn in a pull request, merge-queue or
+/// local run (#6206): an item is closed on the board and not by a pull request, so its
+/// state never turns one red.
 /// Main pushes also list every GONE entry in the gate summary and artifact
 /// (<see cref="WriteGone"/>), so
 /// the lists do not go stale unseen.</item>
@@ -37,25 +39,30 @@ public static class GateAllowListPolicy
     public const string GoneFileVariable = "MAJIK_GATE_GONE";
 
     /// <summary>
-    /// How the gate treats an item whose state cannot be read: <c>warn</c> or <c>fail</c>. In CI the
-    /// full-game gate step of <c>ci.yml</c> sets <c>warn</c> and the daily gate sets <c>fail</c>.
+    /// What a closed item, or one whose state cannot be read, does to the run: <c>warn</c> or
+    /// <c>fail</c>. In CI the full-game gate step of <c>ci.yml</c> sets <c>warn</c> and the daily
+    /// gate sets <c>fail</c>.
     /// </summary>
-    public const string UnreadableModeVariable = "MAJIK_GATE_UNREADABLE";
+    public const string ItemStateModeVariable = "MAJIK_GATE_ITEM_STATE";
 
     /// <summary>
-    /// Whether an unreadable item fails the gate. Strict unless told otherwise: only an exact
+    /// Whether a closed or unreadable item fails the gate. Strict unless told otherwise: only an exact
     /// <c>warn</c> is lenient in CI, so a missing, empty or misspelt value (<c>Warn</c>, <c>1</c>,
     /// <c>true</c>) can never turn the daily staleness check into a pass. A local run, which may have
     /// no network, warns unless it is told <c>fail</c> (#5060, #6206).
     /// </summary>
-    public static bool UnreadableFails(string? mode, bool inCi) =>
+    public static bool ItemStateFails(string? mode, bool inCi) =>
         mode == "fail" || (inCi && mode != "warn");
 
+    /// <summary><see cref="ItemStateFails"/> for this run. The Project pilot is always strict.</summary>
+    internal static bool ItemStateFailsThisRun => GitHubIssueState.Shared.ProjectPilotActive
+        || ItemStateFails(Environment.GetEnvironmentVariable(ItemStateModeVariable), GitHubIssueState.InCi);
+
     /// <param name="isOpen">An item's state: true open, false closed, null unknown. Asked only for GONE entries.</param>
-    /// <param name="unreadableFails">True when an unknown state is a failure (<see cref="UnreadableFails"/>).</param>
+    /// <param name="itemStateFails">True when a closed or unknown state is a failure (<see cref="ItemStateFails"/>).</param>
     /// <param name="whyUnread">What went wrong reading an item, for the diagnostic message.</param>
     public static AllowListVerdict Judge(IEnumerable<string> newEntries, IEnumerable<GoneEntry> gone, Func<int, bool?> isOpen,
-        bool unreadableFails = false, Func<int, string?>? whyUnread = null)
+        bool itemStateFails = false, Func<int, string?>? whyUnread = null)
     {
         var failures = newEntries.Select(n => $"NEW {n}").ToList();
         var warnings = new List<string>();
@@ -65,7 +72,7 @@ public static class GateAllowListPolicy
             switch (g.Issue is { } issue ? isOpen(issue) : null)
             {
                 case false:
-                    failures.Add($"STALE {g.List} {g.Key} ({item} is closed): a stale allow-list entry, not a new fault; it no longer occurs and its item is closed, so remove the entry");
+                    (itemStateFails ? failures : warnings).Add($"STALE {g.List} {g.Key} ({item} is closed): a stale allow-list entry, not a new fault; it no longer occurs and its item is closed, so remove the entry");
                     break;
                 case true:
                     warnings.Add($"GONE {g.List} {g.Key} ({item} is open): not reached by this run's games");
@@ -73,7 +80,7 @@ public static class GateAllowListPolicy
                 case null when g.Issue is { } unread:
                     var diagnostic = $"UNREADABLE {g.List} {g.Key} ({item}): could not read the item's state from GitHub " +
                         $"({whyUnread?.Invoke(unread) ?? "no reason given"}), so the gate cannot tell whether the entry is stale";
-                    if (unreadableFails)
+                    if (itemStateFails)
                         failures.Add($"{diagnostic}; re-run the job");
                     else
                         warnings.Add(diagnostic);
@@ -111,7 +118,7 @@ public static class GateAllowListPolicy
         {
             var sb = new StringBuilder();
             sb.Append("### Full-game gate: allow-list entries not reached (warning)\n\n");
-            sb.Append("These entries did not occur in this run. Main pushes report all such entries in the gate summary and artifact. The daily gate on main fails on an unreadable issue state (#6206).\n\n");
+            sb.Append("These entries did not occur in this run. Main pushes report all such entries in the gate summary and artifact. The daily gate on main fails on closed or unreadable issues (#6206).\n\n");
             foreach (var w in warnings) sb.Append("- ").Append(w).Append('\n');
             File.AppendAllText(summaryPath, sb.ToString());
         }

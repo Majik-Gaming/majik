@@ -537,7 +537,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static int SequencingBonus(ICard card, GameContext ctx, bool sorceryWindow, BotIntent intent)
     {
-        var bonus = 0;
+        var bonus = CastJudge.SharedKeywordValue(card, ctx.Self);
         var ourCreatures = ctx.Self.Zones.Battlefield.GetCards()
             .Creatures().Count();
         var ourLands = ctx.Self.Zones.Battlefield.GetCards()

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderous Orator	hash	1764ccbe5a92f798	
+Thunderous Orator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Wizard 2/2
+Thunderous Orator	1	family:combat-keyword(vigilance)	Vigilance
+Thunderous Orator	2	family:triggered(watched-event;Whenever ~ attacks^ it gains flying until end of turn if you control a creature with flying. The same is true for first strike^ double strike^ deathtouch^ indestructible^ lifelink^ menace^ and trample.)	Whenever this creature attacks, it gains flying until end of turn if you control a creature with flying. The same is true for first strike, double strike, deathtouch, indestructible, lifelink, menace, and trample.
