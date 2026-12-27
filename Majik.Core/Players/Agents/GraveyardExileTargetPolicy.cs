@@ -38,7 +38,9 @@ public static class GraveyardExileTargetPolicy
         for (var i = 1; i < request.LegalCandidates.Count; i++)
         {
             var candidate = request.LegalCandidates[i];
-            if (Worth(request, self, candidate) is { } worth && worth > bestWorth)
+            if (Worth(request, self, candidate) is { } worth && (worth > bestWorth
+                || worth == bestWorth && ReferenceEquals(best, self) && candidate is Player opponent
+                    && ContextOpponents.AreOpposed(self, opponent)))
                 (best, bestWorth) = (candidate, worth);
         }
 

@@ -15,6 +15,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -172,6 +173,57 @@ public sealed partial class GraveyardExileCountInAGameTests
         Assert.DoesNotContain(moves, move => move.Card == departedYard && move.ToZone == ZoneType.Exile);
         Assert.Equal(ZoneType.Graveyard, otherYard.Zone);
         Assert.Empty(loss);
+    }
+
+    [Fact]
+    public async Task TheTargetMayLeaveWhileChoosingAnExileReplacement()
+    {
+        using var game = Table(4);
+        var bob = game.Place(game.Bob, "Ornithopter", ZoneType.Graveyard);
+        var other = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var moves = game.Record<CardMovedEvent>();
+        var loss = game.Record<LifeChangedEvent>();
+        foreach (var destination in new[] { ZoneType.Hand, ZoneType.Library })
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == bob && move.ToZone == ZoneType.Exile,
+                (move, _) => move with { ToZone = destination }, tag: $"Move to {destination}"));
+        await StartChapter(game, game.Bob);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        var replacement = new ExileReplacementAnswer();
+        game.SetAgent(game.Bob, replacement);
+
+        var resolving = game.ResolveAsync();
+        Task departure;
+        try
+        {
+            Assert.Same(replacement.Asked.Task, await Task.WhenAny(replacement.Asked.Task, resolving).WaitAsync(HangGuard.Bound));
+            departure = game.Game.ConcedeWhenNextChecked(game.Bob);
+        }
+        finally
+        {
+            replacement.Answer.TrySetResult(0);
+        }
+        await resolving.WaitAsync(HangGuard.Bound);
+        await departure.WaitAsync(HangGuard.Bound);
+
+        Assert.True(game.Bob.HasLost);
+        Assert.DoesNotContain(moves, move => (move.Card == bob || move.Card == other) && move.ToZone == ZoneType.Exile);
+        Assert.Empty(loss);
+    }
+
+    private sealed class ExileReplacementAnswer : StubAgent, IPlayerAgent
+    {
+        internal TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource<int> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) =>
+            Task.FromResult(PriorityAction.Pass);
+
+        public Task<int> ChooseReplacementOrderAsync(GameContext ctx, IReadOnlyList<string> options, CancellationToken ct)
+        {
+            Asked.TrySetResult();
+            return Answer.Task.WaitAsync(ct);
+        }
     }
 
     [Fact]
