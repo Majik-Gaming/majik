@@ -22,7 +22,8 @@ internal static class CombatRestrictionGames
     private static (string Match, string Miss, bool Yours) Cards(string subject) => subject switch
     {
         "target creature" or "up to one target creature" or "enchanted creature" => ("Grizzly Bears", "Forest", false),
-        "target creature you control" or "another target creature you control" => ("Grizzly Bears", "Forest", true),
+        // The illegal target shares the payer's battlefield. It must not supply the mana this proof withholds.
+        "target creature you control" or "another target creature you control" => ("Grizzly Bears", "Jayemdae Tome", true),
         "target creature with power 2 or less" or "another target creature with power 2 or less" => ("Grizzly Bears", "Hill Giant", false),
         "target creature with power 3 or less" => ("Hill Giant", "Serra Angel", false),
         "target creature you control with power 2 or less" or "another target creature you control with power 2 or less" =>

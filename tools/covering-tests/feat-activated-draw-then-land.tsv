@@ -5,3 +5,4 @@ Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DrawThenHandEntryInAGameTests	-	CR 608.2d: choose from the current hand
 Majik.Core.Api.Tests/Families/TriggeredEffects/DrawThenHandEntryEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	CR 608.2d: answer the counted hand-entry prompt
 Majik.Core.Api.Tests/Families/TriggeredEffects/DrawThenHandEntryEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Answer only the hand-entry choice in triggered line proofs
+Majik.Core.Api.Tests/Families/CombatRestrictionGames.cs	Majik.Core.Api.Tests	class	Families.CombatRestrictionProofTests	-	Keep the caster short of mana while testing the target offer
