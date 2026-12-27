@@ -47,19 +47,21 @@ public static class CountedAttackPumpPolicy
 
         var self = context.Self;
         var history = game.Services.TurnState;
-        var covered = plan.Attackers.Select(attack => attack.DefendingPlayerOrPlaneswalker).OfType<Player>().ToHashSet();
+        var pressure = PressureByDefender(plan);
         var result = plan;
         foreach (var opponent in OpponentThreat.Rank(context, self))
         {
             var defender = opponent.Opponent;
-            if (covered.Contains(defender) || history.HasAttackedThisTurn(self, defender)) continue;
+            if (pressure.ContainsKey(defender) || history.HasAttackedThisTurn(self, defender)) continue;
 
             var current = result.Attackers;
             for (var i = 0; i < current.Count; i++)
             {
                 var attack = current[i];
-                if (attack.DefendingPlayerOrPlaneswalker is not Player original
-                    || !CanSpareAttack(current, original, history.HasAttackedThisTurn(self, original))
+                if (attack.DefendingPlayerOrPlaneswalker is not Player original) continue;
+                var sent = pressure[original];
+                if (sent.Harm.Kills(original)
+                    || sent.Attackers == 1 && !history.HasAttackedThisTurn(self, original)
                     || CanBeBlocked(attack.Attacker, defender, request)) continue;
 
                 var redirected = current.ToArray();
@@ -67,24 +69,24 @@ public static class CountedAttackPumpPolicy
                 var candidate = new CombatPlan(redirected);
                 if (request.CostOf(candidate) is not null || request.Check(candidate) is not null) continue;
                 result = candidate;
-                covered.Add(defender);
+                pressure = PressureByDefender(result);
                 break;
             }
         }
         return result;
     }
 
-    private static bool CanSpareAttack(IReadOnlyList<AttackerDeclaration> attacks, Player defender, bool attackedEarlier)
+    private static Dictionary<Player, (int Attackers, OpponentThreat.Harm Harm)> PressureByDefender(CombatPlan plan)
     {
-        var count = 0;
-        var damage = 0;
-        foreach (var attack in attacks)
+        var pressure = new Dictionary<Player, (int Attackers, OpponentThreat.Harm Harm)>();
+        foreach (var attack in plan.Attackers)
         {
-            if (attack.DefendingPlayerOrPlaneswalker != defender) continue;
-            count++;
-            damage += OpponentThreat.AttackDamage(attack.Attacker);
+            if (attack.DefendingPlayerOrPlaneswalker is not Player defender) continue;
+            var sent = pressure.GetValueOrDefault(defender);
+            var harm = OpponentThreat.HarmOf(attack.Attacker, OpponentThreat.AttackDamage(attack.Attacker));
+            pressure[defender] = (sent.Attackers + 1, sent.Harm + harm);
         }
-        return (count > 1 || attackedEarlier) && damage < defender.LifeTotal;
+        return pressure;
     }
 
     private static bool CanBeBlocked(Permanent attacker, Player defender, AttackRequest request) =>
