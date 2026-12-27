@@ -253,7 +253,8 @@ internal sealed class CastPermissions
     public bool RuntimeExileCastSpendAsAnyColor;
     public bool RuntimeExileCastChargesItsManaCost;
     public bool RuntimeExileCastNotAsInset;
-    public Keywords.ExilePlayWindow? RuntimeExilePlayWindow;
+    public ImmutableArray<Keywords.ExilePlayWindow> RuntimeExilePlayWindows;
+    public int NextExilePlayWindow;
     public Player? RuntimeExileLandPlayAllowedPlayer;
     public Player? RuntimeGraveyardNonOwnerCastAllowedCaster;
     public ManaCost? RuntimeGraveyardNonOwnerCastCost;

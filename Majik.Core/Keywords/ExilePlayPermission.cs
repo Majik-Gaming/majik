@@ -49,7 +49,7 @@ public enum ExilePlayExpiry
 }
 
 /// <summary>The deadline of a timed grant on the current exiled object.</summary>
-internal readonly record struct ExilePlayWindow(ExilePlayExpiry Expiry, bool FinalTurn)
+internal readonly record struct ExilePlayWindow(int Id, ExilePlayExpiry Expiry, bool FinalTurn)
 {
     internal int Priority => (Expiry, FinalTurn) switch
     {
@@ -66,9 +66,6 @@ internal readonly record struct ExilePlayWindow(ExilePlayExpiry Expiry, bool Fin
         (ExilePlayExpiry.EndOfYourNextTurn, false) => "until the end of your next turn",
         _ => "until end of turn",
     };
-
-    internal static int Of(ICard card) => card is Card { Zone: Zones.ZoneType.Exile, RuntimeExilePlayWindow: { } window }
-        ? window.Priority : int.MaxValue;
 }
 
 /// <summary>
@@ -110,7 +107,8 @@ internal readonly record struct ExilePlayWindow(ExilePlayExpiry Expiry, bool Fin
 public static class ExilePlayPermission
 {
     /// <summary>Order equally useful legal plays by deadline, with undated plays last.</summary>
-    public static int PlayPriority(ICard card) => ExilePlayWindow.Of(card);
+    internal static int PlayPriority(ICard card) =>
+        card is Card { Zone: Zones.ZoneType.Exile, RuntimeExilePlayWindow: { } window } ? window.Priority : int.MaxValue;
 
     /// <summary>
     /// Stamp a temporary play/cast permission on <paramref name="exiledCard"/>
@@ -144,20 +142,30 @@ public static class ExilePlayPermission
         IEventBus? eventBus = null,
         bool spendAsAnyColor = false)
     {
-        var revoke = Grant(exiledCard, caster, price, spendAsAnyColor);
+        ArgumentNullException.ThrowIfNull(exiledCard);
+        ArgumentNullException.ThrowIfNull(caster);
         var granted = exiledCard.Ref;
+        // Equivalent grants give one way to play the same object. Each window can outlast the other (CR 400.7, 611.2a).
+        if (exiledCard.RuntimeExilePlayWindow is null || !ReferenceEquals(exiledCard.RuntimeExileCastAllowedCaster, caster)
+            || price is not (PermittedCastPrice.ItsManaCost or PermittedCastPrice.WithoutPayingItsManaCost)
+            || exiledCard.RuntimeExileCastChargesItsManaCost != (price == PermittedCastPrice.ItsManaCost)
+            || exiledCard.RuntimeExileCastSpendAsAnyColor != spendAsAnyColor)
+            Stamp(exiledCard, caster, price, spendAsAnyColor);
         var game = caster.Game;
         var finalTurn = expiry == ExilePlayExpiry.EndOfTurn
             || expiry == ExilePlayExpiry.UntilYourNextEndStep && game?.Services.Effects.ActivePlayer == caster
             && game.CurrentStep < StepStateType.End;
-        exiledCard.RuntimeExilePlayWindow = new ExilePlayWindow(expiry, finalTurn);
-        ScheduleRevocation(caster, expiry, eventBus, revoke, () =>
+        var window = exiledCard.AddExilePlayWindow(expiry, finalTurn);
+        void Revoke()
         {
-            if (exiledCard.Ref == granted && ReferenceEquals(exiledCard.RuntimeExileCastAllowedCaster, caster)
-                && exiledCard.RuntimeExilePlayWindow is { } window)
-                exiledCard.RuntimeExilePlayWindow = window with { FinalTurn = true };
-        });
-        return revoke;
+            if (exiledCard.Ref == granted && exiledCard.RemoveExilePlayWindow(window)) Clear(exiledCard, caster);
+        }
+        void StartFinalTurn()
+        {
+            if (exiledCard.Ref == granted) exiledCard.StartFinalExilePlayTurn(window);
+        }
+        ScheduleRevocation(caster, expiry, eventBus, Revoke, StartFinalTurn);
+        return Revoke;
     }
 
     /// <summary>
@@ -174,11 +182,7 @@ public static class ExilePlayPermission
     {
         ArgumentNullException.ThrowIfNull(exiledCard);
         ArgumentNullException.ThrowIfNull(caster);
-
-        // CR 116.2a, 712.9 — play permits either land face if the card becomes a land as played.
-        exiledCard.GrantRuntimeExileCast(caster, price, spendAsAnyColor);
-        if (PlayPermissions.IsLand(exiledCard, backFace: false) || PlayPermissions.IsLand(exiledCard, backFace: true))
-            exiledCard.GrantRuntimeExileLandPlay(caster);
+        Stamp(exiledCard, caster, price, spendAsAnyColor);
 
         // CR 400.7 — the permission is the exiled object's. Once the card has
         // left exile it is a new object, and a later grant on it (or on the
@@ -187,12 +191,24 @@ public static class ExilePlayPermission
 
         void Revoke()
         {
-            if (exiledCard.Ref != granted) return;
-            if (ReferenceEquals(exiledCard.RuntimeExileCastAllowedCaster, caster)) exiledCard.ClearRuntimeExileCast();
-            if (ReferenceEquals(exiledCard.RuntimeExileLandPlayAllowedPlayer, caster)) exiledCard.ClearRuntimeExileLandPlay();
+            if (exiledCard.Ref == granted) Clear(exiledCard, caster);
         }
 
         return Revoke;
+    }
+
+    private static void Stamp(Card card, Player caster, PermittedCastPrice price, bool spendAsAnyColor)
+    {
+        // CR 116.2a, 712.9 — play permits either land face if the card becomes a land as played.
+        card.GrantRuntimeExileCast(caster, price, spendAsAnyColor);
+        if (PlayPermissions.IsLand(card, backFace: false) || PlayPermissions.IsLand(card, backFace: true))
+            card.GrantRuntimeExileLandPlay(caster);
+    }
+
+    private static void Clear(Card card, Player caster)
+    {
+        if (ReferenceEquals(card.RuntimeExileCastAllowedCaster, caster)) card.ClearRuntimeExileCast();
+        if (ReferenceEquals(card.RuntimeExileLandPlayAllowedPlayer, caster)) card.ClearRuntimeExileLandPlay();
     }
 
     /// <summary>

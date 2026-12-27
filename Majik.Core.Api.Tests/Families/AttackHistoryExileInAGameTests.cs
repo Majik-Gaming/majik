@@ -4,21 +4,23 @@ using Majik.Bot;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
-using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
-using Majik.Core.Costs;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -27,7 +29,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class AttackHistoryExileInAGameTests
 {
-    private const string Worf = "Worf, Defiant Commander";
+    internal const string Worf = "Worf, Defiant Commander";
     private const string Line = "Battlefront — Whenever you attack, exile the top X cards of your library, "
         + "where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards.";
 
@@ -112,6 +114,7 @@ public sealed class AttackHistoryExileInAGameTests
     [Theory]
     [InlineData(5, 4)]
     [InlineData(4, 3)]
+    [SecondEffectCase]
     public async Task RepeatedAttacksCountDepartedOpponentsAndStopAtTheEndOfTheLibrary(int library, int moved)
     {
         using var game = Table(4, [.. Enumerable.Repeat("Forest", library)]);
@@ -139,6 +142,7 @@ public sealed class AttackHistoryExileInAGameTests
         });
         await game.RunTurnAsync(you);
         Assert.Equal([0, 1, 2, moved], counts);
+        Assert.False(game.Bob.IsInGame);
         Assert.Empty(you.Zones.Library.GetCards());
         Assert.False(you.HasLost);
     }
@@ -171,6 +175,7 @@ public sealed class AttackHistoryExileInAGameTests
         Assert.Same(forkedYou, copy.RuntimeExileCastAllowedCaster);
         using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.RunTurnAsync(forkedYou, 4);
         Assert.Null(copy.RuntimeExileCastAllowedCaster);
+        await game.RunTurnAsync(game.Bob, turn: 4);
         Assert.Same(you, held.RuntimeExileCastAllowedCaster);
 
         using (game.Game.EnterScope())
@@ -199,7 +204,48 @@ public sealed class AttackHistoryExileInAGameTests
         Assert.Equal(ZoneType.Battlefield, land.Zone);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsUseTheExpiringSpellBeforeAnEqualSpellInHand(bool client)
+    {
+        using var game = Table(2, ["Forest", "Grizzly Bears", "Forest", "Forest"]);
+        var you = game.Alice;
+        game.Place(you, Worf);
+        game.Place(you, "Forest");
+        game.Place(you, "Forest");
+        game.Script(you).QueueAttackers(new CombatPlan([new(PutAttacker(game), game.Bob)]));
+        await game.RunTurnAsync(you);
+
+        var bear = Assert.Single(you.Zones.Exile.GetCards());
+        var inHand = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        game.SetAgent(you, client ? new BotPlayerAgent(you, new BotConfig("Default", RandomSeed: 31)) : new HeuristicBotAgent());
+        await game.RunTurnAsync(you, turn: 3);
+        Assert.Equal(ZoneType.Battlefield, bear.Zone);
+        Assert.Equal(ZoneType.Hand, inHand.Zone);
+    }
+
     [Fact]
+    public async Task TwoPermissionsForTheSameLandStillAllowOnlyOnePlay()
+    {
+        using var game = Table(2, [.. Enumerable.Repeat("Forest", 12)]);
+        var you = game.Alice;
+        game.Place(you, Worf);
+        game.Script(you).QueueAttackers(new CombatPlan([new(PutAttacker(game), game.Bob)]));
+        await game.RunTurnAsync(you);
+        var land = Assert.IsAssignableFrom<Card>(Assert.Single(you.Zones.Exile.GetCards()));
+        ExilePlayPermission.GrantUntil(land, you, PermittedCastPrice.ItsManaCost, ExilePlayExpiry.EndOfTurn,
+            game.Services.EventBus);
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        Assert.Same(you, land.RuntimeExileLandPlayAllowedPlayer);
+        game.SetTurn(you, turn: 3);
+        Assert.True(await game.ActAsync(you, new PriorityAction.PlayLand(land)));
+        Assert.False(await game.ActAsync(you, new PriorityAction.PlayLand(land)));
+        Assert.Null(land.RuntimeExileLandPlayAllowedPlayer);
+    }
+
+    [Fact]
+    [ProvesFamily("line." + TriggeredLineFamily.FamilyName, Scenario.LastKnownInformation, Partition = AttackHistoryExileRow.Name)]
     public async Task ARemovedSourceAndACopiedTriggerUseTheirOwnControllersAttackHistory()
     {
         using var game = Table(4, [.. Enumerable.Repeat("Forest", 12)]);
@@ -217,6 +263,27 @@ public sealed class AttackHistoryExileInAGameTests
         Assert.Equal(ZoneType.Graveyard, source.Zone);
         Assert.Empty(game.Bob.Zones.Exile.GetCards());
         Assert.Equal(2, you.Zones.Exile.GetCards().Count());
+    }
+
+    [Fact]
+    [ProvesFamily("line." + TriggeredLineFamily.FamilyName, Scenario.Replacement, Partition = AttackHistoryExileRow.Name)]
+    public async Task ACardSentToTheGraveyardByAReplacementGetsNoPermission()
+    {
+        using var game = Table(4, ["Forest", "Mountain", "Plains", "Island"]);
+        var you = game.Alice;
+        var redirected = (Card)you.Zones.Library.GetCards().ElementAt(1);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == redirected && move.ToZone == ZoneType.Exile,
+            (move, _) => move with { ToZone = ZoneType.Graveyard }));
+        game.Place(you, Worf);
+        game.Script(you).QueueAttackers(new CombatPlan([new(PutAttacker(game), game.Bob), new(PutAttacker(game), game.Carol)]));
+
+        await game.RunTurnAsync(you);
+
+        Assert.Equal(ZoneType.Graveyard, redirected.Zone);
+        Assert.Null(redirected.RuntimeExileLandPlayAllowedPlayer);
+        var exiled = Assert.IsAssignableFrom<Card>(Assert.Single(you.Zones.Exile.GetCards()));
+        Assert.Same(you, exiled.RuntimeExileLandPlayAllowedPlayer);
     }
 
     [Fact]

@@ -1536,7 +1536,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastNotAsInset = false;
-        RuntimeExilePlayWindow = null;
+        PermissionWrite.RuntimeExilePlayWindows = [];
     }
 
     /// <summary>
@@ -1576,8 +1576,49 @@ public partial class Card : ICard
 
     internal Keywords.ExilePlayWindow? RuntimeExilePlayWindow
     {
-        get => _object?.Permissions?.RuntimeExilePlayWindow;
-        set => PermissionWrite.RuntimeExilePlayWindow = value;
+        get
+        {
+            var windows = _object?.Permissions?.RuntimeExilePlayWindows ?? default;
+            if (windows.IsDefaultOrEmpty) return null;
+            var latest = windows[0];
+            for (var i = 1; i < windows.Length; i++)
+                if (windows[i].Priority > latest.Priority) latest = windows[i];
+            return latest;
+        }
+    }
+
+    internal int AddExilePlayWindow(Keywords.ExilePlayExpiry expiry, bool finalTurn)
+    {
+        var permissions = PermissionWrite;
+        var id = ++permissions.NextExilePlayWindow;
+        var window = new Keywords.ExilePlayWindow(id, expiry, finalTurn);
+        permissions.RuntimeExilePlayWindows = [.. permissions.RuntimeExilePlayWindows, window];
+        return id;
+    }
+
+    internal void StartFinalExilePlayTurn(int id)
+    {
+        var windows = PermissionWrite.RuntimeExilePlayWindows;
+        if (windows.IsDefaultOrEmpty) return;
+        for (var i = 0; i < windows.Length; i++)
+        {
+            if (windows[i].Id != id || windows[i].FinalTurn) continue;
+            PermissionWrite.RuntimeExilePlayWindows = windows.SetItem(i, windows[i] with { FinalTurn = true });
+            return;
+        }
+    }
+
+    internal bool RemoveExilePlayWindow(int id)
+    {
+        var windows = PermissionWrite.RuntimeExilePlayWindows;
+        if (windows.IsDefaultOrEmpty) return false;
+        for (var i = 0; i < windows.Length; i++)
+        {
+            if (windows[i].Id != id) continue;
+            PermissionWrite.RuntimeExilePlayWindows = windows.RemoveAt(i);
+            return windows.Length == 1;
+        }
+        return false;
     }
 
     /// <summary>CR 712.6a — the object standing in for a double-faced card while
@@ -1596,7 +1637,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastNotAsInset = false;
-        RuntimeExilePlayWindow = null;
+        PermissionWrite.RuntimeExilePlayWindows = [];
     }
 
     /// <summary>

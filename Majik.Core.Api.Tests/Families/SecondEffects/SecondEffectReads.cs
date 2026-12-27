@@ -299,6 +299,9 @@ internal static class SecondEffectReads
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
                     return;
+                case QuantityDef.OpponentsAttackedThisTurn when definition is TriggeredAbilityDef { Effect: EffectDef.ExileTopForPlay }:
+                    Add("operand/attack history", "departed opponent", ReadTime.Resolve);
+                    return;
                 case EffectDef.CreatePredefinedTokens { Creator: not null }:
                     Add("operand/token creator", "copy targets", ReadTime.Resolve);
                     Add("operand/token creator", "player hexproof", ReadTime.Offer);

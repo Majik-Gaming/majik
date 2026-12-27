@@ -12,6 +12,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Tests.Simulation;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
@@ -362,6 +363,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(IReadOnlyDictionary<ManaColor, int>) ? new Dictionary<ManaColor, int> { [ManaColor.Red] = 1 }
                 : type == typeof(ImmutableArray<OffspringPayment>)
                     ? ImmutableArray.Create(new OffspringPayment("Goblin", 0, ManaCost.Parse("{2}")))
+                : type == typeof(ImmutableArray<ExilePlayWindow>)
+                    ? ImmutableArray.Create(new ExilePlayWindow(1, ExilePlayExpiry.EndOfYourNextTurn, false))
                 : type == typeof(IReadOnlyList<IReadOnlyList<object>>) ? new IReadOnlyList<object>[] { [] }
                 : throw new InvalidOperationException($"teach this test to set {record.Name}.{field.Name} ({type.Name})");
             field.SetValue(filled, value);

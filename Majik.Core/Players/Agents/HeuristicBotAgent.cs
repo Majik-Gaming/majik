@@ -64,6 +64,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// only casts spells for their printed cost.
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
+    private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -186,10 +187,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // flood of "rejected PlayLand" lines over a long game. LandPlayAvailable
         // is the engine's live LandDropTracker truth (handles extra-drop caps).
         if (!ctx.LandPlayAvailable) return null;
-        var exile = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-            .Where(c => !_failedThisTurn.Contains(c.InstanceId));
-        var land = exile.Where(c => Keywords.ExilePlayWindow.Of(c) != int.MaxValue)
-            .OrderBy(Keywords.ExilePlayWindow.Of).FirstOrDefault() ?? ctx.Self.Zones.Hand.GetCards()
+        var land = ctx.Self.Zones.Hand.GetCards()
             .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land)
                 && !_failedThisTurn.Contains(c.InstanceId));
 
@@ -213,10 +211,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // consuming the CR 305.2 land drop via the loop's LandDropTracker). The
         // lands read are the ones the offer reads (PlayPermissions.Lands): in
         // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
-        if (land == null)
+        if (ctx.AllPlayers.Any(static seat => seat.Zones.Exile.CardsView.Count > 0))
         {
-            var exileLand = exile.FirstOrDefault();
-            if (exileLand != null) land = exileLand;
+            var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
+                .Where(c => !_failedThisTurn.Contains(c.InstanceId)).MinBy(Keywords.ExilePlayPermission.PlayPriority);
+            if (exileLand != null && (land == null || Keywords.ExilePlayPermission.PlayPriority(exileLand) != int.MaxValue))
+                land = exileLand;
         }
 
         if (land == null) return null;
@@ -290,8 +290,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => b.Priority).ThenBy(b => Keywords.ExilePlayWindow.Of(b.Card))
-            .FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var ranked = bids.OrderByDescending(b => b.Priority);
+        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
+            ranked = ranked.ThenBy(b => Keywords.ExilePlayPermission.PlayPriority(b.Card));
+        var best = ranked.FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
@@ -386,8 +388,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ICard card)
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
-        if (_altCostProbe == null) return altBids;
-        foreach (var alt in _altCostProbe.CandidatesFor(card, ctx.Self, ctx))
+        var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
+        if (probe == null) return altBids;
+        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).

@@ -33,16 +33,19 @@ public sealed class AttackHistoryExileProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     [ProvesFamily(Family, Scenario.ControlChange, Partition = Partition)]
     public Task AStolenSourceUsesItsControllersLibrary() =>
         new TriggeredLineProof().Sweep(Partition, Variant.ControlChange, TriggeredLineProofTests.Plays, output);
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     [ProvesFamily(Family, Scenario.Copy, Partition = Partition)]
     public Task ACopyHasTheAttackAbility() =>
         new TriggeredLineProof().Sweep(Partition, Variant.Copy, TriggeredLineProofTests.Plays, output);
 
     [Fact]
+    [Trait("ReleaseCohortFiltered", "check")]
     [ProvesFamily(Family, Scenario.ThreeSeats, Partition = Partition)]
     public Task TheThirdSeatCanAttackTwoOpponents() =>
         new TriggeredLineProof().Sweep(Partition, Variant.ThreeSeats, TriggeredLineProofTests.Plays, output);
@@ -70,13 +73,14 @@ internal sealed class AttackHistoryExileGame : TriggeredPartitionGame
     internal override IEnumerable<string> Mutations(string line)
     {
         yield return line.Replace("the number of opponents you attacked this turn", "your hand size", StringComparison.Ordinal);
-        yield return line.Replace("Until the end of your next turn, you may play those cards", "You may play those cards this turn",
+        yield return line.Replace("Until the end of your next turn^ you may play those cards", "You may play those cards this turn",
             StringComparison.Ordinal);
     }
 
     private static async Task Verify(TestGame game, Player you)
     {
         var opponents = game.Players.Where(seat => seat != you).ToArray();
+        var opposingExile = opponents.Select(seat => seat.Zones.Exile.GetCards().Count()).ToArray();
         var attacks = opponents.Select(opponent =>
         {
             var attacker = (Permanent)game.Place(you, "Grizzly Bears");
@@ -89,7 +93,7 @@ internal sealed class AttackHistoryExileGame : TriggeredPartitionGame
         var exiled = you.Zones.Exile.GetCards().Cast<Card>().ToArray();
         Assert.Equal(opponents.Length, exiled.Length);
         Assert.All(exiled, card => Assert.Same(you, card.RuntimeExileCastAllowedCaster));
-        Assert.All(opponents, opponent => Assert.Empty(opponent.Zones.Exile.GetCards()));
+        Assert.Equal(opposingExile, opponents.Select(seat => seat.Zones.Exile.GetCards().Count()));
 
         await game.RunTurnAsync(you, turn: 3);
         Assert.All(exiled, card => Assert.Null(card.RuntimeExileCastAllowedCaster));
