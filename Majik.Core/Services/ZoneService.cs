@@ -639,8 +639,10 @@ public partial class ZoneService
     internal void RemoveFromGame(IReadOnlyList<Card> objects, IReadOnlyList<Majik.Core.Stack.CastInProgress> proposals)
     {
         var announcements = new List<Announcement>();
+        // CR 702.26k. Remove a phased-out object with its owner without
+        // reporting a battlefield departure.
         foreach (var card in objects)
-            if (!card.HasLeftTheGame && (card.Zone == ZoneType.Battlefield
+            if (!card.HasLeftTheGame && (card.Zone == ZoneType.Battlefield && card is not Permanent { IsPhasedOut: true }
                 // CR 734.1 — a proposal that the leaving player cannot
                 // complete is undone. It was never a spell to reveal.
                 || card is Permanent { Zone: ZoneType.Stack, IsFaceDown: true }

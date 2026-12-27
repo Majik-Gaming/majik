@@ -363,6 +363,28 @@ public sealed class SeatCanonicalFormTests
         public void Hear(StackObjectResolvedEvent e) { }
     }
 
+    // CR 702.26a, 702.26g — the seat a phased-out permanent returns for and what it returns with are identities too.
+    [Fact]
+    public void APhasedOutPermanentKeepsItsReturnSeatAndItsRootUnderTheNewNames()
+    {
+        using var live = new TestGame();
+        var host = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+        var other = (Permanent)live.Place(live.Alice, "Grizzly Bears");
+        host.SetPhasedStatus(new(live.Bob.Id));
+        other.SetPhasedStatus(new(live.Bob.Id, host.Ref));
+        var (game, state) = Copy(live);
+
+        SeatCanonicalForm.Apply(game);
+
+        var (copiedHost, copiedOther) = ((Permanent)state.CopyOf(host), (Permanent)state.CopyOf(other));
+        var seat = state.PlayerFor(live.Bob).Id;
+        seat.Should().NotBe(live.Bob.Id);
+        copiedHost.Phasing.Should().Be(new PhasedStatus(seat));
+        copiedOther.Phasing.Should().Be(new PhasedStatus(seat, copiedHost.Ref));
+        game.Players[0].Zones.Battlefield.CardsView.Should().BeEmpty();
+        host.Phasing.Should().Be(new PhasedStatus(live.Bob.Id));
+    }
+
     // CR 401.2 — a card's place in the deck list says where it started in the library.
     [Fact]
     public async Task NoPlaceInADeckListIsKept()

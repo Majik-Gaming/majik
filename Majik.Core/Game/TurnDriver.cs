@@ -1662,10 +1662,10 @@ public sealed class TurnDriver
         //    CR 514.2 — shields are "until end of turn"). Done in the
         //    same battlefield sweep so the EOT pass touches each permanent
         //    once.
-        foreach (var permanent in _players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>()))
+        foreach (var permanent in _players.SelectMany(p => p.Zones.Battlefield.RetainedCardsView.ToList().OfType<Permanent>()))
         {
-            // CR 514.2 — damage is removed from every permanent, a creature
-            // by class or only while crewed or animated.
+            // CR 514.2 — damage is removed from every permanent, including
+            // a phased-out permanent.
             permanent.ClearMarkedDamage();
             permanent.ExertedThisTurn = false; // CR 701.43
             // CR 514.2 — the per-turn "was dealt damage this turn" flag

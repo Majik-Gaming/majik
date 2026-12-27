@@ -400,10 +400,15 @@ public sealed partial class Game
     /// that object: in one of this game's zones and with no zone change since
     /// the reference was taken. Null once it has changed zones (it is a new
     /// object then, and this never gives the new one) and once it has left the
-    /// game (a token that ceased to exist, CR 111.7). The only code that
-    /// compares incarnations.
+    /// game (a token that ceased to exist, CR 111.7). A phased-out permanent is
+    /// absent from this read until it phases in (CR 702.26b-d).
     /// </summary>
-    public Card? TryGet(ObjectRef reference)
+    public Card? TryGet(ObjectRef reference) => FindObject(reference, includePhased: false);
+
+    /// <summary>Resolve an identity even while its permanent is phased out (CR 702.26d,g).</summary>
+    internal Card? TryGetRetained(ObjectRef reference) => FindObject(reference, includePhased: true);
+
+    private Card? FindObject(ObjectRef reference, bool includePhased)
     {
         if (reference.IsSpellCopy) return null;
         foreach (var player in Players)
@@ -412,7 +417,8 @@ public sealed partial class Game
                 if (permission.Ref == reference) return permission;
             foreach (var zone in ZoneTypes)
             {
-                var cards = player.Zones.GetZone(zone).CardsView;
+                var holder = player.Zones.GetZone(zone);
+                var cards = includePhased ? holder.RetainedCardsView : holder.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                 {
                     if (cards[i] is Card card && card.Ref.CardId == reference.CardId)
@@ -509,7 +515,7 @@ public sealed partial class Game
         var held = holders.SelectMany(h => h.HeldObjects).ToHashSet();
         Memory.KeepOnly(held);
         // A link nothing can read any more goes with it.
-        ExileLinks.Prune(source => held.Contains(source) || TryGet(source) is not null);
+        ExileLinks.Prune(source => held.Contains(source) || TryGetRetained(source) is not null);
     }
 
     /// <summary>How many objects' last known information is being kept.</summary>

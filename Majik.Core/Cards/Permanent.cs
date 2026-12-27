@@ -27,6 +27,23 @@ public class Permanent : Card
     /// <summary>The state of the object it is now (<see cref="IObjectView.Status"/>).</summary>
     internal PermanentState LiveState => State;
 
+    /// <summary>CR 110.5, 702.26b-d. A status of this battlefield object.</summary>
+    internal bool IsPhasedOut => Phasing is not null;
+
+    internal PhasedStatus? Phasing => CurrentObject.Permanent?.Phasing;
+
+    // CR 702.26d. Commit only the status. The phase operation will coordinate
+    // the group, layers and combat around this primitive.
+    internal void SetPhasedStatus(PhasedStatus? status)
+    {
+        if (Zone != ZoneType.Battlefield || HeldBy is not Zone { Type: ZoneType.Battlefield } held)
+            throw new InvalidOperationException("Only a permanent held on the battlefield can change phased status.");
+        var before = Phasing;
+        if (before == status) return;
+        State.SetPhasing(status);
+        if (before.HasValue != status.HasValue) held.PhasedStatusChanged(status.HasValue);
+    }
+
     /// <summary>CR 110.5, 710.4. The status belongs to this battlefield object.</summary>
     public bool IsFlipped => Zone == ZoneType.Battlefield && CurrentObject.Permanent?.IsFlipped == true;
 
