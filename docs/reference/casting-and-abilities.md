@@ -44,6 +44,8 @@ Filtered discard and sacrifice use the same selection in activation, additional 
 
 An activated ability pays all of its costs as it is activated (CR 602.2b applying 601.2h) and resolves on its own (CR 113.7a): what it does as it resolves never repeats a cost. The source may have come back as a new object (CR 400.7), may be under another player's control (CR 109.5), and a copy of the ability pays nothing (CR 707.10), so an effect reads "you" with `ResolutionContext.YouOf`, and a cost that moved the source is not moved again by a zone check or an incarnation check. `Definitions/Frames/ArtifactSacrificeDraw.cs` builds the fixed draw after any printed mana and tap costs and the sacrifice of that exact source. The ability draws for its controller when it resolves, and countering it leaves the costs paid (CR 109.5, 118.12, 121.1).
 
+A triggered ability that offers a sacrifice on resolution asks through the shared payment path. On payment, joined instructions run in printed order (CR 118.12, 608.2c). An instruction that draws and then modifies a group fixes the group after the draw, even when the draw cannot occur. Subtype-only groups include the permanents with either named subtype and grant the bonus once per object (CR 109.2, 611.2c).
+
 A permanent with the Treasure subtype can pay a printed “Sacrifice a Treasure” cost (CR 205.3g, 701.21a). The activation uses the payer's current control and the permanent's effective subtype. Once the ability resolves, the existing exile-play permission lets its controller play that exiled object at ordinary timing and cost until cleanup (CR 305.2, 400.7, 514.2, 611.2a).
 
 An activated instruction to copy the next instant or sorcery uses the same delayed trigger as the spell

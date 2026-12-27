@@ -34,9 +34,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private sealed record Change(int Draws = 0, int Discards = 0, int Mills = 0, int Gains = 0, int Surveils = 0,
         string? Token = null, int Tokens = 0, string Looks = "", int Lands = 0);
 
+    private const string GroupPump = "Klingons and Warriors you control get +2/+2 until end of turn";
+    private const string DrawThenPump = "draw a card, then " + GroupPump;
+
     private static readonly Dictionary<string, Change> Steps = new(StringComparer.Ordinal)
     {
         ["draw a card, then discard a card"] = new(Draws: 1, Discards: 1),
+        [DrawThenPump] = new(Draws: 1),
         ["draw two cards, then discard three cards"] = new(Draws: 2, Discards: 3),
         ["discard a card, then draw two cards"] = new(Draws: 2, Discards: 1),
         ["you gain 2 life and mill two cards"] = new(Gains: 2, Mills: 2),
@@ -49,6 +53,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly TurnChangeGroupInstructionGame _group = new();
 
     internal override string Id => "joined";
 
@@ -101,6 +106,8 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         // A land for each trigger to put from the hand, and no more than the events make.
         if (words.Contains("put a land card", StringComparison.Ordinal))
             for (var i = 0; i < 3; i++) game.Place(you, "Forest", ZoneType.Hand);
+        if (words == DrawThenPump)
+            _group.Arrange(game, you, source, head, GroupPump);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
     }
@@ -159,7 +166,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
             };
         }
-        if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
+        if (Steps.TryGetValue(words, out var change))
+        {
+            var watch = WatchSteps(game, you, change);
+            if (words != DrawThenPump) return watch;
+            var pump = _group.Watch(game, you, source, GroupPump);
+            return times =>
+            {
+                watch(times);
+                pump(times);
+            };
+        }
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var lives = Life(game, seat => seat == you ? yours : theirs);

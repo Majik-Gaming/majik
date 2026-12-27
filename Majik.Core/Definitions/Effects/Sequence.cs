@@ -20,8 +20,18 @@ public abstract partial record EffectDef
         internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
 
-        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
-            Steps.Sum(step => SacrificeGain.OfResolution(step, context, fodder));
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
+        {
+            var gain = 0;
+            foreach (var step in Steps)
+            {
+                var value = SacrificeGain.OfResolution(step, context, fodder);
+                // No other reward makes up for a draw that loses the game (CR 704.5b).
+                if (value <= -SacrificeGain.Win) return value;
+                gain += value;
+            }
+            return gain;
+        }
 
         public Sequence(Seq<EffectDef> steps)
         {
