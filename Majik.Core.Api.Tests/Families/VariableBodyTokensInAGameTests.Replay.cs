@@ -39,6 +39,20 @@ public sealed partial class VariableBodyTokensInAGameTests
         Assert.Equal(forkToken.PrintedPowerToughness, liveToken.PrintedPowerToughness);
         var forkRegistration = Assert.Single(entry.Game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
         Assert.Equal(forkToken.Ref, Assert.Single(forkRegistration.About.Named).Ref);
+
+        var afterEntry = Fork();
+        var carriedToken = Assert.Single(Tokens(afterEntry.Game.Players[0]));
+        var carriedRegistration = Assert.Single(afterEntry.Game.Services.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+        Assert.Equal(liveToken.Ref, carriedToken.Ref);
+        Assert.Same(carriedToken, Assert.Single(carriedRegistration.About.StillThere));
+        using (afterEntry.UncheckedDriver.Open())
+        {
+            afterEntry.UncheckedDriver.BeginStep(StepStateType.End);
+            await afterEntry.UncheckedDriver.PriorityRoundAsync();
+        }
+        Assert.Empty(Tokens(afterEntry.Game.Players[0]));
+        Assert.Equal(ZoneType.Battlefield, liveToken.Zone);
+
         var checkedStack = false;
 
         live.Script(live.Alice).QueuePriorityAt(StepStateType.End, _ =>
