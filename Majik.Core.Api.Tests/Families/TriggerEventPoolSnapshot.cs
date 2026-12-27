@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Text.Json;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -21,13 +20,13 @@ public sealed class TriggerEventPoolSnapshot
         if (Environment.GetEnvironmentVariable("MAJIK_TRIGGER_EVENT_SNAPSHOT") is not { } path) return;
 
         using var metrics = new StreamWriter(path + ".metrics");
-        var start = Stopwatch.StartNew();
-        var bytes = GC.GetAllocatedBytesForCurrentThread();
-        _ = Grammar.Engine;
-        var events = TriggerProduct.Events.Length;
-        Assert.NotNull(TriggerProduct.EventOf(new TriggerDef.SelfCycles()));
-        metrics.WriteLine($"Grammar and event table ({events} events): {start.Elapsed.TotalMilliseconds:F1} ms, "
-            + $"{GC.GetAllocatedBytesForCurrentThread() - bytes} bytes");
+        var events = 0;
+        await Measure(() =>
+        {
+            _ = Grammar.Engine;
+            events = TriggerProduct.Events.Length;
+            Assert.NotNull(TriggerProduct.EventOf(new TriggerDef.SelfCycles()));
+        }, () => $"Grammar and event table ({events} events)");
 
         var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .OrderBy(card => card.Name, StringComparer.Ordinal).ToArray();
@@ -36,25 +35,24 @@ public sealed class TriggerEventPoolSnapshot
         var generated = 0;
         var playable = 0;
         using var file = new StreamWriter(path) { NewLine = "\n" };
-        start.Restart();
-        bytes = GC.GetAllocatedBytesForCurrentThread();
-        foreach (var card in pool)
+        await Measure(() =>
         {
-            var implemented = EmbeddedCardRepository.Shared.IsImplemented(card.Name);
-            if (implemented) playable++;
-            file.WriteLine(JsonSerializer.Serialize(new { card.Name, implemented }));
-            foreach (var line in PrintedLines.Of(card))
+            foreach (var card in pool)
             {
-                if (family.Read(card, line) is not { } reading) continue;
-                readings++;
-                var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
-                var writer = new DefinitionSourceWriter(card.Name);
-                var source = TriggeredLineFamily.SourceOf(frame, writer);
-                file.WriteLine(JsonSerializer.Serialize(new { line.Number, reading, source, writer.Namespaces }));
+                var implemented = EmbeddedCardRepository.Shared.IsImplemented(card.Name);
+                if (implemented) playable++;
+                file.WriteLine(JsonSerializer.Serialize(new { card.Name, implemented }));
+                foreach (var line in PrintedLines.Of(card))
+                {
+                    if (family.Read(card, line) is not { } reading) continue;
+                    readings++;
+                    var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+                    var writer = new DefinitionSourceWriter(card.Name);
+                    var source = TriggeredLineFamily.SourceOf(frame, writer);
+                    file.WriteLine(JsonSerializer.Serialize(new { line.Number, reading, source, writer.Namespaces }));
+                }
             }
-        }
-        metrics.WriteLine($"Pool ({pool.Length} cards, {playable} playable, {readings} trigger readings): "
-            + $"{start.Elapsed.TotalMilliseconds:F1} ms, {GC.GetAllocatedBytesForCurrentThread() - bytes} bytes");
+        }, () => $"Pool ({pool.Length} cards, {playable} playable, {readings} trigger readings)");
 
         foreach (var card in pool)
         {
@@ -97,6 +95,19 @@ public sealed class TriggerEventPoolSnapshot
             await game.ResolveAsync();
             Assert.Equal(2, draw.Counters.Count(CounterType.PlusOnePlusOne));
             WriteFingerprint();
+        }
+
+        // Run each phase once so enabling benchmarks cannot duplicate snapshot rows.
+        Task Measure(Action work, Func<string> describe)
+        {
+            var allocated = 0L;
+            return Benchmark.OnceAsync(TimeSpan.MaxValue, () =>
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                work();
+                allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+                return Task.CompletedTask;
+            }, elapsed => metrics.WriteLine($"{describe()}: {elapsed.TotalMilliseconds:F1} ms, {allocated} bytes"));
         }
     }
 }
