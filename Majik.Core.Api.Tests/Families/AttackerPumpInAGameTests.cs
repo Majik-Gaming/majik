@@ -304,11 +304,14 @@ public sealed class AttackerPumpInAGameTests(ITestOutputHelper output)
         var seen = false;
         script.QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
         {
-            var start = System.Diagnostics.Stopwatch.GetTimestamp();
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
-            foreach (var attacker in attackers)
-                Assert.Equal(99, game.Game.Combat!.CountOtherAttackersSharingType(attacker));
-            output.WriteLine($"100 count evaluations: {System.Diagnostics.Stopwatch.GetElapsedTime(start).TotalMilliseconds:F2} ms, {GC.GetAllocatedBytesForCurrentThread() - bytes} bytes.");
+            var bytes = 0L;
+            Benchmark.Within(TimeSpan.MaxValue, () =>
+            {
+                var start = GC.GetAllocatedBytesForCurrentThread();
+                foreach (var attacker in attackers)
+                    Assert.Equal(99, game.Game.Combat!.CountOtherAttackersSharingType(attacker));
+                bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+            }, elapsed => output.WriteLine($"100 count evaluations: {elapsed.TotalMilliseconds:F2} ms, {bytes} bytes."));
             Assert.All(attackers, card => Size(card, 99));
             seen = true;
             return PriorityAction.Pass;
