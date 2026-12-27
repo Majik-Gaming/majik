@@ -267,15 +267,7 @@ public static class EventPayloadBuilder
         // planeswalker or battle (then no player id, as before).
         AttackersDeclaredEvent x => Serialize(new AttackersDeclaredPayload(
             AttackingPlayerId: x.Combat.AttackingPlayerId,
-            Attackers: x.Combat.AttackingCreatures().Select(a => new DeclaredAttackerPayload(
-                AttackerId: StateSnapshotter.IdFor(a, viewer),
-                AttackerName: DisplayName(a, viewer),
-                DefendingPlayerId: x.Combat.DefenderOf(a) is Player attacked ? attacked.Id : null,
-                DefendingPermanentId: Id(x.Combat.DefenderOf(a) as ICard, viewer))
-            {
-                AttackerIsToken = IsVisibleToken(a, viewer),
-                DefendingPermanentIsToken = IsVisibleToken(x.Combat.DefenderOf(a) as ICard, viewer),
-            }).ToList())),
+            Attackers: Attackers(x.Combat, viewer))),
         BlockersDeclaredEvent x => Serialize(new BlockersDeclaredPayload(
             DefendingPlayerId: OnlyDefendingPlayerId(x.Combat),
             Blockers: x.Combat.BlockingCreatures().SelectMany(b => x.Combat.AttackersBlockedBy(b)
@@ -569,6 +561,21 @@ public static class EventPayloadBuilder
             ToTopCount: toTop.Count,
             ToTop: seesTop ? toTop.Select(c => new CardRefPayload(c.InstanceId, c.Name)).ToList() : null));
     }
+
+    internal static IReadOnlyList<DeclaredAttackerPayload> Attackers(Combat.CombatState combat, Player? viewer) =>
+        combat.AttackingCreatures().Select(attacker =>
+        {
+            var defender = combat.DefenderOf(attacker);
+            return new DeclaredAttackerPayload(
+                AttackerId: StateSnapshotter.IdFor(attacker, viewer),
+                AttackerName: DisplayName(attacker, viewer),
+                DefendingPlayerId: (defender as Player)?.Id,
+                DefendingPermanentId: Id(defender as ICard, viewer))
+            {
+                AttackerIsToken = IsVisibleToken(attacker, viewer),
+                DefendingPermanentIsToken = IsVisibleToken(defender as ICard, viewer),
+            };
+        }).ToArray();
 
     private static JsonElement BuildCardMoved(CardMovedEvent x, Player? viewer, Majik.Core.Stack.Stack? stack)
     {

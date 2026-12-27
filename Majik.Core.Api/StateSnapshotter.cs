@@ -76,7 +76,8 @@ public static class StateSnapshotter
                 game is not null
                     ? game.Standing
                     : Majik.Core.Game.GameStanding.Of(players, Array.Empty<Majik.Core.Game.Departure>())),
-            MonarchPlayerId: game?.Monarch?.Id);
+            MonarchPlayerId: game?.Monarch?.Id,
+            Attackers: game?.Combat is { } combat ? EventPayloadBuilder.Attackers(combat, viewer) : null);
     }
 
     /// <summary>CR 104.2a, 800.4 — <paramref name="standing"/> for the wire.</summary>

@@ -47,7 +47,9 @@ public sealed record GameStateDto(
     // that predates it.
     StandingDto? Standing = null,
     // CR 726.1 — the public designation, null until a player holds it.
-    Guid? MonarchPlayerId = null);
+    Guid? MonarchPlayerId = null,
+    // CR 508.4. The current attackers and what each attacks, including creatures that entered attacking.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<DeclaredAttackerPayload>? Attackers = null);
 
 /// <summary>
 /// CR 104.2a, 800.4 — the standing of a game of two to five players. While the
