@@ -283,6 +283,26 @@ public sealed partial class GraveyardExileCountInAGameTests
         Assert.Equal(life[game.Carol] - (changesTarget ? 3 : 1), game.Carol.LifeTotal);
     }
 
+    [Fact]
+    public async Task ACopyDoesNotHoldTheSagaOnTheBattlefieldAfterTheOriginalWasCountered()
+    {
+        using var game = Table(2);
+        var creature = game.Place(game.Bob, "Ornithopter", ZoneType.Graveyard);
+        var saga = await StartChapter(game, game.Bob);
+        await CounterAbilityGame.PutPending(game, game.Alice);
+        var original = Assert.Single(game.Services.Stack.TargetableEntries().OfType<StackEntry>());
+        using (game.Game.EnterScope())
+            OntoTheStack.CopyTriggeredMode(game.Services.Stack, original, game.Alice, game.Services.EventBus);
+        await ScenarioKit.Cast(game, game.Bob, "Stifle", "U", original);
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.ResolveAsync();
+
+        Assert.Collection(moves.Where(move => move.Card == saga || move.Card == creature),
+            sacrifice => { Assert.Same(saga, sacrifice.Card); Assert.Equal(ZoneType.Graveyard, sacrifice.ToZone); },
+            exile => { Assert.Same(creature, exile.Card); Assert.Equal(ZoneType.Exile, exile.ToZone); });
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

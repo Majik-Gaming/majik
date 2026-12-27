@@ -9,7 +9,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A whole chapter line (<see cref="ChapterFrameFamily"/>) of a one-face Saga that is no creature, whose effect has a game
 /// in a chapter: one or two fixed creature tokens, plain or flying (CR 111.2), or damage from the Saga to each creature
-/// and each opponent (CR 120.1). Another effect joins <see cref="IsProved"/> only with such a game. A card the
+/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a).
+/// Another effect joins <see cref="IsProved"/> only with such a game. A card the
 /// hand-written chapter bodies drive is not read (<see cref="SagaBinder.LegacyBodyNames"/>): its chapters are not what
 /// this reading says. The parameters are the chapter numbers joined by "+" and the effect, with "; " for each ", "
 /// (a citation parameter holds no comma), such as "I+II;create a 1/1 white Soldier creature token". The words the line

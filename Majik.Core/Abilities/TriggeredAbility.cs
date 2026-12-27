@@ -527,12 +527,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (!controller.IsInGame || !ReferenceEquals(controller.Game, (stamp.Controller ?? _builtFor).Game))
                 throw new InvalidOperationException("The copy needs a controller still in this game.");
 
-            var copy = chapter.Build(saga, controller, identity: null);
+            var copy = (chapter with { IsCopy = true }).Build(saga, controller, identity: null);
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
             copy._sourceTransformCount = stamp.Transforms;
             copy._held = _held;
+            copy.Firing = Firing;
             return copy;
         }
     }
