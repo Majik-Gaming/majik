@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "0441e5edf0f3f2c5660d8553366afc757d7a51d0",
-    "measured": "2026-12-27T02:39Z",
+    "revision": "5d02b5f3addef6391b66e5b86d538dc7f935de2f",
+    "measured": "2026-12-27T04:26Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":11,"deckProblems":0},"fourSeats":{"refusedCards":11,"deckProblems":0}},
@@ -60,5 +60,5 @@
   ],
   "missingCards": 1349,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"0441e5edf0f3f2c5660d8553366afc757d7a51d0","measured":"2026-12-27T02:39Z","count":14,"names":["Assert Authority","Boulderfall","Collision // Colossus","Defabricate","Deny Existence","Deny the Divine","Dissipate","Expansion // Explosion","Integrity // Intervention","Liquify","Pyrotechnics","Repudiate // Replicate","Volley of Boulders","Will of the Jeskai"],"currentDeckCount":2}
+  "beingChecked": {"revision":"5d02b5f3addef6391b66e5b86d538dc7f935de2f","measured":"2026-12-27T04:26Z","count":39,"names":["Benalish Honor Guard","Boulderfall","Choking Tethers","Collision // Colossus","Crown-Hunter Hireling","Curse of the Swine","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Expansion // Explosion","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Goblin Assault","Grismold, the Dreadsower","Howler's Heavy","Integrity // Intervention","Monologue Tax","Primal Boost","Pyrotechnics","Quakefoot Cyclops","Replication Technique","Repudiate // Replicate","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Squirrel Mob","Stir the Sands","Teach by Example","Vizier of Tumbling Sands","Volley of Boulders","Wiccan, Rising Magician","Will of the Jeskai","Windcaller Aven"],"currentDeckCount":4}
 }
