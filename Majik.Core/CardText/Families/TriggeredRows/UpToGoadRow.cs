@@ -9,7 +9,9 @@ internal sealed class UpToGoadRow : TriggerInstructionRow
 {
     internal override string Id => "up-to-goad";
 
-    internal override bool Records(EffectDef effect) => effect is EffectDef.Goad { Who: Affected.Target };
+    internal override bool Records(EffectDef effect) =>
+        effect is EffectDef.Goad { Who: Affected.Target { JoinedSource: null }, Duration: var duration }
+        && duration == DurationDef.UntilYourNextTurn;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Goad
     {

@@ -586,7 +586,7 @@ public class ActivatedAbility : IActivatedAbility, IHoldsObjects
         {
             ChosenX = (this as StackActivation)?.ChosenX,
             ActivatedFromId = ActivatedFromId,
-            SourceHistory = SourceHistory,
+            SourceHistory = Layers.DurationHistory.ForCopy(SourceHistory, Source, Controller.Id, controller.Id),
             SourceObject = SourceObject,
             CopyEffect = CopyEffect,
             SourceTransformsWhenActivated = SourceTransformsWhenActivated,

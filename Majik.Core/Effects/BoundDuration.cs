@@ -26,6 +26,10 @@ internal sealed class BoundDuration(
             || DurationHistory.Of(_source?.Current) is not { } now || announced.Allows(definition, start, now);
     }
 
+    // The goad tracker compares bindings for the same affected object and resolving player.
+    internal bool SameCondition(DurationDef.Conditional other, ICard? source, Player? named) =>
+        definition.Conditions.SequenceEqual(other.Conditions) && ReferenceEquals(_source?.Current, source) && namedPlayer == named;
+
     public void End() => Ended = true;
 
     // CR 734.1: a rolled-back action never changed the condition.
