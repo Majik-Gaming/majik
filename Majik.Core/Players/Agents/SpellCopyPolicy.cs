@@ -75,6 +75,8 @@ public static class SpellCopyPolicy
             && (SpellStackExit.Destination(spell, StackExitKind.Returned, ZoneType.Hand) != ZoneType.Hand
                 || !ReferenceEquals(spell.Card.Owner, game.Self))) return false;
         if (spell.RetargetRequests is not { Count: > 0 } requests) return true;
+        // CR 109.5, 707.10: the bot's copy names the bot's opponents.
+        if (spell.TargetSeats is { } seats) requests = seats.ForCopyOf(game.Self).Seat(requests);
         var held = spell.HeldTargetsForChange().Slots;
         var chooser = new TargetChooser(game.Self, spell.Card, SourceIsSpell: true, X: spell.ChosenX ?? 0)
             { Self = NotYetMade, SourceObject = spell.SourceObject };

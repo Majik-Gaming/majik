@@ -135,12 +135,13 @@ public class Spell : ISpell, IHoldsObjects
         // Each as the object the original's target is (CR 707.10, 400.7).
         _chosen.ReplaceWith(original._chosen.AllHeld);
         _slotSizes = original._slotSizes;
-        TargetSeats = original.TargetSeats;
+        TargetSeats = original.TargetSeats?.ForCopyOf(Controller);
         // CR 707.10: controller-relative factories must bind with this spell's
         // controller even when the live copy remains in the original game.
         if (Controller.Game is not { } game || Program?.Bind(this, game.Services) != true)
         {
-            RetargetRequests = original.RetargetRequests;
+            RetargetRequests = original.RetargetRequests is { } announced && TargetSeats is { } seats
+                ? seats.Seat(announced) : original.RetargetRequests;
             _rebuildEffects = original._rebuildEffects;
             _effects.AddRange(original._effects);
         }

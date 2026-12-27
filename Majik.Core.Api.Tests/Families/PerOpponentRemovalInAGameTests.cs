@@ -171,24 +171,133 @@ public sealed class PerOpponentRemovalInAGameTests
         (await game.CastAsync(game.Alice, Fixture(game))).Should().BeTrue();
         var first = (Spell)game.Services.Stack.Top!;
 
-        var copySpell = game.Place(game.Bob, ScenarioKit.SpellCopier, ZoneType.Hand);
-        game.AddMana(game.Bob, "RR");
-        game.Script(game.Bob).QueueTargets([first]);
+        var copySpell = game.Place(game.Players[3], ScenarioKit.SpellCopier, ZoneType.Hand);
+        game.AddMana(game.Players[3], "RR");
+        game.Script(game.Players[3]).QueueTargets([first]);
         var retargetOffers = 0;
-        game.Script(game.Bob).OtherTargets = request =>
+        game.Script(game.Players[3]).OtherTargets = request =>
         {
             request.CopyRetarget.Should().NotBeNull();
             request.LegalCandidates.Should().Contain(replacement).And.NotContain(omitted);
             retargetOffers++;
             return [replacement];
         };
-        (await game.CastAsync(game.Bob, copySpell)).Should().BeTrue();
+        (await game.CastAsync(game.Players[3], copySpell)).Should().BeTrue();
         await game.ResolveAsync();
 
         retargetOffers.Should().Be(1);
         original.Zone.Should().Be(ZoneType.Graveyard);
         replacement.Zone.Should().Be(ZoneType.Graveyard);
         omitted.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnOpponentsCopyNamesThatOpponentsOpponents(bool chooseNew)
+    {
+        // CR 109.5, 707.10c: Bob is no opponent of himself, and Alice is one of his.
+        using var game = Seats();
+        game.SetTurn(game.Alice);
+        var alices = game.Place(game.Alice, "Mind Stone");
+        var bobs = game.Place(game.Bob, "Mind Stone");
+        var bobsOther = game.Place(game.Bob, "Ornithopter");
+        var carols = game.Place(game.Carol, "Glorious Anthem");
+        var carolsOther = game.Place(game.Carol, "Mind Stone");
+        (await game.CastAsync(game.Alice, Fixture(game), bobs, carols)).Should().BeTrue();
+        var first = (Spell)game.Services.Stack.Top!;
+        var copySpell = game.Place(game.Bob, ScenarioKit.SpellCopier, ZoneType.Hand);
+        game.AddMana(game.Bob, "RR");
+        game.Script(game.Bob).QueueTargets([first]);
+        var offers = new List<IReadOnlyList<object>>();
+        game.Script(game.Bob).OtherTargets = request =>
+        {
+            offers.Add(request.LegalCandidates);
+            return !chooseNew ? [] : request.LegalCandidates.Contains(alices) ? [alices] : [carolsOther];
+        };
+        (await game.CastAsync(game.Bob, copySpell)).Should().BeTrue();
+        ICard[] board = [alices, bobs, bobsOther, carols, carolsOther];
+        var afterCopy = Array.Empty<ZoneType>();
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ =>
+        {
+            if (offers.Count > 0 && ReferenceEquals(game.Services.Stack.Top, first)) afterCopy = [.. board.Select(card => card.Zone)];
+        });
+        await game.ResolveAsync();
+
+        offers.Should().HaveCount(2);
+        offers[0].Should().Equal(alices);
+        offers[1].Should().BeEquivalentTo(new object[] { carols, carolsOther });
+        afterCopy.Should().Equal(chooseNew
+            ? [ZoneType.Graveyard, ZoneType.Battlefield, ZoneType.Battlefield, ZoneType.Battlefield, ZoneType.Graveyard]
+            : [ZoneType.Battlefield, ZoneType.Battlefield, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Battlefield],
+            "the copy's position for Bob is Alice's now, so Bob's own permanent is illegal for it (CR 608.2b)");
+        bobs.Zone.Should().Be(ZoneType.Graveyard, "the original still names Alice's opponents");
+        bobsOther.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task EitherBotTurnsItsCopyAgainstTheCaster(bool clientBot)
+    {
+        using var game = Seats();
+        game.SetTurn(game.Alice);
+        var cheap = game.Place(game.Alice, "Ornithopter");
+        var alices = game.Place(game.Alice, "Mind Stone");
+        var bobs = game.Place(game.Bob, "Mind Stone");
+        var bobsOther = game.Place(game.Bob, "Glorious Anthem");
+        (await game.CastAsync(game.Alice, Fixture(game), bobs)).Should().BeTrue();
+        var first = (Spell)game.Services.Stack.Top!;
+        SpellCopyPolicy.Worthwhile(first, StackTargetOperations.Copy, game.Context(game.Bob)).Should().BeTrue();
+        game.SetAgent(game.Bob, clientBot ? BotSeat.Create(game.Bob, "Midrange", seed: 1) : new HeuristicBotAgent());
+        var copySpell = game.Place(game.Bob, ScenarioKit.SpellCopier, ZoneType.Hand);
+        game.AddMana(game.Bob, "RR");
+        (await game.ActAsync(game.Bob, new PriorityAction.CastSpell(copySpell, []))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        alices.Zone.Should().Be(ZoneType.Graveyard);
+        cheap.Zone.Should().Be(ZoneType.Battlefield);
+        bobsOther.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task ATargetWhosePlayerLeavesBeforeItResolvesIsTheOnlyOneLost()
+    {
+        using var game = Seats();
+        game.SetTurn(game.Alice);
+        var bobs = game.Place(game.Bob, "Mind Stone");
+        var carols = game.Place(game.Carol, "Glorious Anthem");
+        var daves = game.Place(game.Players[3], "Mind Stone");
+        (await game.CastAsync(game.Alice, Fixture(game), bobs, carols, daves)).Should().BeTrue();
+        using (game.Game.EnterScope()) _ = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+
+        game.Bob.IsInGame.Should().BeFalse();
+        carols.Zone.Should().Be(ZoneType.Graveyard);
+        daves.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithNothingToNameItAsksNothingAndNoBotWantsToCastIt(bool indestructible)
+    {
+        using var game = Seats();
+        game.SetTurn(game.Alice);
+        var own = game.Place(game.Alice, "Mind Stone");
+        if (indestructible) game.Place(game.Bob, "Darksteel Ingot");
+        var spell = Fixture(game);
+        var context = game.Context(game.Alice);
+        var definition = context.SpellDefinitions!(spell, game.Alice)!;
+        CastJudge.OnlyReachesTheWrongSide(definition, spell, context).Should().BeTrue();
+        foreach (IPlayerAgent bot in new IPlayerAgent[] { new HeuristicBotAgent(), BotSeat.Create(game.Alice, "Midrange", seed: 1) })
+            (await bot.ChoosePriorityActionAsync(context)).Should().NotBeOfType<PriorityAction.CastSpell>();
+        if (indestructible) return;
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        own.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Fact, ProvesFamily("line.spell-instruction", Scenario.LastKnownInformation, Partition = Partition)]
