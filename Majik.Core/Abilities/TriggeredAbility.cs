@@ -1574,8 +1574,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // nothing but their own permanents made smaller does too: the answer a bot reads.
         if (TurnChangeHurtsTheController(context, controller, program.Frame.Effect))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        // A removal, damage or a tap the controller may decline, with nothing but their own permanents chosen, helps only an opponent: the
-        // answer a bot reads (CR 603.5).
+        // A removal, damage or a tap the controller may decline, with nothing but their own permanents chosen, helps only an
+        // opponent: the answer a bot reads (CR 603.5).
         if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.Tap { Who: Definitions.Affected.Target }
