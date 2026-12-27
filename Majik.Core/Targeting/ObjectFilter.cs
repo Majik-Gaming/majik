@@ -684,10 +684,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             if (scope.View.Board.Find(scope.Source)?.AttachedTo is not { } host || scope.View.Board.Find(host) is null) return false;
-            var theirs = scope.View[host].Subtypes;
-            foreach (var subtype in now.Subtypes)
-                if (theirs.Contains(subtype) && Majik.Core.Effects.CreatureTypes.IsCreatureType(subtype)) return true;
-            return false;
+            return Majik.Core.Effects.CreatureTypes.Share(now.Subtypes, scope.View[host].Subtypes);
         }
 
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;

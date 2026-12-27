@@ -220,12 +220,15 @@ internal static class BlockCombatEval
     /// order of remaining toughness, combining damage from different sources.</summary>
     internal static (int Through, double AttackersLost, double BlockersLost) ProjectDamage(
         BlockPlan plan, IReadOnlyList<Permanent> attackers, IReadOnlySet<Permanent>? lifeAttackers = null,
-        Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null)
+        Action<Permanent, int>? recordThrough = null, double abilities = 1, DamageProjection? projection = null,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted = null)
     {
         var blockersByAttacker = plan.Blockers.ToLookup(d => d.Attacker, d => d.Blocker);
         var attackersByBlocker = plan.Blockers.ToLookup(d => d.Blocker, d => d.Attacker);
         var blockers = attackersByBlocker.Select(g => g.Key).ToArray();
-        var remaining = attackers.Concat(blockers).ToDictionary(c => c, c => c.GetEffectiveToughness() - c.MarkedDamage);
+        var remaining = attackers.Concat(blockers).ToDictionary(c => c, c =>
+            (boosted is not null && boosted.TryGetValue(c, out var stats) ? stats.Toughness : c.GetEffectiveToughness())
+            - c.MarkedDamage);
         var through = 0;
         if (remaining.Keys.Any(StrikesFirst)) DamageStep(first: true);
         DamageStep(first: false);
@@ -261,7 +264,8 @@ internal static class BlockCombatEval
 
             void Assign(Permanent source, IEnumerable<Permanent> recipients, bool spill)
             {
-                var power = source.CombatDamagePower();
+                var power = boosted is not null && boosted.TryGetValue(source, out var stats)
+                    ? stats.Damage : source.CombatDamagePower();
                 if (power == 0) return;
                 var deathtouch = CombatAbilities.HasDeathtouch(source);
                 foreach (var recipient in recipients.Where(Alive)

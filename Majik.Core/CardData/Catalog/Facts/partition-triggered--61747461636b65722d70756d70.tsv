@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	attacker-pump	Baseline	passed	AttackerPumpProofTests.EachReadingChangesTheDeclaredAttacker	-
+triggered	attacker-pump	ControlChange	passed	AttackerPumpProofTests.TheStolenSourceCountsItsNewControllersAttackers	-
+triggered	attacker-pump	LastKnownInformation	passed	AttackerPumpInAGameTests.AChangedTypeAndATokenJoiningCombatCountAtResolution	-
+triggered	attacker-pump	ThreeSeats	passed	AttackerPumpProofTests.EachAttackerCanAttackADifferentSeat	-
+triggered	attacker-pump	Replacement	passed	AttackerPumpInAGameTests.DamagePreventionDoesNotChangeTheAttackersBonuses	-
+triggered	attacker-pump	Copy	passed	AttackerPumpProofTests.ACopyHasTheAttackAbility	-
