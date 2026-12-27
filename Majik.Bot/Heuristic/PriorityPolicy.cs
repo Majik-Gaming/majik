@@ -176,6 +176,17 @@ public class PriorityPolicy
             }
         }
 
+        if (best is PriorityAction.CastSpell followUp)
+        {
+            foreach (var (action, projected, _) in candidates)
+            {
+                if (!CastJudge.SetsUpTurnWatcher(ctx, action, followUp)) continue;
+                best = action;
+                bestScore = projected;
+                break;
+            }
+        }
+
         if (best is PriorityAction.ActivateAbility act)
         {
             _lastAbilityProposed = act.Ability.Id;

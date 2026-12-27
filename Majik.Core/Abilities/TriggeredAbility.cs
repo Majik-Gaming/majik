@@ -465,8 +465,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var program = Program;
         var supportsCopy = program switch
         {
-            Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
             Simulation.TriggerProgram.TurnScopedProgram => true,
+            Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
@@ -1557,10 +1557,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)
     {
-        if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
+        if (Program?.FiringFrame is not { Optional: true } frame) return offered;
         var controller = context.Controller;
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
-        if (program.Frame.Effect is Definitions.EffectDef.Draw draw)
+        if (frame.Effect is Definitions.EffectDef.Draw draw)
         {
             if (controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true) return null;
             // The exact public count also lets the bot check its remaining library (CR 401.3, 704.5b).
@@ -1569,7 +1569,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
-        if (program.Frame.OptionalFight is { } fight)
+        if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.
             if (Source is not Majik.Core.Cards.ICard fighterCard || fight.Fighters(context, fighterCard) is not { } pair) return null;
@@ -1582,7 +1582,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             };
         }
         // CR 400.7, 608.2d: a source that is no longer that permanent cannot become anything.
-        if (program.Frame.OptionalEntryCopy is not null)
+        if (frame.OptionalEntryCopy is not null)
         {
             if (Source is not Permanent copier || !context.SourceIsStillThatPermanent(copier)
                 || TriggeringObject is not { } entered) return null;
@@ -1594,32 +1594,32 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         }
         // CR 603.5, 611.2a: power or a keyword lent to a creature attacking the controller only hurts them, and
         // nothing but their own permanents made smaller does too: the answer a bot reads.
-        if (TurnChangeHurtsTheController(context, controller, program.Frame.Effect))
+        if (TurnChangeHurtsTheController(context, controller, frame.Effect))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         // A removal, damage or a tap the controller may decline, with nothing but their own permanents chosen, helps only an
         // opponent: the answer a bot reads (CR 603.5).
-        if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
+        if (frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.Tap { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.DealDamage { Recipient: Definitions.Affected.Target, Players: Definitions.DamagedPlayers.None }
                 or Definitions.EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
-            && ReturnGainsNothing(context, controller, program.Frame, returns))
+        if (frame.Effect is Definitions.EffectDef.ExileThenReturn returns
+            && ReturnGainsNothing(context, controller, frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
+        if (frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
             && ReturnsOnlySecondLegends(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
+        if (frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
             return Source is Permanent returning && context.SourceIsStillThatPermanent(returning)
                 ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
+        if (frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
             return Source is Majik.Core.Cards.ICard chooser && own.HasACandidate(new(context, chooser))
                 ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
-        if (program.Frame.OptionalCastCounters is not { } put) return offered;
+        if (frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
         // A replacement that reduces the amount to zero still lets the controller choose.

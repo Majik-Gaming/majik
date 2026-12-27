@@ -288,7 +288,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => (PreparesOwnCast(b.Card), b.Priority)).FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var best = bids.OrderByDescending(b => (CastJudge.PreparesOwnCast(b.Card), b.Priority)).FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
@@ -297,14 +297,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             best.Card,
             Array.Empty<object>(),
             AlternativeCost: best.Alt);
-    }
-
-    private static bool PreparesOwnCast(ICard card)
-    {
-        if (card is not Card { Definition: { } definition }) return false;
-        for (var face = 0; face < definition.Faces.Count; face++)
-            if (CastJudge.OwnCastWatcher(definition.Faces[face].Spell?.Effect) is not null) return true;
-        return false;
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,

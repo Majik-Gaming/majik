@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -62,6 +63,7 @@ public sealed partial class TurnScopedTriggerInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
+    [SecondEffectCase]
     public async Task TwoResolutionsEachDrawForEveryLaterCreatureCast(int seats)
     {
         using var game = Table(seats);
@@ -78,6 +80,7 @@ public sealed partial class TurnScopedTriggerInAGameTests
         var source = Assert.Single(you.Zones.Graveyard.GetCards(), card => card.Name == row.Name);
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Graveyard, ZoneType.Exile);
         var library = you.Zones.Library.Count;
+        var fired = game.Record<TriggeredAbilityTriggeredEvent>();
 
         await ScenarioKit.Cast(game, game.Bob, "Spectral Sailor", "U");
         await game.ResolveAsync();
@@ -89,6 +92,8 @@ public sealed partial class TurnScopedTriggerInAGameTests
             await game.ResolveAsync();
             Assert.Equal(library - 2 * cast, you.Zones.Library.Count);
         }
+        Assert.Equal(4, fired.Count);
+        Assert.All(fired, match => Assert.Same(source, match.Ability.Source));
 
         await game.RunTurnAsync(you, turn: 1);
         game.SetTurn(you, turn: 2);
@@ -207,6 +212,34 @@ public sealed partial class TurnScopedTriggerInAGameTests
             game.Services.TurnState, EmbeddedCardRepository.Shared);
         Assert.True(fork.State.IsComplete);
         return fork;
+    }
+
+    [Fact]
+    public async Task OneHundredRegistrationsEachFireAgainForTheNextMatch()
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        var watch = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature));
+        var frame = new TriggeredAbilityDef(watch, new EffectDef.GainLife(QuantityDef.Of(1)));
+        var definition = CardDefinition.Instant("Fixture cast watcher", "{0}")
+            .Spell(_ => { }, new EffectDef.RepeatThisTurn(frame)).Build();
+        var firings = game.Record<TriggeredAbilityTriggeredEvent>();
+        for (var count = 0; count < 100; count++)
+        {
+            var card = game.Place(you, DefinitionBuild.Build(definition, you), ZoneType.Hand);
+            Assert.True(await game.CastAsync(you, card));
+        }
+        await game.ResolveAsync();
+        Assert.Empty(firings);
+        var life = you.LifeTotal;
+
+        for (var cast = 1; cast <= 2; cast++)
+        {
+            await ScenarioKit.Cast(game, you, "Grizzly Bears", "1G");
+            await game.ResolveAsync();
+            Assert.Equal(life + cast * 100, you.LifeTotal);
+        }
+        Assert.Equal(200, firings.Select(match => match.Ability.Id).Distinct().Count());
     }
 
     private static TestGame Table(int seats)

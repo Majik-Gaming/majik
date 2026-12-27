@@ -1,0 +1,77 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Game.Offering;
+using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
+using Spell = Majik.Core.Spells.Spell;
+
+namespace Majik.Core.Players.Agents;
+
+public static partial class CastJudge
+{
+    internal static TriggerDef.SpellCast? OwnCastWatcher(EffectDef? effect) =>
+        effect is EffectDef.RepeatThisTurn { Trigger.When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Nth: null } watch }
+            ? watch : null;
+
+    internal static bool PreparesOwnCast(ICard card)
+    {
+        if (card is not Card { Definition: { } definition }) return false;
+        for (var face = 0; face < definition.Faces.Count; face++)
+            if (OwnCastWatcher(definition.Faces[face].Spell?.Effect) is not null) return true;
+        return false;
+    }
+
+    /// <summary>Whether an offered setup is worth playing before the cast the bot has already chosen (CR 603.7a).</summary>
+    public static bool SetsUpTurnWatcher(GameContext game, PriorityAction candidate, PriorityAction.CastSpell followUp) =>
+        candidate is PriorityAction.CastSpell setup && !ReferenceEquals(setup.Card, followUp.Card) && PreparesOwnCast(setup.Card)
+        && AsAnnounced(game, setup, view => view.SpellDefinitions?.Invoke(setup.Card, view.Self)?.Effect is { } effect
+            && OwnCastWatcher(effect) is not null
+            && TurnWatcherHasAim(view, setup.Card, effect, setup.AlternativeCost, withoutPayingManaCost: false, followUp.Card));
+
+    private static bool TurnWatcherHasAim(GameContext game, ICard card, EffectDef? effect,
+        IAlternativeCost? alternative, bool withoutPayingManaCost, ICard? followUp = null)
+    {
+        if (!withoutPayingManaCost && WaitsForTurnWatcher(game, card)) return false;
+        if (OwnCastWatcher(effect) is not { } watch || effect is not EffectDef.RepeatThisTurn setup) return true;
+        if (game.CurrentPhase == StepStateType.Cleanup) return false;
+        var self = game.Self;
+        var available = self.Zones.Library.Count;
+        var take = setup.Trigger.Effect.CardsTakenFromLibrary(new LibraryTakeProbe(self, card, 0, game, [self]), self);
+        if (take > available) return false;
+
+        // CR 603.7a–b. Only a cast made after the setup resolves can be the follow-up.
+        var reserved = withoutPayingManaCost ? ManaCost.Zero
+            : CostReduction.GetEffectiveCost(card, self, game.AllPlayers, alternative?.AlternativeManaCost,
+                activePlayer: game.ActivePlayer);
+        var dry = new OfferDryRun(game, self.Game?.Services.Effects);
+        var payment = Payments.PaymentContext.For(self).Search;
+        foreach (var way in CastOptions.Candidates(self, game))
+        {
+            if (ReferenceEquals(way.Card, card) || way.Kind == CastOptions.SuspendKind
+                || followUp is not null && !ReferenceEquals(way.Card, followUp)
+                || dry.Inspect(way) is not { Total: { } total } cast
+                || OnlyPreparesACast(cast.Definition.Effect)
+                || !reserved.IsZero && !CanFundBoth(payment, self, reserved, total.Match))
+                continue;
+            if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
+                view => (watch.Spell is null || Triggers.CastMatches(way.Card, watch.Spell))
+                    && WorthMaking(view, way.Card, way.Alternative, free: false)))
+                return true;
+        }
+        return false;
+    }
+
+    private static bool WaitsForTurnWatcher(GameContext game, ICard card)
+    {
+        foreach (var waiting in game.Stack.ObjectsTopFirst)
+        {
+            if (!ReferenceEquals(waiting.Controller, game.Self)) break;
+            if (waiting is Spell spell && OwnCastWatcher(spell.Program?.Origin.Face?.Spell?.Effect) is { } watch
+                && (watch.Spell is null || Triggers.CastMatches(card, watch.Spell))) return true;
+        }
+        return false;
+    }
+}

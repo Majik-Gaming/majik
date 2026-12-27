@@ -490,8 +490,8 @@ public class TriggerManager
     /// CR 603.7e / CR 514.2 — remove every turn-scoped repeating delayed
     /// triggered ability ("until end of turn, whenever X happens, do Y").
     /// Called from <see cref="Majik.Core.Game.TurnDriver"/>'s cleanup step so
-    /// these abilities stop firing once the turn that created them ends. Typed
-    /// firings already waiting are independent and can go on the stack in cleanup (CR 514.3a).
+    /// these abilities stop firing once the turn that created them ends. Firings
+    /// already waiting are independent and can go on the stack in cleanup (CR 514.3a).
     /// </summary>
     public void ExpireTurnScopedDelayedTriggers()
     {
@@ -503,8 +503,6 @@ public class TriggerManager
 
         foreach (var ability in _abilities.OfType<TriggeredManaAbility>().Where(a => a.ExpiresAtCleanup).ToList())
             RemoveAbility(ability);
-
-        _pending.RemoveAll(t => t is RepeatingDelayedTriggeredAbility { ExpiresAtCleanup: true, Program: null });
     }
 
     /// <summary>

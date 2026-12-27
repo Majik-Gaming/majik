@@ -13,7 +13,10 @@ public sealed class RepeatThisTurnFamily : INodeFamily<EffectDef.RepeatThisTurn>
     public string Id => "effect.repeat-this-turn";
     public NodeKind Kind => NodeKind.Effect;
     public Type NodeType => typeof(EffectDef.RepeatThisTurn);
-    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 514.2", "CR 603.7b", "CR 603.7d", "CR 603.7e");
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 514.2", "CR 603.7b", "CR 603.7d", "CR 603.7e") with
+    {
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352986205",
+    };
 
     internal static bool Candidate(string words) =>
         words.StartsWith("Until end of turn, whenever ", StringComparison.OrdinalIgnoreCase)
