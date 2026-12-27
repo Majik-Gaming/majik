@@ -31,14 +31,16 @@ public static class SacrificeAttackPolicy
 
     internal static int? ValueBeforeBlocks(EffectDef effect, EffectContext context, Permanent fodder)
     {
-        if (context.Controller.Game is not { } game
-            || game.Combat is not { BlockersDeclared: false, CombatDamageDealt: false }
-                && game.CurrentStep != StepStateType.BeginningOfCombat
-            || ChangeOf(effect) is not { } change) return null;
+        var you = context.Controller;
+        if (you.Game is not { } game) return null;
+        var combat = game.Combat is { BlockersDeclared: false, CombatDamageDealt: false } pending ? pending : null;
+        var ownAttack = combat is not null ? combat.AttackingPlayer == you
+            : game.CurrentStep == StepStateType.BeginningOfCombat && game.Services.Effects.ActivePlayer == you;
+        if (!ownAttack || ChangeOf(effect) is not { } change) return null;
         var recipients = change.Who.Resolve(context).OfType<Permanent>().ToHashSet();
         if (recipients.Count == 0) return 0;
 
-        if (game.Combat is { BlockersDeclared: false, CombatDamageDealt: false } combat)
+        if (combat is not null)
         {
             var attackers = combat.AttackingCreatures();
             return combat.DefendingPlayers.Sum(defender =>
@@ -47,7 +49,6 @@ public static class SacrificeAttackPolicy
         }
 
         // A beginning-of-combat trigger resolves before there is a declaration (CR 507.1).
-        var you = context.Controller;
         var effects = game.Services.Effects;
         var eligible = CombatDeclarationRules.EligibleAttackers(you, game.Players, effects);
         var request = new AttackRequest(you, eligible, game.Players, effects, game.Services.AttackRestrictions);
@@ -159,8 +160,10 @@ public static class SacrificeAttackPolicy
         var cost = (SacrificeFilteredCost)paid.Price.Bind(new CostContext(source, you) { Resolving = true });
         if (cost.EligiblePermanents(you).FirstOrDefault() is not { } fodder) return null;
 
-        bool Helps(Permanent attacker) => change.Who is Affected.Each group
-            ? group.Includes(attacker, you) : attacker == source;
+        var scope = new LiveScope(source, you, request.Effects);
+        bool Helps(Permanent attacker) => change.Who is Affected.Each { ManaValue: null } group
+            ? LiveDefinition.Picks(group.Filter, scope, attacker)
+            : change.Who is Affected.ThisObject && attacker == source;
         var defenders = request.Defenders;
         foreach (var defender in defenders.OfType<Player>())
         {
