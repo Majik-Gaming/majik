@@ -508,7 +508,7 @@ Suspend (CR 116.2f, 702.62) exiles the card as a special action. Its upkeep and 
 
 `ExileUntilNonlandCastOrHand` exiles cards in library order through the first nonland. The optional cast happens during resolution, uses the mana value of the proposed spell, and still requires any mandatory additional costs (CR 118.9, 406.2, 608.2c, 608.2g). After a declined, cancelled or unavailable cast, the found card goes to hand if it is still the same object in exile. Earlier lands stay in exile.
 
-`DestroyThenExileUntilNonland` uses the same top-of-library walk when its destruction commits a battlefield departure. A destination replacement still counts, and the departure report supplies the permanent's last controller. That player exiles from their library and may cast the first nonland immediately without paying its mana cost. Any uncast cards stay in exile (CR 400.7j, 608.2g–h, 614.6, 701.8).
+`DestroyThenExileUntilNonland` uses the same top-of-library walk when its destruction commits a battlefield departure. A destination replacement still counts, and the departure report supplies the permanent's last controller. That player exiles from their library and may cast the first nonland immediately without paying its mana cost. Any uncast cards stay in exile (CR 400.7j, 608.2g–h, 614.6, 701.8). For demonstrate, both bots weigh an additional removal against what the recipient can destroy on their board. Their estimate accounts for the free cast using the public library count.
 
 ## Playing a land (CR 116.2a, 305; #4867)
 

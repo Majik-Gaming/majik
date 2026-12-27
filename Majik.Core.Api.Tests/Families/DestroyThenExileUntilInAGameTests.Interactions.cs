@@ -176,4 +176,48 @@ public sealed partial class DestroyThenExileUntilInAGameTests
 
         hit.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task BothBotsDemonstrateOnlyWhenTheAdditionalRemovalOutweighsTheReply(bool desktop, bool accept)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var (alice, bob, carol) = (game.Alice, game.Bob, game.Carol);
+        game.SetTurn(alice);
+        var original = game.Place(bob, "Grizzly Bears");
+        var additional = game.Place(carol, "Hill Giant");
+        var exposed = game.Place(alice, accept ? "Ornithopter" : "Craw Wurm");
+        var bobHit = OnTop(game, bob, "Wind Drake");
+        var carolHit = OnTop(game, carol, "Centaur Courser");
+        var aliceHit = OnTop(game, alice, "Forest");
+
+        await ScenarioKit.Cast(game, alice, Flourish, "2R", original);
+        foreach (var player in game.Players)
+            game.SetAgent(player, desktop ? Majik.Bot.BotSeat.Create(player, "Burn", seed: 1) : new HeuristicBotAgent());
+        var copies = game.Record<SpellCopiedEvent>();
+
+        await game.ResolveAsync();
+
+        original.Zone.Should().Be(ZoneType.Graveyard);
+        bobHit.Zone.Should().Be(ZoneType.Battlefield);
+        exposed.Zone.Should().Be(ZoneType.Battlefield);
+        aliceHit.Zone.Should().Be(ZoneType.Library);
+        if (accept)
+        {
+            copies.Select(copy => copy.Spell.Controller).Should().Equal(alice, carol);
+            copies.Select(copy => Assert.Single(((Spell)copy.Spell).ChosenTargets)).Should().Equal(additional, original);
+            additional.Zone.Should().Be(ZoneType.Graveyard);
+            carolHit.Zone.Should().Be(ZoneType.Battlefield);
+        }
+        else
+        {
+            copies.Should().BeEmpty();
+            additional.Zone.Should().Be(ZoneType.Battlefield);
+            carolHit.Zone.Should().Be(ZoneType.Library);
+        }
+    }
+
 }

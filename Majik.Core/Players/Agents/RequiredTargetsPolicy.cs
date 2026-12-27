@@ -125,20 +125,9 @@ public static class RequiredTargetsPolicy
             // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
             else if (theirs)
             {
-                var gain = SacrificeTradePolicy.GiveUpValue(permanent);
-                // A resolving free cast can replace a small permanent with a much better one.
-                // Estimate the exchange from public information: only an empty library rules out a hit here.
-                if (change.OffersControllerAFreeSpell && permanent.Controller!.Zones.Library.Count > 0)
-                {
-                    const int freeSpellValue = 6;
-                    if (gain <= freeSpellValue)
-                    {
-                        idle++;
-                        continue;
-                    }
-                    gain -= freeSpellValue;
-                }
-                gains.Add(gain);
+                var gain = RemovalValue(permanent, change.OffersControllerAFreeSpell);
+                if (change.OffersControllerAFreeSpell && gain <= 0) idle++;
+                else gains.Add(gain);
             }
             else if (!SacrificeSituation.IsDoomed(permanent)) costs.Add(SacrificeTradePolicy.GiveUpValue(permanent));
             else if (change.Returns) gains.Add(1);
@@ -151,6 +140,15 @@ public static class RequiredTargetsPolicy
         if (added <= 0) return true;
         costs.Sort();
         return gains.Sum() > costs.Take(added).Sum();
+    }
+
+    // The hidden part of the library is never inspected. A free cast can replace a small permanent
+    // with a better one, using the same estimate for the original spell and either demonstrate copy.
+    internal static int RemovalValue(Permanent permanent, bool offersFreeSpell)
+    {
+        const int freeSpellValue = 6;
+        var gain = SacrificeTradePolicy.GiveUpValue(permanent);
+        return offersFreeSpell && permanent.Controller is { Zones.Library.Count: > 0 } ? gain - freeSpellValue : gain;
     }
 
     /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>

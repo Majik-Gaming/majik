@@ -13,7 +13,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Which spell is worth copying or returning, using the stack and board every player sees.</summary>
-public static class SpellCopyPolicy
+public static partial class SpellCopyPolicy
 {
     // CR 115.5, 707.10: the copy does not exist yet, and it may target the spell it copies.
     private static readonly object NotYetMade = new();
@@ -26,8 +26,17 @@ public static class SpellCopyPolicy
     public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
         if (request.CopyRetarget is { } retarget)
-            return Demonstrating(game) is { } original && TokenCopySlot(original, retarget.Slot)
-                ? NewTokenTarget(request, retarget) : null;
+        {
+            if (Demonstrating(game) is not { } original) return null;
+            if (TokenCopySlot(original, retarget.Slot)) return NewTokenTarget(request, retarget);
+            if (retarget.Slot != 0 || RemovalRequest(original) is not { } removal) return null;
+            var reserved = ReservedRemoval(game, original, removal);
+            var (picked, gain) = BestRemoval(request.LegalCandidates, game.Self, reserved);
+            var current = retarget.CurrentTargets.FirstOrDefault();
+            var kept = current is not null && (reserved is not { } held || !held.Names(current))
+                ? RemovalValue(current, game.Self) : 0;
+            return picked is not null && gain > kept ? [picked] : [];
+        }
         if (Of(request.Effect, request.RequirementIndex) is not { } operation)
             return null;
         return request.LegalCandidates.MaxBy(candidate =>
@@ -115,6 +124,12 @@ public static class SpellCopyPolicy
     {
         if (game is null || Demonstrating(game) is not { } spell) return null;
         var opponents = game.Opponents;
+        if (RemovalRequest(spell) is { } removal)
+        {
+            var (_, gain) = BestRemoval(RemovalTargets(game, spell, removal, game.Self), game.Self,
+                ReservedRemoval(game, spell, removal));
+            return gain > 0 && RemovalRecipient(game, spell, removal, opponents, out var risk) is not null && gain > risk;
+        }
         return opponents.Count > 0
             && BestToken(game, spell, game.Self) > opponents.Min(player => BestToken(game, spell, player));
     }
@@ -125,6 +140,11 @@ public static class SpellCopyPolicy
         if (request is not { Kind: ChoiceKind.PickOne, Candidates: { Count: > 0 } candidates }
             || Demonstrating(game) is not { } spell)
             return null;
+
+        if (RemovalRequest(spell) is { } removal)
+            return candidates.All(candidate => candidate is Player)
+                && RemovalRecipient(game, spell, removal, candidates.Cast<Player>(), out _) is { } leastRisk
+                ? [leastRisk] : null;
 
         Player? recipient = null;
         var leastBenefit = int.MaxValue;
