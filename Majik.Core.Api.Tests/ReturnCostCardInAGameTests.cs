@@ -202,6 +202,36 @@ public sealed partial class ReturnCostCardInAGameTests
         Assert.Equal(expected == ZoneType.Exile ? ZoneType.Battlefield : expected, creature.Zone);
     }
 
+    // CR 903.9b: the commander's owner decides, not the player who pays.
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public async Task ARedirectedCommandersOwnerIsAskedDuringThePayment(bool borrowed, bool command)
+    {
+        var seat = new TestSeat(Deck: ["Plains", "Plains"], Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = Table(4, GameFormat.Commander, seat);
+        var source = game.Place(game.Alice, Guardian);
+        var owner = borrowed ? game.Bob : game.Alice;
+        var commander = (Permanent)game.CommandersOf(owner)[0];
+        game.Place(owner, commander);
+        if (borrowed)
+            using (game.Game.EnterScope()) commander.ChangeController(game.Alice);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == commander && move.ToZone == ZoneType.Graveyard,
+            (move, _) => move with { ToZone = ZoneType.Hand }));
+        game.Script(owner).QueueYesNo(command);
+
+        await Pay(game, source);
+        Assert.Equal(command ? ZoneType.Command : ZoneType.Hand, commander.Zone);
+        await game.ResolveAsync();
+        await End(game);
+        // CR 400.7j: the command zone is public, a hand is not.
+        Assert.Equal(command ? ZoneType.Battlefield : ZoneType.Hand, commander.Zone);
+        if (command) Assert.Same(owner, commander.Controller);
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(2, true)]

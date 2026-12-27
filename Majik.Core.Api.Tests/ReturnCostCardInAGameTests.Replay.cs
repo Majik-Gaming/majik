@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
@@ -101,7 +102,7 @@ public sealed partial class ReturnCostCardInAGameTests
         using var live = table.Facade;
         var source = table.In(table.Alice, ZoneType.Battlefield, Guardian);
         var borrowed = (Permanent)table.In(table.Bob, ZoneType.Battlefield, "Hill Giant");
-        live.Game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain(borrowed, table.Alice));
+        live.Game.Services.Effects.Register(ControlEffects.Gain(borrowed, table.Alice));
         Task? leaving = null;
         table.Observe = prompt =>
         {
@@ -119,6 +120,38 @@ public sealed partial class ReturnCostCardInAGameTests
         Assert.True(live.LiveStack.IsEmpty);
         Assert.Equal(ZoneType.Battlefield, borrowed.Zone);
         Assert.Same(table.Bob, borrowed.Controller);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task APlayerCanLeaveWhileThePayerOrdersTheReplacements(bool payerLeaves)
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: [Guardian, "Wastes", "Wastes", "Wastes", "Wastes", Bears]),
+            new Seat(), new Seat(), new Seat());
+        using var live = table.Facade;
+        var source = table.In(table.Alice, ZoneType.Battlefield, Guardian);
+        var creature = table.In(table.Alice, ZoneType.Battlefield, Bears);
+        foreach (var zone in new[] { ZoneType.Exile, ZoneType.Hand })
+            live.Game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => move.Card == creature && move.ToZone == ZoneType.Graveyard, (move, _) => move with { ToZone = zone }));
+        Task? leaving = null;
+        table.CancelPrompt = prompt =>
+        {
+            if (creature.Zone != ZoneType.Battlefield || !prompt.ExpectedKinds.Contains(nameof(ChooseModeCommand))) return false;
+            Assert.Equal(table.Alice.Id, prompt.PlayerId);
+            Assert.True(live.LiveStack.IsEmpty);
+            leaving ??= live.ConcedeAsync(payerLeaves ? table.Alice.Id : live.Seats[3].Id);
+            return payerLeaves;
+        };
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(source.InstanceId, Ability(source).Id)))
+            .WaitAsync(HangGuard.Bound);
+        Assert.Empty(table.Problems);
+        Assert.NotNull(leaving);
+        await leaving.WaitAsync(HangGuard.Bound);
+        Assert.True(live.LiveStack.IsEmpty);
+        if (!payerLeaves) Assert.Equal(ZoneType.Battlefield, creature.Zone);
     }
 
     private static bool IsSacrificeChoice(PromptDto prompt) =>
