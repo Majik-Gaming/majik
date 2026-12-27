@@ -89,7 +89,8 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
 
     /// <summary>The source of a fight's two targets, or null when they are not the two this spell declares.</summary>
     internal static (string Mine, string Theirs)? Sources(IReadOnlyList<TargetSpec> targets) =>
-        targets is [var mine, var theirs] && SpellOf(theirs.Description) is { } spell && spell.Targets.SequenceEqual(targets)
+        targets is [var mine, { Min: 1, Max: 1 } theirs] && SpellOf(theirs.Description) is { } spell
+            && spell.Targets.SequenceEqual(targets)
             && TargetSpecSource.TryWrite(mine) is { } first && TargetSpecSource.TryWrite(theirs) is { } second
                 ? (first, second)
                 : null;
