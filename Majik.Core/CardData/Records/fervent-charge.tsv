@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fervent Charge	hash	6b1f63879b260e25	
+Fervent Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W}{B} Enchantment
+Fervent Charge	1	family:triggered(attacker-pump;Whenever a creature you control attacks^ it gets +2/+2 until end of turn.)	Whenever a creature you control attacks, it gets +2/+2 until end of turn.

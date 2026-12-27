@@ -1449,6 +1449,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        var pump = AttackerPumpForecast.For(ctx.Self);
         var attacks = new List<AttackerDeclaration>();
         foreach (var atk in eligibleAttackers)
         {
@@ -1459,7 +1460,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (!reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
+            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }
@@ -1477,11 +1478,34 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        if (pump is not null) PruneLosingAttacks(attacks, pump, request);
+
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
             TollJudge.Attacks(declaring, new CombatPlan(attacks))));
+    }
+
+    private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
+    {
+        // A removed attacker can take away the bonus that would have made another attack safe.
+        int removed;
+        do
+        {
+            var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)]);
+            removed = attacks.RemoveAll(attack =>
+            {
+                var defender = Domain.DomainEvents.CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker);
+                if (defender is null) return false;
+                var (damage, toughness) = stats[attack.Attacker];
+                foreach (var blocker in defender.Zones.Battlefield.CardsView.Creatures())
+                    if (BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects)
+                        && DefenderWinsTrade(attack.Attacker, blocker, damage, toughness))
+                        return true;
+                return false;
+            });
+        } while (removed != 0 && attacks.Count != 0);
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1503,15 +1527,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return defenders.All(b => DefenderWinsTrade(atk, b));
     }
 
-    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker)
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker) =>
+        DefenderWinsTrade(atk, blocker, atk.CombatDamagePower(), atk.GetEffectiveToughness());
+
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var attackDamage = atk.CombatDamagePower();
         var blockDamage = blocker.CombatDamagePower();
         var atkKillsBlocker = attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk)
             || attackDamage >= blocker.GetEffectiveToughness());
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= atk.GetEffectiveToughness());
+            || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
     }
 

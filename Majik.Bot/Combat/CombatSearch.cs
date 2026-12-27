@@ -60,7 +60,8 @@ internal static class CombatSearch
         IBotDecisionSink? sink = null, bool accompanied = false)
     {
         sink ??= NullBotDecisionSink.Instance;
-        var usable = eligible.Where(c => c.CombatDamagePower() > 0).ToList();
+        var pump = AttackerPumpForecast.For(self);
+        var usable = eligible.Where(c => pump is not null || c.CombatDamagePower() > 0).ToList();
         if (usable.Count > TopKAttackers)
             usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
 
@@ -85,8 +86,8 @@ internal static class CombatSearch
         var (best, bestScore) = SearchSubsets(
             usable, oppBlockers, opp, weights,
             (subset, blockers) => sharedBlocks
-                ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit)
-                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo),
+                ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, pump?.Project(subset))
+                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -101,7 +102,7 @@ internal static class CombatSearch
             var deepScored = new List<(IReadOnlyList<Permanent> subset, double score, bool deep)>();
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
-                (subset, blockers) => ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo),
+                (subset, blockers) => ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -118,12 +119,12 @@ internal static class CombatSearch
 
     private static double ScoreSharedBlockForecast(
         Player defender, IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> blockers,
-        ArchetypeWeights weights, int limit)
+        ArchetypeWeights weights, int limit, IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         var worst = double.PositiveInfinity;
         foreach (var plan in BlockCombatEval.ForecastPlans(defender, attackers, blockers, limit))
         {
-            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers, abilities: weights.Abilities);
+            var (through, attackersLost, blockersLost) = BlockCombatEval.ProjectDamage(plan, attackers, abilities: weights.Abilities, boosted: boosted);
             worst = Math.Min(worst, CombatEval.Score(0, through, attackersLost, blockersLost, weights, defender.LifeTotal));
         }
         return worst;
@@ -241,10 +242,11 @@ internal static class CombatSearch
         IReadOnlyList<Permanent> oppBlockers,
         ArchetypeWeights weights,
         int oppLifeBefore,
-        BlockLegalityMemo memo)
+        BlockLegalityMemo memo,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         var (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled)
-            = ProjectCombatGreedy(attackers, oppBlockers, memo, weights.Abilities);
+            = ProjectCombatGreedy(attackers, oppBlockers, memo, weights.Abilities, boosted);
         return CombatEval.Score(botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled, weights, oppLifeBefore);
     }
 
@@ -258,7 +260,8 @@ internal static class CombatSearch
         IReadOnlyList<Permanent> oppBlockers,
         ArchetypeWeights weights,
         int oppLifeBefore,
-        BlockLegalityMemo memo)
+        BlockLegalityMemo memo,
+        IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         if (attackers.Count == 0)
             return CombatEval.Score(0, 0, 0, 0, weights, oppLifeBefore);
@@ -296,7 +299,7 @@ internal static class CombatSearch
         if (totalCombos < 0)
         {
             // Fall back to greedy if combos blow up (shouldn't happen with caps).
-            return ScoreSubsetGreedy(attackers, oppBlockers, weights, oppLifeBefore, memo);
+            return ScoreSubsetGreedy(attackers, oppBlockers, weights, oppLifeBefore, memo, boosted);
         }
 
         for (long combo = 0; combo < totalCombos; combo++)
@@ -327,7 +330,7 @@ internal static class CombatSearch
             if (!legal) continue;
 
             var (botLifeLost, oppLifeLost, botKilled, oppKilled) =
-                ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities);
+                ProjectCombatWithAssignment(attackers, oppBlockers, assignment, weights.Abilities, boosted);
             var score = CombatEval.Score(botLifeLost, oppLifeLost, botKilled, oppKilled, weights, oppLifeBefore);
 
             if (!anyEvaluated || score < worstForBot)
@@ -347,9 +350,10 @@ internal static class CombatSearch
     /// </summary>
     private static (int botLifeLost, int oppLifeLost, double botPowerKilled, double oppPowerKilled)
         ProjectCombatGreedy(IReadOnlyList<Permanent> attackers, IReadOnlyList<Permanent> oppBlockers,
-            BlockLegalityMemo memo, double abilities)
+            BlockLegalityMemo memo, double abilities,
+            IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
-        var ordered = attackers.OrderByDescending(c => c.CombatDamagePower()).ToList();
+        var ordered = attackers.OrderByDescending(c => boosted?[c].Damage ?? c.CombatDamagePower()).ToList();
         var avail = new List<Permanent>(oppBlockers);
 
         int oppLifeLost = 0;
@@ -358,16 +362,18 @@ internal static class CombatSearch
 
         foreach (var att in ordered)
         {
+            var damage = boosted?[att].Damage ?? att.CombatDamagePower();
+            var toughness = boosted?[att].Toughness ?? att.GetEffectiveToughness();
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > att.CombatDamagePower())
+            var blocker = avail.Where(b => memo.CanBlock(b, att) && b.GetEffectiveToughness() > damage)
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
             if (blocker == null)
-                blocker = avail.Where(b => memo.CanBlock(b, att) && b.CombatDamagePower() >= att.GetEffectiveToughness())
+                blocker = avail.Where(b => memo.CanBlock(b, att) && b.CombatDamagePower() >= toughness)
                                .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
-            if (blocker == null) { oppLifeLost += att.CombatDamagePower(); continue; }
+            if (blocker == null) { oppLifeLost += damage; continue; }
             avail.Remove(blocker);
-            if (blocker.CombatDamagePower() >= att.GetEffectiveToughness()) botPowerKilled += PermanentWorth.Points(att, abilities);
-            if (att.CombatDamagePower()    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.Points(blocker, abilities);
+            if (blocker.CombatDamagePower() >= toughness) botPowerKilled += PermanentWorth.Points(att, abilities);
+            if (damage    >= blocker.GetEffectiveToughness()) oppPowerKilled += PermanentWorth.Points(blocker, abilities);
         }
         return (botLifeLost, oppLifeLost, botPowerKilled, oppPowerKilled);
     }
@@ -383,7 +389,8 @@ internal static class CombatSearch
             IReadOnlyList<Permanent> attackers,
             IReadOnlyList<Permanent> oppBlockers,
             int[] assignment,
-            double abilities)
+            double abilities,
+            IReadOnlyDictionary<Permanent, (int Damage, int Toughness)>? boosted)
     {
         int oppLifeLost = 0;
         double botPowerKilled = 0, oppPowerKilled = 0;
@@ -402,16 +409,16 @@ internal static class CombatSearch
             for (int bi = 0; bi < assignment.Length; bi++)
                 if (assignment[bi] == ai) blockersForThis.Add(oppBlockers[bi]);
 
-            if (blockersForThis.Count == 0) { oppLifeLost += att.CombatDamagePower(); continue; }
+            if (blockersForThis.Count == 0) { oppLifeLost += (boosted?[att].Damage ?? att.CombatDamagePower()); continue; }
 
             // Sum blocker damage → does it kill attacker?
             var totalBlockerDamage = blockersForThis.Sum(b => b.CombatDamagePower());
-            if (totalBlockerDamage >= att.GetEffectiveToughness())
+            if (totalBlockerDamage >= (boosted?[att].Toughness ?? att.GetEffectiveToughness()))
                 botPowerKilled += PermanentWorth.Points(att, abilities);
 
             // Bot allocates the attacker's damage across blockers; pick blockers in
             // ascending toughness order, killing as many as possible.
-            int remaining = att.CombatDamagePower();
+            int remaining = (boosted?[att].Damage ?? att.CombatDamagePower());
             foreach (var blk in blockersForThis.OrderBy(b => b.GetEffectiveToughness()))
             {
                 if (remaining >= blk.GetEffectiveToughness())

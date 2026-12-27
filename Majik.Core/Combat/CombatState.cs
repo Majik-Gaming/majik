@@ -461,6 +461,35 @@ public sealed class CombatState
         return count;
     }
 
+    /// <summary>CR 508.4, 608.2h: one battlefield scan, regardless of controller or defender.</summary>
+    internal int CountOtherAttackersSharingType(Permanent recipient)
+    {
+        var attacks = _data.Attacks;
+        if (attacks.IsEmpty) return 0;
+        var types = recipient.GetEffectiveSubtypes();
+        if (!types.Any(Effects.CreatureTypes.IsCreatureType)) return 0;
+
+        // An attack record holds only an object reference. Index the batch so resolving those references does not
+        // search the battlefield separately for each attacker.
+        var peers = new HashSet<ObjectRef>(attacks.Count);
+        foreach (var attack in attacks)
+            if (attack.Attacker != recipient.Ref) peers.Add(attack.Attacker);
+        if (peers.Count == 0) return 0;
+
+        var count = 0;
+        foreach (var player in _game.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent peer || !peers.Remove(peer.Ref)) continue;
+                if (peer.IsEffectivelyCreature() && Effects.CreatureTypes.Share(types, peer.GetEffectiveSubtypes())) count++;
+                if (peers.Count == 0) return count;
+            }
+        }
+        return count;
+    }
+
     /// <summary>CR 508.6. The opponents of this ability's controller who are directly attacking the named player now.</summary>
     internal IReadOnlyList<object> OpponentsAttackingPlayer(Player controller, Player attacked)
     {

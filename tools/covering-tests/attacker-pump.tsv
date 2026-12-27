@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/TriggeredRows/AttackerPumpRow.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpProofTests	-	Project 352460973: every printed per-attacker pump reading
+Majik.Core/Combat/CombatState.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpInAGameTests	-	Project 352460973: attacker identity and the live cohort
+Majik.Core/Combat/AttackerPumpForecast.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpInAGameTests	-	Project 352460973: both bots use the proposed attack group
+Majik.Core/Definitions/Quantities/OtherAttackingCreaturesSharingType.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpReplayTests	-	Project 352460973: resolution after save and replay
+Majik.Core.Api.Tests/Families/TriggeredRows/AttackerPumpGame.cs	Majik.Core.Api.Tests	class	Families.AttackerPumpProofTests	-	Project 352460973: per-card game and mutations
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/OtherAttackingCreaturesSharingTypeReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352460973: counted attacker subtype evidence
+Majik.Core.Api.Tests/Families/SecondEffects/Games/AttackerPumpSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352460973: the printed ability beside changeling
