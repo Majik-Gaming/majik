@@ -40,7 +40,7 @@ public sealed class TriggerProductInAGameTests
     [Fact]
     public void OnlyWhatTheEventCannotGiveIsLeftOut()
     {
-        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        string[] changesTheSource = ["return-self", "source-counters", "source-keywords", "source-pump", "source-pump-and-keywords", "reveal-top-counters"];
         var left = (from at in TriggerEventGame.All
                     from then in TriggerInstructionGame.All
                     from words in then.Words
@@ -63,7 +63,7 @@ public sealed class TriggerProductInAGameTests
             || (pair.Words.StartsWith("that player loses", StringComparison.Ordinal)
                 || pair.Words.StartsWith("they lose", StringComparison.Ordinal)) && pair.On != "self-combat-damage"
             // CR 104.4b: each player's draw is your next one, and each opponent's is an opponent's next one.
-            || pair.On == "player-draws" && pair.Then == "players-draw"
+            || pair.On == "player-draws" && pair.Then is "players-draw" or "reveal-top-counters"
             || pair.Words.StartsWith("it ", StringComparison.Ordinal) && !SelfEvents.Contains(pair.On)
             // "that creature" needs an event about one other permanent.
             || pair.Then == "turn-change-that" && pair.On != "entry"
