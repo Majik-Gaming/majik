@@ -215,19 +215,35 @@ public sealed partial class TreasureExileInAGameTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
-    public async Task BothBotsPreserveNeededManaAndPlayTheirExiledCard(bool clientBot, bool spell)
+    [InlineData(false, false, false)]
+    [InlineData(false, true, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    public async Task BothBotsPreserveNeededManaAndPlayTheirExiledCard(bool clientBot, bool spell, bool neededFromExile)
     {
-        using var game = Table(4, [spell ? "Grizzly Bears" : "Forest", "Forest", "Forest"]);
+        string[] cards = [spell ? "Grizzly Bears" : "Forest", "Forest", "Forest"];
+        using var game = Table(4, neededFromExile ? ["Goblin Guide", .. cards] : cards);
         var you = game.Alice;
-        game.Place(you, FaceBreaker);
+        var source = game.Place(you, FaceBreaker);
+        ICard needed;
+        if (neededFromExile)
+        {
+            TokenFactory.CreateTreasure(you, game.Services.Zones);
+            Assert.True(await Activate(game, source));
+            await game.ResolveAsync();
+            needed = Assert.Single(you.Zones.Exile.CardsView);
+        }
+        else
+        {
+            needed = game.Place(you, "Goblin Guide", ZoneType.Hand);
+        }
         var treasure = TokenFactory.CreateTreasure(you, game.Services.Zones);
-        var needed = game.Place(you, "Goblin Guide", ZoneType.Hand);
         IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Default", 1, "heuristic") : new HeuristicBotAgent();
 
+        var activation = Assert.Single(source.Abilities.OfType<ActivatedAbility>());
+        Assert.False(TreasureExileActivationPolicy.Worth(activation, game.Context(you)));
         var first = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(needed, first.Card);
         Assert.Contains(treasure, you.Zones.Battlefield.CardsView);

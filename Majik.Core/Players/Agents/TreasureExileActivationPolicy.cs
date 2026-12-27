@@ -7,7 +7,6 @@ using Majik.Core.Keywords;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -33,7 +32,7 @@ public static class TreasureExileActivationPolicy
         var payment = PaymentContext.For(self).Search;
         foreach (var way in CastOptions.Candidates(self, game))
         {
-            if (way.Zone != ZoneType.Hand || way.Kind == CastOptions.SuspendKind
+            if (way.Kind == CastOptions.SuspendKind
                 || dry.Inspect(way) is not { Total: { } total }
                 || !CastJudge.WorthMaking(game, way.Card, way.Alternative, free: false)) continue;
 
