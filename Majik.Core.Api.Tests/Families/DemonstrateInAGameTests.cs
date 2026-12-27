@@ -72,13 +72,14 @@ public sealed partial class DemonstrateInAGameTests
 
     [Theory]
     [InlineData(2)]
+    [InlineData(3)]
     [InlineData(4)]
     public Task EachCopyControllerChoosesTheirOwnTargetAndTheOpponentsCopyResolvesFirst(int seats) =>
         PlayBothCopies(Technique, seats, doubleTokens: true);
 
     internal static async Task PlayBothCopies(string name, int seats, bool doubleTokens = false)
     {
-        using var floor = seats == 4 ? TestGame.AtLeastSeats(4) : null;
+        using var floor = seats > 2 ? TestGame.AtLeastSeats(seats) : null;
         using var game = new TestGame(playersGame: true);
         var (alice, bob) = (game.Alice, game.Bob);
         var opponent = game.Players.Count == 2 ? bob : game.Carol;
@@ -197,19 +198,21 @@ public sealed partial class DemonstrateInAGameTests
         var (alice, bob) = (game.Alice, game.Bob);
         game.SetTurn(alice);
         var target = game.Place(alice, "Grizzly Bears");
+        var ownCopyTarget = game.Place(alice, "Hill Giant");
         if (hasAlternative) game.Place(bob, "Ornithopter");
         var copies = game.Record<SpellCopiedEvent>();
         await ScenarioKit.Cast(game, alice, Technique, "4U", target);
         game.Script(alice).QueueYesNo(true);
-        game.Script(alice).QueueTargets([]);
+        game.Script(alice).QueueTargets([ownCopyTarget]);
         if (hasAlternative) game.Script(bob).QueueTargets([]);
         await game.ResolveAsync();
 
         Assert.Equal(2, copies.Count);
+        Assert.Same(ownCopyTarget, Assert.Single(((Spell)copies[0].Spell).ChosenTargets));
         Assert.Same(bob, copies[1].Spell.Controller);
         Assert.Same(target, Assert.Single(((Spell)copies[1].Spell).ChosenTargets));
         Assert.Equal(hasAlternative ? 1 : 0, game.Script(bob).TargetRequestsSeen.Count);
-        Assert.Equal(["Grizzly Bears", "Grizzly Bears"], Tokens(alice));
+        Assert.Equal(["Grizzly Bears", "Hill Giant"], Tokens(alice).Order(StringComparer.Ordinal));
         Assert.Empty(Tokens(bob));
     }
 
