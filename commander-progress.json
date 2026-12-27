@@ -14,13 +14,13 @@
     }
   },
   "other": {
-    "revision": "f2df5ac518e6da6911052a58c1df79d0f2a305b4",
-    "measured": "2026-12-27T20:44Z",
+    "revision": "19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d",
+    "measured": "2026-12-27T20:52Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
+      {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1304,
+  "missingCards": 1302,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"f2df5ac518e6da6911052a58c1df79d0f2a305b4","measured":"2026-12-27T20:44Z","count":17,"names":["Captain Pike, Fullness of Time","Clear the Mind","Colossal Clone Master","Coretapper","Echo of Eons","Fungal Bloom","Garruk's Horde","Goblin Spy","Learn from the Past","Mnemonic Nexus","Panharmonicon","Reminisce","The Regalia","Timetwister","Treasure Hunt","Verge Rangers","Yarok, the Desecrated"],"currentDeckCount":0}
+  "beingChecked": {"revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d","measured":"2026-12-27T20:52Z","count":17,"names":["Captain Pike, Fullness of Time","Clear the Mind","Colossal Clone Master","Coretapper","Echo of Eons","Fungal Bloom","Garruk's Horde","Goblin Spy","Learn from the Past","Mnemonic Nexus","Panharmonicon","Reminisce","The Regalia","Timetwister","Treasure Hunt","Verge Rangers","Yarok, the Desecrated"],"currentDeckCount":0}
 }
