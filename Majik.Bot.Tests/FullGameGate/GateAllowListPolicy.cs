@@ -118,7 +118,7 @@ public static class GateAllowListPolicy
         {
             var sb = new StringBuilder();
             sb.Append("### Full-game gate: allow-list entries not reached (warning)\n\n");
-            sb.Append("These entries did not occur in this run. Main pushes report all such entries in the gate summary and artifact. The daily gate on main fails on an unreadable issue state (#6206).\n\n");
+            sb.Append("These entries did not occur in this run. Main pushes report all such entries in the gate summary and artifact. The daily gate on main fails on closed or unreadable issues (#6206).\n\n");
             foreach (var w in warnings) sb.Append("- ").Append(w).Append('\n');
             File.AppendAllText(summaryPath, sb.ToString());
         }

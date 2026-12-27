@@ -49,7 +49,7 @@ public class RefusalReasonsCiteOpenItemsTests
 
         var problems = new List<string>();
         if (closed.Count > 0)
-            problems.Add($"Refusal reasons: a closed item is cited, re-point it to the open item for its class: {string.Join(", ", closed)}.");
+            problems.Add($"STALE refusal citations: re-point each closed item to the open item for its class: {string.Join(", ", closed)}.");
         if (unknown.Count > 0)
             problems.Add($"Refusal reasons: could not read the state of {string.Join(", ", unknown.Select(n => $"#{n}"))}.");
 
