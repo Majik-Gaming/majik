@@ -145,7 +145,7 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
 
         bool CanFinish(ManaCost left, IReadOnlyList<IPaysPartOfTotal>? already)
         {
-            if (context.Mana.CanPayWithAnySource(Matched(total, left), spend, card)) return true;
+            if (context.Mana.CanPayOrAnnounceManually(Matched(total, left), spend)) return true;
             // CR 601.2g-h — some objects, each paying for one mana, leave what
             // the mana pays with them set aside: the one search, over every source.
             var kinds = TotalCostPayments.KindsOn(card, caster);

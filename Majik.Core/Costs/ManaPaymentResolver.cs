@@ -444,13 +444,14 @@ public sealed partial class ManaPaymentResolver
             }
             else
             {
-                while ((best = Tier(low)) is null && low < high) low++;
+                var limit = new SearchLimitStatus();
+                while ((best = Tier(low, limit)) is null && !limit.Reached && low < high) low++;
                 high = low;
             }
             candidates = everyCandidate;
             return (best, best is null ? int.MaxValue : high);
 
-            List<IManaAbility>? Tier(int k)
+            List<IManaAbility>? Tier(int k, SearchLimitStatus? limit = null)
             {
                 var added = costed.Take(k).Select(c => c.Card).ToHashSet(ReferenceEqualityComparer.Instance);
                 candidates = everyCandidate
@@ -460,7 +461,7 @@ public sealed partial class ManaPaymentResolver
                     .OrderBy(c => added.Contains(c.Card) ? 1 : 0).ToList();
                 return FindPayment(pool, candidates.Select(c => c.Abilities).ToList(), cost, spend, everySource: false,
                     keepLastLife: payer.NeverPaysLastLifeForMana || payer.AutoPayKeepsLastLife && alsoAllow is null, reservedLife: reservedLife,
-                    sourcesOnly: sourcesOnly);
+                    sourcesOnly: sourcesOnly, limitStatus: limit);
             }
         }
 

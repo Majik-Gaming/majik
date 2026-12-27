@@ -18,7 +18,7 @@ public sealed partial class ManaPaymentResolver
     internal static List<IManaAbility>? FindPayment(ManaPool opening, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
         bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false, int stateLimit = int.MaxValue,
-        bool sourcesOnly = false)
+        bool sourcesOnly = false, SearchLimitStatus? limitStatus = null)
     {
         // The suffix table is the compact form of the same search when no order
         // of activation can change a verdict: one-shot sources that are free, or
@@ -36,7 +36,7 @@ public sealed partial class ManaPaymentResolver
         var interleavesDamage = InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), countsDamage);
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness,
-                stateLimit: stateLimit, sourcesOnly: sourcesOnly);
+                stateLimit: stateLimit, sourcesOnly: sourcesOnly, limitStatus: limitStatus);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
         var reads = OpeningReadProof(options);
@@ -51,7 +51,7 @@ public sealed partial class ManaPaymentResolver
         // witness, replay the sequence to check the exact grants it uses.
         var ordered = HasOrderDependentCosts(options, spend, reads, deferTapGrantChecks: true);
         var dynamicDamage = interleavesDamage && fixedDamage is null;
-        if (dynamicDamage) return SearchOrdered();
+        if (dynamicDamage) return SearchOrdered(limitStatus);
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
         var free = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a =>
             a.ExtraCost?.Mana is null && a is not ProjectedManaAbility { ManaGenerated.IsZero: true } && Direct(a)
@@ -96,7 +96,7 @@ public sealed partial class ManaPaymentResolver
                     || steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
                         && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true))
                 && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife, reads) is null)
-                return SearchOrdered();
+                return SearchOrdered(limitStatus);
 
             // The compact pass omits paid filters and board reads. A named
             // payment can use those same sources for less life (CR 119.4).
@@ -105,17 +105,17 @@ public sealed partial class ManaPaymentResolver
             {
                 var lost = steps.Sum(LifeLost);
                 if (lost > 0 && lost > options.Sum(group => group.Min(LifeLost))
-                    && SearchOrdered() is { } alternative && alternative.Sum(LifeLost) < lost)
+                    && SearchOrdered(limitStatus) is { } alternative && alternative.Sum(LifeLost) < lost)
                     return alternative;
             }
             return steps;
         }
         if (!ordered && !HasFilters()) return null;
-        return SearchOrdered();
+        return SearchOrdered(limitStatus);
 
         bool HasFilters() => options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
 
-        List<IManaAbility>? SearchOrdered()
+        List<IManaAbility>? SearchOrdered(SearchLimitStatus? status)
         {
             if (!options.Any(ManaPaymentState.CanUseMoreThanOnce) && OpeningBoundsOutput(options, reads))
             {
@@ -132,7 +132,7 @@ public sealed partial class ManaPaymentResolver
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                anyWitness, fixedDamage, reads, stateLimit, sourcesOnly);
+                anyWitness, fixedDamage, reads, stateLimit, sourcesOnly, status);
         }
     }
 
@@ -360,7 +360,17 @@ public sealed partial class ManaPaymentResolver
         return options.Any(group => group.Count != 0 && !sources.Add(group[0].Source));
     }
 
+    private const int OrderedStateLimit = 20_000;
+    private const int OrderedWorkLimit = 500_000;
+    private const int OrderedDepthLimit = 256;
     private static readonly AsyncLocal<int?> StateCap = new();
+
+    /// <summary>Whether a search stopped at its limit before it found any payment:
+    /// "no payment" is then no answer.</summary>
+    internal sealed class SearchLimitStatus
+    {
+        internal bool Reached { get; set; }
+    }
 
     /// <summary>Tests only: stop each search in order at
     /// <paramref name="states"/> on the current flow until disposed, so a bound
@@ -376,9 +386,12 @@ public sealed partial class ManaPaymentResolver
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
         bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false,
         DamageBudget? fixedDamage = null, OpeningReads? openingReads = null, int stateLimit = int.MaxValue,
-        bool sourcesOnly = false)
+        bool sourcesOnly = false, SearchLimitStatus? limitStatus = null)
     {
         LastSearchStates = 0;
+        var orderedStates = 0;
+        var work = 0;
+        var exhausted = false;
         stateLimit = Math.Min(stateLimit, StateCap.Value ?? int.MaxValue);
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
             return null;
@@ -404,6 +417,8 @@ public sealed partial class ManaPaymentResolver
                 : group with { Abilities = [.. group.Abilities.OrderByDescending(ability => ProjectedManaAbility.CountsOf(ability).Total)] })];
 
         var payer = groups[0].Abilities[0].Controller;
+        var orderedLimit = Math.Min(payer.Game?.Options.OrderedManaSearchStateLimit ?? int.MaxValue,
+            NoGrouping ? int.MaxValue : OrderedStateLimit);
         var initial = ManaPaymentState.Start(payer, opening);
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;
@@ -455,10 +470,25 @@ public sealed partial class ManaPaymentResolver
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided
         // first, once (PlainFrontier); the search in order is over the rest only.
         var snowMatters = cost.Snow > 0 || filters.Any(a => a.ExtraCost!.Mana!.Snow > 0);
+        var otherCosts = (spend?.ObjectCosts ?? []).SelectMany(e => (e.Part ?? e.Read(payer).Part)?.Eligible ?? [])
+            .Concat(nominated ?? []).Concat(spend?.Tapped ?? []).Concat(spend?.Taken ?? []).Concat(spend?.Attacking ?? []);
         var chosenFromElsewhere = sacrificeEligible.Concat(tapEligible).SelectMany(set => set)
-            .Concat((spend?.ObjectCosts ?? []).SelectMany(e => (e.Part ?? e.Read(payer).Part)?.Eligible ?? []))
-            .Concat(nominated ?? []).Concat(spend?.Tapped ?? []).Concat(spend?.Taken ?? []).Concat(spend?.Attacking ?? [])
-            .ToHashSet(ReferenceEqualityComparer.Instance);
+            .Concat(otherCosts).ToHashSet(ReferenceEqualityComparer.Instance);
+        var hasChoices = sacrificeCosts.Length != 0 || tapCosts.Length != 0;
+        var hasSourceOnlyCosts = false;
+        foreach (var group in groups)
+            for (var i = 0; i < group.Abilities.Count; i++)
+            {
+                var ability = group.Abilities[i];
+                if (ability.ExtraCost is not { } price) continue;
+                hasSourceOnlyCosts |= price.SpendsOnlyItsSource;
+                if (price.Component is not (IChooseCardToDiscardCost or IChooseCardsCost or IObjectSelectionCost)
+                    || price.Component is ITapChoiceCost || ManaPaymentState.SacrificeOf(ability) is not null)
+                    continue;
+                if (ManaPaymentState.CardChoiceOf(ability, payer) is not { } choice) continue;
+                chosenFromElsewhere.UnionWith(choice.Eligible);
+                hasChoices = true;
+            }
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
         var preserveCostOrder = false;
@@ -547,6 +577,16 @@ public sealed partial class ManaPaymentResolver
         var byIdentity = false;
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere,
             openingReads, exchangeDepartures, tokens, stableTaps, out byIdentity);
+        var needsChoiceSearch = hasChoices || hasSourceOnlyCosts && !stableTaps;
+        var choiceGroups = !unknownVictims && needsChoiceSearch
+            ? GroupChoiceResources(groups, opening, payer, spend, openingReads, departures ?? PossibleDepartures(groups, sacrificeVictims),
+                otherCosts.ToHashSet(ReferenceEqualityComparer.Instance), groupSensitive)
+            : null;
+        if (choiceGroups is not null)
+        {
+            var offset = alike.Count == 0 ? 0 : alike.Values.Max() + 1;
+            foreach (var (card, kind) in choiceGroups) alike[card] = offset + kind;
+        }
         // What each ability shows stands through the search: the board does not
         // change while it looks. Reading it asks the layers, so ask once.
         var covered = sourcesOnly && !manual && !everySource && required < 0
@@ -559,7 +599,9 @@ public sealed partial class ManaPaymentResolver
         // CR 106.4, 107.4b. Equal tokens reach each count with every mix of spare
         // colors. Those mixes are one position when nothing can read the pool.
         var readsIgnorePool = byIdentity && tokens!.PoolIsUnread(groups, openingReads);
-        var anySource = filters.Length > 0 && (!readsBoard || readsIgnorePool) && !NoGrouping
+        var choiceReadsIgnorePool = choiceGroups is not null && payer.Game is { } game
+            && ExchangeableTokens.NothingReadsThePool(game, ordered, openingReads);
+        var anySource = filters.Length > 0 && (!readsBoard || readsIgnorePool || choiceReadsIgnorePool) && !NoGrouping
             && (boardReaders.Length == 0 || !manual && !everySource || readsIgnorePool)
             && (!manual || cost.HybridResolutions().All(way => way.PlainGeneric > Count(opening).Total));
         // Keep the original first visit to an identical pool. When a source
@@ -568,7 +610,9 @@ public sealed partial class ManaPaymentResolver
         // rank, but revisiting identical ones would change the chosen plan.
         // A payment that must use every equal token keys on that number instead.
         var keysSpending = everySource && readsIgnorePool;
-        var genericOnlyColors = filters.Length == 0 && (exchangeDepartures || readsIgnorePool) && !NoGrouping;
+        var preserveSpending = keysSpending || choiceGroups is not null && plainGroups.Length > 0;
+        var genericOnlyColors = filters.Length == 0 && (exchangeDepartures || readsIgnorePool ||
+            choiceReadsIgnorePool && !manual && !everySource && required < 0) && !NoGrouping;
         var apart = genericOnlyColors || anySource && (keysSpending || firstWitness || plainGroups.Length == 0 || !ordered.Any(g =>
                 g.Abilities.Any(FreeTap) && (chosenFromElsewhere.Contains(g.Source) || !g.Abilities.All(FreeTap))))
             ? KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)))
@@ -577,6 +621,13 @@ public sealed partial class ManaPaymentResolver
         // the point where what is left cannot reach the cost.
         var bound = everySource ? OutputBound.On(options, ordered, cost, spend, openingReads, FreeTap) : null;
         var countsAllUsed = everySource && !OutputBoundOff.Value;
+        var capacity = needsChoiceSearch ? ChoiceCapacity.On(groups, cost, openingReads) : null;
+        if (capacity is not null && capacity.LeastActivations(initial) is null) return null;
+        // The per-state capacity check pays for itself on boards with shared
+        // resources. Keep the original traversal of distinct sources.
+        var remainingCapacity = choiceGroups is null ? null : capacity;
+        Func<bool> withinBudget = CanContinue;
+        Func<ICard, object>? ordinaryChoiceKey = NoGrouping ? null : Equivalence;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
         if (plainGroups.Length > 0)
         {
@@ -596,7 +647,8 @@ public sealed partial class ManaPaymentResolver
                 idle: a => manual && !Needed(a),
                 funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife, fixedDamage).Budget,
                 damage: fixedDamage,
-                searchPaysLife: ordered.Any(g => g.Abilities.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 })));
+                searchPaysLife: ordered.Any(g => g.Abilities.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 })),
+                canContinue: withinBudget);
 
             // The plain picks are final. Even spending every unit and ignoring
             // restrictions cannot rescue a start below this limit (CR 601.2g).
@@ -637,6 +689,7 @@ public sealed partial class ManaPaymentResolver
             : starts;
         foreach (var steps in order)
         {
+            if (Stopped()) break;
             // Outside an offer, fewest plain sources first: a later start uses at least as many.
             if (best != null && (firstWitness || steps.Length > best.Count)) break;
             if (After(initial, steps, spend, keepLastLife, reservedLife, openingReads) is not { } taken) continue;
@@ -656,15 +709,40 @@ public sealed partial class ManaPaymentResolver
                 // by a small number of feeders before exploring larger chains.
                 depthLimit = cost.MaximumManaPayment + priceLimit + 1 + steps.Length;
                 Visit(start);
-                if (best != null) break;
+                if (best != null || Stopped()) break;
                 failed.Clear();
                 depthLimit = int.MaxValue;
             }
             Visit(start);
         }
+        if (exhausted)
+        {
+            ReportOrderedLimit(payer, cost, orderedStates, work);
+            // CR 601.2g-h. A payment found before the limit is legal. Only a
+            // cheaper one can have been missed. Without one, ask for any legal
+            // payment, as the offer did: that search merges more positions.
+            if (best is null && !firstWitness)
+                return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
+                    anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus);
+            if (best is null)
+            {
+                if (limitStatus is not null) limitStatus.Reached = true;
+                return null;
+            }
+        }
         // Without a dependent characteristic read, place the life payments before damage.
         return best != null && plainGroups.Length > 0 && !preserveCostOrder && best.Exists(TakesResources)
             ? best.OrderBy(Ahead).ToList() : best;
+
+        bool Stopped() => exhausted || LastSearchStates >= stateLimit;
+
+        bool CanContinue()
+        {
+            if (Stopped()) return false;
+            if (NoGrouping || ++work <= OrderedWorkLimit) return true;
+            exhausted = true;
+            return false;
+        }
 
         ManaCounts Count(ManaPool pool) => spend is { } context ? pool.CountsFor(context) : pool.Counts;
 
@@ -717,6 +795,7 @@ public sealed partial class ManaPaymentResolver
 
         object Equivalence(ICard source)
         {
+            if (NoGrouping) return source;
             if (readsBoard || groupSensitive || source is not Permanent { IsToken: true } token || producers.Contains(source)
                 || nominated?.Contains(source) == true
                 || token.Abilities.Any() || tapCosts.Any(tap => tap.Requirement.TotalPower != null))
@@ -726,9 +805,9 @@ public sealed partial class ManaPaymentResolver
             return equivalent[source] = (source.Name, token.IsTapped, eligibility);
         }
 
-        void Visit(ManaPaymentState state)
+        void Visit(ManaPaymentState state, string? knownKey = null)
         {
-            if (LastSearchStates >= stateLimit || !CanImprove(path.Count, state)) return;
+            if (Stopped() || !CanImprove(path.Count, state)) return;
             var counts = Count(state.Pool);
             var pays = counts.CanPay(cost);
             if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife))
@@ -738,12 +817,20 @@ public sealed partial class ManaPaymentResolver
             }
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
             if (bound?.CanReach(state, counts, pending) == false) return;
+            if (remainingCapacity is not null && (remainingCapacity.LeastActivations(state) is not { } least
+                || !CanImprove(path.Count + Math.Max(1, least), state))) return;
 
-            var key = ResourceKey(state);
+            if (orderedStates >= orderedLimit || !NoGrouping && path.Count >= OrderedDepthLimit)
+            {
+                exhausted = true;
+                return;
+            }
+            var key = knownKey ?? ResourceKey(state);
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
             // This limits the memo's memory. Once full, keep searching with
             // the entries already stored so no legal payment is discarded.
             if (failed.Count < EffectiveSearchBudget) failed[key] = path.Count;
+            orderedStates++;
             LastSearchStates++;
             SearchStatesTotal++;
             OrderedSearchStatesTotal++;
@@ -759,9 +846,15 @@ public sealed partial class ManaPaymentResolver
                 return (step.Source, step.Ability, Required: pending[step.Source] > 0, Contributes: contributes);
             }).OrderByDescending(step => step.Required).ThenByDescending(step => step.Contributes)
                 .ThenByDescending(step => step.Ability.ExtraCost?.Mana != null).ToList();
+            // A tapped creature can still be sacrificed (CR 601.2g). Its
+            // untapped classmate may still tap for its own mana first.
+            object ChoiceKey(ICard card) => choiceGroups!.TryGetValue(card, out var kind)
+                ? (kind, state.Tapped.Contains(card)) : Equivalence(card);
+
+            Func<ICard, object>? costChoiceKey = choiceGroups is null ? ordinaryChoiceKey : ChoiceKey;
             foreach (var (source, ability, stillRequired, contributes) in candidates)
             {
-                if (firstWitness && best != null) break;
+                if (Stopped() || firstWitness && best != null) break;
                 if (!stillRequired && IsSaturated(state, ability)) continue;
                 // CR 106.4, 605.3a. An activation can change the projected read
                 // of a later one even if all of its own mana stays in the pool.
@@ -771,16 +864,21 @@ public sealed partial class ManaPaymentResolver
                     && (!stillRequired || manual && !cost.HybridResolutions().Any(plain => Helps(plain, Count(opening), ProjectedManaAbility.CountsOf(ability)))))
                     continue;
                 foreach (var (step, next) in state.Advance(ability, spend, keepLastLife: keepLastLife,
-                             reservedLife: reservedLife, equivalent: Equivalence, demand: cost.MaximumManaPayment,
-                             anySource: anySource, openingReads: openingReads))
+                             reservedLife: reservedLife, equivalent: costChoiceKey, demand: cost.MaximumManaPayment,
+                             anySource: anySource, openingReads: openingReads, canContinue: withinBudget))
                 {
+                    if (Stopped() || firstWitness && best != null) break;
+                    if (!CanContinue()) break;
                     // A neutral conversion must change a resource or the
                     // usable pool. Clamping the count also bounds a loop
                     // that only produces unusable surplus.
-                    if (!stillRequired && ResourceKey(next) == key) continue;
+                    var nextKey = stillRequired ? null : ResourceKey(next);
+                    if (nextKey == key) continue;
                     if (stillRequired) pending[source]--;
                     path.Add(step);
-                    Visit(next);
+                    // Pending required uses and spending rank depend on the
+                    // step just added. Otherwise the key was already computed.
+                    Visit(next, preserveSpending ? null : nextKey);
                     path.RemoveAt(path.Count - 1);
                     if (stillRequired) pending[source]++;
                 }
@@ -810,7 +908,7 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial)) continue;
+                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial) && !exhausted) continue;
                 return false;
             }
             return true;
@@ -823,10 +921,11 @@ public sealed partial class ManaPaymentResolver
             if (at == omitted) at++;
             if (at == path.Count)
                 return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife);
+            if (!CanContinue()) return false;
             var step = path[at];
             var objects = (step as ProjectedManaAbility)?.CostObjects;
             foreach (var (_, next) in state.Advance(step, spend, objects: objects, keepLastLife: keepLastLife,
-                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true))
+                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true, canContinue: withinBudget))
                 if (CanPayWithout(omitted, at + 1, next)) return true;
             return false;
         }
@@ -839,7 +938,8 @@ public sealed partial class ManaPaymentResolver
                 .Append('/').Append(state.UncertainDamage).Append(':');
             foreach (var path in state.DamagePaths) key.Append(path.Key).Append(';');
             key.Append(':');
-            WriteObjectCounts(state.Tapped);
+            WriteObjectCounts(choiceGroups is null ? state.Tapped : state.Tapped.Where(card =>
+                !choiceGroups.ContainsKey(card) || !state.Unavailable.Contains(card)));
             key.Append(':');
             WriteObjectCounts(state.Unavailable);
             key.Append(':');
@@ -858,7 +958,7 @@ public sealed partial class ManaPaymentResolver
             key.Append(':');
             if (everySource || required >= 0)
                 foreach (var count in pending.Values) key.Append(count).Append(',');
-            if (keysSpending) key.Append(':').Append(Spending());
+            if (preserveSpending) key.Append(':').Append(Spending());
             return key.ToString();
 
             void WriteObjectCounts(IEnumerable<ICard> objects)
@@ -887,9 +987,14 @@ public sealed partial class ManaPaymentResolver
             }
         }
 
-        // The mana type as the state tells it: -1 for one only its amount matters.
-        int Kind(ManaUnit unit) =>
-            apart is null || unit.Restriction is not null || apart[Array.IndexOf(ManaTypes, unit.Color)] ? (int)unit.Color : -1;
+        // Each duration has its own range of mana types (CR 500.5). Within
+        // that range -1 is the type whose color only pays generic costs.
+        int Kind(ManaUnit unit)
+        {
+            var type = apart is null || unit.Restriction is not null || apart[Array.IndexOf(ManaTypes, unit.Color)]
+                ? (int)unit.Color : -1;
+            return type + (int)unit.Lasts * (ManaTypes.Length + 1);
+        }
 
         int Ordinal(ICard source)
         {
@@ -904,6 +1009,21 @@ public sealed partial class ManaPaymentResolver
             if (!restrictions.TryGetValue(restriction, out var id)) restrictions.Add(restriction, id = restrictions.Count + 1);
             return id;
         }
+    }
+
+    private sealed class OrderedManaSearchLimitException(string message) : InvalidOperationException(message);
+
+    private static void ReportOrderedLimit(Player payer, ManaCost cost, int states, int work)
+    {
+        const string key = "Ordered mana search limit";
+        var players = payer.Game?.Players ?? [payer];
+        var board = string.Join(" | ", players.Select((player, seat) =>
+            $"seat {seat + 1}{(ReferenceEquals(player, payer) ? " (payer)" : "")}: "
+            + string.Join(", ", player.Zones.Battlefield.CardsView.Select(card =>
+                card.Name + (card is Permanent { IsTapped: true } ? " (tapped)" : "")))));
+        Game.EngineDiagnostics.ReportOnce(payer, key,
+            new OrderedManaSearchLimitException($"Ordered mana search stopped at {states} states and {work} search steps."),
+            $"{key} on turn {payer.Game?.TurnNumber} for {cost.ToBraceString()}. Pool {payer.ManaPool.Counts}. {board}");
     }
 
     public bool AutoPayDeclinesOnlyForLastLife(Players.Player payer, ManaCost cost)
