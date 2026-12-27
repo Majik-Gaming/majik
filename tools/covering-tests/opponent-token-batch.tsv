@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/OpponentTokenBatchInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.OpponentTokenBatchInAGameTests	-	opponent count at resolution and batch replacement
+Majik.Core.Api.Tests/Families/OpponentCreatureTokensSpellGame.cs	Majik.Core.Api.Tests	method	Families.InstructionSpellProofTests.EachRow_HasItsGames	-	opponent token spell row has a proof game
+Majik.Core.Api.Tests/Families/ChapterEffectProof.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	chapters play counted batches and their token bodies
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.OpponentTokenBatchInAGameTests	-	exact wording and other token bodies
+Majik.Core/Definitions/Quantities/PlayerCounts.cs	Majik.Core.Api.Tests	class	Families.OpponentTokenBatchInAGameTests	-	current opponents of the resolving controller
+Majik.Core/Players/Agents/TokenTriggerValue.cs	Majik.Core.Api.Tests	class	Families.OpponentTokenBatchInAGameTests	-	both bots use the same live count

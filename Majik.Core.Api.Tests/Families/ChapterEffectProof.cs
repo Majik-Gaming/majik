@@ -2,6 +2,7 @@ using System.Globalization;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -42,7 +43,8 @@ internal abstract class ChapterEffectProof
             yield return Sized(token.Power + 1, token.Toughness);
             yield return Sized(token.Power, token.Toughness + 1);
             yield return words.Replace("creature token", "artifact creature token", StringComparison.Ordinal);
-            yield return token.Keywords.Count == 0 ? $"{words} with flying" : words.Replace(" with flying", "", StringComparison.Ordinal);
+            yield return token.Keywords.Count == 0 ? $"{words} with flying"
+                : words.Replace(" with " + token.Keywords[0].ToLowerInvariant(), "", StringComparison.Ordinal);
             yield return words.Replace("create ", "Create ", StringComparison.Ordinal);
         }
         else if (effect is EffectDef.DiscardThenDrawThatMany)
@@ -67,8 +69,12 @@ internal abstract class ChapterEffectProof
     {
         private List<Permanent> Made => ChapterSagaGame.Tokens(scene.You, token.Subtypes[0].ToString());
 
-        internal override int EachTime(EffectDef expected) =>
-            ((QuantityDef.Fixed)((EffectDef.CreateCreatureTokens)expected).Count).Value;
+        internal override int EachTime(EffectDef expected) => (EffectDef.CreateCreatureTokens)expected switch
+        {
+            { Count: QuantityDef.Fixed count } => count.Value,
+            { OpponentMultiplier: { } each } => each * (scene.Game.Players.Count - 1),
+            _ => throw new NotSupportedException("The chapter proof needs the printed token count."),
+        };
 
         internal override int Done() => Made.Count;
 
@@ -80,7 +86,11 @@ internal abstract class ChapterEffectProof
                 made.GetEffectivePower().Should().Be(wanted.Power);
                 made.GetEffectiveToughness().Should().Be(wanted.Toughness);
                 CardColors.GetColors(made).Should().Equal(wanted.Colors);
-                made.HasEffectiveKeyword("Flying").Should().Be(wanted.Keywords.Contains("Flying"));
+                made.GetEffectiveSubtypes().Should().Equal(wanted.Subtypes);
+                CurrentCharacteristics.Types(made).Should().BeEquivalentTo(wanted.ExtraTypes.Prepend(CardType.Creature));
+                made.TokenDefinition!.Keywords.Should().BeEquivalentTo(wanted.Keywords);
+                made.Owner.Should().BeSameAs(scene.You);
+                made.Controller.Should().BeSameAs(scene.You);
             }
         }
     }

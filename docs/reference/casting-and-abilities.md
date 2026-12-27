@@ -745,6 +745,13 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
 
+### Tokens counted per opponent
+
+A token instruction can count each remaining opponent of the resolving controller (CR 102.2, 109.5, 608.2h, 800.4a).
+Multiply that count by the printed number per opponent and create one batch for the controller (CR 111.2, 701.7a).
+Apply creation replacements to that batch. The token description uses the same reader as an ordinary creature token.
+Spells, Saga chapters and supported trigger frames use this count for unconditional creation.
+
 ### Tokens counted from a combat hit
 
 The triggered product binds "create that many" when its event supplies the actual damage dealt to a player in one

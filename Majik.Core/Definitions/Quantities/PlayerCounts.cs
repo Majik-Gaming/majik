@@ -24,6 +24,8 @@ public abstract partial record QuantityDef
 
         internal override int For(Player you) =>
             you.Game is { } game ? game.Players.Count(player => !ReferenceEquals(player, you) && !player.HasLost) : 0;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.Opponents()";
     }
 
     /// <summary>"The number of players you attacked this combat" (CR 508.6): the declared attacks

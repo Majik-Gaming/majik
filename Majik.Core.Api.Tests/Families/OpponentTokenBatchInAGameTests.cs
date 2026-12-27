@@ -1,0 +1,324 @@
+using Majik.Bot;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Simulation;
+using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[Trait("Category", "DeckCardBehaviour")]
+public sealed partial class OpponentTokenBatchInAGameTests
+{
+    private const string Klingons = "for each opponent, you create a 2/1 red Klingon Warrior creature token with haste";
+    private const string Robots = "for each opponent, you create a 2/2 colorless Robot Villain artifact creature token";
+    private const string Villains = "for each opponent, you create a 2/1 black Villain creature token with menace";
+    private const string SpellFamily = "line." + InstructionSpellFamily.FamilyName;
+    private const string Row = OpponentCreatureTokensSpellRow.Partition;
+    private const string Saga = "II — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.";
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [ProvesFamily(SpellFamily, Scenario.Baseline, Partition = Row)]
+    [ProvesFamily(SpellFamily, Scenario.ThreeSeats, Partition = Row)]
+    public async Task TheResolvingControllerCreatesTheWholeBatch(int seats)
+    {
+        using var game = Table(seats);
+        var card = PutSpell(game, game.Alice, Villains);
+        Assert.True(await game.CastAsync(game.Alice, card));
+        await game.ResolveAsync();
+
+        var tokens = Tokens(game.Alice).ToArray();
+        Assert.Equal(seats - 1, tokens.Length);
+        Assert.All(tokens, token =>
+        {
+            Assert.Equal("Villain Token", token.Name);
+            Assert.True(token.HasEffectiveKeyword("Menace"));
+            Assert.Same(game.Alice, token.Owner);
+        });
+        Assert.All(game.Game.Players.Skip(1), opponent => Assert.Empty(Tokens(opponent)));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    public async Task ChapterTwoCreatesOneReplaceableBatchAndOneWatcherFiring(int seats, bool artifacts)
+    {
+        using var game = Table(seats);
+        var words = artifacts ? Robots : Klingons;
+        await ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives");
+        var watch = CardDefinition.Enchantment("Batch Watcher", "{0}")
+            .WithAbility(new TriggeredAbilityDef(
+                new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), OneOrMore: true),
+                new EffectDef.GainLife(QuantityDef.Of(1))))
+            .Build();
+        await game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(watch, game.Alice));
+        var life = game.Alice.LifeTotal;
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (intent, _) => ReferenceEquals(intent.Controller, game.Alice),
+            (intent, _) => intent with { Count = Math.Min(intent.Count, 4) },
+            tag: "Token limit"));
+        game.Services.Replacements.OrderChooser = (_, options) =>
+            options[0].Contains("Parallel Lives", StringComparison.Ordinal) ? 0 : 1;
+        var saga = await ChapterSagaGame.Enter(game, game.Alice, ChapterSagaGame.Lines(("II", words + ".")));
+        Assert.Empty(Tokens(game.Alice));
+
+        var moves = game.Record<CardMovedEvent>();
+        ChapterSagaGame.Change(game, saga, 1);
+        await game.ResolveAsync();
+
+        // Doubling can make the limit apply to the same event; only one group enters (CR 614.16, 616.1).
+        var tokens = Tokens(game.Alice).ToArray();
+        Assert.Equal(Math.Min(2 * (seats - 1), 4), tokens.Length);
+        var entry = Assert.Single(moves.Where(move => move.Card is Permanent { IsToken: true })
+            .Select(move => move.Simultaneous).Distinct());
+        Assert.NotNull(entry);
+        Assert.Equal(life + 1, game.Alice.LifeTotal);
+        Assert.All(tokens, token =>
+        {
+            Assert.Equal(artifacts ? "Robot Villain Token" : "Klingon Warrior Token", token.Name);
+            Assert.Equal(artifacts, token.HasType(CardType.Artifact));
+            Assert.Equal(!artifacts, token.HasEffectiveKeyword("Haste"));
+            Assert.Equal((2, artifacts ? 2 : 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+            Assert.Equal(artifacts ? Array.Empty<ManaColor>() : [ManaColor.Red], token.GetEffectiveColors());
+        });
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheFiringKeepsItsControllerAfterTheStolenSagaLeaves(int seats)
+    {
+        using var game = Table(seats);
+        var saga = await ChapterSagaGame.Enter(game, game.Alice, Saga);
+        using (game.Game.EnterScope())
+        {
+            saga.ChangeController(game.Bob);
+            ChapterSagaGame.Change(game, saga, 1);
+            game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            saga.ChangeController(game.Alice);
+        }
+        await ScenarioKit.Cast(game, game.Alice, "Disenchant", "1W", saga);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, saga.Zone);
+        Assert.Equal(seats - 1, Tokens(game.Bob).Count());
+        Assert.Empty(Tokens(game.Alice));
+    }
+
+    [Fact]
+    [ProvesFamily(SpellFamily, Scenario.Replacement, Partition = Row)]
+    public async Task ACountedSpellIsDoubledAsOneBatch()
+    {
+        using var game = Table(4);
+        await ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives");
+        Assert.True(await game.CastAsync(game.Alice, PutSpell(game, game.Alice, Villains)));
+        var batches = game.Record<CardsMovedTogetherEvent>();
+
+        await game.ResolveAsync();
+
+        var entries = Assert.Single(batches, batch =>
+            batch.Moves.Moves.Any(move => move.Card is Permanent { IsToken: true }));
+        Assert.Equal(6, entries.Moves.Moves.Count);
+        Assert.Equal(6, Tokens(game.Alice).Count());
+    }
+
+    [Fact]
+    [ProvesFamily(SpellFamily, Scenario.ControlChange, Partition = Row)]
+    [ProvesFamily(SpellFamily, Scenario.LastKnownInformation, Partition = Row)]
+    public async Task ASpellCastFromAnotherPlayersExileWorksAfterTheOriginalIsCountered()
+    {
+        using var game = Table(4);
+        var original = PutSpell(game, game.Alice, Villains);
+        Assert.True(await game.CastAsync(game.Alice, original));
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
+        await game.ResolveAsync();
+        Assert.Empty(Tokens(game.Alice));
+
+        var card = PutSpell(game, game.Alice, Villains, ZoneType.Exile);
+        game.SetTurn(game.Bob);
+        ExilePlayPermission.Grant(card, game.Bob, PermittedCastPrice.ItsManaCost);
+        var way = PlayPermissions.Casts(game.Bob, game.Players, game.Bob, 1).Single(option => option.Card == card);
+        Assert.True(await game.ActAsync(game.Bob, new PriorityAction.CastSpell(card, [], AlternativeCost: way.Cost)));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, Tokens(game.Bob).Count());
+        Assert.Empty(Tokens(game.Alice));
+    }
+
+    [Fact]
+    public async Task ForksCountTheirOwnSeatsWhenTheActivePlayerLeaves()
+    {
+        using var game = Table(4);
+        game.SetTurn(game.Bob);
+        var saga = await ChapterSagaGame.Enter(game, game.Alice, Saga);
+        ChapterSagaGame.Change(game, saga, 1);
+        using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Bob);
+        var fork = SandboxGame.From(game.Players, new GameRandom(7), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards!);
+        Assert.True(fork.State.IsComplete);
+
+        using (fork.Driver.Open())
+        {
+            fork.Game.Leave(fork.Game.Players[1], LeaveReason.Conceded);
+            await fork.Driver.PriorityRoundAsync();
+        }
+        Assert.Equal(2, Tokens(fork.Game.Players[0]).Count());
+        Assert.False(game.Bob.HasLost);
+        Assert.Empty(Tokens(game.Alice));
+
+        await game.ResolveAsync();
+        Assert.Equal(3, Tokens(game.Alice).Count());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [ProvesFamily(SpellFamily, Scenario.Copy, Partition = Row)]
+    public async Task ASpellCopyMakesItsOwnMultipliedBatch(int seats)
+    {
+        using var game = Table(seats);
+        var card = PutSpell(game, game.Alice, "create three 1/1 white Human creature tokens for each opponent");
+        Assert.True(await game.CastAsync(game.Alice, card));
+        await ScenarioKit.Cast(game, game.Bob, "Twincast", "UU", game.Services.Stack.Top!);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(3 * (seats - 1), Tokens(game.Alice).Count());
+        Assert.Equal(3 * (seats - 1), Tokens(game.Bob).Count());
+        Assert.All(Tokens(game.Bob), token => Assert.Same(game.Bob, token.Owner));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EachBotUsesTheCurrentOpponentCountToOrderTheChapter(int seats)
+    {
+        using var game = Table(seats);
+        var definition = CardDefinition.Enchantment("Two Chapter Firings", "{0}").WithSubtypes(CardSubtype.Saga)
+            .WithAbility(new ChapterDef(Seq.Of(1), Read(Klingons)))
+            .WithAbility(new ChapterDef(Seq.Of(1), Read("create a 2/2 green Bear creature token. Exile it at the beginning of the next end step")))
+            .Build();
+        await game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(definition, game.Alice));
+        using (game.Game.EnterScope()) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var firings = game.Services.Stack.GetAll().OfType<TriggeredAbility>().ToArray();
+        Assert.Equal(2, firings.Length);
+        var counted = Assert.Single(firings, firing => TokenTriggerValue.Of(firing) == seats - 1);
+        var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+
+        IPlayerAgent[] bots = [new HeuristicBotAgent(), new BotPlayerAgent(game.Alice, new BotConfig("Midrange"))];
+        foreach (var bot in bots)
+        {
+            var order = await bot.OrderTriggersAsync(game.Context(game.Alice), firings);
+            Assert.Same(counted, seats == 4 ? order[0] : order[1]);
+        }
+        Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 100)]
+    public async Task AnEmptyCountDoesNothingAndAHundredEntrantsStillFormOneBatch(bool hasOpponent, int expected)
+    {
+        using var game = Table(2);
+        using var scope = game.Game.EnterScope();
+        if (!hasOpponent) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        var batches = game.Record<CardsMovedTogetherEvent>();
+        var effect = Read(Klingons) with { Count = new QuantityDef.Scaled(new QuantityDef.Opponents(), 100) };
+
+        await effect.Resolve(new EffectContext(new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), null));
+
+        Assert.Equal(expected, Tokens(game.Alice).Count());
+        if (hasOpponent) Assert.Equal(expected, Assert.Single(batches).Moves.Moves.Count);
+        else Assert.Empty(batches);
+    }
+
+    [Theory]
+    [InlineData(Klingons, 1)]
+    [InlineData(Robots, 1)]
+    [InlineData(Villains, 1)]
+    [InlineData("for each opponent, create two 2/2 green Bear creature tokens", 2)]
+    [InlineData("create three 1/1 white Human creature tokens for each opponent", 3)]
+    [InlineData("create a 1/1 black Rat creature token for each opponent you have", 1)]
+    [InlineData("for each opponent, create Voja, Friend to Elves, a legendary 3/3 green and white Wolf creature token", 1)]
+    public void OnlyTheCountChangesTheTokenShapeAndTheWordingRoundTrips(string words, int each)
+    {
+        var effect = Read(words);
+        Assert.Equal(each, effect.OpponentMultiplier);
+        Assert.False(effect.EachPlayer);
+        Assert.Equal(words, Grammar.Engine.Start().Render(NodeKind.Effect, effect));
+        Assert.Contains("new QuantityDef.Opponents", effect.SourceIn(new DefinitionSourceWriter("Token Batch Fixture")),
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("for each opponent who attacked you, create a 1/1 white Human creature token")]
+    [InlineData("for each opponent you attacked this turn, create a tapped and attacking 2/1 red Klingon Warrior creature token with haste")]
+    [InlineData("for each opponent, create a 1/1 white Human creature token that's tapped and attacking that player")]
+    [InlineData("for each opponent, you create a 2/2 black Zombie creature token unless that player sacrifices a creature of their choice")]
+    [InlineData("for each opponent, that player creates a 1/1 white Human creature token")]
+    [InlineData("create a 1/1 white Human creature token for each opponent who controls a creature")]
+    [InlineData("for each opponent, create a 1/1 white Human creature token for each opponent")]
+    public void AnOpponentSpecificRiderIsUnread(string words) =>
+        Assert.Null(Grammar.Engine.Start().Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, new Phrase(words)));
+
+    [Theory]
+    [InlineData("Age of Ultron", 2)]
+    [InlineData("Birth of the Imperium", 1)]
+    [InlineData("Endless Ranks of HYDRA", 1)]
+    [InlineData("Sins of the Father", 2)]
+    [InlineData("Vault 11: Voter's Dilemma", 1)]
+    public void ThePrintedOperandHasOneReaderAndSource(string name, int number)
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var line = Assert.Single(PrintedLines.Of(card), printed => printed.Number == number);
+        var owner = Assert.Single(DefinitionGenerator.Readers, family => family.Read(card, line) is not null);
+        var reading = owner.Read(card, line)!;
+        Assert.Equal(line.RecordText, owner.TryRender(reading));
+        Assert.Equal(reading, owner.Uncite(owner.Cite(reading), card));
+        var effect = owner is SpellLineFamily spell ? spell.DefineSpell(reading)!.Effect
+            : Assert.IsType<ChapterDef>(Assert.Single(owner.Define(reading)!.Value)).Effect;
+        Assert.NotNull(Assert.IsType<EffectDef.CreateCreatureTokens>(effect).SourceIn(new DefinitionSourceWriter(name)));
+    }
+
+    private static TestGame Table(int seats) =>
+        new(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+
+    private static Card PutSpell(TestGame game, Player player, string words, ZoneType zone = ZoneType.Hand)
+    {
+        var row = new CardEntity { Name = "Token Batch Fixture", TypeLine = "Sorcery", ManaCost = "{0}", Layout = "normal",
+            OracleText = char.ToUpperInvariant(words[0]) + words[1..] + "." };
+        var definition = DefinitionGenerator.Generate(row).Card!.Definition;
+        return game.Place(player, (Card)DefinitionBuild.Build(definition, player), zone);
+    }
+
+    private static EffectDef.CreateCreatureTokens Read(string words) =>
+        Assert.IsType<EffectDef.CreateCreatureTokens>(
+            Grammar.Engine.Start().Read<EffectDef.CreateCreatureTokens>(NodeKind.Effect, new Phrase(words)));
+
+    internal static IEnumerable<Permanent> Tokens(Player player) =>
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken);
+}
