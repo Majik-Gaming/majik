@@ -50,7 +50,7 @@ public sealed class CounterExileFacesInAGameTests
 
         await ExilesTheCard(game, Assert.IsType<Spell>(game.Services.Stack.Top), card);
 
-        // CR 715.3d. Only an Adventure spell that resolves lets its controller cast the card from exile.
+        // CR 716.3d. Only an Adventure spell that resolves lets its controller cast the card from exile.
         game.AddMana(game.Bob, "2RR");
         Assert.Empty(Offers(game, card));
     }
