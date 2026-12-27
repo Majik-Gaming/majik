@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "ca9552cdb0cd6b0570eb5b0f8150edbb1c02374c",
-    "measured": "2026-12-27T00:13Z",
+    "revision": "6575d6e6ee3f8340e08802ce2d5426c210e73799",
+    "measured": "2026-12-27T01:43Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":17,"deckProblems":0},"fourSeats":{"refusedCards":17,"deckProblems":0}},
@@ -60,5 +60,5 @@
   ],
   "missingCards": 1355,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"ca9552cdb0cd6b0570eb5b0f8150edbb1c02374c","measured":"2026-12-27T00:13Z","count":28,"names":["Ancestral Vision","Atraxi Warden","Corpulent Corpse","Crashing Footfalls","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Gargadon","Giant Dustwasp","Heroes Remembered","Impulse","Keldon Halberdier","Knight of Old Benalia","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shiko and Narset, Unified","Shimmer of Possibility","Shivan Meteor","Sol Talisman","Velomachus Lorehold","Viscerid Deepwalker"],"currentDeckCount":4}
+  "beingChecked": {"revision":"6575d6e6ee3f8340e08802ce2d5426c210e73799","measured":"2026-12-27T01:43Z","count":35,"names":["Aligned Heart","Ancestral Vision","Assemble the Legion","Atraxi Warden","By Force","Collision // Colossus","Corpulent Corpse","Crashing Footfalls","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Expansion // Explosion","Gargadon","Giant Dustwasp","Heroes Remembered","Impulse","Integrity // Intervention","Keldon Halberdier","Knight of Old Benalia","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Repudiate // Replicate","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shiko and Narset, Unified","Shimmer of Possibility","Shivan Meteor","Sol Talisman","Velomachus Lorehold","Viscerid Deepwalker"],"currentDeckCount":6}
 }
