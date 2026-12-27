@@ -21,8 +21,7 @@ public sealed partial class GroupGoadInAGameTests
     {
         const int seed = 125;
         var repo = EmbeddedCardRepository.Shared;
-        var refused = Assert.Single(CardPlayability.RefusedIn([Decorum, "Fast Forward"], repo, seats));
-        Assert.Equal("Fast Forward", refused.Name);
+        Assert.Empty(CardPlayability.RefusedIn([Decorum, "Fast Forward"], repo, seats));
         using var live = Position();
         var livePrompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => livePrompts.Writer.TryWrite(p));

@@ -54,6 +54,14 @@ public abstract record CostAmount
             ?? throw new InvalidOperationException($"Pricing {spell.Name} requires the turn's history.");
     }
 
+    /// <summary>Distinct opponents the caster declared attacks against this turn (CR 508.6, 800.4i).</summary>
+    internal sealed record OpponentsAttackedThisTurn : CostAmount
+    {
+        private static readonly QuantityDef.OpponentsAttackedThisTurn Count = new();
+
+        internal override int Read(ICard spell, Player caster, IEnumerable<Player>? players) => Count.For(caster);
+    }
+
     internal sealed record BasicLandTypes : CostAmount
     {
         internal override int Read(ICard spell, Player caster, IEnumerable<Player>? players) => DomainRules.CountTypes(caster);

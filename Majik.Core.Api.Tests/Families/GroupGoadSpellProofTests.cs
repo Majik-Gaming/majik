@@ -46,11 +46,10 @@ public sealed class GroupGoadSpellProofTests(ITestOutputHelper output)
         new InstructionSpellProof().Sweep(Row, variant, (name, form) => Game.PlayCard(name, form), output);
 
     // CR 102.2–3, 109.5: each opponent's creature is goaded; a teammate is not an opponent.
-    // Play the second paragraph in isolation, since the cost of the whole card still has no reader.
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task FastForwardsSecondParagraphExcludesTeammates(int seats)
+    public async Task FastForwardExcludesTeammates(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
         var teams = seats == 4 ? ImmutableDictionary<int, int>.Empty.Add(0, 1).Add(1, 1).Add(2, 2).Add(3, 2) : null;
@@ -66,15 +65,14 @@ public sealed class GroupGoadSpellProofTests(ITestOutputHelper output)
         var spell = Assert.IsType<SpellDef>(family.DefineSpell(reading));
         Assert.Empty(spell.Targets);
 
-        var fixture = CardDefinition.Sorcery("Group goad paragraph", "{R}").Spell(static _ => { }, spell.Effect);
-        var card = game.Place(game.Alice, DefinitionBuild.Build(fixture, game.Alice), ZoneType.Hand);
-        game.AddMana(game.Alice, "R");
+        var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+        game.AddMana(game.Alice, "4R");
         Assert.True(await game.CastAsync(game.Alice, card));
         await game.ResolveAsync();
         var firstOpponent = seats == 4 ? 2 : 1;
         Assert.All(creatures.Take(firstOpponent), p => Assert.Null(game.Game.GoaderIdsInTurnOrder(p)));
         Assert.All(creatures.Skip(firstOpponent), p => Assert.Equal([game.Alice.Id], game.Game.GoaderIdsInTurnOrder(p)));
-        Assert.False(row.IsImplemented);
+        Assert.True(row.IsImplemented);
 
         if (seats == 4)
         {
