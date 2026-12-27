@@ -109,6 +109,23 @@ public sealed class RemovalWithARiderIsJudgedTests
         Assert.True(Offered());
     }
 
+    [Theory]
+    [InlineData("Ornithopter", true, false)]
+    [InlineData("Ornithopter", false, true)]
+    [InlineData("Craw Wurm", true, true)]
+    public void BothBotsPriceTheFreeCastUsingOnlyThePublicPosition(string target, bool hasLibrary, bool worthwhile)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, target);
+        if (hasLibrary) game.Place(game.Bob, "Forest", ZoneType.Library);
+        var spell = game.Place(game.Alice, "Transforming Flourish", ZoneType.Hand);
+        game.AddMana(game.Alice, "2R");
+        var context = game.Context(game.Alice);
+
+        Assert.Equal(worthwhile, CastJudge.WouldCast(context, spell));
+        Assert.Equal(!worthwhile, EmptySpellRule.DoesNothing(context, game.Alice, spell, free: false));
+    }
+
     private static bool HarmsTheFirstTarget(EffectDef effect) =>
         effect is EffectDef.Instructions steps
             ? steps.Steps.Any(HarmsTheFirstTarget)

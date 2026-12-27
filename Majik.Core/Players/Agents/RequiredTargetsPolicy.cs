@@ -61,7 +61,7 @@ public static class RequiredTargetsPolicy
             if (changes.Exists(other => other.Helps && other.Who is Affected.Target helped && helped.Slot == slot)) continue;
             var target = spec(slot);
             // An ability that only holds a permanent has no policy of its own: one target is judged here.
-            var judged = target.Min >= (change.Holds ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
+            var judged = target.Min >= (change.Holds || change.OffersControllerAFreeSpell ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
             if (judged && !WorthNaming(change, target, chooser, ctx)) return false;
         }
         return true;
@@ -125,7 +125,12 @@ public static class RequiredTargetsPolicy
                 && self.Game?.AreOpponents(self.Id, permanent.Controller!.Id) != false;
             if (!Touches(change, permanent)) idle++;
             // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
-            else if (theirs) gains.Add(SacrificeTradePolicy.GiveUpValue(permanent));
+            else if (theirs)
+            {
+                var gain = RemovalValue(permanent, change.OffersControllerAFreeSpell);
+                if (change.OffersControllerAFreeSpell && gain <= 0) idle++;
+                else gains.Add(gain);
+            }
             else if (!SacrificeSituation.IsDoomed(permanent)) costs.Add(SacrificeTradePolicy.GiveUpValue(permanent));
             else if (change.Returns) gains.Add(1);
             else idle++;
@@ -137,6 +142,15 @@ public static class RequiredTargetsPolicy
         if (added <= 0) return true;
         costs.Sort();
         return gains.Sum() > costs.Take(added).Sum();
+    }
+
+    // The hidden part of the library is never inspected. A free cast can replace a small permanent
+    // with a better one, using the same estimate for the original spell and either demonstrate copy.
+    internal static int RemovalValue(Permanent permanent, bool offersFreeSpell)
+    {
+        const int freeSpellValue = 6;
+        var gain = SacrificeTradePolicy.GiveUpValue(permanent);
+        return offersFreeSpell && permanent.Controller is { Zones.Library.Count: > 0 } ? gain - freeSpellValue : gain;
     }
 
     /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>

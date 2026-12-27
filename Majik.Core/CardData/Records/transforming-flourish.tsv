@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transforming Flourish	hash	49ae9780b8edcaf4	
+Transforming Flourish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Transforming Flourish	1	family:demonstrate(1)	Demonstrate
+Transforming Flourish	2	family:spell-instruction(destroy-then-exile-until-nonland;destroy target artifact or creature you don't control. If that permanent is destroyed this way%2C its controller exiles cards from the top of their library until they exile a nonland card%2C then they may cast that card without paying its mana cost)	Destroy target artifact or creature you don't control. If that permanent is destroyed this way, its controller exiles cards from the top of their library until they exile a nonland card, then they may cast that card without paying its mana cost.

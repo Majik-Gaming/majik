@@ -818,6 +818,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 ? polarity == TargetPolarity.Beneficial : polarity != TargetPolarity.Harmful;
         }
 
+        if (AttackRewardPolicy.HostForCast(ctx, ctx.Self, request) is { } curseHost)
+            return Task.FromResult<IReadOnlyList<object>>([curseHost]);
+
         // Engine-supplied candidate list takes precedence. Rank them so the
         // "first N" pick is actually the most-impactful N, not the first N
         // by insertion order. Buff-style effects (label hints like "you
@@ -1333,7 +1336,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
-        var defender = targets[0].Opponent;
+        var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self) is { } rewards
+            ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
+            : targets[0].Opponent;
         object AimOf(Permanent attacker)
         {
             var legal = request.DefendersFor(attacker, attackable);

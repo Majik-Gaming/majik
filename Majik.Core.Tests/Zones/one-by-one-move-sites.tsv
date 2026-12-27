@@ -19,7 +19,7 @@ loop	CardData/Factories/WrennAndRealmbreakerFactory.cs	1
 loop	CardData/OracleActivatedAbilityBinder.cs	1
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilArtifactToBattlefieldTemplate.cs	1
 loop	Costs/PrintedAlternativeCost.cs	1
-loop	Definitions/Effects/ExileUntilNonlandCastOrHand.cs	1
+loop	Definitions/Effects/ExileFromLibraryUntil.cs	1
 loop	Game/Game.Leaving.cs	2
 loop	Game/MulliganController.cs	1
 loop	Game/OpeningHandLeylineAlternativeCost.cs	1
