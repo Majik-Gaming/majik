@@ -7,9 +7,10 @@ namespace Majik.Bot.Tests.FullGameGate;
 
 /// <summary>
 /// #4199 — the gate's rule for allow-list entries, for both lists: NEW fails;
-/// GONE warns while its item is open and fails as stale once its item is closed,
-/// locally and in CI alike (#5060). Unreadable items only fail the daily
-/// gate (#6206). Main pushes write every GONE entry for the summary and artifact.
+/// GONE warns while its item is open. A closed item (stale) and an unreadable one
+/// fail the daily gate and only warn in every other run (#6206), because an item
+/// changes on the board and not with a pull request.
+/// Main pushes write every GONE entry for the summary and artifact.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class GateAllowListPolicyTests
@@ -44,13 +45,24 @@ public sealed class GateAllowListPolicyTests
     }
 
     [Fact]
-    public void AGoneEntryWithAClosedItem_FailsAsStale_NotAsANewFault()
+    public void AGoneEntryWithAClosedItem_FailsTheDailyGateAsStale_NotAsANewFault()
     {
-        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange], Closed);
+        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange], Closed, itemStateFails: true);
 
         verdict.Failures.Should().ContainSingle().Which.Should()
             .StartWith("STALE ").And.Contain("#3899 is closed").And.Contain("not a new fault");
         verdict.Warnings.Should().BeEmpty();
+    }
+
+    /// <summary>27 December 2026: three issues were closed on the board and every pull request went red.</summary>
+    [Fact]
+    public void ClosingAnItemOnTheBoard_TurnsNoPullRequestRed()
+    {
+        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, GoneSignature], Closed,
+            itemStateFails: GateAllowListPolicy.ItemStateFails("warn", inCi: true));
+
+        verdict.Failures.Should().BeEmpty();
+        verdict.Warnings.Should().HaveCount(2).And.OnlyContain(w => w.StartsWith("STALE ") && w.Contains("is closed"));
     }
 
     [Fact]
@@ -74,14 +86,18 @@ public sealed class GateAllowListPolicyTests
         verdict.Warnings.Should().ContainSingle().Which.Should().StartWith("UNREADABLE ").And.Contain("#3899");
     }
 
-    [Fact]
-    public void AStaleEntryAndAnUnreadableItem_FailOnTheStaleOne()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AStaleEntryAndAnUnreadableItem_AreBothNamed_AndFailOnlyTheDailyGate(bool daily)
     {
         var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, GoneSignature],
-            issue => issue == GoneNoChange.Issue ? false : null);
+            issue => issue == GoneNoChange.Issue ? false : null, itemStateFails: daily);
 
-        verdict.Failures.Should().ContainSingle().Which.Should().StartWith("STALE ").And.Contain("#3899");
-        verdict.Warnings.Should().ContainSingle().Which.Should().StartWith("UNREADABLE ").And.Contain("#3545");
+        var (named, empty) = daily ? (verdict.Failures, verdict.Warnings) : (verdict.Warnings, verdict.Failures);
+        named.Should().HaveCount(2).And.Contain(n => n.StartsWith("STALE ") && n.Contains("#3899"))
+            .And.Contain(n => n.StartsWith("UNREADABLE ") && n.Contains("#3545"));
+        empty.Should().BeEmpty();
     }
 
     [Fact]
@@ -98,7 +114,7 @@ public sealed class GateAllowListPolicyTests
     {
         var legitimateNoOp = new GoneEntry("nochange", "NoChange|Cast|Pyroclasm", null);
         var verdict = GateAllowListPolicy.Judge([], [legitimateNoOp, GoneNoChange, GoneSignature], Unknown,
-            unreadableFails: true, whyUnread: _ => "HTTP 502 Bad Gateway");
+            itemStateFails: true, whyUnread: _ => "HTTP 502 Bad Gateway");
 
         verdict.Failures.Should().HaveCount(2).And.OnlyContain(f => f.StartsWith("UNREADABLE ") && f.Contains("HTTP 502"));
         verdict.Warnings.Should().ContainSingle().Which.Should().Contain("Pyroclasm").And.Contain("no item");
@@ -116,7 +132,7 @@ public sealed class GateAllowListPolicyTests
     [InlineData("warn", false, false)]
     [InlineData("fail", false, true)]
     public void TheModeIsStrictInCiUnlessItIsExactlyWarn(string? mode, bool inCi, bool fails) =>
-        GateAllowListPolicy.UnreadableFails(mode, inCi).Should().Be(fails);
+        GateAllowListPolicy.ItemStateFails(mode, inCi).Should().Be(fails);
 
     /// <summary>GitHub, answering from a script: no test here uses the network.</summary>
     private sealed class FakeGitHub(Func<string, int, HttpResponseMessage> answer) : HttpMessageHandler
@@ -256,7 +272,7 @@ public sealed class GateAllowListPolicyTests
         GoneEntry deleted = new("nochange", "other example", 4292);
 
         var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, closed, deleted], states.IsOpen,
-            unreadableFails: true, whyUnread: states.ProblemWith);
+            itemStateFails: true, whyUnread: states.ProblemWith);
 
         verdict.Warnings.Should().ContainSingle().Which.Should().Contain("#3899 is open");
         verdict.Failures.Should().HaveCount(2).And.Contain(f => f.StartsWith("STALE ") && f.Contains("#3902"))
@@ -355,7 +371,7 @@ public sealed class GateAllowListPolicyTests
         var states = LegacyReader(github);
 
         var judgment = GateAllowListPolicy.Judge([], [GoneNoChange], states.IsOpen,
-            unreadableFails: strict, whyUnread: states.ProblemWith);
+            itemStateFails: strict, whyUnread: states.ProblemWith);
 
         (strict ? judgment.Failures : judgment.Warnings).Should().ContainSingle().Which.Should().Contain("UNREADABLE");
         states.IsOpen(issue).Should().BeNull();
