@@ -1,0 +1,50 @@
+{
+ "name": "pr-7280-quoted-trigger-guard",
+ "pr": 7280,
+ "base": "5cbc89472c832b491dcf6a26653494fc1cadc5ca",
+ "head": "2fc4ab33612b6a996968b17c1758ab0feda0c145",
+ "digest": "426cd9dac7e873ac30acb159ee1ed572e5c5c6a0a18bc0cbeb4bbc264957bd9d",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.BorrowedQuotedTriggerInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Multiplayer.BorrowCreatureThreeSeatTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Tests",
+   "class": "CardData.QuotedAndReminderTriggerGuardTests",
+   "methods": [
+    "NoCardOfThePool_BindsATriggerFromAQuotationOrAReminder"
+   ],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Core.Api.Tests/Definitions/released-cards/grilka-widowed-warrior.txt",
+  "Majik.Core.Api.Tests/Families/BorrowedQuotedTriggerInAGameTests.Combat.cs",
+  "Majik.Core.Api.Tests/Families/BorrowedQuotedTriggerInAGameTests.Extras.cs",
+  "Majik.Core.Api.Tests/Families/BorrowedQuotedTriggerInAGameTests.Replay.cs",
+  "Majik.Core.Api.Tests/Families/BorrowedQuotedTriggerInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/TriggeredEffects/BorrowedQuotedTriggerEffectGame.cs",
+  "Majik.Core.Api.Tests/Families/TriggeredRows/BorrowedQuotedTriggerInstructionGame.cs",
+  "Majik.Core.Tests/Multiplayer/BorrowCreatureThreeSeatTests.cs",
+  "Majik.Core/CardData/Defined/Generated/GrilkaWidowedWarrior.cs",
+  "Majik.Core/CardData/Records/grilka-widowed-warrior.tsv",
+  "Majik.Core/CardData/three-seat-proofs.tsv",
+  "Majik.Core/CardText/Families/TriggeredFrameFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredLineFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredRows/BorrowedQuotedTriggerRow.cs",
+  "Majik.Core/CardText/Families/TriggeredRows/TriggerProduct.cs",
+  "Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs",
+  "Majik.Core/Players/Agents/BorrowedCreaturePolicy.cs",
+  "docs/reference/casting-and-abilities.md",
+  "tools/covering-tests/borrowed-quoted-trigger.tsv"
+ ],
+ "run": 52144151271
+}

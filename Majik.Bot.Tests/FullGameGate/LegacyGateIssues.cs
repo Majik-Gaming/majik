@@ -10,6 +10,20 @@ internal static class LegacyGateIssues
 {
     internal const string Repository = "Majik-Gaming/majik";
 
+    /// <summary>
+    /// Issues that are closed, or gone because they became a Project draft, while a
+    /// Project item carries on their work: the issue, and the number in the item's URL.
+    /// A refusal may go on citing them. They cannot be reopened, and the gate's token
+    /// cannot read the Project, so whoever sets such an item to Done removes its row
+    /// here and the reasons that cite it.
+    /// </summary>
+    internal static readonly FrozenDictionary<int, long> CarriedOn = new Dictionary<int, long>
+    {
+        [4074] = 348745506,
+        [4788] = 348745323,
+        [4802] = 354494331,
+    }.ToFrozenDictionary();
+
     internal static readonly FrozenDictionary<int, string> NodeIds = new Dictionary<int, string>
     {
         [3606] = "I_kwDOQo1KOs8AAAABja9H8g",

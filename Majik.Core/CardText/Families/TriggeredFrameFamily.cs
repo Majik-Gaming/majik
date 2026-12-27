@@ -77,7 +77,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             // the complete frame so optional and ordered effects use the same boundary.
             if (read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
-            if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
+            if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)
+                && !WatchedEventPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node)
@@ -176,7 +177,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
             return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
-                ?? DeathGainControlPartition.Read(trigger, effect, word, condition);
+                ?? DeathGainControlPartition.Read(trigger, effect, word, condition)
+                ?? WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null
@@ -271,6 +273,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // A return from the graveyard is played after the events of the product only.
         if (read is EffectDef.ReturnFromGraveyard || JoinedRow.IsCounterThenTokens(read)
             || JoinedRow.IsLifeThenOptionalReturn(read)) return null;
+        if (read is EffectDef.ShareKeywords) return null;
         if (read is EffectDef.Goad { Who: Affected.Target { JoinedSource: not null } }) return null;
         if (read is EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // Counters on a group or an attached creature are read for spells, with games only there: no triggered line has one.

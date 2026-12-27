@@ -7,9 +7,9 @@ namespace Majik.Bot.Tests.FullGameGate;
 /// (<see cref="NoChangeDetector"/>), each with a category and reason
 /// (<see cref="NoChangeEntry"/>). The gate fails on a signature not listed here
 /// (a new card that does nothing when the bot uses it). A listed one that no
-/// longer occurs warns while its item is open and fails as stale once it is
-/// closed, locally and in CI alike; main pushes list it in the gate summary and artifact
-/// (#4199, <see cref="GateAllowListPolicy"/>).
+/// longer occurs produces a warning. A closed or unreadable tracking item for
+/// that entry fails a strict run. Main pushes list vanished entries in the gate
+/// summary and artifact (#4199, <see cref="GateAllowListPolicy"/>).
 ///
 /// <para>The entries are <c>nochange-allow-list.tsv</c> (#5828), one line each.
 /// Regenerate it with one command (Release, as CI runs the gate):

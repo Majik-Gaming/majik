@@ -16,16 +16,16 @@ NoChange|Activation|Mutavault	LegitimateNoOp	-	Flickerwisp exiles the Mutavault 
 NoChange|Activation|Psychic Frog	Undiagnosed	3661	not yet diagnosed; no gate game reached it on 2026-12-08
 NoChange|Activation|Tamiyo, Seasoned Scholar	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Yawgmoth, Thran Physician	LegitimateNoOp	-	the targeted creature is sacrificed in response, so the ability has no legal target on resolution and draws nothing (CR 608.2b)
-NoChange|Cast|Fatal Push	Defect	3899	the bot aims it at a creature with mana value above the limit (its own Archon of Cruelty), so it does nothing on resolution (CR 608.2b)
-NoChange|Cast|Flashback	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
+NoChange|Cast|Fatal Push	Defect	3661	the bot aims it at a creature with mana value above the limit (its own Archon of Cruelty), so it does nothing on resolution (CR 608.2b)
+NoChange|Cast|Flashback	Defect	3661	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Force of Despair	Undiagnosed	3661	not yet diagnosed
 NoChange|Cast|Inquisition of Kozilek	Undiagnosed	3661	not yet diagnosed
-NoChange|Cast|Kozilek's Command	Defect	3899	X too small for the modes and targets the bot chooses, so they do nothing; to diagnose
-NoChange|Cast|March of Otherworldly Light	Defect	3899	X chosen below the target's mana value, so it does nothing on resolution (CR 608.2b); no gate game reached it on 2026-12-08, the target choice still ignores X
-NoChange|Cast|March of Reckless Joy	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
+NoChange|Cast|Kozilek's Command	Defect	3661	X too small for the modes and targets the bot chooses, so they do nothing; to diagnose
+NoChange|Cast|March of Otherworldly Light	Defect	3661	X chosen below the target's mana value, so it does nothing on resolution (CR 608.2b); no gate game reached it on 2026-12-08, the target choice still ignores X
+NoChange|Cast|March of Reckless Joy	Defect	3661	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Prismatic Ending	Undiagnosed	3661	not yet diagnosed
-NoChange|Cast|Shatterskull Smashing	Defect	3899	X is above 0 and a creature is on the board, but the bot's target pick for the 'up to two' request is empty (TargetPolicy picks nothing for a minimum of 0 over an empty candidate pool, #3900), so it does nothing
-NoChange|Cast|Suppression Ray	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
+NoChange|Cast|Shatterskull Smashing	Defect	3661	X is above 0 and a creature is on the board, but the bot's target pick for the 'up to two' request is empty (TargetPolicy picks nothing for a minimum of 0 over an empty candidate pool, #3900), so it does nothing
+NoChange|Cast|Suppression Ray	Defect	3661	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Violent Outburst	Undiagnosed	3661	not yet diagnosed
-NoChange|Cast|Wrath of the Skies	Defect	3899	its resolution-time 'pay any amount of energy' prompt is answered by the bot's spell X rule (0 once the mana is spent), so it destroys only mana value 0; no gate game reached it on 2026-12-08, the prompt is still the X prompt
+NoChange|Cast|Wrath of the Skies	Defect	3661	its resolution-time 'pay any amount of energy' prompt is answered by the bot's spell X rule (0 once the mana is spent), so it destroys only mana value 0; no gate game reached it on 2026-12-08, the prompt is still the X prompt
 NoChange|Reversed|Kozilek's Command	Defect	3902	paying with an Eldrazi Spawn sacrifice mana ability is reversed with 'Cannot activate mana ability'; the modes and targets it picks are the engine's (#3900); no gate game reached it on 2026-12-08, not shown fixed
