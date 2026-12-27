@@ -61,7 +61,7 @@ public sealed class GateProjectDraftStateTests
         var gone = new GoneEntry("nochange", "fixture", LegacyIssue);
 
         states.ReadOpenItems();
-        var verdict = GateAllowListPolicy.Judge([], [gone], states.IsOpen, unreadableFails: true, whyUnread: states.ProblemWith);
+        var verdict = GateAllowListPolicy.Judge([], [gone], states.IsOpen, itemStateFails: true, whyUnread: states.ProblemWith);
 
         verdict.Failures.Should().ContainSingle().Which.Should().StartWith("STALE ").And.Contain("#3899 is closed");
         verdict.Warnings.Should().BeEmpty();
