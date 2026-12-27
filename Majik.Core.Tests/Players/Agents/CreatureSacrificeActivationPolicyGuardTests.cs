@@ -14,8 +14,9 @@ namespace Majik.Core.Tests.Players.Agents;
 
 /// <summary>
 /// The class: every playable activated ability or spell whose cost sacrifices permanents the player chooses,
-/// of any kind, is weighed by <see cref="CreatureSacrificeActivationPolicy"/>: what it gives up against what it
-/// buys (<see cref="SacrificeGain"/>). One whose effect is not read counts
+/// of any kind, is weighed by <see cref="CreatureSacrificeActivationPolicy"/> using <see cref="SacrificeGain"/>,
+/// or by <see cref="TreasureExileActivationPolicy"/> using the payment and play options this turn.
+/// One whose effect is not read counts
 /// <see cref="CreatureSacrificeActivationPolicy.UnreadGain"/>, and is listed here. The list is shrink-only.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -62,9 +63,11 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
                 var cost = a.Costs.OfType<ISacrificeChoiceCost>().First();
                 var eligible = cost.EligiblePermanents(alice);
                 // A kind the board has none of (a Food, a Desert): the effect is read with the Bears standing in.
-                found.Add((entity.Name,
-                    SacrificeGain.OfAbility(a, cost, alice, game.Players, eligible.Count > 0 ? eligible : [fodder])
-                        is not null));
+                var byTrade = SacrificeGain.OfAbility(a, cost, alice, game.Players, eligible.Count > 0 ? eligible : [fodder])
+                    is not null;
+                var byPlayWindow = TreasureExileActivationPolicy.Judges(a);
+                if (byTrade && byPlayWindow) twice.Add(entity.Name);
+                found.Add((entity.Name, byTrade || byPlayWindow));
             }
         }
         return found;

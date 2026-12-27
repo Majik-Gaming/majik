@@ -1,0 +1,5 @@
+card	line	proved by	text
+Heroes for Hire	hash	da5fba5661063e7e	
+Heroes for Hire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Heroes for Hire	1	family:treasure(you;3;this enters)	When this enchantment enters, create three Treasure tokens.
+Heroes for Hire	2	family:treasure-exile-activation(;Sacrifice a Treasure: Exile the top card of your library. You may play it this turn.)	Sacrifice a Treasure: Exile the top card of your library. You may play it this turn.
