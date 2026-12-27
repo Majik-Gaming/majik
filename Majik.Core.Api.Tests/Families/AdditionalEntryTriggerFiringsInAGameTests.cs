@@ -167,6 +167,11 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     public async Task PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
+        await PlayPanharmonicon();
+    }
+
+    internal static async Task PlayPanharmonicon()
+    {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
         var card = game.Place(game.Alice, Panharmonicon, ZoneType.Hand);
@@ -193,6 +198,11 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     public async Task YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink(int seats)
     {
         using var floor = TestGame.AtLeastSeats(seats);
+        await PlayYarok();
+    }
+
+    internal static async Task PlayYarok()
+    {
         using var game = new TestGame();
         game.SetTurn(game.Alice);
         var card = game.Place(game.Alice, Yarok, ZoneType.Hand);
@@ -227,20 +237,20 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     [InlineData(4)]
     public async Task BothReleasedPermanentsGiveThreeFiringsInACompleteGame(int seats)
     {
-        using var floor = TestGame.AtLeastSeats(seats);
-        using var game = new TestGame();
+        var opponent = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 7)]);
+        using var game = new TestGame(alice: new(Deck: [.. Enumerable.Repeat("Ornithopter", 8)]),
+            bob: opponent, carol: seats == 4 ? opponent : null, dave: seats == 4 ? opponent : null);
         game.Place(game.Alice, Yarok);
         game.Place(game.Alice, Panharmonicon);
         var watcher = game.Place(game.Alice, "Soul Warden");
-        var creature = game.Place(game.Alice, "Ornithopter", ZoneType.Hand);
         var fired = game.Record<TriggeredAbilityTriggeredEvent>();
-        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ =>
-            new PriorityAction.CastSpell(creature, []));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, context =>
+            new PriorityAction.CastSpell(context.Self.Zones.Hand.CardsView.First(card => card.Name == "Ornithopter"), []));
         game.Script(game.Alice).QueueTriggerOrder(triggers => triggers.Reverse().ToArray());
 
-        var result = await game.PlayOnAsync(game.Alice, turn: 1, lastTurn: seats + 1);
+        var result = await game.PlayFromStartAsync(game.Alice, turns: seats + 1).WaitAsync(HangGuard.Bound);
 
-        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView, card => card.Name == "Ornithopter");
         Assert.Equal(3, fired.Where(e => ReferenceEquals(e.Ability.Source, watcher))
             .Select(e => e.Ability.Id).Distinct().Count());
         Assert.Equal(23, game.Alice.LifeTotal);
@@ -278,17 +288,18 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
     [Fact]
     public async Task OneOfTwoLandfallFiringsCanBeDeclinedOnResolution()
     {
-        using var game = new TestGame();
+        using var game = new TestGame(alice: new TestSeat(Deck: ["Island", "Swamp"]));
         Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
         Synthetic(game, game.Alice, new TriggeredAbilityDef(TriggerDef.ObjectEnters.Landfall,
-            new EffectDef.GainLife(new QuantityDef.Fixed(1))) { Optional = true });
+            new EffectDef.Draw(new QuantityDef.Fixed(1))) { Optional = true });
         game.Enter(game.Alice, "Forest");
         Assert.Equal(2, game.Services.Triggers.PendingCount);
 
         game.Script(game.Alice).QueueYesNo(false);
         game.Script(game.Alice).QueueYesNo(true);
         await game.ResolveAsync();
-        Assert.Equal(21, game.Alice.LifeTotal);
+        Assert.Equal("Island", Assert.Single(game.Alice.Zones.Hand.CardsView).Name);
+        Assert.Equal(1, game.Alice.Zones.Library.Count);
     }
 
     [Theory]

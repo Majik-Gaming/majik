@@ -39,15 +39,14 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
 
     private static async Task PlayLine(string name)
     {
-        var entries = new AdditionalEntryTriggerFiringsInAGameTests();
         if (name == AdditionalEntryTriggerFiringsInAGameTests.Panharmonicon)
         {
-            await entries.PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce(2);
+            await AdditionalEntryTriggerFiringsInAGameTests.PlayPanharmonicon();
             return;
         }
         if (name == AdditionalEntryTriggerFiringsInAGameTests.Yarok)
         {
-            await entries.YarokIsCastDoublesLandfallAndKillsALargerBlockerWithLifelink(2);
+            await AdditionalEntryTriggerFiringsInAGameTests.PlayYarok();
             return;
         }
 

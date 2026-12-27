@@ -1,4 +1,4 @@
 card	line	proved by	text
 Panharmonicon	hash	38ae250eaa4a6cbc	
 Panharmonicon	0	AdditionalEntryTriggerFiringsInAGameTests.PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce, CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
-Panharmonicon	1	AdditionalEntryTriggerFiringsInAGameTests.PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce	If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
+Panharmonicon	1	AdditionalEntryTriggerFiringsInAGameTests.PanharmoniconIsCastAndAppliesToEachArtifactOrCreatureOnlyOnce, family:additional-trigger-firings(an artifact or creature entering)	If an artifact or creature entering causes a triggered ability of a permanent you control to trigger, that ability triggers an additional time.
