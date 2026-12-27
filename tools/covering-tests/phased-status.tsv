@@ -1,0 +1,4 @@
+Majik.Core.Api.Tests/PhasedBattlefieldInAGameTests.cs	Majik.Core.Api.Tests	class	PhasedBattlefieldInAGameTests	-	CR 702.26b-d: visible and retained membership, identity, fork and replay
+Majik.Core.Api.Tests/PhasedBattlefieldGuardTests.cs	Majik.Core.Api.Tests	class	PhasedBattlefieldGuardTests	-	guard the retained view and the test-only phase transition
+Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	PhasedBattlefieldInAGameTests	-	CR 702.26b-d: keep filtered views and retained order in sync
+Majik.Core/Cards/PermanentState.cs	Majik.Core.Api.Tests	class	PhasedBattlefieldInAGameTests	-	CR 110.5: permanent status survives forks and reversals

@@ -20,7 +20,7 @@ public interface IZone
     string Name { get; }
 
     /// <summary>
-    /// Number of cards in this zone.
+    /// Number of cards present under the rules (CR 702.26b).
     /// </summary>
     int Count { get; }
 
@@ -35,25 +35,29 @@ public interface IZone
     bool RemoveCard(ICard card);
 
     /// <summary>
-    /// Check if this zone contains a card.
+    /// Check if the card is present in this zone under the rules (CR 702.26b).
     /// </summary>
     bool ContainsCard(ICard card);
 
     /// <summary>
-    /// Get all cards in this zone.
+    /// Get a defensive copy of the cards present in this zone under the rules (CR 702.26b).
     /// </summary>
     IEnumerable<ICard> GetCards();
 
     /// <summary>
-    /// NO-COPY read-only view of this zone's cards, in zone order.
-    /// <see cref="GetCards"/> returns a defensive copy per call — correct for
-    /// general consumers, but measurably wasteful on per-iteration bot-search
-    /// paths (the sandbox cloner walks every zone of every player on every
-    /// MCTS iteration). Callers of this view MUST NOT add/remove zone cards
-    /// while enumerating it. Default implementation falls back to the copying
-    /// path so existing implementers stay correct without changes.
+    /// Read-only view of cards present under the rules, in zone order
+    /// (CR 702.26b). The ordinary zone returns its existing list. Use the
+    /// view until the next membership or phased-status change, then read it
+    /// again. The default implementation returns a defensive copy.
     /// </summary>
     IReadOnlyList<ICard> CardsView => GetCards().ToList();
+
+    /// <summary>
+    /// Zone membership for game maintenance (CR 702.26d,k, 800.4a). Includes
+    /// phased-out permanents in their retained order. Library probes still
+    /// see their own projection. Ordinary rules should use <see cref="CardsView"/>.
+    /// </summary>
+    internal IReadOnlyList<ICard> RetainedCardsView => CardsView;
 
     /// <summary>
     /// Clear all cards from this zone.

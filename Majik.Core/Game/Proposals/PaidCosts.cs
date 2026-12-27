@@ -43,7 +43,7 @@ internal sealed class PaidCosts
             foreach (var type in Enum.GetValues<ZoneType>())
             {
                 if (type == ZoneType.None || player.Zones.GetZone(type) is not Zone zone) continue;
-                var cards = zone.CardsView.ToArray();
+                var cards = zone.RetainedCardsView.ToArray();
                 _zones.Add((zone, cards));
                 foreach (var card in cards.OfType<Card>()) _objects[card] = card.RememberObject();
             }
@@ -80,7 +80,7 @@ internal sealed class PaidCosts
         var kept = WhatALibraryKeeps();
         var moved = _objects.Values.Where(was => !kept.Contains(was.Card)).Where(was => was.Card.Ref != was.Object || was.Card.Zone != was.Zone).ToList();
         // Made by what is undone (a token): it is in no zone.
-        var made = _zones.SelectMany(z => z.Zone.CardsView).OfType<Card>().Where(c => !_objects.ContainsKey(c)).ToList();
+        var made = _zones.SelectMany(z => z.Zone.RetainedCardsView).OfType<Card>().Where(c => !_objects.ContainsKey(c)).ToList();
 
         // What a permanent registered as it entered ends, and is made again by the one it was.
         foreach (var card in moved.Select(was => was.Card).Concat(made))
@@ -89,12 +89,13 @@ internal sealed class PaidCosts
         var held = _zones.Select(z => (z.Zone, Cards: z.Zone.Type == ZoneType.Library
             ? z.Zone.CardsView.ToArray()
             : kept.Count == 0 ? z.Cards
-            : [.. z.Cards.Where(c => !kept.Contains(c)), .. z.Zone.CardsView.Where(kept.Contains)])).ToList();
+            : [.. z.Cards.Where(c => !kept.Contains(c)), .. z.Zone.RetainedCardsView.Where(kept.Contains)])).ToList();
         foreach (var (zone, cards) in held) zone.HoldAgain(cards);
         foreach (var was in _objects.Values)
             if (kept.Contains(was.Card)) continue;
             else if (was.Zone == ZoneType.Battlefield || was.Card.Ref != was.Object || was.Card.Zone != was.Zone)
                 was.Card.BecomeAgain(was);
+        foreach (var (zone, _) in held) zone.RestorePhasedMembership();
         foreach (var card in made) card.KeepIdentityWhile(() => card.Zone = ZoneType.None);
         foreach (var was in moved)
             if (was.Zone == ZoneType.Battlefield) was.Card.NotifyZoneChange(ZoneType.None, ZoneType.Battlefield);

@@ -239,7 +239,7 @@ public sealed partial class Game
         {
             foreach (var zone in InGameZones)
             {
-                owned.AddRange(seat.Zones.GetZone(zone).CardsView.OfType<Card>()
+                owned.AddRange(seat.Zones.GetZone(zone).RetainedCardsView.OfType<Card>()
                     .Where(c => ReferenceEquals(c.Owner, player)));
             }
         }

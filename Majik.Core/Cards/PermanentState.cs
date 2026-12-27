@@ -29,7 +29,7 @@ public sealed class PermanentState
     /// </summary>
     internal bool IsUnmarked => Counters.All.Count == 0 && ReturnsOnDeparture is null or { Count: 0 }
         && UntapCount == 0 && ControlChangeCount == 0 && PastControllers is null
-        && !IsFaceDown && !IsManifested && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _goads is null
+        && !IsFaceDown && !IsManifested && !IsFlipped && UnlockedDoorBits == 0 && BattleProtectorId is null && !IsSolved && _rareStatus is null
         && FaceDownId is null && Host is null && EnchantOnly is null && PlayerHost is null
         && AttachmentList.Count == 0 && _asItEnded is null
         && MarkedDamage == 0 && !DealtDeathtouchDamage && !WasDealtDamageThisTurn && RegenerationShields == 0
@@ -96,31 +96,50 @@ public sealed class PermanentState
     internal bool IsSolved { get; set; }
 
     /// <summary>CR 701.15 — resolved goads in this game's original seat order.</summary>
-    private ResolvedGoads? _goads;
+    private RareStatus? _rareStatus;
     internal uint OrdinaryGoaders
     {
-        get => _goads?.Ordinary ?? 0;
-        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Ordinary = value };
+        get => _rareStatus?.Ordinary ?? 0;
+        set => _rareStatus = (_rareStatus ?? RareStatus.Empty) with { Ordinary = value };
     }
 
     // Both rest-of-game and conditional designations use this mask. Only the
     // conditional ones carry a binding that can end before the object leaves.
     internal uint LastingGoaders
     {
-        get => _goads?.Lasting ?? 0;
-        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Lasting = value };
+        get => _rareStatus?.Lasting ?? 0;
+        set => _rareStatus = (_rareStatus ?? RareStatus.Empty) with { Lasting = value };
     }
     internal ImmutableArray<ConditionalGoad> ConditionalGoads
     {
-        get => _goads?.Conditions ?? [];
-        set => _goads = (_goads ?? ResolvedGoads.Empty) with { Conditions = value };
+        get => _rareStatus?.Conditions ?? [];
+        set => _rareStatus = (_rareStatus ?? RareStatus.Empty) with { Conditions = value };
     }
 
-    // Share immutable state with rollback snapshots until either object changes.
-    private sealed record ResolvedGoads(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions)
+    // CR 110.5, 502.1, 702.26a, g-h. The optional status stores the return seat
+    // and the direct root, if this object phased out indirectly. Neither ID
+    // holds a reference into the live game when the state is copied.
+    internal PhasedStatus? Phasing => (_rareStatus as Phased)?.Status;
+
+    internal void SetPhasing(PhasedStatus? status)
     {
-        internal static readonly ResolvedGoads Empty = new(0, 0, []);
+        var existing = _rareStatus ?? RareStatus.Empty;
+        _rareStatus = status is { } phase
+            ? new Phased(existing.Ordinary, existing.Lasting, existing.Conditions, phase)
+            : existing is { Ordinary: 0, Lasting: 0, Conditions.IsEmpty: true }
+                ? null
+                : new RareStatus(existing.Ordinary, existing.Lasting, existing.Conditions);
     }
+
+    // Share immutable state with rollback snapshots. The optional phasing data
+    // does not increase the size of a permanent or of the existing goad record.
+    private record RareStatus(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions)
+    {
+        internal static readonly RareStatus Empty = new(0, 0, []);
+    }
+
+    private sealed record Phased(uint Ordinary, uint Lasting, ImmutableArray<ConditionalGoad> Conditions, PhasedStatus Status)
+        : RareStatus(Ordinary, Lasting, Conditions);
 
     /// <summary>See <see cref="Card.FaceDownId"/>. Set exactly while
     /// <see cref="IsFaceDown"/> is.</summary>
@@ -276,3 +295,5 @@ public sealed class PermanentState
 }
 
 internal readonly record struct ConditionalGoad(int Seat, Effects.BoundDuration Duration);
+
+internal readonly record struct PhasedStatus(Guid ReturnControllerId, ObjectRef? IndirectRoot = null);
