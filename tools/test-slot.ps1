@@ -320,6 +320,8 @@ public static class MajikTestSlotCounts
 
     const string TableHeader = "majik-test-method-counts-v1";
     const int MaxTableBytes = 16 * 1024 * 1024;
+    // How xunit logs a failed test: as an error of the run.
+    static readonly Regex FailedCase = new Regex(@"^\[xUnit\.net [0-9:.]+\]\s+[^\r\n]*\[FAIL\]\s*$");
 
     static Dictionary<string, Observation> ReadTable(FileStream stream)
     {
@@ -413,7 +415,15 @@ public static class MajikTestSlotCounts
                             if ((reader.GetAttribute(field) ?? "0") != "0") broken = true;
                         break;
                     case "RunInfo":
-                        if (reader.GetAttribute("outcome") == "Error" || reader.GetAttribute("outcome") == "Aborted") broken = true;
+                        // A failed test is an error of the run, which is complete all the same. Any other
+                        // error (a crashed or hung testhost) means cases may be missing from the report.
+                        string level = reader.GetAttribute("outcome");
+                        if (level != "Error" && level != "Aborted") break;
+                        var text = new StringBuilder();
+                        using (var info = reader.ReadSubtree())
+                            while (info.Read())
+                                if (info.NodeType == XmlNodeType.Text || info.NodeType == XmlNodeType.CDATA) text.Append(info.Value);
+                        if (level == "Aborted" || !FailedCase.IsMatch(text.ToString())) broken = true;
                         break;
                 }
             }
@@ -1362,10 +1372,14 @@ function Get-CountInput([string] $Target, [string[]] $Arguments) {
         $customTrx = $false
         for ($i = 0; $i -lt $Arguments.Count; $i++) {
             $arg = $Arguments[$i]
-            if ($arg -ceq $Target -or $arg -in '--no-build', '--no-restore', '--nologo') { continue }
+            # Options that do not change which cases run.
+            if ($arg -ceq $Target -or $arg -in '--no-build', '--no-restore', '--nologo', '-nologo', '--blame',
+                '--blame-crash', '--blame-hang' -or $arg -match '^(--?|/)((m|maxcpucount):1|tl(:\w+)?)$') { continue }
             if ($arg -eq '--' -and $i -eq $Arguments.Count - 2 -and
                 $Arguments[$i + 1] -eq 'RunConfiguration.TreatNoTestsAsError=true') { break }
-            if (-not ($arg -match '^(-c|--configuration|-f|--framework|-s|--settings|--filter|--project|-v|--verbosity|-l|--logger|--results-directory)(?:[:=](.+))?$')) { return }
+            if (-not ($arg -match ('^(-c|--configuration|-f|--framework|-s|--settings|--filter|--project|-v|--verbosity|' +
+                '-l|--logger|--results-directory|--blame-hang-timeout|--blame-hang-dump-type|--blame-crash-dump-type)' +
+                '(?:[:=](.+))?$'))) { return }
             $option = $Matches[1]
             $value = $Matches[2]
             if (-not $value) { $i++; $value = $Arguments[$i] }
@@ -1682,7 +1696,10 @@ try {
         } else { [MajikTestSlotCounts]::CanLearn($countInput.Filter, $false) }
         if ($teach) {
             $reportFolder = if ($held) { $guardReports } else { [IO.Path]::GetTempPath() }
-            $reportPath = Join-Path $reportFolder "$($countInput.Suite).$([Guid]::NewGuid().ToString('N')).trx"
+            # The logger announces the file, so its name says whose it is. The line stays: piping the output
+            # to hide it would wait for every process that inherits the pipe (a build server lives for
+            # minutes) and would reorder stdout against stderr.
+            $reportPath = Join-Path $reportFolder "test-slot-count.$($countInput.Suite).$([Guid]::NewGuid().ToString('N')).trx"
             $at = [Array]::IndexOf([object[]]$passed, '--')
             if ($at -lt 0) { $at = $passed.Count }
             $passed = @($passed | Select-Object -First $at) +
@@ -1709,10 +1726,6 @@ try {
             $global:LASTEXITCODE = 126
             # No quote characters here: Windows PowerShell does not escape them.
             & $gitBash -c 'set -f; IFS=; eval $MAJIK_TEST_SLOT_SH'
-        } elseif ($reportPath) {
-            # Hide the logger's own announcement for the temporary report.
-            $announcement = '^\s*[^:]+:\s*' + [Regex]::Escape($reportPath) + '\s*$'
-            & $command.Source @passed | Where-Object { $_ -notmatch $announcement }
         } else {
             & $command.Source @passed
         }

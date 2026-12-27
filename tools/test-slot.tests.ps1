@@ -809,7 +809,9 @@ if ($logger -and $total) {
     $report = $logger[0].Substring('trx;LogFileName='.Length)
     $outcome = if ($method -in 'failed', 'aborted') { 'Failed' } else { 'Completed' }
     $status = if ($method -eq 'failed') { 'Failed' } else { 'Passed' }
-    $runInfo = if ($method -eq 'aborted') { '<RunInfos><RunInfo outcome="Error" /></RunInfos>' } else { '' }
+    $said = @{ failed = '[xUnit.net 00:00:00.45]     Majik.Core.Tests.Fixture.failed(card: "A [FAIL]") [FAIL]'
+        aborted = 'The active test run was aborted. Reason: Test host process crashed' }[$method]
+    $runInfo = if ($said) { "<RunInfos><RunInfo outcome=`"Error`"><Text>$said</Text></RunInfo></RunInfos>" } else { '' }
     $results = ('<UnitTestResult testId="one" outcome="' + $status + '" />') * $total
     [IO.File]::WriteAllText($report, @"
 <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
@@ -823,8 +825,8 @@ if ($logger -and $total) {
 if ($method -in 'failed', 'aborted') { exit 1 }
 exit 0
 '@
-    function Invoke-CountFixture([string] $Filter, [string[]] $Options = @(), [string] $Project = $core) {
-        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $Project --no-build --filter $Filter 2>&1
+    function Invoke-CountFixture([string] $Filter, [string[]] $Options = @(), [string] $Project = $core, [string[]] $Extra = @()) {
+        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $Project --no-build @Extra --filter $Filter 2>&1
         @{ Code = $LASTEXITCODE; Said = $out -join "`n" }
     }
     $ci = $env:CI
@@ -883,6 +885,15 @@ exit 0
 
         Assert ((Invoke-CountFixture 'edge|narrow').Code -eq 2) 'the union sums known cases across methods'
         Assert ((Invoke-CountFixture 'edge|edge').Code -eq 0) 'a repeated clause counts a method only once'
+        $run = Invoke-CountFixture wide -Extra '-m:1', '-tl:off', '-nologo', '--blame-crash', '--blame-hang-timeout', '5m'
+        Assert ($run.Code -eq 2) "options that select no other cases do not avoid the check: exit $($run.Code)"
+        # A native dotnet whose child stays on its output, as a build server does: the report must not
+        # make the wrapper wait for it.
+        $lingering = Join-Path (New-Item -ItemType Directory (Join-Path $work 'count-lingering')).FullName 'dotnet.cmd'
+        Set-Content -LiteralPath $lingering "@echo off`r`necho ran`r`nstart /b ping -n 90 127.0.0.1"
+        $clock = [Diagnostics.Stopwatch]::StartNew()
+        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $lingering test $core --no-build --filter narrow 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and "$out" -match '\bran\b' -and $clock.Elapsed.TotalSeconds -lt 45) "a counted run does not wait for a process left on its output: $([int]$clock.Elapsed.TotalSeconds) s"
         $env:SLOT_COUNT_ROWS = '5'
         $null = Invoke-CountFixture edge @('--full', 'observe the rebuilt method')
         $env:MAJIK_TEST_SLOT_MAX_FILTERED = '4'

@@ -405,7 +405,18 @@ mkdir -p Majik.Core.Tests/Zones Majik.Core.Tests/Multiplayer Majik.Core.Api.Test
 printf '# kind\tfile\tcount\nadd\tA.cs\t2\nadd\tB.cs\t1\n' >Majik.Core.Tests/Zones/zone-funnel-sites.tsv
 printf 'deck\tlist\tcard\tcopies\tstatus\tdetail\nBurn\tmain\tBolt\t4\tworks\t\n' >Majik.Core.Api.Tests/DeckCoverage/deck-coverage.tsv
 printf 'Wording\tCard\t1\t5\n' >Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv
-printf '#!/usr/bin/env bash\nshift\nexec "$@"\n' >tools/test-slot.sh
+# A test run of the refresh is a named set and says so; a build needs no reason.
+cat >tools/test-slot.sh <<'EOF'
+#!/usr/bin/env bash
+if [[ $1 == --full ]]; then
+    [[ $2 == 'pr-refresh.sh table writers and guards' && $5 == test ]] || exit 2
+    shift 2
+else
+    [[ $3 != test ]] || exit 2
+fi
+shift
+exec "$@"
+EOF
 chmod +x tools/*.sh
 # The record the generator stand-ins rewrite: a_record <proof of its line>.
 a_record() { record_of 'A Card' "$1"; }
