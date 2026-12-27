@@ -67,13 +67,15 @@ public class TriggerWiringAuditTests
     /// Anchored pattern that implies a triggered ability (CR 603.1).
     /// Only matches at the beginning of a line (after optional whitespace)
     /// to avoid matching "when" inside reminder text or mid-sentence.
+    /// "When you next ..." is a delayed trigger that a resolving spell or
+    /// ability creates (CR 603.7a), so the card itself carries none.
     /// </summary>
     private static bool HasTriggerText(string? oracle)
     {
         if (string.IsNullOrWhiteSpace(oracle)) return false;
         return Regex.IsMatch(
             oracle,
-            @"(^|\n)\s*(When |Whenever |At the beginning of )",
+            @"(^|\n)\s*(When (?!you next )|Whenever |At the beginning of )",
             RegexOptions.IgnoreCase);
     }
 
@@ -135,10 +137,6 @@ public class TriggerWiringAuditTests
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
             ["Pact of the Titan"] =
                 "Instant (spell). Same delayed-trigger-at-cast pattern as Pact of Negation.",
-
-            ["Galvanic Iteration"] =
-                "Instant. Delayed copy trigger registered at spell resolution; " +
-                "no resident ITriggeredAbility on the card shape.",
 
             // ── City of Brass ──
             // "Whenever this land becomes tapped, it deals 1 damage to you."
@@ -302,6 +300,13 @@ public class TriggerWiringAuditTests
         // A card with ONLY parenthetical reminder text won't have a match.
         HasTriggerText("Flying\n(Attacks each combat when able.)").Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("When you next cast an instant or sorcery spell this turn, copy that spell.", false)]
+    [InlineData("When you cast this spell, copy it.", true)]
+    [InlineData("When you next cast an instant this turn, copy it.\nWhenever you gain life, draw a card.", true)]
+    public void Synthetic_ADelayedTriggerASpellCreates_IsNoTriggerOfItsCard(string text, bool expected) =>
+        HasTriggerText(text).Should().Be(expected);
 
     // ──────────────────────────────────────────────────────────────────────
     // Real-pool audit
