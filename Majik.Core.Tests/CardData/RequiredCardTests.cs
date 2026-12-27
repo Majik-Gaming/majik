@@ -1,4 +1,3 @@
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.TestSupport;
 using Xunit;
@@ -21,11 +20,9 @@ public sealed class RequiredCardTests
     public void ANameWithoutItsOwnDefinitionFails_InsteadOfBuildingAnotherCard()
     {
         using var game = new TestGame();
-        var handWritten = ImplementedCardNames.FactoryBackedNames.Order(StringComparer.Ordinal)
-            .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is null);
 
-        // A card with its own factory, one face of a two-faced card, a reprint alias and a wrong case.
-        foreach (var name in new[] { handWritten, "Brightcap Badger", "Assaultron Invader", "mutavault" })
+        // A card built by hand, one face of a two-faced card, a reprint alias and a wrong case.
+        foreach (var name in new[] { "Forest", "Brightcap Badger", "Assaultron Invader", "mutavault" })
             Assert.Contains($"'{name}'", Assert.Throws<InvalidOperationException>(
                 () => RequiredCard.Build<ICard>(name, game.Alice)).Message);
     }
