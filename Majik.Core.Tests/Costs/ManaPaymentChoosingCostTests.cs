@@ -352,9 +352,8 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     [Fact]
     public async Task AnAutomatedSeatPassesAfterBackingOutOfSuspending()
     {
-        using var game = new TestGame(orderedManaSearchStateLimit: 0);
-        var forest = Ready(game, "Forest");
-        var filter = Ready(game, "Unknown Shores");
+        using var game = new TestGame();
+        var mountain = Ready(game, "Mountain");
         var bolt = game.Place(game.Alice, "Rift Bolt", ZoneType.Hand);
         var suspend = new Majik.Core.Players.Agents.PriorityAction.CastSpell(bolt, [],
             AlternativeCost: PrintedCastCosts.Suspend(bolt));
@@ -366,7 +365,6 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
             script.QueueMana(request =>
             {
                 asked++;
-                request.Affordability.Should().Be(ManaAffordability.Stopped);
                 return PaymentAnswer.Cancelled;
             });
         }
@@ -376,8 +374,34 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
 
         asked.Should().Be(1);
         bolt.Zone.Should().Be(ZoneType.Hand);
-        forest.IsTapped.Should().BeFalse();
-        filter.IsTapped.Should().BeFalse();
+        mountain.IsTapped.Should().BeFalse();
+    }
+
+    // The automated seat would take the offer, back out and lose its priority.
+    [Fact]
+    public async Task AnAutomatedSeatIsNotOfferedASuspendWhoseSearchStopped()
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: 0);
+        Ready(game, "Forest");
+        Ready(game, "Unknown Shores");
+        var bolt = game.Place(game.Alice, "Rift Bolt", ZoneType.Hand);
+        var suspend = PrintedCastCosts.Suspend(bolt);
+        var script = game.Script(game.Alice);
+        var asked = 0;
+        script.QueuePriority(new Majik.Core.Players.Agents.PriorityAction.CastSpell(bolt, [], AlternativeCost: suspend));
+        script.QueueMana(_ =>
+        {
+            asked++;
+            return PaymentAnswer.Cancelled;
+        });
+        game.SetTurn(game.Alice);
+
+        new Majik.Core.Game.Offering.OfferDryRun(game.Context(), game.Services.Effects).WhyNotCast(bolt, suspend, null)
+            .Should().Contain("reached its limit");
+        await game.ResolveAsync();
+
+        asked.Should().Be(0);
+        bolt.Zone.Should().Be(ZoneType.Hand);
     }
 
     // The plan's own activations, objects and mana, one after the other.
