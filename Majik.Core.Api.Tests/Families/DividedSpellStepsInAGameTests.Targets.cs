@@ -61,7 +61,7 @@ public sealed partial class DividedSpellStepsInAGameTests
         Assert.True(await game.ActivateAsync(game.Alice, ability));
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
         Assert.True(Assert.Single(discards).WasCost);
-        Assert.Empty(game.Alice.Zones.Battlefield.CardsView.Where(card => card is Permanent { IsToken: true }));
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true });
 
         await game.ResolveAsync();
 
@@ -202,6 +202,6 @@ public sealed partial class DividedSpellStepsInAGameTests
         Assert.Equal(3, replacement.MarkedDamage);
         Assert.Equal(0, first.MarkedDamage);
         Assert.True(newTap.IsTapped);
-        Assert.Single(game.Bob.Zones.Battlefield.CardsView.Where(card => card.Name == "Elemental Token"));
+        Assert.Single(game.Bob.Zones.Battlefield.CardsView, card => card.Name == "Elemental Token");
     }
 }
