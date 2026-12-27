@@ -7,7 +7,7 @@
   covering-tests.py --move-rows [<commit>] [--name <name>]
                                move the rows a branch added to tools/covering-tests.tsv
                                into tools/covering-tests/<name>.tsv (name: the branch)
-  covering-tests.py --card-guards [<base>]
+  covering-tests.py --card-guards [--max-cases N] [<base>]
                                run the per-card guards over only the cards the diff
                                against <base> changes (tools/card-guards.sh)
   covering-tests.py --self-test
@@ -57,7 +57,7 @@ KINDS = ("class", "namespace", "touched")
 ALWAYS = "@always"
 # A row of the card run (tools/card-guards.sh): a per-card guard, its seconds measured filtered.
 CARDS = "@cards"
-CARDS_TOTAL_LIMIT = 180.0
+MAX_CARD_CASES = 2000
 # What a card is made of: a changed file here changes the cards it names.
 RECORDS_PATH = re.compile(r"Majik\.Core/CardData/Records/[^/]+\.tsv")
 DEFINED_PATH = re.compile(r"Majik\.Core/CardData/Defined/(?:[^/]+/)*[^/]+\.cs")
@@ -71,10 +71,6 @@ REMOTE = "tools/test-remote.sh"
 # The test projects whose tests play single cards: a test that names a changed card there is run.
 NAMING_PROJECTS = ("Majik.Core.Tests", "Majik.Core.Api.Tests")
 GUARD_TRAIT = re.compile(r'\[\s*Trait\(\s*"Category"\s*,\s*"Guard"\s*\)')
-# Parts of a selected namespace that judge the families' readers, not cards: each takes minutes.
-NOT_PER_CARD = {"Majik.Core.Api.Tests": (
-    "Families.FamilyMutationLane", "Families.FamilyMutantCountTests", "Families.FamilyProofGuardTests",
-    "Families.Fixtures")}
 IDENT = r"[A-Za-z_][A-Za-z0-9_]*"
 # [CardName(Ident)] names the card of a const of the same file.
 NAMED_BY_RE = re.compile(rf"\[CardName\(\s*({IDENT})\s*[,)]")
@@ -106,6 +102,9 @@ CLASS_RE = re.compile(
 NAMESPACE_RE = re.compile(rf"^namespace\s+({IDENT}(?:\.{IDENT})*)\s*;", re.M)
 BLOCK_NAMESPACE_RE = re.compile(rf"^namespace\s+{IDENT}(?:\.{IDENT})*\s*(?:\{{|$)", re.M)
 TEST_ATTR_RE = re.compile(r"\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)\b")
+CARD_CHECK = re.compile(
+    rf'^    \[Trait\("ReleaseCohortFiltered", "check"\)\][^\n]*\n'
+    rf'(?:    (?:\[[^\n]+|//[^\n]*)\n)*    public (?:async )?(?:void|Task) ({IDENT})\(', re.M)
 MAX_FILE = 4 * 1024 * 1024
 
 
@@ -184,8 +183,8 @@ def parse_table(text, projects, source=TABLE):
             bad.append(f"seconds '{show(seconds)}' is not a number or '-'")
         if path == ALWAYS and (kind != "class" or seconds == "-"):
             bad.append("an @always row is a class with its recorded seconds")
-        if path == CARDS and (kind not in ("class", "namespace") or seconds == "-"):
-            bad.append("an @cards row is a class or namespace with its recorded filtered seconds")
+        if path == CARDS and (kind != "class" or seconds == "-"):
+            bad.append("an @cards row must name a class with its recorded filtered seconds")
         if not evidence.strip():
             bad.append("empty evidence (a pull request and why, or 'source/inventory')")
         key = (path, project, kind, target)
@@ -269,14 +268,6 @@ def always_budget_errors(rows):
     if total >= ALWAYS_TOTAL_LIMIT:
         errors.append(f"the @always rows of {TABLE} and {ROWS_DIR}/ record {total:.1f} s; the budget is under {ALWAYS_TOTAL_LIMIT:.0f} s (#6171)")
     return errors
-
-
-def card_budget_errors(rows):
-    """Why the @cards rows break the bound of the card run."""
-    total = sum(r.seconds or 0.0 for r in rows if r.path == CARDS)
-    if total > CARDS_TOTAL_LIMIT:
-        return [f"the @cards rows record {total:.1f} s of filtered test time; the card run stays within {CARDS_TOTAL_LIMIT:.0f} s"]
-    return []
 
 
 def test_projects(root):
@@ -374,6 +365,7 @@ def selected_index(root, selection):
         names = sorted({t.rsplit(".", 1)[-1] for k, t in targets if k == "class"})
         built = Index.build(root, {project}, candidate_files(root, project, names)) if names else Index()
         index.classes.update(built.classes)
+        index.texts.update(built.texts)
         index.global_classes.update(built.global_classes)
         for kind, target in sorted(targets):
             if kind == "namespace":
@@ -1041,19 +1033,39 @@ def is_wsl(env, platform=sys.platform, release=None):
     return "microsoft" in (release or "").lower() or bool(env.get("WSL_DISTRO_NAME") or env.get("WSL_INTEROP"))
 
 
-def card_command(project, targets, settings, results):
-    """The dotnet test arguments of one project's card run. Writes the filter into the run settings
-    file `settings`: on a command line Python's arguments reach Git Bash, which cuts one with a space,
-    "(", "*" or the like at 8,186 characters, and Windows ends at 32,767."""
-    clauses = []
+def card_clauses(project, targets, scoped):
+    """Class prefixes and exact methods. Mixed family classes use their existing per-card checks."""
+    clauses = {}
     for _, target in collapse(targets):
         if not PROJECT_RE.fullmatch(project) or not TARGET_RE.fullmatch(target):
             raise Problem(f"refusing to run '{show(project)}' '{show(target)}'")
-        clauses.append(f"FullyQualifiedName~{project}.{target}.")
-    excluded = "".join(f"&FullyQualifiedName!~{project}.{name}" for name in NOT_PER_CARD.get(project, ()))
-    wanted = "|".join(clauses)
-    if excluded:
-        wanted = f"({wanted}){excluded}"
+        name = f"{project}.{target}"
+        methods = scoped.get(target, ())
+        if methods:
+            clauses.update((f"{name}.{method}", True) for method in methods)
+        else:
+            clauses[name + "."] = False
+    return clauses
+
+
+def card_methods(project, target, index):
+    """Read the filtered-check methods declared in this class, including its partial files."""
+    methods = set()
+    for path in index.classes.get((project, target), ()):
+        source = index.texts[path]
+        declarations = list(CLASS_RE.finditer(source))
+        for number, match in enumerate(declarations):
+            if match[1] == target.rsplit(".", 1)[-1]:
+                end = declarations[number + 1].start() if number + 1 < len(declarations) else len(source)
+                methods.update(CARD_CHECK.findall(source, match.end(), end))
+    return sorted(methods)
+
+
+def card_command(project, clauses, settings, results):
+    """The dotnet test arguments of one project's card run. Writes the filter into the run settings
+    file `settings`: on a command line Python's arguments reach Git Bash, which cuts one with a space,
+    "(", "*" or the like at 8,186 characters, and Windows ends at 32,767."""
+    wanted = "|".join(f"FullyQualifiedName{'=' if exact else '~'}{name}" for name, exact in clauses.items())
     run = xml.etree.ElementTree.Element("RunSettings")
     configuration = xml.etree.ElementTree.SubElement(run, "RunConfiguration")
     xml.etree.ElementTree.SubElement(configuration, "TreatNoTestsAsError").text = "true"
@@ -1070,49 +1082,90 @@ def built_assembly(root, project):
     return newest.read_text(encoding="utf-8-sig").splitlines()[0].strip()
 
 
-def classes_run(results):
-    """The classes of the tests that have a result (a skip is one) in the trx files of a folder."""
-    names = set()
+def test_report(results):
+    """TRX result counts per method and summed durations per class. A skip still has a result."""
+    cases, seconds = collections.Counter(), collections.Counter()
     for path in pathlib.Path(results).glob("**/*.trx"):
-        for element in xml.etree.ElementTree.parse(path).getroot().iter():
-            if element.tag.rsplit("}", 1)[-1] == "TestMethod":
-                names.add(element.get("className", ""))
-    return names
+        tree = xml.etree.ElementTree.parse(path)
+        methods = {
+            unit.get("id"): (method.get("className").split(",")[0], method.get("name"))
+            for unit in tree.findall(".//{*}UnitTest") for method in unit.findall("{*}TestMethod")
+        }
+        for result in tree.findall(".//{*}UnitTestResult"):
+            cls, method = methods[result.get("testId")]
+            cases[f"{cls}.{method}"] += 1
+            hours, minutes, elapsed = map(float, result.get("duration", "0:0:0").split(":"))
+            seconds[cls] += hours * 3600 + minutes * 60 + elapsed
+    return cases, seconds
 
 
-def unrun(project, targets, listed, ran):
-    """The classes of the selected targets that hold a test (`listed`: every test of the assembly) and
-    are not in `ran`, without the project's name. Each class of a namespace target counts on its own. A
-    target of helpers only holds no test, and neither does a reader lane left out."""
-    left_out = [f"{project}.{name}" for name in NOT_PER_CARD.get(project, ())]
-    # A target's own tests and a nested class's.
-    marks = [f"{project}.{target}{end}" for _, target in collapse(targets) for end in (".", "+")]
-    selected = {name.rsplit(".", 1)[0] for name in listed
-                if any(mark in name for mark in marks) and not any(part in name for part in left_out)}
-    return sorted(name.removeprefix(f"{project}.") for name in selected - set(ran))
-
-
-def card_project_run(root, project, targets, folder, env, runner):
-    """List one project's tests, run its card selection and compare. Why it failed: [] when it did not."""
-    listed_file = folder / f"{project}.tests"
-    results = folder / f"{project}.results"
+def list_tests(root, project, listed_file, env, runner, settings=None):
+    options = [f"--Settings:{settings}"] if settings else []
     status = runner(root, ["dotnet", "vstest", built_assembly(root, project), "--ListFullyQualifiedTests",
-                           f"--ListTestsTargetPath:{listed_file}"], env)
+                           f"--ListTestsTargetPath:{listed_file}", *options], env)
     listed = listed_file.read_text(encoding="utf-8-sig").splitlines() if listed_file.is_file() else []
     if status != 0 or not listed:
-        return [f"{project}: could not list the tests of the assembly (exit {status})"]
-    status = runner(root, card_command(project, targets, folder / f"{project}.runsettings", results), env)
+        raise Problem(f"{project}: could not list the {'filtered tests' if settings else 'tests of the assembly'} "
+                      f"(exit {status})")
+    return collections.Counter(listed)
+
+
+def show_mismatches(expected, actual):
+    groups = []
+    for label, names in (("missing", expected - actual), ("unexpected", actual - expected)):
+        if names:
+            groups.append(f"{len(names)} {label}: {', '.join(sorted(names)[:5])}")
+    return "; ".join(groups)
+
+
+def card_preflight(root, project, clauses, folder, env, runner, out, limit):
+    settings = folder / f"{project}.runsettings"
+    results = folder / f"{project}.results"
+    command = card_command(project, clauses, settings, results)
+    listed = list_tests(root, project, folder / f"{project}.tests", env, runner)
+    prefixes = tuple(name for name, exact in clauses.items() if not exact)
+    expected = collections.Counter({name: count for name, count in listed.items()
+                                    if clauses.get(name) or name.startswith(prefixes)})
+    counts = collections.Counter()
+    for name, count in expected.items():
+        counts[name.rsplit(".", 1)[0]] += count
+    heaviest = ", ".join(f"{name[len(project) + 1:]} ({count})" for name, count in counts.most_common(5))
+    total = sum(counts.values())
+    print(f"# {project}: {total} discovered cases (limit {limit}); largest classes: {heaviest}", file=out, flush=True)
+    if total > limit:
+        raise Problem(f"{project}: selection exceeds the {limit}-case limit; use --max-cases N to override")
+    if not expected:
+        raise Problem(f"{project}: the requested filter matches no test")
+    scoped_missing = {name for name, exact in clauses.items() if exact and name not in expected}
+    if scoped_missing:
+        raise Problem(f"{project}: card-check methods absent from the assembly: {', '.join(sorted(scoped_missing))}")
+    actual = list_tests(root, project, folder / f"{project}.filtered", env, runner, settings)
+    if actual != expected:
+        raise Problem(f"{project}: discovery disagrees with the requested filter; it may be cut or ignored: "
+                      + show_mismatches(set(expected), set(actual)))
+    return command, results, set(expected)
+
+
+def card_project_run(root, project, preflight, rows, env, runner, out, limit):
+    command, results, expected = preflight
+    status = runner(root, command, env)
     failed = [f"{project} (exit {status})"] if status != 0 else []
-    ran = classes_run(results)
+    reported, seconds = test_report(results)
+    ran = set(reported)
     if not ran:
         failed.append(f"{project}: no test ran: vstest rejected the filter (see 'Incorrect format for TestCaseFilter' "
                       "above), it matched nothing, or the run stopped before its first test")
         return failed
-    missing = unrun(project, targets, listed, ran)
-    if missing:
-        more = f" and {len(missing) - 10} more" if len(missing) > 10 else ""
-        failed.append(f"{project}: {len(missing)} listed class(es) ran no test, so the filter was cut or does not "
-                      f"match them: {', '.join(missing[:10])}{more}")
+    if expected != ran:
+        failed.append(f"{project}: TRX disagrees with discovery: {show_mismatches(expected, ran)}")
+    total = sum(reported.values())
+    print(f"# {project}: {total} results in TRX (includes deferred theory rows)", file=out)
+    if total > limit:
+        failed.append(f"{project}: {total} reported cases exceed the {limit}-case limit after theory expansion")
+    for row in rows:
+        observed = seconds.get(f"{project}.{row.target}")
+        if observed is not None and (observed > 3 * row.seconds or row.seconds > 3 * observed):
+            print(f"# {row.target}: recorded {row.seconds:g} s, TRX {observed:.2f} s", file=out)
     return failed
 
 
@@ -1134,7 +1187,7 @@ def execute(root, command, env):
     return subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
 
 
-def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
+def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None, limit=MAX_CARD_CASES):
     """Run the @cards rows over the cards of the diff against base. Exit status."""
     env = dict(os.environ if env is None else env)
     try:
@@ -1158,9 +1211,11 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
         selection = collections.defaultdict(set)
         for row in card_rows:
             selection[row.project].add((row.kind, row.target))
-        for project, targets in naming_tests(root, cards, paths, projects).items():
+        named = naming_tests(root, cards, paths, projects)
+        for project, targets in named.items():
             selection[project].update(targets)
-        errors = table_source_errors(card_rows, selected_index(root, selection)) + card_budget_errors(rows)
+        index = selected_index(root, selection)
+        errors = table_source_errors(card_rows, index)
         if errors:
             raise Problem("\n".join(errors))
         stale = stale_builds(root, sorted(selection))
@@ -1178,12 +1233,20 @@ def run_card_guards(root, base, out, err, env=None, runner=execute, wsl=None):
             listing.write_text("".join(f"{card}\n" for card in cards), encoding="utf-8", newline="\n")
             seen = pathlib.Path(f"{listing}.seen")
             env[CARDS_VARIABLE] = str(listing)
+            env["MAJIK_RELEASE_COHORT_CHECKS"] = "1"
             # The filter refuses a list without this mark, so a variable set by hand narrows no run.
             pathlib.Path(f"{listing}.card-guards").touch()
-            failed = []
+            prepared = {}
             for project in sorted(selection):
-                print(f"# {project}", file=out, flush=True)
-                failed.extend(card_project_run(root, project, selection[project], pathlib.Path(folder), env, runner))
+                scoped = {target: card_methods(project, target, index)
+                          for kind, target in selection[project] - named.get(project, set())
+                          if target.startswith("Families.")}
+                clauses = card_clauses(project, selection[project], scoped)
+                prepared[project] = card_preflight(root, project, clauses, pathlib.Path(folder), env, runner, out, limit)
+            failed = []
+            for project, preflight in prepared.items():
+                project_rows = [r for r in card_rows if r.project == project]
+                failed.extend(card_project_run(root, project, preflight, project_rows, env, runner, out, limit))
             report = seen.read_text(encoding="utf-8-sig").splitlines() if seen.is_file() else []
             if report[:1] != [f"listed {len(cards)}"]:
                 failed.append("the card filter's report is missing: CardFilterCoverageTests did not run with the list")
@@ -1216,12 +1279,20 @@ def main(argv):
         spec.loader.exec_module(module)
         return module.self_test()
     if argv[:1] == ["--card-guards"]:
-        if len(argv) > 2 or (len(argv) == 2 and argv[1].startswith("-")):
+        rest, limit = argv[1:], MAX_CARD_CASES
+        if "--max-cases" in rest:
+            at = rest.index("--max-cases")
+            if at + 1 >= len(rest) or not re.fullmatch(r"[1-9][0-9]{0,8}", rest[at + 1]):
+                print("card-guards: --max-cases needs a positive case count", file=sys.stderr)
+                return 2
+            limit = int(rest[at + 1])
+            del rest[at:at + 2]
+        if len(rest) > 1 or (rest and rest[0].startswith("-")):
             print(__doc__, file=sys.stderr)
             return 2
         for stream in (sys.stdout, sys.stderr):
             stream.reconfigure(errors="replace")
-        return run_card_guards(ROOT, argv[1] if len(argv) == 2 else DEFAULT_BASE, sys.stdout, sys.stderr)
+        return run_card_guards(ROOT, rest[0] if rest else DEFAULT_BASE, sys.stdout, sys.stderr, limit=limit)
     if argv[:1] == ["--move-rows"]:
         rest, name = argv[1:], None
         if "--name" in rest:

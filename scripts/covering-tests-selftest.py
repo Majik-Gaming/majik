@@ -963,7 +963,8 @@ def card_filter_of(project, targets):
     """(command, filter) of one project's card run, the filter read back from its run settings."""
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
         folder = pathlib.Path(tmp)
-        command = ct.card_command(project, targets, folder / "a b (1).runsettings", folder / "results")
+        command = ct.card_command(project, ct.card_clauses(project, targets, {}),
+                                  folder / "a b (1).runsettings", folder / "results")
         settings = xml.etree.ElementTree.parse(command[command.index("--settings") + 1]).getroot()
         check(settings.findtext("RunConfiguration/TreatNoTestsAsError") == "true",
               "card run: a filter that matches no test fails")
@@ -973,9 +974,6 @@ def card_filter_of(project, targets):
 def card_selection_cases():
     _, exact = card_filter_of("Majik.Core.Tests", {("class", "Zones.ZoneTests")})
     check(exact == "FullyQualifiedName~Majik.Core.Tests.Zones.ZoneTests.", f"card run: the filter ({exact})")
-    _, api = card_filter_of("Majik.Core.Api.Tests", {("namespace", "Families")})
-    check(api.startswith("(FullyQualifiedName~Majik.Core.Api.Tests.Families.)&FullyQualifiedName!~") and "FamilyMutationLane" in api,
-          f"card run: the reader tests of a family namespace are left out ({api})")
     many = {("class", f"Zones.LongClassName{i:05}Tests") for i in range(1500)}
     for project in ("Majik.Core.Tests", "Majik.Core.Api.Tests"):
         command, long = card_filter_of(project, many)
@@ -983,18 +981,6 @@ def card_selection_cases():
         # Git Bash, started by Python, cuts an argument with a space, "(", "*" or the like at 8,186 characters.
         check("--filter" not in command and max(len(a) for a in command) < 1000,
               f"card run: no part of the command grows with the classes ({max(len(a) for a in command)})")
-
-    targets = {("class", "A.RanTests"), ("class", "A.CutTests"), ("class", "A.Helper"), ("class", "A.NestedOnly"),
-               ("namespace", "Families"), ("namespace", "Ns")}
-    api = "Majik.Core.Api.Tests"
-    listed = [f"{api}.A.RanTests.One", f"{api}.A.CutTests.One", f"{api}.A.NestedOnly+Inner.One",
-              f"{api}.Families.FamilyMutationLane.One", f"{api}.A.RanTestsToo.One",
-              f"{api}.Ns.FirstTests.One", f"{api}.Ns.SecondTests.One"]
-    ran = [f"{api}.A.RanTests", f"{api}.A.RanTestsToo", f"{api}.Ns.FirstTests"]
-    check(ct.unrun(api, targets, listed, ran) == ["A.CutTests", "A.NestedOnly+Inner", "Ns.SecondTests"],
-          f"card run: each class with tests and no result did not run, one of a namespace too; a helper and a "
-              f"left-out reader did not have to "
-          f"({ct.unrun(api, targets, listed, ran)})")
 
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
         repo = make_repo(tmp)
@@ -1020,6 +1006,7 @@ def card_selection_cases():
 
 def card_row_cases(real_rows):
     for what, row in (("a touched @cards row", tsv("@cards", "Majik.Core.Tests", "touched", "-", "-", "e")),
+                      ("an @cards namespace", tsv("@cards", "Majik.Core.Api.Tests", "namespace", "Families", "1", "e")),
                       ("an @cards row without seconds", tsv("@cards", "Majik.Core.Tests", "class", "A", "-", "e"))):
         _, errors = ct.parse_table(row, PROJECTS, "t.tsv")
         check(errors, f"parse_table rejects {what}")
@@ -1029,11 +1016,7 @@ def card_row_cases(real_rows):
     check(not picks and unmatched == ["docs/x.md"], "select: an @cards row is no path row and is not always run")
     check(ct.estimate({"Majik.Core.Tests": {("class", "Zones.ZoneTests")}}, rows) == (7.0, 0),
           "estimate: the filtered seconds of an @cards row are not the class's time")
-    check(not ct.card_budget_errors(rows), "budget: 100 s of @cards rows are inside the bound")
-    check(ct.card_budget_errors(rows_of("\n".join(tsv("@cards", "Majik.Core.Tests", "class", f"A{i}", "91", "e") for i in range(2)))),
-          "budget: 182 s of @cards rows break the bound")
-    errors = ct.card_budget_errors(real_rows)
-    check(not errors and any(r.path == ct.CARDS for r in real_rows), f"the card run of the tables is inside its bound ({errors})")
+    check(any(r.path == ct.CARDS for r in real_rows), "the table names card-run classes")
 
 
 # ---- the builds the card run needs ------------------------------------------------------
@@ -1241,18 +1224,27 @@ def card_run_cases():
         write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea"))
         write(root, "Majik.Core.Tests/Cards/BeaTests.cs",
               csfile("Majik.Core.Tests.Cards", "BeaTests") + '// plays "Bea"\n')
+        family = "Majik.Core.Api.Tests/Families/OneFamilyTests.cs"
+        write(root, family, csfile("Majik.Core.Api.Tests.Families", "OneFamilyTests", "SentinelTests")
+              .replace("    public void T()", "    public void One()")
+              .replace("    public void One()", '    [Trait("ReleaseCohortFiltered", "check")]\n    public void One()', 1))
         write(root, "Majik.Core/CardData/Defined/AdaCard.cs", 'class AdaCard { public const string CardName = "Ada"; }\n')
         projects_of(root)
         repo.commit("cards")
         repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
         repo.git("checkout", "-q", "-b", "work")
 
-        def card_run(statuses=(0, 0), report=True, env=None, build=True, wsl=False, unlisted=False, cut=(),
-                     none=False):
+        def card_run(statuses=(0, 0), report=True, env=None, build=True, wsl=False, unlisted=False,
+                     filter_fault=None, cut=(), limit=ct.MAX_CARD_CASES):
             if build:
                 fake_build(root)
             calls, out, err = [], io.StringIO(), io.StringIO()
             listed_names = {}
+
+            def apply_filter(names, settings):
+                text = xml.etree.ElementTree.parse(settings).findtext("RunConfiguration/TestCaseFilter")
+                terms = re.findall(r"FullyQualifiedName([=~])([\w.]+)", text)
+                return [name for name in names if any(name == t if op == "=" else t in name for op, t in terms)]
 
             def runner(_, command, environment):
                 listing = pathlib.Path(environment[ct.CARDS_VARIABLE])
@@ -1261,10 +1253,18 @@ def card_run_cases():
                 if command[1] == "vstest":  # the tests of the built assembly
                     project = pathlib.Path(command[2]).stem
                     names = [] if unlisted else [f"{project}.Zones.ZoneTests.One", f"{project}.Cards.BeaTests.One",
-                                                 f"{project}.Families.OneFamilyTests.One"]
+                                                 f"{project}.Families.OneFamilyTests.One", f"{project}.Families.OneFamilyTests.Other",
+                                                 f"{project}.Families.SentinelTests.One"]
                     if project == "Majik.Core.Api.Tests":
                         names = [n for n in names if ".Families." in n]
                     listed_names[project] = names
+                    settings = next((a.split(":", 1)[1] for a in command if a.startswith("--Settings:")), None)
+                    if settings and filter_fault != "ignored":
+                        names = apply_filter(names, settings)
+                        if filter_fault == "cut" and project == "Majik.Core.Tests":
+                            names = names[:1]
+                        if filter_fault == "missing":
+                            names = []
                     target = next(a for a in command if a.startswith("--ListTestsTargetPath:")).split(":", 1)[1]
                     pathlib.Path(target).write_text("".join(f"{n}\n" for n in names), encoding="utf-8")
                     return 0
@@ -1273,19 +1273,21 @@ def card_run_cases():
                 calls.append((command, cards, text))
                 if report and command[2] == "Majik.Core.Api.Tests":
                     pathlib.Path(f"{listing}.seen").write_text(f"listed {len(cards)}\nnot playable: Ada\n", encoding="utf-8")
-                clauses = [] if none else re.findall(r"FullyQualifiedName~([\w.]+)", text)
-                classes = sorted({n.rsplit(".", 1)[0] for n in listed_names[command[2]] if any(c in n for c in clauses)})
-                units = "".join(f'<UnitTest><TestMethod className="{c}" name="One" /></UnitTest>'
-                                for c in classes if not c.endswith(tuple(cut) or ("\0",)))
+                names = apply_filter(listed_names[command[2]], command[command.index("--settings") + 1])
+                methods = [n.rsplit(".", 1) for n in names if n.rsplit(".", 1)[0] not in cut]
+                units = "".join(f'<UnitTest id="{i}"><TestMethod className="{c}" name="{m}" /></UnitTest>'
+                                for i, (c, m) in enumerate(methods))
+                results = "".join(f'<UnitTestResult testId="{i}" duration="00:00:04" />'
+                                  for i in range(len(methods)))
                 folder = pathlib.Path(command[command.index("--results-directory") + 1])
                 folder.mkdir(parents=True, exist_ok=True)
                 (folder / "run.trx").write_text(
                     '<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">'
-                    f"<TestDefinitions>{units}</TestDefinitions></TestRun>", encoding="utf-8")
+                    f"<TestDefinitions>{units}</TestDefinitions><Results>{results}</Results></TestRun>", encoding="utf-8")
                 return statuses[len(calls) - 1]
 
             status = ct.run_card_guards(root, ct.DEFAULT_BASE, out, err, env={} if env is None else env, runner=runner,
-                                        wsl=wsl)
+                                        wsl=wsl, limit=limit)
             return status, calls, out.getvalue(), err.getvalue()
 
         write(root, "Majik.Core/Zones/Zone.cs", "class Z2 {}\n")
@@ -1305,6 +1307,11 @@ def card_run_cases():
         check(status != 0 and not calls and "no card name" in err, f"card run: a header-only change is never an empty run ({err})")
 
         write(root, "Majik.Core/CardData/Records/bea.tsv", record("Bea", "Reach"))
+        status, calls, out, err = card_run()
+        check(status == 0 and all(c[1] == ["Bea"] for c in calls)
+              and "FullyQualifiedName=Majik.Core.Api.Tests.Families.OneFamilyTests.One" in calls[0][2]
+              and "SentinelTests" not in calls[0][2] and "TRX 4.00 s" in out,
+              f"card run: one card runs its scoped family check and reports timing, excluding the sentinel ({out}, {err})")
         write(root, "Majik.Core/CardData/Cards/fire.json", '{"name": "Fire"}')
         write(root, "Majik.Core/CardData/Cards/token.json", '{"name": "Some Token"}')
         check(ct.CARDS_COMMAND in lines_of(repo.run()[1]), "covering: prints the card run when a card file changed")
@@ -1321,12 +1328,16 @@ def card_run_cases():
             check(status != 0 and len(calls) == 2, f"card run: exit {statuses} fails, and both projects run")
         status, _, _, err = card_run(report=False)
         check(status != 0 and "did not run with the list" in err, "card run: no report from the test host fails")
-        status, _, out, err = card_run(cut=("BeaTests",))
-        check(status != 0 and "Cards.BeaTests" in err and "ran no test" in err and "passed" not in out,
-              f"card run: a listed class with no result fails a run whose exit codes are 0 ({err})")
-        status, _, _, err = card_run(none=True, statuses=(1, 1), report=False)
-        check(status != 0 and "rejected the filter" in err and "build" not in err,
-              f"card run: a rejected filter is named, and no build is asked for ({err})")
+        status, _, out, err = card_run(cut=("Majik.Core.Tests.Cards.BeaTests",))
+        check(status != 0 and "Cards.BeaTests" in err and "TRX disagrees" in err and "passed" not in out,
+              f"card run: a listed method with no result fails a run whose exit codes are 0 ({err})")
+        for fault, message in (("missing", "could not list the filtered tests"), ("cut", "missing"), ("ignored", "unexpected")):
+            status, calls, _, err = card_run(filter_fault=fault)
+            check(status != 0 and not calls and message in err,
+                  f"card run: {fault} filter fails before either project runs ({err})")
+        status, calls, out, err = card_run(limit=1)
+        check(status != 0 and not calls and "2 discovered cases" in out and "--max-cases" in err,
+              f"card run: growth gets a count and fails before either project runs ({err})")
         status, _, _, err = card_run(unlisted=True)
         check(status != 0 and "could not list the tests" in err, f"card run: no list of the tests fails ({err})")
         status, calls, _, err = card_run(env={"GITHUB_ACTIONS": "true"})

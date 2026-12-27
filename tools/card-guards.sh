@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Runs the per-card guards over only the cards your diff changes (majik.project item 354202753).
-#   tools/card-guards.sh [<base>]      <base> defaults to origin/main
+#   tools/card-guards.sh [--max-cases N] [<base>]      <base> defaults to origin/main
 #
 # Build first (the refusal names the builds): a build older than the working tree is refused. The cards are those of the changed records
 # (Majik.Core/CardData/Records), definitions (CardData/Defined) and card JSON
