@@ -43,6 +43,10 @@ public sealed class GeneratedCardReferencesGuardTests
                 .Select(file => CSharpSyntaxTree.ParseText(file.Text, new CSharpParseOptions(documentationMode: DocumentationMode.Diagnose), file.Path))
                 .ToArray();
             var compilation = CSharpCompilation.Create(project, trees, [core]);
+            // A project-wide using leaves no trace in the source files that need it.
+            foreach (var (path, text) in working.Sources([project], ".csproj"))
+                if (text.Contains(TargetNamespace, StringComparison.Ordinal))
+                    errors.Add($"{path}: a project-wide using of the generated namespace.");
 
             foreach (var tree in trees)
             {
@@ -57,6 +61,7 @@ public sealed class GeneratedCardReferencesGuardTests
                             && IsGeneratedNamespace(name, model ??= compilation.GetSemanticModel(tree)) => "namespace",
                         var value when !token.IsKind(SyntaxKind.XmlTextLiteralToken)
                             && value.Contains(TargetNamespace, StringComparison.Ordinal) => "namespace literal",
+                        "Definition" when IsPropertyLookup(token) => "Definition reflection",
                         _ => null,
                     };
                     if (reference is null) continue;
@@ -74,8 +79,16 @@ public sealed class GeneratedCardReferencesGuardTests
 
         Assert.True(errors.Count == 0,
             "Use the printed card name with RequiredCard.Definition or RequiredCard.Build<T> (tests), "
-            + "or NamedCardFactory.RequireDefinition or BuildRequired<T> (engine).\n" + string.Join("\n", errors));
+            + "or NamedCardFactory.RequireDefinition or BuildRequired<T> (engine). "
+            + "To go through every definition, use NamedCardFactory.GeneratedDefinitionNames.\n" + string.Join("\n", errors));
     }
+
+    // GetProperty("Definition") over the engine's types finds generated cards without naming one, and finds fewer
+    // of them, silently, once a card is no longer a class.
+    private static bool IsPropertyLookup(SyntaxToken token) =>
+        token.IsKind(SyntaxKind.StringLiteralToken)
+        && token.Parent?.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax call }
+        && call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetProperty" };
 
     private static bool IsGeneratedNamespace(SimpleNameSyntax name, SemanticModel model)
     {
