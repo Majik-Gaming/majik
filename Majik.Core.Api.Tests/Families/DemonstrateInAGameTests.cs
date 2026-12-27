@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -75,6 +76,7 @@ public sealed partial class DemonstrateInAGameTests
     [InlineData(2)]
     [InlineData(3)]
     [InlineData(4)]
+    [ProvesKeywordMechanism(KeywordEnforcement.BinderTrigger, Technique, Demonstrate.Keyword)]
     public Task EachCopyControllerChoosesTheirOwnTargetAndTheOpponentsCopyResolvesFirst(int seats) =>
         PlayBothCopies(Technique, seats, doubleTokens: true);
 

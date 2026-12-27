@@ -407,7 +407,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             // The yes-or-no that is shown with the game and the card it is
             // about. That method takes no intent, so one that carries an intent
             // goes to the method that does (#5179).
-            DecisionReason.DeclarationCost or DecisionReason.CastOffer or DecisionReason.AsEnters
+            DecisionReason.DeclarationCost or DecisionReason.CastOffer or DecisionReason.AsEnters or DecisionReason.Demonstrate
                 when yesNo.Context.Intent == BotIntent.None => PromptMethod.ChooseYesNoNamed,
             // The method engine code calls for a "you may" (#4134).
             _ => PromptMethod.ChooseOptional,

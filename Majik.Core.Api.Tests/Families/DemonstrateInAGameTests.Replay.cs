@@ -249,6 +249,7 @@ public sealed partial class DemonstrateInAGameTests
         Assert.Equal(expected.PlayerId, actual.PlayerId);
         Assert.Equal(expected.ExpectedKinds, actual.ExpectedKinds);
         Assert.Equal(expected.Label, actual.Label);
+        Assert.Equal(expected.YesNoView, actual.YesNoView);
         Assert.Equal(expected.Candidates?.Select(card => card.InstanceId), actual.Candidates?.Select(card => card.InstanceId));
         Assert.Equal(expected.ChoiceOptions?.Select(choice => choice.Id), actual.ChoiceOptions?.Select(choice => choice.Id));
     }

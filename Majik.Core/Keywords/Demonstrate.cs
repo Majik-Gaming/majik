@@ -28,14 +28,13 @@ internal static class Demonstrate
         var controller = ctx.Controller;
         var decisions = ctx.Decisions;
         var view = game.AsSeenBy(controller);
-        var accept = new YesNo(controller, new DecisionContext(DecisionReason.May,
+        var accept = new YesNo(controller, new DecisionContext(DecisionReason.Demonstrate,
             "Demonstrate — copy this spell and give an opponent a copy?")
         {
             View = view,
             Source = spell.Card,
         })
         {
-            Via = PromptMethod.ChooseYesNoNamed,
             RetryAt = DepartureBoundary.ResolutionChoice,
         };
         if (!await AskWhileInGameAsync<bool>(ctx, decisions, () => accept).ConfigureAwait(false)
