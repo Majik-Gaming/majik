@@ -7,6 +7,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using FamilyTable = Majik.Core.Api.Tests.NodePilot.Table;
 using WholeCardGames = Majik.Core.Api.Tests.WholeCards.WholeCards;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -59,6 +60,7 @@ public sealed partial class TreasureExileInAGameTests
     private static async Task PlayCard(string name)
     {
         using var game = Table(2, ["Forest", "Forest", "Forest"]);
+        FamilyTable.Count();
         var player = game.Alice;
         var source = game.Place(player, name, ZoneType.Hand);
         game.AddMana(player, source.ManaCost!);
@@ -74,7 +76,8 @@ public sealed partial class TreasureExileInAGameTests
         Assert.True(treasures > 0);
         Assert.True(await Activate(game, source));
         await game.ResolveAsync();
-        Assert.Single(player.Zones.Exile.CardsView);
+        var land = Assert.Single(player.Zones.Exile.CardsView);
+        Assert.True(await game.ActAsync(player, new PriorityAction.PlayLand(land)));
         Assert.Equal(treasures - 1, player.Zones.Battlefield.CardsView.Count(c => c.Name == "Treasure Token"));
     }
 }

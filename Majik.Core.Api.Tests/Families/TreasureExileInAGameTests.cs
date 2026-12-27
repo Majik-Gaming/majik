@@ -174,6 +174,25 @@ public sealed partial class TreasureExileInAGameTests
         Assert.False(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(treasure, mana)));
     }
 
+    [Fact]
+    public async Task AChoiceAmongOneHundredTreasuresStillPaysWithOnlyTheChosenOne()
+    {
+        using var game = Table(2, ["Forest"]);
+        var source = game.Place(game.Alice, FaceBreaker);
+        var treasures = Enumerable.Range(0, 100).Select(_ => TokenFactory.CreateTreasure(game.Alice, game.Services.Zones)).ToArray();
+        var chosen = treasures[^1];
+        game.Script(game.Alice).QueueChoice(options =>
+        {
+            Assert.Equal(treasures.Length, options.Count);
+            return [chosen];
+        });
+        Assert.True(await Activate(game, source));
+        Assert.NotEqual(ZoneType.Battlefield, chosen.Zone);
+        Assert.All(treasures[..^1], token => Assert.Equal(ZoneType.Battlefield, token.Zone));
+        await game.ResolveAsync();
+        Assert.Single(game.Alice.Zones.Exile.CardsView);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
