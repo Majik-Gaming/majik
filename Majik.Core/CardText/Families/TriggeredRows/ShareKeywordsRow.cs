@@ -17,14 +17,14 @@ internal sealed class ShareKeywordsRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.ShareKeywords { Families.Count: >= 2 } share && share.Donors == EffectDef.ShareKeywords.CreatureTeam
         && (share.Recipients == share.Donors || share.Recipients is Affected.ThisObject { PrintedReference: "this creature" or "it" });
-    internal override bool AcceptsEvent(EffectDef effect, TriggerDef trigger) =>
-        ((EffectDef.ShareKeywords)effect).Recipients switch
-        {
-            Affected.Each => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat,
-            Affected.ThisObject { PrintedReference: "this creature" } => trigger is TriggerDef.EachCombat,
-            Affected.ThisObject { PrintedReference: "it" } => trigger is TriggerDef.AttacksSelf { While: null },
-            _ => false,
-        };
+    internal override bool AcceptsEvent(EffectDef effect, TriggerDef trigger)
+    {
+        var recipients = ((EffectDef.ShareKeywords)effect).Recipients;
+        if (recipients == EffectDef.ShareKeywords.CreatureTeam)
+            return trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
+        return recipients.SelfWords == "it" ? trigger is TriggerDef.AttacksSelf { While: null }
+            : trigger is TriggerDef.EachCombat;
+    }
     internal override bool Joins(EffectDef effect) => false;
     internal override TriggerOffer Needs(EffectDef effect) =>
         effect is EffectDef.ShareKeywords { Recipients: Affected.ThisObject self } ? Changes(self) : TriggerOffer.None;
@@ -90,12 +90,7 @@ internal sealed class ShareKeywordsRow : TriggerInstructionRow
     internal override string? Render(EffectDef effect, IRenderer renderer)
     {
         var share = (EffectDef.ShareKeywords)effect;
-        var prefix = share.Recipients switch
-        {
-            Affected.ThisObject { PrintedReference: "it" } => It,
-            Affected.ThisObject => Self,
-            _ => Group,
-        };
+        var prefix = share.Recipients.SelfWords is { } self ? self + " gains " : Group;
         var first = share.Families[0].ToLowerInvariant();
         return prefix + first + Until + Condition(prefix, first) + Continuation
             + ListWords([.. share.Families.Skip(1).Select(keyword => keyword.ToLowerInvariant())]);
