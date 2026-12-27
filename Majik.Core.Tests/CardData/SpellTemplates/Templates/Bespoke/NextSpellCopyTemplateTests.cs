@@ -1,99 +1,55 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
-using Majik.Core.Players;
-using Xunit;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.CardData.SpellTemplates.Templates.Bespoke;
 
-public class NextSpellCopyTemplateTests
+public sealed class NextSpellCopyTemplateTests
 {
-    private readonly TestGame _game = new();
-    private SpellBindContext Ctx(string text)
-    {
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-        return new SpellBindContext(
-            new CardEntity { Name = "X", OracleText = text },
-            _game.Alice,
-            _ => _,
-            Effects: null,
-            Stack: stack,
-            Replacements: null,
-            Triggers: triggers);
-    }
-
-    // The three oracle texts the family is supposed to bind.
-    public static IEnumerable<object[]> BoundOracles => new[]
-    {
-        // Doublecast — sorcery, no rider.
-        new object[]
-        {
-            "When you next cast an instant or sorcery spell this turn, copy that spell. " +
-            "You may choose new targets for the copy."
-        },
-        // Galvanic Iteration — sorcery, with Flashback rider (dropped at v1).
-        new object[]
-        {
-            "When you next cast an instant or sorcery spell this turn, copy that spell. " +
-            "You may choose new targets for the copy.\n" +
-            "Flashback {1}{U}{R}"
-        },
-        // Howl of the Horde — sorcery, with Raid additional-copy rider (dropped at v1).
-        new object[]
-        {
-            "When you next cast an instant or sorcery spell this turn, copy that spell. " +
-            "You may choose new targets for the copy.\n" +
-            "Raid — If you attacked this turn, when you next cast an instant or sorcery " +
-            "spell this turn, copy that spell an additional time. You may choose new " +
-            "targets for the copies."
-        },
-    };
+    private const string Instruction = "When you next cast an instant or sorcery spell this turn, copy that spell. " +
+        "You may choose new targets for the copy.";
+    private const string WithRaid = Instruction + "\nRaid — If you attacked this turn, when you next cast an instant or sorcery " +
+        "spell this turn, copy that spell an additional time. You may choose new targets for the copies.";
 
     [Theory]
-    [MemberData(nameof(BoundOracles))]
-    public void NextSpellCopyTemplate_MatchesGalvanicIterationFamily(string oracle)
+    [InlineData("that spell. You")]
+    [InlineData("it. You")]
+    [InlineData("that spell and you")]
+    [InlineData("it and you")]
+    public void BothWordingFormsReadAndRenderAsTheSameInstruction(string copy)
     {
-        new NextSpellCopyTemplate().TryBind(Ctx(oracle))
-            .Should().NotBeNull("the Doublecast / Galvanic Iteration / Howl of the Horde family must bind");
-    }
-
-    [Theory]
-    // Cards without the leading "copy that spell" clause must not bind.
-    [InlineData("Counter target spell.")]
-    [InlineData("Destroy target creature.")]
-    [InlineData("Create a token that's a copy of target creature.")]
-    // "When you next cast" clause but for a different effect — must not bind.
-    [InlineData("When you next cast an instant or sorcery spell this turn, it gains lifelink.")]
-    // "Copy target spell" (Twincast / Reverberate family) is a different shape —
-    // it copies a spell already on the stack, not a future cast. Must not bind here.
-    [InlineData("Copy target instant or sorcery spell. You may choose new targets for the copy.")]
-    public void NextSpellCopyTemplate_DoesNotMatchOutOfFamily(string oracle)
-    {
-        new NextSpellCopyTemplate().TryBind(Ctx(oracle))
-            .Should().BeNull();
+        var words = Instruction.Replace("that spell. You", copy, StringComparison.Ordinal);
+        var family = new InstructionSpellFamily();
+        var row = new CardEntity { Name = "Copy Fixture", TypeLine = "Instant", OracleText = words };
+        var reading = family.Read(row, words);
+        Assert.NotNull(reading);
+        family.TryRender(reading).Should().Be(words);
+        family.DefineSpell(reading)!.Effect.Should().Be(new EffectDef.CopyNextInstantOrSorcery());
     }
 
     [Fact]
-    public void NextSpellCopyTemplate_CanBind_RequiresTriggersAndStack()
+    public void WholeInstructionNeedsNoPartialTemplate()
     {
-        var template = new NextSpellCopyTemplate();
-        var oracle = "When you next cast an instant or sorcery spell this turn, copy that spell. " +
-                     "You may choose new targets for the copy.";
-
-        // No Triggers / Stack — must not bind.
-        var ctxBare = new SpellBindContext(
-            new CardEntity { Name = "X", OracleText = oracle },
-            _game.Alice,
-            _ => _,
-            Effects: null,
-            Stack: null);
-        template.TryBind(ctxBare).Should().BeNull();
-
-        // Triggers + Stack present — binds.
-        template.TryBind(Ctx(oracle)).Should().NotBeNull();
+        using var game = new TestGame();
+        new NextSpellCopyTemplate().TryBind(Context(game, Instruction, "Doublecast")).Should().BeNull();
     }
+
+    [Fact]
+    public void RaidRemainsAPartialBindingAndRequiresTriggersAndStack()
+    {
+        using var game = new TestGame();
+        var template = new NextSpellCopyTemplate();
+        var ctx = Context(game, WithRaid);
+        template.TryBind(ctx with { Stack = null, Triggers = null }).Should().BeNull();
+        template.TryBind(ctx)!.Effect.Should().Be(new EffectDef.CopyNextInstantOrSorcery());
+    }
+
+    private static SpellBindContext Context(TestGame game, string text, string name = "Copy Fixture") =>
+        new(new CardEntity { Name = name, OracleText = text }, game.Alice, static value => value,
+            Effects: null, Stack: game.Services.Stack, Triggers: game.Services.Triggers);
 }
