@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Zones;
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// exiled and nothing follows.</summary>
     public sealed record IfYouDo(Exile Act, EffectDef Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Act.EventAmountNeeds | Then.EventAmountNeeds;
+
         internal override string? SelfWords => Then.SelfWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

@@ -20,7 +20,6 @@ public sealed partial class DefinitionLayoutGuardTests
 
     private static readonly Layout[] NoHandlerYet =
     [
-        Layout.Split, // #5483
         Layout.Prepare, // #5488
         Layout.Mutate, // #5540
     ];
@@ -39,7 +38,8 @@ public sealed partial class DefinitionLayoutGuardTests
     [
         .. definitions.Where(d => DefinitionBuild.PrintedFaceCount(d.Layout) is null || OtherFaceOutOfReach.Contains(d.Layout)
                 // CR 716.3: an inset with no spell is not offered.
-                || d.Layout == Layout.Adventure && d.Faces[1].Spell is null)
+                || d.Layout == Layout.Adventure && d.Faces[1].Spell is null
+                || d.Layout == Layout.Split && !d.HasSplitSpellFaces)
             .Select(d => $"{d.Name} ({d.Layout})"),
     ];
 

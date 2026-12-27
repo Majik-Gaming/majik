@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Game;
@@ -12,6 +13,8 @@ public abstract partial record EffectDef
     /// At resolution the recorded position keeps its assigned amount even when other targets are illegal.</summary>
     internal sealed record DivideDamage : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
+
         internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, amount, new(amount.Value, targetSlot)) { }
 
         internal DivideDamage(int targetSlot, QuantityDef.InView amount)

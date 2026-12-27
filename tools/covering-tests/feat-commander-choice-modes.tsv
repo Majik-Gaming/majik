@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/CommanderChoiceSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderChoiceSpellWriterTests	-	Commander-conditioned spell header
+Majik.Core/CardText/Families/CommanderChoiceSpellFamily.cs	Majik.Core.Tests	class	Multiplayer.CommanderChoiceThreeSeatTests	-	Each player's redraw at three seats
+Majik.Core/CardText/Families/CommanderChoiceSpellFamily.cs	Majik.Core.Api.Tests	class	Families.CommanderChoiceRedrawInAGameTests	-	Commander-conditioned redraw followed by flashback
+Majik.Core/CardText/Families/ModalSpellFamily.cs	Majik.Core.Api.Tests	class	Families.CommanderChoiceSpellInAGameTests	-	Both commander-conditioned modal readings
+Majik.Core/Players/Agents/ModeJudge.cs	Majik.Core.Api.Tests	class	Families.CommanderChoiceRedrawInAGameTests	-	Shared bot judgment of redraw and flashback modes

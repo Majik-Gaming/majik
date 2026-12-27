@@ -464,6 +464,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
+                || TriggeringCastManaSpent is not null
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true },
             _ => false,
         };
@@ -651,6 +652,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
+
+    /// <summary>The publicly committed mana total, when this firing needs it (CR 601.2h, 603.2).</summary>
+    public int? TriggeringCastManaSpent => Firing.CastManaSpent;
 
     private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
         { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
@@ -1299,6 +1303,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
+            EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
+                && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
+                ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
@@ -1379,6 +1386,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringObject = TriggeringObject,
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
+                TriggeringCastManaSpent = TriggeringCastManaSpent,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,

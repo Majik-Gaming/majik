@@ -5,6 +5,7 @@ using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.Zones;
 
@@ -581,10 +582,27 @@ public static class OracleSpellBinder
     /// </summary>
     internal static bool CounterSpell(Majik.Core.Stack.Stack stack, IStackObject spell, ZoneType destination = ZoneType.Graveyard)
     {
-        if (!RemoveFromStack(stack, spell)) return false;
-        if (spell is Majik.Core.Spells.ISpell s)
-            Majik.Core.Spells.SpellStackExit.Leave(stack, s, Majik.Core.Spells.StackExitKind.Countered, destination);
-        return true;
+        var result = CounterEntry(stack, spell, out var counteredSpell, out _);
+        if (result.WasCountered && counteredSpell is not null)
+            SpellStackExit.Leave(stack, counteredSpell, StackExitKind.Countered, destination);
+        return result.WasCountered;
+    }
+
+    internal static async ValueTask<CounterSpellResult> CounterSpellAsync(Majik.Core.Stack.Stack stack, IStackObject target,
+        ZoneType destination, ResolutionContext context)
+    {
+        var result = CounterEntry(stack, target, out var spell, out var original);
+        if (!result.WasCountered || spell is null) return result;
+        var exiled = await SpellStackExit.LeaveCounteredAsync(stack, spell, destination, context, original).ConfigureAwait(false);
+        return result with { ExiledObject = exiled };
+    }
+
+    private static CounterSpellResult CounterEntry(Majik.Core.Stack.Stack stack, IStackObject target,
+        out ISpell? spell, out ObjectRef? original)
+    {
+        spell = StackEntry.Unwrap(target) as ISpell;
+        original = (spell?.Card as Card)?.Ref;
+        return new(RemoveFromStack(stack, target), null);
     }
 
     /// <summary>
@@ -623,7 +641,7 @@ public static class OracleSpellBinder
         // counters a spell" triggers (Baral, Chief of Compliance) can fire.
         // The countering controller is attributed via the stack's
         // CurrentResolutionController (set by the resolution entry points).
-        if (removed && spell is Majik.Core.Spells.ISpell counteredSpell)
+        if (removed && StackEntry.Unwrap(spell) is ISpell counteredSpell)
         {
             stack.PublishSpellCountered(counteredSpell);
         }

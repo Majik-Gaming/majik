@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -14,6 +15,8 @@ public abstract partial record EffectDef
     /// <param name="Count">How many creature cards, read once as the instruction begins.</param>
     public sealed record RevealCreaturesToBattlefieldThenShuffle(QuantityDef Count) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;

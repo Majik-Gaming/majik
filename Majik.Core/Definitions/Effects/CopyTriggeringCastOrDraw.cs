@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -12,6 +13,8 @@ public abstract partial record EffectDef
     /// (CR 101.2, 115.9b, 608.2h, 707.10). The test belongs to resolution (CR 603.4).</summary>
     internal sealed record CopyTriggeringCastOrDraw : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Fallback.EventAmountNeeds;
+
         internal CopyTriggeringCastOrDraw(CopySpell copy, Draw fallback)
         {
             if (copy.Subject is not SpellCopySubject.TriggeringCast)

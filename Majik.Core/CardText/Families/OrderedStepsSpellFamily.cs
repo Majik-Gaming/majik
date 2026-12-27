@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -17,6 +18,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
     // Keep catalog misses out of the grammar: a line with no joiner is one instruction.
     private protected override bool Candidate(string paragraph) => !paragraph.Contains(';') && Joined(paragraph);
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     private static bool Joined(string paragraph) => paragraph.Contains(", ", StringComparison.Ordinal)
         || paragraph.Contains(". ", StringComparison.Ordinal) || paragraph.Contains(" and ", StringComparison.Ordinal);
@@ -30,13 +32,14 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     {
         if (spell.Effect is not EffectDef.Instructions steps || SpellParagraphs.IsComposed(spell) || IsDrawThenDiscard(steps))
             return false;
-        // The joined proof for announced X covers one damage target followed by the independent hand offer.
+        // These joined X spells have their own games. The damage and draw announce distinct slots (CR 601.2c).
         if (steps.ReadsAnnouncedX)
-            return spell.Targets is [_] && steps is
-            {
-                Steps: [EffectDef.DealDamage { Amount: QuantityDef.X }, EffectDef.CastFromHandForFree { Maximum: QuantityDef.X }],
-                Joins: [EffectDef.StepJoin.Sentence],
-            };
+            return steps.Joins is [EffectDef.StepJoin.Sentence] && (spell.Targets is [_] && steps.Steps is
+                [EffectDef.DealDamage { Amount: QuantityDef.X }, EffectDef.CastFromHandForFree { Maximum: QuantityDef.X }]
+                || spell.Targets is [var damage, var player] && damage == TargetSpec.AnyTarget() && player == TargetSpec.Player()
+                && steps.Steps is
+                [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },
+                 EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 1 }, Count: QuantityDef.X, CountedByDrawer: false }]);
         // Listed steps may name a target each; a family's step only the one target of the spell.
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
         return spell.Targets.Count <= 1;

@@ -1558,11 +1558,11 @@ public sealed class TurnDriver
     }
 
     // CR 601.2c — the definition the cast dispatcher would resolve for a card,
-    // memoized per card object and caster: a priority context reads it to see
+    // memoized per card object, face announced (CR 709.3a) and caster: a priority context reads it to see
     // whether a spell's required targets exist, once per prompt per card, and
     // the oracle binder is too slow to rerun that often. Only target requests
     // are read from it; the cast itself resolves its own definition.
-    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICard, Tuple<Player, Majik.Core.Game.SpellDefinition?>> _definitionMemo = new();
+    private readonly System.Runtime.CompilerServices.ConditionalWeakTable<ICard, Tuple<Player, SpellFace?, Majik.Core.Game.SpellDefinition?>> _definitionMemo = new();
 
     private readonly HashSet<string> _reportedUnsupportedSpells = new(StringComparer.Ordinal);
 
@@ -1579,11 +1579,13 @@ public sealed class TurnDriver
 
     private Majik.Core.Game.SpellDefinition? SpellDefinitionFor(ICard card, Player caster)
     {
-        if (_definitionMemo.TryGetValue(card, out var hit) && ReferenceEquals(hit.Item1, caster)) return hit.Item2;
+        var announced = (card as Card)?.CastFace;
+        if (_definitionMemo.TryGetValue(card, out var hit) && ReferenceEquals(hit.Item1, caster)
+            && ReferenceEquals(hit.Item2, announced)) return hit.Item3;
         Majik.Core.Game.SpellDefinition? def;
         try { def = _spellDefResolver!(card, caster, _stack); }
         catch (InvalidOperationException) { def = null; }
-        _definitionMemo.AddOrUpdate(card, Tuple.Create(caster, def));
+        _definitionMemo.AddOrUpdate(card, Tuple.Create(caster, announced, def));
         return def;
     }
 

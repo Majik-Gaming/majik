@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
@@ -15,6 +16,8 @@ public abstract partial record EffectDef
     /// card has a named type and meets the mana value requirement, follow the next instruction.</summary>
     public sealed record RevealTopIf(Seq<CardType> Types, EffectDef Then, int MinimumManaValue = 0) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Then.EventAmountNeeds;
+
         internal override IEnumerable<LinkDef> Links => Then.Links;
 
         internal override bool ContainsModalChoice => Then.ContainsModalChoice;

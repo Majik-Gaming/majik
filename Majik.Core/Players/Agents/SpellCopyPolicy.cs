@@ -81,6 +81,8 @@ public static class SpellCopyPolicy
             && (SpellStackExit.Destination(spell, StackExitKind.Returned, ZoneType.Hand) != ZoneType.Hand
                 || !ReferenceEquals(spell.Card.Owner, game.Self))) return false;
         if (spell.RetargetRequests is not { Count: > 0 } requests) return true;
+        // CR 109.5, 707.10: the bot's copy names the bot's opponents.
+        if (spell.TargetSeats is { } seats) requests = seats.ForCopyOf(game.Self).Seat(requests);
         var held = spell.HeldTargetsForChange().Slots;
         var chooser = new TargetChooser(game.Self, spell.Card, SourceIsSpell: true, X: spell.ChosenX ?? 0)
             { Self = NotYetMade, SourceObject = spell.SourceObject };
@@ -92,7 +94,7 @@ public static class SpellCopyPolicy
             if (requests[slot] is not { } request) return true;
             targets = true;
             // A copy instruction on the stack is Unknown, so the question never comes back to the spells it could copy.
-            var effect = TargetEffect.OfSpell(spell.Card, request, slot, requests.Count);
+            var effect = TargetEffect.OfSpell(spell.Card, request, request.PrintedSlot ?? slot, requests.Count);
             if (effect.Polarity == TargetPolarity.Unknown) return true;
             if (TargetEvaluator.Candidates(request.Spec, game, chooser).Any(target =>
                     AimedByXPolicy.Worthwhile(target, request, effect, request.Effect, game)
