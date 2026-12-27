@@ -1,0 +1,6 @@
+card	line	proved by	text
+Professional Face-Breaker	hash	22d12f41b0bf96e7	
+Professional Face-Breaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/3
+Professional Face-Breaker	1	family:combat-keyword(menace)	Menace
+Professional Face-Breaker	2	family:triggered(watched-event;Whenever one or more creatures you control deal combat damage to a player^ create a Treasure token.)	Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.
+Professional Face-Breaker	3	family:treasure-exile-activation(;Sacrifice a Treasure: Exile the top card of your library. You may play that card this turn.)	Sacrifice a Treasure: Exile the top card of your library. You may play that card this turn.
