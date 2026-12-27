@@ -1,0 +1,4 @@
+card	line	proved by	text
+Colossal Clone Master	hash	502e8943a5aeda94	
+Colossal Clone Master	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Giant 0/0
+Colossal Clone Master	1	family:enters-as-copy(Strange new worlds;this creature;;any;Battlefield/Anyone;:Creature:;it+subject;count=differently named lands you control|not=Legendary)	Strange new worlds — You may have this creature enter as a copy of any creature on the battlefield, except it isn't legendary and it has "This creature's power and toughness are each equal to the number of differently named lands you control."

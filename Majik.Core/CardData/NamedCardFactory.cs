@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData;
@@ -30,8 +31,23 @@ namespace Majik.Core.CardData;
 public static partial class NamedCardFactory
 {
     /// <summary>A complete L5 definition. Legacy cards may carry their print without executable frames.</summary>
-    public static Majik.Core.Definitions.CardDefinition? DefinitionOf(string name) =>
+    public static CardDefinition? DefinitionOf(string name) =>
         DeclaredDefinitionOf(name) is { } authored ? EmbeddedCardRepository.Shared.GetByName(name)?.Print ?? authored : null;
+
+    /// <summary>The authored definition registered for an exact printed name.</summary>
+    internal static CardDefinition RequireDefinition(string name) =>
+        DeclaredDefinitionOf(name)
+        ?? throw new InvalidOperationException($"No card definition is registered for '{name}'.");
+
+    /// <summary>Build a fresh card of the required type from its authored definition.</summary>
+    internal static T BuildRequired<T>(string name, Player owner) where T : ICard
+    {
+        var definition = RequireDefinition(name);
+        var card = DefinitionBuild.BuildDeclared(definition, name, owner);
+        return card is T typed
+            ? typed
+            : throw new InvalidOperationException($"'{name}' builds a {card.GetType().Name}. Expected {typeof(T).Name}.");
+    }
 
     // Also used directly for Saga back faces. Remember which overload actually supplied the rules.
     private sealed record FactoryBuild(string Key, bool WithEffects, bool WithContext = false, CardEntity? Row = null) : IPrintedCardBuild

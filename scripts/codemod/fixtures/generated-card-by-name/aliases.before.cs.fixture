@@ -1,0 +1,17 @@
+using Face = Majik.Core.CardData.Defined.Generated.TwoFaces;
+using static Majik.Core.CardData.Defined.Generated.TwoFaces;
+
+/// <summary>Tests for <see cref="Face"/>.</summary>
+[System.Obsolete(Face.CardName)]
+public class Sample
+{
+    private const string Name = CardName;
+    private static object Authored => Face.Definition;
+    private static object Built(object owner) => Face.Create(owner);
+    private static object Unrelated => Local.Definition;
+
+    private static class Local
+    {
+        public static object Definition => new();
+    }
+}

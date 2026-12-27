@@ -69,7 +69,7 @@ public sealed class CommanderIdentityScryManaLinesInAGameTests(ITestOutputHelper
     // The generated definition holds what the two printed lines say and nothing else.
     [Fact]
     public void TheGeneratedDefinition_HasNoUnprintedAbility() =>
-        Majik.Core.CardData.Defined.Generated.PathOfAncestry.Definition.Faces[0].Abilities.Should().Equal(
+        RequiredCard.Definition("Path of Ancestry").Faces[0].Abilities.Should().Equal(
             new Majik.Core.Definitions.EntersTappedDef(), Family.Define(Family.All().Single().Reading)!.Value.Single());
 
     [Theory]

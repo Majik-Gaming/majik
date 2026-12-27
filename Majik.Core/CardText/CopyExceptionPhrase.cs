@@ -5,6 +5,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 
 namespace Majik.Core.CardText;
 
@@ -13,8 +14,8 @@ namespace Majik.Core.CardText;
 /// It knows these clauses, joined as a printed list: "its name is [the card's own name]", "it's legendary in addition to
 /// its other types", "it's a N/N [subtypes] [card types] (with [keyword]) in addition to its other types", "it's a[n]
 /// [card type] in addition to its other types", "it has [keyword]" and "it isn't legendary" (CR 707.9a, 707.9b). "The
-/// token" is read as "it" where it is the subject of the last two. Anything else (a quoted ability, "this ability", a
-/// colour, a counter) refuses the whole phrase: it is never dropped.
+/// token" is read as "it" where it is the subject of the last two. The quoted ability may define both stats by a count
+/// (CR 604.3). Other quoted abilities, "this ability", colours and counters refuse the whole phrase.
 /// </summary>
 internal static partial class CopyExceptionPhrase
 {
@@ -23,6 +24,16 @@ internal static partial class CopyExceptionPhrase
     private const string Addition = " in addition to its other types";
     private const string NotLegendary = "it isn't legendary";
     private const string Has = "it has ";
+    private const string CountedSize = "it has \"This creature's power and toughness are each equal to the number of ";
+    private const string EndQuote = ".\"";
+
+    internal static Quantity? ReadCountedSize(string clause) =>
+        clause.StartsWith(CountedSize, StringComparison.Ordinal) && clause.EndsWith(EndQuote, StringComparison.Ordinal)
+            ? CountNoun.Read(clause[CountedSize.Length..^EndQuote.Length], plural: true)
+            : null;
+
+    private static string? CountedSizeWords(Quantity count) =>
+        CountNoun.Print(count, plural: true) is { } noun ? CountedSize + noun + EndQuote : null;
 
     [GeneratedRegex(@"\Ait's an? (?<type>artifact|creature|enchantment|land)" + Addition, RegexOptions.CultureInvariant)]
     private static partial Regex OneType();
@@ -95,11 +106,13 @@ internal static partial class CopyExceptionPhrase
             Take(ref rest, has.Value);
         }
 
+        var counted = size is null && keywords.Count == 0 ? ReadCountedSize(rest) : null;
         var ordinary = first || Take(ref rest, NotLegendary);
-        if (name is null && !legendary && !ordinary && size is null && types.Count == 0 && keywords.Count == 0) return null;
+        if (name is null && !legendary && !ordinary && size is null && counted is null
+            && types.Count == 0 && keywords.Count == 0) return null;
         var read = new CopyExceptionsDef(name, size, types, subtypes,
             legendary ? Seq.Of(CardSupertype.Legendary) : default,
-            ordinary ? Seq.Of(CardSupertype.Legendary) : default, keywords);
+            ordinary ? Seq.Of(CardSupertype.Legendary) : default, keywords, counted);
         // Every word is consumed exactly when writing what was read gives the words back.
         return Write(read, ownName, wording) == Canonical(words) ? read : null;
     }
@@ -159,6 +172,12 @@ internal static partial class CopyExceptionPhrase
             }
         }
 
+        if (except.CountedSize is { } count)
+        {
+            if (except.AddKeywords.Count > 0 || except.RemoveSupertypes.Count > 0 && !first
+                || CountedSizeWords(count) is not { } counted) return null;
+            clauses.Add(counted);
+        }
         if (except.RemoveSupertypes.Count > 0 && !first) clauses.Add(NotLegendary);
 
         return clauses.Count switch
@@ -166,7 +185,8 @@ internal static partial class CopyExceptionPhrase
             0 => null,
             1 => clauses[0],
             2 => $"{clauses[0]} and {clauses[1]}",
-            _ => $"{clauses[0]}, {clauses[1]}, and {clauses[2]}",
+            3 => $"{clauses[0]}, {clauses[1]}, and {clauses[2]}",
+            _ => null,
         };
     }
 

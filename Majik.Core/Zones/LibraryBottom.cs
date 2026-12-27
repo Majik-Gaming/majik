@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Random;
+using Majik.Core.Services;
 
 namespace Majik.Core.Zones;
 
@@ -66,11 +67,14 @@ internal static class LibraryBottom
 
     private static List<ICard> StillThere(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing) =>
         cards.Where(card => showing.Shows(card) && ReferenceEquals(card.Owner, owner) && card.Zone == ZoneType.Library
-            && owner.Zones.Library.ContainsCard(card)).ToList();
+            && !ZoneService.BlocksUnownedZoneWrite(card) && InLibrary(owner.Zones.Library, card)).ToList();
+
+    private static bool InLibrary(IZone library, ICard card) =>
+        card is Card concrete && library is Zone { HasProjectedCards: false }
+            ? ReferenceEquals(concrete.HeldBy, library) : library.ContainsCard(card);
 
     private static void Place(Player owner, List<ICard> cards)
     {
-        foreach (var card in cards) owner.Zones.Library.RemoveCard(card);
-        foreach (var card in cards) owner.Zones.Library.AddCard(card);
+        if (cards.Count > 0) ((Zone)owner.Zones.Library).ReorderToBottom(cards);
     }
 }
