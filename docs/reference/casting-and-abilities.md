@@ -773,6 +773,10 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
 
+### Sharing keyword abilities until end of turn
+
+`EffectDef.ShareKeywords` reads the effective abilities of its donors once as the instruction resolves (CR 608.2h, 613.1f). It then grants the distinct abilities to the recipients selected at that point (CR 611.2c). Ordinary keywords and landwalk variants use their existing markers. Qualified hexproof retains its marker, and each protection quality becomes its own typed grant (CR 702.11, 702.14, 702.16). The grants follow each recipient through control changes and expire at cleanup or when the recipient becomes a new object (CR 400.7, 514.2).
+
 ### Casting from a single exile event
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
