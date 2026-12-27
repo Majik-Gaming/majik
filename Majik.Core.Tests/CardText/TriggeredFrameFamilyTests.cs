@@ -443,8 +443,23 @@ public sealed class TriggeredFrameFamilyTests
         OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
     }
 
+    [Fact]
+    public void TheRegaliasRevealHasOneOwnedAttackFrame()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("The Regalia")!;
+        var line = Assert.Single(PrintedLines.Of(row), line => line.Text.Contains("reveal cards", StringComparison.Ordinal));
+        var family = new TriggeredLineFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(row, line));
+        var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        Assert.Equal(new TriggerDef.AttacksSelf("The Regalia"), frame.When);
+        Assert.IsType<EffectDef.RevealFirstLandTapped>(frame.Effect);
+        var owner = Assert.IsType<WatchedEventPartition>(TriggeredLinePartition.OwnerOf(frame));
+        Assert.True(owner.Accepts(frame));
+        Assert.IsType<AttackRevealFirstLandRow>(TriggerProduct.InstructionOf(frame.Effect));
+        Assert.Equal(line.Text, family.TryRender(reading));
+    }
+
     [Theory]
-    [InlineData("this creature enters", "this creature attacks")]
     [InlineData("this creature", "this artifact")]
     [InlineData("a land card", "a basic land card")]
     [InlineData("a land card", "a creature card")]

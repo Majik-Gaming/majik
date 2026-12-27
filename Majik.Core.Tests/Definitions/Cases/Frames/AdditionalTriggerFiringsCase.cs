@@ -3,13 +3,13 @@ using Majik.Core.Effects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
-internal sealed class AdditionalTriggerFiringsCase : FrameCase<RuleEffects.CastOrCopyTriggerCount>
+internal sealed class AdditionalTriggerFiringsCase : FrameCase<RuleEffects.TriggerCountFrame>
 {
-    protected override RuleEffects.CastOrCopyTriggerCount Make() => RuleEffects.StaticCastOrCopyTriggerCount();
+    protected override RuleEffects.TriggerCountFrame Make() => RuleEffects.StaticCastOrCopyTriggerCount();
 
-    protected override Shown<BuiltAbility> Built(RuleEffects.CastOrCopyTriggerCount frame) =>
+    protected override Shown<BuiltAbility> Built(RuleEffects.TriggerCountFrame frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
 
-    protected override Shown<CopySighting> OnACopy(RuleEffects.CastOrCopyTriggerCount frame) =>
+    protected override Shown<CopySighting> OnACopy(RuleEffects.TriggerCountFrame frame) =>
         Shown<CopySighting>.Of(new CopySighting(CopyReadings.LiveRuleEffects, frame.Definition));
 }

@@ -1,6 +1,9 @@
 using System.Diagnostics;
 using Majik.Core.Abilities;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Services;
+using Majik.Core.Zones;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -63,6 +66,41 @@ public sealed class AdditionalTriggerFiringsScaleTests(ITestOutputHelper output)
             }
 
             return (StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount), allocated, cpu);
+        }
+    }
+
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 1)]
+    [InlineData(0, 100)]
+    [InlineData(1, 100)]
+    [InlineData(2, 100)]
+    public async Task LandEntryWorkAndFiringsFollowTheSizeOfABatch(int rules, int lands)
+    {
+        using var process = Process.GetCurrentProcess();
+        var first = await Play();
+        var measured = await Play();
+        Assert.Equal(first.Fingerprint, measured.Fingerprint);
+        output.WriteLine($"{rules} live rules, {lands} entries: {measured.Bytes:N0} bytes, {measured.Cpu.TotalMilliseconds:F0} ms CPU.");
+
+        async Task<(string Fingerprint, long Bytes, TimeSpan Cpu)> Play()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(704));
+            using var game = new TestGame(seed: 704);
+            for (var i = 0; i < rules; i++)
+                Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
+            AdditionalEntryTriggerFiringsInAGameTests.Watch(game, TriggerDef.ObjectEnters.Landfall);
+            var moves = Enumerable.Range(0, lands).Select(_ =>
+                new ZoneMove(game.Place(game.Alice, "Forest", ZoneType.Hand), ZoneType.Battlefield, game.Alice)).ToArray();
+            var start = process.TotalProcessorTime;
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCardsTo(moves);
+            var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+            var cpu = process.TotalProcessorTime - start;
+            Assert.Equal(lands * (1 + rules), game.Services.Triggers.PendingCount);
+            await game.ResolveAsync();
+            Assert.Equal(20 + lands * (1 + rules), game.Alice.LifeTotal);
+            return (StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount), bytes, cpu);
         }
     }
 }

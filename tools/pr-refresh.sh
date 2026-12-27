@@ -301,7 +301,8 @@ test_run() {
     shift 3
     (cd "$wt" &&
         tools/test-slot.sh -- dotnet build "$project" -m:1 -nodeReuse:false &&
-        env "$@" tools/test-slot.sh -- dotnet test "$project" --no-build --filter "$filter") </dev/null >"$out" 2>&1 || status=1
+        env "$@" tools/test-slot.sh --full "pr-refresh.sh table writers and guards" -- \
+            dotnet test "$project" --no-build --filter "$filter") </dev/null >"$out" 2>&1 || status=1
     # A filter that matches nothing exits 0 and would keep the file as it was.
     grep -qE 'Passed: +[1-9]' "$out" || status=1
     if [[ $status != 0 ]]; then

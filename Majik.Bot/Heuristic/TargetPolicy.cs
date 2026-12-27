@@ -32,6 +32,7 @@ public static class TargetPolicy
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (GoadTargetPolicy.Pick(ctx, self, request) is { } goaded) return goaded;
+        if (NamedCounterTargetPolicy.Pick(self, request) is { } marker) return marker;
         if (AttackRewardPolicy.HostForCast(ctx, self, request) is { } curseHost) return [curseHost];
         if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker) return [attacker];
 

@@ -40,6 +40,12 @@ public sealed record CopyExceptions(
     string? ManaCost = null,
     CardSupertype[]? AddSupertypes = null)
 {
+    // CR 604.3a, 707.9a: the quoted ability defines both stats and is itself copiable. It overrides the copied
+    // numbers and does not remove them (CR 604.3, 707.2): a copy that loses its abilities has the size it copied.
+    internal Quantity? CountedSize { get; init; }
+
+    internal bool SetsSize => PowerToughness is not null || CountedSize is not null;
+
     internal CopyTypeLine? SetTypeLine { get; init; }
 
     /// <summary>CR 707.9a: 'it has "{T}: Add {U}."', each as the mana it adds.</summary>
@@ -75,7 +81,10 @@ public sealed record CopyExceptions(
                 Abilities = values.Abilities.AddRange(addedKeywords
                     .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k)))),
             },
-            DefinedPowerToughness = PowerToughness is null ? copied.DefinedPowerToughness : null,
+            // CR 707.9d: replace the old size CDA, keeping the other printed abilities.
+            DefinedPowerToughness = CountedSize is { } count
+                ? new CountedPowerToughnessDef(count, count).Bind()
+                : SetsSize ? null : copied.DefinedPowerToughness,
             ExceptionKeywords = addedKeywords,
         };
     }

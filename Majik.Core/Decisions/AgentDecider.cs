@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Decisions;
@@ -152,6 +153,12 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         // CR 608.2g: a bot judges each way of a cast made as something resolves, which no prompt method carries.
         if (decision.Context.Casting is not null && Agent is ICastJudgingAgent judge
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
+        if (Agent is ICastJudgingAgent && decision is Decision prompt
+            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CountedChoices candidates } copy)
+        {
+            ct.ThrowIfCancellationRequested();
+            return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));
+        }
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
         if (decision is Decision d && d is YesNo { AbilityKey: not null } repeated && Agent is IRememberableQuestionScreen asking)

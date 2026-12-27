@@ -49,8 +49,16 @@ WINDOWS_FILES = (
 # The blocks of ci.yml that define the legs and decide whether they run.
 WINDOWS_JOBS = ("plan", "windows-slots")
 SCANNED = WINDOWS_FILES[:4]
-# Named by the suite as texts of commands it describes, never run by it.
-NAMED_ONLY = ("tools/pr-refresh.tests.sh", "tools/pr-shepherd.tests.sh")
+# Named by the wrapper or its suite in the text of a command, reason or message, never run by it.
+NAMED_ONLY = (
+    "tools/card-guards.sh",
+    "tools/covering-tests.sh",
+    "tools/focus-build.sh",
+    "tools/full-check.sh",
+    "tools/pr-refresh.tests.sh",
+    "tools/pr-shepherd.tests.sh",
+    "tools/release-cohort.sh",
+)
 
 # Waits for a queue run that has not finished: the queue merges when build-test
 # passes, seconds before GitHub marks the run itself completed.
@@ -294,7 +302,7 @@ def self_test():
 
     scripts = {path: (ROOT / path).read_text(encoding="utf-8") for path in SCANNED}
     errors += unlisted(scripts)
-    if not unlisted({"tools/test-slot.sh": '. "$dir/covering-tests.sh"'}):
+    if not unlisted({"tools/test-slot.sh": '. "$dir/catalog.sh"'}):
         errors.append("the check of the file list does not see a sourced file that is not listed")
     errors += [f"WINDOWS_FILES: {path} does not exist" for path in WINDOWS_FILES if not (ROOT / path).is_file()]
     errors += cache_errors(ci)

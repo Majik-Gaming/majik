@@ -443,13 +443,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
-        var rebound = CastJudge.ReboundValue(ctx, card);
+        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue
                 + SequencingBonus(card, ctx, sorceryWindow, intent)
-                + rebound
+                + futureValue
                 + vanillaPenalty));
         }
         // Alt-cost bids: cheapest alt strictly cheaper than printed cost
@@ -461,7 +461,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
-            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + rebound + vanillaPenalty));
+            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + futureValue + vanillaPenalty));
         }
     }
 
@@ -836,6 +836,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             _aim = null;
             return Task.FromResult(aimed);
         }
+        if (NamedCounterTargetPolicy.Pick(ctx.Self, request) is { } marker) return Task.FromResult(marker);
         // CR 508.7: whose attack to move, the policy shared by both bots.
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
@@ -1262,6 +1263,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         CancellationToken ct = default)
     {
         if (modes.Count == 0) return Task.FromResult(0);
+        if (ModeJudge.ChooseLibraryKind(ctx.Self, modes) is { } kind) return Task.FromResult(kind);
 
         // Intent-aware path: when the bound SpellDefinition carried a
         // ModeIntents list parallel to modes, score by intent flags

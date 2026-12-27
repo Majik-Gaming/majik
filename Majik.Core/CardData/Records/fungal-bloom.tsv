@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fungal Bloom	hash	f8fb5afd121f2b42	
+Fungal Bloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Enchantment
+Fungal Bloom	1	family:put-counters-activation({G}{G};1 spore;target Fungus)	{G}{G}: Put a spore counter on target Fungus.

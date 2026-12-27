@@ -47,6 +47,7 @@ public static class RequiredTargetsPolicy
         if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
             return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
                 new TargetChooser(ctx.Self, (ICard)ability.Source), ctx);
+        if (NamedCounterTargetPolicy.Worth(ability, ctx) is { } worth) return worth;
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
             || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,

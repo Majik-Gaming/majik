@@ -266,6 +266,12 @@ mkdir -p "$guard_tools"
 cp "$root/tools/full-check.sh" "$guard_tools/"
 cat >"$guard_tools/test-slot.sh" <<'STUB'
 #!/usr/bin/env bash
+if [[ $1 == --full ]]; then
+    [[ $2 == 'full-check.sh selected Api guards' && $4 == dotnet && $5 == test ]] || exit 2
+    shift 2
+else
+    [[ $3 == build ]] || exit 2
+fi
 [[ $1 == -- ]] || exit 2
 shift
 exec "$@"

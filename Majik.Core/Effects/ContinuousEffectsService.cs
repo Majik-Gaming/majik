@@ -863,6 +863,7 @@ public sealed partial class ContinuousEffectsService
         NotePlainCombatRule(effect);
         NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
+        NoteTriggerCountRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
@@ -929,6 +930,7 @@ public sealed partial class ContinuousEffectsService
             ForgetPlainCombatRule(effect);
             _sacrificeRestrictions?.Remove(effect);
             _untapRules?.Remove(effect);
+            ForgetTriggerCountRule(effect);
             _abilityTakers.Remove(effect);
             if (effect is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             if (effect is DefinedEffect { EndsOnLossOfControl: true } controlDuration)
@@ -1806,6 +1808,7 @@ public sealed partial class ContinuousEffectsService
         NotePlainCombatRule(effect);
         NoteSacrificeRestriction(effect);
         NoteUntapRule(effect);
+        NoteTriggerCountRule(effect);
         NoteAbilityTaker(effect);
         NoteAscendEffect(effect);
         if (effect is DefinedEffect { Condition: { } duration })
@@ -1843,6 +1846,7 @@ public sealed partial class ContinuousEffectsService
             ForgetPlainCombatRule(e);
             _sacrificeRestrictions?.Remove(e);
             _untapRules?.Remove(e);
+            ForgetTriggerCountRule(e);
             _abilityTakers.Remove(e);
             if (e is DefinedEffect { Condition: { } duration }) CountDuration(duration, -1);
             if (e is DefinedEffect { EndsOnLossOfControl: true } controlDuration)

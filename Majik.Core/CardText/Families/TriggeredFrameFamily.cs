@@ -51,7 +51,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
-            && !m.Groups["body"].ValueSpan.StartsWith(SelfCyclesTriggerFamily.Head + Comma, StringComparison.Ordinal)) return null;
+            && !TriggerProduct.AllowsNonpermanentHost(m.Groups["body"].ValueSpan)) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
         if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
@@ -159,10 +159,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is { AsksTheSource: true } or { AsksTheEventObject: true })
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
-        // A departure has no owner but the watched events. An entry has several, asked first.
-        // A player's draw has no owner but the watched events either.
-        if (trigger is TriggerDef.ObjectLeaves or TriggerDef.PlayerDraws or TriggerDef.SelfCycles
-            or TriggerDef.ObjectAttacks { Host: not null } or TriggerDef.AttachedCreatureHitsAPlayer)
+        // These events have no older owners. An entry has several, asked first.
+        if (TriggerProduct.WatchedOnly(trigger) is not null
+            || trigger is TriggerDef.ObjectLeaves or TriggerDef.ObjectAttacks { Host: not null }
+                or TriggerDef.AttachedCreatureHitsAPlayer)
             return WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;

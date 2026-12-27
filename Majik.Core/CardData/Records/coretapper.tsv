@@ -1,0 +1,5 @@
+card	line	proved by	text
+Coretapper	hash	272abf370a8e4bf8	
+Coretapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Myr 1/1
+Coretapper	1	family:put-counters-activation({T};1 charge;target artifact)	{T}: Put a charge counter on target artifact.
+Coretapper	2	family:put-counters-activation(Sacrifice this creature;2 charge;target artifact)	Sacrifice this creature: Put two charge counters on target artifact.

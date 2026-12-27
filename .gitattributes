@@ -60,6 +60,7 @@ Majik.Core.Api.Tests/DeckCardBehaviour/up-to-targets-gaps.tsv merge=majik-rows
 Majik.Core.Tests/Multiplayer/unproved-three-seat-lines.tsv merge=majik-rows
 Majik.Core.Tests/Effects/effects-on-animated-creatures.tsv merge=majik-rows
 Majik.Core.Tests/CardData/build-time-service-captures.tsv merge=majik-rows
+Majik.Core.Tests/CardData/generated-card-references.tsv merge=majik-rows
 Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv merge=majik-rows
 Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv merge=majik-rows
 Majik.Bot.Tests/Invariants/invariant-allow-list.tsv merge=majik-rows
