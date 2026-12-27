@@ -187,10 +187,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         _lastProposed = null;
     }
 
-    /// <summary>Pick the first land in hand that hasn't been failed this
-    /// turn, recording it as the last proposal so a dispatcher rejection
-    /// can be detected on the next call.</summary>
-    private PriorityAction.PlayLand? PickLandDrop(GameContext ctx)
+    /// <summary>Pick a legal land, preferring expiring permissions and the visible library top.</summary>
+    private PriorityAction? PickLandDrop(GameContext ctx)
     {
         // CR 305.2 — once the land drop is spent (or otherwise unavailable),
         // don't propose ANY land. Without this the bot cycled through every
@@ -198,41 +196,24 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // flood of "rejected PlayLand" lines over a long game. LandPlayAvailable
         // is the engine's live LandDropTracker truth (handles extra-drop caps).
         if (!ctx.LandPlayAvailable) return null;
-        var land = ctx.Self.Zones.Hand.GetCards()
-            .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land)
-                && !_failedThisTurn.Contains(c.InstanceId));
-
-        // CR 601.3e / CR 305.6 — Courser of Kruphix / Augur of Autumn / Oracle
-        // of Mul Daya grant "you may play lands from the top of your library".
-        // When no hand land is available, fall back to the top library card if
-        // an active grant makes it a legal land play. Played from the library;
-        // still consumes the CR 305.2 land drop via the loop's LandDropTracker.
-        if (land == null)
+        var permitted = Rules.PlayPermissions.Lands(ctx.Self, ctx.AllPlayers, ctx.ActivePlayer);
+        var land = ctx.Self.Zones.Hand.CardsView.Concat(permitted)
+            .Where(card => Accepts(card, backFace: false))
+            .MinBy(LandPlayPreference.Order);
+        var back = Rules.PlayPermissions.Lands(ctx.Self, ctx.AllPlayers, ctx.ActivePlayer, backFace: true)
+            .Where(card => Accepts(card, backFace: true)).MinBy(LandPlayPreference.Order);
+        if (back is not null && (land is null || LandPlayPreference.Order(back).CompareTo(LandPlayPreference.Order(land)) < 0))
         {
-            var topLand = Rules.LibraryTopPlayPermissions.PlayableLandFromTop(ctx.Self);
-            if (topLand != null && !_failedThisTurn.Contains(topLand.InstanceId))
-            {
-                land = topLand;
-            }
-        }
-
-        // CR 305.2 — Harnfel, Horn of Bounty: "you may play those cards this
-        // turn." A LAND in that exile pile carries a runtime exile land-play
-        // grant; surface it as a legal land drop (played from Exile, still
-        // consuming the CR 305.2 land drop via the loop's LandDropTracker). The
-        // lands read are the ones the offer reads (PlayPermissions.Lands): in
-        // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
-        if (ctx.AllPlayers.Any(static seat => seat.Zones.Exile.CardsView.Count > 0))
-        {
-            var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-                .Where(c => !_failedThisTurn.Contains(c.InstanceId)).MinBy(Keywords.ExilePlayPermission.PlayPriority);
-            if (exileLand != null && (land == null || Keywords.ExilePlayPermission.PlayPriority(exileLand) != int.MaxValue))
-                land = exileLand;
+            _lastProposed = back.InstanceId;
+            return new PriorityAction.CastSpell(back, [], MdfcBackFace: true);
         }
 
         if (land == null) return null;
         _lastProposed = land.InstanceId;
         return new PriorityAction.PlayLand(land);
+
+        bool Accepts(ICard card, bool backFace) => !_failedThisTurn.Contains(card.InstanceId)
+            && SeatCardView.Of(ctx.Self, card).MayKnowFace && LandPlay.WhyNot(card, ctx, backFace) is null;
     }
 
     /// <summary>Score every castable spell across hand + graveyard, pick
@@ -267,6 +248,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // "cast from library" sentinel.
         var topCast = Rules.LibraryTopPlayPermissions.CastableSpellFromTop(ctx.Self);
         if (topCast != null
+            && SeatCardView.Of(ctx.Self, topCast).MayKnowFace
             && IsCastableSpell(topCast)
             && (!ownCombat || TurnChangePolicy.IsForCombat(topCast, ctx))
             && (sorceryWindow || IsInstantSpeed(topCast))
@@ -841,6 +823,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (FightPolicy.Pick(ctx.Self, request) is { } fighters) return Task.FromResult(fighters);
         if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (ShuffleTargetPolicy.Pick(ctx, ctx.Self, request) is { } shuffler) return Task.FromResult(shuffler);

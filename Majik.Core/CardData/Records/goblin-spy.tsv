@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Spy	hash	9e9d0ee9f959d638	
+Goblin Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Rogue 1/1
+Goblin Spy	1	family:library-top-look(public)	Play with the top card of your library revealed.

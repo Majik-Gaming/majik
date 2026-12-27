@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -118,7 +119,8 @@ public sealed class KeywordActionLinesInAGameTests
         await AnotherPermanentDoesNotTriggerIt(row);
     }
 
-    private static string Mana(string? cost) => (cost ?? "").Replace("{", "", StringComparison.Ordinal).Replace("}", "", StringComparison.Ordinal);
+    private static void Fund(TestGame game, string? cost) =>
+        ManaPayment.Add(game, game.Alice, ManaPayment.Pay(cost ?? "", x: 0, choice: 0).Units);
 
     private static async Task Play(CardEntity row, Way way, IReadOnlyList<FamilyLine> lines, bool onlyFamilyLines, bool emptyLibraries)
     {
@@ -172,7 +174,7 @@ public sealed class KeywordActionLinesInAGameTests
                 (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(card))).Should().BeTrue($"{row.Name} is played");
                 break;
             default:
-                game.AddMana(game.Alice, Mana(row.ManaCost));
+                Fund(game, row.ManaCost);
                 // The printed targets are the only ones (CR 115.1): not its
                 // caster for "target opponent", not the two creatures swapped.
                 if (lines.Any(l => l.Action.Who == "target opponent"))
@@ -244,7 +246,7 @@ public sealed class KeywordActionLinesInAGameTests
         var mine = game.Place(game.Alice, "Craw Wurm");
         var theirs = game.Place(game.Bob, "Grizzly Bears");
         var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
-        game.AddMana(game.Alice, Mana(row.ManaCost));
+        Fund(game, row.ManaCost);
 
         (await game.CastAsync(game.Alice, card, theirs, mine)).Should().BeFalse($"{row.Name} names whose creature each is");
     }

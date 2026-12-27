@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -216,9 +217,10 @@ public static class Fx
 
     /// <summary>CR 701.14, 120.4. Prepare the valid fights together. Each creature's damage uses the
     /// power and source it had before any of the fights dealt damage.</summary>
-    internal static async ValueTask FightTogetherAsync(IReadOnlyList<FightPair> pairs, ResolutionContext context)
+    internal static async ValueTask<ImmutableArray<ObjectRef>> FightTogetherAsync(IReadOnlyList<FightPair> pairs, ResolutionContext context,
+        bool recordFighters = true)
     {
-        if (pairs.Count == 0) return;
+        if (pairs.Count == 0) return [];
         var damage = new List<DamageToDeal>(pairs.Count * 2);
         var fightOfDamage = new List<int>(pairs.Count * 2);
         var fighting = new List<FightPair>(pairs.Count);
@@ -238,6 +240,8 @@ public static class Fx
             if (firstPower > 0) Add(new(b, firstPower, a, first.Object));
             if (secondPower > 0) Add(new(a, secondPower, b, second.Object));
         }
+
+        if (fighting.Count == 0) return [];
 
         // CR 701.14b. The two directions and the fight itself depend on the same
         // original pair, even when a replacement redirected or prevented a hit.
@@ -273,8 +277,24 @@ public static class Fx
 
         if (damage.Count == 0) Freeze();
         else await DamageFunnel.DealTogetherAsync(damage, context, validity: new(Includes, Freeze)).ConfigureAwait(false);
-        foreach (var (first, second, player) in fought!)
-            if (first is not null && second is not null) PublishFight(first, second, player);
+        // CR 701.14, 704.3. Freeze object identities before the caller runs state-based actions.
+        // An accepted fight counts even if neither creature actually dealt damage.
+        var fighters = recordFighters ? ImmutableArray.CreateBuilder<ObjectRef>() : null;
+        var seen = recordFighters && fighting.Count > 1 ? new HashSet<ObjectRef>() : null;
+        for (var i = 0; i < fought!.Length; i++)
+        {
+            var (first, second, player) = fought[i];
+            if (first is null || second is null) continue;
+            if (fighters is not null)
+            {
+                var pair = fighting[i];
+                if (seen is null || seen.Add(pair.First.Object)) fighters.Add(pair.First.Object);
+                if (pair.Second.Object != pair.First.Object && (seen is null || seen.Add(pair.Second.Object)))
+                    fighters.Add(pair.Second.Object);
+            }
+            PublishFight(first, second, player);
+        }
+        return fighters is null ? [] : fighters.ToImmutable();
 
         void Add(DamageToDeal hit)
         {

@@ -61,7 +61,7 @@ namespace Majik.Core.Players.Agents;
 /// CR 115.1 / 601.2c.
 /// </para>
 /// </summary>
-public sealed record TargetRequest(
+public record TargetRequest(
     string Description,
     int MinTargets,
     int MaxTargets,

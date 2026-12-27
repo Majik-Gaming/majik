@@ -605,6 +605,10 @@ A spell can increase the resolving controller's land-play allowance for the curr
 
 `StaticAdditionalLandPlayDef` contributes one to its current controller's allowance while the source is on the battlefield and has the ability (CR 305.2a, 611.3a). `LandDropTracker` compares the current allowance with the plays already used. A copy gets its own contribution, and a control change transfers the contribution without changing either player's tally.
 
+`StandingZonePlayDef` names the source zone, action, optional type of the proposed face and live condition separately. It registers with `ZonePlayPermissions` while its static ability applies. `PlayPermissions` offers the chosen face through the existing land and spell actions. Land plays spend the turn's allowance (CR 305.2–3, 601.3, 712.9). Coven is checked as the proposal starts using three distinct effective powers (CR 107.1b, 207.2c, 613.4).
+
+`LibraryTopLookDef` grants the visibility that the text specifies. The priority offer covers the acting player and the seat view exposes a private look to that player alone. During a proposal, the next library top waits for the existing visibility scope to close (CR 401.5).
+
 ## Ordered creature counts (CR 119.9, 121.2, 608.2c, 608.2h)
 
 Shamanic Revelation's two printed paragraphs form one targetless `EffectDef.Sequence`. The draw fixes its count of creatures the spell's controller controls, then processes the individual draws and their replacements. The life-gain instruction counts again using the creatures' current controllers and effective power. `QuantityDef.Scaled` multiplies the qualifying count by four and sends the total through one life-gain replacement. The two paragraphs have separate proofs and must be present together in their printed order for the family to read either one.
@@ -1089,3 +1093,10 @@ A copy keeps that determined body (CR 707.2). A 0/0 still enters and then dies a
 A next-end-step exile holds the committed battlefield identities from the batch and fires once at the next beginning of an end
 step (CR 400.7, 513.1, 603.7). Copies of the trigger keep those identities. Copies of the tokens do not acquire the delayed exile.
 Both bots make such tokens only when they can still fight (`BriefTokenPolicy`, asked through `TurnChangePolicy`).
+
+## Fights with two targets
+
+A fight with two required targets announces both when it goes on the stack (CR 603.3d). An instruction that says the
+controller may have those creatures fight asks at resolution, once both can still fight (CR 608.2b, 608.2d, 701.14b).
+`EffectDef.Fight.FightersAsync` returns the original object references that committed to the simultaneous fight, before
+state-based actions. Zero power and damage prevention still leave fighters in the result (CR 701.14, 704.3).

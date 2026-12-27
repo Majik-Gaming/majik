@@ -36,7 +36,8 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static bool Selects(CardEntity card) => card.Name is Veyran
-        or AdditionalEntryTriggerFiringsInAGameTests.Panharmonicon or AdditionalEntryTriggerFiringsInAGameTests.Yarok;
+        or AdditionalEntryTriggerFiringsInAGameTests.Panharmonicon or AdditionalEntryTriggerFiringsInAGameTests.Yarok
+        or AncientGreenwardenInAGameTests.Greenwarden;
 
     private static async Task PlayLine(string name)
     {
@@ -48,6 +49,11 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
         if (name == AdditionalEntryTriggerFiringsInAGameTests.Yarok)
         {
             await AdditionalEntryTriggerFiringsInAGameTests.PlayYarok();
+            return;
+        }
+        if (name == AncientGreenwardenInAGameTests.Greenwarden)
+        {
+            await AncientGreenwardenInAGameTests.PlayEveryLine();
             return;
         }
 

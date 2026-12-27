@@ -60,7 +60,7 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
                 Steps: [EffectDef.AddManaOfChosenColor, EffectDef.SpellsYouCastCannotBeCounteredThisTurn { Type: CardType.Creature }],
             },
         }
-        || frame is { Effect: EffectDef.Fight { First: 0, Second: 1 } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;
+        || frame is { Effect: EffectDef.Fight { First: 0, Second: 1, MayFight: false } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;
 
     private static string Render(LoyaltyAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
