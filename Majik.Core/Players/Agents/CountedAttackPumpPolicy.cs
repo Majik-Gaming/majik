@@ -52,9 +52,12 @@ public static class CountedAttackPumpPolicy
             if (sentTo.ContainsKey(defender) || history.HasAttackedThisTurn(self, defender)) continue;
 
             var current = result.Attackers;
-            // X as the declaration stands: a kill it makes is not traded for a bigger X.
-            var bonus = pumps * (history.OpponentsAttackedThisTurnBy(self)
-                + sentTo.Keys.Count(player => !history.HasAttackedThisTurn(self, player)));
+            // X as the declaration stands: a kill it makes is not traded for a bigger X. A loop, not a lambda:
+            // its closure would be made for every attack of every game, also without such a creature.
+            var attacked = history.OpponentsAttackedThisTurnBy(self);
+            foreach (var player in sentTo.Keys)
+                if (!history.HasAttackedThisTurn(self, player)) attacked++;
+            var bonus = pumps * attacked;
             for (var i = 0; i < current.Count; i++)
             {
                 var attack = current[i];
