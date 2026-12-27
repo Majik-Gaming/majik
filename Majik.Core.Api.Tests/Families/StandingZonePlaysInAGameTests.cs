@@ -101,12 +101,7 @@ public sealed partial class StandingZonePlaysInAGameTests
     public async Task AStandingGraveyardPermissionOffersOnlyLandsAndUsesTheTurnLandPlay(int seats)
     {
         var extra = seats == 4 ? new TestSeat() : null;
-        // The next slice provides the remaining trigger. Use the actual printed permission on its own here.
-        var oracle = EmbeddedCardRepository.Shared.GetByName(Greenwarden)!;
-        var frame = Assert.Single(PermissionFrames(oracle));
-        var definition = CardDefinition.Creature(Greenwarden, oracle.ManaCost!, 5, 7).WithAbility(frame).Build();
-        using var game = new TestGame(carol: extra, dave: extra,
-            definitions: new Dictionary<string, CardDefinition> { [Greenwarden] = definition });
+        using var game = new TestGame(carol: extra, dave: extra);
         var player = game.Alice;
         game.Place(player, Greenwarden);
         var land = game.Place(player, "Forest", ZoneType.Graveyard);
