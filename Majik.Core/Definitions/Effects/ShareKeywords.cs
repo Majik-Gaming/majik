@@ -1,8 +1,12 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Players;
 using Majik.Core.Rules;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -24,9 +28,18 @@ public abstract partial record EffectDef
             Families = families;
         }
 
+        internal static Affected.Each CreatureTeam { get; } =
+            new(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+
         public Affected Donors { get; }
         public Affected Recipients { get; }
         public Seq<string> Families { get; }
+
+        public override RecipientChange? DescribeRecipientChange() =>
+            Families.All(GrantKeywords.IsGood)
+                ? new(Recipients, true, true) : null;
+
+        internal override BotIntent Intent => BotIntent.Buff | BotIntent.CombatTrick;
 
         internal override string? SelfWords => Recipients.SelfWords ?? Donors.SelfWords;
         internal override Referent NextReferent => Recipients.AsAntecedent;
@@ -51,6 +64,50 @@ public abstract partial record EffectDef
             var recipients = Recipients.Resolve(context);
             if (recipients.Count == 0) return ValueTask.CompletedTask;
             var donors = Donors == Recipients ? recipients : Donors.Resolve(context);
+            var (keywords, protections) = Capture(donors.Select(candidate => Affecting.Permanent(candidate, Donors)).OfType<Permanent>());
+            if (keywords.Count == 0 && protections.Count == 0) return ValueTask.CompletedTask;
+            var typedGrants = protections.Select(pair => GrantedAbility.Protection(pair.Key, pair.Value)).ToArray();
+            using var change = Affecting.ChangeTogether(recipients);
+            foreach (var affected in recipients)
+            {
+                if (Affecting.Permanent(affected, Recipients) is not { } recipient) continue;
+                foreach (var keyword in keywords)
+                    GrantKeywords.GrantTo(recipient, keyword);
+                foreach (var grant in typedGrants)
+                    recipient.ActiveEffects!.Register(AbilityEffects.Gains(recipient, grant), context.Resolution);
+            }
+            return ValueTask.CompletedTask;
+        }
+
+        /// <summary>How many new keyword instances the battlefield group could receive in this position.
+        /// Reads public characteristics only and makes no changes to the game.</summary>
+        public int PotentialGroupGrants(Player controller)
+        {
+            if (Donors != CreatureTeam || Recipients != CreatureTeam) return 0;
+            var team = controller.Game?.Players
+                .SelectMany(player => player.Zones.Battlefield.CardsView)
+                .OfType<Permanent>()
+                .Where(permanent => permanent.Controller == controller && permanent.IsEffectivelyCreature())
+                .ToArray();
+            if (team is not { Length: > 1 }) return 0;
+
+            var (keywords, protections) = Capture(team);
+            var total = 0;
+            foreach (var creature in team)
+            {
+                var current = creature.ActiveEffects!.EffectiveKeywords(creature);
+                total += keywords.Count(keyword => !current.Contains(keyword));
+                if (protections.Count > 0)
+                {
+                    var qualities = Protection.IndividualQualities(creature).Select(pair => pair.Quality).ToHashSet();
+                    total += protections.Keys.Count(quality => !qualities.Contains(quality));
+                }
+            }
+            return total;
+        }
+
+        private (HashSet<string> Keywords, Dictionary<ProtectionQuality, string> Protections) Capture(IEnumerable<Permanent> donors)
+        {
             var requested = new HashSet<string>(Families, StringComparer.OrdinalIgnoreCase);
             var keywords = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             var protections = new Dictionary<ProtectionQuality, string>();
@@ -59,9 +116,8 @@ public abstract partial record EffectDef
             var sharesHexproof = requested.Contains(Targetability.Hexproof);
             var sharesProtection = requested.Remove("Protection");
 
-            foreach (var candidate in donors)
+            foreach (var donor in donors)
             {
-                if (Affecting.Permanent(candidate, Donors) is not { } donor) continue;
                 foreach (var keyword in donor.ActiveEffects!.EffectiveKeywords(donor))
                 {
                     if (requested.Contains(keyword) || sharesLandwalk && Landwalk.Find(keyword) is not null)
@@ -85,21 +141,10 @@ public abstract partial record EffectDef
                             if (seen.Add(individual)) keywords.Add(Targetability.QualifiedHexproof(label));
             }
 
-            if (keywords.Count == 0 && protections.Count == 0) return ValueTask.CompletedTask;
-            var typedGrants = protections.Select(pair => GrantedAbility.Protection(pair.Key, pair.Value)).ToArray();
-            using var change = Affecting.ChangeTogether(recipients);
-            foreach (var affected in recipients)
-            {
-                if (Affecting.Permanent(affected, Recipients) is not { } recipient) continue;
-                foreach (var keyword in keywords)
-                    GrantKeywords.GrantTo(recipient, keyword);
-                foreach (var grant in typedGrants)
-                    recipient.ActiveEffects!.Register(AbilityEffects.Gains(recipient, grant), context.Resolution);
-            }
-            return ValueTask.CompletedTask;
+            return (keywords, protections);
         }
 
-        private static bool SupportedFamily(string family) => family is not null
+        internal static bool SupportedFamily(string family) => family is not null
             && (family.Equals("Protection", StringComparison.OrdinalIgnoreCase)
                 || family.Equals("Landwalk", StringComparison.OrdinalIgnoreCase)
                 || SupportedMarker(family));

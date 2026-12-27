@@ -1,0 +1,12 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>Each player's upkeep or combat, including extra phases (CR 500.8, 503.1a, 507.2).</summary>
+internal sealed class EachStepRow : TriggerEventRow
+{
+    internal override string Id => "each-step";
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EachUpkeep or TriggerDef.EachCombat;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+    internal override bool AcceptsInstruction(EffectDef effect) => effect is EffectDef.ShareKeywords;
+}

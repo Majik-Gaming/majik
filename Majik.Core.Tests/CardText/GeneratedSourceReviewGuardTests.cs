@@ -243,6 +243,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("new EffectDef.ShareKeywords(donors, recipients, Seq.Of(\"Flying\", \"Protection\", \"Landwalk\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Colors: colors, Subtypes: subtypes);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(\"Flying\"), default, false);")]

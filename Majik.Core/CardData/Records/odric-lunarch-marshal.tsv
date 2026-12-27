@@ -1,0 +1,4 @@
+card	line	proved by	text
+Odric, Lunarch Marshal	hash	6d3ac979df87f4f0	
+Odric, Lunarch Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Soldier 3/3
+Odric, Lunarch Marshal	1	family:triggered(watched-event;At the beginning of each combat^ creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying^ deathtouch^ double strike^ haste^ hexproof^ indestructible^ lifelink^ menace^ reach^ skulk^ trample^ and vigilance.)	At the beginning of each combat, creatures you control gain first strike until end of turn if a creature you control has first strike. The same is true for flying, deathtouch, double strike, haste, hexproof, indestructible, lifelink, menace, reach, skulk, trample, and vigilance.

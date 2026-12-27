@@ -124,6 +124,9 @@ internal abstract class TriggerEventRow : ITriggeredPartition
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
+    /// <summary>Whether this event's row has proved the instruction.</summary>
+    internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
     internal virtual bool ReservesRecords => false;
@@ -154,6 +157,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
+
+    /// <summary>Whether this instruction's printed form is proved for the event.</summary>
+    internal virtual bool AcceptsEvent(EffectDef effect, TriggerDef trigger) => true;
 
     /// <summary>Whether the effect is one the row's games play. A target's slot is not asked: <see cref="Takes"/> says how
     /// many targets there are.</summary>
@@ -354,7 +360,8 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
+        if (!on.AcceptsInstruction(effect) || !then.AcceptsEvent(effect, trigger)
+            || !then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {

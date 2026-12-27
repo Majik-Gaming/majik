@@ -95,6 +95,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // (TriggerProduct), which takes what this rule does not prove.
     internal static bool ProvedBefore(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.EachUpkeep) return false;
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
@@ -447,6 +448,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var reading = new LineReading(Name, $"{proof.Name};{line.Replace(Comma, CitedComma)}", self, linked);
         return Reread(reading) is not null ? reading : null;
     }
+
+    internal override string? Refusal(CardEntity card, PrintedLine line) =>
+        MayRead(line.RecordText) ? ShareKeywordsRow.Refusal(line.RecordText) : null;
 
     protected override string? PrintLine(LineReading reading) => Reread(reading)?.Printed;
 
