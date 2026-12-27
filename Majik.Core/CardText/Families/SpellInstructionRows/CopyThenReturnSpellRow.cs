@@ -23,8 +23,8 @@ internal sealed class CopyThenReturnSpellRow : SpellInstructionRow
             Steps: [EffectDef.CopySpell { Subject: SpellCopySubject.Target { Slot: 0 } }, EffectDef.ReturnSpellToOwnersHand { Slot: 0 }],
         } sequence }
         && sequence.GetType() == typeof(EffectDef.Sequence)
-        && CopyTargetSpellRow.Takes(target);
+        && CopyTargetSpellRow.TakesUnbounded(target);
 
-    internal override string Render(SpellDef spell) =>
-        CopyTargetSpellRow.Print((EffectDef.CopySpell)((EffectDef.Sequence)spell.Effect).Steps[0], Continuation);
+    internal override string? Render(SpellDef spell) =>
+        CopyTargetSpellRow.Print(spell.Targets[0], (EffectDef.CopySpell)((EffectDef.Sequence)spell.Effect).Steps[0], Continuation);
 }
