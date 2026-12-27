@@ -2,6 +2,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
+using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
 
@@ -17,6 +18,14 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) => Otherwise.SourceIn(writer) is { } otherwise
             ? $"new EffectDef.CastLesserSharedTypeFromHand({otherwise})"
             : null;
+
+        // The free cast has its own stack entry. Only the fallback resolves as part of this instruction.
+        public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
+            Otherwise.CardsTakenFromLibrary(probe, player);
+
+        public override bool TakesLife() => Otherwise.TakesLife();
+
+        public override int LifeChange(LibraryTakeProbe probe, Player player) => Otherwise.LifeChange(probe, player);
 
         internal override async ValueTask Resolve(EffectContext context)
         {
