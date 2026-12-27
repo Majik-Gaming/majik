@@ -31,6 +31,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests;
 
+[Trait("Category", "Guard")]
 [PlaysFamily(ReturnCostCardActivationFamily.FamilyName)]
 public sealed partial class ReturnCostCardInAGameTests
 {
