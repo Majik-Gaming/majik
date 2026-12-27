@@ -63,6 +63,7 @@ public abstract partial record EffectDef
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
         {
             var count = Count is QuantityDef.SacrificedPower ? fodder.GetEffectivePower() : Count.Evaluate(context);
+            if (count <= 0 || !Fx.MayChooseToDraw(context.Controller, 1)) return 0;
             if (count > context.Controller.Zones.Library.Count
                 && context.Controller.Replacements?.SavesFromEmptyLibrary(context.Controller) != true)
                 return -SacrificeGain.Win;

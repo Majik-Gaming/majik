@@ -1,0 +1,2 @@
+Majik.Core/Players/Agents/SacrificeAttackPolicy.cs	Majik.Core.Api.Tests	class	Families.SacrificeDrawAndPumpInAGameTests	-	Both bots forecast optional sacrifice rewards before combat damage
+Majik.Core/CardText/Families/TriggeredRows/JoinedRow.cs	Majik.Core.Api.Tests	class	Families.SacrificeDrawAndPumpInAGameTests	-	The paid draw before the fixed group bonus

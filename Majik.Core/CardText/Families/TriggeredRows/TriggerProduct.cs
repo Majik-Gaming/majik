@@ -414,7 +414,7 @@ internal static class TriggerProduct
         TriggerInstructionRow? found = null;
         foreach (var row in Instructions)
         {
-            if (!row.Matches(effect)) continue;
+            if (!row.Matches(effect) && !(row is JoinedRow && JoinedRow.IsDrawThenGroupPump(effect))) continue;
             if (found is not null)
                 throw new InvalidOperationException($"Instruction rows '{found.Id}' and '{row.Id}' match one effect.");
             found = row;

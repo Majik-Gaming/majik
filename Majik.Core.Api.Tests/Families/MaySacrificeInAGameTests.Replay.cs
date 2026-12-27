@@ -18,12 +18,13 @@ public sealed partial class MaySacrificeInAGameTests
 {
     private const int Seed = 349015819;
     private const string Ogre = "Brawl-Bash Ogre";
+    private const string Kor = "Kor, Cause of Vengeance";
     private const string Goblin = "Goblin Piker";
     private const string Elf = "Llanowar Elves";
 
-    private static GameFacade Position(int seats)
+    private static GameFacade Position(int seats, string source)
     {
-        var payer = new Seat(Battlefield: [Ogre, Goblin, Elf, "Mind Stone"]);
+        var payer = new Seat(Battlefield: [source, Goblin, Elf, "Mind Stone"]);
         var rival = new Seat(Battlefield: ["Goblin Raider"]);
         return (seats == 2 ? LiveTable.Create(payer, rival)
             : LiveTable.Create(payer, rival, new Seat(), new Seat())).Facade;
@@ -33,15 +34,17 @@ public sealed partial class MaySacrificeInAGameTests
         Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), p => p.Name == name);
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task SaveForkAndReplayAtTheSacrificeOffer(int seats)
+    [InlineData(2, Ogre)]
+    [InlineData(2, Kor)]
+    [InlineData(4, Ogre)]
+    [InlineData(4, Kor)]
+    public async Task SaveForkAndReplayAtTheSacrificeOffer(int seats, string source)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
-        using var live = Position(seats);
+        using var live = Position(seats, source);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        var original = await ToOffer(live, prompts);
+        var original = await ToOffer(live, prompts, source);
 
         var forkPrompts = Channel.CreateUnbounded<PromptDto>();
         using var fork = await Restore(live, forkPrompts);
@@ -52,31 +55,33 @@ public sealed partial class MaySacrificeInAGameTests
         using var child = await Restore(fork, childPrompts);
         var childOffer = await Current(childPrompts);
         Assert.Equal(question.YesNoView, childOffer.YesNoView);
-        var paid = await AnswerOffer(child, childPrompts, childOffer, true);
+        var paid = await AnswerOffer(child, childPrompts, childOffer, true, source);
 
         Assert.Equal(ZoneType.Battlefield, OnBoard(live, Goblin).Zone);
         Assert.Equal(ZoneType.Battlefield, OnBoard(fork, Goblin).Zone);
-        await AnswerOffer(fork, forkPrompts, question, false);
-        Assert.Equal(paid, await AnswerOffer(live, prompts, original, true));
+        await AnswerOffer(fork, forkPrompts, question, false, source);
+        Assert.Equal(paid, await AnswerOffer(live, prompts, original, true, source));
         Assert.Equal(ZoneType.Battlefield, OnBoard(fork, Goblin).Zone);
 
-        Task<GameFacade> Restore(GameFacade source, Channel<PromptDto> channel)
+        Task<GameFacade> Restore(GameFacade parent, Channel<PromptDto> channel)
         {
-            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(source.SaveSnapshot()))!;
-            return GameFacade.FromSnapshot(saved, () => Position(seats),
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(parent.SaveSnapshot()))!;
+            return GameFacade.FromSnapshot(saved, () => Position(seats, source),
                 g => g.SubscribePrompts(p => channel.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         }
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task PayerConcedesWithTheOfferOrChoiceOpen(bool accept)
+    [InlineData(false, Ogre)]
+    [InlineData(false, Kor)]
+    [InlineData(true, Ogre)]
+    [InlineData(true, Kor)]
+    public async Task PayerConcedesWithTheOfferOrChoiceOpen(bool accept, string source)
     {
-        using var game = Position(4);
+        using var game = Position(4, source);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = game.SubscribePrompts(p => prompts.Writer.TryWrite(p));
-        var offer = await ToOffer(game, prompts);
+        var offer = await ToOffer(game, prompts, source);
         var goblin = OnBoard(game, Goblin);
         var elf = OnBoard(game, Elf);
         if (accept) AssertSacrificeChoice(game, await Submit(game, prompts, offer, new ChooseYesNoCommand(true)));
@@ -90,7 +95,7 @@ public sealed partial class MaySacrificeInAGameTests
         Assert.True(game.LiveStack.IsEmpty);
     }
 
-    private static async Task<PromptDto> ToOffer(GameFacade game, Channel<PromptDto> prompts)
+    private static async Task<PromptDto> ToOffer(GameFacade game, Channel<PromptDto> prompts, string source)
     {
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(Seed));
         var prompt = await Next(prompts);
@@ -98,12 +103,12 @@ public sealed partial class MaySacrificeInAGameTests
         {
             Assert.NotEqual(StepStateType.DeclareBlockers, game.CurrentPhase);
             var command = prompt.AttackOptions is not null
-                ? new DeclareAttackersCommand([new(OnBoard(game, Ogre).InstanceId, game.Bob.Id)])
+                ? new DeclareAttackersCommand([new(OnBoard(game, source).InstanceId, game.Bob.Id)])
                 : SnapshotReplayTests.NextCommand(game, prompt);
             prompt = await Submit(game, prompts, prompt, command);
         }
         Assert.Equal(game.Alice.Id, prompt.PlayerId);
-        Assert.Equal(Ogre, prompt.YesNoView.SourceCardName);
+        Assert.Equal(source, prompt.YesNoView.SourceCardName);
         Assert.Contains("sacrifice another creature", prompt.YesNoView.Question);
         return prompt;
     }
@@ -120,8 +125,10 @@ public sealed partial class MaySacrificeInAGameTests
         return choice;
     }
 
-    private static async Task<(string State, Guid? Sacrificed, Guid? Payer)> AnswerOffer(GameFacade game, Channel<PromptDto> prompts, PromptDto offer, bool pay)
+    private static async Task<(string State, Guid? Sacrificed, Guid? Payer)> AnswerOffer(GameFacade game, Channel<PromptDto> prompts, PromptDto offer, bool pay, string source)
     {
+        var hand = game.Alice.Zones.Hand.Count;
+        var power = OnBoard(game, source).GetEffectivePower();
         var sacrifices = new List<PermanentSacrificedEvent>();
         game.EventBus.Subscribe<PermanentSacrificedEvent>(sacrifices.Add);
         var next = await Submit(game, prompts, offer, new ChooseYesNoCommand(pay));
@@ -134,7 +141,8 @@ public sealed partial class MaySacrificeInAGameTests
         Assert.Contains(nameof(PassPriorityCommand), next.ExpectedKinds);
         Assert.Equal(pay, game.Alice.Zones.Graveyard.CardsView.Any(card => card.Name == Goblin));
         Assert.Equal(ZoneType.Battlefield, OnBoard(game, Elf).Zone);
-        Assert.Equal(pay ? 5 : 3, OnBoard(game, Ogre).GetEffectivePower());
+        Assert.Equal(power + (pay ? 2 : 0), OnBoard(game, source).GetEffectivePower());
+        Assert.Equal(hand + (pay && source == Kor ? 1 : 0), game.Alice.Zones.Hand.Count);
         Assert.True(game.LiveStack.IsEmpty);
         game.EventBus.Unsubscribe<PermanentSacrificedEvent>(sacrifices.Add);
         var sacrifice = pay ? Assert.Single(sacrifices) : null;
