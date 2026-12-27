@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feral Lightning	hash	8372b72c475ba14f	
+Feral Lightning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Sorcery
+Feral Lightning	1	family:fixed-creature-token-spell(Create three 3/1 red Elemental creature tokens with haste. Exile them at the beginning of the next end step.)	Create three 3/1 red Elemental creature tokens with haste. Exile them at the beginning of the next end step.

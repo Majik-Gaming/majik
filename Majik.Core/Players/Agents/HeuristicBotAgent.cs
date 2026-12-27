@@ -1294,7 +1294,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.ToList());
+        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => TokenTriggerValue.Of(trigger) is not null)
+            ? mine.OrderByDescending(trigger => TokenTriggerValue.Of(trigger) ?? 0).ToList() : mine.ToList());
 
     /// <summary>
     /// CR 106.4 / 601.2g — pick sources under the spend the payment uses: the
