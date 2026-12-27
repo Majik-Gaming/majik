@@ -31,7 +31,7 @@ internal sealed class ControlledCreatureCounterInstructionGame : TriggerInstruct
             .OfType<Permanent>().ToDictionary(creature => creature, Count);
         return firings =>
         {
-            var changed = Assert.Single(counters.Where(before => Count(before.Key) != before.Value));
+            var changed = Assert.Single(counters, before => Count(before.Key) != before.Value);
             Assert.Same(you, changed.Key.Controller);
             Assert.Equal(changed.Value + firings, Count(changed.Key));
         };
