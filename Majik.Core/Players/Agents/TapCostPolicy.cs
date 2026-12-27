@@ -43,7 +43,7 @@ public static class TapCostPolicy
 
     private static bool HelpsInCombat(ActivatedAbility activation, ActivatedAbilityDef frame, Permanent source, GameContext game)
     {
-        var beforeAttacks = game.CurrentPhase is StepStateType.PreCombatMain or StepStateType.BeginningOfCombat;
+        var beforeAttacks = game.CanPrepareForCombat;
         if (game.CurrentPhase != StepStateType.DeclareBlockers
             && (game.Self != game.ActivePlayer || !beforeAttacks && game.CurrentPhase != StepStateType.DeclareAttackers))
             return false;
@@ -150,8 +150,7 @@ public static class TapCostPolicy
 
         IEnumerable<Permanent> incoming = combat is { BlockersDeclared: false }
             ? combat.AttackingCreatures(payer) : [];
-        if (active is not null && active != payer && game.CurrentStep is (StepStateType.Untap or StepStateType.Upkeep
-                or StepStateType.Draw or StepStateType.PreCombatMain or StepStateType.BeginningOfCombat))
+        if (active is not null && active != payer && AdditionalCombatQueue.CombatAhead(game, game.CurrentStep))
             incoming = incoming.Concat(active.Zones.Battlefield.GetCards().OfType<Permanent>()
                 .Where(p => BlockLegality.CanAttack(p, out _)));
         var threats = incoming.Concat(futureOpponents.Where(opponent => !opponent.HasLost)

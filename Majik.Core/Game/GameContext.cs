@@ -17,6 +17,13 @@ public sealed class GameContext
     public StepStateType? CurrentPhase { get; }
     public Majik.Core.Stack.Stack Stack { get; }
 
+    /// <summary>Whether attackers can still be declared this turn (CR 500.8, 508.1).</summary>
+    public bool CombatStillAhead => AdditionalCombatQueue.CombatAhead(Self.Game, CurrentPhase);
+
+    // Bots wait through upkeep and draw before committing mana or creatures to an attack.
+    internal bool CanPrepareForCombat => CombatStillAhead
+        && CurrentPhase is StepStateType.PreCombatMain or StepStateType.PostCombatMain or StepStateType.BeginningOfCombat;
+
     /// <summary>
     /// CR 305.2 — whether <see cref="Self"/> may play a land right now (own
     /// turn, a main phase, empty stack, and the per-turn land-drop cap not yet

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relentless Assault	hash	4f9358b3f8cd3d5d	
+Relentless Assault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Relentless Assault	1	family:spell-instruction(attacker-untap-phase-pair;untap all creatures that attacked this turn. After this main phase%2C there is an additional combat phase followed by an additional main phase)	Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.
