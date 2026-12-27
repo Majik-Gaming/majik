@@ -25,6 +25,8 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
     {
+        if (HandEntryRows.HasCountedEntryWords(words.Text)) return HandEntryRows.ReadDrawThenEntry(words, grammar);
+
         // A paragraph a family claims whole is that family's.
         if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
         var instructions = OrderedSteps.Read(words, grammar, new SpellStepReader(words.Card?.Name ?? "", grammar.Targets));
@@ -52,6 +54,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                     && slot != division.TargetSlot && (uint)slot < (uint)spell.Targets.Count
                     && spell.Targets[slot] is { Min: 2, Max: 2, Rules.NotItsSource: false });
         // Listed steps may name a target each; a family's step only the one target of the spell.
+        if (HandEntryRows.IsDrawThenCountedEntry(steps)) return spell.Targets.Count == 0;
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
         return spell.Targets.Count <= 1;
     }
@@ -68,7 +71,11 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
         if (spell.Effect is not EffectDef.Instructions steps) return null;
         var session = Grammar.Engine.Start();
         session.UseTargets([.. spell.Targets]);
-        try { return OrderedSteps.Render(steps, session, new SpellStepReader(self, spell.Targets)); }
+        try
+        {
+            return HandEntryRows.IsDrawThenCountedEntry(steps) ? HandEntryRows.RenderDrawThenEntry(steps, session)
+                : OrderedSteps.Render(steps, session, new SpellStepReader(self, spell.Targets));
+        }
         catch (InvalidOperationException) { return null; }
     }
 
