@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.SunbeamSpellbomb"/> — Artifact {1} with two
+/// Tests for the generated "Sunbeam Spellbomb" — Artifact {1} with two
 /// sacrifice-self activated abilities (mirrors Aether Spellbomb's shape, but
 /// neither mode targets):
 ///   "{W}, Sacrifice this artifact: You gain 5 life."

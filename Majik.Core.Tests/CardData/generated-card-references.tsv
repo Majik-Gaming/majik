@@ -1,0 +1,26 @@
+# Path	Reference	Reason	Count
+Majik.Core.Api.Tests/DeckCardBehaviour/PrintedSelfPumpInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Definitions/GeneratedDefinitionGuardTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Definitions/HandWrittenCopyGuardTests.cs	GeneratedNamespace	Excludes generated declarations from the handwritten copy audit (slice 2).	1
+Majik.Core.Api.Tests/Definitions/OpponentControllerWordingGuardTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/EntersGainLifeFactoryGuardTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/GraveyardReturnActivationInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/IntrinsicColorProtectionInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/LandSearchActivationProofTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/LandSearchSpellProofTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/OrdinaryCreatureAuraInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/PayAndTapTargetProofTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/SacrificeSourceFixedDrawInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/Families/SpellParagraphsInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Api.Tests/StationCardsWholeInAGameTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Tests/CardText/DefinitionGeneratorTests.cs	namespace literal	Expected emitted C# in a writer fixture.	1
+Majik.Core.Tests/CardText/Families/DrawCardsWriterTests.cs	namespace literal	Expected emitted C# in a writer fixture.	1
+Majik.Core.Tests/CardText/Families/PumpUntilEndOfTurnWriterTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	3
+Majik.Core.Tests/CardText/Families/PutCountersOnTargetWriterTests.cs	CardOfGenerated	Compiled generated-card inventory (slice 2).	1
+Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	GeneratedNamespace	Recognizes declarations while auditing emitted source.	1
+Majik.Core.Tests/CardText/GeneratedSourceReviewGuardTests.cs	GeneratedNamespace	Corrupts the emitted namespace to test the file guard.	1
+Majik.Core/CardText/DefinitionGenerator.cs	CardOfGenerated	Defines and reads the compiled inventory for name reservation (slice 2).	2
+Majik.Core/CardText/DefinitionGenerator.cs	GeneratedNamespace	Names the emitted namespace and filters the compiled inventory.	2
+Majik.Core/CardText/DefinitionGenerator.cs	namespace literal	Namespace written into emitted C#.	1
+Majik.Core/CardText/DefinitionSource.cs	GeneratedNamespace	Writes generated definition C#.	1

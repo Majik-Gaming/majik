@@ -1,6 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Defined.Generated;
+using Majik.TestSupport;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
@@ -22,14 +22,14 @@ public sealed class CommanderChoiceSpellWriterTests
     private const string Redraw = "\n• Each player may discard their hand and draw five cards.";
     private const string Flashback = "\n• Each instant and sorcery card in your graveyard gains flashback until end of turn. The flashback cost is equal to its mana cost.";
 
-    private static EffectDef.Modal Printed => (EffectDef.Modal)WillOfTheTemur.Definition.Faces[0].Spell!.Effect;
+    private static EffectDef.Modal Printed => (EffectDef.Modal)RequiredCard.Definition("Will of the Temur").Faces[0].Spell!.Effect;
 
     [Fact]
     public void TheCommittedDefinitionIsWhatTheLineReads()
     {
         var written = Written(Pool("Will of the Temur"));
 
-        written.Definition.Should().Be(WillOfTheTemur.Definition);
+        written.Definition.Should().Be(RequiredCard.Definition("Will of the Temur"));
         Printed.Limit.Should().Be(new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1));
         (Printed.Min, Printed.Max).Should().Be((1, 2));
     }

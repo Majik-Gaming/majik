@@ -1,5 +1,5 @@
 using FluentAssertions;
-using Majik.Core.CardData.Defined.Generated;
+using Majik.TestSupport;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
@@ -246,10 +246,10 @@ public sealed class DrawCardsWriterTests
     [Fact]
     public void TheCommittedClasses_MaterializeTheSameDefinitionTheGeneratorMakes()
     {
-        Written(Pool("Brilliant Plan")).Definition.Should().Be(BrilliantPlan.Definition);
-        Written(Pool("Touch of Brilliance")).Definition.Should().Be(TouchOfBrilliance.Definition);
-        BrilliantPlan.Definition.Faces[0].Spell.Should().Be(Draw(3));
-        TouchOfBrilliance.Definition.Faces[0].Spell.Should().Be(Draw(2));
+        Written(Pool("Brilliant Plan")).Definition.Should().Be(RequiredCard.Definition("Brilliant Plan"));
+        Written(Pool("Touch of Brilliance")).Definition.Should().Be(RequiredCard.Definition("Touch of Brilliance"));
+        RequiredCard.Definition("Brilliant Plan").Faces[0].Spell.Should().Be(Draw(3));
+        RequiredCard.Definition("Touch of Brilliance").Faces[0].Spell.Should().Be(Draw(2));
     }
 
     private static GeneratedCard WithSpell(SpellDef spell)
