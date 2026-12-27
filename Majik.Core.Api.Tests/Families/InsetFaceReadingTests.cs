@@ -16,7 +16,7 @@ public sealed class InsetFaceReadingTests
 {
     private static readonly string[] OptedIn =
         ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell",
-            "flash-permission", "put-counters-spell", "group-tap-mana", "triggered"];
+            "flash-permission", "additional-trigger-firings", "put-counters-spell", "group-tap-mana", "triggered"];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
@@ -26,6 +26,7 @@ public sealed class InsetFaceReadingTests
     [InlineData("Stormshriek Feral // Flush Out", 3, "discard-then-draw-spell")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 1, "flash")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 2, "combat-keyword")]
+    [InlineData("Virtue of Knowledge // Vantress Visions", 1, "additional-trigger-firings")]
     [InlineData("Brightcap Badger // Fungus Frolic", 1, "group-tap-mana")]
     [InlineData("Brightcap Badger // Fungus Frolic", 2, "triggered")]
     [InlineData("Brightcap Badger // Fungus Frolic", 3, "fixed-creature-token-spell")]
@@ -129,6 +130,7 @@ public sealed class InsetFaceReadingTests
 
     [Theory]
     [InlineData("Fae of Wishes // Granted", "line 3 (Granted)")]
+    [InlineData("Virtue of Knowledge // Vantress Visions", "line 2 (Vantress Visions)")]
     public void ARefusalNamesTheFaceAndTheLine(string name, string named)
     {
         var result = DefinitionGenerator.Generate(Pool(name));

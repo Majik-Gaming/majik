@@ -16,9 +16,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why a named factory (no template covers it)
 /// This is the look-at-top-N / take-matching / bottom-the-rest family — the
-/// same shape as <see cref="CollectedCompanyFactory"/> and
-/// <see cref="AbundantHarvestFactory"/> — but the kept cards go to HAND
-/// (not the battlefield) and the filter is "creature card" with no mana-value
+/// same shape as <see cref="CollectedCompanyFactory"/>, with hand placement
+/// and a "creature card" filter with no mana-value
 /// cap. No single binder template binds that exact combination, so it gets a
 /// thin named factory whose resolve loop is exercised directly.
 ///
@@ -72,8 +71,7 @@ public static class LeadTheStampedeFactory
     /// look at the top <see cref="LookCount"/> cards, put every creature card
     /// among them into hand, and bottom the rest (CR 701.16 / 701.20). Exposed
     /// for direct invocation by tests / bots without driving the full
-    /// resolution pipeline (same posture as
-    /// <see cref="AbundantHarvestFactory.ResolveChoice"/>).
+    /// resolution pipeline.
     /// </summary>
     public static StampedeResolution Resolve(Player caster)
     {

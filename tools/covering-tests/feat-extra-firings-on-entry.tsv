@@ -1,0 +1,5 @@
+Majik.Core/Effects/ContinuousEffectsService.TriggerCount.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryTriggerFiringsInAGameTests	-	CR 603.2d: entry and departure trigger counts
+Majik.Core/Events/CardsMovedTogetherEvent.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryTriggerFiringsInAGameTests	-	CR 603.2c: grouped entry triggers
+Majik.Core/CardText/Families/AdditionalTriggerFiringsFamily.cs	Majik.Core.Tests	class	CardText.Families.AdditionalTriggerFiringsReaderTests	-	Round-trip the printed trigger count rules
+Majik.Core/Players/Agents/CastJudge.Landfall.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryTriggerFiringsInAGameTests	-	Value the added firings and order the actual entries
+Majik.Core.Api.Tests/Families/AdditionalTriggerFiringsProof.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryTriggerFiringsInAGameTests	-	Play the event predicates in a game

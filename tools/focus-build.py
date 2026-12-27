@@ -298,7 +298,10 @@ class Index:
 
 
 def run_slot(args, env, capture=False):
-    command = [env["MAJIK_FOCUS_BASH"], "tools/test-slot.sh", "--", "dotnet", *args]
+    command = [env["MAJIK_FOCUS_BASH"], "tools/test-slot.sh"]
+    if args[0] == "test":
+        command += ["--full", "focus-build.sh selected test classes"]
+    command += ["--", "dotnet", *args]
     if not capture:
         return subprocess.run(command, env=env).returncode, ""
     with subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,

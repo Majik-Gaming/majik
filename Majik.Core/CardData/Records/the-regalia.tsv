@@ -1,0 +1,6 @@
+card	line	proved by	text
+The Regalia	hash	d37b27893c9f3223	
+The Regalia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Legendary Artifact — Vehicle 4/4
+The Regalia	1	family:combat-keyword(haste)	Haste
+The Regalia	2	family:triggered(watched-event;Whenever ~ attacks^ reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.)	Whenever The Regalia attacks, reveal cards from the top of your library until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.
+The Regalia	3	family:crew(1)	Crew 1

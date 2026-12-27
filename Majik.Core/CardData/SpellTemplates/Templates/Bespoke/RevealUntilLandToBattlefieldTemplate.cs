@@ -2,11 +2,9 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
@@ -53,15 +51,7 @@ public sealed class RevealUntilLandToBattlefieldTemplate : ISpellTemplate
     /// </summary>
     internal static async ValueTask PutOntoBattlefieldAsync(Player caster, ResolutionContext ctx, string cardName)
     {
-        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentCharacteristics.HasType(card, CardType.Land), cardName);
-        using var shown = showing;
-        var land = hits.FirstOrDefault();
-        var bottomed = revealedCards.Where(card => !ReferenceEquals(card, land)).ToList();
-
-        // CR 614.1c, 614.12: a choice made as the land enters is asked.
-        if (land is not null)
-            await ZoneService.PutOntoBattlefieldAsync([new ZoneMove(land, ZoneType.Battlefield, caster)], ctx).ConfigureAwait(false);
-
-        await LibraryBottom.PutInChosenOrderAsync(ctx, caster, bottomed, shown).ConfigureAwait(false);
+        await LibraryRevealUntil.ResolveAsync(caster, ctx, cardName, RevealMatch.Land,
+            RevealHitDestination.Battlefield, RevealRemainderDestination.ChosenBottom).ConfigureAwait(false);
     }
 }

@@ -64,7 +64,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 1B47CBB13C20D3BC814370DE39242045704381B22710C9BD2052E79A6729D5A5.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/CastleArdenvaleFactory.cs)
 1C7D0953896A31A25132CD77F1141A930439C17672395EE81C38CAEA44E4FFCD.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/ReshapeFactory.cs)
 1D5045A5539A7E1023603FA2D897E98787D5D089950142234B28B33E4D3279A8.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/WrennAndRealmbreakerFactory.cs)
-1D7929B4517CEBBC66A130D25BF64B0D14BB4A474D154B29B4FD903B4BEE2642.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/AbundantHarvestFactory.cs)
 1DDDEFA343CF2870D94904ECCF676BD5A617541BBA79A95B706B862122A11773.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SoulherderFactory.cs)
 1ECCEFDC7B2381956F06E52F1AB9D025983E1555BFCFEFFAB04DC2E00031CB7E.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Services/ZoneService.cs)
 1ECE88D0027413C4029CD8BE4B8ED5E8A0C8E1CF09E3FB661346AA7ABBF6581B.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/OverlordOfTheMistmoorsFactory.cs)

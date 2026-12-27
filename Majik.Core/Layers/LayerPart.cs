@@ -662,7 +662,28 @@ internal enum AttackedKinds
     Any = Player | Planeswalker | Battle,
 }
 
-internal enum TriggerCountCause { InstantOrSorceryCastOrCopy }
+internal abstract record TriggerCountCause
+{
+    internal sealed record InstantOrSorceryCastOrCopy : TriggerCountCause;
+
+    internal sealed record BattlefieldMove(TriggerCountObjects Objects, bool OnlyYourMoves, bool IncludesDeparture)
+        : TriggerCountCause
+    {
+        internal bool MatchesOrdinaryLand =>
+            (Objects & (TriggerCountObjects.Permanent | TriggerCountObjects.Land)) != 0;
+    }
+}
+
+[Flags]
+internal enum TriggerCountObjects
+{
+    Permanent = 1,
+    Land = 2,
+    Artifact = 4,
+    Creature = 8,
+    Bird = 16,
+    Legendary = 32,
+}
 
 internal enum TriggerCountSource { PermanentYouControl }
 

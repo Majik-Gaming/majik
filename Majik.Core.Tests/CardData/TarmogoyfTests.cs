@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Tests.Helpers;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -50,7 +51,7 @@ public class TarmogoyfTests
 
     private Creature WireTarmogoyf(Player owner)
     {
-        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(owner)).InGame(_effects, _alice, _bob);
+        var goyf = RequiredCard.Build<Creature>("Tarmogoyf", owner).InGame(_effects, _alice, _bob);
         goyf.ActiveEffects = _effects;
         return goyf;
     }
@@ -62,7 +63,7 @@ public class TarmogoyfTests
     [Fact]
     public void Tarmogoyf_IsLhurgoyfCreature_AtCost1G()
     {
-        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(_alice));
+        var goyf = RequiredCard.Build<Creature>("Tarmogoyf", _alice);
 
         goyf.Name.Should().Be("Tarmogoyf");
         goyf.HasType(CardType.Creature).Should().BeTrue();

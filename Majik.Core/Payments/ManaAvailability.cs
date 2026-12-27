@@ -8,6 +8,13 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Payments;
 
+public enum ManaAffordability
+{
+    Impossible,
+    Payable,
+    Stopped,
+}
+
 /// <summary>
 /// CR 601.2g, 605.3a — the mana a player could make now: each untapped
 /// permanent with the mana abilities they could activate. The one answer to
@@ -245,27 +252,15 @@ internal sealed class ManaAvailability
     /// the bounded search the payment uses, so a dual land is not spent on the
     /// wrong colour; a Phyrexian symbol is its colour or 2 life (CR 107.4f).
     /// </summary>
-    public bool CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
-        ICard? excludedSource = null) => SearchAvailableMana(cost, spend, excludedSource, allowManualOnSearchLimit: false);
-
-    /// <summary>Whether a search of <see cref="CanPayOrAnnounceManually"/> has stopped at its limit: from then on its
-    /// answer is no proof, a larger cost gets the same one, and it takes the longest a search can.</summary>
-    internal bool StoppedAtSearchLimit { get; private set; }
-
-    /// <summary>The payer chooses mana abilities themselves, so an undecided search leaves the payment to them.</summary>
-    internal bool PaysByHand => _payer.Game?.Services.Decisions.KindOf(_payer) == Decisions.SeatKind.Remote;
-
-    internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend) =>
-        SearchAvailableMana(cost, spend, excludedSource: null, allowManualOnSearchLimit: true);
-
-    private bool SearchAvailableMana(ManaCost cost, ManaSpendContext spend, ICard? excludedSource, bool allowManualOnSearchLimit)
+    public ManaAffordability CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
+        ICard? excludedSource = null)
     {
         ArgumentNullException.ThrowIfNull(cost);
         cost = cost.ForPaymentBy(_payer);
         var pool = _payer.SpendablePool(spend);
         if (spend.ObjectCosts is not null) spend = spend.ReadEligibility(_payer);
-        if (spend.HasReservations && !ManaPaymentState.Start(_payer).CanFinish(spend)) return false;
-        if (pool.CanPay(cost)) return true;
+        if (spend.HasReservations && !ManaPaymentState.Start(_payer).CanFinish(spend)) return ManaAffordability.Impossible;
+        if (cost.PhyrexianPips.Count == 0 && pool.CanPay(cost)) return ManaAffordability.Payable;
         // Across a hand, unrestricted independent taps have the same outputs for
         // every spell. A witness from that subset is sufficient; a miss still
         // uses the complete ordered search, including filters and reserved objects.
@@ -279,7 +274,7 @@ internal sealed class ManaAvailability
                 .Where(group => group.Length != 0).ToArray();
             if (cost.HybridResolutions().Any(plain =>
                     ManaPaymentResolver.SearchPayment(_unrestrictedTaps, pool, plain) != null))
-                return true;
+                return ManaAffordability.Payable;
         }
         var sources = Sources
             .Where(s => !ReferenceEquals(s.Card, _context.Exclude) && !ReferenceEquals(s.Card, excludedSource))
@@ -288,32 +283,62 @@ internal sealed class ManaAvailability
         if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
         {
             var capacity = pool.Total + sources.Sum(s => s.Abilities.Max(a => a.ManaGenerated.TotalValue));
-            if (capacity < cost.CheapestTotal - cost.PhyrexianPips.Count) return false;
+            if (capacity < cost.CheapestTotal - cost.PhyrexianPips.Count) return ManaAffordability.Impossible;
         }
 
-        // CR 107.4f, 119.4: life for a Phyrexian pip is reserved before
-        // spending any life on mana abilities.
-        var manual = allowManualOnSearchLimit && PaysByHand;
-        var limit = allowManualOnSearchLimit || cost.PhyrexianPips.Count != 0 ? new ManaPaymentResolver.SearchLimitStatus() : null;
-        if (cost.PhyrexianPips.Count == 0) return Search(cost, 0, limit) || limit is { Reached: true } && Undecided();
-        foreach (var split in cost.PhyrexianSplits())
+        if (cost.PhyrexianPips.Count != 0)
+            return SearchPhyrexian(cost, spend, pool, options);
+
+        var payable = Search(cost, spend, options, 0, new(0, 1), out var stop);
+        return Answer(cost, payable, stop);
+    }
+
+    private ManaAffordability SearchPhyrexian(ManaCost cost, ManaSpendContext spend, ManaCounts pool,
+        IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+    {
+        // CR 107.4f, 119.4: reserve life before spending any on mana abilities.
+        // A cutoff cannot spend the share reserved for another split.
+        var start = ManaPaymentState.Start(_payer);
+        var splits = cost.PhyrexianSplits().Where(split => split.Count == 0
+            || start.CanFinish(spend, 2 * split.Count, _payer.NeverPaysLastLifeForMana)).ToArray();
+        ManaPaymentResolver.OrderedSearchStop interrupted = default;
+        for (var i = 0; i < splits.Length; i++)
         {
-            var life = 2 * split.Count;
-            if (!Rules.LifePayment.CanPay(_payer, life)) continue;
-            if (Search(cost.PayPhyrexian(split), life, limit)) return true;
-            if (limit!.Reached) return Undecided();
+            var split = splits[i];
+            var match = cost.PayPhyrexian(split);
+            if (pool.CanPay(match)) return Answer(cost, true, interrupted);
+            var payable = Search(match, spend, options, 2 * split.Count, new(i, splits.Length), out var stop);
+            if (stop.Reached)
+                interrupted = new(stop.Reason, interrupted.States + stop.States, interrupted.Work + stop.Work);
+            if (payable) return Answer(cost, true, interrupted);
         }
-        return false;
+        return Answer(cost, false, interrupted);
+    }
 
-        bool Undecided()
-        {
-            StoppedAtSearchLimit |= allowManualOnSearchLimit;
-            return manual;
-        }
+    private bool Search(ManaCost match, ManaSpendContext spend, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
+        int life, ManaPaymentResolver.AvailabilityShare share, out ManaPaymentResolver.OrderedSearchStop stop) =>
+        ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend, everySource: false, out stop,
+            keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: life, anyWitness: true,
+            availabilityShare: share) is not null;
 
-        bool Search(ManaCost match, int life, ManaPaymentResolver.SearchLimitStatus? status) =>
-            ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend,
-                everySource: false, keepLastLife: _payer.NeverPaysLastLifeForMana, reservedLife: life, anyWitness: true,
-                limitStatus: status) is not null;
+    private ManaAffordability Answer(ManaCost cost, bool payable, ManaPaymentResolver.OrderedSearchStop stop)
+    {
+        if (stop.Reached) ManaPaymentResolver.ReportOrderedLimit(_payer, cost, stop, payable);
+        if (payable) return ManaAffordability.Payable;
+        return stop.Reached ? ManaAffordability.Stopped : ManaAffordability.Impossible;
+    }
+
+    internal bool StoppedAtSearchLimit { get; private set; }
+
+    internal bool PaysByHand => _payer.Game?.Services.Decisions.KindOf(_payer) == Decisions.SeatKind.Remote;
+
+    internal bool CanProceed(ManaAffordability result) =>
+        result == ManaAffordability.Payable || result == ManaAffordability.Stopped && PaysByHand;
+
+    internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend)
+    {
+        var result = CanPayWithAnySource(cost, spend);
+        StoppedAtSearchLimit |= result == ManaAffordability.Stopped;
+        return CanProceed(result);
     }
 }

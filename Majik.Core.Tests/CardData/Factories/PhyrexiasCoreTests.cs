@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.PhyrexiasCore"/> — Mirrodin Besieged utility
+/// Tests for the generated "Phyrexia's Core" — Mirrodin Besieged utility
 /// land:
 ///   "{T}: Add {C}.
 ///    {1}, {T}, Sacrifice an artifact: You gain 1 life."
