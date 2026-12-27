@@ -17,6 +17,7 @@ using CastSpell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed partial class SquadPaymentInAGameTests
 {
     private const string Hullbreachers = "Imperial Hullbreachers";
