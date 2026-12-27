@@ -458,11 +458,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
-                && (IsReflexive || TargetRequests.Count != 0))
-            || !CarriesOnlyItsProgram
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount) || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
-            throw new InvalidOperationException("This typed trigger's announced choices are not supported for copying.");
+            throw new InvalidOperationException("Only a typed modal, counted-target, or cast target-count trigger can be copied here.");
 
         lock (_firingStamps)
         {

@@ -224,8 +224,16 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
     {
         using var game = NewGame(seats);
         game.SetTurn(game.Alice);
-        var source = Install(game, name);
+        // Exercise the exact printed operation through the stack's announced-mode copy path (CR 707.10).
+        var frame = TriggeredLineFamily.PrintedFrame(name, 1).Value;
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Place a counter and create tokens.", default, frame.Effect),
+            new ModeDef("Gain 1 life.", default, new EffectDef.GainLife(QuantityDef.Of(1)))));
+        var fixture = CardDefinition.Enchantment("Fixture modal enchantment", "")
+            .WithAbility(frame with { Effect = modes }).Build();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(fixture, game.Alice));
         source.Counters.Add(CounterOf(name));
+        game.Script(game.Alice).QueueMode(0);
         // CR 122.1: Vorinclex halves the copy's placement and doubles the original's.
         await ScenarioKit.PutReplacement(game, game.Alice, "Vorinclex, Monstrous Raider");
 
@@ -387,7 +395,8 @@ public sealed partial class TokensPerPlacedCounterInAGameTests
         await SecondCast(game);
         using (game.Game.EnterScope())
         {
-            game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+                game.Players.ToDictionary(seat => seat, seat => (IPlayerAgent)game.Script(seat)), game.Context());
             response();
         }
         await game.ResolveAsync();
