@@ -16,7 +16,8 @@ namespace Majik.Core.Decisions;
 /// whether to pay what a declaration costs
 /// (<see cref="DecisionReason.DeclarationCost"/>), to cast a card an effect
 /// offers (<see cref="DecisionReason.CastOffer"/>) or what a permanent's
-/// controller answers as it enters (<see cref="DecisionReason.AsEnters"/>).
+/// controller answers as it enters (<see cref="DecisionReason.AsEnters"/>),
+/// or whether to copy a demonstrated spell (<see cref="DecisionReason.Demonstrate"/>).
 /// </summary>
 public sealed record YesNo(Player For, DecisionContext Context) : Decision<bool>(For, Context)
 {

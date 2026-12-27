@@ -459,10 +459,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
-                && TriggeringCastManaSpent is null && Firing.CastTypes == 0
-                && Definition?.When is not Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }) || !CarriesOnlyItsProgram
-            || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
+        var program = Program;
+        var supportsCopy = program switch
+        {
+            Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
+            Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
+                HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
+                || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
+                || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true },
+            _ => false,
+        };
+        if (!supportsCopy || !CarriesOnlyItsProgram || Source is not ICard source)
             throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
 
         lock (_firingStamps)
@@ -477,7 +484,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 throw new InvalidOperationException("The copy needs a controller still in this game.");
 
             // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-            var copy = program.Frame.Build(source, controller, restored: null, carriedProgram: program);
+            var copy = program is Simulation.TriggerProgram.FrameProgram frame
+                ? frame.Frame.Build(source, controller, restored: null, carriedProgram: frame)
+                : Keywords.Demonstrate.Build(source, controller);
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;

@@ -109,8 +109,8 @@ internal struct TriggerBinder(
             ICard when program is TriggerProgram.DelayedObjectProgram => MapDelayedOperands((DelayedTriggeredAbility)original),
             // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
             ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
-            // Storm and cascade can also have a nonpermanent bearer (CR 702.40a, 702.85a).
-            ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.CascadeHelper.Keyword } => CopyCard(spell),
+            // Cast keywords can also have a nonpermanent bearer (CR 702.40a, 702.85a, 702.144a).
+            ICard spell when program is TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.Demonstrate.Keyword or Keywords.CascadeHelper.Keyword } => CopyCard(spell),
             Permanent permanent => CopyCard(permanent) as Permanent,
             Dungeons.Dungeon dungeon when program is TriggerProgram.RuleProgram { Kind: RuleTrigger.DungeonRoom }
                 && Seat(dungeon.Owner) is not null => rebinder.Rebind(dungeon),
@@ -283,7 +283,7 @@ internal struct TriggerBinder(
         ISpell? cast = null;
         if (firing.CastSpell is { } spell)
         {
-            if (original.Program is not (TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword }
+            if (original.Program is not (TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword or Keywords.Demonstrate.Keyword }
                 or TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })) return false;
             var present = false;
             cast = entries?.Find(spell, out present) as Spell;
