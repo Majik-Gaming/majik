@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "d57fb08a16d5436eba37e0226e6877f9e1e68ad2",
-    "measured": "2026-12-27T01:54Z",
+    "revision": "0532c5499109e8ce8dbedc6f4d15937a4f10b3c0",
+    "measured": "2026-12-27T02:07Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":15,"deckProblems":0},"fourSeats":{"refusedCards":15,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":14,"deckProblems":0},"fourSeats":{"refusedCards":14,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1353,
+  "missingCards": 1352,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"d57fb08a16d5436eba37e0226e6877f9e1e68ad2","measured":"2026-12-27T01:54Z","count":32,"names":["Aligned Heart","Ancestral Vision","Assemble the Legion","Atraxi Warden","By Force","Collision // Colossus","Corpulent Corpse","Crashing Footfalls","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Expansion // Explosion","Gargadon","Giant Dustwasp","Heroes Remembered","Integrity // Intervention","Keldon Halberdier","Knight of Old Benalia","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Repudiate // Replicate","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shivan Meteor","Sol Talisman","Velomachus Lorehold","Viscerid Deepwalker"],"currentDeckCount":5}
+  "beingChecked": {"revision":"0532c5499109e8ce8dbedc6f4d15937a4f10b3c0","measured":"2026-12-27T02:07Z","count":36,"names":["Ancestral Vision","Assert Authority","Atraxi Warden","By Force","Collision // Colossus","Corpulent Corpse","Crashing Footfalls","Defabricate","Deny Existence","Deny the Divine","Dissipate","Durkwood Baloth","Duskrider Peregrine","Errant Ephemeron","Expansion // Explosion","Gargadon","Giant Dustwasp","Heroes Remembered","Integrity // Intervention","Keldon Halberdier","Knight of Old Benalia","Liquify","Mangara, the Diplomat","Mox Tantalite","Petrified Plating","Plunder","Repudiate // Replicate","Rift Bolt","Rift Sower","Riftwing Cloudskate","Search for Tomorrow","Shade of Trokair","Shivan Meteor","Sol Talisman","Velomachus Lorehold","Viscerid Deepwalker"],"currentDeckCount":4}
 }
