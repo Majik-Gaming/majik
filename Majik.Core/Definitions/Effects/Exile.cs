@@ -1,6 +1,8 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Decisions;
 using Majik.Core.Primitives;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -15,11 +17,21 @@ public abstract partial record EffectDef
         /// to the object the ability is from. False links nothing and costs nothing.</summary>
         public bool ForLinked { get; init; }
 
+        /// <summary>The second of two separately printed targets is exiled only by choice
+        /// and only if the controller cast the spell in their main phase (CR 608.2c–d, 707.10).</summary>
+        internal bool MayExileSecondInOwnMain { get; init; }
+
         internal override EffectDef WithExileRecorded(bool recorded) => this with { ForLinked = recorded };
         internal override bool RecordsExile => ForLinked;
         internal override string? SelfWords => Who.SelfWords;
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Who.SourceIn(writer) is { } who ? $"new EffectDef.Exile({who}){(ForLinked ? " { ForLinked = true }" : "")}" : null;
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Who.SourceIn(writer) is not { } who) return null;
+            var fields = ForLinked ? new List<string> { "ForLinked = true" } : [];
+            if (MayExileSecondInOwnMain) fields.Add("MayExileSecondInOwnMain = true");
+            var suffix = fields.Count == 0 ? "" : $" {{ {string.Join(", ", fields)} }}";
+            return $"new EffectDef.Exile({who}){suffix}";
+        }
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             Who is Affected.Target && targets is [var target] ? "exile " + target.Description : null;
 
@@ -28,13 +40,36 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: false, Temporary: false);
 
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            var permanents = OnTheBattlefield(Who, context);
-            if (permanents.Count == 0) return ValueTask.CompletedTask;
-            return ForLinked && context.Source is Card source
+        internal override ValueTask Resolve(EffectContext context) =>
+            MayExileSecondInOwnMain && Who is Affected.TargetGroup { Slots: [var first, var second] }
+                ? ExileInOrder(context, first, second)
+                : ExilePermanents(OnTheBattlefield(Who, context), context);
+
+        private ValueTask ExilePermanents(IReadOnlyList<ICard> permanents, EffectContext context) =>
+            permanents.Count == 0 ? ValueTask.CompletedTask
+            : ForLinked && context.Source is Card source
                 ? ExileAndLink(permanents, source, context)
                 : Fx.MoveToExileAsync(permanents, context.Resolution);
+
+        private async ValueTask ExileInOrder(EffectContext context, int first, int second)
+        {
+            var resolution = context.Resolution;
+            var optional = context.Target(second) as Permanent;
+            var original = optional?.Ref;
+            // CR 608.2c: each sentence is a separate zone-change event.
+            if (context.Target(first) is Permanent { Zone: ZoneType.Battlefield } required)
+                await ExilePermanents([required], context).ConfigureAwait(false);
+            if (!resolution.CastDuringControllersMainPhase || optional is not { Zone: ZoneType.Battlefield }
+                || optional.Ref != original) return;
+
+            var you = context.Controller;
+            var side = optional.Controller ?? optional.Owner;
+            var intent = side is not null && (side == you || you.Game?.AreOpponents(you.Id, side.Id) == false)
+                ? BotIntent.BenefitsOpponent : BotIntent.Removal;
+            if (await resolution.Decisions.MayAsync(you, resolution.Game, $"Exile {optional.Name}?",
+                    intent, context.SourceName, resolution.Ct).ConfigureAwait(false)
+                && optional.Zone == ZoneType.Battlefield && optional.Ref == original)
+                await ExilePermanents([optional], context).ConfigureAwait(false);
         }
 
         // CR 607.2a: linked to the object the ability is from, even one that has left since (CR 608.2h).

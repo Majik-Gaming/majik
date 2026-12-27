@@ -133,7 +133,8 @@ public readonly record struct TargetEffect(
             return result;
         }
         if (effect?.DescribeRecipientChange() is { } read)
-            return read.Who is Affected.Target { Slot: var index } && index == slot
+            return (read.Who is Affected.Target { Slot: var index } && index == slot
+                || read.Who is Affected.TargetGroup group && group.Slots.Contains(slot))
                 ? Of(read) with
                 {
                     Returns = effect as EffectDef.ExileThenReturn,

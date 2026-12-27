@@ -64,6 +64,31 @@ public static partial class CastJudge
             && CombatDeclarationRules.DefendersFor(creature, opponents, effects).Count > 0);
     }
 
+    /// <summary>For a paired removal, take an optional second target only when it can remove an opposing permanent.</summary>
+    public static IReadOnlyList<object>? ChooseSecondRemovalTarget(GameContext game, TargetRequest request)
+    {
+        if (request.CopyRetarget is not null || request is not { MinTargets: 0, MaxTargets: 1, DistinctFromRequest: not null }
+            || request.Effect?.DescribeRecipientChange() is not { Who: Affected.TargetGroup, Helps: false } change)
+            return null;
+        var self = game.Self;
+        if (request.Effect is EffectDef.Exile { MayExileSecondInOwnMain: true } && !game.IsOwnMainPhase(self)) return [];
+
+        Permanent? best = null;
+        var bestValue = 0;
+        foreach (var candidate in request.LegalCandidates)
+        {
+            if (candidate is not Permanent permanent || (permanent.Controller ?? permanent.Owner) is not { } controller
+                || self == controller || self.Game?.AreOpponents(self.Id, controller.Id) == false
+                || !RequiredTargetsPolicy.Touches(change, permanent)) continue;
+            var value = SacrificeTradePolicy.GiveUpValue(permanent);
+            if (value <= bestValue) continue;
+            best = permanent;
+            bestValue = value;
+        }
+
+        return best is null ? [] : [best];
+    }
+
     /// <summary>Save a worthwhile main-phase bonus during quiet priority. During combat or in response, the
     /// ordinary cast judgment can still use the off-main instruction (CR 117.1a, 505.1).</summary>
     public static bool WaitsForOwnMainBonus(GameContext game, ICard card, SpellDefinition definition)
