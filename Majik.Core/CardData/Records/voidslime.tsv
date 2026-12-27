@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voidslime	hash	b7103deca942d233	
+Voidslime	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U}{U} Instant
+Voidslime	1	family:spell-instruction(counter;counter target spell%2C activated ability%2C or triggered ability)	Counter target spell, activated ability, or triggered ability.

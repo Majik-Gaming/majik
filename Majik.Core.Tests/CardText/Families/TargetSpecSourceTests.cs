@@ -19,6 +19,40 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class TargetSpecSourceTests
 {
     [Fact]
+    public void StackAbilityTargetsRoundTripAsTypedKinds()
+    {
+        (string Words, StackObjectKind Kind)[] shapes =
+        [
+            ("target activated ability", StackObjectKind.Activated),
+            ("target activated or triggered ability", StackObjectKind.Ability),
+            ("target spell, activated ability, or triggered ability", StackObjectKind.Any),
+        ];
+        var specs = new List<TargetSpec>();
+        foreach (var (words, kind) in shapes)
+        {
+            var spec = StackTargetPhrase.Read(words)!;
+            spec.Filter.Should().Be(new StackObjectSelector(kind));
+            StackTargetPhrase.Print(spec).Should().Be(words);
+            StackTargetPhrase.ReadSpell(words).Should().BeNull();
+            ReturnSpellToHandPhrase.Write(spec).Should().BeNull();
+            TargetSpecSource.TryWrite(spec with { Description = "target spell" }).Should().BeNull();
+            specs.Add(spec);
+        }
+
+        DefinitionTargets.RefuseRuntimeBound(Seq.Of(specs.ToArray()));
+        Compile(specs.Select(spec => TargetSpecSource.TryWrite(spec)!).ToArray(), []).Should().Equal(specs);
+    }
+
+    [Theory]
+    [InlineData("target activated ability from an artifact source")]
+    [InlineData("target activated or triggered ability you don't control")]
+    [InlineData("target activated ability, triggered ability, or legendary spell")]
+    [InlineData("target triggered ability")]
+    [InlineData("target mana ability")]
+    public void TheStackReaderRefusesUnprovedAbilityShapes(string words) =>
+        StackTargetPhrase.Read(words).Should().BeNull();
+
+    [Fact]
     public void CompiledSourceReconstructsEveryWritableFilteredEntrySpec()
     {
         var reader = new PutCountersOnTargetFamily();
@@ -156,7 +190,7 @@ public sealed class TargetSpecSourceTests
     [InlineData("target spell with mana value 99999999999")]
     [InlineData("target activated ability")]
     [InlineData("target creature")]
-    public void AWordingWithNoTermIsNoSpellTarget(string phrase) => StackTargetPhrase.Read(phrase).Should().BeNull();
+    public void AWordingWithNoTermIsNoSpellTarget(string phrase) => StackTargetPhrase.ReadSpell(phrase).Should().BeNull();
 
     [Fact]
     public void ASpellIsNotDescribedByWhatOnlyAPermanentHas()

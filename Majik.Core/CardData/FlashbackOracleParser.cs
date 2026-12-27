@@ -12,10 +12,11 @@ namespace Majik.Core.CardData;
 /// </summary>
 public static class FlashbackOracleParser
 {
-    // Em-dash and plain dash both accepted (Scryfall normalizes to em-dash).
+    // The keyword starts a printed line. A grant in a spell's instruction and the keyword's reminder
+    // text are outside the cost (CR 702.34a).
     private static readonly Regex FlashbackLine = new(
-        @"flashback\s*(?:[—\-–]|\s)\s*(?<cost>[^.\n\r]+?)(?:\.|$)",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+        @"^[ \t]*flashback[ \t]*(?:[—\-–]|[ \t])[ \t]*(?<cost>[^.(\n\r]+?)(?:[ \t]*[.(]|\r?$)",
+        RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Compiled);
 
     private static readonly Regex ManaCostPattern = new(
         @"\{[^}]+\}", RegexOptions.Compiled);

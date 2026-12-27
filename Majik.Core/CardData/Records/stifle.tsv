@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stifle	hash	7779db22841d999b	
+Stifle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Stifle	1	family:spell-instruction(counter;counter target activated or triggered ability)	Counter target activated or triggered ability.

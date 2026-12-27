@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bind	hash	9282cae236a9766a	
+Bind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Bind	1	family:spell-instruction(counter;counter target activated ability)	Counter target activated ability.
+Bind	2	family:draw-cards(1)	Draw a card.

@@ -52,6 +52,16 @@ public abstract partial record EffectDef
 
         public Seq<ModeDef> Modes { get; }
 
+        internal override bool CopiesTriggeringCast
+        {
+            get
+            {
+                for (var index = 0; index < Modes.Count; index++)
+                    if (Modes[index].Effect.CopiesTriggeringCast) return true;
+                return false;
+            }
+        }
+
         /// <summary>Null: <see cref="Max"/> can always be chosen.</summary>
         public ModeLimit? Limit { get; }
 

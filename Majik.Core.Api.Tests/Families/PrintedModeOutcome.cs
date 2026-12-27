@@ -52,6 +52,7 @@ internal sealed partial class PrintedModeOutcome
         ["Bonesplitter"] = new(["artifact", "Equipment"], "", 0, 0, 1),
         ["Silvercoat Lion"] = new(["creature", "Cat"], "white", 2, 2, 2),
         ["Elite Vanguard"] = new(["creature", "Human", "Soldier"], "white", 2, 1, 1),
+        [CounterAbilityGame.DrawSource] = new(["creature", "Elf", "Shaman"], "green", 1, 1, 2),
         ["A.I.M. Bot"] = new(["artifact", "creature", "Robot", "Villain"], "blue", 2, 2, 3),
         ["Agent Maria Hill"] = new(["creature", "Human", "Spy", "Hero"], "white", 1, 1, 1),
     };
@@ -136,7 +137,7 @@ internal sealed partial class PrintedModeOutcome
     [GeneratedRegex(@"^Exile target (?<what>.+), then return it to the battlefield under its owner's control$")]
     private static partial Regex Blink();
 
-    [GeneratedRegex(@"^Create a token that's a copy of target (?<what>artifact|creature)(?<artifact>, except it's an artifact in addition to its other types)?$")]
+    [GeneratedRegex(@"^Create a token that's a copy of target (?<what>artifact|creature(?: you control)?)(?<artifact>, except it's an artifact in addition to its other types)?$")]
     private static partial Regex Copy();
 
     [GeneratedRegex(@"^~ deals (?<n>\d+|X) damage to (?<who>target|each|any target) ?(?<what>.*)$")]
@@ -195,6 +196,16 @@ internal sealed partial class PrintedModeOutcome
         {
             // CR 701.19a: each gets a shield.
             foreach (var row in Battlefield("creature you control")) row.Shielded = true;
+            return;
+        }
+
+        if (words == "Counter target activated or triggered ability")
+        {
+            // The Visionary, its controller's hand and their library stay as they were (CR 113.7a, 701.6a).
+            var target = picks[slot];
+            var entries = _game.Services.Stack.TargetableOnStack().OfType<Majik.Core.Stack.StackEntry>();
+            offered[slot++].Should().Equal(entries);
+            target.Should().BeOfType<Majik.Core.Stack.StackEntry>().Which.Object.Should().BeAssignableTo<Abilities.ITriggeredAbility>();
             return;
         }
 
@@ -364,6 +375,12 @@ internal sealed partial class PrintedModeOutcome
             FromLibrary(You, Number(draw.Groups["n"].Value));
             if (words.EndsWith("discard a card", StringComparison.Ordinal)) Discard(You, 1);
         }
+        else if (words == "Target player draws a card")
+        {
+            var player = (Player)picks[slot];
+            Pick("player", picks, offered, ref slot);
+            FromLibrary(player, 1);
+        }
         else if (Gain().Match(words) is { Success: true } gain)
         {
             _life[You] += Number(gain.Groups["n"].Value);
@@ -451,6 +468,7 @@ internal sealed partial class PrintedModeOutcome
         "nonblack" => row.Facts.Color != "black",
         "nonartifact" => !row.Is("artifact"),
         "noncreature" => !row.Is("creature"),
+        "nonland" => !row.Is("land"),
         "non-Human" => !row.Is("Human"),
         "non-Dragon" => !row.Is("Dragon"),
         "monocolored" => row.Facts.Color.Length > 0,

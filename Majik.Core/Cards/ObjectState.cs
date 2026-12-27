@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -97,6 +98,13 @@ internal sealed class ObjectState
             // graveyard, exile or a library names its X, targets and costs
             // before the card is moved.
             next.Cast = old.Cast;
+            // CR 601.2i: announced costs can carry into a proposal, but only
+            // the committed cast can name the new spell's caster.
+            if (old.Cast is { CasterSeatId: not null } previousCast)
+            {
+                next.Cast = previousCast.Copy();
+                next.Cast.CasterSeatId = null;
+            }
             next.Spell = old.Spell;
         }
 
@@ -196,6 +204,7 @@ internal sealed class CastStamps
     public Guid? PermanentGiftRecipientId;
     public bool WasCastForMadnessCost;
     public bool WasCast;
+    public Guid? CasterSeatId;
     public bool WasCastFromHand;
     public bool WasCastFromLibrary;
     public bool WasCastFromGraveyard;
@@ -235,6 +244,8 @@ internal sealed class CastPermissions
 {
     public bool RuntimeFlashbackChargesItsManaCost;
     public bool RuntimeFreeFlashback;
+    public CleanupLifetime? OwnManaFlashbackUntilCleanup;
+    public CleanupLifetime? FreeFlashbackUntilCleanup;
     public ManaCost? RuntimeMiracleCost;
     public ManaCost? RuntimeGraveyardCastCost;
     public Player? RuntimeExileCastAllowedCaster;

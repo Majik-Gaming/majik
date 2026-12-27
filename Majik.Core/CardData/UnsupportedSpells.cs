@@ -74,7 +74,6 @@ public static class UnsupportedSpells
             "Lead the Stampede",
             "Light Up the Stage",
             "Memory Deluge",
-            "Past in Flames",
             "Reanimate",
             "Reforge the Soul",
             "Rite of Flame",

@@ -18,9 +18,9 @@ namespace Majik.Core.Targeting;
 /// a chosen target is still legal as the spell or ability resolves (CR 608.2b).
 /// They cannot disagree.</para>
 ///
-/// <para><see cref="Description"/> is the printed phrase. It labels the prompt
-/// and its kind words ("spell", "player", "ability") are the CR 115.1 check
-/// every choice passes (<see cref="TargetCandidateService.IsLegalChoice"/>).</para>
+/// <para><see cref="Description"/> is the printed phrase. It labels the prompt.
+/// Typed selectors carry their own restrictions. A described selector reads its
+/// kind and restrictions from the phrase (CR 115.1).</para>
 /// </summary>
 public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules Rules)
 {

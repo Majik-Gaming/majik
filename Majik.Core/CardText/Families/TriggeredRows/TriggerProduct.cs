@@ -75,8 +75,11 @@ internal enum TriggerOffer
     /// <summary>The mana value of the spell as cast (CR 202.3e, 601.2i).</summary>
     SpellManaValueAmount = Amount | 65536,
 
+    /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h).</summary>
+    ExactCast = 131072,
+
     /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
-    AttackDeclaration = 131072,
+    AttackDeclaration = 262144,
 }
 
 internal enum TriggerAmountKind : byte
@@ -198,6 +201,9 @@ internal abstract class TriggerConditionRow : ITriggeredPartition
     /// <summary>Whether the condition can ask this particular event.</summary>
     internal virtual bool AcceptsEvent(TriggerDef trigger) => true;
 
+    /// <summary>Whether this instruction has a proof beside the condition.</summary>
+    internal virtual bool AcceptsInstruction(EffectDef effect) => true;
+
     /// <summary>What this condition makes safe for the instruction, beyond what the event offers by itself.</summary>
     internal virtual TriggerOffer Offers => TriggerOffer.None;
 
@@ -291,6 +297,7 @@ internal static class TriggerProduct
         new(words, card, trigger.Referent)
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
+            HasExactCast = trigger is TriggerDef.SpellCast,
         };
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
@@ -327,9 +334,14 @@ internal static class TriggerProduct
     {
         targets ??= [];
         if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
-        var offers = on.Offers(trigger)
-            | (condition is not null && Asks(on, trigger, condition) ? ConditionOf(condition)!.Offers : TriggerOffer.None)
-            | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
+        var offers = on.Offers(trigger);
+        if (condition is not null && Asks(on, trigger, condition))
+        {
+            var row = ConditionOf(condition)!;
+            if (!row.AcceptsInstruction(effect)) return false;
+            offers |= row.Offers;
+        }
+        if (trigger.Referent is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
