@@ -156,7 +156,7 @@ public class ManaAbilityActivator
         if (player.HasLost) return null;
         mana = ManaEventGraph.Commit(player, ability.Source, orders[order]);
         // Read after the cost: a source that left is read as it last existed (CR 608.2h).
-        player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider,
+        player.DepositMana(mana, source, DurationOf(ability), ability.SpendRestriction, ability.Rider,
             snowOutsideBattlefield ?? ManaUnit.IsSnowSource(ability.Source, player.Game, source),
             ManaUnit.IsTreasureSource(ability.Source, source));
         libraryTopSight.Dispose();
@@ -170,9 +170,12 @@ public class ManaAbilityActivator
     /// activation takes back (CR 734.1).</summary>
     internal static IReadOnlyList<Majik.Core.Mana.ManaUnit> UnitsOf(IManaAbility ability, ManaCost produced)
     {
-        return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), ManaDuration.Step, ability.SpendRestriction, ability.Rider,
+        return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), DurationOf(ability), ability.SpendRestriction, ability.Rider,
             ManaUnit.IsSnowSource(ability), ManaUnit.IsTreasureSource(ability));
     }
+
+    private static ManaDuration DurationOf(IManaAbility ability) =>
+        (Payments.ManaPaymentState.BaseAbility(ability) as ManaAbility)?.Lasts ?? ManaDuration.Step;
 
     /// <summary>
     /// Check if a mana ability can be activated.

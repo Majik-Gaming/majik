@@ -13,6 +13,7 @@ public class ManaAbility : IManaAbility
 {
     private readonly Func<bool>? _canActivateCheck;
     private readonly Func<ManaCost> _manaGenerator;
+    private readonly Func<Player, ManaCost>? _countedTapOutput;
     private readonly Action<Player>? _additionalCostPayer;
     private readonly bool _tapsAsCost;
 
@@ -39,11 +40,12 @@ public class ManaAbility : IManaAbility
     internal bool ForEmptySet { get; init; }
 
     /// <summary>Whether <paramref name="ability"/> only taps for nothing
-    /// (<see cref="ForEmptySet"/>): the player may activate it, and no payment or bot taps a
+    /// from an empty set or a zero count: the player may activate it, and no payment or bot taps a
     /// source that way. Public for the deck strategies in <c>Majik.Bot</c>.</summary>
     public static bool TapsForNothing(IManaAbility ability) =>
         Payments.ManaPaymentState.BaseAbility(ability) is ChosenColorManaAbility { HasLinkedColor: false }
-            or ManaAbility { ForEmptySet: true };
+            or ManaAbility { ForEmptySet: true }
+            or ManaAbility { _countedTapOutput: not null, ManaGenerated.IsZero: true };
 
     /// <summary>Whether a <see cref="ConditionIsOutput"/> condition holds now.</summary>
     internal bool OutputConditionHolds() => _canActivateCheck?.Invoke() ?? true;
@@ -78,6 +80,7 @@ public class ManaAbility : IManaAbility
     internal ManaRead<bool>? ConditionRead => _canActivateCheck?.Target as ManaRead<bool>;
     internal ManaRead<ManaCost>? OutputRead => _manaGenerator.Target as ManaRead<ManaCost>;
     internal PostCostManaOutput? PostCostOutput { get; }
+    internal ManaDuration Lasts { get; }
     internal bool HasOpaqueCondition => ConditionRead == null && !ManaRead.IsCost(_canActivateCheck);
     internal bool OpaqueConditionHolds() => _canActivateCheck?.Invoke() ?? true;
     internal bool HasOpaqueOutput => IsDynamic && OutputRead == null && PostCostOutput == null;
@@ -213,6 +216,16 @@ public class ManaAbility : IManaAbility
     public ManaAbility(object source, Player controller, ManaCost manaGenerated, Func<bool>? canActivateCheck = null)
         : this(source, controller, manaGenerated, canActivateCheck, spendRestriction: null)
     {
+    }
+
+    internal ManaAbility(Cards.Permanent source, Player owner, Func<Player, ManaCost> countedOutput,
+        SpendRestriction? restriction, ManaDuration lasts)
+        : this(source, owner, ManaRead.FixedChoice(() => countedOutput(
+            source is { Zone: Zones.ZoneType.Battlefield, Controller: { } controller } ? controller : owner)),
+            canActivateCheck: null, printedManaGenerated: null, spendRestriction: restriction)
+    {
+        _countedTapOutput = countedOutput;
+        Lasts = lasts;
     }
 
     internal ManaAbility(PostCostManaOutput output, Player controller)
@@ -516,7 +529,7 @@ public class ManaAbility : IManaAbility
         // CR 109.5, 605.3 — the activating player remains the ability's
         // controller through payment, even when a cost moves the source.
         var controller = Controller;
-        var mana = PostCostOutput is null ? _manaGenerator() : null;
+        var mana = PostCostOutput is null && _countedTapOutput is null ? _manaGenerator() : null;
 
         // #4492 — CR 601.2h, 602.2b, 605.3: the costs that can be refused are
         // paid before anything else happens. A refusal reverses the
@@ -556,8 +569,8 @@ public class ManaAbility : IManaAbility
         if (ExtraCost is { HoldsSource: true } && Source is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } held)
             Majik.Core.Effects.UntapStepRestrictions.SkipNextUntapStepOf(held, controller);
 
-        if (PostCostOutput is null) return mana!;
-        var resolved = PostCostOutput.Live(controller);
+        if (mana is not null) return mana;
+        var resolved = PostCostOutput?.Live(controller) ?? _countedTapOutput!(controller);
         ManaGenerated = resolved;
         return resolved;
     }
