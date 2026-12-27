@@ -1,5 +1,7 @@
 using System.Text.Json;
+using System.Threading.Channels;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.NodePilot;
@@ -12,6 +14,7 @@ using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -104,6 +107,37 @@ public sealed partial class PrintedSharedKeywordsInAGameTests
         Assert.False(alice.HasEffectiveKeyword("Flying"));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStackCopyKeepsItsOwnControllerAfterTheSourceLeaves(int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var source = (Permanent)game.Place(game.Alice, Effort);
+        var originalRecipient = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var copyRecipient = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, "Wind Drake");
+        game.Place(game.Bob, "Silver Knight");
+        game.SetTurn(game.Players[^1]);
+        game.Script(game.Players[^1]).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            var stack = game.Services.Stack;
+            var original = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
+            game.Leave(source, ZoneType.Exile);
+            var copy = OntoTheStack.CopyTriggeredMode(stack, original, game.Bob, game.Services.EventBus);
+            Assert.Same(game.Bob, copy.Controller);
+            Assert.Equal(2, stack.Count);
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.Upkeep);
+
+        Assert.True(originalRecipient.HasEffectiveKeyword("Flying"));
+        Assert.False(originalRecipient.HasEffectiveKeyword("First strike"));
+        Assert.True(copyRecipient.HasEffectiveKeyword("First strike"));
+        Assert.False(copyRecipient.HasEffectiveKeyword("Flying"));
+    }
+
     [Fact]
     public async Task ADepartingOwnersStolenCreatureCannotDonate()
     {
@@ -182,9 +216,24 @@ public sealed partial class PrintedSharedKeywordsInAGameTests
         Assert.NotNull(saved);
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade).WaitAsync(HangGuard.Bound);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(snapshot, () => Position().Facade,
+            facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
         Assert.IsType<TriggeredAbility>(replay.LiveStack.Top);
         Assert.Equal(state, StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
+
+        var offer = await NextPrompt();
+        while (prompts.Reader.TryRead(out var newer)) offer = newer;
+        while (replay.CurrentPhase == StepStateType.Upkeep)
+        {
+            var pass = SnapshotReplayTests.NextCommand(replay, offer) with { PlayerId = offer.PlayerId };
+            await replay.SubmitAsync(pass).WaitAsync(HangGuard.Bound);
+            offer = await NextPrompt();
+        }
+        var recipient = Assert.Single(replay.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.Name == "Grizzly Bears");
+        Assert.True(recipient.HasEffectiveKeyword("Flying"));
+
+        Task<PromptDto> NextPrompt() => prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
         LiveTable Position()
         {

@@ -145,6 +145,17 @@ public static partial class CastJudge
     public static int ReboundValue(GameContext game, ICard card) =>
         card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
 
+    /// <summary>Extra priority for a permanent whose recurring group grant can improve the current team.</summary>
+    internal static int SharedKeywordValue(ICard card, Player controller)
+    {
+        var benefit = 0;
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is TriggeredAbility { DefinedEffect: EffectDef.ShareKeywords share })
+                benefit = Math.Max(benefit, Math.Min(4, share.PotentialGroupGrants(controller)));
+        return benefit;
+    }
+
     // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
     // The real play will still be judged from exile with priority (CR 305.2, 601.3).
     internal static bool CanPlayAfterLook(GameContext game, Player player, ICard card, HiddenZoneReveals.Scope showing)

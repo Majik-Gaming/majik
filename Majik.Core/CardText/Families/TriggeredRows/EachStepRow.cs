@@ -2,7 +2,7 @@ using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Each player's upkeep or combat, including extra phases (CR 500.8, 503.1a, 507.2).</summary>
+/// <summary>Each player's upkeep or combat, including extra phases (CR 500.8–9, 503.1a, 507.2).</summary>
 internal sealed class EachStepRow : TriggerEventRow
 {
     internal override string Id => "each-step";
