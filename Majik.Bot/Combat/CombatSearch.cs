@@ -61,7 +61,9 @@ internal static class CombatSearch
     {
         sink ??= NullBotDecisionSink.Instance;
         var pump = AttackerPumpForecast.For(self);
-        var usable = eligible.Where(c => pump is not null || c.CombatDamagePower() > 0).ToList();
+        var usable = pump is null
+            ? eligible.Where(c => c.CombatDamagePower() > 0).ToList()
+            : eligible.ToList();
         if (usable.Count > TopKAttackers)
             usable = usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList();
 
