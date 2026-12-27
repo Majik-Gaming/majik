@@ -6,6 +6,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -55,7 +56,7 @@ public static class AttackingTokenPolicy
         if (context.AttackDeclaration is not { } request || context.Self.Game is not { } game
             || context.ActivePlayer != context.Self
             || context.CurrentPhase != StepStateType.DeclareAttackers && !context.CombatStillAhead) return plan;
-        var reward = RewardOf(context.Self);
+        var reward = RewardOf(game.Services.Triggers.CombatForecastTriggers, context.Self);
         if (reward.Batches == 0) return plan;
 
         var history = game.Services.TurnState;
@@ -137,29 +138,27 @@ public static class AttackingTokenPolicy
         defender.Zones.Battlefield.CardsView.Count(card => card is Permanent blocker
             && BlockLegality.CanBlock(blocker, attacker, effects: null));
 
-    private static (int Batches, int Power) RewardOf(Player player)
+    private static (int Batches, int Power) RewardOf(IReadOnlyList<TriggeredAbility> triggers, Player player)
     {
         var batches = 0;
         var smallest = int.MaxValue;
-        foreach (var card in player.Zones.Battlefield.CardsView)
+        for (var i = 0; i < triggers.Count; i++)
         {
-            if (card is not Permanent permanent) continue;
-            foreach (var ability in permanent.EffectiveAbilities)
-                if (ability is TriggeredAbility
-                    {
-                        Definition:
-                        {
-                            When: TriggerDef.PlayerAttacks { With: null, AtLeast: 1, ByAnyPlayer: false, ByOpponent: false,
-                                AgainstEnchantedPlayer: false },
-                            Effect: EffectDef.CreateCreatureTokens
-                                { Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true } batch,
-                            If: null, Optional: false,
-                        },
-                    })
+            var trigger = triggers[i];
+            if (trigger.Definition is
                 {
-                    batches++;
-                    smallest = Math.Min(smallest, batch.Power);
+                    When: TriggerDef.PlayerAttacks { With: null, AtLeast: 1, ByAnyPlayer: false, ByOpponent: false,
+                        AgainstEnchantedPlayer: false },
+                    Effect: EffectDef.CreateCreatureTokens
+                        { Count: QuantityDef.OpponentsAttackedThisTurn, TappedAndAttacking: true } batch,
+                    If: null,
                 }
+                && trigger.Source is Permanent { Zone: ZoneType.Battlefield } source
+                && ReferenceEquals(source.Controller, player) && trigger.IsActiveFace())
+            {
+                batches++;
+                smallest = Math.Min(smallest, batch.Power);
+            }
         }
         return (batches, smallest);
     }

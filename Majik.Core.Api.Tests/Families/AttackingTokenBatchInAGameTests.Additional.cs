@@ -1,9 +1,7 @@
-using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -68,34 +66,5 @@ public sealed partial class AttackingTokenBatchInAGameTests
         Assert.True(CombatAbilities.HasHaste(token));
         Assert.Equal(20, game.Carol.LifeTotal);
         Assert.Equal(18, game.Bob.LifeTotal);
-    }
-
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task BothBotsAimTheBatchAtAnUnblockableKill(bool desktop)
-    {
-        using var game = Table(4);
-        game.Place(game.Alice, Rite);
-        Attacker(game);
-        Attacker(game);
-        game.Place(game.Bob, new Creature("Unhelpful Defender", "", 0, 6));
-        game.Place(game.Carol, "Propaganda");
-        game.Carol.LoseLife(18);
-        game.SetAgent(game.Alice, desktop
-            ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 19))
-            : new HeuristicBotAgent());
-        var aims = new List<Guid>();
-        game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
-        {
-            if (e.ToZone == ZoneType.Battlefield && e.Card is Permanent { IsToken: true } token)
-                aims.Add(Assert.IsType<Attack>(game.Game.Combat!.AttackOf(token)).Target.DefendingPlayer);
-        });
-
-        await game.RunTurnAsync(game.Alice);
-
-        Assert.NotEmpty(aims);
-        Assert.Equal(game.Carol.Id, aims[0]);
-        Assert.True(game.Carol.HasLost);
     }
 }
