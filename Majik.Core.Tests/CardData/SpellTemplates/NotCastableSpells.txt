@@ -241,6 +241,7 @@ Dark Deal
 Darkness Descends
 Dawnglow Infusion
 Day of Black Sun
+Day's Undoing
 Dazzling Reflection
 Dead // Gone
 Dead Drop
@@ -337,6 +338,7 @@ Elemental Uprising
 Eliminate the Competition
 Ember Gale
 Emerge Unscathed
+Emergency Powers
 Emergent Ultimatum
 Emeria's Call // Emeria, Shattered Skyclave
 Empty the Catacombs
@@ -688,7 +690,6 @@ Mirrorweave
 Misleading Motes
 Mitotic Manipulation
 Mnemonic Betrayal
-Mnemonic Nexus
 Molten Collapse
 Molten Note
 Molten Psyche
@@ -1150,6 +1151,7 @@ Thunderous Debut
 Thwart the Enemy
 Tifa's Limit Break
 Time Ebb
+Time Reversal
 Time Stop
 Titanic Ultimatum
 Together as One

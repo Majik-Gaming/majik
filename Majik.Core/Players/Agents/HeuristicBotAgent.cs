@@ -404,8 +404,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
         var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
-        if (probe == null) return altBids;
-        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
+        var candidates = probe?.CandidatesFor(card, ctx.Self, ctx) ?? [];
+        // CR 702.34a — a printed flashback is itself a cast way; optional probes offer granted ways.
+        if (card.Zone == ZoneType.Graveyard && PrintedCastCosts.Flashback(card) is not null)
+            candidates = candidates.Concat(CastOptions.FromGraveyard(card, ctx.Self, ctx)
+                .Where(way => way.Id == CastOptions.FlashbackId).Select(way => way.Alternative!));
+        foreach (var alt in candidates)
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
