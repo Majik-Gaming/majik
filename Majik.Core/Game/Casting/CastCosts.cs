@@ -111,7 +111,7 @@ internal static class CastCosts
     /// <summary>CR 702.34a / 702.138a / 702.180a — whether <paramref name="alternative"/>
     /// is the card's own flashback, escape or harmonize, printed or given to it,
     /// for a card in its caster's graveyard.</summary>
-    public static bool IsOwnGraveyardWay(ICard card, Player caster, IAlternativeCost? alternative)
+    public static bool IsOwnGraveyardWay(ICard card, Player caster, IAlternativeCost? alternative, bool forecastOwnManaGrant = false)
     {
         if (card is not Card concrete || !ReferenceEquals(concrete.HeldBy, caster.Zones.Graveyard))
         {
@@ -122,7 +122,7 @@ internal static class CastCosts
             // CR 702.34a — only if the resulting spell is an instant or sorcery.
             FlashbackAlternativeCost flashback =>
                 (CurrentCharacteristics.HasType(concrete, CardType.Instant) || CurrentCharacteristics.HasType(concrete, CardType.Sorcery))
-                && AllowsFlashback(concrete, caster, flashback),
+                && AllowsFlashback(concrete, caster, flashback, forecastOwnManaGrant),
             HarmonizeAlternativeCost harmonize =>
                 harmonize.AlternativeManaCost.Equals(PrintedCastCosts.Harmonize(concrete)),
             EscapeAlternativeCost escape => PrintedCastCosts.Escapes(concrete).Any(e =>
@@ -132,13 +132,14 @@ internal static class CastCosts
         };
     }
 
-    private static bool AllowsFlashback(Card card, Player caster, FlashbackAlternativeCost flashback)
+    private static bool AllowsFlashback(Card card, Player caster, FlashbackAlternativeCost flashback, bool forecastOwnManaGrant)
     {
         var mana = flashback.AlternativeManaCost;
         return flashback.Origin switch
         {
             FlashbackOrigin.Printed => mana.Equals(PrintedCastCosts.Flashback(card)?.ManaCost),
-            FlashbackOrigin.TemporaryMana => card.RuntimeFlashbackChargesItsManaCost && mana.Equals(card.ManaCostValue),
+            FlashbackOrigin.TemporaryMana => (forecastOwnManaGrant || card.RuntimeFlashbackChargesItsManaCost)
+                && mana.Equals(card.ManaCostValue),
             FlashbackOrigin.TemporaryFree => card.RuntimeFreeFlashback && mana.IsZero,
             FlashbackOrigin.Static => mana.Equals(card.ManaCostValue)
                 && Effects.ContinuousEffectsService.HasStaticFlashbackProvider(caster),

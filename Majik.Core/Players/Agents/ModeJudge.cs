@@ -195,6 +195,11 @@ public static class ModeJudge
             DamagedPlayers.Each => 0.5 * (ctx.AllPlayers.Count - 2),
             _ => 0,
         };
+
+        internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
+            : pools[slot].OfType<IStackObject>().Select(target =>
+                ctx.Stack.IsResolving(target) || !TargetPoolDefaults.IsCounterable(target) ? 0
+                    : ReferenceEquals(target.Controller, self) ? -1 : 1).DefaultIfEmpty(0).Max();
     }
 
     // Good when an effect that helps reaches the bot's own, or one that harms reaches another's.

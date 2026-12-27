@@ -36,6 +36,9 @@ internal abstract class BoardSpellGame : SpellRowGame
         public IReadOnlyList<object> Chosen { get; init; } = [];
         public IReadOnlyList<object>? Named { get; init; }
 
+        /// <summary>Checks the instruction while the rest of the stack is still waiting to resolve.</summary>
+        public Func<bool>? CheckAtResolution { get; init; }
+
         /// <summary>What is played once the spell has resolved, so that what it did can be seen.</summary>
         public Func<Task> Then { get; init; } = () => Task.CompletedTask;
     }
@@ -184,7 +187,8 @@ internal abstract class BoardSpellGame : SpellRowGame
                 var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
                 // The very objects: BeEquivalentTo compares every pair of permanents member by member.
                 offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
-                named.Except(offered, ReferenceEqualityComparer.Instance).Should().BeEmpty($"\"{words}\" names them");
+                named.Should().OnlyContain(choice => offered.Any(candidate => Majik.Core.Stack.StackEntry.SameTarget(candidate, choice)),
+                    $"\"{words}\" names them");
             }
             if (countered)
             {

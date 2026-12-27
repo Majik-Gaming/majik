@@ -17,6 +17,10 @@ namespace Majik.Core.Game;
 /// </summary>
 public sealed class TurnState
 {
+    internal CleanupLifetime UntilCleanup { get; private set; }
+
+    internal void ExpireAtCleanup() => UntilCleanup = UntilCleanup.Next();
+
     /// <summary>Total number of creatures that died this turn (Rule 700.4).</summary>
     public int CreaturesDiedThisTurn { get; private set; }
 
@@ -653,6 +657,7 @@ public sealed class TurnState
             idRemap[orig.Id] = clone.Id;
 
         // ── Scalar globals ───────────────────────────────────────────────────
+        UntilCleanup = src.UntilCleanup;
         CreaturesDiedThisTurn = src.CreaturesDiedThisTurn;
         NontokenCreaturesDiedThisTurn = src.NontokenCreaturesDiedThisTurn;
         AttackersDeclaredThisTurn = src.AttackersDeclaredThisTurn;

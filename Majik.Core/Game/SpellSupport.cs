@@ -63,12 +63,14 @@ public static class SpellSupport
     /// same one a game's cast options read through
     /// <see cref="FrontFaceIsUnsupported"/>) has no definition for. A cast
     /// option keyword on such a spell (flashback, spectacle) is never offered,
-    /// so it is not proven. Cached by name: the resolver binds by name.
+    /// so it is not proven. Lookup by name is cached for cards that use the legacy binder.
     /// </summary>
     public static bool HasADefinitionInAGame(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
         if (!CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery)) return true;
+        if (card is Card { Definition: { } definition })
+            return CardData.SpellDefinitionResolverFactory.HasDefinedSpell(definition.Faces[0]);
         return CastableByName.GetOrAdd(card.Name, _ =>
         {
             using var ids = DeterministicIdScope.PushOutsideAnyGame();

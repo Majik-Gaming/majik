@@ -1,0 +1,5 @@
+card	line	proved by	text
+Squelch	hash	bc9492208b277ca8	
+Squelch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Squelch	1	family:spell-instruction(counter;counter target activated ability)	Counter target activated ability.
+Squelch	2	family:draw-cards(1)	Draw a card.

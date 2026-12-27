@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Spells;
+using Majik.Core.Stack;
 
 namespace Majik.Core.Rules;
 
@@ -27,38 +29,38 @@ public sealed class SpellsCannotBeCounteredAbility : IStaticAbility
     public object Source => Permanent;
     public Player Controller => Permanent.Controller ?? Permanent.Owner!;
     public string Description =>
-        $"{Definition.Filter} spells{(Definition.YoursOnly ? " you control" : "")} can't be countered";
+        $"{Definition.Filter} spells{(Definition.IncludesAbilities ? " and abilities" : "")}{(Definition.YoursOnly ? " you control" : "")} can't be countered";
     public bool IsActive() => true;
     public void ApplyEffect() { }
 
-    /// <summary>Whether this ability covers <paramref name="spell"/> as things are now.</summary>
-    private bool Covers(Majik.Core.Spells.Spell spell)
+    private bool Covers(IStackObject target)
     {
-        if (Definition.YoursOnly && !ReferenceEquals(Controller, spell.Controller)) return false;
+        if (Definition.YoursOnly && !ReferenceEquals(Controller, target.Controller)) return false;
+        if (target is not ISpell spell) return Definition.IncludesAbilities;
         IReadOnlySet<ValueObjects.ManaColor>? colors = null;
         return Definition.Filter.Matches(spell.Card, ref colors);
     }
 
-    /// <summary>True when a permanent's ability says <paramref name="spell"/> can't be countered now. It reads the
+    /// <summary>True when a permanent's ability says <paramref name="target"/> can't be countered now. It reads the
     /// abilities each permanent has (CR 613.1f, 707.2, 708.2), as <see cref="CastKeywordGrants"/> does, so nothing is
     /// registered that could outlive or miss the source. The bots ask it for each spell on the stack: no allocation.</summary>
-    internal static bool Protects(Majik.Core.Spells.Spell spell)
+    internal static bool Protects(IStackObject target)
     {
-        if (spell.Controller.Game is not { } game) return AnyOf(spell.Controller, spell);
+        if (target.Controller.Game is not { } game) return AnyOf(target.Controller, target);
         // A permanent is in its owner's zone and counts for its controller, so every battlefield is read.
         for (var i = 0; i < game.Players.Count; i++)
-            if (AnyOf(game.Players[i], spell)) return true;
+            if (AnyOf(game.Players[i], target)) return true;
         return false;
     }
 
-    private static bool AnyOf(Player player, Majik.Core.Spells.Spell spell)
+    private static bool AnyOf(Player player, IStackObject target)
     {
         var battlefield = player.Zones.Battlefield.CardsView;
         for (var i = 0; i < battlefield.Count; i++)
         {
             var abilities = battlefield[i].Abilities;
             for (var j = 0; j < abilities.Count; j++)
-                if (abilities[j] is SpellsCannotBeCounteredAbility found && found.Covers(spell)) return true;
+                if (abilities[j] is SpellsCannotBeCounteredAbility found && found.Covers(target)) return true;
         }
         return false;
     }

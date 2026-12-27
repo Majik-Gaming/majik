@@ -143,4 +143,26 @@ public sealed class TriggeredFrameInterveningIfTests
         written.Should().ContainSingle().Which.Call.Should().Contain("If = new ConditionDef.YouControl(")
             .And.Contain("ObjectFilter.PowerAtLeast(4)");
     }
+    [Theory]
+    [InlineData("this creature has fewer than three charge counters on it", true)]
+    [InlineData("this artifact has fewer than three charge counters on it", false)]
+    [InlineData("this creature has fewer than three imaginary counters on it", false)]
+    [InlineData("this creature has fewer than three charge counter on it", false)]
+    [InlineData("it has fewer than three charge counters on it", false)]
+    [InlineData("this creature has fewer than three page counters on it", false)]
+    public void ACastThresholdNamesTheSourceAndTheCounterBeingPlaced(string condition, bool claims)
+    {
+        var line = $"Whenever you cast an instant or sorcery spell, if {condition}, put a charge counter on it.";
+        var frame = Read(line);
+        if (!claims)
+        {
+            frame.Should().BeNull();
+            return;
+        }
+
+        frame!.If.Should().Be(new ConditionDef.SelfHasFewerCounters(CounterType.Charge, 3, "this creature"));
+        frame.Effect.Should().Be(new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.Charge, 1));
+        Render(frame).Should().Be(line);
+    }
+
 }

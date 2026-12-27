@@ -129,7 +129,15 @@ internal static class SecondEffectReads
             var location = line with { Path = path };
             var start = slots.Count;
             expression ??= node as ObjectFilter;
-            switch (node)
+            // A new record type is read from its own file, ahead of the cases below (project item 358013513): a case for
+            // it here would conflict with every other new one. The switch takes edits to its existing cases only.
+            if (SecondEffectReadRegistry.All.TryGetValue(type, out var own))
+            {
+                var context = new ReadContext(slots, location, reader, playable, node, definition, role, time, expression, Visit);
+                if (own.Read(node, ref context) == ReadFlow.Stop) return;
+                (role, time) = (context.Role, context.Time);
+            }
+            else switch (node)
             {
                 case AbilityDef.Keyword { Name: UndyingFactory.Keyword } when reader == "undying":
                     Add("source/undying", "counter cancellation", ReadTime.PreCheck);
@@ -171,10 +179,6 @@ internal static class SecondEffectReads
                 case EntersTappedDef:
                     Add("source/entry replacement", "Abilities", ReadTime.Event);
                     return;
-                case QuantityDef.TriggeringCastTargetCount:
-                    Add("operand/cast target count", "target choices", ReadTime.Event);
-                    Add("operand/cast target count", "retargeting", ReadTime.Resolve);
-                    return;
                 case EnchantCreatureFamily.EnchantCreatureDef
                 {
                     Allowed: EnchantCreatureFamily.Host.CreatureYouControl
@@ -205,6 +209,8 @@ internal static class SecondEffectReads
                         : "target";
                     if (target.Filter is ZoneSelector { Zone: ZoneType.Battlefield })
                         Add(targetRole, "zone identity", ReadTime.Resolve);
+                    if (target.Filter is StackObjectSelector)
+                        Add("target/stack entry", "entry identity", ReadTime.Resolve);
                     if (target.Rules.ControlledByRequest is not null)
                     {
                         Add("target/earlier target's controller", "Controller", ReadTime.Offer);
@@ -228,6 +234,13 @@ internal static class SecondEffectReads
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
                     return;
+                case StackObjectSelector:
+                    Add("target/stack entry", "copy", time);
+                    return;
+                case EffectDef.PutCounters { Who: Affected.ThisObject } put
+                    when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
+                    Add("source/named counter placement", "counter replacement", ReadTime.Resolve);
+                    break;
                 case SourceSelector:
                     role = "source/selector";
                     break;
@@ -239,9 +252,6 @@ internal static class SecondEffectReads
                 case ZoneSelector { Zone: not ZoneType.Battlefield } zone when ReadsCharacteristics(zone.Filter):
                     Add(role + "/card in " + zone.Zone, "other faces", time);
                     if (zone.Zone == ZoneType.Stack) Add(role + "/card in " + zone.Zone, "copy", time);
-                    return;
-                case CostDef.DiscardSelf:
-                    Add("source/discard", "zone identity", ReadTime.Pay);
                     return;
                 case EffectDef.CreatePredefinedTokens when reader == "zone-ability":
                     Add("token recipient", "Controller", ReadTime.Resolve);
@@ -265,6 +275,12 @@ internal static class SecondEffectReads
                 case QuantityDef.CastManaSpent:
                     Add("operand/cast payment", "copy", ReadTime.Resolve);
                     Add("operand/cast payment", "locked price", ReadTime.Resolve);
+                    return;
+                case QuantityDef.SourcePower when definition is TriggeredAbilityDef { Effect: EffectDef.Instructions }:
+                    Add("source/power damage", "Power", ReadTime.Resolve);
+                    Add("source/power damage", "counter replacement", ReadTime.Resolve);
+                    Add("source/power damage", "zone identity", ReadTime.Resolve);
+                    Add("source/power damage", "damage prevention", ReadTime.Resolve);
                     return;
                 case QuantityDef.OpponentsAttackedThisTurn when role == "target ceiling":
                     Add(role, "departed opponent", time);
@@ -382,6 +398,13 @@ internal static class SecondEffectReads
                 case GraveyardCastPermissionDef:
                     Add("source/cast permission", "alternative price", ReadTime.Offer);
                     Add("source/cast permission", "zone identity", ReadTime.Offer);
+                    return;
+                case EffectDef.GrantGraveyardFlashback:
+                    const string flashbackRole = "operand/graveyard flashback grant";
+                    Add(flashbackRole, "graveyard removal", ReadTime.Resolve);
+                    Add(flashbackRole, "cost increase", ReadTime.Pay);
+                    Add(flashbackRole, "live provider", ReadTime.Expiry);
+                    Add(flashbackRole, "cast restriction", ReadTime.Offer);
                     return;
                 case StaticFlashPermissionDef:
                     role = "spell/flash permission"; time = ReadTime.Offer;

@@ -1,0 +1,10 @@
+Majik.Core.Api.Tests/DeckCardBehaviour/SplitCardNameAndCostOutsideTheStackTests.cs	Majik.Core.Api.Tests	touched	-	-	Split spell characteristics in every off-stack zone
+Majik.Core.Api.Tests/DeckCardBehaviour/SplitFacesInAGameTests.cs	Majik.Core.Api.Tests	touched	-	-	Live split options, interruption and copies
+Majik.Core.Api.Tests/Families/DiscoverInAGameTests.*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Split choices under a resolving cast offer
+Majik.Core.Api.Tests/Families/SplitCardNamesGuardTests.cs	Majik.Core.Api.Tests	touched	-	-	The full split pool and unambiguous names
+Majik.Core.Api.Tests/UnsupportedSpellsTests.cs	Majik.Core.Api.Tests	touched	-	-	Existing refusals are checked against the live resolver
+Majik.Core/Game/SplitCards.cs	Majik.Core.Api.Tests	class	Families.SplitCardNamesGuardTests	-	All embedded split spell pairs and Room exclusions
+Majik.Core/Game/SplitCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplitFacesInAGameTests	-	Face choices, permissions and copies use the same physical card
+Majik.Core/Game/SplitCards.cs	Majik.Bot.Tests	class	BotCastJudgeTests	-	The shared bot judge uses the casting face
+Majik.Core.Api.Tests/Families/SplitCastOffersGuardTests.cs	Majik.Core.Api.Tests	touched	-	-	Split offers with permissions in hand, graveyard and exile
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	Families.SplitCastOffersGuardTests	-	Split candidates require the definition route

@@ -2,11 +2,11 @@
 // status-data branch; the page build reads it back. The strict check here is what stands in for the review, so
 // both sides run it: nothing but the known fields, the published deck names, whole numbers, commits of main,
 // dates and outcome words. Its messages are fixed text: a bad file's content never reaches a log.
-import { format, validate } from './commander-progress.mjs';
+import { format, validate, verificationRecords } from './commander-progress.mjs';
 
 export const dataBranch = 'status-data';
 export const dataFile = 'commander-progress.json';
-const maximumSize = 64 * 1024;
+const maximumSize = 1024 * 1024;
 /** How far the measuring PC's clock may be ahead of this one. */
 const clockSkew = 60 * 60 * 1000;
 /** How far back the branch is searched for figures that pass. */
@@ -26,7 +26,7 @@ export function keepMissingCards(result, ...sources) {
  * The figures a published file holds, or a refusal. The text must be exactly what format() writes, so a
  * repeated key or anything else JSON.parse would drop is refused too. The deck names must be checkedIn's.
  */
-export function strict(text, { checkedIn, isMerged, now = Date.now() }) {
+export function strict(text, { checkedIn, isMerged, pool, now = Date.now() }) {
   const refuse = why => { throw new Error(`The figures ${why}.`); };
   if (text.length > maximumSize) refuse('file is too large');
   let progress;
@@ -45,6 +45,14 @@ export function strict(text, { checkedIn, isMerged, now = Date.now() }) {
   }
   for (const { revision } of progress.verifiedDecks ?? [])
     if (!isMerged(revision)) refuse('name a game revision that is not on main');
+  for (const entry of [progress.focus?.current, progress.focus?.override])
+    if (entry && Date.parse(entry.started) > now + clockSkew) refuse('start a deck in the future');
+  const checked = progress.beingChecked;
+  if (checked) {
+    if (!isMerged(checked.revision) || Date.parse(checked.measured) > now + clockSkew)
+      refuse('have work checked at an invalid date or revision');
+    if (pool && checked.names.some(name => !pool.has(name))) refuse('name a card outside the embedded pool');
+  }
   return progress;
 }
 
@@ -61,15 +69,22 @@ export function effective(checkedIn, data, isAncestor, older = []) {
     [group, isAncestor(checkedIn[group].revision, latest[group].revision) ? latest[group] : checkedIn[group]]));
   const played = checkedIn.priority;
   if (recorded.includes(played.games.outcome) && result.priority.games.outcome === 'AwaitingGames' &&
-      !data.some(d => d.priority.games.outcome === 'AdmissionBlocked' && isAncestor(played.revision, d.priority.revision)))
+      ![...data, ...older].some(d => d.priority.games.outcome === 'AdmissionBlocked' && isAncestor(played.revision, d.priority.revision)))
     result.priority = played;
   // Only reviewed evidence on main can finish a deck. A subsequent refusal invalidates that proof.
-  const verified = (checkedIn.verifiedDecks ?? []).filter(({ deck, revision }) =>
+  const verified = verificationRecords(checkedIn).filter(({ deck, revision }) =>
+    !(result.priority.games.outcome === 'Verified' && result.priority.revision === revision &&
+      checkedIn.priority.decks.some(row => row.name === deck)) &&
     ![...data, ...older].some(figures => groups.some(group => isAncestor(revision, figures[group].revision) &&
       figures[group].decks.some(row => row.name === deck && [row.twoSeats, row.fourSeats]
         .some(seats => seats.refusedCards || seats.deckProblems)))));
   if (verified.length) result.verifiedDecks = verified;
   keepMissingCards(result, latest, checkedIn);
+  if (latest.focus) result.focus = latest.focus;
+  // The work belongs to the reading of the other decks; the first four may show their recorded games instead.
+  if (latest.beingChecked && result.other === latest.other && (result.priority === latest.priority ||
+      (noMissing(result.priority) && noMissing(latest.priority))))
+    result.beingChecked = latest.beingChecked;
   return result;
 }
 
@@ -79,7 +94,7 @@ export function effective(checkedIn, data, isAncestor, older = []) {
  * is there but cannot be read (a failed download in a partial clone) throws: older figures must not replace the
  * page that is up.
  */
-export function readFigures({ git, ref, checkedIn, mainRef, now, window = history }) {
+export function readFigures({ git, ref, checkedIn, mainRef, now, pool, window = history }) {
   const ancestry = new Map();
   const isAncestor = (a, b) => {
     const pair = `${a} ${b}`;
@@ -112,12 +127,17 @@ export function readFigures({ git, ref, checkedIn, mainRef, now, window = histor
   }
   // A refusal voids a proof however long ago it was published. Read older changes to refused rows of proved
   // decks, and changes to named game records so a cleared record can still identify a deck that fell back.
-  const proved = (checkedIn.verifiedDecks ?? []).map(record => record.deck.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const proved = verificationRecords(checkedIn).map(record => record.deck.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   const refusal = proved.length ? `|"name":"(${proved.join('|')})",.*(refusedCards|deckProblems)":[1-9]` : '';
   const older = commits.length === window
     ? list(`-G"deck":${refusal}`).filter(commit => !commits.includes(commit)).map(figures).filter(Boolean) : [];
   const progress = effective(checkedIn, good, isAncestor, older);
   const previouslyVerified = new Set([checkedIn, ...good, ...older]
-    .flatMap(figures => (figures.verifiedDecks ?? []).map(record => record.deck)));
+    .flatMap(figures => verificationRecords(figures).map(record => record.deck)));
+  // A card may leave the pool after an older measurement. Keep its deck counts and omit that work reading.
+  if (pool && progress.beingChecked?.names.some(name => !pool.has(name))) {
+    const { beingChecked, ...safe } = progress;
+    return { progress: safe, bad, previouslyVerified, workUnavailable: true };
+  }
   return { progress, bad, previouslyVerified };
 }

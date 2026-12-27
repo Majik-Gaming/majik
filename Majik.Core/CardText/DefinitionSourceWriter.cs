@@ -114,6 +114,9 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 + $"{(c.AtLeast ? "true" : "false")})",
             ConditionDef.SelfHasCounters c => Using("Majik.Core.Counters",
                 $"new ConditionDef.SelfHasCounters({Families.PutCountersEffectFamily.SourceOf(c.Kind)}, {DefinitionLiterals.Number(c.AtLeast)})"),
+            ConditionDef.SelfHasFewerCounters c => Using("Majik.Core.Counters",
+                $"new ConditionDef.SelfHasFewerCounters({Families.PutCountersEffectFamily.SourceOf(c.Kind)}, "
+                + $"{DefinitionLiterals.Number(c.Below)}, {Self(c.PrintedReference)})"),
             _ => null,
         };
     }

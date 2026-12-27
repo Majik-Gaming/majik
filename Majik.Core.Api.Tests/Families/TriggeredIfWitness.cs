@@ -43,6 +43,7 @@ internal static partial class TriggeredIfWitness
     public static bool Knows(string condition) =>
         condition is Kicked or EntrantNamesConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
+        || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal)
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 
     [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]

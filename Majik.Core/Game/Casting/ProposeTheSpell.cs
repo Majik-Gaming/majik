@@ -92,9 +92,12 @@ internal sealed class ProposeTheSpell : ICastStage
         });
     }
 
-    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context)
+    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) => DryRun(proposal, context, null);
+
+    internal DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context, Rules.PermittedCast? forecastPermission)
     {
-        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty, out var permission) is { } why)
+        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty, out var permission,
+                forecastPermission) is { } why)
             return new(proposal, why);
         return proposal with { From = proposal.Card.Zone, Permission = permission };
     }
@@ -113,7 +116,8 @@ internal sealed class ProposeTheSpell : ICastStage
     /// own conditions and "can't cast" effects. Asked before anything moves,
     /// so <see cref="Cards.ICard.Zone"/> is where it is cast from.
     /// </summary>
-    private static string? WhyCantBegin(CastProposal proposal, GameContext ctx, bool stackIsEmpty, out Rules.PermittedCast? permission)
+    private static string? WhyCantBegin(CastProposal proposal, GameContext ctx, bool stackIsEmpty,
+        out Rules.PermittedCast? permission, Rules.PermittedCast? forecastPermission = null)
     {
         permission = null;
         var (card, caster, alternativeCost) = (proposal.Card, proposal.Caster, proposal.Alternative);
@@ -141,7 +145,7 @@ internal sealed class ProposeTheSpell : ICastStage
 
         // CR 601.3 — whether anything lets this player cast it from where it
         // is. An alternative cost grants no zone of its own.
-        if (CastFrom.WhyNot(proposal, ctx, out permission) is { } from) return from;
+        if (CastFrom.WhyNot(proposal, ctx, out permission, forecastPermission) is { } from) return from;
 
         // Alternative cost legality check (CR 118.9 — zone restriction etc.).
         // An effect casts the card from where it found it (CR 608.2g).
