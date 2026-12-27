@@ -782,14 +782,12 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
     Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
 
-    Write-Host 'Only a measured wide filter needs a reason'
+    Write-Host 'Known filtered cases across checkouts'
     $countsDir = Join-Path $work 'count-log'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'count-slots'
     $countStub = Join-Path (New-Item -ItemType Directory (Join-Path $work 'count-stub')).FullName 'dotnet.ps1'
-    $assemblyDir = Join-Path $coreDir 'bin/Debug/net10.0'
-    $null = New-Item -ItemType Directory -Force $assemblyDir
-    $assembly = Join-Path $assemblyDir 'Majik.Core.Tests.dll'
-    Set-Content -LiteralPath $assembly 'fake assembly'
+    $another = Join-Path (New-Item -ItemType Directory (Join-Path $work 'another build')).FullName 'Majik.Core.Tests.csproj'
+    Set-Content -LiteralPath $another 'another checkout'
     Set-Content -LiteralPath $countStub @'
 $filter = $args[[array]::IndexOf($args, '--filter') + 1]
 if ($env:SLOT_COUNT_BARRIER) {
@@ -800,21 +798,33 @@ if ($env:SLOT_COUNT_BARRIER) {
         Start-Sleep -Milliseconds 100
     }
 }
-$total = @{ wide = 2001; edge = 2000; narrow = 5; race = 2002 }[$filter]
+$method = $filter -replace '^FullyQualifiedName=Majik\.Core\.Tests\.Fixture\.', ''
+if ($filter -eq 'Category=Guard') { $method = 'guardProbe' }
+if ($filter -like 'wide&DisplayName*') { $method = 'wide' }
+$total = @{ wide = 2001; edge = 2000; narrow = 5; raceOne = 2002; raceTwo = 2003
+    failed = 2004; aborted = 2005; guardProbe = 2006 }[$method]
 $logger = $args -like 'trx;LogFileName=*'
-if ($logger) {
+if ($logger -and $total) {
+    if ($env:SLOT_COUNT_ROWS) { $total = [int]$env:SLOT_COUNT_ROWS }
     $report = $logger[0].Substring('trx;LogFileName='.Length)
+    $outcome = if ($method -in 'failed', 'aborted') { 'Failed' } else { 'Completed' }
+    $status = if ($method -eq 'failed') { 'Failed' } else { 'Passed' }
+    $runInfo = if ($method -eq 'aborted') { '<RunInfos><RunInfo outcome="Error" /></RunInfos>' } else { '' }
+    $results = ('<UnitTestResult testId="one" outcome="' + $status + '" />') * $total
     [IO.File]::WriteAllText($report, @"
 <TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
-  <ResultSummary outcome="Completed"><Counters total="$total" /></ResultSummary>
+  <Results>$results</Results>
+  <TestDefinitions><UnitTest id="one"><TestMethod className="Majik.Core.Tests.Fixture, Majik.Core.Tests" name="$method" /></UnitTest></TestDefinitions>
+  <ResultSummary outcome="$outcome"><Counters total="$total" />$runInfo</ResultSummary>
 </TestRun>
 "@)
 }
 "ran $filter"
+if ($method -in 'failed', 'aborted') { exit 1 }
 exit 0
 '@
-    function Invoke-CountFixture([string] $Filter, [string[]] $Options = @()) {
-        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $core --no-build --filter $Filter 2>&1
+    function Invoke-CountFixture([string] $Filter, [string[]] $Options = @(), [string] $Project = $core) {
+        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $Project --no-build --filter $Filter 2>&1
         @{ Code = $LASTEXITCODE; Said = $out -join "`n" }
     }
     $ci = $env:CI
@@ -824,18 +834,30 @@ exit 0
         $env:CI = $env:GITHUB_ACTIONS = $env:MAJIK_TEST_SLOT_MAX_FILTERED = $null
         $env:MAJIK_TEST_SLOT_LOG_DIR = $countsDir
         $countsLog = Join-Path $countsDir 'times.jsonl'
-        $run = Invoke-CountFixture wide
+        $table = Join-Path $countsDir 'method-counts/Majik.Core.Tests.tsv'
+        $run = Invoke-CountFixture wide @('--full', 'teach a wide filter')
         $entry = Get-Content -LiteralPath $countsLog -Tail 1 | ConvertFrom-Json
-        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide' -and $entry.count -eq 2001) 'a missing cache runs and learns the real count'
+        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide' -and $entry.count -eq 2001) 'a reason teaches the real count into an empty table'
 
         $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'count-refused'
-        $run = Invoke-CountFixture wide
+        $run = Invoke-CountFixture 'fullyqualifiedname=majik.core.tests.fixture.WIDE' -Project $another
         $entry = Get-Content -LiteralPath $countsLog -Tail 1 | ConvertFrom-Json
-        Assert ($run.Code -eq 2 -and $run.Said -match 'selects 2001 tests \(limit 2000\)' -and $run.Said -match 'class' -and
+        Assert ($run.Code -eq 2 -and $run.Said -match 'selects 2001 known tests \(limit 2000\)' -and $run.Said -match 'class' -and
             $run.Said -match 'focus-build\.sh' -and $run.Said -match 'covering-tests\.sh' -and $run.Said -match '--full' -and
-            $run.Said -notmatch 'ran wide' -and -not (Test-Path -LiteralPath $env:MAJIK_TEST_SLOT_DIR)) 'the known wide filter starts no command and joins no slot'
+            $run.Said -notmatch 'ran ' -and -not (Test-Path -LiteralPath $env:MAJIK_TEST_SLOT_DIR)) 'a new build and equivalent spelling reuse the count without joining a slot'
         Assert ($entry.status -eq 'refused' -and $entry.count -eq 2001 -and $entry.exit -eq 2 -and
             $entry.filter -and $null -eq $entry.runMs) 'the timing record identifies the refusal and count'
+
+        foreach ($case in @(
+                @('wide&DisplayName~x', 0), @('wide|DisplayName~x', 2),
+                @('wide&DisplayName!=x', 0), @('wide|DisplayName!~x', 2),
+                @('wide&DisplayName~x|wide', 2), @('wide&(DisplayName~x|narrow)', 0),
+                @('narrow|wide&Category=Guard', 0), @('FullyQualifiedName!~Other&FullyQualifiedName!=Excluded', 2),
+                @('wide|DisplayName~a\|b\(c\)\!\=d', 2), @('wide|DisplayName~bad\q', 0),
+                @('(wide', 0), @('FullyQualifiedName~wi\|de', 0), @('wide|FullyQualifiedName=x%26narrow', 0))) {
+            $run = Invoke-CountFixture $case[0]
+            Assert ($run.Code -eq $case[1]) "conservative filter $($case[0]): exit $($run.Code)"
+        }
 
         foreach ($reason in 'investigating a performance problem', 'full-check.sh selected Api guards',
                 'covering-tests.sh selected covering tests', 'card-guards.sh selected checks',
@@ -859,22 +881,41 @@ exit 0
         Assert ($run.Code -eq 2 -and $run.Said -match 'limit 1999') 'the environment setting changes the limit'
         $env:MAJIK_TEST_SLOT_MAX_FILTERED = $null
 
-        $wideCache = Get-ChildItem -LiteralPath (Join-Path $countsDir 'filtered-counts') |
-            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -like '* 2001' }
-        Set-Content -LiteralPath $wideCache.FullName 'partial cache entry'
+        Assert ((Invoke-CountFixture 'edge|narrow').Code -eq 2) 'the union sums known cases across methods'
+        Assert ((Invoke-CountFixture 'edge|edge').Code -eq 0) 'a repeated clause counts a method only once'
+        $env:SLOT_COUNT_ROWS = '5'
+        $null = Invoke-CountFixture edge @('--full', 'observe the rebuilt method')
+        $env:MAJIK_TEST_SLOT_MAX_FILTERED = '4'
+        $run = Invoke-CountFixture edge
+        Assert ($run.Code -eq 2 -and $run.Said -match 'selects 5 known tests') 'a newer complete count replaces an older count'
+        $env:MAJIK_TEST_SLOT_MAX_FILTERED = $null
+        $env:SLOT_COUNT_ROWS = '1'
+        Assert ((Invoke-CountFixture 'wide&DisplayName~x').Code -eq 0) 'a display-name filtered run can execute'
+        Assert ((Invoke-CountFixture wide).Code -eq 2) 'a display-name filtered run did not lower the count'
+
+        $env:MAJIK_GUARD_CARDS = 'selection fixture'
+        $env:SLOT_COUNT_ROWS = '1'
+        Assert ((Invoke-CountFixture wide).Code -eq 0) 'a per-card run skips the whole-method count'
+        $env:MAJIK_GUARD_CARDS = $env:SLOT_COUNT_ROWS = $null
+        Assert ((Invoke-CountFixture wide).Code -eq 2) 'the narrowed run did not lower the method count'
+        Assert ((Invoke-CountFixture failed).Code -eq 1 -and (Invoke-CountFixture failed).Code -eq 2) 'completed failed tests teach'
+        Assert ((Invoke-CountFixture aborted).Code -eq 1 -and (Invoke-CountFixture aborted).Code -eq 1) 'an aborted report teaches nothing'
+        $heldTable = [IO.File]::Open($table, 'Open', 'ReadWrite', 'None')
+        try { Assert ((Invoke-CountFixture wide).Code -eq 0) 'an unreadable locked table admits the run' }
+        finally { $heldTable.Dispose() }
+        $rows = Get-Content -LiteralPath $table -Raw
+        $stale = [regex]::Replace($rows, '(?m)(\.wide\t2001\t)\d+', { param($m) $m.Groups[1].Value + [DateTime]::UtcNow.AddDays(-15).Ticks })
+        [IO.File]::WriteAllText($table, $stale)
+        Assert ((Invoke-CountFixture wide).Code -eq 0) 'a fifteen-day-old method is forgotten and relearned'
+        [IO.File]::WriteAllText($table, "majik-test-method-counts-v1`nMajik.Core.Tests.Fixture.wide`t2001`t$([DateTime]::UtcNow.Ticks)`n")
         $run = Invoke-CountFixture wide
         Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') 'a corrupt record runs and is replaced'
         Assert ((Invoke-CountFixture wide).Code -eq 2) 'the replaced record can refuse again'
-        Add-Content -LiteralPath $assembly 'a new build'
-        $run = Invoke-CountFixture wide
-        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') 'a different build has an unknown count'
-        Assert ((Invoke-CountFixture wide).Code -eq 2) 'the count for the new build can refuse again'
-
         $env:SLOT_COUNT_BARRIER = (New-Item -ItemType Directory (Join-Path $work 'count-race')).FullName
-        $runs = @(1..2 | ForEach-Object {
+        $runs = @('raceOne', 'raceTwo' | ForEach-Object {
             $process = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @(
                 '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--', "`"$countStub`"",
-                'test', "`"$core`"", '--no-build', '--filter', 'race') `
+                'test', "`"$core`"", '--no-build', '--filter', $_) `
                 -RedirectStandardOutput (Join-Path $work "count-race-$_.out") -RedirectStandardError (Join-Path $work "count-race-$_.err")
             $null = $process.Handle
             $started.Add($process)
@@ -882,15 +923,26 @@ exit 0
         })
         foreach ($process in $runs) { Assert ($process.WaitForExit(60000) -and $process.ExitCode -eq 0) 'a concurrent cold run finishes' }
         $env:SLOT_COUNT_BARRIER = $null
-        $entries = @(Get-Content -LiteralPath $countsLog | ConvertFrom-Json | Where-Object { $_.count -eq 2002 })
+        $entries = @(Get-Content -LiteralPath $countsLog | ConvertFrom-Json | Where-Object { $_.count -in 2002,2003 })
         Assert ($entries.Count -eq 2 -and $null -ne $entries[0].runMs -and
             $null -ne $entries[1].runMs) 'both processes append complete count records to the log'
-        Assert ((Invoke-CountFixture race).Code -eq 2) 'the concurrent writers leave a readable cache entry'
+        Assert ((Invoke-CountFixture raceOne).Code -eq 2 -and (Invoke-CountFixture raceTwo).Code -eq 2) 'both concurrent updates remain in the suite table'
+
+        $guardScript = Join-Path (New-Item -ItemType Directory (Join-Path $work 'guard-count')).FullName 'test-slot.sh'
+        [IO.File]::WriteAllText($guardScript, @'
+shift
+"$@" --full "test-slot.sh --guards selection" -- "$SLOT_GUARD_STUB" test "$SLOT_GUARD_PROJECT" --no-build --filter Category=Guard
+'@)
+        $env:SLOT_GUARD_STUB = $countStub.Replace('\', '/')
+        $env:SLOT_GUARD_PROJECT = $core.Replace('\', '/')
+        $run = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $gitBash $guardScript --guards-held $shell -NoProfile -File $wrapper 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and "$run" -eq 'ran Category=Guard') 'a named local guard runs in the held slot'
+        Assert ((Invoke-CountFixture guardProbe).Code -eq 2) 'the guard slot owner teaches the count after releasing the slot'
     } finally {
         $env:CI = $ci
         $env:GITHUB_ACTIONS = $actions
         $env:MAJIK_TEST_SLOT_MAX_FILTERED = $oldMax
-        $env:MAJIK_TEST_SLOT_LOG_DIR = $env:SLOT_COUNT_BARRIER = $null
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $env:SLOT_COUNT_BARRIER = $env:SLOT_GUARD_STUB = $env:SLOT_GUARD_PROJECT = $null
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 1
