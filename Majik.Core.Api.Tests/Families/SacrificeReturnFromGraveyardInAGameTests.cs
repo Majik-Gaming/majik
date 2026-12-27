@@ -163,10 +163,10 @@ public sealed partial class SacrificeReturnFromGraveyardInAGameTests(ITestOutput
 
         using var process = Process.GetCurrentProcess();
         var cpu = process.TotalProcessorTime;
-        var start = Stopwatch.GetTimestamp();
+        var resolution = TimeSpan.Zero;
         var allocated = GC.GetTotalAllocatedBytes();
-        await game.ResolveAsync();
-        output.WriteLine($"Resolving with {count} graveyard cards took {Stopwatch.GetElapsedTime(start).TotalMilliseconds:F1} ms"
+        await Benchmark.OnceAsync(TimeSpan.MaxValue, game.ResolveAsync, elapsed => resolution = elapsed);
+        output.WriteLine($"Resolving with {count} graveyard cards took {resolution.TotalMilliseconds:F1} ms"
             + $", used {(process.TotalProcessorTime - cpu).TotalMilliseconds:F1} ms of CPU"
             + $", and allocated {GC.GetTotalAllocatedBytes() - allocated:N0} bytes across the test process.");
 

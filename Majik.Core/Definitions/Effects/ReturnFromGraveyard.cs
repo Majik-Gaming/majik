@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -20,6 +19,18 @@ public abstract partial record EffectDef
 
         /// <summary>With no card to name the spell does nothing: the bot keeps it.</summary>
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
+        {
+            if (Who is not Affected.YourGraveyardCards || To is not ReturnTo.Battlefield) return null;
+            var player = context.Controller;
+            var value = 0;
+            // At the offer the prospective payment is still on the battlefield, outside this selection.
+            foreach (var pick in Who.Resolve(context))
+                if (pick is Card card && !ZoneService.EntryIsProhibited(card, player))
+                    value += Players.Agents.GraveyardReturnPolicy.Value(this, card, player);
+            return value;
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -47,18 +58,6 @@ public abstract partial record EffectDef
                 : Who is Affected.YourGraveyardCards && To is ReturnTo.Battlefield
                     ? "return cards from your graveyard to the battlefield"
                     : null;
-
-        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
-        {
-            if (Who is not Affected.YourGraveyardCards || To is not ReturnTo.Battlefield) return null;
-            var player = context.Controller;
-            var value = 0;
-            // At the offer the prospective payment is still on the battlefield, outside this selection.
-            foreach (var pick in Who.Resolve(context))
-                if (pick is Card card && !ZoneService.EntryIsProhibited(card, player))
-                    value += GraveyardReturnPolicy.Value(this, card, player);
-            return value;
-        }
 
         internal override ValueTask Resolve(EffectContext context) => Return(context, Who.Resolve(context), To);
     }
