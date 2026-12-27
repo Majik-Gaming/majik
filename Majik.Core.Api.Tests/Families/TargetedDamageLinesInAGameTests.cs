@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
@@ -119,6 +120,20 @@ public sealed class TargetedDamageLinesInAGameTests
     /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
     public static TheoryData<string> WithCycling() => ["Flame Jet", "Inferno Jet"];
 
+    public static TheoryData<string> SplitSpells() => [OrdinarySplitSpellsInAGameTests.Collision];
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [MemberData(nameof(SplitSpells))]
+    public async Task TheSplitHalfDamagesOnlyItsPrintedRecipient(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var table = TestGame.AtLeastSeats(seats);
+            await RecipientDamageSpellGame.Plays(name, Variant.Plain);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(OtherRecipients))]
     [MemberData(nameof(WithCycling))]
@@ -153,6 +168,7 @@ public sealed class TargetedDamageLinesInAGameTests
             .Concat(WithTypecycling().Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)OtherRecipients()).Select(row => (string)row[0]))
             .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)SplitSpells()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0])));
 
     public static TheoryData<string, int, string> CombatInstants() => new()
