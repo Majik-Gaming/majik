@@ -1,0 +1,14 @@
+Majik.Core/Zones/LibraryRevealUntil.cs	Majik.Core.Api.Tests	class	Families.RevealUntilInAGameTests	-	public prefix, move replacements, no draw, and hundred-card library
+Majik.Core/Zones/LibraryRevealUntil.cs	Majik.Core.Api.Tests	class	Families.RevealUntilReplayTests	-	choice replay, fork isolation and player departure
+Majik.Core/CardText/Families/SpellInstructionRows/RevealToMatchSpellRow.cs	Majik.Core.Api.Tests	class	Families.RevealToMatchProofTests	-	exact spell readings and games with copies, changed controller and replacement
+Majik.Core/CardText/Families/TriggeredRows/AttackRevealFirstLandRow.cs	Majik.Core.Api.Tests	class	Families.RegaliaInAGameTests	-	crew, haste, attack and land entry at two and four seats
+Majik.Core.Api.Tests/Families/TriggeredEffects/AttackRevealFirstLandEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	whole-card games read the attack instruction
+Majik.Core.Api.Tests/Families/SecondEffects/*/RevealToMatch*.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	the original spell reads the library after its copy
+Majik.Core/Zones/LibraryBottom.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	seeded bottom ordering and stale revealed objects
+Majik.Core/CardData/SpellTemplates/Templates/Bespoke/RevealUntilLandToBattlefieldTemplate.cs	Majik.Core.Tests	class	CardData.RecrossThePathsTests	-	existing untapped placement and clash sequence
+Majik.Core/CardData/SpellTemplates/Templates/Bespoke/RevealUntilLandToBattlefieldTemplate.cs	Majik.Core.Tests	class	CardData.RecrossThePathsOpponentChoiceTests	-	existing opponent choice for clash
+Majik.Core/Players/Agents/ModeJudge.cs	Majik.Core.Api.Tests	class	Families.RevealUntilInAGameTests	-	land or nonland choice uses visible mana needs in both bots
+Majik.Core.Api.Tests/Families/RevealToMatchSpellGame.cs	Majik.Core.Api.Tests	class	Families.RevealToMatchProofTests	-	spell proof fixtures reflect each printed reading
+Majik.Core.Api.Tests/Families/TriggeredRows/AttackRevealFirstLandInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	the discovered attack instruction has a product game
+Majik.Core.Tests/Definitions/Cases/RevealToMatchCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	the immutable reveal-until record has a registry case
+Majik.Core/Players/Agents/ModeJudge.cs	Majik.Core.Tests	class	Rules.LifePaymentGateGuardTests	-	bot mode scoring preserves life payment checks

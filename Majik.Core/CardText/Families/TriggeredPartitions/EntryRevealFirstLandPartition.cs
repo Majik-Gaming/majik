@@ -7,7 +7,7 @@ internal sealed class EntryRevealFirstLandPartition : TriggeredLinePartition
     internal const string Name = "entry-reveal-first-land";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.RevealFirstLandTapped;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame is { When: TriggerDef.EntersSelf, Effect: EffectDef.RevealFirstLandTapped };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

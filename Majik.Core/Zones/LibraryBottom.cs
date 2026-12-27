@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Random;
+using Majik.Core.Services;
 
 namespace Majik.Core.Zones;
 
@@ -20,25 +21,25 @@ internal static class LibraryBottom
     /// so a game of the same seed, a copy of it and a replay agree. A card not in that library is left alone: an
     /// effect that moved it elsewhere is not undone.
     /// </summary>
-    internal static void PutInRandomOrder(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing)
+    internal static void PutInRandomOrder(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing, bool bulk = false)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(cards);
         // Filter before consuming randomness. A shuffle or later reveal cannot rejoin this instruction.
         var inLibrary = StillThere(owner, cards, showing);
         if (inLibrary.Count > 1) GameRandomRegistry.ForOrder(owner).Shuffle(inLibrary);
-        Place(owner, inLibrary);
+        Place(owner, inLibrary, bulk);
     }
 
     /// <summary>CR 401.4: the same for "in any order", which <paramref name="owner"/> chooses. The first card of the
     /// answer is the highest of them. One card, or nobody to ask, keeps the order the cards are in.</summary>
     internal static async ValueTask PutInChosenOrderAsync(
-        ResolutionContext ctx, Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing)
+        ResolutionContext ctx, Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing, bool bulk = false)
     {
         var order = await ChooseOrderAsync(ctx, owner, cards, showing).ConfigureAwait(false);
         ctx.Ct.ThrowIfCancellationRequested();
         if (owner.IsInGame && (ctx.DecisionsOf(owner) is not { } decisions || decisions.IsSeated(owner)))
-            Place(owner, StillThere(owner, order, showing));
+            Place(owner, StillThere(owner, order, showing), bulk);
     }
 
     // The placement can be part of an awaited zone event (CR 401.4, 614.6).
@@ -66,10 +67,20 @@ internal static class LibraryBottom
 
     private static List<ICard> StillThere(Player owner, IEnumerable<ICard> cards, HiddenZoneReveals.Scope showing) =>
         cards.Where(card => showing.Shows(card) && ReferenceEquals(card.Owner, owner) && card.Zone == ZoneType.Library
-            && owner.Zones.Library.ContainsCard(card)).ToList();
+            && !ZoneService.BlocksUnownedZoneWrite(card) && InLibrary(owner.Zones.Library, card)).ToList();
 
-    private static void Place(Player owner, List<ICard> cards)
+    private static bool InLibrary(IZone library, ICard card) =>
+        card is Card concrete && library is Zone { HasProjectedCards: false }
+            ? ReferenceEquals(concrete.HeldBy, library) : library.ContainsCard(card);
+
+    private static void Place(Player owner, List<ICard> cards, bool bulk)
     {
+        if (bulk && cards.Count > 1 && owner.Zones.Library is Zone library)
+        {
+            library.ReorderToBottom(cards);
+            return;
+        }
+
         foreach (var card in cards) owner.Zones.Library.RemoveCard(card);
         foreach (var card in cards) owner.Zones.Library.AddCard(card);
     }

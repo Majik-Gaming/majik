@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treasure Hunt	hash	43b6df41fcab3d35	
+Treasure Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Treasure Hunt	1	family:spell-instruction(reveal-to-match;reveal cards from the top of your library until you reveal a nonland card%2C then put all cards revealed this way into your hand)	Reveal cards from the top of your library until you reveal a nonland card, then put all cards revealed this way into your hand.

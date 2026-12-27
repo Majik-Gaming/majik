@@ -207,15 +207,23 @@ public static class RevealAndChoose
     internal static (HiddenZoneReveals.Scope Showing, List<ICard> Revealed, List<ICard> Hits) RevealUntil(
         Player player, Func<ICard, bool> stops, string reason, int count = 1)
     {
+        var (revealed, hits) = FindUntil(player, stops, count);
+        return (ShowLibraryCards(player, revealed, reason, reveals: true), revealed, hits);
+    }
+
+    internal static (List<ICard> Revealed, List<ICard> Hits) FindUntil(
+        Player player, Func<ICard, bool> stops, int count)
+    {
         var revealed = new List<ICard>();
         var hits = new List<ICard>();
-        foreach (var card in player.Zones.Library.GetCards())
+        var cards = player.Zones.Library.CardsView;
+        for (var i = 0; i < cards.Count && hits.Count < count; i++)
         {
-            if (hits.Count >= count) break;
+            var card = cards[i];
             revealed.Add(card);
             if (stops(card)) hits.Add(card);
         }
-        return (ShowLibraryCards(player, revealed, reason, reveals: true), revealed, hits);
+        return (revealed, hits);
     }
 
     /// <summary>CR 701.20a. Publish public reveals while every seat can see the shown cards.</summary>

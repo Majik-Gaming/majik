@@ -71,6 +71,19 @@ public class Zone : IZone
         for (var i = 0; i < order.Count; i++) _cards[i] = order[i];
     }
 
+    // The selected objects are already here and remain here (CR 401.4, 701.20d).
+    // Compact once, preserving every unselected slot's relative order.
+    internal void ReorderToBottom(List<ICard> order)
+    {
+
+        var selected = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
+        foreach (var card in order)
+            if (selected.Add(card)) ReorderLibraryCard(card);
+        _cards.RemoveAll(selected.Contains);
+        foreach (var card in order)
+            if (selected.Remove(card)) _cards.Add(card);
+    }
+
     // CR 401.4. Finish one simultaneous placement before notifying observers.
     // Only the arriving cards exchange slots. No card changes zones again.
     internal void OrderArrivals(IReadOnlyList<ICard> order)
