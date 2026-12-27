@@ -771,6 +771,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                 .OrderByDescending(candidate => exchange.ExchangeWorth(candidate, ctx.Self)).Take(request.MinTargets).ToArray());
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
+        if (DividedDamagePolicy.Pick(ctx.Self, request) is { } recipients) return Task.FromResult(recipients);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;

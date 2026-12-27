@@ -13,9 +13,10 @@ namespace Majik.Core.Tests.Multiplayer;
 public sealed class OrdinalCastThreeSeatTests
 {
     [Theory]
-    [ThreeSeatCase("Howling Moon", 2, OpponentWordings.AnOpponent, true)]
-    [ThreeSeatCase("Kraum, Ludevic's Opus", 2, OpponentWordings.AnOpponent, false)]
-    public async Task EachOpponentHasTheirOwnOrdinal(string name, bool makesWolf)
+    [ThreeSeatCase("Howling Moon", 2, OpponentWordings.AnOpponent, CardSubtype.Wolf)]
+    [ThreeSeatCase("Kraum, Ludevic's Opus", 2, OpponentWordings.AnOpponent, (object)null!)]
+    [ThreeSeatCase("Monologue Tax", 1, OpponentWordings.AnOpponent, CardSubtype.Treasure)]
+    public async Task EachOpponentHasTheirOwnOrdinal(string name, CardSubtype? tokenSubtype)
     {
         using var game = Table();
         var you = game.Alice;
@@ -27,17 +28,19 @@ public sealed class OrdinalCastThreeSeatTests
         await CastFog(game, you);
         var foes = game.Players.Skip(1).ToArray();
         foreach (var foe in foes) await CastFog(game, foe);
-        Wolves().Should().Be(0);
+        Tokens().Should().Be(0);
         you.Zones.Hand.Count.Should().Be(0);
 
         for (var n = 1; n <= foes.Length; n++)
         {
             await CastFog(game, foes[n - 1]);
-            Wolves().Should().Be(makesWolf ? n : 0);
-            you.Zones.Hand.Count.Should().Be(makesWolf ? 0 : n);
+            Tokens().Should().Be(tokenSubtype is null ? 0 : n);
+            you.Zones.Hand.Count.Should().Be(tokenSubtype is null ? n : 0);
         }
 
-        int Wolves() => you.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true } && card.HasSubtype(CardSubtype.Wolf));
+        int Tokens() => tokenSubtype is { } subtype
+            ? you.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true } && card.HasSubtype(subtype))
+            : 0;
     }
 
     [Fact]

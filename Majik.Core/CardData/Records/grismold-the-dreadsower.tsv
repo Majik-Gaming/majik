@@ -1,0 +1,6 @@
+card	line	proved by	text
+Grismold, the Dreadsower	hash	a4c38194c9f3aea6	
+Grismold, the Dreadsower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Legendary Creature — Troll Shaman 3/3
+Grismold, the Dreadsower	1	family:combat-keyword(trample)	Trample
+Grismold, the Dreadsower	2	family:triggered(watched-event;At the beginning of your end step^ each player creates a 1/1 green Plant creature token.)	At the beginning of your end step, each player creates a 1/1 green Plant creature token.
+Grismold, the Dreadsower	3	family:triggered(watched-event;Whenever a creature token dies^ put a +1/+1 counter on ~.)	Whenever a creature token dies, put a +1/+1 counter on Grismold.

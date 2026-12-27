@@ -152,8 +152,19 @@ internal sealed record GroupAttackRequirementCase(string Subject)
         }
 
         var attacks = game.Record<CreatureAttacksEvent>();
-        game.Script(attacker).QueueAttackers(attack);
+        Permanent[]? atCombat = null;
+        game.Script(attacker).QueueAttackers(eligible =>
+        {
+            // CR 508.1a, 508.1d: an earlier step may have added an eligible member of the printed group.
+            atCombat = eligible.Where(creature => reading.Matches(source, creature)).ToArray();
+            var liveRequest = Request(game, attacker);
+            Assert.Equal(atCombat, liveRequest.MustAttack);
+            return new CombatPlan(atCombat.Select(creature => new AttackerDeclaration(creature, defender)).ToArray());
+        });
         await game.RunTurnAsync(attacker);
-        Assert.Equal(required, attacks.Select(e => e.Attacker));
+        Assert.NotNull(atCombat);
+        // A later step may add a member; none that had to attack before the turn may drop out.
+        Assert.All(required, creature => Assert.Contains(creature, atCombat));
+        Assert.Equal(atCombat, attacks.Select(e => e.Attacker));
     }
 }

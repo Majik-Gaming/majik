@@ -22,6 +22,8 @@ internal static class TargetSpecSource
             return "TargetSpec.OpposingNonlandPermanentWithinCastManaValue";
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
+        if (spec.Min == 0 && spec.Max > 0 && spec == (TargetSpec.AnyTarget() with { Min = 0, Max = spec.Max }))
+            return $"TargetSpec.AnyTarget() with {{ Min = 0, Max = {DefinitionLiterals.Number(spec.Max)} }}";
         if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
         if (spec == TargetSpec.Opponent()) return "TargetSpec.Opponent()";
         if (spec == TargetSpec.PlayerOrPlaneswalker()) return "TargetSpec.PlayerOrPlaneswalker()";

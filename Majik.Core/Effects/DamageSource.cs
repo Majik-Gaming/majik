@@ -124,7 +124,7 @@ public sealed record DamageSourceInfo(
         var resolving = DamageSourceScope.Current;
         var departed = Departed(source, resolving);
         return From(source, ControllerOf(source, resolving, departed),
-            departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent), departed?.Ref, departed);
+            departed?.DamageKeywords ?? DamageKeywords.Of(source as Card), departed?.Ref, departed);
     }
 
     /// <summary>CR 608.2h. An instruction naming the triggering permanent reads that object,
@@ -160,10 +160,25 @@ public sealed record DamageSourceInfo(
 /// </summary>
 internal readonly record struct DamageKeywords(bool Lifelink, bool Deathtouch, bool Wither, bool Infect, int Toxic)
 {
-    internal static DamageKeywords Of(Permanent? permanent) => permanent is null ? default : new(
-        CombatAbilities.HasLifelink(permanent),
-        CombatAbilities.HasDeathtouch(permanent),
-        CombatAbilities.HasWither(permanent),
-        CombatAbilities.HasInfect(permanent),
-        CombatAbilities.HasKeyword(permanent, "Toxic") ? CombatAbilities.GetToxic(permanent) : 0);
+    internal static DamageKeywords Of(Card? card) => card switch
+    {
+        Permanent permanent => new(
+            CombatAbilities.HasLifelink(permanent),
+            CombatAbilities.HasDeathtouch(permanent),
+            CombatAbilities.HasWither(permanent),
+            CombatAbilities.HasInfect(permanent),
+            CombatAbilities.HasKeyword(permanent, "Toxic") ? CombatAbilities.GetToxic(permanent) : 0),
+        // CR 702.15b: a spell can have lifelink as its damage is dealt.
+        { Zone: ZoneType.Stack } => new(SpellHasLifelink(card), false, false, false, 0),
+        _ => default,
+    };
+
+    private static bool SpellHasLifelink(Card card)
+    {
+        var abilities = card.Abilities;
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is Abilities.KeywordAbility keyword
+                && string.Equals(keyword.Keyword, "Lifelink", StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
+    }
 }
