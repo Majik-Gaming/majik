@@ -1,0 +1,8 @@
+# Cast timing is proved through the resolving spell in games, including forks and replay.
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.OwnMainCastInAGameTests	-	CR 601.2i: commit the first and added main phase casts, never cancelled casts
+Majik.Core/Definitions/Effects/IfCastDuringOwnMain.cs	Majik.Core.Api.Tests	class	Families.OwnMainCastInAGameTests	-	CR 109.5 and 707.10: controller changes and direct stack copies do not inherit the bonus
+Majik.Core/Players/Agents/CastJudge.cs	Majik.Core.Api.Tests	class	Families.OwnMainCastInAGameTests	-	Both bots use the main phase unless an opposing play needs a response
+Majik.Core.Tests/Cards/ObjectStateClassificationTests.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	CR 400.7: clear the cast timing stamp on a new spell object
+Majik.Core.Tests/Simulation/FieldValues/GameFieldValues.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	CR 400.7: exercise a filled cast stamp in copies and zone changes
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/IfCastDuringOwnMainReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Walk the guarded instructions and inventory the cast fact
+Majik.Core.Tests/Definitions/Cases/EffectDefIfCastDuringOwnMainCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The cast branch supplies its own definition record example

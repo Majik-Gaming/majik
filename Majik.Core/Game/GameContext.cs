@@ -29,6 +29,10 @@ public sealed class GameContext
     /// </summary>
     public bool LandPlayAvailable { get; }
 
+    /// <summary>CR 505.1, 505.1a. Whether the player is active in a main phase, including an added main.</summary>
+    public bool IsOwnMainPhase(Player player) =>
+        ReferenceEquals(ActivePlayer, player) && CurrentPhase is { } step && step.IsMain();
+
     /// <summary>
     /// The live per-turn event tally (<see cref="Game.TurnState"/>) — creatures
     /// died this turn, attackers declared this turn, lands entered, etc. Exposed
