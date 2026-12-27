@@ -227,6 +227,7 @@ public static partial class CastJudge
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
         && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
             || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
+        && WorthSacrificingForReturn(game, card, definition.Effect)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
@@ -235,6 +236,18 @@ public static partial class CastJudge
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    private static bool WorthSacrificingForReturn(GameContext game, ICard card, EffectDef? effect)
+    {
+        if (effect is not EffectDef.MayPay
+            {
+                Price: CostDef.Sacrifice price,
+                Then: EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards, To: ReturnTo.Battlefield } returns,
+            }) return true;
+        var context = new EffectContext(ResolutionContext.For(game.Self, null, game, chosenTargets: null), card);
+        var cost = (SacrificeFilteredCost)price.Bind(new CostContext(card, game.Self) { Resolving = true });
+        return SacrificeGain.WorthResolutionPayment(returns, context, cost);
+    }
 
     private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition) =>
         definition.Effect?.DescribeBorrowedTarget() is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count

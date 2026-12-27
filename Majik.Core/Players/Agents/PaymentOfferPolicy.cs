@@ -91,9 +91,7 @@ public static class PaymentOfferPolicy
                     [BeholdAdditionalCost] => false,
                     [SacrificeFilteredCost { Resolving: true } sacrifice] =>
                         offer is not { ConditionalEffect.Effect: { } effect, SacrificeBenefit: { } context }
-                        || sacrifice.EligiblePermanents(offer.Payer).FirstOrDefault() is not { } fodder
-                        || SacrificeGain.OfResolution(effect.Then, context, fodder)
-                            <= SacrificeTradePolicy.CostOfGivingUp(fodder),
+                        || !SacrificeGain.WorthResolutionPayment(effect.Then, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
                     _ => true,

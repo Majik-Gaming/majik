@@ -152,6 +152,14 @@ public static class SacrificeGain
             ?? (line is null ? null : Read(described, source, self, players, payment, out aim));
     }
 
+    internal static bool WorthResolutionPayment(EffectDef effect, EffectContext context, SacrificeFilteredCost cost)
+    {
+        if (cost.EligiblePermanents(context.Controller).FirstOrDefault() is not { } fodder) return false;
+        var gain = OfResolution(effect, context, fodder);
+        return (gain > 0 || (effect is not EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards }))
+            && gain > SacrificeTradePolicy.CostOfGivingUp(fodder);
+    }
+
     // CR 118.12: the benefit is measured against the same permanent the picker will give up.
     // The recipients are already fixed by the resolving object's choices.
     internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)

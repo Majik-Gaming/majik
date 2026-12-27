@@ -47,6 +47,18 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
+        if (ReadOffer(phrase, session) is not (var price, var rest)) return null;
+        if (price is CostDef.TapPermanents { ChoosesX: true })
+            return OrderedSteps.Read(rest, session, BoundXSteps.Payment) is { } bound && BoundXSteps.IsAttackPayment(bound)
+                ? new EffectDef.MayPay(price, bound) : null;
+        var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
+            ?? session.Read<EffectDef>(NodeKind.Effect, rest)
+            ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(rest.Text) });
+        return then is null || then.CopiesTriggeringCast ? null : new EffectDef.MayPay(price, then);
+    }
+
+    internal static (CostDef Price, Phrase Then)? ReadOffer(Phrase phrase, IGrammar grammar)
+    {
         var text = phrase.Text;
         if (!StartsOffer(text)) return null;
         var at = text.IndexOf(IfYouDo, StringComparison.Ordinal);
@@ -54,16 +66,9 @@ internal sealed class MayPayRow : TriggerInstructionRow
             return null;
         var cost = text[Offer.Length..at];
         var words = text[(at + IfYouDo.Length)..];
-        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase, session) is not { } price)
+        if (words.StartsWith(Offer, StringComparison.Ordinal) || ReadCost(cost, phrase, grammar) is not { } price)
             return null;
-        var rest = phrase with { Text = words };
-        if (price is CostDef.TapPermanents { ChoosesX: true })
-            return OrderedSteps.Read(rest, session, BoundXSteps.Payment) is { } bound && BoundXSteps.IsAttackPayment(bound)
-                ? new EffectDef.MayPay(price, bound) : null;
-        var then = TriggerProduct.ReadOwnWords(rest, session, Words.Rows)
-            ?? session.Read<EffectDef>(NodeKind.Effect, rest)
-            ?? session.Read<EffectDef>(NodeKind.Effect, rest with { Text = SliceInfo.Sentence(words) });
-        return then is null || then.CopiesTriggeringCast ? null : new EffectDef.MayPay(price, then);
+        return (price, phrase with { Text = words });
     }
 
     internal static bool StartsOffer(string text) => text.StartsWith(Offer, StringComparison.Ordinal)
@@ -71,7 +76,7 @@ internal sealed class MayPayRow : TriggerInstructionRow
             || text.AsSpan(Offer.Length).StartsWith(Tap, StringComparison.Ordinal)
             || text.AsSpan(Offer.Length).StartsWith(Sacrifice, StringComparison.Ordinal));
 
-    private static CostDef? ReadCost(string cost, Phrase phrase, Grammar.Session session)
+    private static CostDef? ReadCost(string cost, Phrase phrase, IGrammar grammar)
     {
         if (cost.StartsWith(Pay, StringComparison.Ordinal))
         {
@@ -81,13 +86,13 @@ internal sealed class MayPayRow : TriggerInstructionRow
 
         var words = phrase with { Text = SliceInfo.Sentence(cost) };
         if (cost.StartsWith(Sacrifice, StringComparison.Ordinal))
-            return session.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
+            return grammar.Read<CostDef.Sacrifice>(NodeKind.Cost, words) is { } sacrifice && ReadsSacrifice(sacrifice)
                 ? sacrifice : null;
         return TapPermanentsCostFamily.Read(words, resolving: true);
     }
 
     // This slice proves "another creature" and the choice between two simple nouns.
-    private static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
+    internal static bool ReadsSacrifice(CostDef.Sacrifice cost) =>
         cost is { Count: 1, Group: null }
         && (cost.Noun == "another creature" || cost is { Filter: ObjectFilter.Or }
             && cost.Noun.Split(' ') is ["a" or "an", _, "or", _]);
@@ -101,8 +106,13 @@ internal sealed class MayPayRow : TriggerInstructionRow
         if (then is null) return null;
         // A family that reads a sentence of its own prints it capitalised; here it is the middle of one.
         if (then.StartsWith("Regenerate ", StringComparison.Ordinal)) then = SliceInfo.Lower(then);
-        var cost = renderer.Render(NodeKind.Cost, paid.Price);
-        return Offer + (paid.Price is CostDef.Mana ? Pay + cost : SliceInfo.Lower(cost)) + IfYouDo + then;
+        return RenderOffer(paid.Price, then, renderer);
+    }
+
+    internal static string RenderOffer(CostDef price, string then, IRenderer renderer)
+    {
+        var cost = renderer.Render(NodeKind.Cost, price);
+        return Offer + (price is CostDef.Mana ? Pay + cost : SliceInfo.Lower(cost)) + IfYouDo + then;
     }
 
     // Read on first use: the list of rows is being made while this row is.
