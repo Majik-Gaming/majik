@@ -31,7 +31,7 @@ public sealed class SacrificeDrawAndPumpInAGameTests
     private const string Paid = "you may sacrifice another creature. If you do, " + Reward;
 
     [Fact]
-    public async Task ThePaidInstructionsReadInPrintedOrder()
+    public void ThePaidInstructionsReadInPrintedOrder()
     {
         var trigger = TriggerProductGame.Frame(Head, Paid);
         var payment = Assert.IsType<EffectDef.MayPay>(trigger.Effect);
@@ -40,13 +40,6 @@ public sealed class SacrificeDrawAndPumpInAGameTests
             step => Assert.IsType<EffectDef.Draw>(step),
             step => Assert.IsType<EffectDef.ModifyPt>(step));
         Assert.Equal(EffectDef.StepJoin.CommaThen, Assert.Single(ordered.Joins));
-
-        var reading = Assert.Single(FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(Kor)).Reading;
-        var proof = ProofRunner.For(new TriggeredLineProof());
-        await proof.Baseline(reading);
-        Assert.True(await proof.KillsLineRemoval(reading));
-        foreach (var mutation in proof.Mutations(reading).Cast<LineReading>())
-            Assert.True(await proof.Kills(reading, mutation), mutation.Parameters);
     }
 
     [Theory]
@@ -402,4 +395,20 @@ public sealed class SacrificeDrawAndPumpInAGameTests
     private static Permanent Put(TestGame game, params CardSubtype[] subtypes) =>
         (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Creature("Fixture Fighter", "", 2, 2)
             .WithSubtypes(subtypes).Build(), game.Alice));
+}
+
+[Trait("Category", "Guard")]
+public sealed class SacrificeDrawAndPumpProofTests
+{
+    [Fact]
+    public async Task ThePrintedLineDetectsChangesToEitherReward()
+    {
+        const string Kor = "Kor, Cause of Vengeance";
+        var reading = Assert.Single(FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(Kor)).Reading;
+        var proof = ProofRunner.For(new TriggeredLineProof());
+        await proof.Baseline(reading);
+        Assert.True(await proof.KillsLineRemoval(reading));
+        foreach (var mutation in proof.Mutations(reading).Cast<LineReading>())
+            Assert.True(await proof.Kills(reading, mutation), mutation.Parameters);
+    }
 }
