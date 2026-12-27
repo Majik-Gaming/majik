@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -20,7 +21,8 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "chapter";
 
-    public ChapterLineFamily() : base(FamilyName, "CR 111.2", "CR 111.3", "CR 707.2", "CR 715.2", "CR 715.2c",
+    public ChapterLineFamily() : base(FamilyName, "CR 111.2", "CR 111.3", "CR 603.3d", "CR 608.2b",
+        "CR 707.2", "CR 715.2", "CR 715.2c",
         "CR 715.3", "CR 715.4") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348736817",
@@ -53,9 +55,22 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         && LineText.IsA(card, CardType.Enchantment.ToString()) && !LineText.IsA(card, CardType.Creature.ToString());
 
     /// <summary>The effect nodes this family claims. A node joins only with a real game of it in a chapter.</summary>
-    private static bool IsProved(ChapterDef frame) => frame.Effect is EffectDef.ExileGraveyard { TargetSlot: 0 } exile
-        ? exile.HasChapterGame && frame.Targets is [var target] && target == TargetSpec.Player()
-        : frame.Targets.Count == 0 && frame.Effect?.HasChapterGame == true;
+    private static bool IsProved(ChapterDef frame) => frame.Targets switch
+    {
+        [] => frame.Effect?.HasChapterGame == true && frame.Effect is not EffectDef.ExileGraveyard,
+        [var target] when target == TargetSpec.Player() =>
+            frame.Effect is EffectDef.ExileGraveyard { TargetSlot: 0, HasChapterGame: true },
+        [var target] when IsProvedRemovalTarget(target) => frame.Effect is
+            EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false }
+            or EffectDef.Exile { Who: Affected.Target { Slot: 0, JoinedSource: null }, ForLinked: false },
+        _ => false,
+    };
+
+    // CR 603.3d, 608.2b: these removal instructions have chapter games with one required battlefield target.
+    private static bool IsProvedRemovalTarget(TargetSpec target) =>
+        target is { Filter: ZoneSelector { Zone: ZoneType.Battlefield }, Min: 1, Max: 1, MaximumQuantity: null }
+        && TargetPhraseFamily.Print(target) is "target creature" or "target land" or "target nonland permanent"
+            or "target artifact an opponent controls" or "target nonland permanent an opponent controls";
 
     private static string Render(ChapterDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
