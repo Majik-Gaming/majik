@@ -40,9 +40,11 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 {
     public ImmutableHashSet<ICard> Tapped { get; private init; } = ImmutableHashSet<ICard>.Empty;
     public ImmutableHashSet<ICard> Unavailable { get; private init; } = ImmutableHashSet<ICard>.Empty;
-    // An opaque cost reserves its source for the whole sequence. Reserve and
-    // removal differ: exerting a land leaves it on the battlefield (CR 701.43).
+    // An opaque cost reserves its source for the whole sequence, but the
+    // source can still be a witness on the projected battlefield.
     public ImmutableHashSet<ICard> ReservedByOpaqueCost { get; private init; } = ImmutableHashSet<ICard>.Empty;
+    // A tap cost also checks Tapped. A tapped permanent can still be sacrificed
+    // or used by an ability with no tap cost (CR 601.2g, 701.21a, 701.43a).
     internal bool IsUnavailable(ICard source) => Unavailable.Contains(source) || ReservedByOpaqueCost.Contains(source);
     public ImmutableDictionary<(ICard, CounterType), int> CounterChanges { get; private init; } =
         ImmutableDictionary<(ICard, CounterType), int>.Empty;
