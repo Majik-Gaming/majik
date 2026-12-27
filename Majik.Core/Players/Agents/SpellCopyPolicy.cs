@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -94,6 +95,20 @@ public static class SpellCopyPolicy
                         || !taken.Any(earlier => earlier.Names(target))))) return true;
         }
         return !targets;
+    }
+
+    /// <summary>
+    /// CR 603.7a, 608.2: the bot's own "when you next cast" sees no cast made while its spell is still on the stack.
+    /// The instant or sorcery it is for waits until then, unless another player has answered above it.
+    /// </summary>
+    internal static bool WaitsForOwnSetup(GameContext game, ICard card)
+    {
+        if (game.Stack.IsEmpty || !Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter)) return false;
+        var waiting = game.Stack.GetAll();
+        for (var i = waiting.Count - 1; i >= 0 && ReferenceEquals(waiting[i].Controller, game.Self); i--)
+            if (waiting[i] is Spell spell
+                && game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery) return true;
+        return false;
     }
 
     /// <summary>

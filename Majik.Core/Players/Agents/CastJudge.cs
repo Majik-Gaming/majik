@@ -104,7 +104,7 @@ public static class CastJudge
             foreach (var way in CastOptions.Granted(card, self, game, forecastOwnManaGrant: true))
             {
                 if (dry.Inspect(way, forecastPermission: true) is not { Total: { } cost } future
-                    || future.Definition.Effect is EffectDef.GrantGraveyardFlashback
+                    || OnlyPreparesACast(future.Definition.Effect)
                     || !CanFundFollowUp(payment, self, reserved, cost)) continue;
                 if (CastOptions.FromGraveyard(card, self, game).Any(existing => existing.SelectedFace == way.SelectedFace
                     && dry.Inspect(existing) is not null)) continue;
@@ -124,11 +124,12 @@ public static class CastJudge
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
         HasPayableAim(game, card, definition, alternative, additional, fixedX, withoutPayingManaCost: false);
 
-    /// <summary>Judge the aim of a cast that may be offered without paying mana.</summary>
+    /// <summary>Judge the aim of a cast that may be offered without paying mana. That offer is not made again, so it does not wait.</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, int? fixedX,
         bool withoutPayingManaCost) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
@@ -149,7 +150,7 @@ public static class CastJudge
         {
             if (way.Card == source || way.Kind == CastOptions.SuspendKind
                 || dry.Inspect(way) is not { Total: { } total } cast
-                || cast.Definition.Effect is EffectDef.CopyNextInstantOrSorcery
+                || OnlyPreparesACast(cast.Definition.Effect)
                 || !CanFundFollowUp(payment, self, reserved, total))
                 continue;
             if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
@@ -161,6 +162,11 @@ public static class CastJudge
         }
         return false;
     }
+
+    // A spell that only prepares a later cast is no use to another such spell. Each is judged by its follow-up,
+    // so counting one as the other's would also never end.
+    private static bool OnlyPreparesACast(EffectDef? effect) =>
+        effect is EffectDef.GrantGraveyardFlashback or EffectDef.CopyNextInstantOrSorcery;
 
     // A shared mana source can pay only once. Use unrestricted mana for the combined bill,
     // since the two spells need not accept the same restricted units.

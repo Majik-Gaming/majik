@@ -133,4 +133,63 @@ public sealed partial class NextCastCopyInAGameTests
         Assert.Equal(ZoneType.Graveyard, secondVictim.Zone);
         Assert.Equal(ZoneType.Battlefield, artifact.Zone);
     }
+
+    // CR 603.7a: a cast made while the setup is on the stack is not the next one after it resolves.
+    [Theory]
+    [InlineData(false, "Doublecast", false)]
+    [InlineData(true, "Doublecast", false)]
+    [InlineData(false, "Teach by Example", false)]
+    [InlineData(true, "Teach by Example", false)]
+    [InlineData(false, "Teach by Example", true)]
+    [InlineData(true, "Teach by Example", true)]
+    public async Task BothBotsKeepTheFollowUpUntilTheirSetupHasResolved(bool clientBot, string setup, bool answered)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        for (var i = 0; i < 3; i++) game.Place(you, "Mountain");
+        var card = game.Place(you, setup, ZoneType.Hand);
+        var shock = game.Place(you, "Shock", ZoneType.Hand);
+        IPlayerAgent bot = clientBot
+            ? BotSeat.Create(you, "Default", 1, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(you, bot);
+        Assert.True(await game.CastAsync(you, card));
+        Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        if (answered)
+        {
+            await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.Top!);
+            Assert.Same(shock, Assert.IsType<PriorityAction.CastSpell>(
+                await bot.ChoosePriorityActionAsync(game.Context(you))).Card);
+            return;
+        }
+
+        var copies = game.Record<SpellCopiedEvent>();
+        await game.ResolveAsync();
+        Assert.Equal("Shock", Assert.Single(copies).Spell.Card.Name);
+        Assert.Equal(ZoneType.Graveyard, shock.Zone);
+        Assert.Equal(80 - 4, game.Players.Sum(player => player.LifeTotal));
+    }
+
+    // Each of these is worth casting only for what it lets the bot cast next, so neither is a reason for the other.
+    [Theory]
+    [InlineData(false, ZoneType.Hand, ZoneType.Graveyard)]
+    [InlineData(true, ZoneType.Hand, ZoneType.Graveyard)]
+    [InlineData(false, ZoneType.Graveyard, ZoneType.Hand)]
+    [InlineData(true, ZoneType.Graveyard, ZoneType.Hand)]
+    public async Task BothBotsHoldTwoSpellsThatOnlyPrepareACast(bool clientBot, ZoneType grantIn, ZoneType copyIn)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        game.Place(you, "Past in Flames", grantIn);
+        game.Place(you, "Doublecast", copyIn);
+        for (var i = 0; i < 9; i++) game.Place(you, "Mountain");
+        IPlayerAgent bot = clientBot
+            ? BotSeat.Create(you, "Default", 1, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+
+        var shock = game.Place(you, "Shock", ZoneType.Hand);
+        var next = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.Contains(next.Card.Name, new[] { shock.Name, "Doublecast" });
+    }
 }
