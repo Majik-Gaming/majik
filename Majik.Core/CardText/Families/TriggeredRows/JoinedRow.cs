@@ -15,7 +15,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     internal override bool Records(EffectDef effect) => effect is EffectDef.Instructions;
 
-    internal override bool Matches(EffectDef effect) => IsDrawThenGroupPump(effect) || effect is EffectDef.Instructions joined
+    internal override bool Matches(EffectDef effect) => effect is EffectDef.Instructions joined
         && (IsCounterThenTokens(joined) || joined.Steps.All(MayJoinIndependently));
 
     // CR 608.2c: count the same marker after placing it. Other joins keep their independent steps.
@@ -27,7 +27,7 @@ internal sealed class JoinedRow : TriggerInstructionRow
         && put.Counter == count.Counter;
 
     // CR 608.2c, 611.2c: take the group after the draw, even when that draw is replaced or prevented.
-    private static bool IsDrawThenGroupPump(EffectDef effect) => effect is EffectDef.Instructions
+    internal static bool IsDrawThenGroupPump(EffectDef effect) => effect is EffectDef.Instructions
     {
         Joins: [EffectDef.StepJoin.CommaThen],
         Steps: [EffectDef.Draw { Count: QuantityDef.Fixed }, var pump],
@@ -77,7 +77,8 @@ internal sealed class JoinedRow : TriggerInstructionRow
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
     {
         var before = session.Targets.Count;
-        if (OrderedSteps.Read(phrase, session, Steps) is { } joined && Matches(joined)) return joined;
+        if (OrderedSteps.Read(phrase, session, Steps) is { } joined
+            && (Matches(joined) || IsDrawThenGroupPump(joined))) return joined;
         // A refused combination must leave the next reader's target slots alone.
         if (session.Targets.Count != before) session.UseTargets(session.Targets.Take(before).ToArray());
         return null;
