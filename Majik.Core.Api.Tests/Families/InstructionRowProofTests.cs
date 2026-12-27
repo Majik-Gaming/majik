@@ -21,6 +21,7 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     private const string Tap = "tap";
     private const string Untap = "untap";
     private const string HoldUntap = "hold-untap";
+    private const string BorrowCreature = "borrow-creature";
     private const string Regenerate = "regenerate";
     private const string Fog = "prevent-combat-damage";
     private const string TargetDraws = "target-draws";
@@ -148,6 +149,19 @@ public sealed class InstructionRowProofTests(ITestOutputHelper output)
     public Task Tap_Countered() => Countered(Tap);
     [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Tap)]
     public Task Tap_RestInPeace() => RestInPeace(Tap);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = BorrowCreature)]
+    public Task BorrowCreature_Baseline() => Baseline(BorrowCreature);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = BorrowCreature)]
+    public Task BorrowCreature_ControlChange() => Sweep(BorrowCreature, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = BorrowCreature)]
+    public Task BorrowCreature_ThreeSeats() => Sweep(BorrowCreature, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = BorrowCreature)]
+    public Task BorrowCreature_Copy() => Sweep(BorrowCreature, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = BorrowCreature)]
+    public Task BorrowCreature_Countered() => Countered(BorrowCreature);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = BorrowCreature)]
+    public Task BorrowCreature_RestInPeace() => RestInPeace(BorrowCreature);
 
     [Fact, ProvesFamily(F, Scenario.Baseline, Partition = HoldUntap)]
     public Task HoldUntap_Baseline() => Baseline(HoldUntap);

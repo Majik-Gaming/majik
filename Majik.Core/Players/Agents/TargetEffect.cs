@@ -116,6 +116,10 @@ public readonly record struct TargetEffect(
         if (effect is EffectDef.CounterThenCast then) return OfSlot(then.Counter, slot);
         if (effect is EffectDef.DivideDamage divided)
             return divided.TargetSlot == slot ? new TargetEffect(TargetPolarity.Harmful, UnreadDamage: true) : null;
+        // A change of control takes the creature away from its current controller. The following untap and
+        // grants happen under its new controller (CR 608.2c), so those riders do not change the target's side.
+        if (EffectDef.GainControl.OpeningBorrow(effect) is { TargetSlot: var taken } && taken == slot)
+            return new TargetEffect(TargetPolarity.Harmful);
         if (effect is EffectDef.Sequence sequence)
         {
             TargetEffect? result = null;

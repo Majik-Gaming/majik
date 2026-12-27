@@ -10,6 +10,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players;
 using Majik.Core.Stack;
@@ -203,6 +204,9 @@ internal static class EmptySpellRule
         {
             if (effect is EffectDef.Sequence sequence)
             {
+                // CR 608.2c: the subsequent untap and haste help the creature's new controller.
+                if (sequence.Steps[0] is EffectDef.GainControl control && control.Duration == DurationDef.UntilEndOfTurn)
+                    return Target(control.TargetSlot, new TargetEffect(TargetPolarity.Harmful));
                 // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
                 // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)

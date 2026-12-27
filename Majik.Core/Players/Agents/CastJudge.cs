@@ -183,9 +183,24 @@ public static class CastJudge
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
+        && BorrowingHasAim(game, card, definition)
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    // CR 514.2: wait for a turn in which a borrowed attacker can contribute before the control effect ends.
+    private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition)
+    {
+        if (EffectDef.GainControl.OpeningBorrow(definition.Effect) is not { TargetSlot: var slot }
+            || (uint)slot >= (uint)definition.TargetRequests.Count) return true;
+        var self = game.Self;
+        if (game.ActivePlayer != self
+            || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.BeginningOfCombat)) return false;
+        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+        var spec = definition.TargetRequests[slot].Spec;
+        return TargetEvaluator.AnyCandidate(spec, TargetEvaluator.Pool(spec, game, chooser), chooser,
+            candidate => candidate is Permanent { Controller: { } controller } && controller != self);
+    }
 
     // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
@@ -393,6 +408,7 @@ public static class CastJudge
     // What the spell's data says of the slot: harmful, not, or nothing.
     private static bool? Harms(EffectDef? effect, int slot)
     {
+        if (EffectDef.GainControl.OpeningBorrow(effect) is { TargetSlot: var taken } && taken == slot) return true;
         if (effect is EffectDef.Sequence sequence)
         {
             foreach (var step in sequence.Steps)
