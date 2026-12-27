@@ -81,7 +81,7 @@ function Format-Row([string] $Name, [object[]] $Rows) {
     'category', 'runs', 'no-slot', 'filtered', 'failed', '124', 'wait sum', 'wait p50', 'wait p90', 'run sum', 'run p50', 'run p90'
 foreach ($group in $records | Group-Object category | Sort-Object Name) { Format-Row $group.Name @($group.Group) }
 # Light runs and builds wait for slots of their own, so they are not in the totals.
-$tests = @($records | Where-Object { $_.category -notin 'light', 'build' })
+$tests = @($records | Where-Object { $_.category -notin 'light', 'build', 'focused-build' })
 if ($tests.Count) {
     Format-Row 'all tests' $tests
     $wait = [double]($tests | Measure-Object waitMs -Sum).Sum

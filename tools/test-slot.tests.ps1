@@ -1066,6 +1066,16 @@ exit $LASTEXITCODE
             Assert ($code -eq $case[2] -and $lines.Count -eq $before + 1 -and $lines[-1] -match (Get-Shape $case[0] $case[1] $case[2])) `
                 "${engine}: $($case[0]) filter=$($case[1]) exit $($case[2]) (got $code, $(if ($lines) { $lines[-1] }))"
         }
+        $env:MAJIK_FOCUS_PROJECT = 'Majik.Core.Tests'
+        $env:MAJIK_FOCUS_KEY = '0123456789abcdef'
+        try {
+            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub build Majik.Core.Tests
+            Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'focused-build' 'false' 0)) "${engine}: a focused build"
+            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test Majik.Core.Tests --filter A
+            Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'focused-test' 'true' 0)) "${engine}: a focused test"
+        } finally {
+            Remove-Item Env:MAJIK_FOCUS_PROJECT, Env:MAJIK_FOCUS_KEY
+        }
         $suiteFolder = Join-Path $work 'Majik.Core.Api.Tests'
         [void][IO.Directory]::CreateDirectory($suiteFolder)
         Push-Location $suiteFolder
@@ -1195,13 +1205,14 @@ exit $LASTEXITCODE
         (Get-Record '2026-12-21T12:00:00.000Z' 30000 90000 'Core.Tests' 124),
         (Get-Record '2026-12-21T23:59:59.999Z' 20000 $null 'Core.Tests' 130),
         (Get-Record '2026-12-21T12:00:00.000Z' 5000 5000 'light' 0),
+        (Get-Record '2026-12-21T12:00:00.000Z' 999000 1000 'focused-build' 0),
         'not a record',
         (Get-Record '2026-12-22T00:00:00.000Z' 999000 1000 'Bot.Tests' 0))
     foreach ($engine in 'pwsh', 'powershell') {
         if (-not (Get-Command $engine -ErrorAction SilentlyContinue)) { continue }
         $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-21 -To 2026-12-21) -join "`n"
         $row = '\s+3\s+1\s+3\s+2\s+1\s+60\s+20\.0\s+30\.0\s+120\s+30\.0\s+90\.0(\n|$)'
-        Assert ($said -match "Core\.Tests$row" -and $said -match "all tests$row") "${engine}: counts and times of the day: $said"
+        Assert ($said -match "Core\.Tests$row" -and $said -match "all tests$row" -and $said -match 'focused-build') "${engine}: counts and times of the day: $said"
         Assert ($said -notmatch 'Bot\.Tests' -and $said -match 'skipped 1 unreadable' -and $said -match 'Waiting was 33%') `
             "${engine}: other days left out, a bad line counted, the share of waiting"
         $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-01 -To 2026-12-01) -join "`n"

@@ -1,5 +1,4 @@
 using Majik.Core.CardData;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -9,18 +8,18 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "Choose one. If you control a commander as you cast this spell, you may choose both instead." with its modes, the one
 /// spell ability of a one-face instant or sorcery (CR 113.3a, 601.2b, 700.2, 903.3). The line is read only when the header
-/// and every mode are read, so a card with another mode stays refused until that mode has a reader and games. The modes
-/// read: "Create a token that's a copy of target permanent, except it's ..." with the exceptions of
+/// and every mode are read. In addition to shared spell modes, this family keeps the specialized reading for
+/// "Create a token that's a copy of target permanent, except it's ..." with the exceptions of
 /// <see cref="CopyExceptionPhrase"/> (CR 707.9), but not a name; and "Target player draws cards equal to the greatest mana
 /// value among permanents you control.", counted for the caster as the mode is carried out (CR 109.5, 202.3, 608.2c). The
 /// parameters are the modes in printed order. The definition is a targetless <see cref="SpellDef"/> of a
 /// <see cref="EffectDef.Modal"/> with a <see cref="ModeLimit"/>, which the family writes itself.
 /// </summary>
-public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class CommanderChoiceSpellFamily : ModalSpellFamily
 {
-    public const string FamilyName = "commander-choice-spell";
+    public new const string FamilyName = "commander-choice-spell";
 
-    private const string Header = "Choose one. If you control a commander as you cast this spell, you may choose both instead.";
+    private const string HeaderWords = "Choose one. If you control a commander as you cast this spell, you may choose both instead.";
     private const string Bullet = "• ";
     private const string CopyWords = "Create a token that's a copy of target permanent, except ";
     private const string CopyMode = "copy:";
@@ -29,6 +28,7 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
     private const string DrawMode = "draw:greatest-mana-value";
 
     private static readonly ModeLimit Limit = new(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1);
+    private static readonly Header[] Headers = [new(HeaderWords, "commander", 1, 2, Count: 2, Limit: Limit)];
 
     private static readonly EffectDef.PlayersDraw Draw = new(new Drawers.Target(0),
         new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.YouControl))));
@@ -51,22 +51,25 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
             ? $"{CopyWords}{words}." : null;
     }
 
-    public CommanderChoiceSpellFamily() : base(FamilyName, "CR 113.3a", "CR 601.2b", "CR 700.2", "CR 903.3", "CR 608.2b",
-        "CR 608.2c", "CR 608.2h", "CR 707.9b", "CR 111.2", "CR 109.5", "CR 202.3", "CR 121.2")
+    public CommanderChoiceSpellFamily() : base(FamilyName, Headers,
+        "CR 113.3a", "CR 601.2b", "CR 700.2", "CR 903.3", "CR 608.2b",
+        "CR 608.2c", "CR 608.2h", "CR 707.9b", "CR 707.10", "CR 111.2", "CR 109.5", "CR 202.3", "CR 121.2")
     {
-        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350731739" };
+        Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348766651" };
     }
 
-    protected override bool ReadsModalParagraphs => true;
+    protected override IReadOnlyList<string> RequiredWords { get; } = [HeaderWords];
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (printed is not { Face: null, IsModal: true, Parts: [var header, var first, var second] }
-            || header.Text != Header || card.Layout is not (null or "normal") || card.Faces.Count != 0
-            || !LineText.HasOneFace(card) || !(LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
-            || ParameterOf(first) is not { } one || ParameterOf(second) is not { } two) return null;
-        var reading = new LineReading(Name, $"{one};{two}");
-        return PrintLine(reading) == text ? reading : null;
+        if (HeaderOf(printed, card) is null) return null;
+        if (ParameterOf(printed.Parts[1]) is { } one && ParameterOf(printed.Parts[2]) is { } two)
+        {
+            var reading = new LineReading(Name, $"{one};{two}");
+            return PrintLine(reading) == text ? reading : null;
+        }
+
+        return base.ReadPrintedLine(printed, card, text);
     }
 
     private static string? ParameterOf(LinePart mode)
@@ -105,19 +108,17 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
     }
 
     protected override string? PrintLine(LineReading reading) => Frame(reading) is { } modal
-        ? Header + string.Concat(modal.Modes.Select(mode => $" {Bullet}{mode.Text}"))
-        : null;
+        ? HeaderWords + string.Concat(modal.Modes.Select(mode => $" {Bullet}{mode.Text}"))
+        : base.PrintLine(reading);
 
     public override SpellDef? DefineSpell(LineReading reading) =>
-        Frame(reading) is { } modal ? new SpellDef(Seq<TargetSpec>.Empty, modal) : null;
+        Frame(reading) is { } modal ? new SpellDef(Seq<TargetSpec>.Empty, modal) : base.DefineSpell(reading);
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
+    private protected override AbilitySourceCall? WriteSpell(SpellDef spell, string cardName)
     {
-        if (spell is not { Targets.Count: 0, Effect: EffectDef.Modal { Limit: not null } modal }
-            || !modal.Modes.All(mode => PrintMode(mode.Targets, mode.Effect) is not null)) return null;
-        var writer = new DefinitionSourceWriter(cardName);
-        return modal.TargetedSourceIn(writer) is { } source
-            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces])
-            : null;
+        if (spell.Effect is not EffectDef.Modal { Min: 1, Max: 2, Modes.Count: 2 } modal
+            || modal.Limit != Limit || modal.Modes[0] == modal.Modes[1]) return null;
+        return modal.Modes.All(mode => PrintMode(mode.Targets, mode.Effect) is not null)
+            ? Write(spell, cardName) : base.WriteSpell(spell, cardName);
     }
 }

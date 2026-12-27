@@ -1,0 +1,2 @@
+Majik.Core/Targeting/TargetSeatLayout.cs	Majik.Core.Api.Tests	class	Families.PerOpponentRemovalInAGameTests	-	CR 601.2c: each opponent has its own optional battlefield target
+Majik.Core/Targeting/TargetSeatLayout.cs	Majik.Core.Api.Tests	class	Families.PerOpponentRemovalReplayTests	-	CR 608.2b and 800.4a: opponent seat bindings survive replay and departures

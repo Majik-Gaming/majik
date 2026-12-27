@@ -112,10 +112,12 @@ internal sealed record SpellProgram(
         definition = definition.AsAnnounced(additional);
 
         if (definition.TargetRequests.Count > 0)
-            spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings);
+            spell.RetargetRequests = RequestsByPosition(definition, Modes, AnnouncedTargetCeilings, spell.TargetSeats);
 
         var players = services.Players();
         var alternative = Alternative.Bind(services, spell.Card);
+        // Keep the paid mana within the immutable program's ownership. Capturing it separately
+        // would make the restored closure another path to the same payment in both games.
         spell.RestoreCastEffects((owner, slots) => EffectsFor(owner, slots, definition, Modes, Mana, players,
             additional, alternative));
         return true;
@@ -254,9 +256,15 @@ internal sealed record SpellProgram(
     // CR 115.8, 700.2d. Keep requests in the same layout as the cast's
     // announced slots, including the empty slots of modes with no targets.
     internal static IReadOnlyList<TargetRequest?> RequestsByPosition(SpellDefinition definition, IReadOnlyList<int> modes,
-        TargetCeilings? ceilings = null)
+        TargetCeilings? ceilings = null, TargetSeatLayout? seats = null)
     {
         var requests = definition.TargetRequests;
+        if (seats is not null)
+        {
+            var (chosen, _) = ModalTargetLayout.ChosenRequirements(definition.Modes.Count, requests, modes);
+            var expanded = seats.Expand(chosen);
+            return ceilings?.Apply(expanded) ?? expanded;
+        }
         if (modes.Count == 0 || definition.Modes.Count == 0 || !requests.All(request => request.ModeIndex.HasValue))
             return ceilings?.Apply(requests) ?? requests.ToArray();
 

@@ -67,6 +67,26 @@ public static class RequiredTargetsPolicy
         return true;
     }
 
+    /// <summary>Choose for one announced opponent seat from its visible, legal pool (CR 601.2c).
+    /// A single pass compares worthwhile permanents, including the target a copy can retain.</summary>
+    public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
+    {
+        if (request.OpponentSeat is null) return null;
+        var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
+        Permanent? best = null;
+        var bestValue = 0;
+        foreach (var candidate in request.LegalCandidates)
+        {
+            if (candidate is not Permanent permanent || ReferenceEquals(permanent.Controller ?? permanent.Owner, game.Self)
+                || change is { } applied && !Touches(applied, permanent)) continue;
+            var value = SacrificeTradePolicy.GiveUpValue(permanent);
+            if (value <= bestValue) continue;
+            best = permanent;
+            bestValue = value;
+        }
+        return best is not null ? [best] : [];
+    }
+
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>, when every step that touches it
     /// agrees whether it helps; else null.</summary>
     internal static EffectDef.RecipientChange? ChangeTo(EffectDef effect, int slot)
