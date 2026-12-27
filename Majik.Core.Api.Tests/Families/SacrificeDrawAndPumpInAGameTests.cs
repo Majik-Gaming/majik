@@ -76,7 +76,7 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         var combat = LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, both, changeling, fodder));
         await game.ResolveAsync();
 
-        Assert.Single(log.Entries.Where(entry => entry.Decision is YesNo { Offer: not null }));
+        Assert.Single(log.Entries, entry => entry.Decision is YesNo { Offer: not null });
         Assert.Equal(pay ? [2] : Array.Empty<int>(), powersAtDraw);
         Assert.Equal(pay ? 4 : 2, both.GetEffectivePower());
         Assert.Equal(pay ? 3 : 1, changeling.GetEffectivePower());
