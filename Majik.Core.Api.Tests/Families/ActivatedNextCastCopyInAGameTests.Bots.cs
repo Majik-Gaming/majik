@@ -53,4 +53,30 @@ public sealed partial class ActivatedNextCastCopyInAGameTests
         Assert.Equal(before - 3 + (before == 3 ? 1 : 0), Charges(chosen));
         Assert.Equal(untouchedBefore, Charges(untouched));
     }
+
+    // CR 603.7: a removal worth more than the activation still waits for it, and the copy takes another victim.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsSetUpTheCopyBeforeTheRemovalItIsFor(bool clientBot)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        var post = Install(game, 3);
+        var own = new[] { game.Place(you, "Serra Angel"), game.Place(you, "Grizzly Bears") };
+        for (var i = 0; i < 3; i++) game.Place(you, "Swamp");
+        game.Place(you, "Murder", ZoneType.Hand);
+        var victims = new[] { game.Place(game.Bob, "Hill Giant"), game.Place(game.Carol, "Hill Giant") };
+        var copies = game.Record<SpellCopiedEvent>();
+        game.SetAgent(you, clientBot
+            ? BotSeat.Create(you, "Default", 1, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe()));
+
+        await game.RunTurnAsync(you);
+
+        Assert.Single(copies);
+        Assert.All(victims, victim => Assert.Equal(ZoneType.Graveyard, victim.Zone));
+        Assert.All(own, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
+        Assert.Equal(1, Charges(post));
+    }
 }

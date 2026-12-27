@@ -164,7 +164,8 @@ public static class CastJudge
     }
 
     /// <summary>CR 602.2, 603.7: set up a copy when a worthwhile cast from hand can follow the activation.</summary>
-    public static bool WorthActivatingNextCastCopy(IActivatedAbility ability, GameContext game)
+    /// <param name="followUp">Only this card's cast counts; null: any in hand.</param>
+    public static bool WorthActivatingNextCastCopy(IActivatedAbility ability, GameContext game, ICard? followUp = null)
     {
         var self = game.Self;
         if (SpellCopyPolicy.HasOwnSetup(game)
@@ -176,11 +177,11 @@ public static class CastJudge
         var what = Activatable.Of(ability);
         var total = ActivationTotal.Of(what, what.Costs, self, []);
         var excluded = TotalCost.SourceSpentBy(what.Costs, what.Source as ICard);
-        return CanFollowWithCopyableCast(game, null, total.Mana, ownHandOnly: true, excluded: excluded);
+        return CanFollowWithCopyableCast(game, null, total.Mana, ownHandOnly: true, excluded, followUp);
     }
 
     private static bool CanFollowWithCopyableCast(GameContext game, ICard? source, ManaCost reserved,
-        bool ownHandOnly = false, ICard? excluded = null)
+        bool ownHandOnly = false, ICard? excluded = null, ICard? followUp = null)
     {
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
@@ -189,6 +190,7 @@ public static class CastJudge
         foreach (var way in CastOptions.Candidates(self, game))
         {
             if (way.Card == source || way.Kind == CastOptions.SuspendKind || ownHandOnly && way.Zone != ZoneType.Hand
+                || followUp is not null && way.Card != followUp
                 || dry.Inspect(way) is not { Total: { } total } cast
                 || OnlyPreparesACast(cast.Definition.Effect)
                 || (!reserved.IsZero || excluded is not null)
