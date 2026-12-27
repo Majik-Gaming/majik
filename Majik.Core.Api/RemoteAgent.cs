@@ -1397,9 +1397,19 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             var mana = new Majik.Core.Payments.ManaAvailability(new Majik.Core.Payments.PaymentContext(_player, Layers));
             var cast = ctx?.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Card, card));
             var spend = Majik.Core.Game.CastSpend.ForChoosingX(card, _player, cast);
-            return Majik.Core.Costs.CostReduction.LargestAffordableX(
-                card, _player, ctx?.AllPlayers, total => mana.CanPayWithAnySource(total, spend, card), upTo: mana.Potential,
-                alternative: cast?.Alternative, additional: cast?.Additional, activePlayer: ctx?.ActivePlayer) ?? 0;
+            var stopped = false;
+            var largest = Majik.Core.Costs.CostReduction.LargestAffordableX(
+                card, _player, ctx?.AllPlayers, Probe, upTo: mana.Potential,
+                alternative: cast?.Alternative, additional: cast?.Additional, activePlayer: ctx?.ActivePlayer);
+            return stopped ? null : largest ?? 0;
+
+            bool Probe(ManaCost total)
+            {
+                if (stopped) return false; // This maximum will be discarded.
+                var answer = mana.CanPayWithAnySource(total, spend, card);
+                stopped = answer == ManaAffordability.Stopped;
+                return answer == ManaAffordability.Payable;
+            }
         }
         catch (InvalidOperationException)
         {

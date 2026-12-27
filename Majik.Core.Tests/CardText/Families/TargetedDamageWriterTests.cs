@@ -248,6 +248,6 @@ public sealed class TargetedDamageWriterTests
         var file = "BatheInDragonfire.cs";
         File.ReadAllBytes(Path.Combine(folder.Path, file)).Should()
             .Equal(File.ReadAllBytes(Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file)));
-        Majik.Core.CardData.Defined.Generated.BatheInDragonfire.Definition.Should().Be(Written(row).Definition);
+        RequiredCard.Definition("Bathe in Dragonfire").Should().Be(Written(row).Definition);
     }
 }

@@ -97,11 +97,12 @@ public static class ResolutionPayment
             // CR 106.4 — neither a spell's cost nor an ability's: mana with a
             // spend restriction does not pay it.
             var cost = CostOf(payer, mana, offer.OtherCosts, subject?.Name, offer.Spend, subject);
-            if (!Payment.IsPayable(cost, context)) return null;
-
             var decisions = ctx.DecisionsOf(payer);
             // No seat to ask: the historical posture (pay from the pool if able).
             if (decisions is null) return await Payment.PayFromPoolAsync(cost, context, ctx.Ct).ConfigureAwait(false);
+            var available = new ManaAvailability(context);
+            if (Payment.Availability(cost, context, available, subject) == ManaAffordability.Impossible)
+                return null;
 
             if (multiplayer) decisions = new CostQuestions(decisions, ctx);
             var view = ctx.Game?.AsSeenBy(payer);
@@ -124,7 +125,7 @@ public static class ResolutionPayment
                     await Majik.Core.Game.SacrificeCostPrompt.ChooseForCostsAsync(
                         offer.OtherCosts.Where(part => !ObjectPayment.ConsumesObjects(part)),
                         payer, subject, decisions, view, ctx.Ct).ConfigureAwait(false);
-                if (subject is not null && view is not null)
+                if (view is not null && (subject is not null || available.PaysByHand))
                     return await Payment.PayAsync(cost, context, subject, decisions, view, ctx.Ct).ConfigureAwait(false);
 
                 return Payment.Propose(cost, context) is { } plan
@@ -164,8 +165,8 @@ public static class ResolutionPayment
                 }
 
                 var available = new ManaAvailability(PaymentContext.For(payer));
-                bool CanPay(int amount) => amount == 0 || available.CanPayWithAnySource(ManaCost.OfColor(color, amount),
-                    ManaSpendContext.None, subject: source);
+                ManaAffordability Probe(int amount) => amount == 0 ? ManaAffordability.Payable
+                    : available.CanPayWithAnySource(ManaCost.OfColor(color, amount), ManaSpendContext.None, subject: source);
 
                 // Size the bot's choice using the same payable cost that will be committed. It is
                 // a suggestion, because a repeatable source can provide more than the sizing hint.
@@ -174,14 +175,16 @@ public static class ResolutionPayment
                 while (least < most)
                 {
                     var probe = least + (int)(((long)most - least + 1) / 2);
-                    if (CanPay(probe)) least = probe;
+                    var result = Probe(probe);
+                    if (result == ManaAffordability.Stopped) break;
+                    if (result == ManaAffordability.Payable) least = probe;
                     else most = probe - 1;
                 }
                 var amount = await decisions.Ask(new ChooseNumber(payer,
                     question with { Reason = DecisionReason.X, Prompt = $"How much {pip} will you pay?" })
                 {
                     Suggested = least,
-                    CanPayAmount = CanPay,
+                    CanPayAmount = amount => available.CanProceed(Probe(amount)),
                 }, context.Ct).ConfigureAwait(false);
                 if (amount == 0) return 0;
                 var offer = PaymentOffer.MayPay(payer, ManaCost.OfColor(color, amount), source, benefit, intent);

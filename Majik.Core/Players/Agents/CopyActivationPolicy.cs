@@ -2,9 +2,12 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 
@@ -53,6 +56,26 @@ public static class CopyActivationPolicy
         return onlyOneStays ? -1 : Fighting(permanent, game);
     }
 
+    // The same combat judgment for a copy that is about to enter: the count, read once for the receiving player, and what
+    // the copy would have (CR 707.2, 707.5). An ability, a type or a loss another effect gave the candidate is not copied.
+    internal static ICard? BestEntryCopy(ChooseOne<ICard> choice, EntersAsCopyReplacement.CountedChoices candidates)
+    {
+        var you = choice.For;
+        var effects = you.Game?.Services.Effects;
+        var count = LiveDefinition.Evaluate(candidates.Size, new LiveScope(candidates.Entrant, you, effects));
+        var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
+        var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
+        return options.OfType<Permanent>().MaxBy(Score);
+
+        int Score(Permanent candidate)
+        {
+            var copied = CopyEffects.CopiableValuesOf(candidate).Spec.Values;
+            var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
+            var body = copied.Types.Contains(CardType.Creature) ? Fighting(count, count, defender, attacking) : 0;
+            return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;
+        }
+    }
+
     /// <summary>Whether <paramref name="source"/> has an ability judged here, so its own mana is the last to pay for it:
     /// tapped, it neither attacks nor blocks.</summary>
     public static bool StaysUntapped(Permanent source)
@@ -75,8 +98,13 @@ public static class CopyActivationPolicy
     private static int Fighting(Permanent permanent, GameContext game)
     {
         if (!permanent.IsEffectivelyCreature()) return 0;
-        var power = Math.Max(0, permanent.GetEffectivePower());
-        return Attacks(game) && (power == 0 || CombatAbilities.HasKeyword(permanent, "Defender")) ? 0
-            : 2 * power + permanent.GetEffectiveToughness();
+        var power = permanent.GetEffectivePower();
+        return Attacks(game) && (power <= 0 || CombatAbilities.HasKeyword(permanent, "Defender")) ? 0
+            : CombatWorth(power, permanent.GetEffectiveToughness());
     }
+
+    private static int Fighting(int power, int toughness, bool defender, bool attacking) =>
+        attacking && (power <= 0 || defender) ? 0 : CombatWorth(power, toughness);
+
+    private static int CombatWorth(int power, int toughness) => 2 * Math.Max(0, power) + toughness;
 }

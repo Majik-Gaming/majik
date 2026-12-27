@@ -37,12 +37,12 @@ public static class TreasureExileActivationPolicy
                 || dry.Inspect(way) is not { Total: { } total }
                 || !CastJudge.WorthMaking(game, way.Card, way.Alternative, free: false)) continue;
 
-            if (!mana.CanPayWithAnySource(total.Match, total.Spend.Taking(paid), way.Card, excludedSource: fodder))
+            if (mana.CanPayWithAnySource(total.Match, total.Spend.Taking(paid), way.Card, excludedSource: fodder) != ManaAffordability.Payable)
                 return false;
         }
 
         // The top card is unknown. An available land play or two mana remaining gives a reasonable chance to use it.
         return game.LandPlayAvailable && !ExilePlayPermission.PlayableLandsFromExile(self, game.AllPlayers).Any()
-            || mana.CanPayWithAnySource(TwoMana, ManaSpendContext.None.Taking(paid), excludedSource: fodder);
+            || mana.CanPayWithAnySource(TwoMana, ManaSpendContext.None.Taking(paid), excludedSource: fodder) == ManaAffordability.Payable;
     }
 }

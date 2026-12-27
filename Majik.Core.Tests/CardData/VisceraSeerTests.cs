@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.VisceraSeer"/>.
+/// Unit tests for the generated "Viscera Seer".
 ///
 /// Covers:
 /// - Card identity (Creature — Vampire Wizard 1/1, mana cost {B}).

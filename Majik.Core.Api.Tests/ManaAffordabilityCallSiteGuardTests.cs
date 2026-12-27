@@ -21,6 +21,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
     private const string AutoPay = "auto-pay: choosing sources for an empty answer, or the prompt's AutoPayAvailable flag";
     private const string AnySource = "offer or refusal: may any source pay (the player names a sacrifice source)";
     private const string ManualOnLimit = "cast offer or declaration: a remote seat may still plan its own mana payment after the search limit";
+    private const string ProvedOnly = "a positive recommendation needs a witness; on cutoff, skip it or discard the estimate";
     private const string BotNames = "bot: names a source made to be spent for mana";
 
     private static readonly Dictionary<(string File, string Call), (int Count, string Role)> Expected = new()
@@ -30,25 +31,26 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Players/Agents/BotLifePolicy.cs", "TryAutoSelectSources")] = (1, AutoPay),  // #3885: the Phyrexian life the bot's payment would need
         [("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "TryAutoSelectSources")] = (1, AutoPay), // choose sources that can supply more than one pip
         [("Majik.Core/Players/Agents/CastJudge.cs", "CanAutoPay")] = (1, AutoPay),                 // whether one automatic budget can fund a grant and the follow-up cast
-        [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, AnySource), // Can the bot pay for a card in hand, alone and together with the offer?
-        [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, AnySource), // What can the bot still cast after the chosen Treasure is gone?
+        [("Majik.Core/Players/Agents/PaymentOfferPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // Can the bot pay for a card in hand, alone and together with the offer?
+        [("Majik.Core/Players/Agents/TreasureExileActivationPolicy.cs", "CanPayWithAnySource")] = (2, ProvedOnly), // What can the bot still cast after the chosen Treasure is gone?
         [("Majik.Core/Players/Agents/CopyActivationPolicy.cs", "CanAutoPay")] = (1, AutoPay),     // whether the bot pays for a copy without its source's own mana; no offer or refusal
         [("Majik.Core/Costs/ManaPaymentOptions.cs", "TrySelectSourcesAllowing")] = (4, AnySource), // #3916: why auto-pay is unavailable (a sacrifice source, the last life #4023, restricted mana, the source the cost spends)
         [("Majik.Core/Costs/ManaPaymentCostedSources.cs", "TryAutoSelectSources")] = (1, AutoPay),          // #4023: does auto-pay decline only for the last life?
         [("Majik.Core/Costs/ManaPaymentCostedSources.cs", "TrySelectSourcesAllowing")] = (1, AnySource),   // #4023: ... and do the last-life sources pay?
-        [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayWithAnySource")] = (2, AnySource),  // #3923: does mana alone pay a convoke announcement, listed first; the largest X suggested for a spell with X targets
+        [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayWithAnySource")] = (2, ProvedOnly),  // #3923: does mana alone pay a convoke announcement, listed first; the largest X suggested for a spell with X targets
         [("Majik.Core/Game/Casting/AnnounceChoices.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // escalate pre-check
         [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayWithAnySource")] = (1, AnySource), // #3923: which remainder of convoke the mana pays
         [("Majik.Core/Game/Casting/ActivateManaAbilities.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit), // mana alone first in the shared cast offer and cost check
         [("Majik.Core/Costs/TotalCostPayments.cs", "CanPayWithAnySource")] = (1, AnySource),       // #5985: the one question PartPaymentSearch asks the resolver, for the offer and a bot's answer
         [("Majik.Core/Game/Casting/ChooseTargets.cs", "CanPayOrAnnounceManually")] = (1, ManualOnLimit),    // #4604: the targets whose price can be paid, where the price reads the target
         [("Majik.Core/Game/Casting/SuspendFromHand.cs", "CanPayWithAnySource")] = (1, AnySource),  // #4604: suspend's cost, for the offer and the action alike (CR 702.62a)
+        [("Majik.Core/Payments/ManaAvailability.cs", "CanPayWithAnySource")] = (1, ManualOnLimit), // shared cast pre-check
         [("Majik.Core/Payments/Payment.cs", "TryAutoSelectSources")] = (1, AutoPay),               // the engine's proposal (Payment.Propose), for every payment prompt
         [("Majik.Core/Primitives/ResolutionPayment.cs", "CanPayWithAnySource")] = (1, AnySource),   // a variable payment amount can use a named sacrifice source (CR 118.3, 605.3a)
         [("Majik.Core/Payments/Payment.cs", "CanPayWithAnySource")] = (1, AnySource),              // Payment.IsPayable: may any source pay (every offer and refusal of a payment that is not a cast: activation, attack tax, resolution; #4600)
         [("Majik.Bot/BotPlayerAgent.cs", "CanAutoPay")] = (3, AutoPay),                      // token pick; the X it can pay; a Phyrexian cost its sources cannot pay (#3885)
         [("Majik.Bot/BotPlayerAgent.cs", "SelectSourcesAllowing")] = (5, BotNames),          // token pick; the X it can pay; the sources beside one that becomes a creature
-        [("Majik.Core.Api/RemoteAgent.cs", "CanPayWithAnySource")] = (1, AnySource), // the largest X the player can pay
+        [("Majik.Core.Api/RemoteAgent.cs", "CanPayWithAnySource")] = (1, ProvedOnly), // the largest X the player can pay
     };
 
     private static readonly Regex Call = new(
@@ -64,15 +66,19 @@ public sealed class ManaAffordabilityCallSiteGuardTests
             foreach (var path in Directory.EnumerateFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories))
             {
                 var rel = Path.GetRelativePath(root, path).Replace('\\', '/');
-                if (rel.Contains("/obj/") || rel.Contains("/bin/") || rel.EndsWith("/ManaPaymentResolver.cs")) continue;
+                if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
                 foreach (var line in File.ReadLines(path))
                 {
                     var code = line.TrimStart();
                     if (code.StartsWith("//")) continue;
-                    if (Regex.IsMatch(code, @"^(public|private|internal|protected)\b")) continue; // a definition
+                    var declaration = Regex.IsMatch(code, @"^(public|private|internal|protected)\b");
+                    var body = code.IndexOf("=>", StringComparison.Ordinal);
                     foreach (Match m in Call.Matches(code))
                     {
-                        var key = (rel, m.Groups[1].Value);
+                        if (declaration && (body < 0 || m.Index < body)) continue;
+                        var call = m.Groups[1].Value;
+                        if (rel.EndsWith("/ManaPaymentResolver.cs") && call != "CanPayWithAnySource") continue;
+                        var key = (rel, call);
                         found[key] = found.GetValueOrDefault(key) + 1;
                     }
                 }
