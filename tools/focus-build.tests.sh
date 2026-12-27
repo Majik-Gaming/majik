@@ -29,6 +29,8 @@ printf 'static class Extensions { public static void Extension(this Helper _, st
 printf '[CollectionDefinition("fixture")] class FixtureCollection : ICollectionFixture<FixtureState> { }\n' >Fixture.Tests/Collection.cs
 printf 'class FixtureState { }\n' >Fixture.Tests/State.cs
 printf 'global using Xunit;\n' >Fixture.Tests/Always.cs
+printf '[assembly: TestFramework("Fixture.Tests.Framework", "Fixture.Tests")]\n' >Fixture.Tests/FrameworkRegistration.cs
+printf 'namespace Fixture.Tests; class Framework { }\n' >Fixture.Tests/Framework.cs
 printf 'class MissingFromIndex { }\n' >Fixture.Tests/Retry.cs
 printf 'namespace Fixture.Tests; class OtherTests { [Fact] public void Other() { } }\n' >Fixture.Tests/Other.cs
 printf 'namespace Fixture.Tests; [Trait("Category", "Guard")] class HiddenTests { [Fact] public void Guarded() { } }\n' >Fixture.Tests/Guard.cs
@@ -84,7 +86,7 @@ snapshot() {
 whole=$(snapshot)
 run SelectedTests >output
 grep -q 'focused run' output
-for file in Always.cs Collection.cs Ext.cs Helper.cs Interpolated.cs Partial.cs Selected.cs State.cs Tag.cs; do
+for file in Always.cs Collection.cs Ext.cs Framework.cs FrameworkRegistration.cs Helper.cs Interpolated.cs Partial.cs Selected.cs State.cs Tag.cs; do
     grep -Fxq "$file" last-compile
 done
 ! grep -Eq 'Other.cs|Guard.cs' last-compile
@@ -111,8 +113,9 @@ if run SelectedTests UnknownTests >output 2>&1; then exit 1; fi
 [[ $whole == "$(snapshot)" ]]
 
 git init -q
+git config core.autocrlf false
 git add tools Fixture.Tests/*.cs Fixture.Tests/Fixture.Tests.csproj
-git -c user.name='Test fixture' -c user.email='fixture@example.invalid' commit --no-verify -qm 'Focus build fixture'
+git -c user.name='Test fixture' -c user.email='fixture@example.invalid' commit --no-verify --no-gpg-sign -qm 'Focus build fixture'
 git worktree add -q --detach second HEAD
 run SelectedTests >output &
 first=$!

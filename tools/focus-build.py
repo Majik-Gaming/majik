@@ -23,6 +23,10 @@ MEMBER = re.compile(r"\.\s*(" + IDENTIFIER + r")")
 TEST = re.compile(r"\[\s*(?:[\w.]+\.)?\w*(?:Fact|Theory)(?:Attribute)?\b")
 TRAIT = re.compile(r'\b(?:Trait|TraitAttribute)\s*\(\s*"Category"\s*,\s*"Guard"\s*\)')
 COLLECTION = re.compile(r"\b(Collection(?:Definition)?)(?:Attribute)?\s*\(\s*([^,)\n]+)")
+XUNIT_TYPE = re.compile(
+    r'\b(?:TestFramework|TestCaseOrderer|TestCollectionOrderer|XunitTestCaseDiscoverer|'
+    r'DataDiscoverer|TraitDiscoverer)(?:Attribute)?\s*\(\s*"([\w.+]+)"'
+)
 ALWAYS = re.compile(r"\[\s*assembly\s*:|\bModuleInitializer(?:Attribute)?\b|\bglobal\s+using\b")
 # The corresponding name rule lives in Majik.TestSupport/GuardClasses.cs.
 GUARD_NAME = re.compile(
@@ -216,7 +220,10 @@ class Index:
                     self.collections[key].add(path)
                 else:
                     used_collections.add(key)
-            self.mentions[path] = set(re.findall(IDENTIFIER, code)), set(MEMBER.findall(code)), used_collections
+            words = set(re.findall(IDENTIFIER, code))
+            # xUnit v2 also resolves framework, orderer and discoverer types by string name.
+            words.update(re.split(r"[.+]", m[1])[-1] for m in matching_source(XUNIT_TYPE, code, source))
+            self.mentions[path] = words, set(MEMBER.findall(code)), used_collections
 
     def select(self, globs):
         classes = set()

@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using Majik.TestSupport;
 
@@ -12,6 +13,7 @@ internal static class FocusedTestSelection
         var names = Environment.GetEnvironmentVariable("MAJIK_FOCUS_CLASSES")
             ?? throw new InvalidOperationException("Use tools/focus-build.sh to run a focused assembly.");
         var assembly = typeof(FocusedTestSelection).Assembly;
+        VerifyXunitRegistrations(assembly);
         foreach (var name in names.Split(';'))
         {
             var type = assembly.GetType(name, throwOnError: true)!;
@@ -20,4 +22,22 @@ internal static class FocusedTestSelection
         }
     }
 #pragma warning restore CA2255
+
+    private static void VerifyXunitRegistrations(Assembly assembly)
+    {
+        var assemblyName = assembly.GetName().Name;
+        foreach (var attribute in assembly.CustomAttributes.Concat(assembly.DefinedTypes.SelectMany(t => t.CustomAttributes)))
+        {
+            // xUnit can fall back to its defaults when a named registration is missing.
+            if (attribute.AttributeType.FullName is not ("Xunit.TestFrameworkAttribute"
+                or "Xunit.TestCaseOrdererAttribute" or "Xunit.TestCollectionOrdererAttribute"
+                or "Xunit.Sdk.XunitTestCaseDiscovererAttribute" or "Xunit.Sdk.DataDiscovererAttribute"
+                or "Xunit.Sdk.TraitDiscovererAttribute"))
+                continue;
+            var args = attribute.ConstructorArguments;
+            if (args.Count == 2 && args[1].Value as string == assemblyName
+                && args[0].Value is string name && assembly.GetType(name) is null)
+                throw new InvalidOperationException($"xUnit registration '{name}' requires the whole build.");
+        }
+    }
 }
