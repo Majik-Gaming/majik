@@ -187,6 +187,20 @@ one frame for the full mana marker, the cast choice and its linked trigger
 the copied name for the life of the copy effect (CR 707.2). Its physical
 card keeps its own casting costs.
 
+Squad announces one count per printed instance (CR 601.2b, 702.157b). The
+number prompt checks the whole tentative bill, including earlier choices,
+before the cast locks its total (CR 601.2f). A fixed positive mana price
+gives an increasing bill, so the range is found by bracketing and bisecting
+the payable counts with the regular payment search. Squad payments add
+their mana before global adjustments and work alongside convoke, improvise
+and alternative or free casts (CR 118.9d, 702.51a, 702.126a).
+
+Only the committed spell records the paid counts. A resolving permanent
+spell or spell copy takes those counts onto the battlefield (CR 400.7d,
+707.10). A copy of a permanent or a card that has left and returned has a
+new cast history (CR 400.7, 707.2). The squad entry trigger still needs its
+own proof before strict games can admit the cards.
+
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the

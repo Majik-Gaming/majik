@@ -129,6 +129,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             Modes = modes,
             X = x,
         };
+        announced601 = await AnnounceSquad.ChooseAsync(announced601, context, ct).ConfigureAwait(false);
         return proposal.Payment is not null && MayAnnounceSymbols(announced601)
             ? await AnnounceSymbolsAsync(announced601, context, ct).ConfigureAwait(false)
             : announced601;

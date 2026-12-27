@@ -1,0 +1,127 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Random;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+public sealed partial class SquadPaymentInAGameTests
+{
+    [Fact]
+    public async Task ARejectedCountAndACancelledPaymentLeaveNothingAcrossAForkAndReplay()
+    {
+        const int seed = 702157;
+        const string name = "Grizzly Bears";
+        using var stop = new CancellationTokenSource(HangGuard.Bound);
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var watching = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
+
+        var card = Bear(live);
+        var first = await Next(prompts);
+        while (first.LegalActions?.CastableCardIds.Contains(card.InstanceId) != true)
+            first = await Submit(live, prompts, first, SnapshotReplayTests.NextCommand(live, first));
+        var ask = await Submit(live, prompts, first, LiveTable.Cast(card));
+        Assert.Contains(nameof(ChooseXCommand), ask.ExpectedKinds);
+        Assert.Contains(nameof(CancelCastCommand), ask.ExpectedKinds);
+        Assert.Equal(2, ask.MaxX);
+        Assert.Contains("Squad", ask.Label);
+        Assert.Contains("{1}{G}", ask.Label);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            live.SubmitAsync(new ChooseXCommand(3) { PlayerId = ask.PlayerId }, stop.Token));
+        Assert.Empty(card.SquadPaid);
+        Assert.All(live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), land => Assert.False(land.IsTapped));
+
+        var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var forkPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var fork = await GameFacade.FromSnapshot(snapshot, Position,
+            facade => facade.SubscribePrompts(prompt => forkPrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token);
+        var forkAsk = await Next(forkPrompts);
+        while (forkPrompts.Reader.TryRead(out var later)) forkAsk = later;
+        Assert.Equal(ask.MaxX, forkAsk.MaxX);
+        Assert.Equal(ask.Label, forkAsk.Label);
+
+        var pay = await Submit(fork, forkPrompts, forkAsk, new ChooseXCommand(2));
+        Assert.Contains(nameof(ChooseManaCommand), pay.ExpectedKinds);
+        var recast = await Submit(fork, forkPrompts, pay, new CancelCastCommand());
+        Assert.Equal(ZoneType.Hand, Bear(fork).Zone);
+        Assert.Empty(Bear(fork).SquadPaid);
+        Assert.All(fork.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), land => Assert.False(land.IsTapped));
+        var again = await Submit(fork, forkPrompts, recast, LiveTable.Cast(Bear(fork)));
+        await Finish(fork, forkPrompts, again, 0);
+        Assert.Empty(BattlefieldBear(fork).SquadPaid);
+        Assert.Empty(card.SquadPaid);
+
+        var departurePrompts = Channel.CreateUnbounded<PromptDto>();
+        using (var departure = await GameFacade.FromSnapshot(snapshot, Position,
+            facade => facade.SubscribePrompts(prompt => departurePrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token))
+        {
+            var departingCard = Assert.IsAssignableFrom<Card>(Assert.Single(departure.LiveStack.BeingCast).Card);
+            await departure.ConcedeAsync(departure.Alice.Id).WaitAsync(stop.Token);
+            Assert.True(departingCard.HasLeftTheGame);
+            Assert.Empty(departingCard.SquadPaid);
+        }
+
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(snapshot, Position,
+            facade => facade.SubscribePrompts(prompt => replayPrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token);
+        var replayAsk = await Next(replayPrompts);
+        while (replayPrompts.Reader.TryRead(out var later)) replayAsk = later;
+        await Finish(live, prompts, ask, 2);
+        await Finish(replay, replayPrompts, replayAsk, 2);
+        Assert.Equal(2, Assert.Single(BattlefieldBear(live).SquadPaid).Times);
+        Assert.True(BattlefieldBear(live).SquadPaid.SequenceEqual(BattlefieldBear(replay).SquadPaid));
+        Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
+            StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
+
+        static GameFacade Position()
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            var repo = EmbeddedCardRepository.Shared;
+            ICard Shell(string cardName) => DeckCardShellBuilder.Build(repo.GetByName(cardName)!);
+            var deck = Enumerable.Repeat("Wastes", 20).ToArray();
+            var alice = deck.Concat(Enumerable.Repeat("Forest", 6)).Append(name).Select(Shell).ToArray();
+            var fixture = SquadFixture(name, "{1}{G}", "{1}{G}").Build();
+            var game = GameFacade.Create(new GameSetup(
+                [new SeatSetup("Alice", alice), new SeatSetup("Bob", deck.Select(Shell).ToArray()),
+                    new SeatSetup("Carol", deck.Select(Shell).ToArray()), new SeatSetup("Dave", deck.Select(Shell).ToArray())],
+                repo, new GameOptions { DefinitionOverrides = new Dictionary<string, CardDefinition> { [name] = fixture } }));
+            foreach (var land in game.Alice.Zones.Library.CardsView.Where(c => c.Name == "Forest").ToArray())
+                game.Place(game.Alice, land, ZoneType.Battlefield);
+            game.Place(game.Alice, game.Alice.Zones.Library.CardsView.Single(c => c.Name == name), ZoneType.Hand);
+            return game;
+        }
+
+        static Card Bear(GameFacade game) => Assert.IsAssignableFrom<Card>(
+            Assert.Single(game.Alice.Zones.Hand.CardsView, c => c.Name == name));
+
+        static Card BattlefieldBear(GameFacade game) => Assert.IsAssignableFrom<Card>(
+            Assert.Single(game.Alice.Zones.Battlefield.CardsView, c => c.Name == name));
+
+        async Task Finish(GameFacade game, Channel<PromptDto> queue, PromptDto prompt, int times)
+        {
+            prompt = await Submit(game, queue, prompt, new ChooseXCommand(times));
+            prompt = await Submit(game, queue, prompt, new ChooseManaCommand([]));
+            while (!game.LiveStack.IsEmpty)
+                prompt = await Submit(game, queue, prompt, SnapshotReplayTests.NextCommand(game, prompt));
+        }
+
+        async Task<PromptDto> Submit(GameFacade game, Channel<PromptDto> queue, PromptDto prompt, GameCommand command)
+        {
+            await game.SubmitAsync(command with { PlayerId = prompt.PlayerId }, stop.Token);
+            return await Next(queue);
+        }
+
+        ValueTask<PromptDto> Next(Channel<PromptDto> queue) => queue.Reader.ReadAsync(stop.Token);
+    }
+}

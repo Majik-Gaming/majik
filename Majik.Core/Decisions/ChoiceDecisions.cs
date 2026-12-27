@@ -277,6 +277,9 @@ public sealed record ChooseNumber(Player For, DecisionContext Context, int Min =
     /// <summary>A playable choice for an automated seat when the legal range has no known maximum.</summary>
     public int? Suggested { get; init; }
 
+    /// <summary>The displayed bounds already include every applicable affordability check.</summary>
+    internal bool UseGivenBounds { get; init; }
+
     internal Func<int, bool>? CanPayAmount { get; init; }
 
     public override DecisionCheck Check(int answer) =>

@@ -446,6 +446,9 @@ public class Spell : ISpell, IHoldsObjects
     /// </summary>
     public int TimesKicked { get; set; }
 
+    /// <summary>CR 702.157b, 707.10. Paid charges for each squad ability of this spell.</summary>
+    internal ImmutableArray<SquadPayment> SquadPaid { get; init; } = [];
+
     /// <summary>
     /// CR 701.59 — the opponent who was promised this spell's gift
     /// (Bloomburrow "Gift" mechanic, e.g. Into the Flood Maw).

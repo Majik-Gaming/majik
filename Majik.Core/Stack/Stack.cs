@@ -604,6 +604,7 @@ public class Stack
             CannotBeCopied = original.CannotBeCopied,
             CannotBeCountered = original.CannotBeCountered,
             IsCopy = original.IsCopy,
+            SquadPaid = original.SquadPaid,
             TimesKicked = original.TimesKicked,
             ManaSpent = original.ManaSpent,
             PostResolutionZoneOverride = original.PostResolutionZoneOverride,

@@ -199,6 +199,7 @@ internal sealed class CastStamps
     public bool WasKicked;
     public int TimesKicked;
     public bool WasBargained;
+    public ImmutableArray<SquadPayment> SquadPaid = [];
     public ImmutableArray<OffspringPayment> OffspringPaid = [];
     public bool WasCastForSurge;
     public bool HasGiftPromised;
