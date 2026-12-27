@@ -5,7 +5,6 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -131,7 +130,7 @@ public sealed class GeneratedStaticKeywordGameTests
     {
         var definition = Assert.IsType<CardDefinition>(subject.PrintedBuild);
         definition.DefinitionKey.Should().Be(EmbeddedCardRepository.Shared.GetByName(Bearer)!.OracleId);
-        definition.Faces[0].Abilities.Should().Equal(BenthicGiant.Definition.Faces[0].Abilities);
+        definition.Faces[0].Abilities.Should().Equal(RequiredCard.Definition("Benthic Giant").Faces[0].Abilities);
         return definition;
     }
 

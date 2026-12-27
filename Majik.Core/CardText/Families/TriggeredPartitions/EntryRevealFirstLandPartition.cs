@@ -7,7 +7,9 @@ internal sealed class EntryRevealFirstLandPartition : TriggeredLinePartition
     internal const string Name = "entry-reveal-first-land";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.RevealFirstLandTapped;
+    // Reserve unproved pairings so another partition cannot claim them as a more general entry instruction.
+    internal override bool Owns(TriggeredAbilityDef frame) =>
+        frame.Effect is EffectDef.RevealFirstLandTapped && !AttackRevealFirstLandRow.ReadsEvent(frame.When, frame.If);
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

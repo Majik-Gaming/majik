@@ -58,22 +58,31 @@ public static class DefinitionBuild
 
     /// <summary>The card for <paramref name="owner"/>, built against the game the owner sits in or, for a
     /// player in none, a game of its own that nothing else sees (as the by-name build of a card is).</summary>
-    public static ICard Build(CardDefinition definition, Player owner)
+    public static ICard Build(CardDefinition definition, Player owner) =>
+        Build(definition, ContextFor(owner));
+
+    internal static ICard BuildDeclared(CardDefinition definition, string registeredName, Player owner) =>
+        Build(definition, ContextFor(owner), isDeclared: registeredName == definition.Name);
+
+    private static CardBuildContext ContextFor(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
-        return Build(definition, new CardBuildContext(owner, null, owner.Game?.Services ?? GameBuilder.BuildDetached().Services));
+        return new CardBuildContext(owner, null, owner.Game?.Services ?? GameBuilder.BuildDetached().Services);
     }
 
-    public static ICard Build(CardDefinition definition, CardBuildContext context)
+    public static ICard Build(CardDefinition definition, CardBuildContext context) =>
+        Build(definition, context, isDeclared: false);
+
+    private static ICard Build(CardDefinition definition, CardBuildContext context, bool isDeclared)
     {
         ArgumentNullException.ThrowIfNull(definition);
         ArgumentNullException.ThrowIfNull(context);
         using var origin = BuildOrigin.Begin(context.Services.Replacements, context.Services.EventBus);
 
-        if (ReferenceEquals(NamedCardFactory.DeclaredDefinitionOf(definition.Name), definition))
+        if (isDeclared || ReferenceEquals(NamedCardFactory.DeclaredDefinitionOf(definition.Name), definition))
             // A row with no card type holds no printed card to read (a stand-in repository).
             definition = context.Entity is { HoldsAPrintedCard: true } row
-                ? row.Print : NamedCardFactory.DefinitionOf(definition.Name)!;
+                ? row.Print : EmbeddedCardRepository.Shared.GetByName(definition.Name)?.Print ?? definition;
 
         if (Altered.Value is { } alter) definition = alter(definition);
 

@@ -23,7 +23,7 @@ public sealed class EntersAsCopyPoolGuardTests
     // #5223 — bound, but a clause or a following sentence is not read.
     private static readonly string[] ReadInPart =
     [
-        "Altered Ego", "Auton Soldier", "Callidus Assassin", "Colossal Clone Master", "Copycrook",
+        "Altered Ego", "Auton Soldier", "Callidus Assassin", "Copycrook",
         "Dack's Duplicate", "Dominion Saboteur", "Estrid's Invocation", "Evil Twin", "Flesh Duplicate",
         "Gigantoplasm", "Hulking Metamorph", "Imposter Mech", "Lazotep Convert",
         "Mercurial Pretender", "Mocking Doppelganger", "Moritte of the Frost", "Omni-Changeling",

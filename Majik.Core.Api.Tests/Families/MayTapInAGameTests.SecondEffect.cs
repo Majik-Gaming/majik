@@ -1,6 +1,5 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -47,26 +46,26 @@ public sealed partial class MayTapInAGameTests
         foreach (var seats in new[] { 2, 4 })
         {
             // A Citizen, or not: CR 205.3m, 613.1d.
-            cases.Add(CivilServant.CardName, CivilServant.CardName, true, seats);
-            cases.Add(CivilServant.CardName, CivilServant.CardName + "+elk", false, seats);
-            cases.Add(CivilServant.CardName, Vault, false, seats);
-            cases.Add(CivilServant.CardName, Vault + "+animated", true, seats);
-            cases.Add(CivilServant.CardName, "Universal Automaton", true, seats);
-            cases.Add(CivilServant.CardName, "Universal Automaton+elk", false, seats);
+            cases.Add("Civil Servant", "Civil Servant", true, seats);
+            cases.Add("Civil Servant", "Civil Servant" + "+elk", false, seats);
+            cases.Add("Civil Servant", Vault, false, seats);
+            cases.Add("Civil Servant", Vault + "+animated", true, seats);
+            cases.Add("Civil Servant", "Universal Automaton", true, seats);
+            cases.Add("Civil Servant", "Universal Automaton+elk", false, seats);
             // A creature that is not a Human.
-            cases.Add(RedcapRaiders.CardName, "Thraben Inspector", false, seats);
-            cases.Add(RedcapRaiders.CardName, "Thraben Inspector+elk", true, seats);
-            cases.Add(RedcapRaiders.CardName, Vault + "+animated", false, seats);
-            cases.Add(RedcapRaiders.CardName, Village, false, seats);
-            cases.Add(RedcapRaiders.CardName, Village + "+animated", true, seats);
-            cases.Add(RedcapRaiders.CardName, "Universal Automaton", false, seats);
+            cases.Add("Redcap Raiders", "Thraben Inspector", false, seats);
+            cases.Add("Redcap Raiders", "Thraben Inspector+elk", true, seats);
+            cases.Add("Redcap Raiders", Vault + "+animated", false, seats);
+            cases.Add("Redcap Raiders", Village, false, seats);
+            cases.Add("Redcap Raiders", Village + "+animated", true, seats);
+            cases.Add("Redcap Raiders", "Universal Automaton", false, seats);
             // Any creature.
-            cases.Add(GravelgillScoundrel.CardName, Village, false, seats);
-            cases.Add(GravelgillScoundrel.CardName, Village + "+animated", true, seats);
-            cases.Add(GravelgillScoundrel.CardName, "Smuggler's Copter", false, seats);
-            cases.Add(GravelgillScoundrel.CardName, "Smuggler's Copter+creature", true, seats);
-            cases.Add(TidalTerror.CardName, Vault, false, seats);
-            cases.Add(TidalTerror.CardName, Vault + "+animated", true, seats);
+            cases.Add("Gravelgill Scoundrel", Village, false, seats);
+            cases.Add("Gravelgill Scoundrel", Village + "+animated", true, seats);
+            cases.Add("Gravelgill Scoundrel", "Smuggler's Copter", false, seats);
+            cases.Add("Gravelgill Scoundrel", "Smuggler's Copter+creature", true, seats);
+            cases.Add("Tidal Terror", Vault, false, seats);
+            cases.Add("Tidal Terror", Vault + "+animated", true, seats);
         }
         return cases;
     }
@@ -80,7 +79,7 @@ public sealed partial class MayTapInAGameTests
         var parts = payer.Split('+');
         var candidate = (Permanent)game.Place(game.Alice, parts[0]);
         // Tidal Terror taps two: one of them is always there.
-        var second = name == TidalTerror.CardName ? (Permanent)game.Place(game.Alice, "Grizzly Bears") : null;
+        var second = name == "Tidal Terror" ? (Permanent)game.Place(game.Alice, "Grizzly Bears") : null;
         if (parts is [_, "elk"]) Enchant(game, candidate);
         if (parts is [_, "animated"]) Animates(game, candidate);
         if (parts is [_, "creature"]) game.Services.Effects.Register(TypeEffects.AddType(candidate, CardType.Creature));
@@ -95,12 +94,12 @@ public sealed partial class MayTapInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
         {
             observed = true;
-            var pump = pays && name is CivilServant.CardName or RedcapRaiders.CardName ? 1 : 0;
+            var pump = pays && name is "Civil Servant" or "Redcap Raiders" ? 1 : 0;
             Assert.Equal(power + pump, source.GetEffectivePower());
-            Assert.Equal(toughness + (name == RedcapRaiders.CardName ? pump : 0), source.GetEffectiveToughness());
-            Assert.Equal(pays && name == CivilServant.CardName, CombatAbilities.HasKeyword(source, "Lifelink"));
-            Assert.Equal(pays && name == RedcapRaiders.CardName, CombatAbilities.HasKeyword(source, "Trample"));
-            Assert.Equal(!pays || name is CivilServant.CardName or RedcapRaiders.CardName,
+            Assert.Equal(toughness + (name == "Redcap Raiders" ? pump : 0), source.GetEffectiveToughness());
+            Assert.Equal(pays && name == "Civil Servant", CombatAbilities.HasKeyword(source, "Lifelink"));
+            Assert.Equal(pays && name == "Redcap Raiders", CombatAbilities.HasKeyword(source, "Trample"));
+            Assert.Equal(!pays || name is "Civil Servant" or "Redcap Raiders",
                 BlockLegality.CanBlock(blocker, source, game.Services.Effects));
             return PriorityAction.Pass;
         });
@@ -120,20 +119,20 @@ public sealed partial class MayTapInAGameTests
 
     // CR 109.5, 110.2: the player who controls the attacker pays with creatures they control, whoever owns either.
     [Theory]
-    [InlineData(CivilServant.CardName, CivilServant.CardName, 2)]
-    [InlineData(CivilServant.CardName, CivilServant.CardName, 4)]
-    [InlineData(GravelgillScoundrel.CardName, "Grizzly Bears", 2)]
-    [InlineData(GravelgillScoundrel.CardName, "Grizzly Bears", 4)]
-    [InlineData(RedcapRaiders.CardName, "Goblin Piker", 2)]
-    [InlineData(RedcapRaiders.CardName, "Goblin Piker", 4)]
-    [InlineData(TidalTerror.CardName, "Grizzly Bears", 2)]
-    [InlineData(TidalTerror.CardName, "Grizzly Bears", 4)]
+    [InlineData("Civil Servant", "Civil Servant", 2)]
+    [InlineData("Civil Servant", "Civil Servant", 4)]
+    [InlineData("Gravelgill Scoundrel", "Grizzly Bears", 2)]
+    [InlineData("Gravelgill Scoundrel", "Grizzly Bears", 4)]
+    [InlineData("Redcap Raiders", "Goblin Piker", 2)]
+    [InlineData("Redcap Raiders", "Goblin Piker", 4)]
+    [InlineData("Tidal Terror", "Grizzly Bears", 2)]
+    [InlineData("Tidal Terror", "Grizzly Bears", 4)]
     public async Task AStolenAttackerIsPaidForByItsController(string name, string payer, int seats)
     {
         using var game = New(seats);
         var victim = game.Players[seats - 1];
         var source = ScenarioKit.Steal(game, victim, game.Alice, name);
-        var count = name == TidalTerror.CardName ? 2 : 1;
+        var count = name == "Tidal Terror" ? 2 : 1;
         // One of what pays is stolen too; the owner keeps creatures that would do.
         var mine = Enumerable.Range(0, count)
             .Select(i => i == 0 ? ScenarioKit.Steal(game, victim, game.Alice, payer) : (Permanent)game.Place(game.Alice, payer)).ToArray();
@@ -151,10 +150,10 @@ public sealed partial class MayTapInAGameTests
 
     // CR 707.2, 603.2: the copy has the ability; "another" leaves out the copy, not the card it copied.
     [Theory]
-    [InlineData(CivilServant.CardName, 2)]
-    [InlineData(CivilServant.CardName, 4)]
-    [InlineData(GravelgillScoundrel.CardName, 2)]
-    [InlineData(RedcapRaiders.CardName, 4)]
+    [InlineData("Civil Servant", 2)]
+    [InlineData("Civil Servant", 4)]
+    [InlineData("Gravelgill Scoundrel", 2)]
+    [InlineData("Redcap Raiders", 4)]
     public async Task ACloneIsPaidForWithTheCreatureItCopied(string name, int seats)
     {
         using var game = New(seats);
@@ -181,8 +180,8 @@ public sealed partial class MayTapInAGameTests
     public async Task OneCreaturePaysForOneOfTwoAttackers(int seats)
     {
         using var game = New(seats);
-        var attackers = Enumerable.Range(0, 2).Select(_ => (Permanent)game.Place(game.Alice, CivilServant.CardName)).ToArray();
-        var third = (Permanent)game.Place(game.Alice, CivilServant.CardName);
+        var attackers = Enumerable.Range(0, 2).Select(_ => (Permanent)game.Place(game.Alice, "Civil Servant")).ToArray();
+        var third = (Permanent)game.Place(game.Alice, "Civil Servant");
         var log = Watch(game);
         game.Script(game.Alice).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, game.Bob))]));
         game.Script(game.Alice).QueueYesNo(true);
@@ -204,10 +203,10 @@ public sealed partial class MayTapInAGameTests
 
     // CR 613.1f, 603.2: an attacker that lost its abilities has nothing to trigger.
     [Theory]
-    [InlineData(CivilServant.CardName)]
-    [InlineData(GravelgillScoundrel.CardName)]
-    [InlineData(RedcapRaiders.CardName)]
-    [InlineData(TidalTerror.CardName)]
+    [InlineData("Civil Servant")]
+    [InlineData("Gravelgill Scoundrel")]
+    [InlineData("Redcap Raiders")]
+    [InlineData("Tidal Terror")]
     public async Task AnAttackerWithoutItsAbilitiesOffersNothing(string name)
     {
         using var game = New(2);
@@ -231,7 +230,7 @@ public sealed partial class MayTapInAGameTests
     public async Task AStunnedPayerPaysOnceAndStaysTapped(int seats)
     {
         using var game = New(seats);
-        var source = (Permanent)game.Place(game.Alice, GravelgillScoundrel.CardName);
+        var source = (Permanent)game.Place(game.Alice, "Gravelgill Scoundrel");
         var payer = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         using (game.Game.EnterScope()) CountersService.Add(payer, CounterType.Stun, 2);
         var log = Watch(game);
@@ -251,16 +250,16 @@ public sealed partial class MayTapInAGameTests
 
     // The payment needs the attacker for nothing: gone, it is no longer "another", and nothing is pumped (CR 400.7, 608.2h).
     [Theory]
-    [InlineData(CivilServant.CardName)]
-    [InlineData(GravelgillScoundrel.CardName)]
-    [InlineData(RedcapRaiders.CardName)]
-    [InlineData(TidalTerror.CardName)]
+    [InlineData("Civil Servant")]
+    [InlineData("Gravelgill Scoundrel")]
+    [InlineData("Redcap Raiders")]
+    [InlineData("Tidal Terror")]
     public async Task TheOfferStandsWhenTheAttackerHasLeft(string name)
     {
         using var game = New(4);
         var source = (Permanent)game.Place(game.Alice, name);
         var others = Enumerable.Range(0, 2).Select(_ => (Permanent)game.Place(game.Alice,
-            name == CivilServant.CardName ? name : "Goblin Piker")).ToArray();
+            name == "Civil Servant" ? name : "Goblin Piker")).ToArray();
         var log = Watch(game);
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Bob)]));
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
@@ -273,14 +272,14 @@ public sealed partial class MayTapInAGameTests
         await game.RunTurnAsync(game.Alice);
 
         Assert.Single(Offers(log));
-        Assert.Equal(name == TidalTerror.CardName ? 2 : 1, others.Count(p => p.IsTapped));
+        Assert.Equal(name == "Tidal Terror" ? 2 : 1, others.Count(p => p.IsTapped));
         Assert.Equal(20, game.Bob.LifeTotal);
     }
 
     // CR 400.7: an attacker that left and came back is another creature: it can pay, and "this creature" is not it.
     [Theory]
-    [InlineData(CivilServant.CardName)]
-    [InlineData(GravelgillScoundrel.CardName)]
+    [InlineData("Civil Servant")]
+    [InlineData("Gravelgill Scoundrel")]
     public async Task AnAttackerThatCameBackIsAnotherCreature(string name)
     {
         using var game = New(2);
@@ -299,7 +298,7 @@ public sealed partial class MayTapInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.PostCombatMain, _ =>
         {
             observed = true;
-            Assert.Equal(name == CivilServant.CardName ? 2 : 1, source.GetEffectivePower());
+            Assert.Equal(name == "Civil Servant" ? 2 : 1, source.GetEffectivePower());
             Assert.True(BlockLegality.CanBlock(blocker, source, game.Services.Effects));
             return PriorityAction.Pass;
         });
@@ -321,7 +320,7 @@ public sealed partial class MayTapInAGameTests
     {
         using var game = New(seats);
         game.SetTurn(game.Alice);
-        var raff = ScenarioKit.Steal(game, game.Bob, game.Alice, RaffWeatherlightStalwart.CardName);
+        var raff = ScenarioKit.Steal(game, game.Bob, game.Alice, "Raff, Weatherlight Stalwart");
         Assert.True(raff.HasSummoningSickness);
         var stolen = ScenarioKit.Steal(game, game.Bob, game.Alice, "Hill Giant");
         var bobs = (Permanent)game.Place(game.Bob, "Grizzly Bears");
@@ -368,7 +367,7 @@ public sealed partial class MayTapInAGameTests
     {
         using var game = New(seats);
         game.SetTurn(game.Alice);
-        var raff = (Permanent)game.Place(game.Alice, RaffWeatherlightStalwart.CardName);
+        var raff = (Permanent)game.Place(game.Alice, "Raff, Weatherlight Stalwart");
         var vault = (Permanent)game.Place(game.Alice, Vault);
         var stolen = ScenarioKit.Steal(game, game.Bob, game.Alice, "Hill Giant");
         var elk = (Permanent)game.Place(game.Alice, "Grizzly Bears");
@@ -394,23 +393,23 @@ public sealed partial class MayTapInAGameTests
 
     // The bot buys each printed effect with a creature it can spare, and buys nothing for an attacker that has gone.
     [Theory]
-    [InlineData(CivilServant.CardName, true, false)]
-    [InlineData(GravelgillScoundrel.CardName, true, false)]
-    [InlineData(RedcapRaiders.CardName, true, false)]
-    [InlineData(TidalTerror.CardName, true, false)]
-    [InlineData(CivilServant.CardName, false, true)]
-    [InlineData(GravelgillScoundrel.CardName, false, true)]
-    [InlineData(RedcapRaiders.CardName, false, true)]
-    [InlineData(TidalTerror.CardName, false, true)]
-    [InlineData(CivilServant.CardName, false, false)]
-    [InlineData(TidalTerror.CardName, false, false)]
+    [InlineData("Civil Servant", true, false)]
+    [InlineData("Gravelgill Scoundrel", true, false)]
+    [InlineData("Redcap Raiders", true, false)]
+    [InlineData("Tidal Terror", true, false)]
+    [InlineData("Civil Servant", false, true)]
+    [InlineData("Gravelgill Scoundrel", false, true)]
+    [InlineData("Redcap Raiders", false, true)]
+    [InlineData("Tidal Terror", false, true)]
+    [InlineData("Civil Servant", false, false)]
+    [InlineData("Tidal Terror", false, false)]
     public async Task EachBotPaysForAnAttackerThatIsStillThere(string name, bool heuristic, bool leaves)
     {
         using var game = New(4);
         var source = (Permanent)game.Place(game.Alice, name);
-        var count = name == TidalTerror.CardName ? 2 : 1;
+        var count = name == "Tidal Terror" ? 2 : 1;
         var others = Enumerable.Range(0, count + 1).Select(_ => (Permanent)game.Place(game.Alice,
-            name == CivilServant.CardName ? name : "Goblin Piker")).ToArray();
+            name == "Civil Servant" ? name : "Goblin Piker")).ToArray();
         IPlayerAgent bot = heuristic ? new HeuristicBotAgent()
             : new BotPlayerAgent(game.Alice, new BotConfig("Burn", Strategy: "heuristic"));
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(source, game.Bob)]));

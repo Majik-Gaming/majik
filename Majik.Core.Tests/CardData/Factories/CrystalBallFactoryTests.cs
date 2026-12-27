@@ -14,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.CrystalBall"/> (Magic 2015 / various).
+/// Tests for the generated "Crystal Ball" (Magic 2015 / various).
 /// Artifact. Oracle text (Scryfall-confirmed 2026-06-23):
 ///   "{1}, {T}: Scry 2. (Look at the top two cards of your library, then put
 ///    any number of them on the bottom and the rest on top in any order.)"

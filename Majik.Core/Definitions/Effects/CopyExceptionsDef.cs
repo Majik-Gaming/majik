@@ -1,6 +1,8 @@
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 
 namespace Majik.Core.Definitions;
 
@@ -15,6 +17,7 @@ namespace Majik.Core.Definitions;
 /// <param name="AddSupertypes">Supertypes added, after any removal (CR 205.4).</param>
 /// <param name="RemoveSupertypes">Supertypes not copied.</param>
 /// <param name="AddKeywords">Keywords added, by printed name (CR 707.9a).</param>
+/// <param name="CountedSize">The count that defines both power and toughness (CR 604.3, 707.9a).</param>
 internal sealed record CopyExceptionsDef(
     string? Name = null,
     (int Power, int Toughness)? PowerToughness = null,
@@ -22,12 +25,17 @@ internal sealed record CopyExceptionsDef(
     Seq<CardSubtype> AddSubtypes = default,
     Seq<CardSupertype> AddSupertypes = default,
     Seq<CardSupertype> RemoveSupertypes = default,
-    Seq<string> AddKeywords = default) : IDefinitionData
+    Seq<string> AddKeywords = default,
+    Quantity? CountedSize = null) : IDefinitionData
 {
     public string? Name { get; } = Name is null || !string.IsNullOrWhiteSpace(Name)
         ? Name : throw new ArgumentException("A copy's name is not blank.", nameof(Name));
 
     public (int Power, int Toughness)? PowerToughness { get; } = PowerToughness;
+
+    public Quantity? CountedSize { get; } = CountedSize is not null && PowerToughness is not null
+        ? throw new ArgumentException("A copy exception sets either a fixed or a counted size.", nameof(CountedSize))
+        : CountedSize;
 
     public Seq<CardType> AddTypes { get; } = AddTypes;
 
@@ -38,7 +46,7 @@ internal sealed record CopyExceptionsDef(
     public Seq<CardSupertype> RemoveSupertypes { get; } = RemoveSupertypes;
 
     public Seq<string> AddKeywords { get; } = Check(AddKeywords,
-        Name is not null || PowerToughness is not null || AddTypes.Count > 0 || AddSubtypes.Count > 0
+        Name is not null || PowerToughness is not null || CountedSize is not null || AddTypes.Count > 0 || AddSubtypes.Count > 0
         || AddSupertypes.Count > 0 || RemoveSupertypes.Count > 0 || AddKeywords.Count > 0);
 
     private static Seq<string> Check(Seq<string> keywords, bool changesAnything)
@@ -57,7 +65,7 @@ internal sealed record CopyExceptionsDef(
         AddSubtypes: Array(AddSubtypes),
         RemoveSupertypes: Array(RemoveSupertypes),
         AddKeywords: Array(AddKeywords),
-        AddSupertypes: Array(AddSupertypes));
+        AddSupertypes: Array(AddSupertypes)) { CountedSize = CountedSize };
 
     private static T[]? Array<T>(Seq<T> items) => items.Count == 0 ? null : [.. items];
 
@@ -68,6 +76,13 @@ internal sealed record CopyExceptionsDef(
         if (Name is not null) parts.Add($"Name: {writer.Self(Name)}");
         if (PowerToughness is var (power, toughness))
             parts.Add($"PowerToughness: ({DefinitionLiterals.Number(power)}, {DefinitionLiterals.Number(toughness)})");
+        if (CountedSize is { } count)
+        {
+            var source = QuantitySource.Write(count, writer)
+                ?? throw new InvalidOperationException("The copy exception's count has no definition source.");
+            writer.Namespaces.Add("Majik.Core.Layers");
+            parts.Add($"CountedSize: {source}");
+        }
         Add(nameof(AddTypes), AddTypes, static type => $"CardType.{type}");
         Add(nameof(AddSubtypes), AddSubtypes, static type => $"CardSubtype.{type}");
         Add(nameof(AddSupertypes), AddSupertypes, static type => $"CardSupertype.{type}");

@@ -725,7 +725,7 @@ public sealed class ManaPaymentPlainPhaseTests(ITestOutputHelper output)
 
         ManaPaymentResolver.ResetSearchStates();
         new ManaAvailability(resolver.Context(game.Alice))
-            .CanPayWithAnySource(cost, ManaSpendContext.None).Should().BeTrue();
+            .CanPayWithAnySource(cost, ManaSpendContext.None).Should().Be(ManaAffordability.Payable);
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThan(5_000);
     }
 }
