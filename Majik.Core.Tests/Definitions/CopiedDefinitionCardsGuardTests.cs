@@ -30,9 +30,10 @@ public class CopiedDefinitionCardsGuardTests
     private static readonly CardType[] PermanentTypes =
         [CardType.Creature, CardType.Artifact, CardType.Enchantment, CardType.Land, CardType.Planeswalker];
 
-    // CR 303.4f. Include a tapped creature and an artifact for restricted enchant abilities.
-    private static Permanent LegalHost(TestGame game, Permanent aura)
+    // CR 303.4f. Try a player, a tapped creature and an artifact for restricted enchant abilities.
+    private static object LegalHost(TestGame game, Permanent aura)
     {
+        if (AuraEnchant.CanEnchant(aura, game.Bob)) return game.Bob;
         var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         creature.Tap();
         if (AuraEnchant.CanEnchant(aura, creature)) return creature;
@@ -95,7 +96,7 @@ public class CopiedDefinitionCardsGuardTests
                 var target = (Permanent)game.Place(game.Alice, "Grizzly Bears");
                 var before = game.Services.Replacements.Count;
                 CopyEffects.RegisterCopy(game.Services.Effects, target, source);
-                if (aura) target.AttachTo(LegalHost(game, target));
+                if (aura) target.AttachAura(LegalHost(game, target));
                 if (needsEquippedHost) EquipForRule(game, target);
                 game.Services.Effects.SyncAbilityGrants();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, becomes a copy", face, target, game.Services.Replacements.Count - before, DefinitionCases.All, reached));

@@ -52,6 +52,7 @@ public sealed class TriggerProductInAGameTests
         string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death", "self-cycles"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
+            || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
