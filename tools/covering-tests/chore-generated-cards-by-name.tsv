@@ -1,0 +1,4 @@
+Majik.Core/CardData/NamedCardFactory.cs	Majik.Core.Tests	class	CardData.GeneratedCardReferencesGuardTests	15	Project item 359007826: guard compiled generated card references
+Majik.Core.Tests/CardData/GeneratedCardReferencesGuardTests.cs	Majik.Core.Tests	class	CardData.GeneratedCardReferencesGuardTests	15	Project item 359007826: source guard for generated card references
+Majik.Core.Tests/CardData/generated-card-references.tsv	Majik.Core.Tests	class	CardData.GeneratedCardReferencesGuardTests	15	Project item 359007826: exceptions may only shrink
+Majik.TestSupport/RequiredCard.cs	Majik.Core.Tests	class	CardData.RequiredCardTests	-	Project item 359007826: required printed-name lookup and build

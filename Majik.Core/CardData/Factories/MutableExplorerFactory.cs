@@ -120,7 +120,7 @@ public static class MutableExplorerFactory
             async rc =>
             {
                 var controller = rc.You(abilitySource);
-                var token = Defined.Generated.Mutavault.Create(controller);
+                var token = NamedCardFactory.BuildRequired<Land>("Mutavault", controller);
                 token.MarkAsToken();
                 // CR 111.1-2, 110.5b, 614.12: a new object, put onto the battlefield tapped by the zone service (#3933).
                 var service = ResolvingGame.Zones(rc, zones) ?? ZoneServiceRegistry.Get(controller)

@@ -55,10 +55,10 @@ public sealed class EntersAsCopyInAGameTests
     [MemberData(nameof(CardsBySeats))]
     public async Task EveryClaimIsOfferedWhatItsLineNamesAndEntersAsTheChosenOne(string name, int seats)
     {
-        using var game = Table(seats);
+        using var game = NodePilot.Table.New(atLeast: seats);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var frame = FrameOf(name);
-        var opponent = game.Game.PlayersAsSetUp[seats - 1];
+        var opponent = game.Game.PlayersAsSetUp[^1];
         List<ICard> board = [];
         foreach (var player in new[] { game.Alice, opponent })
         {
@@ -82,7 +82,8 @@ public sealed class EntersAsCopyInAGameTests
         game.Script(game.Alice).QueueFromPile(cards =>
         {
             offers.Add(cards);
-            return chosen = cards[^1];
+            // The counted-size case copies Grizzly Bears, whose printed 2/2 differs from the one land counted.
+            return chosen = frame.Except?.CountedSize is null ? cards[^1] : cards.First(card => card.Name == "Grizzly Bears");
         });
         var targeting = game.Record<TargetsChosenEvent>();
 
@@ -104,6 +105,9 @@ public sealed class EntersAsCopyInAGameTests
         }
         if (frame.Except?.PowerToughness is var (power, toughness))
             (entered.GetEffectivePower(), entered.GetEffectiveToughness()).Should().Be((power, toughness));
+        if (frame.Except?.CountedSize is not null)
+            (entered.GetEffectivePower(), entered.GetEffectiveToughness()).Should().Be((1, 1),
+                "the only land the entrant's controller has is Mountain");
         entered.IsTapped.Should().Be(frame.EntersTapped);
     }
 

@@ -19,7 +19,7 @@ public class ManaAbility : IManaAbility
 
     internal bool RequiresAttachment { get; set; }
 
-    /// <summary>CR 605.3b — draws resolved with this off-stack activation after its costs.</summary>
+    /// <summary>CR 605.3b — draw rider for the refused legacy Chromatic Sphere binding (#4695).</summary>
     internal int DrawsAfterCosts { get; init; }
 
     /// <summary>CR 106.7 — the condition says which mana the line makes (a color in your

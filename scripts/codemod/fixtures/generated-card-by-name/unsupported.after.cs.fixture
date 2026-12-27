@@ -1,0 +1,6 @@
+using Majik.Core.CardData.Defined.Generated;
+
+public class Sample
+{
+    private static System.Type Shape => typeof(TwoFaces);
+}

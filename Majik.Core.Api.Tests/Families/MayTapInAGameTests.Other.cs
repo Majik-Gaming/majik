@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -68,7 +67,7 @@ public sealed partial class MayTapInAGameTests
     public static TheoryData<string, string, int, bool, int> AttackingTapCases()
     {
         var cases = new TheoryData<string, string, int, bool, int>();
-        string[] attackers = [CivilServant.CardName, GravelgillScoundrel.CardName, RedcapRaiders.CardName, TidalTerror.CardName];
+        string[] attackers = ["Civil Servant", "Gravelgill Scoundrel", "Redcap Raiders", "Tidal Terror"];
         foreach (var name in attackers)
         {
             var printed = EmbeddedCardRepository.Shared.GetByName(name)!.OracleText ?? "";

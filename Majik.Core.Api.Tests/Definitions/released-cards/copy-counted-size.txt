@@ -1,0 +1,2 @@
+# U32 slice 3: a copiable characteristic-defining size.
+Colossal Clone Master

@@ -1,0 +1,16 @@
+using Majik.TestSupport;
+
+/// <summary>Tests for "First // Second".</summary>
+[System.Obsolete("First // Second")]
+public class Sample
+{
+    private const string Name = "First // Second";
+    private static object Authored => RequiredCard.Definition("First // Second");
+    private static object Built(object owner) => RequiredCard.Build<object>("First // Second", owner);
+    private static object Unrelated => Local.Definition;
+
+    private static class Local
+    {
+        public static object Definition => new();
+    }
+}

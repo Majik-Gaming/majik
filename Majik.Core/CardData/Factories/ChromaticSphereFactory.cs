@@ -22,9 +22,10 @@ namespace Majik.Core.CardData.Factories;
 ///   2. The Sphere draws a card as part of activating its ability, whereas
 ///      the Star draws on a leaves-the-battlefield trigger.
 ///
-/// CR 605.1a, 605.3b — the draw resolves as part of the off-stack mana
-/// ability. The mana activator awaits replacements before continuing the
-/// action or payment that activated it.
+/// CR 605.1a excludes this ability from mana abilities. The card is refused
+/// until its classification is corrected (#4695). The legacy factory uses
+/// the off-stack activation path (CR 605.3b), which awaits draw replacements
+/// when exercised in a test game.
 ///
 /// ## Implemented (v1)
 /// - Card identity (Artifact, mana cost {1}, owner / controller wiring).

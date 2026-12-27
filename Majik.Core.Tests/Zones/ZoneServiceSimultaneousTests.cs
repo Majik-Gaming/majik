@@ -1783,9 +1783,12 @@ public sealed class ZoneServiceSimultaneousTests
                 game.Alice.Zones.Hand.AddCard(forest);
                 game.Alice.Zones.Hand.InsertCardAt(0, forest);
                 forest.ChangeZone(ZoneType.Hand, null);
-                var harvest = Majik.Core.CardData.Factories.AbundantHarvestFactory.ResolveChoice(game.Alice,
-                    Majik.Core.CardData.Factories.AbundantHarvestFactory.ChooseLand);
-                Assert.Null(harvest.PutInHand);
+                var ctx = new Majik.Core.Abilities.ResolutionContext(game.Alice, null, game.Context(game.Alice), []);
+                var harvest = LibraryRevealUntil.ResolveAsync(game.Alice, ctx, "reveal until land", RevealMatch.Land,
+                    RevealHitDestination.Hand, RevealRemainderDestination.RandomBottom);
+                Assert.True(harvest.IsCompletedSuccessfully);
+                Assert.Same(forest, harvest.Result.Found);
+                Assert.Null(harvest.Result.Move);
                 Assert.Empty(game.Alice.Zones.Hand.CardsView);
                 Assert.Equal(new ICard[] { forest, island }, game.Alice.Zones.Library.CardsView);
                 Assert.Equal(original, forest.Ref);
