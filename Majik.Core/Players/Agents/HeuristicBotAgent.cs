@@ -1488,7 +1488,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
+            TollJudge.Attacks(declaring, SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks)))));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably

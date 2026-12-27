@@ -142,7 +142,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
     // a counter, a keyword grant or tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))")]
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))|, then (?=[^,.]+ get \+)")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
@@ -165,6 +165,13 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 {
                     Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
                 };
+                continue;
+            }
+            if (words is { Draws: > 0, Subject.Length: 0 } && Changes().Match(part) is { Success: true } pump
+                && pump.Groups["p"].Success && !pump.Groups["kw"].Success)
+            {
+                words = words with { Subject = pump.Groups["subject"].Value,
+                    Power = Signed(pump.Groups["p"]), Toughness = Signed(pump.Groups["t"]) };
                 continue;
             }
             if (Restricts().IsMatch(lower))

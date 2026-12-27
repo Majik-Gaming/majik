@@ -49,6 +49,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly TurnChangeGroupInstructionGame _group = new();
 
     internal override string Id => "joined";
 
@@ -58,7 +59,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
         if (at is PlayerDrawsEventGame
             && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
-                || Steps.TryGetValue(words, out var step) && step.Draws > 0))
+                || words == DrawThenPump || Steps.TryGetValue(words, out var step) && step.Draws > 0))
             return PlayerDrawsEventGame.DrawAgain(head);
         return at is WatchedEntryEventGame && words.Contains(" creature token", StringComparison.Ordinal)
             ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
@@ -69,10 +70,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
+    private const string GroupPump = "Klingons and Warriors you control get +2/+2 until end of turn";
+    private const string DrawThenPump = "draw a card, then " + GroupPump;
+
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, DrawThenPump, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -82,6 +86,11 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             var foe = game.Players.Last(seat => seat != you);
             for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([foe]);
+            return;
+        }
+        if (words == DrawThenPump)
+        {
+            _group.Arrange(game, you, source, head, GroupPump);
             return;
         }
         if (words == ThatPlayerAndYou) return;
@@ -135,6 +144,12 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 Assert.Equal(times, source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
                 Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
             };
+        }
+        if (words == DrawThenPump)
+        {
+            var draw = WatchSteps(game, you, new Change(Draws: 1));
+            var pump = _group.Watch(game, you, source, GroupPump);
+            return times => { draw(times); pump(times); };
         }
         if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
         var (draws, yours, theirs) = Wordings[words];

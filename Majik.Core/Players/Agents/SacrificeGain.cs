@@ -157,6 +157,7 @@ public static class SacrificeGain
     internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)
     {
         var self = context.Controller;
+        if (SacrificeAttackPolicy.ValueBeforeBlocks(effect, context, fodder) is { } combatGain) return combatGain;
         if (TurnChangeRows.Of(effect) is { } change && context.SourceCard is { } source)
         {
             if (context.SourceHasLeft && change.Who is Affected.ThisObject) return 0;

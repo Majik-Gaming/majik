@@ -14,7 +14,7 @@ namespace Majik.Bot.Combat;
 public static class LegalAttacks
 {
     public static CombatPlan Ensure(GameContext ctx, CombatPlan plan) =>
-        CountedAttackPumpPolicy.Improve(ctx, Search.DrawRule.KeepAttackersHome(ctx, TollJudge.Attacks(ctx, plan)));
+        CountedAttackPumpPolicy.Improve(ctx, Search.DrawRule.KeepAttackersHome(ctx, TollJudge.Attacks(ctx, SacrificeAttackPolicy.Improve(ctx, plan))));
 
     /// <summary>
     /// The opponent a one-defender attack search is run against: the biggest
