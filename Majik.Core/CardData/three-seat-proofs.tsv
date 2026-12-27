@@ -164,6 +164,7 @@ Drossclaw	3	each opponent	AttachedAttackThreeSeatTests.BothOpponentsOfTheEquipme
 Dry Spell	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Dry Spell deals 1 damage to each creature and each player.
 Duress	1	target opponent	ThreeSeatTargetOpponentTests.ADiscardSpell_TakesACardFromTheTargetedOpponentsHand	Target opponent reveals their hand. You choose a noncreature, nonland card from it. That player discards that card.
 Earthquake	1	each player	ThreeSeatEachPlayerTests.Earthquake_DamagesEachPlayerAndEachCreatureWithoutFlying	Earthquake deals X damage to each creature without flying and each player.
+Echo of Eons	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their hand and graveyard into their library, then draws seven cards.
 Eidolon of Rhetoric	1	each player	ThreeSeatEachPlayerTests.EachPlayer_CastsOnlyOneSpellATurn	Each player can't cast more than one spell each turn.
 Elas il-Kor, Sadistic Pilgrim	3	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature you control dies, each opponent loses 1 life.
 Elderfang Venom	2	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_DrainsBothOpponents	Whenever an Elf you control dies, each opponent loses 1 life and you gain 1 life.
@@ -386,6 +387,7 @@ Mikokoro, Center of the Sea	2	each player	ThreeSeatEachPlayerTests.Mikokoro_Each
 Mind Sculpt	1	target opponent	ThreeSeatTargetOpponentTests.MindSculpt_TheTargetedOpponentMillsSeven	Target opponent mills seven cards.
 Mind's Eye	1	an opponent	ThreeSeatMayPayTests.MindsEye_AsksForEachCardEitherOpponentDraws	Whenever an opponent draws a card, you may pay {1}. If you do, draw a card.
 Mindcrank	1	an opponent	ThreeSeatAnOpponentTests.Mindcrank_MillsWhicheverOpponentLostLife	Whenever an opponent loses life, that player mills that many cards.
+Mnemonic Nexus	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their graveyard into their library.
 Mogg Jailer	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 2 or less.
 Mogg Sentry	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a spell, this creature gets +2/+2 until end of turn.
 Molten Gatekeeper	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Whenever another creature you control enters, this creature deals 1 damage to each opponent.
@@ -586,6 +588,7 @@ Tidebinder Mage	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTa
 Tidehollow Sculler	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand and you choose a nonland card from it. Exile that card.
 Tidus, Blitzball Star	2	an opponent	ThreeSeatTapTriggerTests.TheTriggerTapsTheThirdSeatsCreatureAlone	Whenever Tidus attacks, tap target creature an opponent controls.
 Timely Reinforcements	1	an opponent	ThreeSeatAnOpponentTests.TimelyReinforcements_ComparesWithTheThirdSeat	If you have less life than an opponent, you gain 6 life. If you control fewer creatures than an opponent, create three 1/1 white Soldier creature tokens.
+Timetwister	1	each player	ThreeSeatShuffleRedrawTests.EachPlayerShufflesAndDrawsAsPrinted	Each player shuffles their hand and graveyard into their library, then draws seven cards.
 Tourach, Dread Cantor	3	an opponent	ThreeSeatAnOpponentTests.Tourach_GrowsWhenEitherOpponentDiscards	Whenever an opponent discards a card, put a +1/+1 counter on Tourach.
 Tourach, Dread Cantor	4	target opponent	ThreeSeatTargetOpponentTests.Tourach_Kicked_TheTargetedOpponentDiscardsTwoAtRandom	When Tourach enters, if it was kicked, target opponent discards two cards at random.
 Trade the Helm	1	an opponent	-	Exchange control of target artifact or creature you control and target artifact or creature an opponent controls.

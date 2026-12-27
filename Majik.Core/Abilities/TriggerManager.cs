@@ -1100,7 +1100,9 @@ public class TriggerManager
                     $"{trigger} needs a card's turn history.")).TurnLedger;
                 if (trigger.OnceEachTurnLine is not null && UsedUp(trigger, ledger)) return null;
             }
-            var count = ContinuousEffectsService.TriggerCountFor(trigger, occurrence, source);
+            var count = Layers?.HasTriggerCountRules == true
+                ? ContinuousEffectsService.TriggerCountFor(trigger, occurrence, source, lookingBack: before is not null)
+                : default;
             if (count.Denied) return null;
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences,
                 count.Additional);
@@ -1125,23 +1127,27 @@ public class TriggerManager
     {
         for (var occurrence = 0; occurrence < match.Occurrences; occurrence++)
         {
-            if (AlreadyCountedInBatch(match)) return;
+            if (AlreadyCountedInBatch(match, out var additional)) return;
 
-            // CR 603.2c–d. Deduplicate the cause, then announce each firing independently.
-            for (var firing = 0; firing <= match.AdditionalFirings; firing++)
+            // CR 603.2c-d. Deduplicate the cause, then announce each firing independently.
+            for (var firing = 0; firing <= additional; firing++)
                 PublishOccurrence(match, zoneMatch);
         }
     }
 
-    private static bool AlreadyCountedInBatch(TriggerMatch match) =>
-        match.Ability.Condition is IBatchedTriggerCondition batched && match.Event switch
+    private static bool AlreadyCountedInBatch(TriggerMatch match, out int additional)
+    {
+        additional = match.AdditionalFirings;
+        if (match.Ability.Condition is not IBatchedTriggerCondition batched) return false;
+        var move = match.Event as CardMovedEvent ?? (match.Event as PermanentSacrificedEvent)?.Move;
+        if (move?.Simultaneous is { } group)
         {
-            CardMovedEvent move => move.Simultaneous?.FirstOccurrenceOf(match.Ability) == false,
-            PermanentSacrificedEvent sacrifice => sacrifice.Move?.Simultaneous?.FirstOccurrenceOf(match.Ability) == false,
-            DiscardedEvent discard => !discard.Together.FirstOccurrenceOf(
-                match.Ability, batched.AcrossPlayers ? null : discard.Player),
-            _ => false,
-        };
+            if (!group.FirstOccurrenceOf(match.Ability)) return true;
+            additional += group.TakeAdditionalFirings(match.Ability);
+        }
+        return match.Event is DiscardedEvent discard
+            && !discard.Together.FirstOccurrenceOf(match.Ability, batched.AcrossPlayers ? null : discard.Player);
+    }
 
     private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
     {

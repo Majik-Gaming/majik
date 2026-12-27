@@ -1,0 +1,4 @@
+card	line	proved by	text
+Timetwister	hash	e94fa4e490affadc	
+Timetwister	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Timetwister	1	family:spell-instruction(shuffle-redraw;each player shuffles their hand and graveyard into their library%2C then draws seven cards)	Each player shuffles their hand and graveyard into their library, then draws seven cards.

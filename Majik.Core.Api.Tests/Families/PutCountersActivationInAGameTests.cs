@@ -7,9 +7,11 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,7 +20,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// "[costs]: Put N +1/+1 counters on [this, a target, a group, or the enchanted creature].": every card that prints it has
-/// its ability activated in a real game at two and four seats (CR 602.2b, 608.2c, 122.6). Each recipient gets one
+/// its ability activated in a real game at two and four seats (CR 602.2b, 608.2c, 122.6). The same games play
+/// named markers placed on one announced permanent. Each recipient gets one
 /// placement, so a replacement applies once for it (CR 614.16), and a prohibition stops it (CR 614.17).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -91,15 +94,28 @@ public sealed class PutCountersActivationInAGameTests
         if (put.Who is Affected.AttachedHost)
             using (game.Game.EnterScope())
                 source.AttachTo(mine);
-        if (rule == Rule.Doubled) game.Place(game.Alice, "Hardened Scales");
+        var size = put.Counter == CounterType.PlusOnePlusOne;
+        if (rule == Rule.Doubled) game.Place(game.Alice, size ? "Hardened Scales" : "Doubling Season");
         if (rule == Rule.Prohibited) game.Place(game.Alice, "Solemnity");
 
         var named = new List<Permanent>();
         var sacrificed = Arrange(game, source, frame, named);
-        var before = new[] { source, mine, other, theirs }.Concat(named).ToDictionary(p => p, Counters);
+        Permanent target = mine;
+        if (!size)
+        {
+            var artifact = (Permanent)game.Place(game.Alice, "Sol Ring");
+            using (game.Game.EnterScope())
+                artifact.AddSubtype(CardSubtype.Spacecraft);
+            named.Add(artifact);
+            target = TargetEvaluator.Candidates(frame.Targets[0], game.Context(game.Alice), new TargetChooser(game.Alice, source))
+                .OfType<Permanent>().First(p => p.Controller == game.Alice && p != source);
+        }
+
+        var before = new[] { source, mine, other, theirs }.Concat(named)
+            .ToDictionary(p => p, p => p.Counters.Count(put.Counter));
         var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
 
-        var targets = put.Who is Affected.Target ? new object[] { mine } : [];
+        var targets = put.Who is Affected.Target ? new object[] { target } : [];
         (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
         CostsArePaid(game, source, frame, sacrificed);
         placements.Should().BeEmpty("the counters wait for the ability to resolve");
@@ -108,20 +124,25 @@ public sealed class PutCountersActivationInAGameTests
         Permanent[] recipients = put.Who switch
         {
             Affected.ThisObject => [source],
-            Affected.Target => [mine],
+            Affected.Target => [target],
             Affected.AttachedHost => [mine],
             // The permanents tapped for the cost are of the group as well ("each Merfolk you control").
             _ => [.. Group(words, source, mine, other), .. named],
         };
         recipients = [.. recipients.Where(p => p.Zone == ZoneType.Battlefield && !ReferenceEquals(p, sacrificed))];
-        var each = rule switch { Rule.Prohibited => 0, Rule.Doubled => put.Count + 1, _ => put.Count };
+        var each = rule switch
+        {
+            Rule.Prohibited => 0,
+            Rule.Doubled => size ? put.Count + 1 : 2 * put.Count,
+            _ => put.Count,
+        };
 
         foreach (var (permanent, had) in before)
         {
             if (permanent.Zone != ZoneType.Battlefield) continue;
             // Hardened Scales adds to a creature's counters only (CR 614.16).
-            var gets = rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
-            (Counters(permanent) - had).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
+            var gets = size && rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
+            (permanent.Counters.Count(put.Counter) - had).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
 
         placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
@@ -202,14 +223,9 @@ public sealed class PutCountersActivationInAGameTests
         source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef held
             && held.Costs == frame.Costs && held.Effect == frame.Effect && held.Timing == frame.Timing);
 
-    private static TestGame NewGame(int seats)
-    {
-        var seat = new TestSeat(Deck: ["Plains", "Plains", "Plains", "Plains"]);
-        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
-    }
+    private static TestGame NewGame(int seats) =>
+        Table.New(deck: ["Plains", "Plains", "Plains", "Plains"], atLeast: seats);
 
     private static Permanent Changeling(TestGame game, Majik.Core.Players.Player player) =>
         (Permanent)game.Place(player, "Woodland Changeling");
-
-    private static int Counters(Permanent permanent) => permanent.Counters.Count(CounterType.PlusOnePlusOne);
 }
