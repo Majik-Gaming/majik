@@ -500,6 +500,9 @@ Siege Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When
 Sigarda, Host of Herons	2	an opponent	-	Spells and abilities your opponents control can't cause you to sacrifice permanents.
 Silverquill Charm	1	each opponent	ThreeSeatModalSpellTests.EachOpponentLosesLife_BothDo	Choose one — • Put two +1/+1 counters on target creature. • Exile target creature with power 2 or less. • Each opponent loses 3 life and you gain 3 life.
 Sink into Stupor // Soporific Springs	1	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target spell or nonland permanent an opponent controls to its owner's hand.
+Sins of the Father	1	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	I — Each opponent sacrifices a nontoken creature of their choice.
+Sins of the Father	2	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	II — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.
+Sins of the Father	3	each opponent	SinsOfTheFatherThreeSeatTests.EachChapterReachesBothOpponents	III — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way.
 Sizzle	1	each opponent	ThreeSeatEachOpponentTests.ASpell_HitsEachOpponent	Sizzle deals 3 damage to each opponent.
 Skirmish Rhino	2	each opponent	ThreeSeatOwnEventTests.EachOpponentLosesTheLife	When this creature enters, each opponent loses 2 life and you gain 2 life.
 Skullcap Snail	1	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent exiles a card from their hand.

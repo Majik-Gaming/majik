@@ -29,6 +29,7 @@ internal abstract partial class ChapterEffectProof
     internal static ChapterEffectProof For(ChapterDef frame, Scene scene) => frame.Effect switch
     {
         EffectDef.ExileGraveyard => new GraveyardExile(scene),
+        EffectDef.Destroy or EffectDef.Exile => new Removal(frame, scene),
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
@@ -43,6 +44,13 @@ internal abstract partial class ChapterEffectProof
         {
             yield return words.Replace("target player's", "each player's", StringComparison.Ordinal);
             yield return words.Replace("exiled this way", "in that graveyard", StringComparison.Ordinal);
+        }
+        else if (effect is EffectDef.Destroy or EffectDef.Exile)
+        {
+            yield return effect is EffectDef.Destroy
+                ? words.Replace("destroy ", "exile ", StringComparison.Ordinal)
+                : words.Replace("exile ", "destroy ", StringComparison.Ordinal);
+            yield return words.Replace("target ", "up to one target ", StringComparison.Ordinal);
         }
         else if (effect is EffectDef.CreateCreatureTokens token)
         {

@@ -33,8 +33,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(ChapterLineFamily.FamilyName, ReadAheadFamily.FamilyName)]
-public sealed class ChapterLineInAGameTests
+[PlaysFamily(ChapterLineFamily.FamilyName)]
+public sealed partial class ChapterLineInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
