@@ -25,6 +25,8 @@ public abstract partial record EffectDef
 
         public Seq<EffectDef> Steps { get; }
 
+        public override int? DescribeBorrowedTarget() => Steps[0].DescribeBorrowedTarget();
+
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
             CardText.Families.TurnChangeRows.Question(this, targets);
 

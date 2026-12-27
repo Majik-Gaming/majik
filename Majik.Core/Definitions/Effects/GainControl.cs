@@ -15,14 +15,10 @@ public abstract partial record EffectDef
 
         internal override BotIntent Intent => BotIntent.Removal;
 
-        internal bool EndsThisTurn => Duration == DurationDef.UntilEndOfTurn;
+        private bool EndsThisTurn => Duration == DurationDef.UntilEndOfTurn;
 
-        internal static GainControl? OpeningBorrow(EffectDef? effect) => effect switch
-        {
-            GainControl { EndsThisTurn: true } borrow => borrow,
-            Sequence { Steps: [var first, ..] } => OpeningBorrow(first),
-            _ => null,
-        };
+        public override int? DescribeBorrowedTarget() => EndsThisTurn ? TargetSlot : null;
+
         internal override string? SelfWords => (Duration as DurationDef.Conditional)?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)

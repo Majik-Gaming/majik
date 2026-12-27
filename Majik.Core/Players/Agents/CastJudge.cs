@@ -191,7 +191,7 @@ public static class CastJudge
     // CR 514.2: wait for a turn in which a borrowed attacker can contribute before the control effect ends.
     private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition)
     {
-        if (EffectDef.GainControl.OpeningBorrow(definition.Effect) is not { TargetSlot: var slot }
+        if (definition.Effect?.DescribeBorrowedTarget() is not { } slot
             || (uint)slot >= (uint)definition.TargetRequests.Count) return true;
         var self = game.Self;
         if (game.ActivePlayer != self
@@ -408,7 +408,7 @@ public static class CastJudge
     // What the spell's data says of the slot: harmful, not, or nothing.
     private static bool? Harms(EffectDef? effect, int slot)
     {
-        if (EffectDef.GainControl.OpeningBorrow(effect) is { TargetSlot: var taken } && taken == slot) return true;
+        if (effect?.DescribeBorrowedTarget() == slot) return true;
         if (effect is EffectDef.Sequence sequence)
         {
             foreach (var step in sequence.Steps)
