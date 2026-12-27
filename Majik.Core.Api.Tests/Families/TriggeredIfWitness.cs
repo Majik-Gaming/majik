@@ -44,6 +44,7 @@ internal static partial class TriggeredIfWitness
         condition is Kicked or EntrantNamesConditionGame.Text ||
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal)
+        || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
         || TotalPower().IsMatch(condition) || Read(condition) is not null;
 
     [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]
@@ -125,6 +126,12 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (DeclaredAttackersAgainstYouConditionGame.Minimum(condition) is > 0 and var minimum)
+        {
+            Assert.Equal(new ConditionDef.DeclaredAttackersAgainstYou(minimum), frame.If);
+            return;
+        }
+
         if (condition == EntrantNamesConditionGame.Text)
         {
             Assert.IsType<ConditionDef.EntrantHasNoNamesake>(frame.If);

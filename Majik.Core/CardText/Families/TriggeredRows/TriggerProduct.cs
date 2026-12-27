@@ -77,6 +77,9 @@ internal enum TriggerOffer
 
     /// <summary>The actual spell cast in this event (CR 601.2i, 608.2h).</summary>
     ExactCast = 131072,
+
+    /// <summary>The original cohort of attackers from one declaration (CR 508.1, 508.4).</summary>
+    AttackDeclaration = 262144,
 }
 
 internal enum TriggerAmountKind : byte
