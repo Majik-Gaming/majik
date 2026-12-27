@@ -49,17 +49,17 @@ public sealed class TriggerProductInAGameTests
                     select (On: at.Id, Then: then.Id, Head: head, Words: words)).ToList();
 
         // Only these events keep the source out of instructions that change it. "It" is read after the source's own event.
-        string[] noPermanent = ["attached-attack", "self-death", "self-entry-or-death"];
+        string[] noChangeableSource = ["attached-attack", "enchanted-player-attacked", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
             || pair.Then == "copy-cast" && pair.On != "your-cast"
             || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
                 || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
-            || noPermanent.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
-            || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
+            || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
+            || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
-            || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
+            || noChangeableSource.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)
             || pair.Then is "restrict-combat" or "hold-untap"
                 && pair.Words.StartsWith("that creature", StringComparison.Ordinal) && pair.On != "entry"
             // "That player" is one the event names (CR 603.2): your own draw names nobody.
@@ -87,10 +87,10 @@ public sealed class TriggerProductInAGameTests
                && pair.On.StartsWith("self-entry", StringComparison.Ordinal),
             $"{pair.On}: {pair.Words}"));
         Assert.Equal(
-            TriggerEventGame.All.Where(on => noPermanent.Contains(on.Id)).Sum(on => on.Heads.Count)
+            TriggerEventGame.All.Where(on => noChangeableSource.Contains(on.Id)).Sum(on => on.Heads.Count)
                 * TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id))
                 .Sum(then => then.Words.Count),
-            left.Count(pair => changesTheSource.Contains(pair.Then) && noPermanent.Contains(pair.On)));
+            left.Count(pair => changesTheSource.Contains(pair.Then) && noChangeableSource.Contains(pair.On)));
         Assert.DoesNotContain(left, pair => pair.On == "attached-attack"
             && pair.Words.EndsWith("defending player", StringComparison.Ordinal));
     }

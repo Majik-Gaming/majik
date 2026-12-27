@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	copy-next-instant-or-sorcery	Baseline	passed	CopyNextInstantOrSorceryProofTests.Baseline	-
+spell-instruction	copy-next-instant-or-sorcery	ControlChange	passed	CopyNextInstantOrSorceryProofTests.ControlChange	-
+spell-instruction	copy-next-instant-or-sorcery	LastKnownInformation	passed	CopyNextInstantOrSorceryProofTests.Countered	-
+spell-instruction	copy-next-instant-or-sorcery	ThreeSeats	passed	CopyNextInstantOrSorceryProofTests.ThreeSeats	-
+spell-instruction	copy-next-instant-or-sorcery	Replacement	passed	CopyNextInstantOrSorceryProofTests.GraveyardReplacement	-
+spell-instruction	copy-next-instant-or-sorcery	Copy	passed	CopyNextInstantOrSorceryProofTests.Copy	-

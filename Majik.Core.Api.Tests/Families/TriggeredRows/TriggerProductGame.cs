@@ -148,7 +148,10 @@ internal static class TriggerProductGame
         TriggerInstructionGame then, string words, bool accepts = true, int half = 0)
     {
         // An Aura's source is a fixture Aura the event game attaches as it enters.
-        var card = (Self(head) == "this Aura" || head == AttachedCombatDamageEventGame.Enchanted
+        var card = (on is EnchantedPlayerAttackedEventGame
+                ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef(EnchantCreatureFamily.Host.Player))
+                : Self(head) == "this Aura" || head == AttachedCombatDamageEventGame.Enchanted
                 ? CardDefinition.Enchantment(SourceName, "").WithSubtype(CardSubtype.Aura)
                     .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
                 : on is AttachedAttackEventGame or AttachedCombatDamageEventGame
