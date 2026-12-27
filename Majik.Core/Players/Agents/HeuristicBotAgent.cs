@@ -836,6 +836,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             _aim = null;
             return Task.FromResult(aimed);
         }
+        if (NamedCounterTargetPolicy.Pick(ctx.Self, request) is { } marker) return Task.FromResult(marker);
         // CR 508.7: whose attack to move, the policy shared by both bots.
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);

@@ -59,7 +59,7 @@ internal static class StationPolicy
     }
 
     // The lowest station symbol above the counters.
-    private static int? NextSymbol(Permanent ship, int counters)
+    internal static int? NextSymbol(Permanent ship, int counters)
     {
         int? next = null;
         foreach (var ability in ship.Abilities)

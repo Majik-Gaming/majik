@@ -28,9 +28,15 @@ public sealed class PutCountersActivationFamilyTests
     [InlineData("{T}: Put a +1/+1 counter on each of up to two target creatures.")]
     [InlineData("{3}: Put a +1/+1 counter on this creature. Activate only as a sorcery.")]
     [InlineData("{3}: Put a +1/+1 counter on this creature. Activate only once each turn.")]
+    [InlineData("{T}: Put a charge counter on target artifact.")]
+    [InlineData("{2}, {T}: Put two charge counters on target artifact.")]
+    [InlineData("{1}, {T}: Put two charge counters on target Spacecraft. Activate only as a sorcery.")]
+    [InlineData("{G}{G}: Put a spore counter on target Fungus.")]
+    [InlineData("{1}, {T}: Put a fate counter on another target creature.")]
+    [InlineData("{T}, Remove an oil counter from this land: Put an oil counter on target artifact or creature you control. Activate only as a sorcery.")]
     public void ALineIsReadAndItsCitationReadsBack(string line)
     {
-        var card = Card(line);
+        var card = Card(line, "Artifact Creature Land");
 
         var reading = Family.Read(card, line);
 
@@ -57,6 +63,16 @@ public sealed class PutCountersActivationFamilyTests
     [InlineData("Boast — {4}: Put a +1/+1 counter on this creature.")]
     [InlineData("Exile this card from your graveyard: Put a +1/+1 counter on target creature.")]
     [InlineData("When this creature enters, put a +1/+1 counter on target creature.")]
+    [InlineData("{T}: Put two charge counters on this artifact.")]
+    [InlineData("{T}: Put a charge counter on target player.")]
+    [InlineData("{T}: Put a charge counter on up to one target artifact.")]
+    [InlineData("{T}: Put a charge counter on each of two target artifacts.")]
+    [InlineData("{T}: Put a charge counter on target artifact for each creature you control.")]
+    [InlineData("{T}: Put X charge counters on target artifact.")]
+    [InlineData("{T}: Put a made-up counter on target artifact.")]
+    [InlineData("{T}: Remove a charge counter from target artifact.")]
+    [InlineData("{T}: Move a charge counter from this artifact onto target artifact.")]
+    [InlineData("When this creature enters, put a charge counter on target artifact.")]
     public void AnotherShapeIsLeftAlone(string line) => Family.Read(Card(line), line).Should().BeNull();
 
     // A citation names no face, so two faces that print one line could not be told apart.
