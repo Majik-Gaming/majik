@@ -82,8 +82,6 @@ public sealed class UntapCountCapStaticEffect
     {
         var moved = e;
         if (!ReferenceEquals(moved.Card, _source)) return;
-        // CR 604.1 — a write made from a later event is still this permanent's static ability.
-        using var standing = StandingSource.Of(_source);
         Sync();
     }
 
@@ -92,6 +90,8 @@ public sealed class UntapCountCapStaticEffect
         if (_source.Zone == ZoneType.Battlefield)
         {
             if (_registered) return;
+            // CR 604.1, 702.26b. Both initial attachment and an arrival install the source's own cap.
+            using var standing = StandingSource.Of(_source);
             UntapStepRestrictions.MarkUntapCountCap(_token, _maxCount, _filter, _isActive);
             _registered = true;
         }
