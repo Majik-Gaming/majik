@@ -37,6 +37,7 @@ public sealed partial class VariableBodyTokensInAGameTests
         var reading = family.Read(card, line);
         Assert.NotNull(reading);
         var frame = Assert.IsType<TriggeredAbilityDef>(Assert.Single(family.Define(reading)!.Value));
+        Assert.True((frame.Effect.EventAmountNeeds & TriggerOffer.CastManaSpent) != 0);
         var text = LineText.Bare(line.RecordText);
         Assert.Equal(text, family.TryRender(reading));
         Assert.Equal(frame, Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, card, out _));
@@ -133,6 +134,25 @@ public sealed partial class VariableBodyTokensInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal((2, 2), Assert.Single(Tokens(game.Alice)).PrintedPowerToughness);
+    }
+
+    [Fact]
+    public async Task ThePaidBodyIncludesXAndTheSpellsOtherMana()
+    {
+        using var game = CastWithTargetsInAGameTests.Table(4);
+        game.SetTurn(game.Alice);
+        game.Place(game.Alice, Hellkite);
+        game.Script(game.Alice).QueueX(2);
+        await ScenarioKit.Cast(game, game.Alice, "Blaze", "2R", game.Bob);
+        var spell = Assert.IsType<Majik.Core.Spells.Spell>(game.Services.Stack.Top);
+        Assert.Equal(2, spell.ChosenX);
+        Assert.Equal(3, spell.ManaSpent.Total);
+        await game.ResolveAsync();
+
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal((3, 3), Assert.Single(Tokens(game.Alice)).PrintedPowerToughness);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Empty(Tokens(game.Alice));
     }
 
     [Theory]
