@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "2d761022f2eb19ed9447d0303eaad4373c4823fd",
-    "measured": "2026-12-27T04:42Z",
+    "revision": "c243f5a24f390bc9c69b4820c2481a2a65a2c9f2",
+    "measured": "2026-12-27T05:30Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":9,"deckProblems":0},"fourSeats":{"refusedCards":9,"deckProblems":0}},
@@ -38,15 +38,15 @@
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
-      {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
-      {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
+      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
-      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1347,
+  "missingCards": 1346,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"2d761022f2eb19ed9447d0303eaad4373c4823fd","measured":"2026-12-27T04:42Z","count":34,"names":["Benalish Honor Guard","Boulderfall","Choking Tethers","Crown-Hunter Hireling","Curse of the Swine","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Goblin Assault","Grismold, the Dreadsower","Howler's Heavy","Monologue Tax","Primal Boost","Pyrotechnics","Quakefoot Cyclops","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Squirrel Mob","Stir the Sands","Teach by Example","Vizier of Tumbling Sands","Volley of Boulders","Wiccan, Rising Magician","Windcaller Aven"],"currentDeckCount":2}
+  "beingChecked": {"revision":"c243f5a24f390bc9c69b4820c2481a2a65a2c9f2","measured":"2026-12-27T05:30Z","count":31,"names":["Choking Tethers","Curse of the Swine","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Doublecast","Feral Lightning","Galvanic Iteration","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Loyal Apprentice","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Replication Technique","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Teach by Example","Transcendent Dragon","Tuktuk the Explorer","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":4}
 }
