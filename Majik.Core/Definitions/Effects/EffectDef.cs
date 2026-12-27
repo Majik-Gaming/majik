@@ -89,6 +89,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
 
+    /// <summary>The target slot this instruction takes control of until cleanup before any riders (CR 608.2c, 514.2).</summary>
+    public virtual int? DescribeBorrowedTarget() => null;
+
     /// <summary>What paying buys for the recipients already chosen (CR 603.3d, 608.2b).</summary>
     internal virtual RecipientChange? DescribePaymentBenefit() => DescribeRecipientChange();
 

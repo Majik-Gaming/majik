@@ -21,6 +21,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}"), SacrificeSelf: true),
         new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
+        new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn())),
+        new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn(), ManaColor.Green)),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             ActivationCondition: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(Seq.Of("{C}{C}"), ActivationCondition: new ConditionDef.YouControlAtLeast(5, ObjectFilter.Is(CardType.Land))),
@@ -45,6 +47,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
 
     // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
     private static string[] Expected(TapManaDef frame) => frame.Set is { } set ? ExpectedOfSet(set) :
+        frame.Counted is { } counted ? (counted.Type.HasValue ? ["{0}"] : ["{0}", "{0}", "{0}", "{0}", "{0}"]) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
             .Select(output => frame.SacrificeSelf ? $"sacrificing: {output}" : frame.Price is { } price ? price.Cost + ":" + output
                 : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];

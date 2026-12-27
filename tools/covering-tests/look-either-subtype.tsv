@@ -1,0 +1,6 @@
+Majik.Core/Definitions/Effects/LookForSubtypeCreatureToBattlefield.cs	Majik.Core.Api.Tests	class	Families.LookForSubtypeCreatureInAGameTests	-	Project 350981247: private look and awaited entry
+Majik.Core/Definitions/Effects/LookForSubtypeCreatureToBattlefield.cs	Majik.Core.Api.Tests	class	Families.UreniOfTheUnwrittenInAGameTests	-	Existing single-subtype behavior
+Majik.Core/CardText/LookForSubtypeCreaturePhrase.cs	Majik.Core.Tests	class	CardText.LookForSubtypeCreaturePhraseTests	-	Subtype and numeral wording
+Majik.Core.Tests/CardText/LookForSubtypeCreaturePhraseTests.cs	Majik.Core.Tests	class	CardText.LookForSubtypeCreaturePhraseTests	-	Private creature selection reader cases
+Majik.Core.Tests/Definitions/Cases/LookForSubtypeCreatureToBattlefieldCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural definition cases
+Majik.Core.Api.Tests/Families/LookForSubtypeCreatureInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.LookForSubtypeCreatureInAGameTests	-	Private look, two bot policies and replay

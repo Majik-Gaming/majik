@@ -11,10 +11,15 @@ public abstract partial record EffectDef
     /// <summary>Gain control of one still-legal target for the stated duration (CR 608.2b, 611.2a-b, 613.1b).</summary>
     public sealed record GainControl(int TargetSlot) : EffectDef
     {
-        public DurationDef.Conditional? Duration { get; init; }
+        public DurationDef? Duration { get; init; }
 
         internal override BotIntent Intent => BotIntent.Removal;
-        internal override string? SelfWords => Duration?.SourceWords;
+
+        private bool EndsThisTurn => Duration == DurationDef.UntilEndOfTurn;
+
+        public override int? DescribeBorrowedTarget() => EndsThisTurn ? TargetSlot : null;
+
+        internal override string? SelfWords => (Duration as DurationDef.Conditional)?.SourceWords;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -30,8 +35,10 @@ public abstract partial record EffectDef
 
             if (Duration is null)
                 effects.Register(ControlEffects.Gain(permanent, context.Controller), context.Resolution);
-            else if (context.CurrentSource is { Zone: ZoneType.Battlefield } source)
-                effects.Register(ControlEffects.GainWhile(permanent, context.Controller, source, Duration), context.Resolution);
+            else if (EndsThisTurn)
+                effects.Register(ControlEffects.GainUntilEndOfTurn(permanent, context.Controller), context.Resolution);
+            else if (Duration is DurationDef.Conditional condition && context.CurrentSource is { Zone: ZoneType.Battlefield } source)
+                effects.Register(ControlEffects.GainWhile(permanent, context.Controller, source, condition), context.Resolution);
             return ValueTask.CompletedTask;
         }
     }

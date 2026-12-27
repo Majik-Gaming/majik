@@ -798,7 +798,10 @@ public class Player
 
     /// <summary><see cref="LoseLife"/> without the announcement, as
     /// <see cref="ApplyLifeGain"/>.</summary>
-    internal LifeChangedEvent? ApplyLifeLoss(int amount)
+    internal LifeChangedEvent? ApplyLifeLoss(int amount) => CommitLifeLoss(PrepareLifeLoss(amount));
+
+    /// <summary>Offer one loss to replacements before any totals in its event change (CR 119.8, 614.1).</summary>
+    internal int PrepareLifeLoss(int amount)
     {
         if (amount < 0)
         {
@@ -814,18 +817,23 @@ public class Player
         // resolve at all); this backstop covers any residual caller.
         if (_hasLost || amount == 0)
         {
-            return null;
+            return 0;
         }
 
         // CR 614, 119.8 — "can't lose life" and loss replacements.
         if (Replacements != null)
         {
             var replaced = Replacements.Apply(new LifeLossIntent(this, amount));
-            if (replaced == null) return null;
+            if (replaced == null) return 0;
             amount = Math.Max(0, replaced.Amount);
         }
 
-        if (amount == 0) return null;
+        return amount;
+    }
+
+    internal LifeChangedEvent? CommitLifeLoss(int amount)
+    {
+        if (_hasLost || amount == 0) return null;
         var previous = _lifeTotal.Value;
         _lifeTotal = _lifeTotal.Subtract(amount);
 

@@ -435,11 +435,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
+        var rebound = CastJudge.ReboundValue(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue
                 + SequencingBonus(card, ctx, sorceryWindow, intent)
+                + rebound
                 + vanillaPenalty));
         }
         // Alt-cost bids: cheapest alt strictly cheaper than printed cost
@@ -451,7 +453,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
-            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + vanillaPenalty));
+            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + rebound + vanillaPenalty));
         }
     }
 
@@ -582,8 +584,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            // No mill, and no look into an empty library.
-            .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
+            // Judge library activations from public information and keep the reveal source for combat.
+            .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
+                && RevealDamageActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
@@ -819,6 +822,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (request.CopyRetarget is { } retarget)
         {
             var foe = OpponentThreat.Top(ctx, ctx.Self);
@@ -828,6 +832,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                         request.Description, request.Intent)
                     : 0, out _));
         }
+        if (request.Effect is { } borrowing && borrowing.DescribeBorrowedTarget() == request.RequirementIndex)
+            return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
+                .OrderByDescending(candidate => BorrowedCreaturePolicy.Worth(candidate, ctx.Self, borrowing)).Take(request.MinTargets).ToArray());
         var label = (request.Description ?? "").ToLowerInvariant();
         var opponent = OpponentThreat.Top(ctx, ctx.Self);
         // Prefer self-side targets when the request's BotIntent flags a
@@ -1132,9 +1139,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
         CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
         || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
-            && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
+            && (CastJudge.WaitsForOwnMainBonus(ctx, card, definition)
+                || !CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
+                || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback
                     && !CastJudge.OpensOwnManaFlashback(ctx, card, alternative)))
@@ -1801,7 +1810,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<ICard?> ChooseLibraryPickAsync(
         GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
-        => Task.FromResult<ICard?>(candidates.Count > 0 ? candidates[0] : null);
+        => Task.FromResult(ctx?.LibraryDistribution?.ToBattlefield == true
+            ? HandEntryPolicy.Best(candidates, optional)
+            : candidates.Count > 0 ? candidates[0] : null);
 
     /// <summary>
     /// CR 701.15 — reveal-and-choose heuristic. Picks the highest-mana-

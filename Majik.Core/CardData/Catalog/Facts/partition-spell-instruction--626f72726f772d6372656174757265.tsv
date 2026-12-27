@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	borrow-creature	Baseline	passed	InstructionRowProofTests.BorrowCreature_Baseline	-
+spell-instruction	borrow-creature	ControlChange	passed	InstructionRowProofTests.BorrowCreature_ControlChange	-
+spell-instruction	borrow-creature	LastKnownInformation	passed	InstructionRowProofTests.BorrowCreature_Countered	-
+spell-instruction	borrow-creature	ThreeSeats	passed	InstructionRowProofTests.BorrowCreature_ThreeSeats	-
+spell-instruction	borrow-creature	Replacement	passed	InstructionRowProofTests.BorrowCreature_RestInPeace	-
+spell-instruction	borrow-creature	Copy	passed	InstructionRowProofTests.BorrowCreature_Copy	-

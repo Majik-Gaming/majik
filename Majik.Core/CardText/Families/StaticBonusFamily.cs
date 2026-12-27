@@ -23,11 +23,13 @@ namespace Majik.Core.CardText.Families;
 /// that work from their marker alone (flying, first strike, lifelink, hexproof, haste, and the others of
 /// <see cref="GrantedAbility.WorksFromItsMarker"/> that <see cref="GrantedKeywordFamily"/> reads), or both, joined by
 /// "and has". A list prints as the rules print it: "A", "A and B", "A, B, and C". The reading prints back as the line,
-/// word for word.</para>
+/// word for word. An Equipment's power and toughness change can also come with a pair of protection qualities
+/// (CR 702.16g).</para>
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
-/// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess, protection,
+/// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess,
 /// flanking: step 6 of #3842); a keyword with a condition ("as long as"); a quoted ability (step 4); a count ("for each");
-/// any word after the keywords; a group held to power, toughness or mana value; keywords for a group held to a keyword (CR 613.8); other
+/// other protection shapes, any word after the keywords, a group held to power, toughness or mana value, keywords
+/// for a group held to a keyword (CR 613.8), other
 /// attachments (later steps of #3842); and a line that is no whole line of the card.</para>
 /// <para>Parameters: the subject word, then the change when there is one, then the keywords joined by "|" in printed
 /// order: <c>equipped +1/+1 trample</c>, <c>enchanted -2/-2</c>, <c>equipped deathtouch|lifelink</c>.</para>
@@ -50,11 +52,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     private const string Enchanted = "enchanted";
 
     private static readonly Regex Shape = new(
-        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[a-z ,]+))?|has (?<has>[a-z ,]+))\.$",
+        @"^(?<subject>Equipped|Enchanted) creature (?:gets (?<power>[+-]\d+)/(?<toughness>[+-]\d+)(?: and has (?<gets>[A-Za-z0-9 ,\-]+))?|has (?<has>[a-z ,]+))\.$",
         RegexOptions.CultureInvariant);
 
     private static readonly Regex Parameters = new(
-        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[a-z ]+(?:\|[a-z ]+)*))?$",
+        @"^(?<subject>equipped|enchanted|creatures-you-control|other-creatures-you-control|attacking-creatures-you-control)(?: (?<power>[+-]\d+)/(?<toughness>[+-]\d+))?(?: (?<keywords>[A-Za-z0-9 \-]+(?:\|[A-Za-z0-9 \-]+)*))?$",
         RegexOptions.CultureInvariant);
 
     public StaticBonusFamily() : base("static-bonus", "CR 301.5", "CR 303.4", "CR 611.3a", "CR 613.1f", "CR 613.4c")
@@ -75,7 +77,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     /// <summary>What a reading holds: the subject word, the change of power and toughness, and the keywords as printed.</summary>
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
-        CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false)
+        CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false, ImmutableArray<ProtectionGrantDef> Protections = default)
     {
         internal bool Equipment => Subject == Equipped;
         internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
@@ -96,6 +98,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         { IsGroup: true, Change: not null } => GroupPtControlled,
         { IsGroup: true } => GroupKeywords,
         { Change.Toughness: < 0 } => AttachedLowersToughness,
+        { Change: not null, Protections.IsDefaultOrEmpty: false } => AttachedPtKeywords,
         { Change: not null, Keywords.IsEmpty: false } => AttachedPtKeywords,
         { Change: not null } => AttachedPt,
         _ => AttachedKeywords,
@@ -113,6 +116,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (!card.TypeLine.Contains(equipment ? "Equipment" : "Aura", StringComparison.Ordinal)) return null;
 
         var keywordText = m.Groups["gets"].Success ? m.Groups["gets"].Value : m.Groups["has"].Success ? m.Groups["has"].Value : null;
+        if (equipment && m.Groups["power"].Success && keywordText?.StartsWith(ProtectionFrom, StringComparison.Ordinal) == true)
+            return ReadProtection(line, m.Groups["power"].Value, m.Groups["toughness"].Value, keywordText);
         ImmutableArray<string> keywords = [];
         if (keywordText is not null)
         {
@@ -135,6 +140,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (parts.Group is not null) return PrintGroupOf(parts);
         if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt, parts.ExcludesSource);
         if (parts.IsGroup) return parts.Change is { } all ? PrintControlledPt(all) : PrintGroup(parts);
+        if (!parts.Protections.IsDefaultOrEmpty && parts.Change is { } protectedPt)
+            return $"Equipped creature gets {Signed(protectedPt.Power)}/{Signed(protectedPt.Toughness)} and has {ProtectionFrom}{parts.Protections[0].Text}{AndFrom}{parts.Protections[1].Text}.";
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
         var keywords = parts.Keywords.IsEmpty ? null : $"has {List(parts.Keywords)}";
         return (parts.Change, keywords) switch
@@ -158,6 +165,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
+            { Protections.IsDefaultOrEmpty: false, Change: { } change } =>
+                new AbilityDef.Static(ProtectionEffect(change, parts.Protections)),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         });
     }
@@ -184,6 +193,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
         if (fixedAbility.Effect.Affects is ZoneSelector)
             return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect);
+        if (WritePairedProtection(fixedAbility.Effect) is { } protection) return protection;
         if (Written(fixedAbility) is not { } written) return null;
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
@@ -284,7 +294,14 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         ImmutableArray<string> keywords = [];
         if (m.Groups["keywords"].Success)
         {
-            var items = m.Groups["keywords"].Value.Split('|');
+            var text = m.Groups["keywords"].Value;
+            if (m.Groups["subject"].Value == Equipped && change is not null
+                && text.StartsWith(ProtectionFrom, StringComparison.Ordinal))
+            {
+                var pair = ReadPair(text[ProtectionFrom.Length..], "|");
+                return pair.IsDefault ? null : new Parts(Equipped, change, [], Protections: pair);
+            }
+            var items = text.Split('|');
             if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }

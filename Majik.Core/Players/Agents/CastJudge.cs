@@ -43,21 +43,61 @@ public static partial class CastJudge
         IReadOnlyList<IAdditionalCost>? additional = null)
     {
         var self = game.Self;
-        if (game.CurrentPhase != StepStateType.PreCombatMain || self != game.ActivePlayer || alternative is not null
+        if (game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.PostCombatMain)
+            || self != game.ActivePlayer || alternative is not null
             || card.Zone != ZoneType.Hand || !CurrentCharacteristics.HasType(card, CardType.Sorcery)
-            || !HasAttackedOpponentDiscount(card.Abilities))
+            || !HasAttackedOpponentDiscount(card.Abilities) || !game.CombatStillAhead)
             return false;
 
         var cost = CostReduction.TotalCost(card, self, game.AllPlayers, additional: additional, activePlayer: self);
         if (cost.Generic == 0 || cost.CheapestTotal <= cost.MinimumTotal) return false;
 
         var state = self.Game;
+        var attacked = game.TurnState?.AttackedOpponentsOf(self);
         var opponents = game.AllPlayers.Where(opponent => opponent.IsInGame && opponent != self
+            && attacked?.Contains(opponent.Id) != true
             && state?.AreOpponents(self.Id, opponent.Id) != false).ToArray();
+        if (opponents.Length == 0) return false;
         var effects = state?.Services.Effects;
         return self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(creature =>
             CombatDeclarationRules.AttackerReason(creature, self, effects) is null
             && CombatDeclarationRules.DefendersFor(creature, opponents, effects).Count > 0);
+    }
+
+    /// <summary>Save a worthwhile main-phase bonus during quiet priority. During combat or in response, the
+    /// ordinary cast judgment can still use the off-main instruction (CR 117.1a, 505.1).</summary>
+    public static bool WaitsForOwnMainBonus(GameContext game, ICard card, SpellDefinition definition)
+    {
+        if (definition.Effect is not (EffectDef.IfCastDuringOwnMain or EffectDef.Sequence)
+            || game.IsOwnMainPhase(game.Self) || !game.Stack.IsEmpty
+            || game.CurrentPhase is StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers
+                or StepStateType.DeclareBlockers or StepStateType.CombatDamage or StepStateType.EndOfCombat)
+            return false;
+
+        if (definition.Effect is EffectDef.Sequence steps
+            && !steps.Steps.Any(static step => step is EffectDef.IfCastDuringOwnMain))
+            return false;
+
+        var self = game.Self;
+        var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
+        var chooser = new TargetChooser(self, card, SourceIsSpell: true);
+        var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, game, chooser).ToList()).ToList();
+        var view = new ModeJudge.View(game, self, specs, pools, trackRemoved: false);
+        var probe = new LibraryTakeProbe(self, card, 0, game, [self], DrawsOnly: true);
+        var guarded = definition.Effect is EffectDef.Sequence sequence
+            ? sequence.Steps.OfType<EffectDef.IfCastDuringOwnMain>()
+            : [(EffectDef.IfCastDuringOwnMain)definition.Effect];
+        foreach (var branch in guarded)
+        {
+            var main = branch.DuringMain;
+            var other = branch.Otherwise;
+            var delta = main.ModeWorth(view) - (other?.ModeWorth(view) ?? 0)
+                + 0.05 * (main.LifeChange(probe, self) - (other?.LifeChange(probe, self) ?? 0));
+            if (delta > 0 && main.CardsTakenFromLibrary(probe, self) <= self.Zones.Library.Count)
+                return true;
+        }
+
+        return false;
     }
 
     private static bool HasAttackedOpponentDiscount(IReadOnlyList<IAbility> abilities)
@@ -80,6 +120,7 @@ public static partial class CastJudge
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
+        if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
@@ -98,6 +139,11 @@ public static partial class CastJudge
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
+
+    /// <summary>CR 702.88a. Credit the chance of one more useful cast when comparing hand casts.
+    /// The offer itself is judged again in the upkeep position.</summary>
+    public static int ReboundValue(GameContext game, ICard card) =>
+        card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
 
     // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
     // The real play will still be judged from exile with priority (CR 305.2, 601.3).
@@ -185,9 +231,14 @@ public static partial class CastJudge
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
+        && BorrowingHasAim(game, card, definition)
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    private static bool BorrowingHasAim(GameContext game, ICard card, SpellDefinition definition) =>
+        definition.Effect?.DescribeBorrowedTarget() is not { } slot || (uint)slot >= (uint)definition.TargetRequests.Count
+        || BorrowedCreaturePolicy.HasAim(game, card, definition.TargetRequests[slot].Spec, definition.Effect);
 
     // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
@@ -395,6 +446,7 @@ public static partial class CastJudge
     // What the spell's data says of the slot: harmful, not, or nothing.
     private static bool? Harms(EffectDef? effect, int slot)
     {
+        if (effect?.DescribeBorrowedTarget() == slot) return true;
         if (effect is EffectDef.Sequence sequence)
         {
             foreach (var step in sequence.Steps)

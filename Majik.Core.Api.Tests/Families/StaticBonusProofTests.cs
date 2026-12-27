@@ -340,6 +340,9 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         var extra = parts.Keywords.Contains("Flying", StringComparer.OrdinalIgnoreCase) ? "reach" : "flying";
+        // The paired frame accepts two protections. Substitute an unprinted marker to keep the altered frame buildable.
+        if (!parts.Protections.IsDefaultOrEmpty && parts.Change is { } pt)
+            return node with { Parameters = $"equipped {StaticBonusFamily.Signed(pt.Power)}/{StaticBonusFamily.Signed(pt.Toughness)} {extra}" };
         return node with { Parameters = parts.Keywords.IsEmpty ? $"{node.Parameters} {extra}" : $"{node.Parameters}|{extra}" };
     }
 

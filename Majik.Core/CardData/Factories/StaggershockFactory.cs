@@ -26,9 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   that deals 2 damage via <see cref="Fx.DealDamageAny"/> (CR 115.3 —
 ///   "any target" = creature, player, planeswalker, or battle;
 ///   CR 120.3 / CR 306.7 — planeswalker damage becomes loyalty removal).
-/// - The <b>Rebound rider</b> (CR 702.88) is attached only as a
-///   <see cref="KeywordAbility"/>("Rebound") marker, matching the
-///   <see cref="EphemerateFactory"/> convention.
+/// - Rebound uses the shared stack-exit replacement and upkeep cast (CR 702.88).
 ///
 /// Card shape comes from the embedded JSON (<c>staggershock.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
@@ -37,20 +35,6 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="SpellDefinition"/> needs a target resolver supplied by the
 /// caller's <see cref="GameContext"/> (not expressible in the data-only
 /// JSON schema).
-///
-/// ## Deferred (v1 gap)
-/// - <b>Rebound mechanic</b> (CR 702.88): "If you cast this spell from your
-///   hand, exile it as it resolves. At the beginning of your next upkeep,
-///   you may cast this card from exile without paying its mana cost."
-///   Requires (1) a cast-from-hand replacement that routes Stack → Exile
-///   instead of Stack → Graveyard on resolution (CR 702.88a), and (2) a
-///   delayed triggered ability registered on resolve that fires on the
-///   controller's next upkeep and offers a free-cast prompt from exile
-///   (CR 702.88b). Neither half exists as a reusable primitive today, so
-///   the rider is deferred and only the keyword marker is attached — the
-///   same posture as <see cref="EphemerateFactory"/> (the marker becomes
-///   the wiring point once the "cast from exile without paying" primitive
-///   lands). The damage body is shape-correct without Rebound.
 /// </summary>
 [CardName("Staggershock")]
 public static class StaggershockFactory
@@ -64,7 +48,7 @@ public static class StaggershockFactory
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition and attach the
-    /// Rebound keyword marker (CR 702.88 — rider deferred, see class xmldoc).
+    /// marker the shared rebound mechanism reads (CR 702.88).
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -73,11 +57,7 @@ public static class StaggershockFactory
         var def = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Instant)CardDefinitionFactory.Build(def, owner);
 
-        // CR 702.88 — Rebound marker. The actual rider (exile-on-resolve +
-        // next-upkeep free cast from exile) is deferred; the marker is
-        // attached so oracle audits / KeywordRegistry consumers detect the
-        // keyword without inspecting the SpellDefinition shape.
-        card.AddAbility(new KeywordAbility("Rebound", card, owner));
+        card.AddAbility(new KeywordAbility(Keywords.Rebound.Keyword, card, owner));
 
         return card;
     }
@@ -86,8 +66,7 @@ public static class StaggershockFactory
     /// Build the <see cref="SpellDefinition"/> used when Staggershock is cast.
     /// Single 1..1 "any target" request, no X. On resolution deals
     /// <see cref="Damage"/> (2) damage to the chosen target through
-    /// <see cref="Fx.DealDamageAny"/> (CR 120.3). The Rebound exile-on-resolve
-    /// rider is NOT modelled at this surface (see class xmldoc gap).
+    /// <see cref="Fx.DealDamageAny"/> (CR 120.3).
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object).</param>

@@ -15,6 +15,7 @@ internal sealed class AttackingMostLifePlayerCase : RecordCase<ConditionDef.Atta
 internal sealed class AdditionalCombatCase : RecordCase<EffectDef.AdditionalCombat>
 {
     protected override EffectDef.AdditionalCombat Make() => new();
+    internal override IEnumerable<object> Different() => [new EffectDef.AdditionalCombat(CombatAndMainAfterThisMain: true)];
 }
 
 internal sealed class AttackedWithTotalPowerCase : RecordCase<ConditionDef.AttackedWithTotalPower>

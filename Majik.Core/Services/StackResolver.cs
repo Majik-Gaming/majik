@@ -237,8 +237,16 @@ public class StackResolver
         // CR 608.2n — the printed-type default (or an alt-cost override), then
         // the spell's own exit rules: flashback exiles, buyback returns it to
         // hand, rebound exiles a spell cast from hand (SpellStackExit).
-        if (Majik.Core.Spells.SpellStackExit.Destination(
-                spell, Majik.Core.Spells.StackExitKind.Resolved, GetSpellDestinationZone(spell)) is not { } destinationZone)
+        var intended = GetSpellDestinationZone(spell);
+        if (intended == ZoneType.Graveyard && spell is Spells.Spell { ExileWhenLeavesStack: false } rebounding
+            && card is Card { Owner: not null }
+            && _zoneService is { Replacements: not null } zones && SpellStackExit.CanRebound(rebounding))
+        {
+            if (card.Zone == ZoneType.Stack)
+                await zones.MoveReboundingSpellAsync(rebounding, ctx).ConfigureAwait(false);
+            return;
+        }
+        if (SpellStackExit.Destination(spell, StackExitKind.Resolved, intended) is not { } destinationZone)
         {
             return;
         }

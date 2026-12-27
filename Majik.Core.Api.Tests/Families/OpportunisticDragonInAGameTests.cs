@@ -356,7 +356,7 @@ public sealed partial class OpportunisticDragonInAGameTests(ITestOutputHelper ou
             line => new TriggeredLineProof().PartitionOf(line.Reading) == Partition).Reading;
         var frame = TriggeredLineFamily.Frame(line)!;
         var steps = ((EffectDef.Together)frame.Effect).Changes.ToArray();
-        var lasts = ((EffectDef.GainControl)steps[0]).Duration!;
+        var lasts = (DurationDef.Conditional)((EffectDef.GainControl)steps[0]).Duration!;
         var tapped = new DurationDef.Conditional(Seq.Of(new Majik.Core.Layers.DurationCondition(
             Majik.Core.Layers.DurationObject.Source, Majik.Core.Layers.DurationState.Tapped)), lasts.SourceWords);
         var changed = change switch

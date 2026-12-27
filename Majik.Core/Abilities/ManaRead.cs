@@ -256,6 +256,26 @@ internal static class ManaRead
         new ManaRead<T>(ManaReadFrom.SourceCounters, state => evaluate(source.Counters.Count(kind)
             + (state?.CounterChanges.GetValueOrDefault((source, kind)) ?? 0))).Live;
 
+    internal static void ValidateTapCount(QuantityDef amount)
+    {
+        if (amount is not QuantityDef.OpponentsAttackedThisTurn)
+            throw new InvalidOperationException("Counted tap mana requires a quantity stable during payment. Only opponents attacked this turn is supported.");
+    }
+
+    // CR 508.6, 800.4i, 605.3b. A mana payment neither declares attackers
+    // nor erases earlier attacks. The projection can use the opening amount.
+    internal static Func<Player, ManaCost> CountedTapOutput(QuantityDef amount, ManaColor type)
+    {
+        var last = ManaCost.Zero;
+        return controller =>
+        {
+            var count = amount.For(controller);
+            var cached = last;
+            if (cached.TotalValue == count) return cached;
+            return last = count == 0 ? ManaCost.Zero : ManaCost.OfType(type, count);
+        };
+    }
+
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
 }

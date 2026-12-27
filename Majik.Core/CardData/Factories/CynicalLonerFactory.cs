@@ -8,7 +8,6 @@ using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -50,9 +49,8 @@ namespace Majik.Core.CardData.Factories;
 ///   factory.
 /// - <b>Survival — second-main-phase tutor-to-graveyard (CR 603.1 / 603.4 /
 ///   701.18 / 701.20a)</b> — a <see cref="TriggeredAbility"/> on
-///   <see cref="Triggers.OnStepBegin"/> with
-///   <see cref="StepStateType.PostCombatMain"/> (the controller's own second /
-///   post-combat main phase). "Survival" is reminder-text flavour for the
+///   <see cref="Triggers.OnSecondMainBegin"/> (CR 505.1b).
+///   "Survival" is reminder-text flavour for the
 ///   CR 603.4 <b>intervening-if</b> "if this creature is tapped": the trigger's
 ///   <see cref="TriggeredAbility.InterveningIf"/> re-checks
 ///   <see cref="Permanent.IsTapped"/> both when it would be put on the stack
@@ -152,7 +150,7 @@ public static class CynicalLonerFactory
         //    creature is tapped, you may search your library for a card, put it
         //    into your graveyard, then shuffle."
         // "Survival" is reminder-text flavour for the intervening-if. The second
-        // main phase is StepStateType.PostCombatMain.
+        // main phase is counted by the turn's schedule (CR 505.1b).
         // ----------------------------------------------------------------
         var survivalEffect = new Effect(
             $"{CardName}: Survival — may search library for a card → graveyard, then shuffle",
@@ -162,7 +160,7 @@ public static class CynicalLonerFactory
         var survivalTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: Triggers.OnStepBegin(owner, StepStateType.PostCombatMain),
+            condition: Triggers.OnSecondMainBegin(owner),
             effects: new IEffect[] { survivalEffect },
             // CR 603.4 — intervening-if "if this creature is tapped", re-checked
             // both when the trigger would be put on the stack (CanBePutOnStack)
