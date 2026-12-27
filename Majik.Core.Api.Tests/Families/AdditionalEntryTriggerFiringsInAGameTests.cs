@@ -161,6 +161,49 @@ public sealed class AdditionalEntryTriggerFiringsInAGameTests
         Assert.Equal(26, game.Bob.LifeTotal);
     }
 
+    // CR 603.10: an entry is judged on the board after the event, so a rule that left in it adds nothing.
+    [Fact]
+    public async Task ARuleThatLeavesAsTheLandEntersAddsNothing()
+    {
+        using var game = new TestGame();
+        var yarok = game.Place(game.Alice, Yarok);
+        Watch(game, TriggerDef.ObjectEnters.Landfall);
+        Watch(game, TriggerDef.ObjectEnters.Landfall with { OneOrMore = true });
+        var land = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo([new ZoneMove(yarok, ZoneType.Graveyard, game.Alice),
+                new ZoneMove(land, ZoneType.Battlefield, game.Alice)]);
+
+        Assert.Equal(ZoneType.Graveyard, yarok.Zone);
+        await game.ResolveAsync();
+        Assert.Equal(22, game.Alice.LifeTotal);
+    }
+
+    // CR 603.2d, 707.2: the cause is the object that enters, so a land creature makes Panharmonicon count for landfall.
+    [Fact]
+    public async Task ACopyAddsAFiringAndALandCreatureIsACauseForLandfall()
+    {
+        using var game = new TestGame();
+        var original = Assert.IsAssignableFrom<Permanent>(game.Place(game.Alice, Panharmonicon));
+        Permanent copy;
+        using (game.Game.EnterScope())
+            copy = Assert.Single(Tokens.TokenFactory.CreateCopies(original, game.Alice, zones: game.Services.Zones));
+        Watch(game, TriggerDef.ObjectEnters.Landfall);
+
+        game.Enter(game.Alice, "Dryad Arbor");
+        await game.ResolveAsync();
+        Assert.Equal(23, game.Alice.LifeTotal);
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        Assert.Equal(24, game.Alice.LifeTotal);
+
+        copy.ChangeController(game.Bob);
+        game.Leave(original, ZoneType.Exile);
+        game.Enter(game.Alice, "Dryad Arbor");
+        await game.ResolveAsync();
+        Assert.Equal(25, game.Alice.LifeTotal);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
