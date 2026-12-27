@@ -328,7 +328,7 @@ internal static class TriggerProduct
         new(words, card, trigger.Referent)
         {
             EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
-            HasExactCast = trigger is TriggerDef.SpellCast,
+            HasExactCast = trigger is TriggerDef.SpellCast or TriggerDef.SelfCast,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
         };

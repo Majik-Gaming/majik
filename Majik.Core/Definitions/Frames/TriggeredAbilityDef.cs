@@ -660,7 +660,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect.CopiesTriggeringCast && when is not (TriggerDef.SpellCast or TriggerDef.SpellCastOfChosenCreatureType))
+        if (effect.CopiesTriggeringCast && when is not (TriggerDef.SpellCast or TriggerDef.SpellCastOfChosenCreatureType or TriggerDef.SelfCast))
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)
