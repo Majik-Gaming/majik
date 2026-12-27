@@ -73,8 +73,8 @@ public static class LineText
             : null;
     }
 
-    // CR 716.2b, 721.2b. A face of an adventurer card, as a card with only its own characteristics.
-    internal static CardEntity AdventurerFace(CardEntityFace face) => new()
+    // CR 709.3, 716.2b, 721.2b. One face as a card with only its own characteristics.
+    internal static CardEntity IndividualFace(CardEntityFace face) => new()
     {
         Name = face.Name,
         ManaCost = face.ManaCost,
@@ -98,7 +98,7 @@ public static class LineText
     private static (CardEntity Face, PrintedLine Line)? AdventurerLine(CardEntity card, PrintedLine line, string name)
     {
         if (card.Faces.Where(face => face.Name == name).Take(2).ToArray() is not [var printed]) return null;
-        var face = AdventurerFace(printed);
+        var face = IndividualFace(printed);
         var first = PrintedLines.Of(card).First(other => other.Face == name).Number;
         return (face, PrintedLines.Of(face)[line.Number - first + 1]);
     }
@@ -214,7 +214,7 @@ public static class LineText
     private static bool PrintsAsItsOwnFace(string rendered, string line, CardEntity card) =>
         card.Layout == "adventure"
         && card.Faces.FirstOrDefault(f => line.StartsWith(f.Name + ": ", StringComparison.Ordinal)) is { } face
-        && Prints(rendered, line[(face.Name.Length + 2)..], AdventurerFace(face));
+        && Prints(rendered, line[(face.Name.Length + 2)..], IndividualFace(face));
 
     /// <summary>A line of one face of a card with several, as the card's lines carry it ("Face: text"): the face's name
     /// stays as printed (it labels the line, it does not refer to the source) and the text after it is read as any line.</summary>

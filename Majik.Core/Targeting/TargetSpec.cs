@@ -34,6 +34,20 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     /// <summary>The printed target phrase ("target creature an opponent controls").</summary>
     public string Description { get; init; } = string.Empty;
 
+    /// <summary>One optional battlefield target controlled by each opponent (CR 601.2c).</summary>
+    public bool EachOpponent => SeatBinding?.EachOpponent == true;
+
+    internal TargetSeatLayout.Binding? SeatBinding { get; init; }
+
+    // The announcement fixes this seat for rechecks and for new targets of a copy (CR 608.2b, 707.10).
+    internal Guid? OpponentSeat => SeatBinding?.Seat;
+
+    /// <summary>Repeats this optional battlefield requirement for each opponent (CR 601.2c).</summary>
+    public TargetSpec ForEachOpponent() =>
+        this is { Filter: ZoneSelector { Zone: Zones.ZoneType.Battlefield }, Min: 0, Max: 1, MaximumQuantity: null }
+            ? this with { SeatBinding = TargetSeatLayout.Binding.Declared }
+            : throw new InvalidOperationException("An opponent partition takes up to one battlefield target per seat.");
+
     /// <summary>A spec read from a printed phrase: the engine's reading of the
     /// phrase is the filter (<see cref="Selector.Described"/>), and "another"
     /// in it excludes the source (CR 115.1).</summary>

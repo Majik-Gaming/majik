@@ -393,14 +393,20 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void ValidLiteralSpellingDoesNotExcuseInvalidSource(string source, string issue) =>
         Assert.Contains(UnexpectedText(source), problem => problem.Contains(issue, StringComparison.Ordinal));
 
-    [Fact]
-    public void EachFaceOfAnAdventurerCardIsNamedByItsOwnFace()
+    [Theory]
+    [InlineData("Faerie Guidemother // Gift of the Fae")]
+    [InlineData("Expansion // Explosion")]
+    public void EachFaceIsNamedByItsOwnPrintedFace(string name)
     {
-        var row = WriterTestKit.Pool("Faerie Guidemother // Gift of the Fae");
+        var row = WriterTestKit.Pool(name);
         var written = WriterTestKit.FileOf(row);
+        var front = $"\"{row.Faces[0].Name}\"";
+        var back = $"\"{row.Faces[1].Name}\"";
 
         Assert.Empty(UnexpectedWriter(written, row));
-        Assert.Contains(UnexpectedWriter(written.Replace("\"Gift of the Fae\"", "\"Draw a card.\"", StringComparison.Ordinal), row),
+        Assert.Contains(UnexpectedWriter(written.Replace(back, front, StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+        Assert.Contains(UnexpectedWriter(written.Replace(back, "\"Draw a card.\"", StringComparison.Ordinal), row),
             issue => issue.Contains("unexpected string", StringComparison.Ordinal));
     }
 

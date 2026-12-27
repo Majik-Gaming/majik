@@ -55,8 +55,8 @@ public class DefinitionBuildTests
     // ---- fails closed ----
 
     [Theory]
-    [InlineData(Layout.Split)]
     [InlineData(Layout.Prepare)]
+    [InlineData(Layout.ReversibleCard)]
     [InlineData(Layout.Mutate)]
     public void ALayoutOtherThanNormal_IsRefusedWithTheReason(Layout layout)
     {
@@ -66,6 +66,15 @@ public class DefinitionBuildTests
         var build = () => DefinitionBuild.Build(definition, Alice);
 
         build.Should().Throw<NotSupportedException>().WithMessage($"*{layout}*no handler*");
+    }
+
+    [Fact]
+    public void ASplitDefinitionWithOneFace_IsRefusedWithTheFaceCount()
+    {
+        var definition = new CardDefinition("Fixture Split", Layout.Split, Seq.Of(Firebreather.Faces[0]));
+        var build = () => DefinitionBuild.Build(definition, Alice);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*Split needs 2 printed faces*");
     }
 
     [Fact]

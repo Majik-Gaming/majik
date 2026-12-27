@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defabricate	hash	691495d524a03182	
+Defabricate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Defabricate	1	ModalSpellInAGameTests.EveryModeDoesWhatItsWordsDoAlone, family:modal-spell(one;spell-instruction~Counter target artifact or enchantment spell. If that spell is countered this way%2C exile it instead of putting it into its owner's graveyard|spell-instruction~Counter target activated or triggered ability)	Choose one — • Counter target artifact or enchantment spell. If that spell is countered this way, exile it instead of putting it into its owner's graveyard. • Counter target activated or triggered ability.

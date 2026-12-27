@@ -15,6 +15,15 @@
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
   </PropertyGroup>
 
+  <!-- Keep the test assembly, NuGet state and compiler intermediates of each
+       selection in this project. References keep their regular output paths. -->
+  <PropertyGroup Condition="'$(MAJIK_FOCUS_PROJECT)' == '$(MSBuildProjectName)' And '$(MAJIK_FOCUS_KEY)' != ''">
+    <BaseIntermediateOutputPath>obj/focus/$(MAJIK_FOCUS_KEY)/</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>obj/focus/restore/</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>bin/focus/$(MAJIK_FOCUS_KEY)/</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj/**;bin/**</DefaultItemExcludes>
+  </PropertyGroup>
+
   <!-- Local builds skip analyzers and code-style rules: 43-47% less compiler CPU.
        Source generators and compiler warnings (as errors) are unchanged. CI runs
        everything; before a push run tools/full-check.sh, which runs the analyzers

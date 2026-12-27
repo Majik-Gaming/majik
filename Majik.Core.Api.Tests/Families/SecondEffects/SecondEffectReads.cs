@@ -222,6 +222,11 @@ internal static class SecondEffectReads
                     }
                     if (target.Rules.DistinctFromRequest is not null)
                         Add("target/earlier target", "zone identity", ReadTime.Offer);
+                    if (target.EachOpponent)
+                    {
+                        Add("target/opponent seat", "Controller", ReadTime.Offer);
+                        Add("target/opponent seat", "Controller", ReadTime.Resolve);
+                    }
                     var firstFilterRead = slots.Count;
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Offer);
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Resolve);
