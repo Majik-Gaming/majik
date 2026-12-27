@@ -37,6 +37,7 @@ public sealed partial class SecondRemovalTargetInAGameTests
         var snapshot = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var forward = await ReceiveRemovalOffer(live, prompts, priority);
         Assert.Equal("Exile Glorious Anthem?", forward.YesNoView?.Question);
+        var pendingChoice = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var expected = await Finish(live, prompts, forward, accept: true);
 
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
@@ -47,31 +48,57 @@ public sealed partial class SecondRemovalTargetInAGameTests
         var restoredOffer = await ReceiveRemovalOffer(replay, replayPrompts, await Next(replayPrompts));
         Assert.Equal(forward.YesNoView, restoredOffer.YesNoView);
         Assert.Equal(expected, await Finish(replay, replayPrompts, restoredOffer, accept: true));
+
+        using var forkIds = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+        var forkPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var fork = await GameFacade.FromSnapshot(pendingChoice, () => ReplayPosition(seats),
+            game => game.SubscribePrompts(prompt => forkPrompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var forkOffer = await Next(forkPrompts);
+        Assert.Equal(forward.YesNoView, forkOffer.YesNoView);
+        Assert.NotEqual(expected, await Finish(fork, forkPrompts, forkOffer, accept: false));
+        Assert.Equal(ZoneType.Exile, Find(live, "Glorious Anthem", ZoneType.Exile).Zone);
     }
 
     [Fact]
-    public async Task ATargetOwnerCanLeaveWhileTheResolutionChoiceIsOpen()
+    public async Task TheClientExplainsTheSecondTargetOnAnotherStep()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+        using var facade = ReplayPosition(2);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscribed = facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var current = await CastThroughFacade(facade, prompts, StepStateType.Upkeep);
+        while (!facade.LiveStack.IsEmpty)
+            current = await Send(facade, prompts, current, new PassPriorityCommand());
+
+        Assert.Equal(ZoneType.Exile, Find(facade, "Mind Stone", ZoneType.Exile).Zone);
+        Assert.Equal(ZoneType.Battlefield, Find(facade, "Glorious Anthem").Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATargetOwnerCanLeaveBeforeOrDuringTheResolutionChoice(bool during)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
         using var facade = ReplayPosition(4);
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscribed = facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
         var priority = await CastThroughFacade(facade, prompts);
-        var offer = await ReceiveRemovalOffer(facade, prompts, priority);
         var departed = facade.Seats[2];
         var second = Find(facade, "Glorious Anthem");
+        if (during) await ReceiveRemovalOffer(facade, prompts, priority);
+
         await facade.ConcedeAsync(departed.Id).WaitAsync(HangGuard.Bound);
-        // The pending yes-or-no can remain live or be reissued after the departure. Either way
-        // the departed player's permanent is no longer an object the effect can move (CR 800.4a).
-        if (!facade.LiveStack.IsEmpty)
+        var current = await Next(prompts);
+        while (!facade.LiveStack.IsEmpty)
         {
-            while (prompts.Reader.TryRead(out var renewed)) offer = renewed;
-            if (offer.YesNoView is not null)
-                await facade.SubmitAsync(new ChooseYesNoCommand(true) { PlayerId = offer.PlayerId }).WaitAsync(HangGuard.Bound);
+            Assert.Null(current.YesNoView);
+            current = await Send(facade, prompts, current, new PassPriorityCommand());
         }
 
+        Assert.Null(current.YesNoView);
         Assert.DoesNotContain(second, departed.Zones.Exile.CardsView);
-        Assert.Contains(Find(facade, "Mind Stone", ZoneType.Exile), facade.Bob.Zones.Exile.CardsView);
+        Assert.Equal(ZoneType.Exile, Find(facade, "Mind Stone", ZoneType.Exile).Zone);
     }
 
     [Fact]
@@ -125,23 +152,26 @@ public sealed partial class SecondRemovalTargetInAGameTests
     private static ICard Find(GameFacade facade, string name, ZoneType zone = ZoneType.Battlefield) =>
         facade.Seats.SelectMany(player => player.Zones.GetZone(zone).CardsView).Single(card => card.Name == name);
 
-    private static async Task<PromptDto> CastThroughFacade(GameFacade game, Channel<PromptDto> prompts)
+    private static async Task<PromptDto> CastThroughFacade(GameFacade game, Channel<PromptDto> prompts,
+        StepStateType castStep = StepStateType.PreCombatMain)
     {
         var source = Find(game, Dust, ZoneType.Hand);
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(ReplaySeed)).WaitAsync(HangGuard.Bound);
         var current = await Next(prompts);
-        while (!current.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)))
+        for (var i = 0; i < 40 && !current.ExpectedKinds.Contains(nameof(ChooseTargetsCommand)); i++)
         {
-            var cast = game.CurrentPhase == StepStateType.PreCombatMain && current.PlayerId == game.Alice.Id
+            var cast = game.CurrentPhase == castStep && current.PlayerId == game.Alice.Id
                 && current.LegalActions?.CastableCardIds.Contains(source.InstanceId) == true;
             current = await Send(game, prompts, current,
                 cast ? LiveTable.Cast(source) : SnapshotReplayTests.NextCommand(game, current));
         }
 
+        Assert.Contains(nameof(ChooseTargetsCommand), current.ExpectedKinds);
         var first = Find(game, "Mind Stone").InstanceId;
         var second = Find(game, "Glorious Anthem").InstanceId;
         current = await Send(game, prompts, current, new ChooseTargetsCommand([first]));
         Assert.Contains("optional", current.Label);
+        if (castStep == StepStateType.Upkeep) Assert.Contains("won't be exiled", current.Label);
         Assert.DoesNotContain(current.Candidates!, candidate => candidate.InstanceId == first);
         current = await Send(game, prompts, current, new ChooseTargetsCommand([second]));
         while (game.LiveStack.IsEmpty)
@@ -153,8 +183,9 @@ public sealed partial class SecondRemovalTargetInAGameTests
 
     private static async Task<PromptDto> ReceiveRemovalOffer(GameFacade game, Channel<PromptDto> prompts, PromptDto current)
     {
-        while (current.YesNoView is null)
+        for (var i = 0; i < 8 && current.YesNoView is null; i++)
             current = await Send(game, prompts, current, new PassPriorityCommand());
+        Assert.NotNull(current.YesNoView);
         return current;
     }
 
@@ -162,7 +193,8 @@ public sealed partial class SecondRemovalTargetInAGameTests
     {
         await Send(game, prompts, current, new ChooseYesNoCommand(accept));
         Assert.Equal(ZoneType.Exile, Find(game, "Mind Stone", ZoneType.Exile).Zone);
-        Assert.Equal(ZoneType.Exile, Find(game, "Glorious Anthem", ZoneType.Exile).Zone);
+        var secondZone = accept ? ZoneType.Exile : ZoneType.Battlefield;
+        Assert.Equal(secondZone, Find(game, "Glorious Anthem", secondZone).Zone);
         return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
     }
 

@@ -1,5 +1,6 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Domain.DomainEvents;
@@ -20,6 +21,7 @@ public sealed partial class SecondRemovalTargetInAGameTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
+    [SecondEffectCase]
     public async Task TheSecondChoiceFollowsTheFirstDepartureAndBothRingsTrigger(int seats, bool accept)
     {
         using var game = Table(seats);
@@ -69,7 +71,9 @@ public sealed partial class SecondRemovalTargetInAGameTests
         using var game = Table(seats);
         game.SetTurn(game.Alice);
         var first = game.Place(game.Bob, "Bident of Thassa");
-        Assert.True(await game.CastAsync(game.Alice, PutDust(game), first));
+        game.Script(game.Alice).QueueTargets([first]);
+        game.Script(game.Alice).QueueTargets([]);
+        Assert.True(await game.CastAsync(game.Alice, PutDust(game)));
         Assert.Single(Assert.IsType<Spell>(game.Services.Stack.Top).ChosenTargets);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Exile, first.Zone);
@@ -89,8 +93,16 @@ public sealed partial class SecondRemovalTargetInAGameTests
         var second = (Permanent)game.Place(game.Bob, "Ornithopter");
         Assert.True(await game.CastAsync(game.Alice, PutDust(game), first, second));
 
-        using (game.Game.EnterScope())
+        if (keyword == "Protection from white")
         {
+            var mother = (Permanent)game.Place(game.Bob, "Mother of Runes");
+            mother.ClearSummoningSickness();
+            Assert.True(await game.ActivateAsync(game.Bob, mother.Abilities.OfType<IActivatedAbility>().Single(),
+                stopFirst ? first : second));
+        }
+        else
+        {
+            using var scope = game.Game.EnterScope();
             if (stopFirst) first.AddAbility(new KeywordAbility(keyword, first, game.Bob));
             if (stopSecond) second.AddAbility(new KeywordAbility(keyword, second, game.Bob));
         }
@@ -120,17 +132,17 @@ public sealed partial class SecondRemovalTargetInAGameTests
         Assert.False(onStack.TryRedirectTarget(0, second));
         Assert.False(onStack.TryRedirectTarget(1, first));
 
-        var twin = game.Place(game.Bob, "Twincast", ZoneType.Hand);
-        game.AddMana(game.Bob, "UU");
-        game.Script(game.Bob).QueueTargets([onStack]);
-        game.Script(game.Bob).QueueTargets([copyFirst]);
-        game.Script(game.Bob).OtherTargets = request =>
+        var twin = game.Place(game.Alice, "Twincast", ZoneType.Hand);
+        game.AddMana(game.Alice, "UU");
+        game.Script(game.Alice).QueueTargets([onStack]);
+        game.Script(game.Alice).QueueTargets([copyFirst]);
+        game.Script(game.Alice).OtherTargets = request =>
         {
             Assert.DoesNotContain(copyFirst, request.LegalCandidates);
             return [copySecond];
         };
         game.Script(game.Alice).QueueYesNo(true);
-        Assert.True(await game.CastAsync(game.Bob, twin));
+        Assert.True(await game.CastAsync(game.Alice, twin));
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Exile, copyFirst.Zone);
@@ -146,7 +158,7 @@ public sealed partial class SecondRemovalTargetInAGameTests
     public async Task RelicCrushDestroysBothWhileRestInPeaceStillApplies(int seats)
     {
         using var game = Table(seats);
-        game.SetTurn(game.Alice);
+        game.SetTurn(game.Bob, StepStateType.End);
         var rest = game.Place(game.Bob, "Rest in Peace");
         var stone = game.Place(game.Bob, "Mind Stone");
         var spell = game.Place(game.Alice, Crush, ZoneType.Hand);
@@ -172,6 +184,7 @@ public sealed partial class SecondRemovalTargetInAGameTests
         var first = game.Place(game.Bob, "Bident of Thassa");
         var second = game.Place(twoOpposing ? game.Carol : game.Alice, "Mind Stone");
         var own = game.Place(game.Alice, "Glorious Anthem");
+        for (var i = 0; i < 97; i++) game.Place(game.Alice, "Ornithopter");
         game.SetAgent(game.Alice, clientBot ? BotSeat.Create(game.Alice, "Midrange", seed: 1) : new HeuristicBotAgent());
 
         Assert.True(await game.CastAsync(game.Alice, PutDust(game)));

@@ -73,20 +73,7 @@ public static partial class CastJudge
         var self = game.Self;
         if (request.Effect is EffectDef.Exile { MayExileSecondInOwnMain: true } && !game.IsOwnMainPhase(self)) return [];
 
-        Permanent? best = null;
-        var bestValue = 0;
-        foreach (var candidate in request.LegalCandidates)
-        {
-            if (candidate is not Permanent permanent || (permanent.Controller ?? permanent.Owner) is not { } controller
-                || self == controller || self.Game?.AreOpponents(self.Id, controller.Id) == false
-                || !RequiredTargetsPolicy.Touches(change, permanent)) continue;
-            var value = SacrificeTradePolicy.GiveUpValue(permanent);
-            if (value <= bestValue) continue;
-            best = permanent;
-            bestValue = value;
-        }
-
-        return best is null ? [] : [best];
+        return RequiredTargetsPolicy.BestOpposingPermanent(game, request, change);
     }
 
     /// <summary>Save a worthwhile main-phase bonus during quiet priority. During combat or in response, the

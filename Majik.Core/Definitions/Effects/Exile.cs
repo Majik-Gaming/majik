@@ -63,13 +63,27 @@ public abstract partial record EffectDef
                 || optional.Ref != original) return;
 
             var you = context.Controller;
-            var side = optional.Controller ?? optional.Owner;
-            var intent = side is not null && (side == you || you.Game?.AreOpponents(you.Id, side.Id) == false)
-                ? BotIntent.BenefitsOpponent : BotIntent.Removal;
-            if (await resolution.Decisions.MayAsync(you, resolution.Game, $"Exile {optional.Name}?",
-                    intent, context.SourceName, resolution.Ct).ConfigureAwait(false)
-                && optional.Zone == ZoneType.Battlefield && optional.Ref == original)
+            if (await resolution.Decisions.Ask(Offer(), resolution.Ct).ConfigureAwait(false) && StillThere())
                 await ExilePermanents([optional], context).ConfigureAwait(false);
+
+            bool StillThere() => optional.Zone == ZoneType.Battlefield && optional.Ref == original;
+
+            YesNo Offer()
+            {
+                var side = optional.Controller ?? optional.Owner;
+                var intent = side is not null && (side == you || you.Game?.AreOpponents(you.Id, side.Id) == false)
+                    ? BotIntent.BenefitsOpponent : BotIntent.Removal;
+                return new YesNo(you, resolution.ForObject(new DecisionContext(DecisionReason.May, $"Exile {optional.Name}?")
+                {
+                    View = resolution.Game,
+                    Intent = intent,
+                    SourceName = context.SourceName,
+                }))
+                {
+                    // CR 800.4a: a departure can take this target away while the offer is open.
+                    RebuildAfterDeparture = _ => StillThere() ? Offer() : null,
+                };
+            }
         }
 
         // CR 607.2a: linked to the object the ability is from, even one that has left since (CR 608.2h).
