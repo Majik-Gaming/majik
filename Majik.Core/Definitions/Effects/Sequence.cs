@@ -64,7 +64,10 @@ public abstract partial record EffectDef
         {
             get
             {
-                var checks = Steps.Select(step => step.WouldChangeSpell).ToArray();
+                // A draw of X alone is the draw rule's to judge, which may cast it for nothing; beside others it is one more
+                // instruction that does nothing at X = 0 (CR 120.8).
+                var checks = Steps.Select(step => step.WouldChangeSpell
+                    ?? (step is Draw or PlayersDraw && step.ReadsAnnouncedX ? QuantityDef.AnnouncedX.AboveZero : null)).ToArray();
                 return checks.Contains(null) ? null : probe => checks.Any(check => check!(probe));
             }
         }

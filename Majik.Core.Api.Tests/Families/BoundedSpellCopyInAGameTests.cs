@@ -27,7 +27,7 @@ public sealed partial class BoundedSpellCopyInAGameTests
     private const string Fixture = "Expansion face fixture";
 
     [Fact]
-    public void ThePrintedFaceRoundTripsWhileTheSplitCardRemainsGated()
+    public void ThePrintedFaceRoundTripsAndItsPairIsPlayable()
     {
         var row = ExpansionFace();
         var family = new InstructionSpellFamily();
@@ -38,7 +38,7 @@ public sealed partial class BoundedSpellCopyInAGameTests
         var generated = DefinitionGenerator.Generate(row).Card;
         generated.Should().NotBeNull();
         DefinitionSource.Write(generated!).Should().Contain("SpellManaValueAtMost(4)");
-        CardImplementation.RefusalOf(SplitCard).Should().NotBeNull();
+        CardImplementation.RefusalOf(SplitCard).Should().BeNull();
     }
 
     [Theory]

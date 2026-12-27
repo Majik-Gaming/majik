@@ -62,6 +62,8 @@ public sealed class ModalSeveralBotAnswersAreLegalTests
         game.SetAgent(game.Alice, client
             ? new BotPlayerAgent(game.Alice, new BotConfig("Midrange", Strategy: "heuristic", RandomSeed: 1))
             : new HeuristicBotAgent());
+        // A mode can ask the other player too ("each player may", CR 101.4).
+        game.Script(game.Bob).QueueYesNo(true);
 
         if (await game.CastAsync(game.Alice, spell)) await game.ResolveAsync();
 

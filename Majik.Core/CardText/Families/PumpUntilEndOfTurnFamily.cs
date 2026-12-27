@@ -46,6 +46,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     }
 
     protected override bool ReadsInsetFaces => true;
+    internal override bool ReadsOrdinarySplitSpells => true;
 
     // Keep the common binder and catalog misses out of the grammar.
     internal static bool MayRead(string text) =>
