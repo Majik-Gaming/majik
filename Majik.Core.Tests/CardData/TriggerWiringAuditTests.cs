@@ -81,6 +81,9 @@ public class TriggerWiringAuditTests
             RegexOptions.IgnoreCase);
     }
 
+    // An owner is all these builds need. A guard that always runs starts no game.
+    private static Player Alice() => new("Alice", 20);
+
     private static bool HasTriggerAbility(Majik.Core.Cards.ICard card) =>
         PrintedAbilities.IncludingStationSymbols(card).OfType<ITriggeredAbility>().Any();
 
@@ -301,8 +304,7 @@ public class TriggerWiringAuditTests
     {
         // Soul Warden has a named factory that wires its trigger via JSON.
         // Verifies the factory path works for trigger audit purposes.
-        var alice = new Player("Alice", 20);
-        var card = NamedCardFactory.Create("Soul Warden", alice);
+        var card = NamedCardFactory.Create("Soul Warden", Alice());
         HasTriggerAbility(card).Should().BeTrue(
             "Soul Warden's factory must produce a card with ITriggeredAbility");
     }
@@ -349,14 +351,13 @@ public class TriggerWiringAuditTests
     [InlineData("Whenever you cast a creature spell this turn, draw a card.\nWhen you cycle this card, draw a card.", true, true)]
     public void Synthetic_ATurnScopedSpell_IsFlaggedUnlessEveryTriggerIsWired(string text, bool registers, bool flagged)
     {
-        var alice = new Player("Alice", 20);
         var draw = new EffectDef.Draw(QuantityDef.Of(1));
         EffectDef effect = registers
             ? new EffectDef.RepeatThisTurn(new TriggeredAbilityDef(
                 new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)), draw))
             : draw;
         var built = DefinitionBuild.Build(CardDefinition.Sorcery("Fixture watcher", "{G}").Spell(_ => { }, effect).Build(),
-            alice);
+            Alice());
         var entity = new CardEntity { Name = "Fixture watcher", ManaCost = "{G}", TypeLine = "Sorcery", OracleText = text };
 
         IsMissingATrigger(entity, built, ordinaryIsExcused: false).Should().Be(flagged);
