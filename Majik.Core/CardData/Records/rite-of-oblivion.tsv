@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rite of Oblivion	hash	16220670e4096922	
+Rite of Oblivion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Sorcery
+Rite of Oblivion	1	family:printed-sacrifice-cost(a nonland permanent)	As an additional cost to cast this spell, sacrifice a nonland permanent.
+Rite of Oblivion	2	family:targeted-removal-spell(exile;target nonland permanent)	Exile target nonland permanent.
+Rite of Oblivion	3	family:flashback-keyword({2}{W}{B})	Flashback {2}{W}{B}

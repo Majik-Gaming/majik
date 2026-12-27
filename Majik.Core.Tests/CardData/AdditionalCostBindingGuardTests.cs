@@ -5,6 +5,7 @@ using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -62,6 +63,18 @@ public sealed class AdditionalCostBindingGuardTests
         var clause = AdditionalCostSentence.Find(entity.OracleText)!;
         var factory = new ScryfallCardFactory(Repo);
         var caster = new Player("Alice", 20);
+        if (NamedCardFactory.DeclaredDefinitionOf(name) is { Faces: [var face] } printed
+            && face.Abilities.OfType<PrintedSacrificeDef>().SingleOrDefault() is { } declared)
+        {
+            var parsedCost = AdditionalCostSentence.Parse(clause, null).Should().ContainSingle().Which;
+            var actual = SpellDefinitionResolverFactory.Create(Repo)!(DefinitionBuild.Build(printed, caster), caster, null)!
+                .AdditionalCostsOrEmpty.Should().ContainSingle().Which;
+            foreach (var cost in new[] { parsedCost, actual })
+                cost.Should().BeAssignableTo<IObjectSelectionCost>().Which.Selection
+                    .Matches(declared.Cost.Filter, declared.Cost.Count, null, declared.Cost.Group).Should().BeTrue();
+            return;
+        }
+
         var (definition, source) = factory.LookupSpellDefinitionWithSource(name, caster, _ => null!, card: factory.Create(name, caster));
 
         if (AdditionalCostSentence.IsOptional(clause))

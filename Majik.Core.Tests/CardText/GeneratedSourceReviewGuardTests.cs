@@ -146,6 +146,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("an artifact")]
     [InlineData("an artifact or land")]
     [InlineData("an artifact or creature")]
+    [InlineData("a permanent")]
     [InlineData("another creature")]
     [InlineData("another creature or planeswalker")]
     [InlineData("another creature or token")]
