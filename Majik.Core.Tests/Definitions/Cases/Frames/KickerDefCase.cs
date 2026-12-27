@@ -1,7 +1,5 @@
 using Majik.Core.Abilities;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -22,9 +20,4 @@ internal sealed class KickerDefCase : FrameCase<KickerDef>
 internal sealed class SourceWasKickedCase : RecordCase<ConditionDef.SourceWasKicked>
 {
     protected override ConditionDef.SourceWasKicked Make() => new("Cast Fixture");
-}
-
-internal sealed class CreateNamedLegendaryFlyingTokenCase : RecordCase<EffectDef.CreateNamedLegendaryFlyingToken>
-{
-    protected override EffectDef.CreateNamedLegendaryFlyingToken Make() => new("Token Fixture", 4, 4, ManaColor.Red, CardSubtype.Dragon);
 }

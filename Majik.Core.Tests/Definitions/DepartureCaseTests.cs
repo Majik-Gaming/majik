@@ -70,6 +70,8 @@ public sealed class DepartureCaseTests
     [Theory]
     [InlineData("When this creature dies, create a 0/1 white Goat creature token.", true)]
     [InlineData("Whenever Planted dies, create two 1/1 white Spirit creature tokens with flying.", true)]
+    [InlineData("When this creature dies, create Fixture, the Returned, a legendary 5/5 colorless Golem artifact creature token.", true)]
+    [InlineData("When this creature dies, create Fixture, a legendary 5/5 colorless Golem artifact creature tokens.", false)]
     [InlineData("When another creature dies, create a 1/1 white Spirit creature token.", false)]
     [InlineData("When this creature dies, create a 1/1 white Spirit creature tokens.", false)]
     [InlineData("When this creature dies, create two 1/1 white Spirit creature tokens, then draw a card.", false)]
