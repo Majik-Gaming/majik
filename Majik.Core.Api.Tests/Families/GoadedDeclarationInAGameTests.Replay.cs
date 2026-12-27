@@ -7,6 +7,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Random;
@@ -68,9 +69,14 @@ public sealed partial class GoadedDeclarationInAGameTests
 
     private static async Task<string> Resolve(GameFacade facade, Channel<PromptDto> queue, PromptDto prompt)
     {
+        var counters = new List<CounterAddedEvent>();
+        facade.EventBus.Subscribe<CounterAddedEvent>(counters.Add);
         while (!facade.LiveStack.IsEmpty)
             prompt = await Submit(facade, queue, prompt, new PassPriorityCommand());
-        Assert.Equal(1, Bear(facade.Alice).Counters.Count(CounterType.PlusOnePlusOne));
+        var target = Bear(facade.Alice);
+        var placed = Assert.Single(counters);
+        Assert.Equal((target.Ref, CounterType.PlusOnePlusOne, 1), (placed.Object, placed.CounterType, placed.Amount));
+        Assert.Equal(1, target.Counters.Count(CounterType.PlusOnePlusOne));
         return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
     }
 

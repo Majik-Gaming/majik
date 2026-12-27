@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Combat;
 using Majik.Core.Events;
-using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Domain.DomainEvents;
 
@@ -49,11 +48,12 @@ public class AttackersDeclaredEvent : GameEvent
         return players.Contains(player);
     }
 
-    public AttackersDeclaredEvent(CombatState combat) : this(combat, declared: null) { }
+    public AttackersDeclaredEvent(CombatState combat)
+        : this(combat, combat?.Game.HasGoadedAttacker(combat, declared: null) ?? false) { }
 
-    internal AttackersDeclaredEvent(CombatState combat, IReadOnlyList<AttackerDeclaration>? declared)
+    internal AttackersDeclaredEvent(CombatState combat, bool hasGoadedAttacker)
     {
         Combat = combat ?? throw new ArgumentNullException(nameof(combat));
-        HasGoadedAttacker = combat.Game.HasGoadedAttacker(combat, declared);
+        HasGoadedAttacker = hasGoadedAttacker;
     }
 }

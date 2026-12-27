@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kang, Suspicious Captain	hash	656e5bfa01a748b7	
+Kang, Suspicious Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Legendary Creature — Klingon Warrior Officer 4/4
+Kang, Suspicious Captain	1	family:triggered(watched-event;When ~ enters^ choose target creature an opponent controls. ~ and that creature are goaded for as long as you control ~.)	When Kang enters, choose target creature an opponent controls. Kang and that creature are goaded for as long as you control Kang.
+Kang, Suspicious Captain	2	family:triggered(watched-event;Whenever one or more goaded creatures attack^ put a +1/+1 counter on target creature you control.)	Whenever one or more goaded creatures attack, put a +1/+1 counter on target creature you control.

@@ -11,6 +11,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players;
 using Majik.Core.Random;
@@ -49,7 +50,7 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         using (game.Game.EnterScope())
         {
             Assert.True(game.Game.Goad(you, first));
-            Assert.True(game.Game.Goad(last, second));
+            Assert.True(game.Game.Goad(last, second, DurationDef.Indefinite));
         }
 
         game.Script(you).QueueTargets([target]);
@@ -99,7 +100,7 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
             Assert.Null(game.Game.GoaderIdsInTurnOrder(paired));
         });
         game.Script(foe).QueueAttackers(new CombatPlan([new(paired, defender)]));
-        await game.RunTurnAsync(foe);
+        await game.RunTurnAsync(foe, turn: 3);
         Assert.Equal(4, Counters(ally));
     }
 
@@ -255,6 +256,7 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         var (you, foe) = (game.Alice, game.Bob);
         Listener(game);
         var target = Creature(game, you);
+        var alternative = Creature(game, you);
         var attacker = Creature(game, foe);
         game.SetTurn(foe, StepStateType.DeclareAttackers);
         game.Script(you).QueueTargets([target]);
@@ -262,12 +264,22 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         {
             Assert.True(game.Game.Goad(you, attacker));
             LiveAttack.Announce(LiveAttack.Declare(foe, game.Carol, attacker));
+        }
+
+        var answering = new ScriptedAgent { PlainAnswers = true };
+        var waiting = Fork(player => player.Id == you.Id ? answering : new ScriptedAgent { PlainAnswers = true });
+        Assert.True(waiting.State.IsComplete);
+        var differentTarget = Assert.IsAssignableFrom<Permanent>(waiting.Game.TryGet(alternative.Ref));
+        answering.QueueTargets([differentTarget]);
+        using (waiting.UncheckedDriver.Open()) await waiting.UncheckedDriver.PriorityRoundAsync();
+        Assert.Equal(1, Counters(differentTarget));
+        Assert.Equal(0, Counters(alternative));
+
+        using (game.Game.EnterScope())
             await game.Services.Triggers.PutPendingTriggersOnStackAsync(foe,
                 game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
-        }
         Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
-        var fork = SandboxGame.From(game.Players, new GameRandom(7), _ => new ScriptedAgent { PlainAnswers = true },
-            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var fork = Fork(_ => new ScriptedAgent { PlainAnswers = true });
         Assert.True(fork.State.IsComplete);
         var copy = Assert.IsAssignableFrom<Permanent>(fork.Game.TryGet(target.Ref));
         using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.PriorityRoundAsync();
@@ -276,6 +288,11 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
 
         await game.ResolveAsync();
         Assert.Equal(1, Counters(target));
+        Assert.Equal(0, Counters(alternative));
+
+        SandboxGame Fork(Func<Player, IPlayerAgent> agents) =>
+            SandboxGame.From(game.Players, new GameRandom(7), agents, game.Services.Stack, game.Services.TurnState,
+                EmbeddedCardRepository.Shared);
     }
 
     [Fact]
@@ -316,8 +333,13 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         game.Script(you).QueueTargets([target]);
         WatchFiring(game, you, source);
         game.Script(foe).QueueAttackers(plan);
+        var individuals = game.Record<CreatureAttacksEvent>();
+        var declarations = game.Record<AttackersDeclaredEvent>();
         await game.RunTurnAsync(foe);
         Assert.Equal(1, Counters(target));
+        Assert.Equal(100, individuals.Count);
+        var declaration = Assert.Single(declarations);
+        Assert.All(individuals, attack => Assert.True(attack.Timestamp < declaration.Timestamp));
 
         (long Bytes, double Cpu) Measure(bool hasGoad)
         {

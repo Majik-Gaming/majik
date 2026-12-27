@@ -581,7 +581,7 @@ public sealed class CombatState
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredPowerTotal = power,
                 }),
-            new AttackersDeclaredEvent(combat, plan.Attackers)];
+            new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers))];
     }
 
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the

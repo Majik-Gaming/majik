@@ -124,8 +124,8 @@ public sealed partial class Game
 
         if (declared is not null)
         {
-            foreach (var attack in declared)
-                if (IsGoaded(attack.Attacker)) return true;
+            for (var i = 0; i < declared.Count; i++)
+                if (IsGoaded(declared[i].Attacker)) return true;
         }
         else
         {

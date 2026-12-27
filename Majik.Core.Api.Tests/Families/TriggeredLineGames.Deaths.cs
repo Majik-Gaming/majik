@@ -245,9 +245,9 @@ internal static partial class TriggeredLineGames
             groups.AddRange(victims.Select((victim, i) => (new List<ZoneMove> { Move(victim, i) }, false)));
         }
 
-        // A tap or untap of a target has something to choose as the ability is put on the stack (CR 603.3d). One board for
+        // A targeted instruction has a legal choice when it goes on the stack (CR 603.3d). Use one board for
         // every departure: a second copy of a legend would meet the legend rule.
-        var aimed = words.Own is { Aims: true };
+        var aimed = words.Own is { Aims: true } || words.Counters > 0 && IsTargeted(words.Subject);
         var board = !aimed ? new Board([], [])
             : new Board(Gallery(game, you), Gallery(game, game.Players.First(seat => seat != you))) { Game = game };
         var targets = aimed ? Chosen(words, board, source, you) : null;
