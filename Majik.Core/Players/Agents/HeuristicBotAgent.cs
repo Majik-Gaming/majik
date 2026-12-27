@@ -286,14 +286,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        // Of equal bids the card whose permission ends first comes first: the ranking below keeps the order of equals.
+        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
+            bids = [.. bids.OrderBy(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card))];
+
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var ranked = bids.OrderByDescending(b => b.Priority);
-        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
-            ranked = ranked.ThenBy(b => Keywords.ExilePlayPermission.PlayPriority(b.Card));
-        var best = ranked.FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
