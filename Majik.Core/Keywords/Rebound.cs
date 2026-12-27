@@ -54,6 +54,7 @@ internal static class Rebound
     internal static async ValueTask Resolve(About about, ResolutionContext ctx)
     {
         if (about.StillThere.SingleOrDefault() is not { Zone: ZoneType.Exile } card) return;
+        // CR 702.88b. A cast for an alternative cost: additional costs and taxes are still paid.
         await new ResolvingCastOffer(ctx.Controller, EffectCast.WithoutPaying())
             .FromExileAsync(ctx, card, card.Ref, Keyword).ConfigureAwait(false);
     }

@@ -22,10 +22,10 @@ namespace Majik.Core.CardData.Factories;
 /// Staggershock composes two shapes the engine already supports as far as
 /// v1 goes:
 /// - The <b>burn body</b> is identical to <see cref="ShockFactory"/> /
-///   <see cref="PlayWithFireFactory"/> â€” a single 1..1 "any target" request
-///   that deals 2 damage via <see cref="Fx.DealDamageAny"/> (CR 115.3 â€”
+///   <see cref="PlayWithFireFactory"/> — a single 1..1 "any target" request
+///   that deals 2 damage via <see cref="Fx.DealDamageAny"/> (CR 115.3 —
 ///   "any target" = creature, player, planeswalker, or battle;
-///   CR 120.3 / CR 306.7 â€” planeswalker damage becomes loyalty removal).
+///   CR 120.3 / CR 306.7 — planeswalker damage becomes loyalty removal).
 /// - Rebound uses the shared stack-exit replacement and upkeep cast (CR 702.88).
 ///
 /// Card shape comes from the embedded JSON (<c>staggershock.json</c>) via
@@ -43,12 +43,12 @@ public static class StaggershockFactory
     public const string Slug = "staggershock";
     public const string PrintedManaCost = "{2}{R}";
 
-    /// <summary>CR 119 / CR 120.3 â€” fixed 2 damage to any target.</summary>
+    /// <summary>CR 119 / CR 120.3 — fixed 2 damage to any target.</summary>
     public const int Damage = 2;
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition and attach the
-    /// Rebound keyword marker (CR 702.88 â€” rider deferred, see class xmldoc).
+    /// marker the shared rebound mechanism reads (CR 702.88).
     /// </summary>
     public static Instant Create(Player owner)
     {
@@ -69,7 +69,7 @@ public static class StaggershockFactory
     /// <see cref="Fx.DealDamageAny"/> (CR 120.3).
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
-    /// <see cref="GameContext"/> (chosen target â†’ live game object).</param>
+    /// <see cref="GameContext"/> (chosen target → live game object).</param>
     public static SpellDefinition BuildSpellDefinition(Func<object, object> resolver)
     {
         ArgumentNullException.ThrowIfNull(resolver);

@@ -405,6 +405,7 @@ public sealed class ReboundInAGameTests
         Assert.Empty(Delayed(game));
     }
 
+    /// <summary>CR 702.88b, 601.2f-h: only the mana cost is replaced.</summary>
     [Fact]
     public async Task TheCastFromExileStillPaysTheTaxAndSacrificesACreature()
     {

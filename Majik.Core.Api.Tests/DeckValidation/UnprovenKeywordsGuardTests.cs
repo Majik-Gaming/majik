@@ -195,9 +195,9 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
             .ToList();
 
     /// <summary>
-    /// Keywords the reviewer found listed as enforced although a real game
-    /// does not act on them (#4020 review): each is listed as unproven.
-    /// Fertile Ground is an unproved Aura, Ephemerate is never cast again from exile, and Amalia's
+    /// Keywords the reviewer found listed as enforced without a proven
+    /// mechanism (#4020 review): each is listed as unproven.
+    /// Fertile Ground is an unproved Aura, no reader claims Ephemerate's rebound line yet, and Amalia's
     /// ward does not trigger (#3967).
     /// </summary>
     [Theory]

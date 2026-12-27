@@ -22,14 +22,14 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Distortion Strike composes three shapes the engine already supports:
 /// - The <b>+1/+0 pump</b> mirrors <see cref="DefiantStrikeFactory"/> /
-///   <see cref="MonstrousGrowthFactory"/> â€” a single 1..1 "target creature"
+///   <see cref="MonstrousGrowthFactory"/> — a single 1..1 "target creature"
 ///   <see cref="TargetRequest"/> that registers a
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/>(+1, +0) on the target's
-///   <see cref="Creature.ActiveEffects"/> (CR 613.1g layer 7c; CR 514.2 â€”
+///   <see cref="Creature.ActiveEffects"/> (CR 613.1g layer 7c; CR 514.2 —
 ///   expires in cleanup).
 /// - The <b>can't-be-blocked-this-turn rider</b> mirrors
 ///   <see cref="EarthshakerKhenraFactory"/> /
-///   Rogue's Passage â€” a single-target
+///   Rogue's Passage — a single-target
 ///   <c>RuleEffects.Cant</c> with
 ///   <see cref="CombatRestriction.CannotBeBlocked"/> (CR 509.1b)
 ///   registered on the target's <see cref="Creature.ActiveEffects"/>. The
@@ -42,12 +42,12 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory"/>. The resolve-time body lives in
 /// <see cref="BuildSpellDefinition"/> because a <see cref="SpellDefinition"/>
 /// needs a target resolver supplied by the caller's <see cref="GameContext"/>
-/// (not expressible in the data-only JSON schema) â€” same posture as
+/// (not expressible in the data-only JSON schema) — same posture as
 /// <see cref="DefiantStrikeFactory"/>.
 ///
 /// On resolution the pump and the can't-be-blocked grant share a single
 /// resolution clause (CR 608.2e); both no-op when the target is no longer a
-/// creature on the battlefield (CR 608.2b â€” an illegal target fizzles).
+/// creature on the battlefield (CR 608.2b — an illegal target fizzles).
 /// </summary>
 [CardName("Distortion Strike")]
 public static class DistortionStrikeFactory
@@ -59,12 +59,12 @@ public static class DistortionStrikeFactory
     /// <summary>Layer 7c power bonus (CR 613.1g).</summary>
     public const int PumpPower = 1;
 
-    /// <summary>Layer 7c toughness bonus (CR 613.1g) â€” +0.</summary>
+    /// <summary>Layer 7c toughness bonus (CR 613.1g) — +0.</summary>
     public const int PumpToughness = 0;
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition and attach the
-    /// Rebound keyword marker (CR 702.88 â€” rider deferred, see class xmldoc).
+    /// marker the shared rebound mechanism reads (CR 702.88).
     /// </summary>
     public static Sorcery Create(Player owner)
     {
@@ -85,7 +85,7 @@ public static class DistortionStrikeFactory
     /// it can't-be-blocked-this-turn (CR 509.1b).
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
-    /// <see cref="GameContext"/> (chosen target â†’ live game object).</param>
+    /// <see cref="GameContext"/> (chosen target → live game object).</param>
     public static SpellDefinition BuildSpellDefinition(Func<object, object> resolver) =>
         CardText.Families.CombatRestrictionThisTurnFamily.BindFactorySpell(CardName, null, resolver);
 }
