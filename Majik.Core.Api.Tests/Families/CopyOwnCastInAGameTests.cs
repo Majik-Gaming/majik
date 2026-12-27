@@ -19,6 +19,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
+[Trait("Category", "Guard")]
 public sealed partial class CopyOwnCastInAGameTests
 {
     private const string Line = "When you cast this spell, copy it.";
@@ -204,6 +205,15 @@ public sealed partial class CopyOwnCastInAGameTests
         await game.ResolveAsync();
 
         Assert.Single(Tokens(game.Alice, source.Name));
+    }
+
+    [Fact]
+    public async Task TheWatchedProductPairsThisCastWithItsOwnCopyInstruction()
+    {
+        var product = new TriggerProductInAGameTests();
+        product.ThePairIsInTheProductAndClaimed("self-cast", SelfCastTriggerFamily.Head, "copy-cast", CopyCastRow.OwnCast);
+        await product.EachEventMakesTheInstructionHappenOnce("self-cast", SelfCastTriggerFamily.Head, "copy-cast", CopyCastRow.OwnCast);
+        await product.TheControllerOfAStolenSourceGetsTheInstruction("self-cast", SelfCastTriggerFamily.Head, "copy-cast", CopyCastRow.OwnCast);
     }
 
     private static TestGame NewGame(int seats)

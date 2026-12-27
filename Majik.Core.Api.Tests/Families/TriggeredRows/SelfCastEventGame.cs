@@ -38,6 +38,7 @@ internal sealed class SelfCastEventGame : TriggerEventGame
         game.AddMana(you, "1G");
         Assert.True(await game.CastAsync(you, bystander));
         await game.ResolveAsync();
+        source.SetPrintedManaCost("{0}");
         await Cast(game, you, source);
         var happened = watch();
         await game.ResolveAsync();

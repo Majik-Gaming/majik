@@ -28,10 +28,13 @@ internal sealed class CopyCastRow : TriggerInstructionRow
         _ => null,
     };
 
-    internal override string? Render(EffectDef effect, IRenderer renderer) => effect switch
-    {
-        EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.MayChooseNew } => Words,
-        EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep } => OwnCast,
-        _ => null,
-    };
+    internal override string? Render(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast } copy
+            ? copy.Policy switch
+            {
+                SpellCopyTargetPolicy.MayChooseNew => Words,
+                SpellCopyTargetPolicy.Keep => OwnCast,
+                _ => null,
+            }
+            : null;
 }
