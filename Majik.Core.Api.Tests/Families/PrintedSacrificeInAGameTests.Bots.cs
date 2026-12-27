@@ -11,15 +11,18 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class PrintedSacrificeInAGameTests
 {
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task EachBotKeepsItsBestPermanentAndTradesTheToken(bool clientBot)
+    [InlineData(Rite, "Hill Giant", 4, ZoneType.Exile, true)]
+    [InlineData(Rite, "Hill Giant", 4, ZoneType.Exile, false)]
+    [InlineData("Embrace Oblivion", "Wurmwall Sweeper", 2, ZoneType.Graveyard, true)]
+    [InlineData("Embrace Oblivion", "Wurmwall Sweeper", 2, ZoneType.Graveyard, false)]
+    public async Task EachBotKeepsItsBestPermanentAndTradesTheToken(
+        string spellName, string targetName, int seats, ZoneType destination, bool clientBot)
     {
-        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: 4);
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library, atLeast: seats);
         var you = game.Alice;
-        var rite = game.Place(you, Rite, ZoneType.Hand);
+        var spell = game.Place(you, spellName, ZoneType.Hand);
         var expensive = game.Place(you, "Darksteel Colossus");
-        var target = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var target = game.Place(game.Bob, targetName);
         game.SetTurn(you);
         game.Place(you, "Plains");
         game.Place(you, "Swamp");
@@ -29,20 +32,19 @@ public sealed partial class PrintedSacrificeInAGameTests
         game.SetAgent(you, bot);
 
         Assert.IsNotType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
-        Assert.Equal(ZoneType.Hand, rite.Zone);
+        Assert.Equal(ZoneType.Hand, spell.Zone);
         Assert.Equal(ZoneType.Battlefield, expensive.Zone);
 
         Permanent token;
-        var template = (Permanent)game.Place(game.Bob, "Memnite");
         using (game.Game.EnterScope())
-            token = Assert.Single(TokenFactory.CreateCopies(template, you, 1, game.Services.Zones));
+            token = TokenFactory.CreateOnBattlefield(new TokenFactory.TokenSpec(1, 1), you, game.Services.Zones);
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
-        Assert.Same(rite, cast.Card);
+        Assert.Same(spell, cast.Card);
         Assert.Equal(ZoneType.Battlefield, token.Zone);
         Assert.True(await game.ActAsync(you, cast));
         await game.ResolveAsync();
         Assert.DoesNotContain(token, you.Zones.Battlefield.GetCards());
         Assert.Equal(ZoneType.Battlefield, expensive.Zone);
-        Assert.Equal(ZoneType.Exile, target.Zone);
+        Assert.Equal(destination, target.Zone);
     }
 }
