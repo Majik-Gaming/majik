@@ -582,8 +582,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
-            // No mill, and no look into an empty library.
-            .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
+            // Judge library activations from public information and keep the reveal source for combat.
+            .Where(a => LibraryActivationPolicy.WorthActivating(a, self)
+                && RevealDamageActivationPolicy.Worth(a, ctx) is not false)
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a) || GraveyardReturnPolicy.Judges(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
