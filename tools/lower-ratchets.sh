@@ -15,7 +15,7 @@ python3 scripts/awaited-entry-sites.py --lower
 
 # Each test project runs once, with its registered writer switches.
 runner=()
-if command -v cygpath >/dev/null; then runner=(tools/test-slot.sh --); fi
+if command -v cygpath >/dev/null; then runner=(tools/test-slot.sh --full "lower-ratchets.sh table writers" --); fi
 for project in $(table_rows | cut -d'|' -f6 | sort -u); do
     switches=() filters=()
     while IFS='|' read -r _ _ _ judge switch owner write _; do

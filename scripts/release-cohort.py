@@ -175,8 +175,13 @@ def clean_environment():
 
 
 def run(root, env, args):
-    wrapped = [env["MAJIK_BASH"], "tools/test-slot.sh", "--", "dotnet"] if sys.platform == "win32" else ["dotnet"]
-    return subprocess.run([*wrapped, *args],
+    wrapped = []
+    if sys.platform == "win32":
+        wrapped = [env["MAJIK_BASH"], "tools/test-slot.sh"]
+        if args[0] == "test":
+            wrapped += ["--full", "release-cohort.sh selected writers and guards"]
+        wrapped += ["--"]
+    return subprocess.run([*wrapped, "dotnet", *args],
                           cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
 
 

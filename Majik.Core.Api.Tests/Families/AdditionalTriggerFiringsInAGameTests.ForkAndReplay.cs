@@ -18,25 +18,28 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class AdditionalTriggerFiringsInAGameTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ForkCarriesBothDistinctFiringsAndResolvesThemOnItsOwnBoard(bool stacked)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task ForkCarriesBothDistinctFiringsAndResolvesThemOnItsOwnBoard(bool stacked, bool entry)
     {
         using var live = new TestGame();
         live.SetTurn(live.Alice);
-        var source = (Creature)live.Place(live.Alice, Veyran);
-        var held = live.Place(live.Alice, "Fog", ZoneType.Hand);
-        live.AddMana(live.Alice, "G");
+        var source = (Creature)live.Place(live.Alice, entry ? "Sporemound" : Veyran);
+        if (entry) live.Place(live.Alice, "Yarok, the Desecrated");
+        var held = live.Place(live.Alice, entry ? "Forest" : "Fog", ZoneType.Hand);
+        if (!entry) live.AddMana(live.Alice, "G");
         var before = Fork(live.Game);
         using (before.Driver.Open())
         {
             Assert.True(await before.Driver.ActAsync(before.State.PlayerFor(live.Alice),
-                new PriorityAction.CastSpell(before.State.CardMap[held.InstanceId], [])));
+                Act(before.State.CardMap[held.InstanceId])));
             Assert.Equal(2, before.Game.Services.Triggers.PendingCount);
         }
         Assert.Equal(0, live.Services.Triggers.PendingCount);
 
-        Assert.True(await live.CastAsync(live.Alice, held));
+        Assert.True(await live.ActAsync(live.Alice, Act(held)));
         if (stacked)
             Assert.True(await live.Services.Triggers.PutPendingTriggersOnStackAsync(live.Alice,
                 live.Players.ToDictionary(seat => seat, seat => (IPlayerAgent)live.Script(seat)), live.Context()));
@@ -52,12 +55,19 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
             await copy.Driver.PriorityRoundAsync();
             Assert.Empty(Firings(copy.Game));
             Assert.Equal(ZoneType.Exile, clone.Zone);
+            if (entry) Assert.Equal(2, Tokens(clone.Owner!));
         }
 
         Assert.Equal(originalIds, Firings(live.Game).Select(trigger => trigger.Id));
         await live.ResolveAsync();
-        Assert.Equal((4, 4), (source.GetEffectivePower(), source.GetEffectiveToughness()));
+        if (entry) Assert.Equal(2, Tokens(live.Alice));
+        else Assert.Equal((4, 4), (source.GetEffectivePower(), source.GetEffectiveToughness()));
+
+        PriorityAction Act(ICard card) => entry ? new PriorityAction.PlayLand(card) : new PriorityAction.CastSpell(card, []);
     }
+
+    private static int Tokens(Players.Player player) =>
+        player.Zones.Battlefield.CardsView.OfType<Permanent>().Count(card => card.IsToken);
 
     private static SandboxGame Fork(Game.Game table) => SandboxGame.From(table.Players, new GameRandom(70),
         _ => new ScriptedAgent { PlainAnswers = true }, table.Services.Stack, table.Services.TurnState, table.Services.Cards);
@@ -67,24 +77,28 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
             .Concat(game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>());
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task SavedTriggerOrderAndStackReplayTheSameFirings(bool stacked)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task SavedTriggerOrderAndStackReplayTheSameFirings(bool stacked, bool entry)
     {
         const int seed = 703;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
         using var live = Position();
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
-        var spell = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == "Lightning Bolt");
+        var actionCard = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == (entry ? "Forest" : "Lightning Bolt"));
         await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(seed));
 
         var prompt = await Next(prompts);
         while (prompt.TriggerOptions is null)
         {
-            var command = prompt.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true
-                ? LiveTable.Cast(spell)
-                : prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+            var command = entry && prompt.LegalActions?.PlayableLandIds.Contains(actionCard.InstanceId) == true
+                ? new PlayLandCommand(actionCard.InstanceId)
+                : !entry && prompt.LegalActions?.CastableCardIds.Contains(actionCard.InstanceId) == true
+                    ? LiveTable.Cast(actionCard)
+                    : prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
                     ? new ChooseTargetsCommand([live.Bob.Id])
                     : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))
                         ? new ChooseManaCommand([])
@@ -121,15 +135,21 @@ public sealed partial class AdditionalTriggerFiringsInAGameTests
             Assert.Equal(triggerOrder, game.LiveStack.GetAll().OfType<TriggeredAbility>().Select(trigger => trigger.Id));
             var announced = Fingerprint(game);
             while (game.LiveStack.Count > 0) current = await Answer(game, queue, current, new PassPriorityCommand());
-            var veyran = (Creature)game.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == Veyran);
-            Assert.Equal((4, 4), (veyran.GetEffectivePower(), veyran.GetEffectiveToughness()));
+            if (entry) Assert.Equal(2, Tokens(game.Alice));
+            else
+            {
+                var veyran = (Creature)game.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == Veyran);
+                Assert.Equal((4, 4), (veyran.GetEffectivePower(), veyran.GetEffectiveToughness()));
+            }
             var order = Assert.Single(game.SaveSnapshot().Log, entry => entry.Command is OrderTriggersCommand);
             Assert.Equal(2, order.TriggerEntries?.Count);
             return (announced, Fingerprint(game), JsonSerializer.Serialize(order.TriggerEntries));
         }
 
-        static GameFacade Position() => LiveTable.Create(
-            new Seat(Hand: ["Lightning Bolt"], Battlefield: [Veyran, "Mountain"], Library: ["Mountain"]),
+        GameFacade Position() => LiveTable.Create(
+            entry
+                ? new Seat(Hand: ["Forest"], Battlefield: ["Yarok, the Desecrated", "Sporemound"], Library: ["Forest"])
+                : new Seat(Hand: ["Lightning Bolt"], Battlefield: [Veyran, "Mountain"], Library: ["Mountain"]),
             new Seat(Library: ["Forest"])).Facade;
 
         static string Fingerprint(GameFacade game) =>
