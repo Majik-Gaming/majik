@@ -226,10 +226,11 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         game.SetTurn(game.Alice);
         game.Place(game.Alice, Kor);
         var warriors = Enumerable.Range(0, 3).Select(_ => Put(game, CardSubtype.Warrior)).ToArray();
-        var fodder = shouldPay
-            ? Assert.Single(TokenFactory.CreateCopies((Permanent)game.Place(game.Bob, "Universal Automaton"), game.Alice, 1, game.Services.Zones))
-            : (Permanent)game.Place(game.Alice, "Hill Giant");
+        var fodder = Assert.Single(TokenFactory.CreateCopies((Permanent)game.Place(game.Bob, "Universal Automaton"),
+            game.Alice, 1, game.Services.Zones));
         for (var i = 0; i < (shouldPay ? 1 : 3); i++) game.Place(game.Bob, "Colossal Dreadmaw");
+        if (!shouldPay) game.Services.Replacements.Register(
+            new DrawLimitReplacement((Permanent)game.Place(game.Bob, "Mind Stone"), maximum: 0, opponentsOnly: true));
         game.SetAgent(game.Alice, Bot(game, client));
         var sacrifices = game.Record<PermanentSacrificedEvent>();
 

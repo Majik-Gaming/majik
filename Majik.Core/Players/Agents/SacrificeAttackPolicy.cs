@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
@@ -152,7 +153,8 @@ public static class SacrificeAttackPolicy
         var (effect, draws) = paid.Then is EffectDef.Sequence
             { Steps: [EffectDef.Draw { Count: QuantityDef.Fixed cards }, var next] }
             ? (next, cards.Value) : (paid.Then, 0);
-        if (draws > you.Zones.Library.Count || ChangeOf(effect) is not { } change
+        if (draws > you.Zones.Library.Count && Fx.MayChooseToDraw(you, 1)
+            || ChangeOf(effect) is not { } change
             || change.Who is not (Affected.ThisObject or Affected.Each)) return null;
         var cost = (SacrificeFilteredCost)paid.Price.Bind(new CostContext(source, you) { Resolving = true });
         if (cost.EligiblePermanents(you).FirstOrDefault() is not { } fodder) return null;
