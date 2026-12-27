@@ -19,6 +19,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -133,6 +134,57 @@ public sealed partial class OpponentTokenBatchInAGameTests
         Assert.Equal(ZoneType.Graveyard, saga.Zone);
         Assert.Equal(seats - 1, Tokens(game.Bob).Count());
         Assert.Empty(Tokens(game.Alice));
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task AFinalChapterCopyCountsItsOwnOpponentsAndDoesNotHoldTheSaga(int seats, bool removeOriginal)
+    {
+        using var game = Table(seats);
+        var saga = await ChapterSagaGame.Enter(game, game.Alice, Saga);
+        var stack = game.Services.Stack;
+        using (game.Game.EnterScope())
+        {
+            ChapterSagaGame.Change(game, saga, 1);
+            game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        }
+
+        var original = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
+        var copy = OntoTheStack.TryCopyTrigger(stack, original, game.Bob, game.Services.EventBus);
+        Assert.NotNull(copy);
+        var sagaState = saga.SagaState!;
+        Assert.True(sagaState.ChapterTriggerOnStack);
+        Assert.Equal(2, ChapterSagaGame.Lore(saga));
+        if (seats == 4) game.Game.Leave(game.Players[3], LeaveReason.Conceded);
+        if (removeOriginal)
+        {
+            Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+            Assert.False(sagaState.ChapterTriggerOnStack);
+            // A fork knows the copy as one: it does not hold the Saga there either, and resolves apart from this game.
+            var fork = SandboxGame.From(game.Players, new GameRandom(3), _ => new ScriptedAgent { PlainAnswers = true },
+                stack, game.Services.TurnState, game.Services.Cards);
+            Assert.True(fork.State.IsComplete);
+            Assert.False(((Permanent)fork.State.CardMap[saga.InstanceId]).SagaState!.ChapterTriggerOnStack);
+            using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+            Assert.Equal(2, Tokens(fork.Game.Players[1]).Count());
+            Assert.Empty(Tokens(game.Bob));
+            game.CheckStateBasedActions();
+            Assert.Equal(ZoneType.Graveyard, saga.Zone);
+            Assert.Same(copy, stack.Top);
+        }
+        else game.Leave(saga, ZoneType.Graveyard);
+        var moves = game.Record<CardMovedEvent>();
+
+        await game.ResolveAsync();
+
+        var expected = seats == 4 ? 2 : 1;
+        Assert.Equal(expected, Tokens(game.Bob).Count());
+        Assert.Equal(removeOriginal ? 0 : expected, Tokens(game.Alice).Count());
+        if (seats == 4)
+            Assert.Equal(removeOriginal ? 1 : 2, moves.Where(move => move.Card is Permanent { IsToken: true })
+                .Select(move => move.Simultaneous).Distinct().Count());
     }
 
     [Theory]

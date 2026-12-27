@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sins of the Father	hash	65ff6a6d280e6bc5	
+Sins of the Father	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Enchantment — Saga
+Sins of the Father	1	family:chapter(I;each opponent sacrifices a nontoken creature of their choice)	I — Each opponent sacrifices a nontoken creature of their choice.
+Sins of the Father	2	family:chapter(II;for each opponent; you create a 2/1 red Klingon Warrior creature token with haste)	II — For each opponent, you create a 2/1 red Klingon Warrior creature token with haste.
+Sins of the Father	3	family:chapter(III;exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way)	III — Exile target player's graveyard. Each opponent loses life equal to the number of creature cards exiled this way.

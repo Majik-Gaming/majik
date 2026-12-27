@@ -206,7 +206,8 @@ public sealed class StaticGrantLinesInAGameTests
         creature.Counters.Count(CounterType.PlusOnePlusOne) - creature.Counters.Count(CounterType.MinusOneMinusOne);
 
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
-    internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible, int Pumped, string Looks);
+    internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible,
+        int Pumped, string Looks, bool CreatureEntered);
 
     /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
     /// trigger fire (CR 702.15b).</summary>
@@ -227,13 +228,14 @@ public sealed class StaticGrantLinesInAGameTests
         return new(Says("draw a card") && token != "Clue" && !loots ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
             (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) - (Says("you lose 1 life") ? 1 : 0) + (linked ? 1 : 0), Says("exile the top card") || loots ? 1 : surveilled, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0,
-            look.Success ? look.Value.ToLowerInvariant() : "");
+            look.Success ? look.Value.ToLowerInvariant() : "", IsPrivateCreatureLook(quote));
     }
 
     // Makes the printed quote trigger on its bearer and resolves it.
     internal static async Task<Outcome> Fire(TestGame game, Table table, Permanent bearer, string quote)
     {
         var (you, foe) = (table.You, table.Foe);
+        var candidate = IsPrivateCreatureLook(quote) ? StockPrivateLook(game, you) : null;
         var library = you.Zones.Library.Count;
         var looks = new List<string>();
         game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(e =>
@@ -287,10 +289,28 @@ public sealed class StaticGrantLinesInAGameTests
         var drawn = you.Zones.Hand.Count - hand;
         var grown = Net(bearer) - counters;
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
+        var entered = candidate?.Zone == ZoneType.Battlefield;
         return new(drawn, grown, you.LifeTotal - life,
-            library - you.Zones.Library.Count - drawn, string.Join(',', made),
+            library - you.Zones.Library.Count - drawn - (entered ? 1 : 0), string.Join(',', made),
             other?.HasEffectiveKeyword("indestructible") ?? false, pumped,
-            string.Join(',', looks));
+            string.Join(',', looks), entered);
+    }
+
+    private static bool IsPrivateCreatureLook(string quote)
+    {
+        const string head = "Whenever this creature attacks, ";
+        return quote.StartsWith(head, StringComparison.Ordinal)
+            && LookForSubtypeCreaturePhrase.Read(SliceInfo.Sentence(quote[head.Length..^1])) is not null;
+    }
+
+    private static Card StockPrivateLook(TestGame game, Core.Players.Player you)
+    {
+        var library = you.Zones.Library;
+        var card = game.Place(you, AttackLookForSubtypeCreatureInstructionGame.Witness, ZoneType.Library);
+        library.RemoveCard(card);
+        library.InsertCardAt(0, card);
+        game.Script(you).QueueLibraryPick(options => options.Should().ContainSingle().Which);
+        return card;
     }
 
     internal static bool IsAttackFight(string quote) =>
