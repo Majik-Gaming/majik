@@ -84,8 +84,11 @@ internal enum TriggerOffer
     /// <summary>The mana actually paid for a spell cast (CR 106.1, 601.2h–i), independent of <see cref="Amount"/>.</summary>
     CastManaSpent = 524288,
 
+    /// <summary>The firing names a directly attacked player, so resolution can find their current attackers' controllers (CR 508.6).</summary>
+    OpponentsAttackingThatPlayer = 1048576,
+
     /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
-    CastSource = 1048576,
+    CastSource = 2097152,
 }
 
 internal enum TriggerAmountKind : byte
