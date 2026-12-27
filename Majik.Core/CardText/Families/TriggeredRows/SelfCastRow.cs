@@ -9,7 +9,7 @@ internal sealed class SelfCastRow : WatchedTriggerEventRow<TriggerDef.SelfCast>
 {
     internal override string Id => "self-cast";
     internal override ZoneType FunctionsIn => ZoneType.Stack;
-    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.ExactCast;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.None;
     internal override bool AcceptsInstruction(EffectDef effect) =>
         effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep };
 
