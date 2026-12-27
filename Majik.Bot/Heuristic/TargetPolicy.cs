@@ -30,6 +30,7 @@ public static class TargetPolicy
             return PickNewTargets(ctx, self, request, copy, sink);
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return spell;
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
+        if (RequiredTargetsPolicy.ChooseTapPair(ctx, request) is { } pair) return pair;
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;

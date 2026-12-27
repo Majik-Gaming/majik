@@ -23,10 +23,14 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
     private static bool Joined(string paragraph) => paragraph.Contains(", ", StringComparison.Ordinal)
         || paragraph.Contains(". ", StringComparison.Ordinal) || paragraph.Contains(" and ", StringComparison.Ordinal);
 
-    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
+    {
         // A paragraph a family claims whole is that family's.
-        SpellStepReader.Claim(words.Text, words.Card) is not null ? null
-            : OrderedSteps.Read(words, grammar, new SpellStepReader(words.Card?.Name ?? "", grammar.Targets));
+        if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
+        var instructions = OrderedSteps.Read(words, grammar, new SpellStepReader(words.Card?.Name ?? "", grammar.Targets));
+        // SpellDef rejects a second division. Unread printed paragraphs must not abort the pool scan.
+        return instructions?.Steps.Count(step => step is EffectDef.DivideDamage) > 1 ? null : instructions;
+    }
 
     private protected override bool Accepts(SpellDef spell)
     {
@@ -40,6 +44,13 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 && steps.Steps is
                 [EffectDef.DealDamage { Recipient: Affected.Target { Slot: 0 }, Amount: QuantityDef.X },
                  EffectDef.PlayersDraw { Who: Drawers.Target { Slot: 1 }, Count: QuantityDef.X, CountedByDrawer: false }]);
+        // The division and exact pair of tap targets are separate groups (CR 115.3, 601.2c–d).
+        if (EffectDef.DivideDamage.In(steps) is { } division)
+            return spell.Targets.Count == 2 && steps.Steps.Count(step => step is EffectDef.Tap) == 1
+                && steps.Steps.All(step => step == division || OrderedSteps.Independent(step)
+                    || step is EffectDef.Tap { Who: Affected.Target { Slot: var slot, Distributive: true } }
+                    && slot != division.TargetSlot && (uint)slot < (uint)spell.Targets.Count
+                    && spell.Targets[slot] is { Min: 2, Max: 2 });
         // Listed steps may name a target each; a family's step only the one target of the spell.
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
         return spell.Targets.Count <= 1;

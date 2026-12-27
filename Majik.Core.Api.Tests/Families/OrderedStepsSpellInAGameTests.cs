@@ -61,7 +61,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
-            "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet",
+            "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
             "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
             "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
@@ -144,6 +144,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 if (name == OrdinarySplitSpellsInAGameTests.Integrity)
                     await new OrdinarySplitSpellsInAGameTests().IntegrityAndInterventionUseTheRedSpellReductionAndResolveTheirOwnClause(seats, right: true);
                 else await OrdinarySplitSpellsInAGameTests.PlayDamageAndDraw(name, half, seats);
+            return;
+        }
+        if (DividedSpellStepsInAGameTests.ReadsDivision(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 }) await DividedSpellStepsInAGameTests.PlayWholeSpell(name, seats);
             return;
         }
         if (AnnouncedXHandCast(Family.LinesOf(name)[0].Text))

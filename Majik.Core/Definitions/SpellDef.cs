@@ -99,10 +99,7 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
-                    ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent || SpellCopyPolicy.Of(effect, slot) is not null
-                        ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
+                TargetRequests: [.. Targets.Select((spec, slot) => Request(spec, slot, effect, divided, announcedVariant))],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }
                     ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)
@@ -125,6 +122,18 @@ public sealed record SpellDef : IDefinitionData
             MinModes: modal.Min,
             MaxModes: modal.Max)
             { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
+    }
+
+    private static TargetRequest Request(TargetSpec spec, int slot, EffectDef effect, EffectDef.DivideDamage? divided,
+        bool announcedVariant)
+    {
+        if (divided?.TargetSlot == slot) return TargetRequest.For(spec, divided);
+        if (divided is not null && effect is EffectDef.Instructions steps)
+            for (var i = 0; i < steps.Steps.Count; i++)
+                if (steps.Steps[i] is EffectDef.Tap { Who: Affected.Target target } tap && target.Slot == slot)
+                    return TargetRequest.For(spec, tap);
+        return announcedVariant || spec.EachOpponent || SpellCopyPolicy.Of(effect, slot) is not null
+            ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent);
     }
 }
 

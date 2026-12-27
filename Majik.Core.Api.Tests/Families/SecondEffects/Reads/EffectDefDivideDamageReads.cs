@@ -7,7 +7,8 @@ internal sealed class EffectDefDivideDamageReads : SecondEffectRead<EffectDef.Di
 {
     internal override ReadFlow Read(EffectDef.DivideDamage node, ref ReadContext read)
     {
-        if (read.Reader == InstructionSpellFamily.FamilyName && node.Amount is QuantityDef.Fixed)
+        if (read.Reader is InstructionSpellFamily.FamilyName or OrderedStepsSpellFamily.FamilyName
+            && node.Amount is QuantityDef.Fixed)
         {
             read.Add("target/divided damage", "damage prevention", ReadTime.Resolve);
             read.Add("target/divided damage", "copy targets", ReadTime.Resolve);

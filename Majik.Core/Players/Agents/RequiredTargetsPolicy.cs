@@ -137,6 +137,33 @@ public static class RequiredTargetsPolicy
         return gains.Sum() > costs.Take(added).Sum();
     }
 
+    /// <summary>Rank a required pair of tap targets (CR 601.2c, 701.26a) in one pass over the offered pool.</summary>
+    public static IReadOnlyList<object>? ChooseTapPair(GameContext game, TargetRequest request)
+    {
+        if (request is not { MinTargets: 2, MaxTargets: 2, CopyRetarget: null, Effect: EffectDef.Tap }) return null;
+        Permanent? first = null;
+        Permanent? second = null;
+        var firstValue = int.MinValue;
+        var secondValue = int.MinValue;
+        var self = game.Self;
+        foreach (var candidate in request.LegalCandidates)
+        {
+            if (candidate is not Permanent { Controller: { } controller } permanent) continue;
+            var ours = controller == self || self.Game?.AreOpponents(self.Id, controller.Id) == false;
+            var value = permanent.IsTapped ? 0 : SacrificeTradePolicy.GiveUpValue(permanent) * (ours ? -1 : 1);
+            if (value > firstValue)
+            {
+                (second, secondValue) = (first, firstValue);
+                (first, firstValue) = (permanent, value);
+            }
+            else if (value > secondValue)
+            {
+                (second, secondValue) = (permanent, value);
+            }
+        }
+        return second is not null ? [first!, second] : null;
+    }
+
     /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>
     internal static bool Touches(EffectDef.RecipientChange change, Permanent permanent) =>
         !(change.Destroys && CombatAbilities.HasIndestructible(permanent))
