@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Decisions;
@@ -20,7 +19,6 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>CR 121.6, 614.11. Each draw can suspend play for the player who would draw.</summary>
 [Trait("Category", "DeckCardBehaviour")]
-[OwnCardRows("Exercise the different execution paths to the same draw replacement judge.")]
 public sealed class AwaitedDrawsInAGameTests
 {
     [Theory]
