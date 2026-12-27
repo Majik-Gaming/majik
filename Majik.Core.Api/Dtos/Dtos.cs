@@ -1030,9 +1030,8 @@ public sealed record ManaPaymentViewDto(
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }
 
-    /// <summary>CR 601.2h — set only when floating mana can pay the spell with
-    /// different amounts of mana from Treasures, so which units pay is the
-    /// player's choice; omitted when null.</summary>
+    /// <summary>CR 601.2h. The choice of which floating units to spend when the payment can vary the amount of
+    /// Treasure or turn-duration mana it spends. Omitted when null.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public FloatingManaChoiceDto? FloatingChoice { get; init; }
 }

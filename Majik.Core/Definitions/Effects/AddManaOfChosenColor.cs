@@ -13,31 +13,41 @@ public abstract partial record EffectDef
     /// (CR 106.3, 106.4, 608.2d).</summary>
     public sealed record AddManaOfChosenColor : EffectDef
     {
-        public AddManaOfChosenColor(Seq<ManaColor> colors)
+        public AddManaOfChosenColor(Seq<ManaColor> colors, ManaDuration lasts = ManaDuration.Step)
         {
             if (colors.Count < 2 || colors.Distinct().Count() != colors.Count)
                 throw new ArgumentException("A choice of mana has at least two different colors.", nameof(colors));
             Colors = colors;
+            Lasts = lasts;
         }
 
         public Seq<ManaColor> Colors { get; }
+        public ManaDuration Lasts { get; }
 
         internal override BotIntent Intent => BotIntent.Ramp;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) => writer.Using("Majik.Core.ValueObjects",
-            $"new EffectDef.AddManaOfChosenColor(Seq.Of({string.Join(", ", Colors.Select(c => $"ManaColor.{c}"))}))");
+        internal override string SourceIn(DefinitionSourceWriter writer)
+        {
+            var duration = Lasts == ManaDuration.Step ? "" : writer.Using("Majik.Core.Mana", $", ManaDuration.{Lasts}");
+            return writer.Using("Majik.Core.ValueObjects",
+                $"new EffectDef.AddManaOfChosenColor(Seq.Of({string.Join(", ", Colors.Select(c => $"ManaColor.{c}"))}){duration})");
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var player = context.Controller;
+            if (player.HasLost) return;
             var resolution = context.Resolution;
             var request = new ChoiceRequest(ChoiceKind.PickOne, "Choose a color of mana",
-                Min: 1, Max: 1, Candidates: [.. Colors.Select(c => (object)c)], Intent: BotIntent.Ramp);
+                Min: 1, Max: 1, Candidates: [.. Colors.Select(c => (object)c)], Intent: BotIntent.Ramp)
+                { ProducedManaDuration = Lasts };
             var answer = await resolution.Decisions.Ask(
                 DeclarativeChoice.Of(player, resolution.Game?.AsSeenBy(player), request), resolution.Ct)
                 .ConfigureAwait(false);
-            await player.AddManaToPoolAsync(ManaCost.OfType((ManaColor)answer[0], 1),
-                resolution.ManaSource(context.SourceCard), ManaDuration.Step, resolution).ConfigureAwait(false);
+            // CR 800.4a: a controller who left while choosing adds no mana.
+            if (player.HasLost || answer is not [ManaColor color]) return;
+            await player.AddManaToPoolAsync(ManaCost.OfType(color, 1),
+                resolution.ManaSource(context.SourceCard), Lasts, resolution).ConfigureAwait(false);
         }
     }
 }

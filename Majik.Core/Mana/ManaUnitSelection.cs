@@ -123,25 +123,43 @@ internal static class ManaUnitSelection
     /// pay <paramref name="cost"/> with different amounts of mana from
     /// Treasures (CR 106.3), so which units pay is a choice that matters.
     /// </summary>
-    internal static bool TreasureSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend)
+    internal static bool TreasureSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend) =>
+        MarkedSpendVaries(pool, cost, spend, static unit => unit.Treasure);
+
+    /// <summary>CR 601.2h. Can the player choose how much mana to keep for the rest of the turn?</summary>
+    internal static bool TurnManaSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend) =>
+        MarkedSpendVaries(pool, cost, spend, static unit => unit.Lasts == ManaDuration.Turn);
+
+    private static bool MarkedSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend, Func<ManaUnit, bool> marked)
     {
-        var made = 0;
-        foreach (var unit in pool.Units) if (unit.Treasure) made++;
-        if (made == 0) return false;
+        if (cost.IsZero) return false;
+        var any = false;
+        foreach (var unit in pool.Units)
+        {
+            if (!marked(unit)) continue;
+            any = true;
+            break;
+        }
+        if (!any) return false;
 
-        var units = pool.Units.Where(unit => unit.CanSpendOn(spend)).ToList();
-        // All Treasure mana can still differ: a two-brid symbol takes one unit or two.
-        if (!units.Any(unit => unit.Treasure)) return false;
-
-        var fewestFirst = units.OrderBy(unit => unit.Treasure).ToList();
-        var mostFirst = units.OrderByDescending(unit => unit.Treasure).ToList();
+        var flagged = new List<ManaUnit>();
+        var others = new List<ManaUnit>();
+        foreach (var unit in pool.Units)
+        {
+            if (unit.CanSpendOn(spend)) (marked(unit) ? flagged : others).Add(unit);
+        }
+        // A two-brid symbol can take one unit or two even when all available mana is marked.
+        if (flagged.Count == 0) return false;
+        if (others.Count == 0 && !cost.HybridPips.Any(pip => pip.GenericAlternative > 1)) return false;
+        var fewestFirst = others.Concat(flagged);
+        var mostFirst = flagged.Concat(others);
         var fewest = int.MaxValue;
         var most = -1;
         foreach (var plain in cost.HybridResolutions())
         {
-            if (TreasureUnitsOfPayment(fewestFirst, plain) is not { } low) continue;
+            if (MarkedUnitsOfPayment(fewestFirst, plain, marked) is not { } low) continue;
             fewest = Math.Min(fewest, low);
-            most = Math.Max(most, TreasureUnitsOfPayment(mostFirst, plain)!.Value);
+            most = Math.Max(most, MarkedUnitsOfPayment(mostFirst, plain, marked)!.Value);
         }
         return most > fewest;
     }
@@ -149,13 +167,13 @@ internal static class ManaUnitSelection
     // The units that can each pay their own symbol of a cost form a matroid, so
     // taking them in order while they still can gives a payment with the most
     // of those taken first. Null when the units pay no such cost.
-    private static int? TreasureUnitsOfPayment(List<ManaUnit> ordered, ManaCost plain)
+    private static int? MarkedUnitsOfPayment(IEnumerable<ManaUnit> ordered, ManaCost plain, Func<ManaUnit, bool> marked)
     {
         Span<int> pips = [plain.Colorless, plain.White, plain.Blue, plain.Black, plain.Red, plain.Green];
         Span<int> other = stackalloc int[pips.Length];
         Span<int> snow = stackalloc int[pips.Length];
         var taken = 0;
-        var treasures = 0;
+        var markedTaken = 0;
         foreach (var unit in ordered)
         {
             var type = Array.IndexOf(Types, unit.Color);
@@ -175,9 +193,9 @@ internal static class ManaUnitSelection
                 continue;
             }
             taken++;
-            if (unit.Treasure) treasures++;
+            if (marked(unit)) markedTaken++;
         }
-        return taken == plain.TotalValue ? treasures : null;
+        return taken == plain.TotalValue ? markedTaken : null;
     }
 
     // Try the usual selection first. For activation costs the choice may
