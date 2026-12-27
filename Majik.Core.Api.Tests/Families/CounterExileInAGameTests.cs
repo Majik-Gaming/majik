@@ -233,7 +233,7 @@ public sealed class CounterExileInAGameTests
     }
 
     [Fact]
-    public async Task TheOwnerOrdersTwoReplacementsOfTheExileMove()
+    public async Task TwoReplacementsOfTheExileMoveAreOrderedOnce()
     {
         using var floor = TestGame.AtLeastSeats(4);
         using var game = new TestGame();
