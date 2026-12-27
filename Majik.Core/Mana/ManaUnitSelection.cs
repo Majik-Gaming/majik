@@ -150,12 +150,13 @@ internal static class ManaUnitSelection
         }
         // A two-brid symbol can take one unit or two even when all available mana is marked.
         if (flagged.Count == 0) return false;
-        if (others.Count == 0 && !cost.HybridPips.Any(pip => pip.GenericAlternative > 1)) return false;
+        var resolutions = cost.HybridResolutions();
+        if (others.Count == 0 && resolutions.Count == 1) return false;
         var fewestFirst = others.Concat(flagged);
         var mostFirst = flagged.Concat(others);
         var fewest = int.MaxValue;
         var most = -1;
-        foreach (var plain in cost.HybridResolutions())
+        foreach (var plain in resolutions)
         {
             if (MarkedUnitsOfPayment(fewestFirst, plain, marked) is not { } low) continue;
             fewest = Math.Min(fewest, low);
