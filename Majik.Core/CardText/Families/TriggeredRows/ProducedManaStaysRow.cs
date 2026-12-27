@@ -22,12 +22,9 @@ internal sealed partial class ProducedManaStaysRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Attack;
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.AddFixedMana { Lasts: ManaDuration.Turn } or EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Turn };
-    internal override bool Matches(EffectDef effect) => effect switch
-    {
-        EffectDef.AddFixedMana { Lasts: ManaDuration.Turn } fixedMana => FixedSymbols().IsMatch(fixedMana.Mana),
-        EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Turn } choice => choice.Colors == Colors,
-        _ => false,
-    };
+    internal override bool Matches(EffectDef effect) =>
+        effect is EffectDef.AddFixedMana { Lasts: ManaDuration.Turn } fixedMana && FixedSymbols().IsMatch(fixedMana.Mana)
+        || effect is EffectDef.AddManaOfChosenColor { Lasts: ManaDuration.Turn } choice && choice.Colors == Colors;
     internal override bool Joins(EffectDef effect) => false;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
