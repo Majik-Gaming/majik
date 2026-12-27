@@ -29,7 +29,7 @@ jobs:
       - name: Verify Project draft states, refusal citations and the allow-list
         env:
           MAJIK_PROJECT_GATE_PILOT: '1'
-          MAJIK_GATE_UNREADABLE: fail
+          MAJIK_GATE_ITEM_STATE: fail
           MAJIK_PROJECT_READ_TOKEN: ${{ secrets.MAJIK_PROJECT_READ_TOKEN }}
           GITHUB_TOKEN: ${{ github.token }}
         run: |
