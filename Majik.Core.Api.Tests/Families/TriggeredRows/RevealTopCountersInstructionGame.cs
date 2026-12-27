@@ -10,6 +10,9 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class RevealTopCountersInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "reveal-top-counters";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at.CannotChangeSource ?? (at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head, drawsForOtherPlayers: true) : null);
     internal override IReadOnlyList<string> Words =>
         [RevealTopCountersInAGameTests.DrawFirst, RevealTopCountersInAGameTests.CountersFirst];
 

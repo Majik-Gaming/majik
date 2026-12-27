@@ -10,6 +10,16 @@ internal sealed class DrawInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "draw";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (!words.EndsWith("that many cards", StringComparison.Ordinal))
+            return at is PlayerDrawsEventGame ? PlayerDrawsEventGame.DrawAgain(head) : null;
+
+        if (at is YourCastEventGame && YourCastEventGame.CountsSpellTargets(head)) return null;
+        return at.NoCombatDamageAmount(head) is null
+            ? null : "CR 115.9a, 120.4b: these words need the amount of a combat hit or the cast's announced target count.";
+    }
+
     internal override IReadOnlyList<string> Words =>
         ["draw a card", "draw two cards", "you may draw a card", "draw that many cards", "you may draw that many cards"];
 

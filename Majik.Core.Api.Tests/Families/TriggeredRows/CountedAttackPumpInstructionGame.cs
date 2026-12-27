@@ -12,6 +12,9 @@ internal sealed class CountedAttackPumpInstructionGame : TriggerInstructionGame
 {
     internal override string Id => CountedAttackPumpRow.Name;
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is SelfAttackEventGame ? null : "CR 508.3a, 508.6: the proof uses the source creature's own attack to count opponents attacked this turn.";
+
     internal override IReadOnlyList<string> Words =>
     [
         "creatures you control" + CountedAttackPumpInAGameTests.Pump,

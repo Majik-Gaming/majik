@@ -16,6 +16,9 @@ internal sealed class CountedInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "counted";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is PlayerDrawsEventGame && words.StartsWith("draw ", StringComparison.Ordinal) ? PlayerDrawsEventGame.DrawAgain(head) : null;
+
     internal override IReadOnlyList<string> Words =>
     [
         "draw a card for each Gate you control",

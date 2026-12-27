@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Decisions;
+using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.Zones;
@@ -12,6 +13,7 @@ public abstract partial record EffectDef
 {
     /// <summary>Exile one card from each library as a single event. The ability's controller may cast spells
     /// from those exiled objects now, in any order, without paying their mana costs (CR 118.9, 400.7, 406.2, 608.2g).</summary>
+    [CastsWhileResolving]
     public sealed record ExileTopOfEachLibraryAndCastSpells : EffectDef
     {
         internal override BotIntent Intent => BotIntent.CardAdvantage;

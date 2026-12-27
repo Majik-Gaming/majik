@@ -9,6 +9,10 @@ internal sealed class SelfDeathEventGame : TriggerEventGame
 {
     internal override string Id => "self-death";
 
+    internal override string? CannotChangeSource => "CR 400.7: the source has left the battlefield.";
+
+    internal override bool ItNamesSource => true;
+
     internal override IReadOnlyList<string> Heads =>
         ["When this creature dies", "When this creature is put into a graveyard from the battlefield"];
 

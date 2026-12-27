@@ -10,6 +10,11 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class LesserSharedTypeCastInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "lesser-shared-type-cast";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is not YourCastEventGame || YourCastEventGame.CountsSpellTargets(head)
+            ? "CR 202.3e, 601.2i: this cast needs the triggering spell's types and mana value; the target-count head supplies a count instead."
+            : null;
     internal override IReadOnlyList<string> Words => [LesserSharedTypeCastInAGameTests.Instruction];
     internal override bool DecliningRunsFallback => true;
 

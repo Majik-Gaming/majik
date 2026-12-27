@@ -169,7 +169,8 @@ internal static class LegalActionEnumerator
                 // No mill, and no scry or surveil of an empty library.
                 case PriorityAction.ActivateAbility { Ability: var look }
                     when !LibraryActivationPolicy.WorthActivating(look, self)
-                        || RevealDamageActivationPolicy.Worth(look, ctx) is false:
+                        || RevealDamageActivationPolicy.Worth(look, ctx) is false
+                        || TreasureExileActivationPolicy.Worth(look, ctx) is false:
                     continue;
                 // #4219 — graveyard hate (Relic of Progenitus, Tormod's Crypt)
                 // is held until there is a graveyard threat to answer.
