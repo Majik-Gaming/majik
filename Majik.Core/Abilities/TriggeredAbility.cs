@@ -465,6 +465,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
+                || Definition?.Effect is Definitions.EffectDef.WhereX
+                    { Amount: Definitions.QuantityDef.OpponentsAttackedThisTurn, Then: Definitions.EffectDef.ModifyPt { Who: Definitions.Affected.Each } }
                 || TriggeringCastManaSpent is not null
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
                     or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },

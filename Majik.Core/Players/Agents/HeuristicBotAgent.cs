@@ -1344,6 +1344,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
+        defender = CountedAttackPumpPolicy.SaferFocus(request, defender, targets);
         object AimOf(Permanent attacker)
         {
             var legal = request.DefendersFor(attacker, attackable);
@@ -1436,8 +1437,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
-            new CombatPlan(attacks)));
+        var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
+        return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
+            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably

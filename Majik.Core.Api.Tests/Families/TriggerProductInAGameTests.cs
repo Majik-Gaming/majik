@@ -80,6 +80,7 @@ public sealed class TriggerProductInAGameTests
                 && !pair.Head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
+            || pair.Then == CountedAttackPumpRow.Name && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
             // A copy of the source would be its own next entry (CR 104.4b).
             || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)
