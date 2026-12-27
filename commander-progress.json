@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "3fbde3b6710a5040f11eeef46bcfc5b8978a2cea",
-    "measured": "2026-12-27T09:06Z",
+    "revision": "8e8d74ff9e337ed15ee445560f231496aade4e04",
+    "measured": "2026-12-27T09:13Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
@@ -60,5 +60,5 @@
   ],
   "missingCards": 1336,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"3fbde3b6710a5040f11eeef46bcfc5b8978a2cea","measured":"2026-12-27T09:06Z","count":5,"names":["Adaptive Training Post","Ambassador K'Ehleyr","K'Vort-Class Raider","Selvala's Enforcer","Transcendent Dragon"],"currentDeckCount":2}
+  "beingChecked": {"revision":"8e8d74ff9e337ed15ee445560f231496aade4e04","measured":"2026-12-27T09:13Z","count":6,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Brazen Collector","Qo'noS Quartermaster","Savage Ventmaw","Selvala's Enforcer"],"currentDeckCount":1}
 }
