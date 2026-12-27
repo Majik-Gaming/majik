@@ -804,7 +804,9 @@ public sealed partial class ContinuousEffectsService
     internal void Register(ContinuousEffect effect, ResolutionContext? resolution)
     {
         if (effect == null) throw new ArgumentNullException(nameof(effect));
-        if (effect is not StaticAbilityEffect && effect.ChangesCharacteristics && effect.TracksPhasedObject()) return;
+        // CR 702.26e. Only a new effect is kept off: an object's own ability, or a copy restored to it, was there before.
+        if (effect is not StaticAbilityEffect && effect.ChangesCharacteristics && StandingSource.Current is null
+            && effect.TracksPhasedObject()) return;
         if (effect is DefinedEffect { Condition: { } duration } defined)
         {
             if (_simultaneousDepth != 0)
@@ -818,6 +820,9 @@ public sealed partial class ContinuousEffectsService
         }
         Install(effect);
     }
+
+    /// <summary>CR 613.2a, 702.26d. The effects a copy effect owns come back with it, also on an object that is phased out.</summary>
+    internal void Restore(ContinuousEffect effect) => Install(effect);
 
     private void Install(ContinuousEffect effect)
     {

@@ -27,6 +27,9 @@ public sealed class BattlefieldPresenceGuardTests
             }
             return counts;
         });
-        Assert.True(rises.Count == 0, $"Use IsPresentOnBattlefield for rules presence.\n{string.Join('\n', rises)}");
+        Assert.True(rises.Count == 0,
+            "A phased-out permanent keeps its zone (CR 702.26d). Write card.IsPresentOnBattlefield where the rules ask whether "
+            + "the object is there. Compare Zone only for the lifetime of a registration, tracked identity, a move or its record, "
+            + "and give that line a row in ratchet-growth.tsv.\n" + string.Join('\n', rises));
     }
 }
