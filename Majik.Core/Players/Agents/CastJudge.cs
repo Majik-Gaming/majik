@@ -80,7 +80,8 @@ public static partial class CastJudge
     /// ordinary cast judgment can still use the off-main instruction (CR 117.1a, 505.1).</summary>
     public static bool WaitsForOwnMainBonus(GameContext game, ICard card, SpellDefinition definition)
     {
-        if (definition.Effect is not (EffectDef.IfCastDuringOwnMain or EffectDef.Sequence)
+        if (definition.Effect is not (EffectDef.IfCastDuringOwnMain or EffectDef.Sequence
+                or EffectDef.Exile { MayExileSecondInOwnMain: true })
             || game.IsOwnMainPhase(game.Self) || !game.Stack.IsEmpty
             || game.CurrentPhase is StepStateType.BeginningOfCombat or StepStateType.DeclareAttackers
                 or StepStateType.DeclareBlockers or StepStateType.CombatDamage or StepStateType.EndOfCombat)
@@ -94,6 +95,12 @@ public static partial class CastJudge
         var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
         var chooser = new TargetChooser(self, card, SourceIsSpell: true);
         var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, game, chooser).ToList()).ToList();
+        // The bonus is a second permanent of an opponent's.
+        if (definition.Effect is EffectDef.Exile exile)
+            return exile.DescribeRecipientChange() is { } change
+                && RequiredTargetsPolicy.BestOpposingPermanent(game, definition.TargetRequests[0].WithCandidates(pools[0]), change) is [var best]
+                && RequiredTargetsPolicy.BestOpposingPermanent(game,
+                    definition.TargetRequests[1].WithCandidates([.. pools[1].Where(candidate => candidate != best)]), change).Count > 0;
         var view = new ModeJudge.View(game, self, specs, pools, trackRemoved: false);
         var probe = new LibraryTakeProbe(self, card, 0, game, [self], DrawsOnly: true);
         var guarded = definition.Effect is EffectDef.Sequence sequence
