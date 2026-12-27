@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.ValueObjects;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -459,7 +460,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
         if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
-                && TriggeringCastManaSpent is null
+                && TriggeringCastManaSpent is null && Firing.CastTypes == 0
                 && Definition?.When is not Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }) || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
             throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
@@ -1294,6 +1295,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
+            // CR 205.2a, 601.2i, 608.2h: keep the announced face's types, even if the spell leaves the stack.
+            CastTypes = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastTypes: true }
+                && e is Domain.DomainEvents.SpellCastEvent castTypes
+                ? (ushort)CardTypeRules.Mask(CurrentCharacteristics.Types(castTypes.Spell.Card)) : (ushort)0,
             EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
                 && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
                 ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
@@ -1378,6 +1383,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
                 TriggeringCastManaSpent = TriggeringCastManaSpent,
+                TriggeringCastTypes = (ResolvingSpellKinds)Firing.CastTypes,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,

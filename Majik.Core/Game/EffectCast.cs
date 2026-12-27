@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Game;
 
@@ -27,6 +28,11 @@ public sealed record EffectCast
 
     internal EffectCast OfKinds(ResolvingSpellKinds kinds) => this with { Kinds = kinds };
 
+    internal EffectCast WithTokenFallback(EffectDef.CreateCreatureTokens? token) =>
+        this with { TokenFallback = token };
+
+    internal EffectCast ForHandObject(ObjectRef card) => this with { HandObject = card };
+
     /// <summary>The cast suspend gives (CR 702.62a).</summary>
     public static EffectCast FromSuspend => new() { WithoutPayingManaCost = true, Suspend = true };
 
@@ -51,6 +57,8 @@ public sealed record EffectCast
     internal EffectCast ForExiledObject(ObjectRef card) => this with { ExiledObject = card };
 
     internal ObjectRef? ExiledObject { get; private init; }
+    internal ObjectRef? HandObject { get; private init; }
+    internal EffectDef.CreateCreatureTokens? TokenFallback { get; private init; }
     internal ObjectRef? RevealedLibraryObject { get; private init; }
     internal HiddenZoneReveals.Scope? LibrarySelection { get; private init; }
     internal ResolvingSpellKinds Kinds { get; private init; }
@@ -73,6 +81,7 @@ internal enum ResolvingSpellKinds : uint
     Creature = 1u << (int)CardType.Creature,
     Enchantment = 1u << (int)CardType.Enchantment,
     Instant = 1u << (int)CardType.Instant,
+    Land = 1u << (int)CardType.Land,
     Planeswalker = 1u << (int)CardType.Planeswalker,
     Sorcery = 1u << (int)CardType.Sorcery,
     Kindred = 1u << (int)CardType.Kindred,

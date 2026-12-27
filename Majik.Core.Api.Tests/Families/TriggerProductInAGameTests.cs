@@ -53,6 +53,9 @@ public sealed class TriggerProductInAGameTests
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
+            || pair.Then == "copy-cast" && pair.On != "your-cast"
+            || pair.Then == "lesser-shared-type-cast" && (pair.On != "your-cast"
+                || pair.Head.EndsWith("spell with one or more targets", StringComparison.Ordinal))
             || noPermanent.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
@@ -199,10 +202,10 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
+    // CR 603.5, 608.2c: declining skips the optional action and still follows a printed fallback.
     [SlicedTheory]
     [MemberData(nameof(OptionalPairs))]
-    public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
+    public async Task ADeclineDoesWhatTheInstructionSays(string on, string head, string then, string words)
     {
         for (var half = 0; half < Halves(on); half++)
         {
