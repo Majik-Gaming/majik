@@ -17,6 +17,7 @@ namespace Majik.Core.Keywords;
 internal enum SuspendTrigger { Upkeep, LastCounter }
 
 /// <summary>CR 702.62a — the two abilities of suspend that function in exile.</summary>
+[CastsWhileResolving]
 internal static class SuspendAbility
 {
     internal const string Keyword = "Suspend";

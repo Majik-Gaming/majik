@@ -19,6 +19,15 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
 
     internal override string Id => "hold-untap";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (words.StartsWith("it ", StringComparison.Ordinal))
+            return at is WatchedEntryEventGame ? null
+                : !at.ItNamesSource ? "CR 603.2: 'it' needs an event that refers to the source or entrant." : at.CannotChangeSource;
+        return words.StartsWith("that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
+            ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+    }
+
     internal override IReadOnlyList<string> Words =>
     [
         "tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step",

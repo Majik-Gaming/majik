@@ -413,7 +413,8 @@ public class PriorityPolicy
             _vanillaTracker?.Notice(card, self, "castable-spell enumeration");
         // A draw that wins now is taken before anything else.
         if (Majik.Bot.Search.DrawRule.CastFinishes(ctx, self, card)) return current + 1_000_000;
-        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self);
+        var rebound = _weights.HandSize * CastJudge.ReboundValue(ctx, card);
+        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + rebound;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
         // Whether casting it now wastes the card (a permanent that does nothing
@@ -422,7 +423,7 @@ public class PriorityPolicy
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
             return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card, self) + XBodyDelta(card, x);
+        return current + ProjectCastDelta(card, self) + XBodyDelta(card, x) + rebound;
     }
 
     /// <summary>

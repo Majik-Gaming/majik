@@ -11,6 +11,10 @@ internal sealed class ConditionalGoadPairInstructionGame : TriggerInstructionGam
 
     internal override string Id => "conditional-goad-pair";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        head == "When this creature enters" ? null
+            : "CR 603.6a, 611.2b: the pair of goads is proved on the source's own creature entry.";
+
     internal override IReadOnlyList<string> Words =>
     [
         ConditionalGoadPairInAGameTests.Words,

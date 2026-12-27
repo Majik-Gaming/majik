@@ -203,6 +203,7 @@ public static class AimedByXPolicy
         if (SpellCopyPolicy.Of(instruction, request.RequirementIndex) is { } operation)
             return SpellCopyPolicy.Worthwhile(target, operation, game);
         if (effect.ExchangeWorth(target, game.Self) is { } exchange) return exchange > 0;
+        if (effect.Borrowing is { } borrowing) return BorrowedCreaturePolicy.Worth(target, game.Self, borrowing) > 0;
         var owner = target switch
         {
             Player player => player,

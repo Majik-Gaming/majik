@@ -710,6 +710,42 @@ public sealed class LinesBesideArmyTokenAndExertInAGameTests
         arena.IsTapped.Should().BeFalse();
     }
 
+    /// <summary>CR 701.43a, 707.2, 109.5. The player who activates a copied or stolen Arena exerts that very land,
+    /// in their own game: it stays tapped through their next untap step and untaps in the one after.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ArenaOfGlory_CopiedOrStolen_IsExertedByThePlayerWhoActivatesIt(bool copied)
+    {
+        using var game = Game();
+        game.SetTurn(game.Alice, turn: 2);
+        var original = (Permanent)game.Place(game.Bob, "Arena of Glory");
+        var land = original;
+        if (copied)
+        {
+            land = (Permanent)game.Place(game.Alice, "Thespian's Stage");
+            game.AddMana(game.Alice, "2");
+            var copy = land.Abilities.OfType<Majik.Core.Abilities.IActivatedAbility>().Last(a => a is not Majik.Core.Abilities.IManaAbility);
+            (await game.ActivateAsync(game.Alice, copy, original)).Should().BeTrue();
+            await game.ResolveAsync();
+            if (land.IsTapped) land.Untap();
+        }
+        else game.Services.Effects.Register(Majik.Core.Effects.ControlEffects.Gain(land, game.Alice));
+
+        var actions = game.Record<KeywordActionEvent>();
+        var exert = Majik.Core.Payments.Payment.AbilitiesOf(land, game.Services.Effects).Single(a => a.ManaGenerated.TotalValue == 2);
+        game.AddMana(game.Alice, "R");
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(land, exert))).Should().BeTrue();
+
+        actions.Select(e => (e.Action, e.Player, e.Objects.Single())).Should().Equal((F.Exert, game.Alice, (ICard)land));
+        await game.RunTurnAsync(game.Bob, turn: 3);
+        await game.RunTurnAsync(game.Alice, turn: 4);
+        land.IsTapped.Should().BeTrue("it was exerted");
+        await game.RunTurnAsync(game.Bob, turn: 5);
+        await game.RunTurnAsync(game.Alice, turn: 6);
+        land.IsTapped.Should().BeFalse("only one untap step is skipped");
+    }
+
     /// <summary>A creature spell paid for with other mana gets no haste, and a
     /// noncreature spell paid for with the exert mana gets nothing.</summary>
     [Fact]

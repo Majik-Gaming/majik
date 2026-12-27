@@ -68,7 +68,7 @@ public sealed partial class ManaPaymentResolver
             if (departures is null || payer.Game is not { } game || game.Services.Triggers.HasManaAdded
                 || steps.Any(a => ManaPaymentState.IsOpaque(a) || a.ExtraCost is
                     { Component: not (null or ITapChoiceCost or ISacrificeChoiceCost) }
-                    or { Other: not null, Component: null, Energy: 0, DamageToController: 0,
+                    or { Other: not null, Component: null, Energy: 0, DamageToController: 0, SpendsOnlyItsSource: false,
                         PlacedCounter: null, RemovedCounter: null }))
                 return new();
             var changes = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;

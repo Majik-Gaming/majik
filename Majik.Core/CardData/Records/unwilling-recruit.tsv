@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unwilling Recruit	hash	01a7d5b08a477a61	
+Unwilling Recruit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R}{R} Sorcery
+Unwilling Recruit	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gets +X/+0 and gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gets +X/+0 and gains haste until end of turn.

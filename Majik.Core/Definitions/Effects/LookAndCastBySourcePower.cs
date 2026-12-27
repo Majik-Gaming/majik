@@ -10,6 +10,7 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 113.7a, 401.4, 608.2g–h. Look privately and offer one free instant or sorcery bounded by the
     /// power of the permanent that sourced the ability.</summary>
+    [CastsWhileResolving]
     internal sealed record LookAndCastBySourcePower(int Count, QuantityDef.SourcePower Ceiling) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.CardAdvantage;

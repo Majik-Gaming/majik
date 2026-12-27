@@ -1,7 +1,7 @@
 # BuildTimeServiceCaptureGuardTests: the sites the resolving-game rewriter cannot rewrite (#4165).
 # Shrink-only: lower or remove a line when its file is fixed. One entry per line, tab separated, sorted; merged row by row (scripts/merge-rows.py).
 # file, why, sites
-ArenaOfGloryFactory.cs	Exert callback subscribes at build on the captured bus: no resolution context (#4165)	2
+ArenaOfGloryFactory.cs	The mana rider uses the captured bus if it creates a continuous effects service (#4165)	1
 ArtistsTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	1
 BanditsTalentFactory.cs	Class level-up callback OnLevelUp(from, to) has no resolution context (#4165)	1
 BattlefieldRegistrations.cs	Not an effect body: the registration behind CardBuildContext, made as the card enters the battlefield of the game it was built for (correct; #4788)	1

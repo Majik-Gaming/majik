@@ -12,6 +12,12 @@ internal sealed class SelfCombatDamageEventGame : TriggerEventGame
 {
     internal override string Id => "self-combat-damage";
 
+    internal override bool NamesPlayer(string head) => true;
+
+    internal override string? NoCombatDamageAmount(string head) => null;
+
+    internal override bool ItNamesSource => true;
+
     internal override IReadOnlyList<string> Heads =>
         ["Whenever this creature deals combat damage to a player", "Whenever this creature deals combat damage to an opponent"];
 

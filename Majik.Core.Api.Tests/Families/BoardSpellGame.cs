@@ -174,7 +174,7 @@ internal abstract class BoardSpellGame : SpellRowGame
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
         var cost = face.Half is not null ? face.ManaCost : row.ManaCost;
         var hasManaCost = !string.IsNullOrEmpty(cost);
-        var mana = SpellLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
+        var mana = KeywordLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
             .Replace("X", "", StringComparison.Ordinal)
             + (cost?.Contains("{X}", StringComparison.Ordinal) == true ? new string('C', X) : "");
         game.Script(caster).QueueX(X);

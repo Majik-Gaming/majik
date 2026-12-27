@@ -10,6 +10,11 @@ internal sealed class RestrictCombatGame : TriggerInstructionGame
 {
     internal override string Id => "restrict-combat";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        words.StartsWith("this creature", StringComparison.Ordinal) ? at.CannotChangeSource
+        : words.StartsWith("that creature", StringComparison.Ordinal) && at is not WatchedEntryEventGame
+            ? "CR 603.2, 608.2h: 'that creature' needs a single entrant." : null;
+
     internal override IReadOnlyList<string> Words =>
     [
         "this creature can't be blocked this turn",

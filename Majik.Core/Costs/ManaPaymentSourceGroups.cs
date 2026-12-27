@@ -109,7 +109,7 @@ public sealed partial class ManaPaymentResolver
     // Not whether the mana is from a Treasure: nothing the search asks reads it
     // (CR 106.3), and the step taken keeps its own units.
     private static string? Signature(SourceGroup group, List<SpendRestriction> restrictions, List<ManaRider> riders,
-        bool anyName = false)
+        bool anyName = false, bool compareTreasure = false)
     {
         var key = new StringBuilder(anyName ? "" : group.Source.Name).Append('|').Append(group.Required);
         var spend = ManaSpendContext.ForAbilityCost(group.Source);
@@ -133,6 +133,7 @@ public sealed partial class ManaPaymentResolver
                     riders.Add(unit.Rider);
                 }
                 key.Append(rider);
+                if (compareTreasure && unit.Treasure) key.Append('T');
                 if (projected is not null && unit.Source != own)
                     key.Append($"@{unit.Source.CardId:N}/{unit.Source.Incarnation}");
                 key.Append(';');

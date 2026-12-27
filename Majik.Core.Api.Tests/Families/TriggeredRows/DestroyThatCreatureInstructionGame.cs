@@ -13,6 +13,10 @@ internal sealed class DestroyThatCreatureInstructionGame : TriggerInstructionGam
     internal override string Id => "destroy-that-creature";
     internal override IReadOnlyList<string> Words => [DestroyThatCreatureRow.Words];
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        head == WatchedCombatDamageEventGame.HitsYou ? null
+            : "CR 510.2, 608.2c: 'that creature' is the creature whose combat damage reached you.";
+
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var dealers = game.Services.Stack.GetAll().OfType<TriggeredAbility>()

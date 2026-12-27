@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/GraveyardExileCountFamily.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	Play every admitted Saga chapter reading
+Majik.Core/Definitions/Effects/ExileGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardExileCountInAGameTests	-	Play the graveyard batch and its scoped count
+Majik.Core/Definitions/Quantities/ExiledGraveyardCount.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Require an example for the committed exile quantity
+Majik.Core/Definitions/Effects/ExileGraveyard.cs	Majik.Core.Tests	class	Definitions.EventAmountNeedsGuardTests	-	Check that the wrapper carries the follow-up's event amount requirements

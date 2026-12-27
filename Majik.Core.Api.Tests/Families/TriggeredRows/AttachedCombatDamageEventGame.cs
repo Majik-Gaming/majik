@@ -10,6 +10,14 @@ internal sealed class AttachedCombatDamageEventGame : TriggerEventGame
     internal const string Enchanted = "Whenever enchanted creature deals combat damage to a player";
 
     internal override string Id => "attached-combat-damage";
+
+    internal override string? Excludes(TriggerInstructionGame then, string head, string words) =>
+        then.MakesDamageCountedTokens(words) ? null
+            : "CR 120.4b, 510.2: the attached hit is proved with token creation counted by its combat damage.";
+
+    internal override bool NamesPlayer(string head) => true;
+
+    internal override string? NoCombatDamageAmount(string head) => null;
     internal override IReadOnlyList<string> Heads => [Equipped, Enchanted];
 
     internal override Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)

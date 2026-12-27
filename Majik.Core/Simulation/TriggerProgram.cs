@@ -232,6 +232,13 @@ internal abstract record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Madness.Resolve(about, ctx, Cost);
     }
 
+    internal sealed record ReboundProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.Upkeep;
+        protected override bool ControllersStepOnly => true;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Rebound.Resolve(about, ctx);
+    }
+
     /// <summary>"At the beginning of the next end step, …" (CR 513.1, 603.7b): a step that began before the ability was
     /// made is not it.</summary>
     internal abstract record NextEndStepProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
@@ -297,11 +304,11 @@ internal abstract record TriggerProgram
     }
 
     /// <summary>A definition's chapter ability (CR 715.2): the line is the whole of it, so the same chapter built over
-    /// the copy's Saga is the same ability. A line with targets is not restored: no game proves one yet.</summary>
+    /// the fork's Saga has the same ability with its target requirements.</summary>
     internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number) : TriggerProgram
     {
-        internal override bool CanBuild => Chapter.Targets.Count == 0;
-        internal override int Targets => 0;
+        internal override bool CanBuild => true;
+        internal override int Targets => Chapter.Targets.Count;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
             Chapter.Build((Permanent)bearer, builtFor, Number,

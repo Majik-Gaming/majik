@@ -1,0 +1,4 @@
+card	line	proved by	text
+Traitorous Instinct	hash	625a1ec1f4667b25	
+Traitorous Instinct	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Traitorous Instinct	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. Until end of turn%2C it gets +2/+0 and gains haste)	Gain control of target creature until end of turn. Untap that creature. Until end of turn, it gets +2/+0 and gains haste.
