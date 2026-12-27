@@ -1,7 +1,8 @@
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.Core.Players;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -12,6 +13,13 @@ public static class DividedDamagePolicy
     public static IReadOnlyList<object>? Pick(Player self, TargetRequest request) =>
         request is { MinTargets: 0, CopyRetarget: null, Effect: EffectDef.DivideDamage { Amount: QuantityDef.Fixed amount } }
             ? Pick(self, request.LegalCandidates, amount.Value) : null;
+
+    /// <summary>Whether a spell that only divides a fixed amount has a recipient this policy would pick. It may be cast with no
+    /// target (CR 115.6), and then does nothing.</summary>
+    internal static bool HasAim(GameContext game, ICard card, SpellDefinition definition) =>
+        definition.Effect is not EffectDef.DivideDamage { Amount: QuantityDef.Fixed amount } divided
+        || Pick(game.Self, TargetEvaluator.Candidates(definition.TargetRequests[divided.TargetSlot].Spec, game,
+            new TargetChooser(game.Self, card, SourceIsSpell: true)), amount.Value).Count > 0;
 
     private static IReadOnlyList<object> Pick(Player self, IReadOnlyList<object> candidates, int total)
     {
@@ -43,9 +51,13 @@ public static class DividedDamagePolicy
         return chosen;
     }
 
+    /// <summary>Divide <paramref name="total"/> among the targets of any division: what finishes each in turn while the points
+    /// last, at least 1 for each, and the rest to a player, else to the first.</summary>
     internal static IReadOnlyList<int> Split(int total, IReadOnlyList<object> targets)
     {
         if (targets.Count == 0) return [];
+        // Not a legal announcement (CR 601.2d); the judge of the answer says so.
+        if (total < targets.Count) return DamageDivisionDefaults.EvenSplit(total, targets.Count);
         var shares = new int[targets.Count];
         Array.Fill(shares, 1);
         var remaining = total - shares.Length;

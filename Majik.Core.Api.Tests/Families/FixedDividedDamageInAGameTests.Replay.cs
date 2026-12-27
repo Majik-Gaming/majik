@@ -115,6 +115,24 @@ public sealed partial class FixedDividedDamageInAGameTests
         Assert.Equal(16, live.Bob.LifeTotal);
     }
 
+    [Fact]
+    public async Task TheCasterConcedingDuringDivisionDealsNothingAndTheGameGoesOn()
+    {
+        using var live = Position(4);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        var targets = await Start(live, prompts, seed: 11);
+        var division = await Answer(live, prompts, targets, new ChooseTargetsCommand([live.Bob.Id, live.Seats[2].Id]));
+        Assert.NotNull(division.DamageDivisionView);
+        await live.ConcedeAsync(live.Alice.Id).WaitAsync(HangGuard.Bound);
+        var next = await Next(prompts);
+        Assert.NotEqual(live.Alice.Id, next.PlayerId);
+        // CR 800.4a: the spell being cast leaves with its caster.
+        Assert.True(live.Alice.HasLost);
+        Assert.True(live.LiveStack.IsEmpty);
+        Assert.All(live.Seats.Skip(1), seat => Assert.Equal((false, 20), (seat.HasLost, seat.LifeTotal)));
+    }
+
     private static GameFacade Position(int seats) => LiveTable.CreateWithRepository(EmbeddedCardRepository.Shared,
         [new Seat(Hand: ["Pyrotechnics"], Battlefield: ["Mountain", "Mountain", "Mountain", "Mountain", "Mountain"]),
             new Seat(Battlefield: ["Wall of Stone", "Wall of Stone", "Wall of Stone"]),
