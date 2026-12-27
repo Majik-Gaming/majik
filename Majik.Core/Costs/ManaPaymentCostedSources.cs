@@ -629,6 +629,9 @@ public sealed partial class ManaPaymentResolver
         var countsAllUsed = everySource && !OutputBoundOff.Value;
         var capacity = needsChoiceSearch ? ChoiceCapacity.On(groups, cost, openingReads) : null;
         if (capacity is not null && capacity.LeastActivations(initial) is null) return null;
+        // The per-state capacity check pays for itself on boards with shared
+        // resources. Keep the original traversal of distinct sources.
+        var remainingCapacity = choiceGroups is null ? null : capacity;
         Func<bool> withinBudget = CanContinue;
         Func<ICard, object>? ordinaryChoiceKey = NoGrouping ? null : Equivalence;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
@@ -811,7 +814,7 @@ public sealed partial class ManaPaymentResolver
             }
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
             if (bound?.CanReach(state, counts, pending) == false) return;
-            if (capacity is not null && (capacity.LeastActivations(state) is not { } least
+            if (remainingCapacity is not null && (remainingCapacity.LeastActivations(state) is not { } least
                 || !CanImprove(path.Count + Math.Max(1, least), state))) return;
 
             if (orderedStates >= orderedLimit || !NoGrouping && path.Count >= OrderedDepthLimit)
