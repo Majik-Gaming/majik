@@ -29,11 +29,10 @@ namespace Majik.Core.Players.Agents;
 /// <item>A benefit forgone ("you may pay ... If you do"): the effect's intent
 /// decides, as before (an upside intent pays, a cost-to-decline does not), but the mana is kept when a card in hand
 /// could use it first. For an optional fixed tap, the bot must be able to spare all the permanents
-/// from combat.</item>
+/// from combat. An optional sacrifice compares the benefit with the same permanent the picker would give up.</item>
 /// </list>
-/// A cost with parts other than mana is paid to avoid losing the game; a life
-/// part is otherwise paid only while the bot stays at 10 life or more; any
-/// other part (a discard, a sacrifice) only to avoid losing the game.
+/// A cost with parts other than mana is also paid to avoid losing the game.
+/// Other consequences have their own rules for life and non-mana costs.
 /// </summary>
 public static class PaymentOfferPolicy
 {
@@ -90,6 +89,9 @@ public static class PaymentOfferPolicy
                 if (hasOther && (mana != 0 || offer.OtherCosts switch
                 {
                     [BeholdAdditionalCost] => false,
+                    [SacrificeFilteredCost { Resolving: true } sacrifice] =>
+                        offer is not { ConditionalEffect.Effect: { } effect, SacrificeBenefit: { } context }
+                        || !SacrificeGain.WorthResolutionPayment(effect.Then, context, sacrifice),
                     [TapUntappedPermanentsCost { Requirement.Resolving: true } tap] =>
                         TapCostPolicy.SpareForResolution(offer.Payer, tap.EligibleToTap(offer.Payer)).Count < tap.Requirement.Count,
                     _ => true,

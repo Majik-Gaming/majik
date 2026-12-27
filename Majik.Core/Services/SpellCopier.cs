@@ -87,22 +87,7 @@ public static class SpellCopier
         // original retained its per-slot requests and we have a live decision
         // surface; otherwise the copy keeps the original's targets verbatim.
         if (decisions is not null && game is not null && copy.RetargetRequests is { Count: > 0 })
-        {
-            while (copy.Controller.IsInGame)
-            {
-                try
-                {
-                    await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct,
-                        retryAt: DepartureBoundary.ResolutionChoice).ConfigureAwait(false);
-                    break;
-                }
-                catch (DecisionInterrupted) when (copy.Controller.Game is { } live)
-                {
-                    // CR 800.4a, 707.10c. Take up the concession before building another offer or placing the copy.
-                    await live.TakeUpConcessionsAsync(DepartureBoundary.ResolutionChoice, ct).ConfigureAwait(false);
-                }
-            }
-        }
+            await TargetChange.ChooseForCopyAsync(copy, game, decisions, ct).ConfigureAwait(false);
 
         // CR 707.10c — put on the stack with the targets decided for it, which
         // become the copy's targets, kept or new (CR 601.2c). A player who left
@@ -171,6 +156,7 @@ public static class SpellCopier
             ChosenX = spell.ChosenX,
             WasKicked = spell.WasKicked,
             TimesKicked = spell.TimesKicked,
+            SquadPaid = spell.SquadPaid,
             GiftRecipient = spell.GiftRecipient,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.

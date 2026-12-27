@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	sacrifice-return-from-graveyard	Baseline	passed	SacrificeReturnFromGraveyardProofTests.Baseline	-
+spell-instruction	sacrifice-return-from-graveyard	ControlChange	passed	SacrificeReturnFromGraveyardProofTests.AnotherPlayersSpellCard	-
+spell-instruction	sacrifice-return-from-graveyard	LastKnownInformation	passed	SacrificeReturnFromGraveyardProofTests.CounteredBeforeTheOffer	-
+spell-instruction	sacrifice-return-from-graveyard	ThreeSeats	passed	SacrificeReturnFromGraveyardProofTests.ThreeSeats	-
+spell-instruction	sacrifice-return-from-graveyard	Replacement	passed	SacrificeReturnFromGraveyardProofTests.PaymentRedirected	-
+spell-instruction	sacrifice-return-from-graveyard	Copy	passed	SacrificeReturnFromGraveyardProofTests.ACopyOffersItsControllerThePayment	-

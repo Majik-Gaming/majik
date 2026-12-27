@@ -9,6 +9,10 @@ internal sealed class LoseLifeInstructionGame : TriggerInstructionGame
 {
     internal override string Id => "lose-life";
 
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        words.StartsWith("that player loses", StringComparison.Ordinal) || words.StartsWith("they lose", StringComparison.Ordinal)
+            ? at.NoNamedPlayer(head) : null;
+
     internal override IReadOnlyList<string> Words => ["each opponent loses 1 life", "you lose 2 life", "that player loses 1 life", "they lose 2 life"];
 
     // "That player" is the drawer or the player hit, the last opponent in both events (CR 603.2).

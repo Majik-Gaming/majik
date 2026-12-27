@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shared Animosity	hash	e674e0adb7b5b9f8	
+Shared Animosity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Shared Animosity	1	family:triggered(attacker-pump;Whenever a creature you control attacks^ it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.)	Whenever a creature you control attacks, it gets +1/+0 until end of turn for each other attacking creature that shares a creature type with it.

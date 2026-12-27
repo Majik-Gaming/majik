@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Gourmand	hash	5603c5f82fec18f8	
+Vampire Gourmand	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire 2/2
+Vampire Gourmand	1	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature. If you do^ draw a card and ~ can't be blocked this turn.)	Whenever this creature attacks, you may sacrifice another creature. If you do, draw a card and this creature can't be blocked this turn.

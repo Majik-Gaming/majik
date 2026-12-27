@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grilka, Widowed Warrior	hash	a397d0843ae8444f	
+Grilka, Widowed Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Legendary Creature — Klingon Warrior 5/5
+Grilka, Widowed Warrior	1	BorrowedQuotedTriggerInAGameTests.GrilkaBorrowsUntapsAndTramplesForOneDoubledTappedTreasureBatch, family:triggered(watched-event;When ~ enters^ gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn^ it gains trample^ haste^ and "Whenever this creature deals combat damage to a player^ create that many tapped Treasure tokens.")	When Grilka enters, gain control of target creature an opponent controls until end of turn. Untap it. Until end of turn, it gains trample, haste, and "Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens."

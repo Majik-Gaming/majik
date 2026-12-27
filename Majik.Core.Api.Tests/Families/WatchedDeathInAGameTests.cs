@@ -91,7 +91,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             if (words.Dealt is not null) TriggeredLineGames.AimDamage(game, you, words, () => source);
             if (words.Optional) game.Script(you).QueueYesNo(true);
             if (words.Pays is { } price) TriggeredLineGames.Fund(game, you, price);
-            if (words.Own is { Aims: true }) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
+            var counterTarget = words is { Counters: > 0, Subject: "target creature you control" }
+                ? TriggerEventGame.Creature(game, you) : null;
+            if (counterTarget is { } recipient) game.Script(you).OtherTargets = _ => [recipient];
+            else if (words.Own is { Aims: true }) game.Script(you).OtherTargets = aim => [aim.LegalCandidates[0]];
             DiesDrawProof.Kill(game, victim);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
             game.Leave(source, ZoneType.Exile);
@@ -104,6 +107,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
             you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
             you.LifeTotal.Should().Be(life + (words.Gains - words.YouLose) * firings, reading.Parameters);
+            if (counterTarget is not null && words.Counter is { } counter)
+                counterTarget.Counters.Count(counter).Should().Be(words.Counters * firings, reading.Parameters);
             source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
         }
     }

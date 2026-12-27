@@ -178,7 +178,7 @@ public sealed class EquipActivatedAbility : ActivatedAbility
                             .Where(c => restriction == null || restriction(c))
                             .Cast<object>()
                             .ToList();
-                    }));
+                    })) with { IsEquipTarget = true };
     }
 
     private static IEffect[] BuildEffects(

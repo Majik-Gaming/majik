@@ -116,7 +116,8 @@ internal sealed partial class TargetChange
         }
         var candidates = TargetEvaluator.Candidates(spec, game, _chooser);
         // The same fallback as target collection for an implicit "any other target".
-        if (candidates.Count == 0 && request.DistinctFromRequest is int other && Request(other) is { } earlier)
+        if (candidates.Count == 0 && request.ReadsItsPhrase
+            && request.DistinctFromRequest is int other && Request(other) is { } earlier)
             candidates = TargetEvaluator.Candidates(request.Spec with { Filter = earlier.Spec.Filter }, game, _chooser);
         return candidates.Where(candidate => !ReferenceEquals(StackEntry.Unwrap(candidate), _item)).ToArray();
     }
@@ -127,7 +128,7 @@ internal sealed partial class TargetChange
         if (Request(slot) is not { } request)
             return TargetEvaluator.CanTarget(candidate, _chooser);
         return TargetEvaluator.StillLegal(request.Spec, candidate, _game, _chooser)
-            || _game is not null && request.DistinctFromRequest.HasValue
+            || _game is not null && request.ReadsItsPhrase && request.DistinctFromRequest.HasValue
                 && Candidates(slot).Any(offered => StackEntry.SameTarget(offered, candidate));
     }
 
@@ -254,6 +255,29 @@ internal sealed partial class TargetChange
                 ? share with { Target = final.Slots[slot][position].Chosen }
                 : share;
         }).ToArray();
+    }
+
+    /// <summary>CR 707.10c. The controller of <paramref name="copy"/> may choose new targets before it is put on
+    /// the stack. A concession meanwhile is taken up and the choice offered again (CR 800.4a). False when the
+    /// controller has left. Outside a resolution (<paramref name="retryAt"/> is default) the step that asked for the
+    /// copy owns the interruption.</summary>
+    internal static async ValueTask<bool> ChooseForCopyAsync(IStackObject copy, GameContext game, IDecisions decisions,
+        CancellationToken ct, DepartureBoundary retryAt = DepartureBoundary.ResolutionChoice)
+    {
+        while (copy.Controller.IsInGame)
+        {
+            try
+            {
+                await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct,
+                    retryAt: retryAt).ConfigureAwait(false);
+                return copy.Controller.IsInGame;
+            }
+            catch (DecisionInterrupted) when (retryAt != default && copy.Controller.Game is { } live)
+            {
+                await live.TakeUpConcessionsAsync(retryAt, ct).ConfigureAwait(false);
+            }
+        }
+        return false;
     }
 
     /// <summary>CR 115.7e. Distinct-target offers have a legal completion.

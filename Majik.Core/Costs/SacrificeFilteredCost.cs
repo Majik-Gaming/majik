@@ -20,6 +20,9 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
     private ObjectCostSelection? _selection;
     private IReadOnlyList<Permanent>? _targets;
     private ImmutableArray<PaidObject> _paid;
+    internal bool Resolving { get; init; }
+    internal bool SourceHasLeft { init => Selection.SourceHasLeft = value; }
+
     internal PaidObjectView? LastPaid => _paid.IsDefaultOrEmpty ? null : _paid[0].View;
 
     public SacrificeFilteredCost(ObjectFilter filter, int count, string description, ICard? source = null,
@@ -90,6 +93,21 @@ public class SacrificeFilteredCost : IChoosePermanentToSacrificeCost, IAdditiona
         _paid = paid;
         _targets = picks.Cast<Permanent>().ToList();
         Sacrificed = _targets.FirstOrDefault();
+    }
+
+    internal async ValueTask PayOnResolutionAsync(Player payer, Abilities.ResolutionContext resolution)
+    {
+        var (picks, paid) = Selection.Take(payer, Description, allowDefault: true);
+        var card = picks[0];
+        var snapshot = paid[0];
+        // CR 118.12, 400.7, 614.6: a redirect still pays, with the new identity given by the move.
+        var moved = await Services.ZoneService.SacrificeForPaymentAsync(
+            Selection.PaymentBy(payer), card, snapshot.Object, resolution).ConfigureAwait(false);
+        _paid = moved is [{ Result: { } result, To: var destination }]
+            ? [snapshot with { Result = result, Destination = destination }]
+            : [];
+        _targets = picks.Cast<Permanent>().ToList();
+        Sacrificed = _paid.IsEmpty ? null : _targets[0];
     }
 
     bool IAdditionalCost.Pay(Player caster)

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 
@@ -12,6 +13,9 @@ public abstract partial record EffectDef
     /// 401.4, 603.2c, 603.6a). A target is checked again at resolution (CR 608.2b).</summary>
     public sealed record ReturnFromGraveyard(Affected Who, ReturnTo To) : EffectDef
     {
+        /// <summary>Whether the controller may decline this step after the ability's targets were checked (CR 608.2d).</summary>
+        public bool MayReturn { get; init; }
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override Cards.BotIntent Intent =>
@@ -19,6 +23,18 @@ public abstract partial record EffectDef
 
         /// <summary>With no card to name the spell does nothing: the bot keeps it.</summary>
         public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
+        {
+            if (Who is not Affected.YourGraveyardCards || To is not ReturnTo.Battlefield) return null;
+            var player = context.Controller;
+            var value = 0;
+            // At the offer the prospective payment is still on the battlefield, outside this selection.
+            foreach (var pick in Who.Resolve(context))
+                if (pick is Card card && !ZoneService.EntryIsProhibited(card, player))
+                    value += Players.Agents.GraveyardReturnPolicy.Value(this, card, player);
+            return value;
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -31,7 +47,8 @@ public abstract partial record EffectDef
                 ReturnTo.LibraryTop => "new ReturnTo.LibraryTop()",
                 _ => "new ReturnTo.Hand()",
             };
-            return $"new EffectDef.ReturnFromGraveyard({who}, {to})";
+            var choice = MayReturn ? " { MayReturn = true }" : "";
+            return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
 
         internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
@@ -43,9 +60,27 @@ public abstract partial record EffectDef
                     ReturnTo.LibraryTop => $"put {target.Description} on top of your library",
                     _ => $"return {target.Description} to the battlefield",
                 }
-                : null;
+                : Who is Affected.YourGraveyardCards && To is ReturnTo.Battlefield
+                    ? "return cards from your graveyard to the battlefield"
+                    : null;
 
-        internal override ValueTask Resolve(EffectContext context) => Return(context, Who.Resolve(context), To);
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var picks = Who.Resolve(context);
+            return MayReturn ? OfferReturn(context, picks) : Return(context, picks, To);
+        }
+
+        private async ValueTask OfferReturn(EffectContext context, IReadOnlyList<object> picks)
+        {
+            var you = context.Controller;
+            // CR 608.2d: choosing zero targets leaves no possible action to offer.
+            if (you.HasLost || picks is not [ICard { Zone: ZoneType.Graveyard } chosen]) return;
+            var resolution = context.Resolution;
+            if (await resolution.Decisions.MayAsync(you, resolution.Game,
+                    $"Return {chosen.Name} to your hand?", Intent, context.SourceName, resolution.Ct).ConfigureAwait(false)
+                && !you.HasLost)
+                await Return(context, picks, To).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The one move of a graveyard return: every card in one call, so that what enters sees what enters with it

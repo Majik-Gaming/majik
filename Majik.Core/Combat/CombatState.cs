@@ -242,6 +242,8 @@ public sealed class CombatState
     /// they were declared or arrived.</summary>
     public IReadOnlyList<Block> Blocks => LiveBlocks().Select(b => b.Record).ToList();
 
+    internal ImmutableList<Block> BlockRecords => _data.Blocks;
+
     /// <summary>CR 509.1h — the attacking creatures that are blocked. One stays
     /// blocked when every creature blocking it has gone.</summary>
     public IReadOnlyList<ObjectRef> Blocked
@@ -350,7 +352,9 @@ public sealed class CombatState
     /// onto the battlefield blocking it. It stays blocked whatever happens to
     /// its blockers.</summary>
     public bool IsBlocked(Permanent? creature) =>
-        AttackOf(creature) is { } attack && _data.Blocked.Contains(attack.Attacker);
+        AttackOf(creature) is { } attack && WasBlocked(attack.Attacker);
+
+    internal bool WasBlocked(ObjectRef attacker) => _data.Blocked.Contains(attacker);
 
     /// <summary>CR 509.3a,c — membership in the most recent declaration, by object identity.</summary>
     internal bool BlockedOrBecameBlockedInDeclaration(ObjectRef creature)
@@ -458,6 +462,35 @@ public sealed class CombatState
             if (attack.Target.IsPlayer && attack.Target.DefendingPlayer == player.Id
                 && OnBattlefield(attack.Attacker) is { } creature && creature.IsEffectivelyCreature())
                 count++;
+        return count;
+    }
+
+    /// <summary>CR 508.4, 608.2h: one battlefield scan, regardless of controller or defender.</summary>
+    internal int CountOtherAttackersSharingType(Permanent recipient)
+    {
+        var attacks = _data.Attacks;
+        if (attacks.IsEmpty) return 0;
+        var types = recipient.GetEffectiveSubtypes();
+        if (!types.Any(Effects.CreatureTypes.IsCreatureType)) return 0;
+
+        // An attack record holds only an object reference. Index the batch so resolving those references does not
+        // search the battlefield separately for each attacker.
+        var peers = new HashSet<ObjectRef>(attacks.Count);
+        foreach (var attack in attacks)
+            if (attack.Attacker != recipient.Ref) peers.Add(attack.Attacker);
+        if (peers.Count == 0) return 0;
+
+        var count = 0;
+        foreach (var player in _game.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Permanent peer || !peers.Remove(peer.Ref)) continue;
+                if (peer.IsEffectivelyCreature() && Effects.CreatureTypes.Share(types, peer.GetEffectiveSubtypes())) count++;
+                if (peers.Count == 0) return count;
+            }
+        }
         return count;
     }
 
@@ -581,7 +614,7 @@ public sealed class CombatState
                     FirstDeclarationOfTurn = combat.FirstDeclarationOfTurn(declaration.Attacker.Ref),
                     DeclaredPowerTotal = power,
                 }),
-            new AttackersDeclaredEvent(combat)];
+            new AttackersDeclaredEvent(combat, game.HasGoadedAttacker(combat, plan.Attackers))];
     }
 
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the

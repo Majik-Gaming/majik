@@ -2,6 +2,8 @@ using Majik.Core.Layers;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 
+using Majik.Core.Cards;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>
@@ -94,6 +96,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>What paying buys for the recipients already chosen (CR 603.3d, 608.2b).</summary>
     internal virtual RecipientChange? DescribePaymentBenefit() => DescribeRecipientChange();
+
+    /// <summary>The value this effect buys with the selected permanent (CR 118.12), or null to use its recipients.</summary>
+    internal virtual int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) => null;
 
     /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
     internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;

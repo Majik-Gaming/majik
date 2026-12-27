@@ -152,6 +152,33 @@ public static class SacrificeGain
             ?? (line is null ? null : Read(described, source, self, players, payment, out aim));
     }
 
+    internal static bool WorthResolutionPayment(EffectDef effect, EffectContext context, SacrificeFilteredCost cost)
+    {
+        if (cost.EligiblePermanents(context.Controller).FirstOrDefault() is not { } fodder) return false;
+        var gain = OfResolution(effect, context, fodder);
+        return (gain > 0 || (effect is not EffectDef.ReturnFromGraveyard { Who: Affected.YourGraveyardCards }))
+            && gain > SacrificeTradePolicy.CostOfGivingUp(fodder);
+    }
+
+    // CR 118.12: the benefit is measured against the same permanent the picker will give up.
+    // The recipients are already fixed by the resolving object's choices.
+    internal static int OfResolution(EffectDef effect, EffectContext context, Permanent fodder)
+    {
+        var self = context.Controller;
+        if (SacrificeAttackPolicy.ValueBeforeBlocks(effect, context, fodder) is { } combatGain) return combatGain;
+        if (TurnChangeRows.Of(effect) is { } change && context.SourceCard is { } source)
+        {
+            if (context.SourceHasLeft && change.Who is Affected.ThisObject) return 0;
+            return TurnChangeGain(change, source, self, self.Game?.Players ?? [self], new([fodder], 1, 1), out _);
+        }
+        return effect.ResolutionSacrificeValue(context, fodder)
+            ?? (effect.DescribePaymentBenefit() is { Helps: false, Temporary: false } harm
+                ? harm.Who.Resolve(context).OfType<Permanent>()
+                    .Where(p => p.Controller != self && RequiredTargetsPolicy.Touches(harm, p) && !SacrificeSituation.IsDoomed(p))
+                    .Sum(SacrificeTradePolicy.Value)
+                : 0);
+    }
+
     /// <summary>What the spell <paramref name="card"/> buys, its sacrifice sentence aside.</summary>
     public static int? OfSpell(ICard card, Player self, IReadOnlyList<Player> players, Permanent fodder) =>
         OfSpell(card, self, players, fodder, out _);
@@ -337,7 +364,7 @@ public static class SacrificeGain
 
     /// <summary>Whether <paramref name="falling"/> leaving the game is worth everything: it is the last opponent, or
     /// none of the others can then kill <paramref name="self"/> with the board they have.</summary>
-    private static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
+    internal static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
         opponents.All(o => ReferenceEquals(o, falling) || !OpponentThreat.CanWinSoon(self, o));
 
     internal static bool ShrinksToDeath(Permanent creature, int amount) =>

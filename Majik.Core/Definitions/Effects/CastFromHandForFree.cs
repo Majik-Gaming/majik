@@ -9,6 +9,7 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 608.2g, 118.9. Offer one spell from the controller's current hand
     /// during resolution, with a limit on the mana value of the resulting spell.</summary>
+    [CastsWhileResolving]
     public sealed record CastFromHandForFree(QuantityDef Maximum) : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Maximum.EventAmountOffer;

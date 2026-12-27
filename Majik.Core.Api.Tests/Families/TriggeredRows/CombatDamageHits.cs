@@ -27,9 +27,10 @@ internal static class CombatDamageHits
         return raider;
     }
 
-    internal static async Task Attack(TestGame game, Player you, Permanent[] attackers, int happens, Func<Action<int>> watch)
+    internal static async Task Attack(TestGame game, Player you, Permanent[] attackers, int happens, Func<Action<int>> watch,
+        Player? defender = null)
     {
-        var foe = game.Players.Last(seat => seat != you);
+        var foe = defender ?? game.Players.Last(seat => seat != you);
         game.SetTurn(you);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
         Action<int>? happened = null;

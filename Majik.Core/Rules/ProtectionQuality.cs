@@ -175,6 +175,36 @@ public abstract record ProtectionQuality
 
     private static readonly Regex ListSeparator = new(@"\s*,\s*(?:and\s+|or\s+)?|\s+and\s+|\s+or\s+", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
+    // Used when a legacy ability object holds a list but the new grants are separate (CR 702.16g).
+    internal static Dictionary<ProtectionQuality, string> IndividualLabels(string text)
+    {
+        var labels = new Dictionary<ProtectionQuality, string>();
+        foreach (var token in Tokens(text))
+        {
+            var whole = ParseOne(token);
+            if (whole.IsKnown) labels.TryAdd(whole, token);
+            else
+            {
+                var parts = SplitList(token).Select(part => (Text: part, Quality: ParseOne(part))).ToArray();
+                if (parts.Length > 1 && parts.All(part => part.Quality.IsKnown))
+                    foreach (var (part, quality) in parts)
+                        labels.TryAdd(quality, part);
+            }
+        }
+        return labels;
+    }
+
+    // CR 702.11g, 702.16h. A shortcut that means one ability for each color.
+    internal static IEnumerable<(ProtectionQuality Quality, string Text)> IndividualColors(ProtectionQuality quality, string text)
+    {
+        if (quality is AnyColor && text.Equals("each color", StringComparison.OrdinalIgnoreCase))
+        {
+            foreach (var color in new[] { ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green })
+                yield return (new OfColor(color), color.ToString().ToLowerInvariant());
+        }
+        else yield return (quality, text);
+    }
+
     /// <summary>#5299 — one "from" phrase that lists several qualities with one
     /// "from" ("hexproof from artifacts, creatures, and enchantments"): each
     /// item is a quality. A phrase that reads as one quality stays whole, as
@@ -183,9 +213,12 @@ public abstract record ProtectionQuality
     {
         var whole = ParseOne(token);
         if (whole.IsKnown) return new[] { whole };
-        var items = ListSeparator.Split(token.Trim()).Where(p => p.Length > 0).Select(ParseOne).ToList();
+        var items = SplitList(token).Select(ParseOne).ToList();
         return items.Count > 1 && items.All(q => q.IsKnown) ? items : new[] { whole };
     }
+
+    private static IEnumerable<string> SplitList(string token) =>
+        ListSeparator.Split(token.Trim()).Where(p => p.Length > 0);
 
     /// <summary>The quality phrases of a protection text, one per "from"
     /// ("from black and from red" → "black", "red").</summary>

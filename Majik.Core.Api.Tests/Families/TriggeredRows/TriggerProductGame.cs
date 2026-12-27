@@ -26,6 +26,27 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <summary>The heads of an Aura's own event, played with the words that name its host only.</summary>
     internal virtual IReadOnlyList<string> HostedHeads => [];
 
+    /// <summary>Why this event cannot play a specified instruction, independent of the runtime product.</summary>
+    internal virtual string? Excludes(TriggerInstructionGame then, string head, string words) => null;
+
+    /// <summary>Why an instruction cannot change its source after this event, if there is a reason.</summary>
+    internal virtual string? CannotChangeSource => null;
+
+    /// <summary>Whether an initial "it" in an instruction names the source of this event.</summary>
+    internal virtual bool ItNamesSource => false;
+
+    /// <summary>Whether the event names a player for an instruction that says "that player".</summary>
+    internal virtual bool NamesPlayer(string head) => false;
+
+    internal string? NoNamedPlayer(string head) =>
+        NamesPlayer(head) ? null : "CR 603.2: the event does not name a player for this instruction.";
+
+    /// <summary>Why a new copy would cause the event again, if this head can see its entry.</summary>
+    internal virtual string? CopyEntersAgain(string head) => null;
+
+    internal virtual string? NoCombatDamageAmount(string head) =>
+        "CR 120.4b, 510.2: the instruction needs the amount of combat damage from a single hit.";
+
     /// <summary>Where the source is before the event: on the battlefield, or in its owner's hand for its own entry, which
     /// <see cref="Cause"/> then makes under "you".</summary>
     internal virtual ZoneType SourceStartsIn => ZoneType.Battlefield;
@@ -68,6 +89,14 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 
     /// <summary>Whether the words name the source's host, so they are played after <see cref="TriggerEventGame.HostedHeads"/>.</summary>
     internal virtual bool Hosted(string words) => false;
+
+    /// <summary>Why these words cannot be played after this head, independent of the runtime product.</summary>
+    internal virtual string? Excludes(TriggerEventGame at, string head, string words) => null;
+
+    /// <summary>Whether the words produce tokens counted by the damage from a single combat hit.</summary>
+    internal virtual bool MakesDamageCountedTokens(string words) => false;
+
+    internal virtual string GameFile => GetType().Name + ".cs";
 
     /// <summary>Puts out what the words act on and queues the choices, before the event happens: targets are chosen as the
     /// ability is put on the stack (CR 603.3d).</summary>
@@ -117,6 +146,16 @@ internal static class TriggerProductGame
 {
     internal const string May = "you may ";
     private const string SourceName = "Fixture Source";
+
+    internal static IEnumerable<(TriggerEventGame Event, TriggerInstructionGame Instruction, string Head, string Words)>
+        Candidates()
+    {
+        foreach (var at in TriggerEventGame.All)
+        foreach (var then in TriggerInstructionGame.All)
+        foreach (var words in then.Words)
+        foreach (var head in then.Hosted(words) ? at.HostedHeads : at.Heads)
+            yield return (at, then, head, words);
+    }
 
     internal static TriggeredAbilityDef Frame(string head, string words)
     {

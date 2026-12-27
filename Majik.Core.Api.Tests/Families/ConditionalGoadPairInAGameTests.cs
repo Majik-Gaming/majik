@@ -56,7 +56,7 @@ public sealed class ConditionalGoadPairInAGameTests
     [InlineData(4)]
     public void CardsWithFurtherUnprovedLinesRemainRefused(int seats)
     {
-        string[] names = ["Kang, Suspicious Captain", "The War Games", "Vislor Turlough"];
+        string[] names = ["The War Games", "Vislor Turlough"];
         Assert.Equal(names.Length, CardPlayability.RefusedIn(names, EmbeddedCardRepository.Shared, seats).Count);
     }
 
@@ -134,23 +134,30 @@ public sealed class ConditionalGoadPairInAGameTests
     }
 
     [Theory]
-    [InlineData(2, "after")]
-    [InlineData(2, "before")]
-    [InlineData(4, "after")]
-    [InlineData(4, "before")]
-    public async Task TheCopiedModeUsesItsControllerAndTheForkUsesItsOwnSource(int seats, string gains)
+    [InlineData(2, "after", false)]
+    [InlineData(2, "before", false)]
+    [InlineData(4, "after", true)]
+    [InlineData(4, "before", true)]
+    [InlineData(2, "after", true)]
+    [InlineData(2, "before", true)]
+    [InlineData(4, "after", false)]
+    [InlineData(4, "before", false)]
+    public async Task TheCopiedTriggerUsesItsControllerAndTheForkUsesItsOwnSource(int seats, string gains, bool modal)
     {
         using var game = Table(seats);
         var newController = game.Players[^1];
         var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var replacement = (Permanent)game.Place(game.Alice, "Wall of Omens");
-        // The ordinary copy path is tracked in project item 349723535. A mode already supports copying the same instruction.
-        var printed = TriggerProductGame.Frame(Head, Words);
-        var modes = new EffectDef.Modal(1, 1, Seq.Of(
-            new ModeDef("Goad the pair", printed.Targets, printed.Effect),
-            new ModeDef("Gain 1 life", default, new EffectDef.GainLife(QuantityDef.Of(1)))));
-        game.Script(game.Alice).QueueMode(0);
-        var source = await Announce(game, game.Alice, game.Alice, target, new TriggeredAbilityDef(printed.When, modes));
+        var frame = TriggerProductGame.Frame(Head, Words);
+        if (modal)
+        {
+            var modes = new EffectDef.Modal(1, 1, Seq.Of(
+                new ModeDef("Goad the pair", frame.Targets, frame.Effect),
+                new ModeDef("Gain 1 life", default, new EffectDef.GainLife(QuantityDef.Of(1)))));
+            frame = new TriggeredAbilityDef(frame.When, modes);
+            game.Script(game.Alice).QueueMode(0);
+        }
+        var source = await Announce(game, game.Alice, game.Alice, target, frame);
         var stack = game.Services.Stack;
         var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
         var agent = new ScriptedAgent();
@@ -158,7 +165,7 @@ public sealed class ConditionalGoadPairInAGameTests
         // CR 611.2b, 707.10: the copy's "you" has a period of control of their own, begun before or after the copy was made.
         if (gains == "before") source.ChangeController(newController);
         using (game.Game.EnterScope())
-            await OntoTheStack.CopyTriggeredModeAsync(stack, entry, newController, game.Services.EventBus,
+            await OntoTheStack.TryCopyTriggerAsync(stack, entry, newController, game.Services.EventBus,
                 game.Context(newController), Majik.Core.Decisions.AgentDecisions.Of(agent));
         if (gains == "after") source.ChangeController(newController);
         await game.ResolveAsync();
@@ -176,6 +183,30 @@ public sealed class ConditionalGoadPairInAGameTests
         Assert.Null(fork.Game.GoaderIdsInTurnOrder(forkSource));
         Assert.Null(fork.Game.GoaderIdsInTurnOrder(forkTarget));
         Assert.Equal([newController.Id], game.Game.GoaderIdsInTurnOrder(replacement));
+    }
+
+    [Fact]
+    public async Task ASameControllerCopyAndItsForkKeepAnEndedControlPeriod()
+    {
+        using var game = Table(4);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var source = await Announce(game, game.Alice, game.Alice, target);
+        var stack = game.Services.Stack;
+        var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>());
+        source.ChangeController(game.Bob);
+        source.ChangeController(game.Alice);
+        Assert.NotNull(OntoTheStack.TryCopyTrigger(stack, entry, game.Alice, game.Services.EventBus));
+
+        var fork = SandboxGame.From(game.Players, new Majik.Core.Random.GameRandom(3), _ => new ScriptedAgent { PlainAnswers = true },
+            stack, game.Services.TurnState, game.Services.Cards);
+        Assert.True(fork.State.IsComplete);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        await game.ResolveAsync();
+
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(source));
+        Assert.Null(game.Game.GoaderIdsInTurnOrder(target));
+        Assert.Null(fork.Game.GoaderIdsInTurnOrder((Permanent)fork.State.CardMap[source.InstanceId]));
+        Assert.Null(fork.Game.GoaderIdsInTurnOrder((Permanent)fork.State.CardMap[target.InstanceId]));
     }
 
     // CR 701.15c-d, 508.1d: one designation for each player, however many durations keep it, and each player's own two requirements.

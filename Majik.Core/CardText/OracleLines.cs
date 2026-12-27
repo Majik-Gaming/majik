@@ -115,7 +115,10 @@ public static class OracleLines
         if (ActivatedCost(body) is { } cost)
         {
             var effect = body[(cost.Length + 1)..].Trim();
-            yield return new OracleLine(n, effect.StartsWith("Add ", StringComparison.Ordinal) ? LineKind.Mana : LineKind.Activated, text, Cost: cost);
+            // CR 605.1a: the instruction can choose the color before producing mana.
+            var makesMana = effect.StartsWith("Add ", StringComparison.Ordinal)
+                || effect.StartsWith("Choose a color. Add ", StringComparison.Ordinal);
+            yield return new OracleLine(n, makesMana ? LineKind.Mana : LineKind.Activated, text, Cost: cost);
             yield break;
         }
 

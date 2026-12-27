@@ -29,6 +29,9 @@ internal enum TriggerOffer
     /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
     Object = 8,
 
+    /// <summary>The exact creature whose combat damage reached you (CR 400.7, 510.2).</summary>
+    CombatDealer = 8388608,
+
     /// <summary>The player the event names ("that player").</summary>
     Player = 16,
 
@@ -66,7 +69,7 @@ internal enum TriggerOffer
     /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
     Attack = 8192,
 
-    /// <summary>The source's own creature entry, where a goad may affect the entrant and one target.</summary>
+    /// <summary>The source's own creature entry, with its proved targeted instructions.</summary>
     SelfCreatureEntry = 1 << 30,
 
     /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
@@ -93,6 +96,9 @@ internal enum TriggerOffer
     /// <summary>The firing names a directly attacked player, so resolution can find their current attackers' controllers (CR 508.6).</summary>
     OpponentsAttackingThatPlayer = 1048576,
 
+    /// <summary>The controller declared an attack (CR 508.3, 508.6).</summary>
+    ControllerAttacks = 16777216,
+
     /// <summary>The card types of the chosen spell face when it was cast (CR 205.2a, 601.2i).</summary>
     CastSpellTypes = 2097152,
 }
@@ -117,9 +123,12 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     internal abstract TriggerOffer Offers(TriggerDef trigger);
 
     /// <summary>Which event inputs the instruction must actually use when the event has a narrower proof.</summary>
-    internal virtual TriggerOffer RequiredInstructionOffers => TriggerOffer.None;
+    internal virtual TriggerOffer RequiredInstructionOffers(EffectDef effect) => TriggerOffer.None;
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
+
+    /// <summary>Whether this event's row has proved the instruction.</summary>
+    internal virtual bool AcceptsInstruction(EffectDef effect) => true;
 
     /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
     /// product's, proved or not.</summary>
@@ -163,6 +172,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect may be one step of a joined instruction (<see cref="JoinedRow"/>): it reads nothing an
     /// earlier step did, and a game joins it.</summary>
     internal virtual bool Joins(EffectDef effect) => OrderedSteps.Independent(effect);
+
+    /// <summary>Whether the instruction has a proof for the event and condition (CR 603.2, 603.4).</summary>
+    internal virtual bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) => true;
 
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
@@ -351,7 +363,8 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!then.Takes(effect, targets) || on.Repeats(trigger, effect)) return false;
+        if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
+            || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = on.Offers(trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
@@ -363,9 +376,10 @@ internal static class TriggerProduct
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
+        var required = on.RequiredInstructionOffers(effect);
         var amount = AmountNeeds(effect, targets);
         return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
-            && (needs & on.RequiredInstructionOffers) == on.RequiredInstructionOffers
+            && (needs & required) == required
             && ((needs | NeedsOf(targets)) & ~offers) == 0;
     }
 
@@ -404,7 +418,7 @@ internal static class TriggerProduct
         TriggerInstructionRow? found = null;
         foreach (var row in Instructions)
         {
-            if (!row.Matches(effect)) continue;
+            if (!row.Matches(effect) && !(row is JoinedRow && JoinedRow.IsDrawThenGroupPump(effect))) continue;
             if (found is not null)
                 throw new InvalidOperationException($"Instruction rows '{found.Id}' and '{row.Id}' match one effect.");
             found = row;

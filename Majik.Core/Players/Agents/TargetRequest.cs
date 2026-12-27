@@ -112,6 +112,9 @@ public sealed record TargetRequest(
     // An announcement-time estimate for the agent. Resolution evaluates the damage again.
     internal int EstimatedDamage { get; init; }
 
+    internal bool IsEquipTarget { get; init; }
+    internal bool EquipRewardsAttacking { get; init; }
+
     /// <summary>The source is not a candidate although the phrase does not say
     /// "another" ("up to one other target creature",
     /// <see cref="Majik.Core.Targeting.TargetSpec.Another"/>; CR 115.1).</summary>
@@ -287,17 +290,20 @@ public sealed record TargetRequest(
     /// Return a copy of this request whose <see cref="Description"/> names the
     /// activating <paramref name="source"/> card (e.g. "Yawgmoth, Thran
     /// Physician: up to one target creature") so the player knows what they're
-    /// choosing a target FOR. Targeting semantics are untouched — only the
-    /// human-readable prompt label changes. No-ops (returns <c>this</c>) when
-    /// the source has no resolvable name or the description already leads with
-    /// it (idempotent across the GameFacade / TurnDriver dispatcher twins).
+    /// choosing a target for. An equip request also carries whether the source gives
+    /// its bearer an attack trigger. Returns <c>this</c> when the source has no
+    /// resolvable name or the description already leads with it.
     /// </summary>
     public TargetRequest WithSourceLabel(object? source)
     {
         var name = (source as ICard)?.Name;
         if (string.IsNullOrWhiteSpace(name)) return this;
         if (Description.StartsWith(name + ":", StringComparison.Ordinal)) return this;
-        return this with { Description = $"{name}: {Description}" };
+        return this with
+        {
+            Description = $"{name}: {Description}",
+            EquipRewardsAttacking = IsEquipTarget && source is Permanent equipment && AttackRewardPolicy.RewardsEquip(equipment),
+        };
     }
 }
 

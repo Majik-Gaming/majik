@@ -33,10 +33,12 @@ public sealed partial class CountedTapManaInAGameTests
         GameFacade Position()
         {
             using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-            var start = new Seat(Battlefield: ["Grizzly Bears", "Grizzly Bears"]);
+            var start = new Seat(Battlefield: seats == 2 ? ["Grizzly Bears", "Grizzly Bears"]
+                : ["Grizzly Bears", "Grizzly Bears", BeaconManaInAGameTests.Beacon]);
             var facade = (seats == 2 ? LiveTable.Create(start, new())
                 : LiveTable.Create(start, new(), new(), new())).Facade;
-            facade.Place(facade.Alice, DefinitionBuild.Build(Fixture(), facade.Alice), ZoneType.Battlefield);
+            if (seats == 2)
+                facade.Place(facade.Alice, DefinitionBuild.Build(Fixture(), facade.Alice), ZoneType.Battlefield);
             var spell = CardDefinition.Artifact("Payment fixture", price).Build();
             facade.Place(facade.Alice, DefinitionBuild.Build(spell, facade.Alice), ZoneType.Hand);
             return facade;
@@ -85,7 +87,8 @@ public sealed partial class CountedTapManaInAGameTests
             Assert.Equal(price, quote.TotalCost);
             Assert.True(quote.AutoPayAvailable);
             var source = Assert.IsAssignableFrom<Permanent>(
-                game.Alice.Zones.Battlefield.CardsView.Single(c => c.Name == FixtureName));
+                game.Alice.Zones.Battlefield.CardsView.Single(c =>
+                    c.Name == (seats == 2 ? FixtureName : BeaconManaInAGameTests.Beacon)));
             var selected = Assert.Single(quote.Abilities!, a => a.PermanentId == source.InstanceId && a.Produces == price);
             Assert.False(source.IsTapped);
             Assert.True(game.Alice.ManaPool.IsEmpty);

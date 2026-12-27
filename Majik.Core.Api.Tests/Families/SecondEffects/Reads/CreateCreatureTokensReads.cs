@@ -12,6 +12,11 @@ internal sealed class CreateCreatureTokensReads : SecondEffectRead<EffectDef.Cre
             read.Add("created tokens", "object identity", ReadTime.Resolve);
             read.Add("created tokens", "delayed firing", ReadTime.Resolve);
         }
+        if (node is { TappedAndAttacking: true, Count: QuantityDef.OpponentsAttackedThisTurn })
+        {
+            read.Add("attack history tokens", "departed opponent", ReadTime.Resolve);
+            read.Add("attack history tokens", "creation replacement", ReadTime.Resolve);
+        }
         if (node.HasteUntilEndOfTurn is not null)
             read.Add("operand/created token", "creation replacement", ReadTime.Resolve);
         return ReadFlow.Children;

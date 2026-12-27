@@ -163,6 +163,15 @@ public static class CreatureTypes
 
     public static bool IsCreatureType(CardSubtype st) => SubtypeClasses.Creatures.Contains(st);
 
+    // CR 205.3: a subtype in common must belong to the creature subtype list.
+    internal static bool Share(IReadOnlySet<CardSubtype> first, IReadOnlySet<CardSubtype> second)
+    {
+        if (first.Count > second.Count) (first, second) = (second, first);
+        foreach (var subtype in first)
+            if (IsCreatureType(subtype) && second.Contains(subtype)) return true;
+        return false;
+    }
+
     public static bool IsClassified(CardSubtype st) => SubtypeClasses.IsPermanentSubtype(st)
         || SubtypeClasses.Spells.Contains(st) || SubtypeClasses.IsLegacy(st);
 

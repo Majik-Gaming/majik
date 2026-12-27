@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relic Crush	hash	a6d141022ee9a8c2	
+Relic Crush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Instant
+Relic Crush	1	family:spell-instruction(second-removal-target;destroy target artifact or enchantment and up to one other target artifact or enchantment)	Destroy target artifact or enchantment and up to one other target artifact or enchantment.

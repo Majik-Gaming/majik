@@ -255,7 +255,7 @@ public static class ModeJudge
             _ => 0,
         };
 
-        internal int TokensPerOpponent(QuantityDef count) => count.For(self);
+        internal int TokenCount(QuantityDef count) => count.For(self);
 
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>

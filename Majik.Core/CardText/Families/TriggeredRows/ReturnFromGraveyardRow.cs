@@ -23,8 +23,20 @@ internal sealed class ReturnFromGraveyardRow : TriggerInstructionRow
         targets is [{ Max: 1 or 2 } slot] && (slot.Min == 0 || slot.Min == slot.Max)
         && slot is { Rules: { DistinctFromRequest: null, ControlledByRequest: null }, Filter: ZoneSelector { Zone: ZoneType.Graveyard } };
 
-    // No game joins it.
-    internal override bool Joins(EffectDef effect) => false;
+    // The joined return keeps its own choice (CR 608.2d). A lone return uses the frame's optional prompt.
+    private const string May = "you may ";
+
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.ReturnFromGraveyard
+        { MayReturn: true, To: ReturnTo.Hand, Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } };
+
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session) =>
+        phrase.AsStep && phrase.Text.StartsWith(May, StringComparison.Ordinal)
+            && session.Read<EffectDef.ReturnFromGraveyard>(NodeKind.Effect, phrase with { Text = phrase.Text[May.Length..] }) is { } back
+            ? back with { MayReturn = true } : null;
+
+    internal override string? Render(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.ReturnFromGraveyard { MayReturn: true } back
+            ? May + renderer.Render(NodeKind.Effect, back with { MayReturn = false }) : null;
 
     // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
     internal override bool MayBeOptional(EffectDef effect) => true;

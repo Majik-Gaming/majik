@@ -182,6 +182,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectAttacks t => ObjectAttacks(t, writer),
         TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true } => "new TriggerDef.PlayerAttacks { AgainstEnchantedPlayer = true }",
         TriggerDef.PlayerAttacks { ByOpponent: true } => "new TriggerDef.PlayerAttacks { ByOpponent = true }",
+        TriggerDef.PlayerAttacks t when t == PlayerAttacksTriggerFamily.GoadedDeclaration =>
+            "new TriggerDef.PlayerAttacks { ByAnyPlayer = true, Goaded = true }",
         TriggerDef.PlayerAttacks { With: null } => "new TriggerDef.PlayerAttacks()",
         TriggerDef.PlayerAttacks t => writer.Filter(t.With!) is { } counted
             ? $"new TriggerDef.PlayerAttacks({counted}" + (t.AtLeast == 1 ? "" : $", {t.AtLeast}")
@@ -203,7 +205,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
         TriggerDef.ObjectHitsAPlayer t => writer.Filter(t.What) is { } filter
-            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : ", TriggerPlayer.AnOpponent")})" : null,
+            ? $"new TriggerDef.ObjectHitsAPlayer({filter}{(t.To == TriggerPlayer.APlayer ? "" : $", TriggerPlayer.{t.To}")})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
         TriggerDef.EachUpkeep => "new TriggerDef.EachUpkeep()",
         TriggerDef.SelfCounterState t => writer.Using("Majik.Core.Counters",

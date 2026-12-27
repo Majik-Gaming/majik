@@ -10,6 +10,7 @@ public abstract partial record EffectDef
 {
     /// <summary>CR 202.3e, 608.2g–h, 118.9. The cast offer compares each way with the announced
     /// mana value and types. The continuation happens only if no spell was cast.</summary>
+    [CastsWhileResolving]
     internal sealed record CastLesserSharedTypeFromHand(CreateCreatureTokens Otherwise) : EffectDef
     {
         internal override TriggerOffer EventAmountNeeds =>

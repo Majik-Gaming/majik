@@ -170,6 +170,7 @@ internal static partial class TriggeredLineGames
         var paidSelfReturn = words is { Pays: not null, Returns: true, Subject: "~" };
         if (words.Pays is { } price) Fund(game, you, price, queueAnswers: !paidSelfReturn);
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
+        if (words.SacrificesToPay is { } sacrifice) FundSacrifice(game, you, sacrifice);
         var payments = new List<(Player Payer, bool Accepted)>();
         if (paidSelfReturn)
             game.Services.Decisions.Decided += entry =>
@@ -245,9 +246,9 @@ internal static partial class TriggeredLineGames
             groups.AddRange(victims.Select((victim, i) => (new List<ZoneMove> { Move(victim, i) }, false)));
         }
 
-        // A tap or untap of a target has something to choose as the ability is put on the stack (CR 603.3d). One board for
+        // A targeted instruction has a legal choice when it goes on the stack (CR 603.3d). Use one board for
         // every departure: a second copy of a legend would meet the legend rule.
-        var aimed = words.Own is { Aims: true };
+        var aimed = words.Own is { Aims: true } || words.Counters > 0 && IsTargeted(words.Subject);
         var board = !aimed ? new Board([], [])
             : new Board(Gallery(game, you), Gallery(game, game.Players.First(seat => seat != you))) { Game = game };
         var targets = aimed ? Chosen(words, board, source, you) : null;

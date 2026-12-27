@@ -56,6 +56,16 @@ public sealed record GrantedAbility(AbilityDef Def, Func<Permanent, IReadOnlyLis
     public static GrantedAbility Protection(string quality) =>
         new(new AbilityDef.Other($"protection from {quality}"), _ => [new ProtectionAbility(quality)]);
 
+    internal static GrantedAbility Protection(Rules.ProtectionQuality quality, string text)
+    {
+        // A definition is shared across games. A quality naming a player or carrying a predicate
+        // belongs to the builder so the fork can rebind it along with its other live references.
+        AbilityDef definition = Definitions.ProtectionGrantDef.Read(text) is { } parsed && parsed.Quality == quality
+            ? parsed
+            : new AbilityDef.Other($"protection from {text}");
+        return new(definition, _ => [new ProtectionAbility(quality, text)]);
+    }
+
     // CR 702.16g, 613.1f. The layer holds two independent definitions. They have the same
     // source, timestamp and recipient, so one reconciliation installs both ability objects.
     internal static GrantedAbility Protection(Definitions.ProtectionGrantDef first, Definitions.ProtectionGrantDef second) =>

@@ -509,7 +509,7 @@ public class Stack
         if (stackedNamesStackObject)
             for (var i = objects.Length - 1; i >= 0; i--)
                 if (objects[i] is TriggeredAbility trigger && trigger.NamesStackObject
-                    && shells[i] is TriggeredAbility restoredTrigger && !binder.BindStackOperands(trigger, restoredTrigger, entries))
+                    && shells[i] is TriggeredAbility restoredTrigger && !binder.BindStackOperands(trigger, restoredTrigger, entries, ids[i]))
                 {
                     entries!.Reject(ids[i]);
                     shells[i] = null;
@@ -604,6 +604,7 @@ public class Stack
             CannotBeCopied = original.CannotBeCopied,
             CannotBeCountered = original.CannotBeCountered,
             IsCopy = original.IsCopy,
+            SquadPaid = original.SquadPaid,
             TimesKicked = original.TimesKicked,
             ManaSpent = original.ManaSpent,
             PostResolutionZoneOverride = original.PostResolutionZoneOverride,

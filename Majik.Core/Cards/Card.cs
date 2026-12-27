@@ -1298,6 +1298,15 @@ public partial class Card : ICard
 
     internal void SetPrintedKickerCost(ValueObjects.ManaCost kicker) => PrintedKickerCost = kicker;
 
+    internal ImmutableArray<SquadInstance> PrintedSquad { get; private set; } = [];
+    internal string? UnreadSquadCost { get; set; }
+
+    internal void AddPrintedSquad(ManaCost price, int ordinal)
+    {
+        var instance = new SquadInstance(PrintedName, ordinal, price);
+        if (!PrintedSquad.Contains(instance)) PrintedSquad = PrintedSquad.Add(instance);
+    }
+
     internal ImmutableArray<OffspringPayment> PrintedOffspring { get; private set; } = [];
 
     internal void AddPrintedOffspring(OffspringPayment payment) => PrintedOffspring = PrintedOffspring.Add(payment);
@@ -2568,6 +2577,14 @@ public partial class Card : ICard
         WasBargained = false;
     }
 
+    /// <summary>CR 400.7d, 702.157b. This object's separately paid squad costs.</summary>
+    internal ImmutableArray<SquadPayment> SquadPaid => _object?.Cast?.SquadPaid ?? [];
+
+    internal void RecordSquadPayments(ImmutableArray<SquadPayment> paid)
+    {
+        if (!paid.IsEmpty) CastWrite.SquadPaid = paid;
+    }
+
     /// <summary>CR 400.7d and 702.175a. This object carries at least one Offspring payment.</summary>
     public bool WasOffspringPaid => _object?.Cast is { OffspringPaid.IsEmpty: false };
 
@@ -3032,6 +3049,8 @@ public partial class Card : ICard
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
         PrintedHarmonize = src.PrintedHarmonize;        // printed harmonize (CR 702.180a)
+        PrintedSquad = src.PrintedSquad;
+        UnreadSquadCost = src.UnreadSquadCost;
         PrintedOffspring = src.PrintedOffspring;
         PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;

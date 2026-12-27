@@ -7,7 +7,7 @@ namespace Majik.Core.CardText.Families;
 /// "Whenever [an object does something], [effect]" (CR 603.2): the product of the event rows and instruction rows
 /// (<see cref="TriggerProduct"/>, the files of <c>TriggeredRows</c>). A new event or instruction is one row with its game.
 /// An intervening "if" is a third side (<see cref="TriggerConditionRow"/>), asked as the ability triggers and as it
-/// resolves (CR 603.4). No event row offers the object the event happened to yet. A pair the older frame proof
+/// resolves (CR 603.4). A pair the older frame proof
 /// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. A row says what targets it takes.
 /// </summary>
 internal sealed class WatchedEventPartition : TriggeredLinePartition
@@ -40,7 +40,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     }
 
     internal override bool RequiresCreatureFor(TriggeredAbilityDef frame) =>
-        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? frame.Effect is EffectDef.Goad { IsConditionalPair: true };
+        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? frame.Effect is EffectDef.Goad { IsConditionalPair: true } or EffectDef.ShareKeywords { Recipients: Affected.ThisObject };
 
     internal override bool Accepts(TriggeredAbilityDef frame) =>
         TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
@@ -54,6 +54,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && TriggerProduct.InstructionOf(frame.Effect) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
         && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (frame.Effect is not EffectDef.ShareKeywords || frame is { If: null, Word: null })
         && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
             || frame is { If: null, EachModeOncePerTurn: false })
         && (!JoinedRow.IsCounterThenTokens(frame.Effect) || frame is { If: null, When:

@@ -7,6 +7,9 @@ using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -56,6 +59,16 @@ public abstract partial record EffectDef
     public sealed record Draw(QuantityDef Count) : EffectDef
     {
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Count is QuantityDef.Fixed cards ? cards.Value : 1;
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
+        {
+            var count = Count is QuantityDef.SacrificedPower ? fodder.GetEffectivePower() : Count.Evaluate(context);
+            if (count <= 0 || !Fx.MayChooseToDraw(context.Controller, 1)) return 0;
+            if (count > context.Controller.Zones.Library.Count
+                && context.Controller.Replacements?.SavesFromEmptyLibrary(context.Controller) != true)
+                return -SacrificeGain.Win;
+            return CreatureSacrificeActivationPolicy.PointsPerCard * Math.Max(0, count);
+        }
 
         internal override QuantityDef? PlayerAmount => Count;
 

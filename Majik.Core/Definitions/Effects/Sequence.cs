@@ -2,6 +2,9 @@ using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 
+using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
+
 namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
@@ -16,6 +19,19 @@ public abstract partial record EffectDef
                 ? new Sequence(new Seq<EffectDef>(Steps.Select(step => step.WithExileRecorded(recorded) ?? step))) : null;
         internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
+
+        internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
+        {
+            var gain = 0;
+            foreach (var step in Steps)
+            {
+                var value = SacrificeGain.OfResolution(step, context, fodder);
+                // No other reward makes up for a draw that loses the game (CR 704.5b).
+                if (value <= -SacrificeGain.Win) return value;
+                gain += value;
+            }
+            return gain;
+        }
 
         public Sequence(Seq<EffectDef> steps)
         {

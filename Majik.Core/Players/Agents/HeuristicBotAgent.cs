@@ -529,7 +529,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private static int SequencingBonus(ICard card, GameContext ctx, bool sorceryWindow, BotIntent intent)
     {
-        var bonus = 0;
+        var bonus = CastJudge.SharedKeywordValue(card, ctx.Self);
         var ourCreatures = ctx.Self.Zones.Battlefield.GetCards()
             .Creatures().Count();
         var ourLands = ctx.Self.Zones.Battlefield.GetCards()
@@ -697,10 +697,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return false;
     }
 
-    /// <summary>Greedy pick of untapped mana sources to cover <paramref name="cost"/>.
-    /// Returns null when the cost can't be paid from current untapped lands.
-    /// Pure (doesn't tap anything) — engine's ManaPaymentResolver does the
-    /// actual tapping once the payment commits.</summary>
     /// <summary>
     /// CR 605.3a / 302.6 — the mana abilities of <paramref name="p"/> that can
     /// be activated now, read through the layers (CR 305.7). A summoning-sick
@@ -739,6 +735,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(p => !p.IsTapped)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
+
+        // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
+        // Ask the payment search when one source can make more than one mana. The single-pip
+        // estimate below cannot compare a counted output with the other abilities on that source.
+        if (cost.CheapestTotal > 1 && cost.PhyrexianPips.Count == 0
+            && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1)))
+        {
+            var resolver = Majik.Core.Payments.PaymentContext.For(self).Search;
+            if (resolver.TryAutoSelectSources(self, cost, out var payment, exclude: null, spend))
+                return payment.Sources.Distinct().ToList();
+        }
 
         var picked = new List<ICard>();
         var used = new HashSet<Permanent>();
@@ -813,6 +820,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                 .OrderByDescending(candidate => exchange.ExchangeWorth(candidate, ctx.Self)).Take(request.MinTargets).ToArray());
         if (SpellCopyPolicy.Choose(ctx, request) is { } spell) return Task.FromResult(spell);
+        if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker)
+            return Task.FromResult<IReadOnlyList<object>>([attacker]);
         if (DividedDamagePolicy.Pick(ctx.Self, request) is { } recipients) return Task.FromResult(recipients);
         if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
@@ -823,6 +832,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (AttackReselectionPolicy.TryAim(ctx, request, out var moved))
             return Task.FromResult(moved);
         if (RequiredTargetsPolicy.ChooseForOpponent(ctx, request) is { } bySeat) return Task.FromResult(bySeat);
+        if (CastJudge.ChooseSecondRemovalTarget(ctx, request) is { } second) return Task.FromResult(second);
         if (GraveyardExileTargetPolicy.Pick(ctx.Self, request) is { } graveyard) return Task.FromResult(graveyard);
         if (request.CopyRetarget is { } retarget)
         {
@@ -888,7 +898,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     }
                 }
             }
-            if (request.Effect is Definitions.EffectDef.ReturnFromGraveyard back)
+            if (GraveyardReturnPolicy.ForTarget(request) is { } back)
                 return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
                     .Select(c => (Card: c, Value: GraveyardReturnPolicy.Value(back, c, ctx.Self)))
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
@@ -1407,14 +1417,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // 1) Lethal this turn? Total unblocked damage vs defender life. If we
         //    can kill them now (assuming worst-case blocks absorb just
         //    enough to keep them alive), swing with everything — race won.
-        var unblockedDamage = eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
-            + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        var pump = AttackerPumpForecast.For(ctx.Self);
+        var unblockedDamage = pump?.UnblockedDamage([.. eligibleAttackers, .. animatedLandAttackers])
+            ?? eligibleAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage)
+                + animatedLandAttackers.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var reach = unblockedDamage >= defender.LifeTotal;
 
         // 2) Are we under threat of lethal next turn? Compare the opposing board's unblocked
         //    damage with our life, assuming everything untaps and attacks. When true, we want defenders home.
-        var oppThreat = defender.Zones.Battlefield.GetCards()
-            .Creatures().Sum(CombatDamageAssignment.EstimateUnblockedDamage);
+        var theirs = defender.Zones.Battlefield.GetCards().Creatures();
+        var oppThreat = AttackerPumpForecast.For(defender)?.UnblockedDamage([.. theirs])
+            ?? theirs.Sum(CombatDamageAssignment.EstimateUnblockedDamage);
         var threatenedNextTurn = oppThreat >= ctx.Self.LifeTotal;
 
         // 2a) Two-ply race lookahead. We can deal `unblockedDamage` this
@@ -1466,7 +1479,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (!reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
+            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }
@@ -1484,11 +1497,39 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             }
         }
 
+        if (pump is not null && !reach && !raceWonLookahead) PruneLosingAttacks(attacks, pump, request);
+
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
-        return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
+        var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
+        return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
+            TollJudge.Attacks(declaring, paidReward))));
+    }
+
+    private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
+    {
+        // A removed attacker can take away the bonus that would have made another attack safe.
+        int removed;
+        do
+        {
+            var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)]);
+            removed = attacks.RemoveAll(attack =>
+            {
+                var defender = Domain.DomainEvents.CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker);
+                if (defender is null) return false;
+                var (damage, toughness) = stats[attack.Attacker];
+                // As in IsSuicidalAttack: one creature that wins doesn't keep a whole attack at home.
+                var losing = false;
+                foreach (var blocker in defender.Zones.Battlefield.CardsView.Creatures())
+                {
+                    if (!BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects)) continue;
+                    if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)) return false;
+                    losing = true;
+                }
+                return losing;
+            });
+        } while (removed != 0 && attacks.Count != 0);
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1510,15 +1551,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return defenders.All(b => DefenderWinsTrade(atk, b));
     }
 
-    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker)
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker) =>
+        DefenderWinsTrade(atk, blocker, atk.CombatDamagePower(), atk.GetEffectiveToughness());
+
+    private static bool DefenderWinsTrade(Permanent atk, Permanent blocker, int attackDamage, int toughness)
     {
         // Defender "wins": blocker survives AND kills attacker.
-        var attackDamage = atk.CombatDamagePower();
         var blockDamage = blocker.CombatDamagePower();
         var atkKillsBlocker = attackDamage > 0 && (CombatAbilities.HasDeathtouch(atk)
             || attackDamage >= blocker.GetEffectiveToughness());
         var blockerKillsAtk = blockDamage > 0 && (CombatAbilities.HasDeathtouch(blocker)
-            || blockDamage >= atk.GetEffectiveToughness());
+            || blockDamage >= toughness);
         return blockerKillsAtk && !atkKillsBlocker;
     }
 
@@ -1885,6 +1928,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
             return Task.FromResult(protectionAnswer);
         // CR 508.7 — where an attack is moved to: the policy shared by both bots.
+        if (AttackingTokenPolicy.ChooseDefender(ctx, req) is { } entryDefender)
+            return Task.FromResult(entryDefender);
         if (AttackReselectionPolicy.TryChoose(ctx, req, out var reselected))
             return Task.FromResult(reselected);
         // What a tap cost taps: the policy shared by both bots.

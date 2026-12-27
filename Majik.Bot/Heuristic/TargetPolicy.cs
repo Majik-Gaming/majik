@@ -32,6 +32,7 @@ public static class TargetPolicy
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (GoadTargetPolicy.Pick(ctx, self, request) is { } goaded) return goaded;
         if (AttackRewardPolicy.HostForCast(ctx, self, request) is { } curseHost) return [curseHost];
+        if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker) return [attacker];
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;
@@ -68,6 +69,7 @@ public static class TargetPolicy
         // Score every candidate so we can both rank-pick and emit alternatives.
         var threat = Threat(ctx, self);
         var weights = new Lazy<IReadOnlyDictionary<Player, double>>(() => threat ?? OpponentThreat.Weights(ctx, self));
+        var graveyardReturn = GraveyardReturnPolicy.ForTarget(request);
         var scored = request.LegalCandidates
             .Select(c =>
             {
@@ -82,7 +84,7 @@ public static class TargetPolicy
                 if (CopyActivationPolicy.WorthOfACopy(request.Effect, c, ctx) is { } copy) score = copy;
                 if (TurnChangePolicy.WeakensAnEnemyInCombat(request.Effect, c, self)) score += 1000;
                 if (TurnChangePolicy.ServesNow(request, c, ctx)) score += 1000;
-                if (request.Effect is Majik.Core.Definitions.EffectDef.ReturnFromGraveyard back)
+                if (graveyardReturn is { } back)
                     score = GraveyardReturnPolicy.Value(back, c, self);
                 return (candidate: c, score);
             })

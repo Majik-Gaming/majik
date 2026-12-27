@@ -4,6 +4,15 @@
       "format": "uuid",
       "type": "string"
     },
+    "attackers": {
+      "items": {
+        "$ref": "#/components/schemas/DeclaredAttackerPayload"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
+    },
     "format": {
       "type": [
         "null",

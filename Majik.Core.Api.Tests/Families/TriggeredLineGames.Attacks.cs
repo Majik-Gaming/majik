@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -15,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal static partial class TriggeredLineGames
 {
     [GeneratedRegex(@"^Whenever (?:you attack(?: with (?<n>one|two|three|four|five) or more (?<noun>[^,]+))?"
-        + @"|one or more (?<noun>[^,]+) you control attack|one or more (?<noun>creatures) (?<any>attack))$")]
+        + @"|one or more (?<noun>[^,]+) you control attack|one or more (?<goaded>goaded )?(?<noun>creatures) (?<any>attack))$")]
     private static partial Regex Declarations();
 
     private static async Task Declare(TestGame game, Player you, Player foe, TriggeredWords words, Permanent source,
@@ -24,15 +25,17 @@ internal static partial class TriggeredLineGames
         var said = Declarations().Match(words.Trigger);
         var atLeast = said.Groups["n"].Success ? Majik.Core.CardText.LineText.NumberOf(said.Groups["n"].Value) : 1;
         var noun = said.Groups["noun"].Value;
+        var goaded = said.Groups["goaded"].Success;
         // Any player's attack is another player's here: it and its attackers are on the other side of the table.
         var active = said.Groups["any"].Success ? foe : you;
         var foes = game.Players.Where(seat => seat != active).ToArray();
 
         // One fewer of those the words count attack, and creatures they do not count: nothing triggers.
-        if (atLeast > 1 || noun is not ("" or "creatures"))
+        var hasNearMiss = goaded || noun is not ("" or "creatures");
+        if (atLeast > 1 || hasNearMiss)
         {
             var short_ = Enumerable.Range(0, atLeast - 1).Select(_ => Attacker(game, active, noun, counted: true))
-                .Concat(noun is "" or "creatures" ? [] : [Attacker(game, active, noun, counted: false)])
+                .Concat(hasNearMiss ? [Attacker(game, active, noun, counted: false)] : [])
                 .Concat(noun.StartsWith(Nontoken, StringComparison.Ordinal) ? [Token(Attacker(game, active, noun, counted: true))] : [])
                 .ToArray();
             using (game.Game.EnterScope())
@@ -44,7 +47,14 @@ internal static partial class TriggeredLineGames
             .Select(i => new AttackerDeclaration(Attacker(game, active, noun, counted: true), foes[i % foes.Length]))
             .ToArray();
         game.SetTurn(active);
-        var targets = Chosen(words, active == you ? board : board with { Yours = board.Theirs, Theirs = board.Yours }, source, you);
+        if (goaded)
+        {
+            using var scope = game.Game.EnterScope();
+            foreach (var attack in attacks) game.Game.Goad(active, attack.Attacker, DurationDef.Indefinite);
+        }
+        var targetBoard = active != you && words.Subject.Contains("attacking", StringComparison.Ordinal)
+            ? board with { Yours = board.Theirs, Theirs = board.Yours } : board;
+        var targets = Chosen(words, targetBoard, source, you);
         Target(game, you, words, targets, () => source);
         // "target attacking ..." and "attacking creatures": what is chosen attacks too, and those declared are the attackers.
         var attacking = words.Subject.Contains("attacking", StringComparison.Ordinal);

@@ -25,6 +25,9 @@ public abstract partial record TriggerDef
         /// <summary>"Whenever one or more [creatures] attack": any player's declaration, not "yours" only (CR 508.1).</summary>
         public bool ByAnyPlayer { get; init; }
 
+        /// <summary>"Whenever one or more goaded creatures attack" (CR 508.1m, 701.15).</summary>
+        public bool Goaded { get; init; }
+
         /// <summary>"Whenever an opponent attacks with creatures" (CR 508.3): one firing names the declaration.</summary>
         public bool ByOpponent { get; init; }
 
@@ -35,6 +38,7 @@ public abstract partial record TriggerDef
 
         internal override string Words => AgainstEnchantedPlayer ? "enchanted player is attacked"
             : ByOpponent ? "an opponent attacks with creatures"
+            : Goaded ? "goaded creatures attack"
             : With is null ? "you attack" : ByAnyPlayer ? "creatures attack"
             : ByCreatures ? "creatures you control attack" : "you attack with creatures";
 
@@ -62,6 +66,7 @@ public abstract partial record TriggerDef
                     return true;
                 }
                 if (!ByAnyPlayer && !ReferenceEquals(declaration.Combat.AttackingPlayer, you)) return false;
+                if (Goaded) return declaration.HasGoadedAttacker;
                 if (With is not { } filter) return true;
 
                 var bearer = (ability as TriggeredAbility)?.Source as Cards.Permanent;

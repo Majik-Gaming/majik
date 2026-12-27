@@ -76,7 +76,8 @@ public static class StateSnapshotter
                 game is not null
                     ? game.Standing
                     : Majik.Core.Game.GameStanding.Of(players, Array.Empty<Majik.Core.Game.Departure>())),
-            MonarchPlayerId: game?.Monarch?.Id);
+            MonarchPlayerId: game?.Monarch?.Id,
+            Attackers: game?.Combat is { } combat ? EventPayloadBuilder.Attackers(combat, viewer) : null);
     }
 
     /// <summary>CR 104.2a, 800.4 — <paramref name="standing"/> for the wire.</summary>
@@ -783,12 +784,20 @@ public static class StateSnapshotter
             // A printed "Protection from black and from red" (#3839) already
             // names the qualities its protection abilities carry.
             if (result.Any(r => r.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase)
-                    && r.Contains(p.Quality, StringComparison.OrdinalIgnoreCase))) continue;
+                    && NamesEach(r, p.Quality))) continue;
             if (KeywordNames.TryCanonical("Protection from " + p.Quality, out var shown)) Add(shown, origins.Of(p));
         }
         unproven.RemoveAll(n => result.Contains(n, StringComparer.OrdinalIgnoreCase));
         var listed = result.Concat(unproven).Select(n => details[n]).ToList();
         return (result, unproven, listed);
+    }
+
+    /// <summary>Whether a shown protection names every quality of <paramref name="quality"/>. Whole qualities are compared:
+    /// "multicolored" doesn't name "red" (CR 702.16g).</summary>
+    private static bool NamesEach(string shown, string quality)
+    {
+        var named = ProtectionQuality.Tokens(shown);
+        return ProtectionQuality.Tokens(quality).All(q => named.Contains(q, StringComparer.OrdinalIgnoreCase));
     }
 
     /// <summary>#5351 — the layer pass's answer for a permanent on the battlefield;

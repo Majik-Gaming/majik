@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	second-removal-target	Baseline	passed	SecondRemovalTargetRowProofTests.Baseline	-
+spell-instruction	second-removal-target	ControlChange	passed	SecondRemovalTargetRowProofTests.AnotherSeatCastsTheOwnersCard	-
+spell-instruction	second-removal-target	LastKnownInformation	passed	SecondRemovalTargetRowProofTests.CounteredAndCastAgain	-
+spell-instruction	second-removal-target	ThreeSeats	passed	SecondRemovalTargetRowProofTests.PlayedAtFourSeats	-
+spell-instruction	second-removal-target	Replacement	passed	SecondRemovalTargetInAGameTests.RelicCrushDestroysBothWhileRestInPeaceStillApplies	-
+spell-instruction	second-removal-target	Copy	passed	SecondRemovalTargetRowProofTests.TheCopyAndOriginalResolve	-

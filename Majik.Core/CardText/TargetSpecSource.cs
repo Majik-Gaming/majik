@@ -50,8 +50,9 @@ internal static class TargetSpecSource
         if (spec.Filter is AnnouncedXSelector bounded)
             return WriteAnnouncedX(spec, bounded, filters);
         if (spec is not { Filter: ZoneSelector selector,
-                Rules: { DistinctFromRequest: null, ControlledByRequest: null } }
+                Rules: { ControlledByRequest: null } }
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
+            || (spec.Rules.DistinctFromRequest.HasValue && (selector.Zone != ZoneType.Battlefield || spec.Rules.NotItsSource))
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
 
         // Generated definitions carry only the typed terms. Their prompt label is derived from those terms.
@@ -74,6 +75,8 @@ internal static class TargetSpecSource
         var min = DefinitionLiterals.Number(spec.Min);
         var max = DefinitionLiterals.Number(spec.Max);
         var rules = spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()";
+        if (spec.Rules.DistinctFromRequest is { } prior)
+            rules = $"new TargetRules(DistinctFromRequest: {DefinitionLiterals.Number(prior)})";
         var ceiling = spec.CountIsX ? ".ExactlyX()" : "";
         if (spec.MaximumQuantity is { } quantity)
         {

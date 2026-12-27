@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brawl-Bash Ogre	hash	5a2b60eb7addef5b	
+Brawl-Bash Ogre	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Creature — Ogre Warrior 3/3
+Brawl-Bash Ogre	1	family:combat-keyword(menace)	Menace
+Brawl-Bash Ogre	2	family:triggered(watched-event;Whenever ~ attacks^ you may sacrifice another creature. If you do^ ~ gets +2/+2 until end of turn.)	Whenever this creature attacks, you may sacrifice another creature. If you do, this creature gets +2/+2 until end of turn.

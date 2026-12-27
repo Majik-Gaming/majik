@@ -4,6 +4,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -152,7 +153,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
+        EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
         DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, Unmeasured,
     }
 
@@ -208,7 +209,12 @@ public sealed class TriggeredMayInventoryTests
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
+        if (line.StartsWith(AttachedCombatDamageEventGame.Equipped + ", you gain ", StringComparison.Ordinal)
+            && line.EndsWith(AttachedHitLifeReturnEffectGame.Return + ".", StringComparison.Ordinal))
+            return Drive.EquippedHit;
         if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
+        if (line.StartsWith("At the beginning of combat on your turn, you may sacrifice ", StringComparison.Ordinal))
+            return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
         if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
             return Drive.DragonEntersWithBattlefieldSource;
@@ -354,6 +360,14 @@ public sealed class TriggeredMayInventoryTests
                 if (card is Creature) t.Attack.Add(card.InstanceId);
                 t.Attack.Add(bears.InstanceId);
                 break;
+            case Drive.EquippedHit:
+                ((Permanent)bears).ClearSummoningSickness();
+                t.Attack.Add(bears.InstanceId);
+                t.PreferTargets.Add(bears.InstanceId);
+                t.PreferTargets.Add(t.In(t.Alice, ZoneType.Graveyard, "Grizzly Bears").InstanceId);
+                var equip = ((Permanent)card).Abilities.OfType<EquipActivatedAbility>().Single();
+                steps.Add(() => new ActivateAbilityCommand(card.InstanceId, equip.Id));
+                break;
             case Drive.RetargetSecondCast:
                 // CR 707.10c: the second spell supplies a target slot for the copy's resolution choice.
                 t.PreferTargets.Add(t.Bob.Id);
@@ -386,6 +400,12 @@ public sealed class TriggeredMayInventoryTests
         }
         else
             await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
+        if (drive == Drive.EquippedHit)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("combat damage by the equipped creature must fire the trigger");
+            asks.Should().ContainSingle(ask => ask.Contains(nameof(ChooseYesNoCommand), StringComparison.Ordinal));
+        }
         if (drive == Drive.LinkedExileHit)
         {
             t.Problems.Should().BeEmpty();

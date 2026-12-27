@@ -10,6 +10,7 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>CR 702.88a. A resolving hand cast creates one delayed ability as its card is exiled by rebound.</summary>
+[CastsWhileResolving]
 internal static class Rebound
 {
     internal const string Keyword = "Rebound";

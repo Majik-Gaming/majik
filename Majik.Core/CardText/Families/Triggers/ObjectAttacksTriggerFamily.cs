@@ -37,9 +37,12 @@ public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAt
                 ? new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature), TriggerPlayer.APlayer) { Host = host }
                 : null;
         if (PermanentPhrase.Read(subject.ToString(), phrase.Card)
-            is not { Whose: TriggerPlayer.You, Another: false } read || !IsCreatureSubtype(read.What)) return null;
+            is not { Whose: TriggerPlayer.You, Another: false } read || !IsCreatureSubject(read.What)) return null;
         return new TriggerDef.ObjectAttacks(read.What);
     }
+
+    private static bool IsCreatureSubject(ObjectFilter what) =>
+        what is ObjectFilter.HasCardType { Type: CardType.Creature } || IsCreatureSubtype(what);
 
     internal static bool IsCreatureSubtype(ObjectFilter what) =>
         what is ObjectFilter.HasCardSubtype(var subtype) && CreatureTypes.IsCreatureType(subtype);
@@ -63,7 +66,7 @@ public sealed class ObjectAttacksTriggerFamily : INodeFamily<TriggerDef.ObjectAt
         if (node == Goaded) return GoadedCreature;
         if (AttachedSubject(node) is not null)
             return Whenever + renderer.Render(NodeKind.Filter, node.Host!) + Attacks;
-        return node is { Whose: TriggerPlayer.You, Goaded: false, Host: null } && IsCreatureSubtype(node.What) && Subject(node.What) is { } subject
+        return node is { Whose: TriggerPlayer.You, Goaded: false, Host: null } && IsCreatureSubject(node.What) && Subject(node.What) is { } subject
             ? Whenever + subject + Attacks
             : throw new InvalidOperationException($"{Id} does not write {node}.");
     }

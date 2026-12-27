@@ -52,7 +52,7 @@ public static class Protection
                 var abilities = card.Abilities;
                 for (var i = 0; i < abilities.Count; i++)
                 {
-                    if (abilities[i] is not ProtectionAbility { IsCurrentlyActive: true } p) continue;
+                    if (Active(abilities[i]) is not { } p) continue;
                     foreach (var q in p.Qualities)
                         if (q.Matches(source)) return true;
                 }
@@ -67,6 +67,18 @@ public static class Protection
             default:
                 return false;
         }
+    }
+
+    private static ProtectionAbility? Active(IAbility ability) =>
+        ability is ProtectionAbility { IsCurrentlyActive: true } protection ? protection : null;
+
+    // CR 702.16. A keyword-sharing instruction asks what the permanent has, without asking about a source.
+    internal static IEnumerable<(ProtectionQuality Quality, string Text)> IndividualQualities(Permanent permanent)
+    {
+        foreach (var ability in permanent.Abilities)
+            if (Active(ability) is { } protection)
+                foreach (var quality in protection.IndividualQualities())
+                    yield return quality;
     }
 
     /// <summary>Whether protection from <paramref name="quality"/> would protect from <paramref name="source"/>

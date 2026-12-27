@@ -34,9 +34,13 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private sealed record Change(int Draws = 0, int Discards = 0, int Mills = 0, int Gains = 0, int Surveils = 0,
         string? Token = null, int Tokens = 0, string Looks = "", int Lands = 0);
 
+    private const string GroupPump = "Klingons and Warriors you control get +2/+2 until end of turn";
+    private const string DrawThenPump = "draw a card, then " + GroupPump;
+
     private static readonly Dictionary<string, Change> Steps = new(StringComparer.Ordinal)
     {
         ["draw a card, then discard a card"] = new(Draws: 1, Discards: 1),
+        [DrawThenPump] = new(Draws: 1),
         ["draw two cards, then discard three cards"] = new(Draws: 2, Discards: 3),
         ["discard a card, then draw two cards"] = new(Draws: 2, Discards: 1),
         ["you gain 2 life and mill two cards"] = new(Gains: 2, Mills: 2),
@@ -49,18 +53,35 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     };
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
+    private readonly TurnChangeGroupInstructionGame _group = new();
 
     internal override string Id => "joined";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words)
+    {
+        if (words is Unblockable or LifeGain or SourcePowerDamage) return at.CannotChangeSource;
+        if (words == LifeThenReturn && head != AttachedCombatDamageEventGame.Equipped)
+            return "CR 301.5f, 608.2b–d: this joined choice is proved for an equipped creature's hit.";
+        if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
+        if (at is PlayerDrawsEventGame
+            && (Wordings.TryGetValue(words, out var change) && change.Draws > 0
+                || Steps.TryGetValue(words, out var step) && step.Draws > 0))
+            return PlayerDrawsEventGame.DrawAgain(head);
+        return at is WatchedEntryEventGame && words.Contains(" creature token", StringComparison.Ordinal)
+            ? WatchedEntryEventGame.TokenEntersAgain(head) : null;
+    }
 
     private const string Counter = "put a +1/+1 counter on this creature";
     private const string Unblockable = Counter + ". It can't be blocked this turn";
     private const string LifeGain = Counter + " and you gain 1 life";
     private const string SourcePowerDamage = Counter + ", then it deals damage equal to its power to target opponent";
 
+    internal const string LifeThenReturn = "you gain 3 life " + AttachedHitLifeReturnEffectGame.Return;
+
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
@@ -72,12 +93,21 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             for (var i = 0; i < 4; i++) game.Script(you).QueueTargets([foe]);
             return;
         }
+        if (words == LifeThenReturn)
+        {
+            var creature = game.Place(you, "Grizzly Bears", ZoneType.Graveyard);
+            game.Script(you).QueueTargets([creature]);
+            game.Script(you).QueueYesNo(true);
+            return;
+        }
         if (words == ThatPlayerAndYou) return;
         // A card to discard before anything is drawn.
         if (words.StartsWith("discard ", StringComparison.Ordinal)) game.Place(you, "Island", ZoneType.Hand);
         // A land for each trigger to put from the hand, and no more than the events make.
         if (words.Contains("put a land card", StringComparison.Ordinal))
             for (var i = 0; i < 3; i++) game.Place(you, "Forest", ZoneType.Hand);
+        if (words == DrawThenPump)
+            _group.Arrange(game, you, source, head, GroupPump);
         _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
             ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
     }
@@ -114,6 +144,18 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
             };
         }
 
+        if (words == LifeThenReturn)
+        {
+            var life = Life(game, seat => seat == you ? 3 : 0);
+            var creature = Assert.Single(you.Zones.Graveyard.GetCards());
+            return times =>
+            {
+                life(times);
+                Assert.Equal(1, times);
+                Assert.Contains(creature, you.Zones.Hand.GetCards());
+            };
+        }
+
         if (words is Unblockable or LifeGain)
         {
             var gain = Life(game, seat => words == LifeGain && seat == you ? 1 : 0);
@@ -124,7 +166,17 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
                 Assert.Equal(words == Unblockable, game.Services.Effects.HasRestriction(source, Core.Effects.CombatRestriction.CannotBeBlocked));
             };
         }
-        if (Steps.TryGetValue(words, out var change)) return WatchSteps(game, you, change);
+        if (Steps.TryGetValue(words, out var change))
+        {
+            var watch = WatchSteps(game, you, change);
+            if (words != DrawThenPump) return watch;
+            var pump = _group.Watch(game, you, source, GroupPump);
+            return times =>
+            {
+                watch(times);
+                pump(times);
+            };
+        }
         var (draws, yours, theirs) = Wordings[words];
         var hands = game.Players.Select(seat => (seat, seat.Zones.Hand.GetCards().Count())).ToArray();
         var lives = Life(game, seat => seat == you ? yours : theirs);

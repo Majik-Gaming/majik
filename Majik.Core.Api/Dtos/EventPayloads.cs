@@ -310,8 +310,7 @@ public sealed record TriggeredAbilityTriggeredPayload(
     public bool SourceIsToken { get; init; }
 }
 
-/// <summary>CR 508.1 — one declared attacker and what it attacks (a player, or
-/// a planeswalker / battle permanent).</summary>
+/// <summary>CR 508.1b, 508.4. One attacking creature and what it attacks: a player, planeswalker or battle.</summary>
 public sealed record DeclaredAttackerPayload(
     Guid AttackerId,
     string AttackerName,

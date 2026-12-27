@@ -50,6 +50,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"return this enchantment to its owner's hand\");", "string")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
+    [InlineData("new ProtectionGrantDef(\"Protection from white and from black.\");", "string")]
+    [InlineData("new ProtectionGrantDef(\"white and from black\");", "string")]
     [InlineData("new GraveyardCreatureKeywordGrantDef(CardSubtype.Mountain, \"haste until end of turn\");", "string")]
     [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying until end of turn\");", "string")]
     [InlineData("new EffectDef.BecomeCreatureForm(\"this creature becomes a Dragon\", CardSubtype.Dragon, 5, 5, \"Flying\");", "string")]
@@ -76,6 +78,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("new TriggerDef.EntersSelf(Unrelated: \"this creature\");")]
     [InlineData("new AbilityDef.Keyword(Unrelated: \"Flying\");")]
+    [InlineData("new ProtectionGrantDef(unrelated: \"white\");")]
     [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, Other: \"Flying\");")]
     [InlineData("new Other.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("ObjectFilter.HasKeyword(unrelated: \"flying\");")]
@@ -216,6 +219,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("new AbilityDef.Keyword(Name: \"Flying\");")]
+    [InlineData("new ProtectionGrantDef(text: \"white\");")]
+    [InlineData("new ProtectionGrantDef(\"Dragons\");")]
     [InlineData("new GraveyardCreatureKeywordGrantDef(CardSubtype.Mountain, KeywordName: \"Haste\");")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" };")]
     [InlineData("ObjectFilter.HasKeyword(keyword: \"flying\");")]
@@ -243,6 +248,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("new EffectDef.ShareKeywords(donors, recipients, Seq.Of(\"Flying\", \"Protection\", \"Landwalk\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Colors: colors, Subtypes: subtypes);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(\"Flying\"), default, false);")]

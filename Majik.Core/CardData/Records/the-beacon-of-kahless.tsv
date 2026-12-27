@@ -1,0 +1,5 @@
+card	line	proved by	text
+The Beacon of Kahless	hash	e248840cb7989d92	
+The Beacon of Kahless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Artifact
+The Beacon of Kahless	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+The Beacon of Kahless	2	family:tap-for-mana(the number of opponents you attacked this turn;Battlefront)	Battlefront — {T}: Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.

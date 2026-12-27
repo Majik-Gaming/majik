@@ -96,7 +96,8 @@ public sealed class TransformingGuardTests
                 if (target.DeclaringType == typeof(FrameBuildContext)
                     && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.Replace)
                         or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)
-                        or nameof(FrameBuildContext.AddStatic) or nameof(FrameBuildContext.PrintedOffspring)) continue;
+                        or nameof(FrameBuildContext.AddStatic) or nameof(FrameBuildContext.PrintedSquad)
+                        or nameof(FrameBuildContext.PrintedOffspring)) continue;
                 // A characteristic mutation reconciles abilities from effects already
                 // registered with the service. The frame supplies no new registration here.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)
