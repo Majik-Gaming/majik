@@ -8,6 +8,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAttacks>
 {
     private const string YouAttack = "Whenever you attack";
+    private const string OpponentAttacks = "Whenever an opponent attacks with creatures";
     private const string With = "Whenever you attack with ";
     private const string OneOrMore = "Whenever one or more ";
     private const string OrMore = " or more ";
@@ -24,6 +25,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
     {
         var text = phrase.Text;
         if (text == YouAttack) return new();
+        if (text == OpponentAttacks) return new() { ByOpponent = true };
         if (text.StartsWith(With, StringComparison.Ordinal))
         {
             var rest = text[With.Length..];
@@ -43,6 +45,7 @@ public sealed class PlayerAttacksTriggerFamily : INodeFamily<TriggerDef.PlayerAt
 
     public string Render(TriggerDef.PlayerAttacks node, IRenderer renderer)
     {
+        if (node.ByOpponent) return OpponentAttacks;
         if (node is { With: null, AtLeast: 1, ByCreatures: false }) return YouAttack;
         if (node.With is { } filter && Noun(filter) is { } noun)
         {

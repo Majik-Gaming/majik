@@ -47,6 +47,7 @@ public sealed class TargetedDamageLinesInAGameTests
             || SiblingCycling(card, line) is not null
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
                 || Flashback.Read(card, sibling.RecordText) is not null
+                || Suspend.Read(card, sibling) is not null && SuspendDefinitionsInAGameTests.Selects(card)
                 || UncounterableSibling.Is(card, sibling)
                 || StormKeywordProofTests.ReadsStorm(card, sibling)
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
@@ -56,6 +57,7 @@ public sealed class TargetedDamageLinesInAGameTests
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
     private static readonly SelfCostReductionFamily OwnCost = new();
     private static readonly FlashbackKeywordFamily Flashback = new();
+    private static readonly SuspendKeywordFamily Suspend = new();
 
     private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
         SiblingOfDefinedCard(card, spellLine) is { } other
@@ -106,6 +108,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Repulsor Rays", 3, "{R}", false },
         { "Scattershot", 1, "{2}{R}", true },
         { "Scorching Shot", 5, "{R}{R}", false },
+        { "Shivan Meteor", 13, "{3}{R}{R}", false },
         { "Spit Flame", 4, "{2}{R}", true },
     };
 

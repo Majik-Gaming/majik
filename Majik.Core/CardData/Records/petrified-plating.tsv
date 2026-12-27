@@ -1,0 +1,6 @@
+card	line	proved by	text
+Petrified Plating	hash	22b606158216efa5	
+Petrified Plating	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Petrified Plating	1	family:enchant-creature(creature)	Enchant creature
+Petrified Plating	2	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.
+Petrified Plating	3	family:suspend-keyword(2—{G})	Suspend 2—{G}

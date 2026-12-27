@@ -168,9 +168,11 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.Script(owner).QueueFromHand(_ => { originalAsked = true; return null; });
         }
         var board = Together([.. lines.Select(line => line.Game.Arrange(game, casters, foe, line.Words))]);
-        var mana = SpellLines.Mana(face.Half is not null ? FaceCast.PoolMana(face.ManaCost) : row.ManaCost)
+        var cost = face.Half is not null ? face.ManaCost : row.ManaCost;
+        var hasManaCost = !string.IsNullOrEmpty(cost);
+        var mana = SpellLines.Mana(face.Half is not null ? FaceCast.PoolMana(cost) : cost)
             .Replace("X", "", StringComparison.Ordinal)
-            + (face.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
+            + (cost?.Contains("{X}", StringComparison.Ordinal) == true ? new string('C', X) : "");
         game.Script(caster).QueueX(X);
 
         if (variant == Variant.Copy)
@@ -178,7 +180,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             if (board.Chosen.Count > 0) game.Script(owner).QueueTargets(board.Chosen);
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
-            (await face.CastAsync(game, owner, spell)).Should().BeTrue($"{name} is cast");
+            (await Cast(owner, spell)).Should().BeTrue($"{name} is cast");
             var original = game.Services.Stack.Top!;
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
@@ -191,7 +193,8 @@ internal abstract class BoardSpellGame : SpellRowGame
         {
             // CR 108.3, 109.5: another player's card is a spell its caster controls.
             var spell = game.Place(owner, name, ZoneType.Exile);
-            ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+            ExilePlayPermission.Grant(spell, caster,
+                hasManaCost ? PermittedCastPrice.ItsManaCost : PermittedCastPrice.WithoutPayingItsManaCost);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
             var way = face.Half is null
@@ -204,7 +207,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             var spell = game.Place(caster, name, ZoneType.Hand);
             game.AddMana(caster, mana);
             if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-            (await face.CastAsync(game, caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+            (await Cast(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
             if (board.Named is { } named)
             {
                 var offered = game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
@@ -224,7 +227,7 @@ internal abstract class BoardSpellGame : SpellRowGame
                     game.AddMana(caster, mana);
                     game.Script(caster).QueueX(X);
                     if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
-                    (await face.CastAsync(game, caster, spell)).Should().BeTrue($"{name} is cast again");
+                    (await Cast(caster, spell)).Should().BeTrue($"{name} is cast again");
                     for (var i = 0; i < stormCopies * board.Chosen.Count; i++)
                         game.Script(caster).QueueTargets([]);
                 }
@@ -244,5 +247,14 @@ internal abstract class BoardSpellGame : SpellRowGame
                 StringComparison.Ordinal);
         board.Observe().Should().Be(expected, $"{name}: {words}");
         game.Services.Stack.GetAll().Should().BeEmpty();
+
+        async Task<bool> Cast(Player player, Card spell)
+        {
+            if (hasManaCost) return await face.CastAsync(game, player, spell);
+
+            // CR 118.6, 118.9: the line of a spell with no mana cost is played under a free cast.
+            using var scope = game.Game.EnterScope();
+            return await game.Context(player).CastWhileResolving!(player, spell, EffectCast.WithoutPaying(), CancellationToken.None);
+        }
     }
 }

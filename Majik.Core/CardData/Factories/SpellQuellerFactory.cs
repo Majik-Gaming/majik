@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   factory invokes an optional <c>onExiledCardReleased</c> callback so the
 ///   host can drive the free cast via <see cref="CastFromExileAlternativeCost"/>
 ///   + <see cref="Majik.Core.Game.SpellCastFlow"/> (mirrors
-///   <see cref="CrashingFootfallsFactory"/>'s <c>onCascadeResolved</c>
+///   Crashing Footfalls's <c>onCascadeResolved</c>
 ///   pattern). The "may" decision is delegated to the caller — production
 ///   code routes through the original owner's <see cref="Players.Agents.IPlayerAgent"/>;
 ///   tests assert castability directly by building

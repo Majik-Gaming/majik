@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   shells that aim to hit the dedicated payoffs at MV 3).
 /// - <b>Cascade triggered ability (CR 702.85)</b>: <see cref="TriggeredAbility"/>
 ///   over <see cref="SpellCastEvent"/> for this card, mirroring
-///   <see cref="CrashingFootfallsFactory"/> / <see cref="ShardlessAgentFactory"/>
+///   Crashing Footfalls / <see cref="ShardlessAgentFactory"/>
 ///   / <see cref="BloodbraidElfFactory"/>'s shape. <b>Cascade is type-agnostic</b>
 ///   — the trigger condition is `ReferenceEquals(e.Spell.Card, card)` and
 ///   <see cref="CascadeAction.Cascade"/> takes only `(Player, int sourceMV)`,
