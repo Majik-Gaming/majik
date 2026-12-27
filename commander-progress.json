@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "ed23c3815097509c1ff682a7a00fad75a6eba6aa",
-    "measured": "2026-12-27T09:21Z",
+    "revision": "a7f386e817d86a8272e25d45afc5542dcb6f1118",
+    "measured": "2026-12-27T09:28Z",
     "decks": [
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":24,"deckProblems":0},"fourSeats":{"refusedCards":24,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1334,
+  "missingCards": 1333,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"ed23c3815097509c1ff682a7a00fad75a6eba6aa","measured":"2026-12-27T09:21Z","count":5,"names":["Ambassador K'Ehleyr","Brazen Collector","Qo'noS Quartermaster","Savage Ventmaw","Selvala's Enforcer"],"currentDeckCount":0}
+  "beingChecked": {"revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118","measured":"2026-12-27T09:28Z","count":4,"names":["Brazen Collector","Fast Forward","Qo'noS Quartermaster","Savage Ventmaw"],"currentDeckCount":0}
 }
