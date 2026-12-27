@@ -5,7 +5,9 @@ namespace Majik.Core.Targeting;
 internal sealed partial class TargetChange
 {
     private bool MustDiffer(int slot, int other) =>
-        slot == other || Request(slot)?.DistinctFromRequest == other || Request(other)?.DistinctFromRequest == slot;
+        slot == other || Request(slot)?.DistinctFromRequest == other || Request(other)?.DistinctFromRequest == slot
+        || Request(slot) is { EachOpponent: true, PrintedSlot: { } printed }
+            && Request(other) is { EachOpponent: true, PrintedSlot: { } otherPrinted } && otherPrinted == printed;
 
     private bool CountsFit()
     {
@@ -34,6 +36,7 @@ internal sealed partial class TargetChange
             var request = Request(slot);
             if (request?.ControlledByRequest is not null) return null;
             if (request?.DistinctFromRequest is not int other || slot == other || !slots.Contains(other)) continue;
+            if (request.EachOpponent || Request(other)?.EachOpponent == true) return null;
             // Each distinct-from request names an earlier word. Overlapping
             // pairs are not transitive: A and C may still share in A-B-C.
             if (!linked.TryAdd(slot, other) || !linked.TryAdd(other, slot)) return null;
@@ -54,14 +57,15 @@ internal sealed partial class TargetChange
             if (names.Length == 1) aliases[bare] = names[0];
         }
 
-        var resources = new Dictionary<(int Group, object Key), int>();
+        var resources = new Dictionary<(bool Partitioned, int Group, object Key), int>();
         int Resource(int slot, object target)
         {
             object key = target;
             if (manaValues.Contains(slot) && TargetCandidateService.TargetManaValue(target) is int mv) key = mv;
             else if (aliases.TryGetValue(target, out var entry)) key = entry;
             int group = linked.TryGetValue(slot, out int other) ? Math.Min(slot, other) : slot;
-            var resource = (group, key);
+            var partition = Request(slot) is { EachOpponent: true } request ? request.PrintedSlot : null;
+            var resource = (partition.HasValue, partition ?? group, key);
             if (resources.TryGetValue(resource, out int id)) return id;
             id = resources.Count;
             resources.Add(resource, id);
