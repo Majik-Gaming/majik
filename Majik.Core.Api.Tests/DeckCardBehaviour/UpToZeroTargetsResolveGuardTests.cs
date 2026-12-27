@@ -70,9 +70,11 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         public string Key => $"{Card} | {Kind} {Ability}: {Description}";
     }
 
+    private const string NoCandidate = "no candidate on this board";
+
     private sealed record Outcome(Case Case, string? NotJudged, IReadOnlyList<string> Changes);
 
-    private static LiveTable TableWith(string card, out ICard built)
+    private static LiveTable TableWith(string card, out ICard built, bool attacked = false)
     {
         var shell = DeckCardShellBuilder.Build(Repo.GetByName(card)!);
         var spell = shell.HasType(CardType.Instant) || shell.HasType(CardType.Sorcery);
@@ -90,6 +92,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         // single target) and "target activated or triggered ability".
         var bears = t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears");
         ((Permanent)bears).Tap();
+        if (attacked) LiveAttack.Declare(t.Bob, t.Alice, (Permanent)bears);
         var bolt = new Majik.Core.Spells.Spell(t.In(t.Bob, ZoneType.Hand, "Lightning Bolt"), t.Bob);
         bolt.ChosenTargets.Add(t.Alice);
         var stack = t.Alice.Game!.Services.Stack;
@@ -175,9 +178,17 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         return seen;
     }
 
+    /// <summary>A requirement with nothing to choose while no creature attacks ("target attacking creature") is judged with
+    /// one attacking (CR 508.1k).</summary>
     private static async Task<Outcome> RunAsync(Case c)
     {
-        var t = TableWith(c.Card, out var card);
+        var outcome = await RunAsync(c, attacked: false);
+        return outcome.NotJudged == NoCandidate ? await RunAsync(c, attacked: true) : outcome;
+    }
+
+    private static async Task<Outcome> RunAsync(Case c, bool attacked)
+    {
+        var t = TableWith(c.Card, out var card, attacked);
         var ctx = ContextOf(t);
         var agent = new DeterministicBotAgent();
         var def = c.Kind == Kind.Spell ? DefinitionOf(card, t.Alice) : null;
@@ -205,7 +216,7 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
             if (pool.Count < r.MinTargets) return new Outcome(c, $"no legal target on this board for required '{r.Description}'", []);
             chosen.Add(pool.Take(r.MinTargets).ToList());
         }
-        if (declined.Count == 0) return new Outcome(c, "no candidate on this board", []);
+        if (declined.Count == 0) return new Outcome(c, NoCandidate, []);
 
         var before = Seen(t);
         if (declined.Except(before.Keys).Any()) return new Outcome(c, "a candidate this test cannot watch", []);
