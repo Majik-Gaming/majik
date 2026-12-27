@@ -52,16 +52,19 @@ internal static class CastPipeline
         Inspect(proposal, context).Refused;
 
     /// <summary>Keep the announced costs of a legal cast for the priority offer (CR 601.2b).</summary>
-    public static DryStep<CastProposal> Inspect(CastProposal proposal, CastDryContext context)
+    public static DryStep<CastProposal> Inspect(CastProposal proposal, CastDryContext context,
+        Rules.PermittedCast? forecastPermission = null)
     {
         // An "A or B" cost still holds the answer of an earlier cast; this one
         // has not been asked yet.
         using var unchosen = UnchosenCostOptions.Of(
             proposal.Definition.AdditionalCostsOrEmpty.Concat(proposal.Offered));
-        if (proposal.Card.Zone != ZoneType.Library) return ProposalPipeline.DryRun(Stages, proposal, context);
+        var fromLibrary = proposal.Card.Zone == ZoneType.Library;
+        if (!fromLibrary && forecastPermission is null) return ProposalPipeline.DryRun(Stages, proposal, context);
 
-        var proposed = Stages[0].DryRun(proposal, context);
+        var proposed = ((ProposeTheSpell)Stages[0]).DryRun(proposal, context, forecastPermission);
         if (proposed.Refused is not null) return proposed;
+        if (!fromLibrary) return ProposalPipeline.DryRun(Stages, proposed.Proposal, context, firstStage: 1);
         if (proposal.Card is not Card { HeldBy: Zone { Type: ZoneType.Library } library })
             return new(proposal, "The proposed spell is no longer in its library (CR 601.2a).");
         using var projected = library.ReadWithout(proposal.Card);

@@ -119,7 +119,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true, withEventObject: true, intervening: true) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read
                 || !TriggerProduct.HasCompatibleAmount(read.Node)) continue;
             if (found is { } first && first.Node != read.Node)

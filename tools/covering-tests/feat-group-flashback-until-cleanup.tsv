@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/SpellInstructionRows/GroupFlashbackSpellRow.cs	Majik.Core.Api.Tests	class	Families.GroupFlashbackInstructionRowProofTests	-	U89 2b group flashback instruction
+Majik.Core/Definitions/Effects/GrantGraveyardFlashback.cs	Majik.Core.Api.Tests	class	Families.GroupFlashbackInAGameTests	-	U89 2b prices and cleanup
+Majik.Core/Game/CleanupLifetime.cs	Majik.Core.Api.Tests	class	Families.GroupFlashbackInAGameTests	-	U89 2b fork and cleanup expiry
+Majik.Core/Players/Agents/CastJudge.cs	Majik.Bot.Tests	class	Heuristic.GroupFlashbackBotTests	-	U89 2b usefulness of a projected graveyard cast

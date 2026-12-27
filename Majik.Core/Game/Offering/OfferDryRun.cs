@@ -86,10 +86,19 @@ internal sealed class OfferDryRun
         EffectCast? byEffect = null, bool? libraryHaste = null) =>
         WhyNotCast(card, alternative, additional, out _, backFace, byEffect, libraryHaste);
 
+    /// <summary>Judge the same cast stages under a permission an instruction would create. The forecast
+    /// never installs the permission and cannot be used to commit a cast.</summary>
+    internal CastProposal? Inspect(CastOption option, bool forecastPermission = false) =>
+        WhyNotCast(option.Card, option.Alternative, option.Additional, out var proposal, option.BackFace == true,
+            zonePermissionId: option.ZonePermissionId,
+            forecastPermission: forecastPermission
+                ? new PermittedCast(option.Card, option.Zone, option.Id, option.Alternative?.PermissionCost) : null) is null
+            ? proposal : null;
+
     private string? WhyNotCast(
         ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional,
         out CastProposal? proposal, bool backFace, EffectCast? byEffect = null, bool? libraryHaste = null,
-        string? zonePermissionId = null)
+        string? zonePermissionId = null, PermittedCast? forecastPermission = null)
     {
         proposal = null;
         // #4156 — a face the engine does not implement is not offered.
@@ -140,7 +149,7 @@ internal sealed class OfferDryRun
                 WithoutPayingManaCost = byEffect is { WithoutPayingManaCost: true },
                 PriceFromEffect = byEffect?.Price,
             },
-            new CastDryContext(_ctx, mana, back is null ? null : face));
+            new CastDryContext(_ctx, mana, back is null ? null : face), forecastPermission);
         proposal = result.Proposal;
         return result.Refused;
     }

@@ -171,10 +171,9 @@ public static partial class TargetCandidateService
                 if (!d.Contains("spell")) return false;
                 if (SpellRider(description) is { } rider && !rider(spell)) return false;
                 return ControllerAllows(spell.Controller, d, chooser);
-            case Majik.Core.Abilities.IActivatedAbility activated:
-                return StackKinds(d) is { Activated: true } && ControllerAllows(activated.Controller, d, chooser);
-            case Majik.Core.Abilities.ITriggeredAbility triggered:
-                return StackKinds(d) is { Triggered: true } && ControllerAllows(triggered.Controller, d, chooser);
+            case Majik.Core.Stack.IStackObject ability when ability is Majik.Core.Abilities.IActivatedAbility or Majik.Core.Abilities.ITriggeredAbility:
+                return StackKinds(d) is { } kinds && StackObjectSelector.Matches(ability, kinds)
+                    && ControllerAllows(ability.Controller, d, chooser);
             case Majik.Core.Players.Player player:
                 if (!(d.Contains("player") || d.Contains("opponent") || NamesAnyTarget(d))) return false;
                 if (NamesOnlyAnOpponent(TargetNounPhrase(d)) && !ContextOpponents.AreOpposed(chooser, player)) return false;

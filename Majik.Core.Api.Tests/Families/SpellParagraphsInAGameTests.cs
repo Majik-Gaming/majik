@@ -341,8 +341,8 @@ public sealed class SpellParagraphsInAGameTests
         spell.Zone.Should().Be(ZoneType.Graveyard);
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
-        // What the first cast had to counter has resolved since: the new object needs a new spell to counter.
-        if (done.Targets.Any(target => target is Majik.Core.Spells.ISpell))
+        // The first cast's stack targets have since resolved. Arrange new entries for this cast (CR 601.2c).
+        if (done.Targets.Any(target => target is Majik.Core.Stack.IStackObject))
             done = await Arrange(game, row, Lines(name)[0].Text, you);
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
         game.Script(you).QueueTargets(done.Targets);
@@ -403,11 +403,12 @@ public sealed class SpellParagraphsInAGameTests
                 ? chosen : null;
             var played = false;
             return new([.. board.Chosen], board.Named,
-                () => !played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected,
+                () => board.CheckAtResolution?.Invoke()
+                    ?? (!played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected),
                 // A permanent exiled and returned is a new object to the spell that resolves second (CR 400.7); a
                 // copier's controller has no creature its words name.
                 TargetsAreTheCasters: ReturnsWhatItExiles(instruction) && instruction.Contains(" you control", StringComparison.Ordinal),
-                // A countered spell has left the stack: the other of a copy and its original has no legal target.
+                // A countered entry has left the stack: the other of a copy and its original has no legal target.
                 TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal) && !ReturnsWhatItExiles(instruction)
                     && !instruction.StartsWith("Counter", StringComparison.Ordinal))
             {

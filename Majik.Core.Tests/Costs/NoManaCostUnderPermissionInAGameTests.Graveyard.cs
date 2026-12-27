@@ -137,8 +137,8 @@ public sealed partial class NoManaCostUnderPermissionInAGameTests
         var vision = game.Place(alice, "Ancestral Vision", ZoneType.Graveyard);
         var bolt = game.Place(alice, "Lightning Bolt", ZoneType.Graveyard);
         var past = game.Place(alice, "Past in Flames", ZoneType.Hand);
-        // It has no spell definition yet (#4076): its resolution is pushed.
-        game.PushSpell(alice, past, [.. PastInFlamesFactory.BuildResolveEffect(alice)]);
+        game.AddMana(alice, "{3}{R}");
+        (await game.CastAsync(alice, past)).Should().BeTrue();
         await game.ResolveAsync();
 
         await AssertRefusedInGraveyard(game, alice, livingEnd, Flashback(livingEnd));

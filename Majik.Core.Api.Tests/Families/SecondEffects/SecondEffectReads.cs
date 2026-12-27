@@ -209,6 +209,8 @@ internal static class SecondEffectReads
                         : "target";
                     if (target.Filter is ZoneSelector { Zone: ZoneType.Battlefield })
                         Add(targetRole, "zone identity", ReadTime.Resolve);
+                    if (target.Filter is StackObjectSelector)
+                        Add("target/stack entry", "entry identity", ReadTime.Resolve);
                     if (target.Rules.ControlledByRequest is not null)
                     {
                         Add("target/earlier target's controller", "Controller", ReadTime.Offer);
@@ -231,6 +233,9 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    return;
+                case StackObjectSelector:
+                    Add("target/stack entry", "copy", time);
                     return;
                 case EffectDef.PutCounters { Who: Affected.ThisObject } put
                     when CardText.Families.CounterWords.Of(put.Counter) is { Kind: CardText.Families.CounterWordKind.Marker }:
@@ -387,6 +392,13 @@ internal static class SecondEffectReads
                 case GraveyardCastPermissionDef:
                     Add("source/cast permission", "alternative price", ReadTime.Offer);
                     Add("source/cast permission", "zone identity", ReadTime.Offer);
+                    return;
+                case EffectDef.GrantGraveyardFlashback:
+                    const string flashbackRole = "operand/graveyard flashback grant";
+                    Add(flashbackRole, "graveyard removal", ReadTime.Resolve);
+                    Add(flashbackRole, "cost increase", ReadTime.Pay);
+                    Add(flashbackRole, "live provider", ReadTime.Expiry);
+                    Add(flashbackRole, "cast restriction", ReadTime.Offer);
                     return;
                 case StaticFlashPermissionDef:
                     role = "spell/flash permission"; time = ReadTime.Offer;

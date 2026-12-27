@@ -26,7 +26,8 @@ public class PlayPermissionsAreOfferedTests
 {
     /// <summary>One permission a card can be stamped with: where the card is,
     /// whose it is, and the stamp.</summary>
-    private sealed record Stamp(string CardName, ZoneType Zone, bool Bobs, Action<Card, Player> Grant);
+    private sealed record Stamp(string CardName, ZoneType Zone, bool Bobs, Action<Card, Player> Grant,
+        (FlashbackOrigin Origin, string Mana)? Flashback = null);
 
     private static readonly Dictionary<string, Stamp> Stamps = new()
     {
@@ -42,6 +43,12 @@ public class PlayPermissionsAreOfferedTests
             (card, alice) => card.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost)),
         ["RuntimeFlashbackChargesItsManaCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
             (card, _) => card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost)),
+        [nameof(CastPermissions.OwnManaFlashbackUntilCleanup)] = new("Lightning Bolt", ZoneType.Graveyard, false,
+            (card, alice) => card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost, alice.Game!.Services.TurnState.UntilCleanup),
+            (FlashbackOrigin.TemporaryMana, "{R}")),
+        [nameof(CastPermissions.FreeFlashbackUntilCleanup)] = new("Lightning Bolt", ZoneType.Graveyard, false,
+            (card, alice) => card.GrantRuntimeFlashback(PermittedCastPrice.WithoutPayingItsManaCost, alice.Game!.Services.TurnState.UntilCleanup),
+            (FlashbackOrigin.TemporaryFree, "{0}")),
         ["RuntimeEscapeExileCount"] = new("Lightning Bolt", ZoneType.Graveyard, false,
             (card, _) => card.GrantRuntimeEscape(exileCount: 1)),
     };
@@ -70,15 +77,32 @@ public class PlayPermissionsAreOfferedTests
             + "(PlayPermissions), or a reason it is not one");
     }
 
-    public static TheoryData<string> StampNames => new(Stamps.Keys);
+    public static TheoryData<string, int> StampCases()
+    {
+        var cases = new TheoryData<string, int>();
+        foreach (var (field, stamp) in Stamps)
+        {
+            cases.Add(field, 2);
+            if (stamp.Flashback.HasValue) cases.Add(field, 4);
+        }
+        return cases;
+    }
 
     [Theory]
-    [MemberData(nameof(StampNames))]
-    public void APermissionStampedOnACard_IsOnThePriorityPrompt(string field)
+    [MemberData(nameof(StampCases))]
+    public void APermissionStampedOnACard_IsOnThePriorityPrompt(string field, int seats)
     {
-        var (legal, card, _) = Offer(Stamps[field]);
+        var stamp = Stamps[field];
+        var (legal, card, options) = Offer(stamp, seats);
 
         legal.PlayableLandIds.Concat(legal.CastableCardIds).Should().Contain(card.InstanceId);
+        if (stamp.Flashback is { } expected)
+        {
+            var option = Assert.Single(options, option => option.Card == card);
+            var price = Assert.IsType<FlashbackAlternativeCost>(option.Alternative);
+            price.Origin.Should().Be(expected.Origin);
+            price.AlternativeManaCost.Should().Be(ManaCost.Parse(expected.Mana));
+        }
     }
 
     /// <summary>A standing permission for any zone is either listed by the
@@ -252,9 +276,9 @@ public class PlayPermissionsAreOfferedTests
 
     /// <summary>The stamp on its card, and what Alice's main-phase prompt
     /// offers.</summary>
-    private static (LegalActionsDto Legal, Card Card, IReadOnlyList<CastOption> Options) Offer(Stamp stamp)
+    private static (LegalActionsDto Legal, Card Card, IReadOnlyList<CastOption> Options) Offer(Stamp stamp, int seats = 2)
     {
-        using var game = new TestGame();
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         game.AddMana(game.Alice, "5RRR");
         var card = game.Place(stamp.Bobs ? game.Bob : game.Alice, stamp.CardName, stamp.Zone);
         stamp.Grant(card, game.Alice);

@@ -149,12 +149,14 @@ public sealed class ModalSpellInAGameTests
     {
         Player other => ReferenceEquals(other, player),
         ICard held => ReferenceEquals(held.Controller ?? held.Owner, player),
+        Majik.Core.Stack.IStackObject entry => ReferenceEquals(entry.Controller, player),
         _ => false,
     };
 
     private static string Snapshot(TestGame game, Card spell)
     {
         var lines = new List<string>();
+        lines.Add($"Stack entries: {game.Services.Stack.Count}");
         foreach (var player in game.Players)
         {
             lines.Add($"{player.Name}: life {player.LifeTotal} library {player.Zones.Library.Count}");
@@ -193,7 +195,12 @@ public sealed class ModalSpellInAGameTests
         if (chosen.Any(mode => mode.Text.Contains("multicolored permanent", StringComparison.Ordinal)))
             game.Place(game.Bob, "Watchwolf");
         foreach (var mode in chosen.Where(mode => mode.Text.StartsWith("Counter target ", StringComparison.Ordinal)))
-            await CastSpellToCounter(game, mode.Text, several);
+        {
+            if (mode.Text == "Counter target activated or triggered ability.")
+                await CounterAbilityGame.Draw(game, game.Bob);
+            else
+                await CastSpellToCounter(game, mode.Text, several);
+        }
         var before = Snapshot(game, spell);
         if (several && modes.Length > 0) game.Script(game.Alice).QueueModes(modes);
         else if (modes.Length == 1) game.Script(game.Alice).QueueMode(modes[0]);

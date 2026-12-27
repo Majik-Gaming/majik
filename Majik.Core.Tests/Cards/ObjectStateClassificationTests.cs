@@ -347,6 +347,7 @@ public class ObjectStateClassificationTests
                 : type == typeof(string) ? "Goblin"
                 : type == typeof(ManaColor) ? ManaColor.Red
                 : type == typeof(Timestamp) ? new Timestamp(7)
+                : type == typeof(CleanupLifetime) ? new CleanupLifetime(1)
                 : type == typeof((Timestamp, EntryAnchor)) ? (new Timestamp(7), EntryAnchor.Dragons)
                 : type == typeof(CardType) ? CardType.Artifact
                 : type == typeof(ObjectRef) ? new ObjectRef(Guid.NewGuid(), 1)
@@ -413,7 +414,16 @@ public class ObjectStateClassificationTests
 
         // CR 400.7g, 601.2 — onto the stack: the permissions and what the cast
         // has announced. CR 400.7d — a resolving permanent: how it was cast.
-        next.Cast.Should().BeSameAs(to == ZoneType.Stack || (from == ZoneType.Stack && to == ZoneType.Battlefield) ? old.Cast : null);
+        if (to == ZoneType.Stack)
+        {
+            next.Cast.Should().BeEquivalentTo(old.Cast!, options => options.Excluding(cast => cast.CasterSeatId));
+            next.Cast!.CasterSeatId.Should().BeNull("only the committed cast names its caster (CR 601.2i)");
+            old.Cast!.CasterSeatId.Should().NotBeNull("the old object's cast is still known (CR 608.2h)");
+        }
+        else
+        {
+            next.Cast.Should().BeSameAs(from == ZoneType.Stack && to == ZoneType.Battlefield ? old.Cast : null);
+        }
         next.Spell.Should().BeSameAs(to == ZoneType.Stack ? old.Spell : null);
         // CR 716.3d — into exile from the stack: only what the spell grants.
         next.Permissions.Should().BeSameAs(
