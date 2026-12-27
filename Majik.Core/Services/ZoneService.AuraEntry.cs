@@ -4,8 +4,10 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -56,6 +58,7 @@ public partial class ZoneService
                 Chooser = ask.Chooser,
                 SourceName = ask.Aura.Name,
                 View = ctx.Game?.AsSeenBy(ask.Chooser),
+                Intent = AttachmentIntent(ask.Aura, ask.Reason),
             };
             object? host = ask.Legal[0];
             if (decisions is not null)
@@ -150,7 +153,14 @@ public partial class ZoneService
         if (hosts.Length > 1)
         {
             var question = new ChooseOne<T>(you,
-                new DecisionContext(reason, $"Choose what {aura.Name} will enchant") { Chooser = you, SourceName = aura.Name },
+                new DecisionContext(reason, $"Choose what {aura.Name} will enchant")
+                {
+                    Chooser = you, SourceName = aura.Name, Intent = AttachmentIntent(aura, reason),
+                    View = reason == DecisionReason.Player && you.Game is { } game
+                        ? new GameContext(you, game.Players, ApnapOrdering.ActiveAmong(game.Players) ?? you,
+                            game.TurnNumber, game.CurrentStep, game.Services.Stack)
+                        : null,
+                },
                 hosts);
             _replacements?.AskNow?.Invoke(async ct =>
             {
@@ -160,4 +170,12 @@ public partial class ZoneService
         }
         return chosen;
     }
+
+    private static BotIntent AttachmentIntent(Permanent aura, DecisionReason reason) =>
+        reason != DecisionReason.Player ? BotIntent.None : TargetEffect.PlayerAuraPolarity(aura) switch
+        {
+            TargetPolarity.Beneficial => BotIntent.BenefitsTarget,
+            TargetPolarity.Harmful => BotIntent.Removal,
+            _ => BotIntent.None,
+        };
 }

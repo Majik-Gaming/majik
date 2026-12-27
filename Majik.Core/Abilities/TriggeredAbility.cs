@@ -460,7 +460,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
                 && TriggeringCastManaSpent is null
-                && Definition?.When is not Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }) || !CarriesOnlyItsProgram
+                && Definition?.When is not (Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
+                    or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true })) || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
             throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
 
