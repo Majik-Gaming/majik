@@ -1,0 +1,5 @@
+card	line	proved by	text
+World at War	hash	95b9c542e97ad8d1	
+World at War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Sorcery
+World at War	1	family:spell-instruction(inserted-combat-untap;after the second main phase this turn%2C there's an additional combat phase followed by an additional main phase. At the beginning of that combat%2C untap all creatures that attacked this turn)	After the second main phase this turn, there's an additional combat phase followed by an additional main phase. At the beginning of that combat, untap all creatures that attacked this turn.
+World at War	2	family:rebound(1)	Rebound

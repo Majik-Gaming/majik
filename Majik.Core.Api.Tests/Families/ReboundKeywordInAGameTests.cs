@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Players.Agents;
@@ -200,19 +199,5 @@ public sealed class ReboundKeywordInAGameTests
 
         Assert.Equal(ZoneType.Battlefield, bears.Zone);
         Assert.Equal(ZoneType.Exile, spell.Zone);
-    }
-
-    [Fact]
-    public void WorldAtWarStillNeedsItsExtraCombatLine()
-    {
-        var repo = EmbeddedCardRepository.Shared;
-        const string name = "World at War";
-        Assert.Single(CardPlayability.RefusedIn([name], repo, seats: 2));
-        Assert.Single(CardPlayability.RefusedIn([name], repo, seats: 4));
-        var card = repo.GetByName(name)!;
-        var generated = DefinitionGenerator.Generate(card);
-
-        Assert.Null(generated.Card);
-        Assert.Contains(generated.Refusals, reason => reason.StartsWith("line 1 ", StringComparison.Ordinal));
     }
 }
