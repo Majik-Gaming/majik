@@ -503,7 +503,6 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
             copy._sourceTransformCount = stamp.Transforms;
-            copy._sourceTransformCount = stamp.Transforms;
             copy._held = _held;
             copy.AnnouncedTargetCeilings = AnnouncedTargetCeilings;
             copy.Firing = modal?.Firing ?? Firing;

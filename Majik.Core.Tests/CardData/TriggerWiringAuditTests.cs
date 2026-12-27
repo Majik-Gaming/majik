@@ -84,12 +84,24 @@ public class TriggerWiringAuditTests
     private static bool HasTriggerAbility(Majik.Core.Cards.ICard card) =>
         PrintedAbilities.IncludingStationSymbols(card).OfType<ITriggeredAbility>().Any();
 
+    private static readonly Regex TurnScopedLine = new(
+        @"^[ \t]*(Until end of turn, whenever |Whenever [^,\r\n]+ this turn, )[^\r\n]*",
+        RegexOptions.IgnoreCase | RegexOptions.Multiline);
+
     private static bool HasTurnScopedSpellText(CardEntity card) =>
-        card.OracleText is { } oracle && Regex.IsMatch(oracle,
-            @"^\s*(Until end of turn, whenever |Whenever [^,\r\n]+ this turn, )",
-            RegexOptions.IgnoreCase | RegexOptions.Multiline)
+        card.OracleText is { } oracle && TurnScopedLine.IsMatch(oracle)
         && TypeLineParser.Parse(card.TypeLine).Types.Any(type =>
             type is CardType.Instant or CardType.Sorcery);
+
+    // Each kind of trigger text needs its own wiring: a delayed registration does not stand in for a
+    // trigger the card itself has, nor the other way round (CR 603.1, 603.7a).
+    private static bool HasOrdinaryTriggerText(CardEntity card) =>
+        HasTriggerText(HasTurnScopedSpellText(card) ? TurnScopedLine.Replace(card.OracleText!, "") : card.OracleText)
+        || StationSections.Of(card, out _) is { } sections && sections.Lines.Any(line => HasTriggerText(line.Body));
+
+    private static bool IsMissingATrigger(CardEntity card, Majik.Core.Cards.ICard? built, bool ordinaryIsExcused) =>
+        HasTurnScopedSpellText(card) && !RegistersTurnScopedTrigger(built)
+        || !ordinaryIsExcused && HasOrdinaryTriggerText(card) && built is not null && !HasTriggerAbility(built);
 
     private static bool RegistersTurnScopedTrigger(Majik.Core.Cards.ICard? card) =>
         card is Majik.Core.Cards.Card { Definition: { } definition }
@@ -329,6 +341,27 @@ public class TriggerWiringAuditTests
     public void Synthetic_ADelayedTriggerASpellCreates_IsNoTriggerOfItsCard(string text, bool expected) =>
         HasTriggerText(text).Should().Be(expected);
 
+    [Theory]
+    [InlineData("Whenever you cast a creature spell this turn, draw a card.", true, false)]
+    [InlineData("Whenever you cast a creature spell this turn, draw a card.", false, true)]
+    [InlineData("Until end of turn, whenever you cast a creature spell, draw a card.", false, true)]
+    // The registration does not excuse a trigger of the card itself that binds nothing.
+    [InlineData("Whenever you cast a creature spell this turn, draw a card.\nWhen you cycle this card, draw a card.", true, true)]
+    public void Synthetic_ATurnScopedSpell_IsFlaggedUnlessEveryTriggerIsWired(string text, bool registers, bool flagged)
+    {
+        using var game = new TestGame();
+        var draw = new EffectDef.Draw(QuantityDef.Of(1));
+        EffectDef effect = registers
+            ? new EffectDef.RepeatThisTurn(new TriggeredAbilityDef(
+                new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)), draw))
+            : draw;
+        var built = DefinitionBuild.Build(CardDefinition.Sorcery("Fixture watcher", "{G}").Spell(_ => { }, effect).Build(),
+            game.Alice);
+        var entity = new CardEntity { Name = "Fixture watcher", ManaCost = "{G}", TypeLine = "Sorcery", OracleText = text };
+
+        IsMissingATrigger(entity, built, ordinaryIsExcused: false).Should().Be(flagged);
+    }
+
     // ──────────────────────────────────────────────────────────────────────
     // Real-pool audit
     // ──────────────────────────────────────────────────────────────────────
@@ -354,8 +387,7 @@ public class TriggerWiringAuditTests
         foreach (var entity in implemented)
         {
             var turnScopedSpell = HasTurnScopedSpellText(entity);
-            if (!turnScopedSpell && !HasTriggerText(entity.OracleText) && (StationSections.Of(entity, out _) is not { } sections
-                || !sections.Lines.Any(line => HasTriggerText(line.Body)))) continue;
+            if (!turnScopedSpell && !HasOrdinaryTriggerText(entity)) continue;
             withTriggerText++;
 
             // Sagas: chapter triggers wired by SagaBinder, not OracleTriggeredAbilityBinder.
@@ -370,12 +402,10 @@ public class TriggerWiringAuditTests
             if (ImplementedCardNames.HasRealFactory(entity.Name)) factoryBacked++;
             else binderOnly++;
 
-            if (!turnScopedSpell
-                && (KnownNonTriggerCards.ContainsKey(entity.Name) || KnownMissingTriggerBugs.ContainsKey(entity.Name)))
-                continue;
+            var excused = KnownNonTriggerCards.ContainsKey(entity.Name) || KnownMissingTriggerBugs.ContainsKey(entity.Name);
+            if (excused && !turnScopedSpell) continue;
 
-            var card = BuildCard(entity.Name, alice, repo, effects);
-            if (turnScopedSpell ? !RegistersTurnScopedTrigger(card) : card is not null && !HasTriggerAbility(card))
+            if (IsMissingATrigger(entity, BuildCard(entity.Name, alice, repo, effects), excused))
                 gaps.Add($"{entity.Name} :: {Truncate(entity.OracleText)}");
         }
 

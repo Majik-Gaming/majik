@@ -15,7 +15,9 @@ internal readonly record struct DelayedObjectOperands(ICard Source, About About,
         // CR 603.7e, 608.2h. Use the resolving ability's source even if its card has moved.
         var card = source as Card;
         var creationSource = ctx.SourceObject is { } original && original.CardId == source.InstanceId
-            ? (original, ctx.SourceTransformsWhenTriggered ?? ctx.SourceTransformsWhenActivated)
+            // CR 701.27g: a delayed ability counts from its own creation, not from the ability that creates it.
+            ? (original, card?.Ref == original ? card.MdfcState?.TransformCount
+                : ctx.SourceTransformsWhenTriggered ?? ctx.SourceTransformsWhenActivated)
             : (card?.Ref, card?.MdfcState?.TransformCount);
         return new(source, about, creationSource, ExpiresAtCleanup: false);
     }
