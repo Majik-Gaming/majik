@@ -163,6 +163,8 @@ internal sealed record GroupAttackRequirementCase(string Subject)
         });
         await game.RunTurnAsync(attacker);
         Assert.NotNull(atCombat);
+        // A later step may add a member; none that had to attack before the turn may drop out.
+        Assert.All(required, creature => Assert.Contains(creature, atCombat));
         Assert.Equal(atCombat, attacks.Select(e => e.Attacker));
     }
 }
