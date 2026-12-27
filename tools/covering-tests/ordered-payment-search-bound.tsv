@@ -1,0 +1,4 @@
+Majik.Core.Tests/Costs/ManaPaymentGrantedTapSearchTests.cs	Majik.Core.Tests	touched	-	-	Project 358505043: bounded ordered search with granted taps
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	StationCardsInAGameTests	-	Project 358505043: live station abilities keep their charge-counter condition
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedStationTriggerTests	-	Project 358505043: conditional station triggers keep their live behavior
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Bot.Tests	class	BotPlay.CoverageRecorderTests	-	Project 358505043: seeded four-seat payments finish

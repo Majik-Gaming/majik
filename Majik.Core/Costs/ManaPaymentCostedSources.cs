@@ -95,7 +95,7 @@ public sealed partial class ManaPaymentResolver
             if (payer is not null && (steps.Exists(ChecksTapGrant)
                     || steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
                         && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true))
-                && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife) is null)
+                && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife, reads) is null)
                 return SearchOrdered();
 
             // The compact pass omits paid filters and board reads. A named
@@ -542,9 +542,11 @@ public sealed partial class ManaPaymentResolver
             && openingReads?.StableDepartures == true && !manual && !everySource && required < 0;
         var tokens = tapOrder == TapOrder.Distinct || exchangeDepartures || unknownVictims || GroupingOff.Value != Ungrouped.Nothing
             ? null : ExchangeableTokens.On(payer, groups);
+        var stableTaps = !readsBoard && !unknownVictims && openingReads?.StableDepartures == true
+            && groups.All(group => group.Abilities.All(OnlyTapsAndPaysMana));
         var byIdentity = false;
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere,
-            openingReads, exchangeDepartures, tokens, out byIdentity);
+            openingReads, exchangeDepartures, tokens, stableTaps, out byIdentity);
         // What each ability shows stands through the search: the board does not
         // change while it looks. Reading it asks the layers, so ask once.
         var covered = sourcesOnly && !manual && !everySource && required < 0
@@ -739,6 +741,8 @@ public sealed partial class ManaPaymentResolver
 
             var key = ResourceKey(state);
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;
+            // This limits the memo's memory. Once full, keep searching with
+            // the entries already stored so no legal payment is discarded.
             if (failed.Count < EffectiveSearchBudget) failed[key] = path.Count;
             LastSearchStates++;
             SearchStatesTotal++;
@@ -746,18 +750,18 @@ public sealed partial class ManaPaymentResolver
             // Find a short witness before exploring ways to build up filter mana.
             // In particular, a ready filter and an Island can pay {U}{U} without
             // trying every subset of the other lands that could also feed it.
-            var candidates = shown.Select(step =>
+            var triedTaps = new HashSet<(int Group, int Ability)>();
+            var candidates = shown.Where(step => !state.IsUnavailable(step.Source)
+                && (!step.Ability.TapsAsCost || !state.Tapped.Contains(step.Source))
+                && (!alike.TryGetValue(step.Source, out var same) || triedTaps.Add((same, step.At)))).Select(step =>
             {
                 var contributes = !pays && cost.HybridResolutions().Any(plain => Helps(plain, counts, step.Makes));
-                return (step.Source, step.Ability, Required: pending[step.Source] > 0, Contributes: contributes, step.At);
+                return (step.Source, step.Ability, Required: pending[step.Source] > 0, Contributes: contributes);
             }).OrderByDescending(step => step.Required).ThenByDescending(step => step.Contributes)
                 .ThenByDescending(step => step.Ability.ExtraCost?.Mana != null).ToList();
-            var triedTaps = new HashSet<(int Group, int Ability)>();
-            foreach (var (source, ability, stillRequired, contributes, at) in candidates)
+            foreach (var (source, ability, stillRequired, contributes) in candidates)
             {
                 if (firstWitness && best != null) break;
-                if (state.IsUnavailable(source) || (ability.TapsAsCost && state.Tapped.Contains(source))) continue;
-                if (alike.TryGetValue(source, out var same) && !triedTaps.Add((same, at))) continue;
                 if (!stillRequired && IsSaturated(state, ability)) continue;
                 // CR 106.4, 605.3a. An activation can change the projected read
                 // of a later one even if all of its own mana stays in the pool.
@@ -835,9 +839,9 @@ public sealed partial class ManaPaymentResolver
                 .Append('/').Append(state.UncertainDamage).Append(':');
             foreach (var path in state.DamagePaths) key.Append(path.Key).Append(';');
             key.Append(':');
-            foreach (var id in state.Tapped.Select(Ordinal).Order()) key.Append(id).Append(',');
+            WriteObjectCounts(state.Tapped);
             key.Append(':');
-            foreach (var id in state.Unavailable.Select(Ordinal).Order()) key.Append(id).Append(',');
+            WriteObjectCounts(state.Unavailable);
             key.Append(':');
             foreach (var id in state.ReservedByOpaqueCost.Select(Ordinal).Order()) key.Append(id).Append(',');
             key.Append(':');
@@ -852,9 +856,35 @@ public sealed partial class ManaPaymentResolver
                 key.Append(group.Key.Item1).Append('/').Append(group.Key.Item2).Append(group.Key.Snow ? "s" : "").Append('/')
                     .Append(Math.Min(reserve, group.Count())).Append(',');
             key.Append(':');
-            foreach (var count in pending.Values) key.Append(count).Append(',');
+            if (everySource || required >= 0)
+                foreach (var count in pending.Values) key.Append(count).Append(',');
             if (keysSpending) key.Append(':').Append(Spending());
             return key.ToString();
+
+            void WriteObjectCounts(IEnumerable<ICard> objects)
+            {
+                var last = -1;
+                var count = 0;
+                foreach (var id in objects.Select(Ordinal).Order())
+                {
+                    if (id != last)
+                    {
+                        WriteCount();
+                        last = id;
+                        count = 0;
+                    }
+                    count++;
+                }
+                WriteCount();
+
+                void WriteCount()
+                {
+                    if (count == 0) return;
+                    key.Append(last);
+                    if (count > 1) key.Append('/').Append(count);
+                    key.Append(',');
+                }
+            }
         }
 
         // The mana type as the state tells it: -1 for one only its amount matters.

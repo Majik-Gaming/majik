@@ -19,7 +19,7 @@ public sealed partial class ManaPaymentResolver
     /// <summary>
     /// The group of each source in <paramref name="groups"/> that shares one;
     /// a source with no entry is on its own. Two share one when they have the
-    /// same name, are used the same number of times, and have the same
+    /// same name (any name when <paramref name="stableTaps"/>), are used the same number of times, and have the same
     /// abilities in the same order: cost, and the mana each makes with its
     /// triggers and replacements applied, including its source when different
     /// from the activated permanent; and the same restricted mana may pay
@@ -29,9 +29,16 @@ public sealed partial class ManaPaymentResolver
     /// distinguishes which token left, or when <paramref name="tokens"/> finds
     /// it equal to the other in all a read could ask. The selected step always has its
     /// original source and its own activation payment.
+    /// <para><paramref name="stableTaps"/>: every activation only taps its source and pays
+    /// mana, and no read can change. Then a source is nothing to the search but the mana
+    /// it makes and its price, so different creatures with the same granted tap share a
+    /// group too (CR 601.2g, 605.3a). Which of them is tapped is no part of a payment's
+    /// rank: the first in the search's order is, as without groups, and
+    /// <see cref="KeepCreatures"/> then keeps the ones that can still attack or block.</para>
     /// </summary>
     private static Dictionary<ICard, int> GroupAlike(SourceGroup[] groups, ManaPool opening,
-        HashSet<object?> chosenFromElsewhere, OpeningReads? openingReads, bool exchangeDepartures, ExchangeableTokens? tokens, out bool byIdentity)
+        HashSet<object?> chosenFromElsewhere, OpeningReads? openingReads, bool exchangeDepartures,
+        ExchangeableTokens? tokens, bool stableTaps, out bool byIdentity)
     {
         byIdentity = false;
         var alike = new Dictionary<ICard, int>();
@@ -41,18 +48,18 @@ public sealed partial class ManaPaymentResolver
                 || (exchangeDepartures || tokens is not null) && group.Source is Permanent { IsToken: true }
                     && group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: true, byIdentity: !exchangeDepartures)))).ToArray();
         if (candidates.Length < 2) return alike;
-        var names = candidates.GroupBy(group => group.Source.Name, StringComparer.Ordinal)
+        var kinds = stableTaps ? candidates : candidates.GroupBy(group => group.Source.Name, StringComparer.Ordinal)
             .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
-        if (names.Length == 0) return alike;
+        if (kinds.Length == 0) return alike;
 
         var restrictions = RestrictionsOf(groups.SelectMany(g => g.Abilities), opening);
         var riders = new List<ManaRider>();
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var members = new Dictionary<int, List<ICard>>();
         var identified = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
-        foreach (var group in names)
+        foreach (var group in kinds)
         {
-            if (Signature(group, restrictions, riders) is not { } signature) continue;
+            if (Signature(group, restrictions, riders, anyName: stableTaps) is not { } signature) continue;
             if (!exchangeDepartures && group.Abilities.Any(ability => ability.CostSacrificesOnlyItsSource))
             {
                 if (tokens?.KeyOf(group) is not { } kind) continue;
@@ -101,9 +108,10 @@ public sealed partial class ManaPaymentResolver
     // Null when a choice the activation makes is another object's (a trigger's).
     // Not whether the mana is from a Treasure: nothing the search asks reads it
     // (CR 106.3), and the step taken keeps its own units.
-    private static string? Signature(SourceGroup group, List<SpendRestriction> restrictions, List<ManaRider> riders)
+    private static string? Signature(SourceGroup group, List<SpendRestriction> restrictions, List<ManaRider> riders,
+        bool anyName = false)
     {
-        var key = new StringBuilder(group.Source.Name).Append('|').Append(group.Required);
+        var key = new StringBuilder(anyName ? "" : group.Source.Name).Append('|').Append(group.Required);
         var spend = ManaSpendContext.ForAbilityCost(group.Source);
         foreach (var restriction in restrictions) key.Append(spend.Permits(restriction) ? '1' : '0');
         foreach (var ability in group.Abilities)
