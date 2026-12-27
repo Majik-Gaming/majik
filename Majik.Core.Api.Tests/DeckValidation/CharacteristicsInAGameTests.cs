@@ -37,7 +37,7 @@ namespace Majik.Core.Api.Tests.DeckValidation;
 /// its printed cost, it is accepted. On the stack and where it ends up, the
 /// snapshot shows the printed name, mana cost, mana value, colours,
 /// supertypes, types, subtypes, P/T and loyalty. A permanent enters the
-/// battlefield; an instant or sorcery goes to the graveyard. One mana short,
+/// battlefield; an instant or sorcery goes to its destination after resolution. One mana short,
 /// and the right amount in the wrong colour, it is not offered and a cast is
 /// refused.</item>
 /// <item>A land: it is played as a land, never cast; a second land in the same
@@ -354,7 +354,10 @@ public sealed partial class CharacteristicsInAGameTests
     /// Green Sun's Zenith into its owner's library").</summary>
     private static (ZoneType Zone, string Why) AfterResolving(Printed printed)
     {
-        var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var row = Repo.GetByName(printed.Name);
+        if (row is not null && ReboundKeywordProofTests.HasPrintedRebound(row))
+            return (ZoneType.Exile, $"{printed.Name} rebounds from the hand (CR 702.88a)");
+        var text = row?.OracleText ?? "";
         if (text.Contains($"{printed.Name} into its owner's library", StringComparison.Ordinal))
             return (ZoneType.Library, $"{printed.Name}'s own text shuffles it into its owner's library");
         if (text.Contains($"Exile {printed.Name}", StringComparison.Ordinal))

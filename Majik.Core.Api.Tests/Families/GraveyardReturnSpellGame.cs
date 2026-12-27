@@ -203,7 +203,9 @@ internal static class GraveyardReturnSpellGame
             Returned(picked, others, you, reading);
         }
 
-        spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
+        var fromHand = ReferenceEquals(owner, you) || variant == Variant.Copy;
+        spell.Zone.Should().Be(fromHand ? ReboundKeywordProofTests.HandCastDestination(row) : ZoneType.Graveyard,
+            "CR 608.2n, 702.88a");
     }
 
     /// <summary>CR 608.2b, 701.6a, 400.7: a countered spell returns nothing; a target that left the graveyard and came back is

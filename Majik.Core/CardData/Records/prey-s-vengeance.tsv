@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prey's Vengeance	hash	ce55e59820bce8cd	
+Prey's Vengeance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Prey's Vengeance	1	family:target-creature-gets(+2/+2)	Target creature gets +2/+2 until end of turn.
+Prey's Vengeance	2	family:rebound(1)	Rebound

@@ -27,6 +27,7 @@ public static class KeywordEnforcement
     public const string CyclingAbility = "cycling";
     public const string EquipAbility = "equip";
     public const string CastOption = "cast option";
+    public const string ReboundReplacement = "rebound replacement";
     public const string CrewOrSaddleAbility = "crew or saddle";
     public const string NinjutsuAbility = "ninjutsu";
     public const string ZoneAbility = "hand or graveyard ability";
@@ -46,6 +47,7 @@ public static class KeywordEnforcement
         [CyclingAbility] = "an activated ability whose cost discards the card for cycling, offered from the hand (CR 702.29)",
         [EquipAbility] = "an equip activated ability that attaches the Equipment (CR 702.6)",
         [CastOption] = "the printed flashback, suspend, spectacle or escape cost the cast options are built from, on a spell the game can cast (CR 702.34, 702.62, 702.118, 702.138)",
+        [ReboundReplacement] = "a resolving hand cast is exiled and creates an optional cast at the next upkeep (CR 702.88)",
         [NinjutsuAbility] = "an activated ability of the card in the hand whose cost returns an unblocked attacking creature and which puts the card onto the battlefield tapped and attacking (CR 702.49)",
         [ZoneAbility] = "an activated ability of the card in its owner's hand or graveyard, built from the keyword line and tagged with the keyword and its zone (transmute CR 702.53, reinforce 702.77, unearth 702.84, scavenge 702.97, embalm 702.128, eternalize 702.129; CR 113.6)",
         [Characteristic] = "a characteristic-defining keyword sets the object's characteristics as it is built, in every zone (changeling CR 702.73, 604.3, 613.3)",
@@ -78,6 +80,7 @@ public static class KeywordEnforcement
         [CyclingAbility] = ["Cycling"],
         [EquipAbility] = ["Equip"],
         [CastOption] = ["Flashback", "Suspend", "Spectacle", "Escape", "Harmonize"],
+        [ReboundReplacement] = [Keywords.Rebound.Keyword],
         [CrewOrSaddleAbility] = ["Crew", "Saddle"],
         [NinjutsuAbility] = ["Ninjutsu"],
         [ZoneAbility] = ["Transmute", "Reinforce", "Unearth", "Scavenge", "Embalm", "Eternalize"],
@@ -115,6 +118,7 @@ public static class KeywordEnforcement
             Combat when KeywordMarkers.IsNumbered(family) => card.Abilities.OfType<KeywordAbility>()
                 .Any(k => k.Arg > 0 && string.Equals(k.Keyword, family, StringComparison.OrdinalIgnoreCase)),
             KickerCostOffered => PrintedCastCosts.Kicker(card) is not null,
+            ReboundReplacement => Keywords.Rebound.Has(card),
             BinderTrigger => card.Abilities.OfType<TriggeredAbility>()
                 .Any(t => string.Equals(t.KeywordName, family, StringComparison.OrdinalIgnoreCase)),
             CostReduction => card.Abilities.OfType<CostModifierAbility>()

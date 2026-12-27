@@ -1,0 +1,5 @@
+card	line	proved by	text
+Invisible Force Field	hash	87a1839ee30ada2c	
+Invisible Force Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Invisible Force Field	1	family:spell-instruction(turn-change;up to four target permanents you control gain indestructible until end of turn)	Up to four target permanents you control gain indestructible until end of turn.
+Invisible Force Field	2	family:rebound(1)	Rebound

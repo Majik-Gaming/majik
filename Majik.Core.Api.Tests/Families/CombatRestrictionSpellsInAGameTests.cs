@@ -145,7 +145,6 @@ public sealed class CombatRestrictionSpellsInAGameTests
 
     [Theory]
     [InlineData("Demonic Dread", "1BR", true, 0, 0)]
-    [InlineData("Distortion Strike", "U", false, 1, 0)]
     [InlineData("Slip Through Space", "U", false, 0, 1)]
     public async Task RetainedFactoriesCastTheSharedBody(string name, string mana, bool block, int pump, int draws)
     {

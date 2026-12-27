@@ -36,6 +36,9 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex RepeatedPip = new(@"^(?<count>\w+) (?<pip>\{[WUBRGC]\})$");
     private static readonly Regex ReadSetWords = new(@"^Add one mana of any (?<kind>color|type) that a "
         + @"(?<lands>land an opponent controls|land you control|basic land you control) could produce$");
+    private const string CountedAttackOutput = "Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.";
+    private const int InventoryAttackedOpponents = 2;
+
     private static readonly Regex ReadIdentityWords = new(@"^Add one mana of any color in your commander's color identity$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
     private static readonly Regex ManaPayment = new(@"^(?:\{(?:[0-9]+|[WUBRGCS](?:/[WUBRGCP])?|2/[WUBRG]|[WUBRG]/[WUBRG]/P)\})+$");
@@ -63,7 +66,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
-        int ControlledMinimum = 1, bool HoldsSource = false);
+        int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -72,7 +75,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         var rows = new List<InventoryRow>();
         var candidates = 0;
         var cards = 0;
-        using var game = new TestGame();
+        using var game = new TestGame(carol: new());
+        GiveManaInventoryAttackHistory(game);
         foreach (var entity in Repo.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
             // Include the old guard's non-refused sweep and every implemented card.
@@ -127,6 +131,12 @@ public sealed partial class ManaAbilityCostsGuardTests
         Assert.Equal(generated, reader.ReadToEnd().ReplaceLineEndings("\n"));
     }
 
+    private static void GiveManaInventoryAttackHistory(TestGame game)
+    {
+        foreach (var opponent in game.Players.Skip(1).Take(InventoryAttackedOpponents))
+            game.Services.TurnState.RecordAttackerDeclared(game.Alice.Id, default, opponent.Id);
+    }
+
     private static bool IsManaCandidate(PrintedLine printed)
     {
         if (printed.Number == 0 || printed.Text.StartsWith('(') || Activation.Match(AbilityWord.Replace(printed.Text, "")) is not { Success: true } activation) return false;
@@ -159,6 +169,9 @@ public sealed partial class ManaAbilityCostsGuardTests
         var firstPeriod = effect.IndexOf('.');
         var production = firstPeriod < 0 ? effect : effect[..firstPeriod];
         var tail = firstPeriod < 0 ? "" : effect[(firstPeriod + 1)..].Trim();
+        // CR 508.6, 605.3b — a single color choice for the whole amount, read after paying the cost.
+        var countsAttackedOpponents = effect == CountedAttackOutput;
+        if (countsAttackedOpponents) tail = "";
 
         bool tap = false, sacrifice = false, once = false;
         int life = 0, energy = 0, damage = 0;
@@ -178,7 +191,9 @@ public sealed partial class ManaAbilityCostsGuardTests
         }
 
         var reads = ReadSet(production);
-        var outputs = reads is null ? ReadOutputs(production, names)
+        ManaCost[] outputs = countsAttackedOpponents
+            ? [.. "WUBRG".Select(pip => ManaCost.Parse(new string(pip, InventoryAttackedOpponents)))]
+            : reads is null ? ReadOutputs(production, names)
             : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
         CostSpellFilter? spellFilter = null;
@@ -250,7 +265,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, controlled, doubled, controlledMinimum, holds);
+            reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -368,7 +383,9 @@ public sealed partial class ManaAbilityCostsGuardTests
     }
 
     private static bool MatchesOutput(PrintedMode mode, IManaAbility ability, ManaCost expected) =>
-        mode.DoubledAfterCosts is { } filter
+        mode.CountsAttackedOpponents
+            ? ability is ManaAbility { HasCountedTapOutput: true, Lasts: ManaDuration.Step } && ability.ManaGenerated.Equals(expected)
+            : mode.DoubledAfterCosts is { } filter
             ? ability is ManaAbility { PostCostOutput: { } doubled }
                 && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter
                 && doubled.Single == expected && doubled.Double == ManaCost.Parse(expected.ToBraceString() + expected.ToBraceString())

@@ -13,8 +13,8 @@ namespace Majik.Core.Abilities;
 /// factory, or the binder's own triggered ability for prowess, undying and
 /// evoke). A marker that is neither is a label.
 /// <para>
-/// A reader wired by a card factory can use <see cref="HasFactoryMarker"/> to distinguish its
-/// own marker from a label the binder added from the card data.
+/// A reader can use <see cref="HasFactoryMarker"/> to distinguish a typed marker from a label
+/// the binder added from the card data.
 /// </para>
 /// </summary>
 public static class KeywordMarkers
@@ -125,7 +125,7 @@ public static class KeywordMarkers
 
     /// <summary>
     /// True when <paramref name="card"/> carries a <paramref name="keyword"/>
-    /// marker that a factory typed (not one bound from the card data).
+    /// marker installed by a definition, grant or factory (not one bound from the card data).
     /// </summary>
     public static bool HasFactoryMarker(ICard card, string keyword)
     {

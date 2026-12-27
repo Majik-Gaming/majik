@@ -1,0 +1,5 @@
+card	line	proved by	text
+Terramorph	hash	50a481e0d70e6c1a	
+Terramorph	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Terramorph	1	family:land-search-spell(battlefield;basic land;it)	Search your library for a basic land card, put it onto the battlefield, then shuffle.
+Terramorph	2	family:rebound(1)	Rebound

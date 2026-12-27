@@ -92,7 +92,8 @@ public sealed class TargetCreatureGetsLinesInAGameTests
 
             await game.RunTurnAsync(game.Alice);
 
-            card.Zone.Should().Be(ZoneType.Graveyard, $"{name} was cast and resolved ({CardImplementation.RefusalOf(card)?.Reason})");
+            card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(row),
+                $"{name} was cast and resolved ({CardImplementation.RefusalOf(card)?.Reason})");
             if (6 + toughness <= 0)
             {
                 // No creature of this game outlasts it: the 7/6 is put into its owner's graveyard (CR 704.5f).

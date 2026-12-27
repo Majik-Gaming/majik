@@ -1,5 +1,5 @@
 card	line	proved by	text
 Faithless Salvaging	hash	7ad94254aa29f438	
-Faithless Salvaging	0	-	{1}{R} Instant
+Faithless Salvaging	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
 Faithless Salvaging	1	family:ordered-steps-spell(discard a card; then draw a card)	Discard a card, then draw a card.
-Faithless Salvaging	2	-	Rebound
+Faithless Salvaging	2	family:rebound(1)	Rebound

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -12,7 +13,8 @@ namespace Majik.Core.CardText;
 /// A printed line that is wholly "{T}: Add [mana]." (CR 605.1a): one colour, a choice of two to five colours, more than
 /// one mana of fixed colours, one mana of any color, or two to nine mana of any one color. The parameters are the mana as
 /// the citation names it: "G", "B or G or U", "CC", "any color", "3 of any one color". A line with another cost
-/// ("{1}, {T}: Add {U}{B}."), a damage rider, an activation condition or a counted amount is another shape.
+/// ("{1}, {T}: Add {U}{B}."), a damage rider, or an activation condition is another shape.
+/// A chosen color can also add a stable counted amount (CR 508.6, 605.3b, 608.2h).
 /// One mana of any color may carry a restriction to casting a creature spell of a fixed named type (CR 106.4).
 /// </summary>
 public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
@@ -30,6 +32,12 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// activation (CR 106.4). The colour is chosen once for all of it, never one by one.</summary>
     public const string AnyOneColorMana = "any one color";
 
+    /// <summary>All mana of the chosen color, counted as the ability resolves.</summary>
+    public const string CountedColorMana = "counted mana of one color";
+
+    private const string CountedHead = "{T}: Choose a color. Add an amount of mana of that color equal to ";
+    private const string BattlefrontSuffix = ";" + LineText.Battlefront;
+
     /// <summary>One mana of any color restricted to casting a creature spell of a named creature type.</summary>
     public const string CreatureSpellMana = "any color for a named creature type";
 
@@ -40,8 +48,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Item = "Majik-Gaming/majik#6516",
         Form = ProofForm.Scenarios,
-        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CreatureSpellMana],
-        Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana }
+        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana, CreatureSpellMana],
+        Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CountedColorMana }
             .Select(partition => new ScenarioExclusion(Scenario.LastKnownInformation,
                 "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
     };
@@ -49,7 +57,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     private const string Symbol = @"\{[WUBRGC]\}";
 
     /// <summary>The amounts "N mana of any one color" is printed with, by the number of mana: two to nine. One is "one
-    /// mana of any color" (<see cref="AnyColorMana"/>), and "X" is a counted amount, not this family's.</summary>
+    /// mana of any color" (<see cref="AnyColorMana"/>), and a counted amount has its own wording.</summary>
     private static readonly string[] AmountWords = ["two", "three", "four", "five", "six", "seven", "eight", "nine"];
 
     private static readonly Regex Shape = new(
@@ -77,6 +85,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// parameters the family does not read.</summary>
     public static string PartitionOf(LineReading reading) =>
         reading.Parameters == "any color" ? AnyColorMana
+        : ReadCount(reading.Parameters) is not null ? CountedColorMana
         : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
         : AnyOne.IsMatch(reading.Parameters) ? AnyOneColorMana
         : Choice.IsMatch(reading.Parameters) ? ChoiceOfColours
@@ -98,6 +107,14 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
+        var body = LineText.WithoutBattlefront(text, out var battlefront);
+        if (body.StartsWith(CountedHead, StringComparison.Ordinal) && body.EndsWith('.'))
+        {
+            var words = body[CountedHead.Length..^1];
+            return ReadCountAmount(words) is not null
+                ? new LineReading(Name, words + (battlefront ? BattlefrontSuffix : "")) : null;
+        }
+        if (battlefront) return null;
         if (text.StartsWith(RestrictedHead, StringComparison.Ordinal))
         {
             return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
@@ -115,6 +132,9 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         var p = reading.Parameters;
+        if (ReadCount(p) is { } count)
+            return (p.EndsWith(BattlefrontSuffix, StringComparison.Ordinal) ? LineText.BattlefrontPrefix : "")
+                + CountedHead + CountQuantityFamily.CountedWords(count) + ".";
         if (p == "any color") return "{T}: Add one mana of any color.";
         if (RestrictedSubtype(p) is { } subtype)
             return $"{RestrictedHead}{LineText.Article(subtype.ToString())} {subtype} creature spell.";
@@ -131,9 +151,24 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// activation makes.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
-            new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
-                SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
-                    ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
+            ReadCount(reading.Parameters) is { } count ? CountedFrame(count)
+                : new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
+                    SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
+                        ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
+
+    private static QuantityDef.OpponentsAttackedThisTurn? ReadCount(string parameters)
+    {
+        if (!parameters.StartsWith("the number of ", StringComparison.Ordinal)) return null;
+        var words = parameters.EndsWith(BattlefrontSuffix, StringComparison.Ordinal)
+            ? parameters[..^BattlefrontSuffix.Length] : parameters;
+        return ReadCountAmount(words);
+    }
+
+    private static QuantityDef.OpponentsAttackedThisTurn? ReadCountAmount(string words) =>
+        Grammar.Engine.Start().Read<QuantityDef>(NodeKind.Quantity, new Phrase(words))
+            as QuantityDef.OpponentsAttackedThisTurn;
+
+    private static TapManaDef CountedFrame(QuantityDef amount) => new(default, Counted: new(amount));
 
     private static CardSubtype? RestrictedSubtype(string parameters)
     {
@@ -148,6 +183,10 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not TapManaDef { Price: null, DamageToController: 0, HoldsSource: false } tap) return null;
+        if (tap.Counted is { Amount: QuantityDef.OpponentsAttackedThisTurn count })
+            return tap == CountedFrame(count)
+                ? new AbilitySourceCall($"WithAbility(new TapManaDef(default, Counted: new({count.SourceIn(new DefinitionSourceWriter(cardName))})))")
+                : null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
         var creatureSubtype = tap.SpendOnly?.Spells.CreatureSubtype;
         var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype

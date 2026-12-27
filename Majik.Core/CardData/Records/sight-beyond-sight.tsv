@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sight Beyond Sight	hash	9943f794765b3c05	
+Sight Beyond Sight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Sight Beyond Sight	1	family:spell-instruction(look-and-distribute;look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library)	Look at the top two cards of your library. Put one of them into your hand and the other on the bottom of your library.
+Sight Beyond Sight	2	family:rebound(1)	Rebound

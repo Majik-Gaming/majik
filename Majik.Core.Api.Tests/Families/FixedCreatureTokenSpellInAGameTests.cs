@@ -87,7 +87,8 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
         || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line))
+        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line)
+            || ReboundKeywordProofTests.ReadsRebound(card, line))
         || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
             is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null };
 
@@ -152,7 +153,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
             Tokens(game).Should().BeEmpty();
         }
         // CR 716.3d: a resolved Adventure is exiled.
-        spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);
+        spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ReboundKeywordProofTests.HandCastDestination(row));
     }
 
     [Theory]
