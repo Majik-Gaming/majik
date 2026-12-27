@@ -55,7 +55,6 @@ public sealed partial class VariableBodyTokensInAGameTests
     [Theory]
     [InlineData(2, 1)]
     [InlineData(4, 5)]
-    [SecondEffectCase]
     public async Task ThePrintedTriggerCreatesOneBatchAndExilesItAtTheNextEndStep(int seats, int doublers)
     {
         using var game = CastWithTargetsInAGameTests.Table(seats);
@@ -97,12 +96,16 @@ public sealed partial class VariableBodyTokensInAGameTests
         }
     }
 
-    [Fact]
-    public async Task ZeroPaymentMakesAZeroBodyAndBothEntryAndDeathAreSeen()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    [SecondEffectCase]
+    public async Task ZeroPaymentEntersAndDiesUnlessAnEntryCounterKeepsItAlive(bool withGlobe)
     {
         using var game = CastWithTargetsInAGameTests.Table(4);
         game.SetTurn(game.Alice);
         game.Place(game.Alice, Hellkite);
+        if (withGlobe) game.Place(game.Alice, "Dragonstorm Globe");
         var card = (Card)game.Place(game.Alice, "Divination", ZoneType.Exile);
         ExilePlayPermission.Grant(card, game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
         var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, 1).Single(offer => offer.Card == card).Cost;
@@ -111,12 +114,21 @@ public sealed partial class VariableBodyTokensInAGameTests
         await game.ResolveAsync();
 
         var arrival = Assert.Single(moves, move => move.ToZone == ZoneType.Battlefield && move.Card is Permanent { IsToken: true });
-        var death = Assert.Single(moves, move => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard
-            && move.Card == arrival.Card);
-        Assert.Equal((0, 0), ((Permanent)death.Card).PrintedPowerToughness);
-        Assert.Empty(Tokens(game.Alice));
+        var token = Assert.IsAssignableFrom<Permanent>(arrival.Card);
+        Assert.Equal((0, 0), token.PrintedPowerToughness);
+        var died = moves.Any(move => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard
+            && move.Card == token);
+        Assert.Equal(!withGlobe, died);
+        if (withGlobe)
+        {
+            Assert.Same(token, Assert.Single(Tokens(game.Alice)));
+            Assert.Equal((1, 1), (token.GetEffectivePower(), token.GetEffectiveToughness()));
+        }
+        else Assert.Empty(Tokens(game.Alice));
+
         await game.BeginStepAsync(StepStateType.End);
-        Assert.DoesNotContain(moves, move => move.ToZone == ZoneType.Exile && move.Card == arrival.Card);
+        Assert.Empty(Tokens(game.Alice));
+        Assert.Equal(withGlobe, moves.Any(move => move.ToZone == ZoneType.Exile && move.Card == token));
     }
 
     [Fact]
