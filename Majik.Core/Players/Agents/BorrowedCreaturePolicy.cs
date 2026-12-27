@@ -5,6 +5,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
 
 namespace Majik.Core.Players.Agents;
 
@@ -32,6 +33,12 @@ public static class BorrowedCreaturePolicy
             || self.Game?.AreOpponents(self.Id, holder.Id) == false) return -100;
         var effects = self.Game?.Services.Effects;
         var added = Attacks(creature, effects) ? Math.Max(0, creature.CombatDamagePower() + PowerGiven(effect)) : 0;
+        var treasures = 0;
+        if (added > 0 && GrantsHitTreasures(effect))
+        {
+            if (CombatAbilities.HasDoubleStrike(creature)) added *= 2;
+            treasures = added;
+        }
         if (!creature.IsTapped)
         {
             var stopped = 0;
@@ -42,13 +49,29 @@ public static class BorrowedCreaturePolicy
                     stopped = attacker.CombatDamagePower();
             added += stopped;
         }
-        return added == 0 ? 0 : added * 10 + Math.Max(0, creature.GetEffectiveToughness());
+        return added == 0 ? 0 : added * 10 + treasures * 5 + Math.Max(0, creature.GetEffectiveToughness());
     }
 
     // It will be untapped, unless a stun counter goes instead (CR 122.1d), and have haste.
     private static bool Attacks(Permanent creature, Effects.ContinuousEffectsService? effects) =>
         BlockLegality.CanAttackAfterUntap(creature, effects, withHaste: true)
         && !(creature.IsTapped && creature.Counters.Count(CounterType.Stun) > 0);
+
+    // The quote makes one Treasure per point actually dealt to a player. This estimate uses the same
+    // potential attack damage as the borrow decision. Tapped Treasures are worth less than immediate damage.
+    private static bool GrantsHitTreasures(EffectDef effect)
+    {
+        if (effect is not EffectDef.Sequence sequence || effect.DescribeBorrowedTarget() is not { } slot) return false;
+        foreach (var step in sequence.Steps)
+            if (step is EffectDef.GrantTriggeredThisTurn
+                {
+                    Target.Slot: var target,
+                    Ability.When: TriggerDef.CombatDamageSelf,
+                    Ability.Effect: EffectDef.CreatePredefinedTokens { Count: QuantityDef.TriggeringCombatDamage, Token: var token },
+                } && target == slot && token == PredefinedToken.Treasure)
+                return true;
+        return false;
+    }
 
     // X is not announced yet, so it counts as nothing.
     private static int PowerGiven(EffectDef effect) =>

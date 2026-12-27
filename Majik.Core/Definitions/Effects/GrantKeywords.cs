@@ -62,7 +62,9 @@ public abstract partial record EffectDef
         /// <summary>Whether having the keyword is good for the permanent that gets it.</summary>
         internal static bool IsGood(string name) =>
             IsCombatKeyword(name) || name is "Fear" or "Intimidate" or "Indestructible" or "Hexproof" or "Melee"
-                or "Infect" or "Wither";
+                or "Infect" or "Wither" or "Shroud" or "Skulk" or "Landwalk" or "Protection"
+            || Abilities.Landwalk.Find(name) is not null
+            || name.StartsWith(Abilities.KeywordNames.ProtectionPrefix, StringComparison.OrdinalIgnoreCase);
 
         // Helps only when every keyword of the list does.
         public override RecipientChange? DescribeRecipientChange() =>
