@@ -277,7 +277,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (way.Card is not Card { Definition.HasSplitSpellFaces: true } || !pool.Contains(way.Card)
                     || dry.Offer(way) is null) continue;
                 var cast = new PriorityAction.CastSpell(way.Card, [], AlternativeCost: way.Alternative);
-                if (ownCombat && !CastJudge.AsAnnounced(ctx, cast, view => TurnChangePolicy.IsForCombat(way.Card, view))) continue;
+                if (!CastJudge.AsAnnounced(ctx, cast, view => (!ownCombat || TurnChangePolicy.IsForCombat(way.Card, view))
+                        && (view.SpellDefinitions?.Invoke(way.Card, view.Self) is not { } half
+                            || TargetPoolDefaults.HasOpposingStackTarget(half, view)))) continue;
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
             }
         }
@@ -782,6 +784,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                              | BotIntent.Protection | BotIntent.Draw
                              | BotIntent.Cantrip | BotIntent.BenefitsTarget)
                          || (request.Intent == BotIntent.None && LabelIsBuff(label));
+
+        // CR 601.2c: a spell may harm one target and help its caster or another target beside it. What the instruction does
+        // to this slot decides its side, not what the whole spell is for.
+        var (instruction, slot) = TargetEffect.InstructionOf(request.Effect ?? EffectBeingCast(ctx), request, request.RequirementIndex);
+        if (instruction is Definitions.EffectDef.Sequence
+            && TargetEffect.OfSlot(instruction, slot) is { Polarity: not TargetPolarity.Unknown } said)
+            preferSelf = said.Polarity == TargetPolarity.Beneficial;
 
         // CR 303.4a: an Aura helps or harms what it will enchant, read as both bots read it.
         if (ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Caster, ctx.Self))?.Card is { } aura

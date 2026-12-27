@@ -21,6 +21,8 @@ public static class CastFaces
         alternativeCost switch
         {
             IFaceCastCost face => face.Face(card),
+            // A half already announced, or being judged, is the spell its cost is asked of (CR 709.3a, 601.2f).
+            null when card is Card { SplitSpec: not null, CastFace: { } announced } => announced,
             // CR 709.3 — a split card cast any other way (no half chosen, or
             // an alternative cost such as a cast from exile) is its left half.
             _ => SplitCards.For(card)?.Left.Face,

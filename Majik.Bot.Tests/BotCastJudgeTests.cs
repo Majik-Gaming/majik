@@ -371,6 +371,77 @@ public sealed class BotCastJudgeTests
         pair.Zone.Should().Be(zone == ZoneType.Graveyard ? ZoneType.Exile : ZoneType.Graveyard);
     }
 
+    // CR 601.2c: the damage is for an opponent though the spell also helps its caster, on a split card's half as on any card.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ASpellThatHarmsItsTargetAndHelpsItsCaster_IsAimedAtAnOpponent(bool clientBot, int seats)
+    {
+        foreach (var name in new[] { "Integrity // Intervention", "Warleader's Helix" })
+        {
+            using var game = Seated(clientBot, seats);
+            game.Place(game.Alice, name, ZoneType.Hand);
+            Lands(game, "Mountain", 2);
+            Lands(game, "Plains", 2);
+
+            await game.ResolveAsync();
+
+            game.Alice.LifeTotal.Should().BeGreaterThan(20, name);
+            game.Players.Skip(1).Should().ContainSingle(player => player.LifeTotal < 20, name);
+        }
+    }
+
+    // CR 601.2b-c, 709.3a: X and both targets are chosen for the half announced, not for the other one.
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task ExplosionDamagesAnOpponent_AndDrawsForItsCaster(bool clientBot, int seats)
+    {
+        using var game = Seated(clientBot, seats);
+        game.Place(game.Alice, "Expansion // Explosion", ZoneType.Hand);
+        Lands(game, "Island", 4);
+        Lands(game, "Mountain", 3);
+
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(20);
+        game.Alice.Zones.Library.Count.Should().Be(7);
+        game.Players.Skip(1).Should().ContainSingle(player => player.LifeTotal == 17);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Explosion_IsHeld_WhenXCouldOnlyBeZero(int seats)
+    {
+        using var game = Seated(clientBot: true, seats);
+        var pair = game.Place(game.Alice, "Expansion // Explosion", ZoneType.Hand);
+        Lands(game, "Island", 2);
+        Lands(game, "Mountain", 2);
+
+        await game.ResolveAsync();
+
+        pair.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Theory]
+    [MemberData(nameof(Bots))]
+    public async Task Repudiate_IsNotCast_OnItsCastersOwnAbility(bool clientBot, int seats)
+    {
+        foreach (var own in new[] { true, false })
+        {
+            using var game = Seated(clientBot, seats);
+            var pair = game.Place(game.Alice, "Repudiate // Replicate", ZoneType.Hand);
+            Lands(game, "Island", 2);
+            var owner = own ? game.Alice : game.Bob;
+            game.SetTurn(game.Bob);
+            await game.EnterAsync(owner, "Elvish Visionary");
+
+            await game.ResolveAsync();
+
+            pair.Zone.Should().Be(own ? ZoneType.Hand : ZoneType.Graveyard);
+            owner.Zones.Library.Count.Should().Be(own ? 9 : 10);
+        }
+    }
+
     [Fact]
     public void AnAdventureAtPriority_IsJudgedAsTheAdventure()
     {
