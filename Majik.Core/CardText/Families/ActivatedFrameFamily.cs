@@ -61,7 +61,8 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     };
 
     public ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar) =>
-        Read(phrase, grammar, static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
+        Read(phrase, grammar, static (body, session) =>
+            RevealTopRandomDamageInstruction.Read(body) ?? session.Read<EffectDef>(NodeKind.Effect, body));
 
     internal static ActivatedAbilityDef? Read(Phrase phrase, IGrammar grammar, Func<Phrase, IGrammar, EffectDef?> readEffect)
     {
@@ -109,7 +110,8 @@ public sealed partial class ActivatedFrameFamily : INodeFamily<ActivatedAbilityD
     }
 
     public string Render(ActivatedAbilityDef node, IRenderer renderer) =>
-        Render(node, renderer, static (effect, session) => session.Render(NodeKind.Effect, effect));
+        Render(node, renderer, static (effect, session) =>
+            RevealTopRandomDamageInstruction.Print(effect) ?? session.Render(NodeKind.Effect, effect));
 
     internal static string Render(ActivatedAbilityDef node, IRenderer renderer, Func<EffectDef, IRenderer, string> renderEffect)
     {

@@ -37,9 +37,9 @@ public abstract partial record EffectDef
         public DealDamage(Affected Recipient, QuantityDef Amount, Affected? Dealer = null)
         {
             this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
-                or Affected.TriggeringPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
+                or Affected.TriggeringPlayer or Affected.ChosenPlayer or Affected.TriggeringPermanentController or Affected.AttackedByIt
                 ? Recipient
-                : throw new ArgumentException("Damage requires an unjoined target, a group, or a recipient identified by the firing.",
+                : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the effect or firing.",
                     nameof(Recipient));
             this.Amount = Amount;
             this.Dealer = Dealer is null or Affected.TriggeringPermanent or Affected.Target { Distributive: false, JoinedSource: null }
@@ -128,7 +128,8 @@ public abstract partial record EffectDef
 
             if (Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is Affected.Target { JoinedSource: not null } or Affected.Target { Distributive: true }
-                || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
+                || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.ChosenPlayer
+                    or Affected.TriggeringPermanentController
                     or Affected.AttackedByIt or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
@@ -139,7 +140,7 @@ public abstract partial record EffectDef
             return $"new EffectDef.DealDamage({who}, {amount}){init}";
         }
 
-        public override bool TakesLife() => Players != DamagedPlayers.None || Recipient is Affected.Target;
+        public override bool TakesLife() => Players != DamagedPlayers.None || Recipient is Affected.Target or Affected.ChosenPlayer;
 
         // CR 120.3a: damage to a player is that much life lost. A player only the firing names is known when the probe
         // supposes one.
@@ -159,9 +160,10 @@ public abstract partial record EffectDef
             return times == 0 ? 0 : -times * LifeAmount(probe, Amount);
         }
 
-        internal override async ValueTask Resolve(EffectContext context)
+        internal override ValueTask Resolve(EffectContext context) => Resolve(context, Amount.Evaluate(context));
+
+        internal async ValueTask Resolve(EffectContext context, int amount)
         {
-            var amount = Amount.Evaluate(context);
             if (amount <= 0) return;
             var dealer = Dealer?.DamageSource(context) ?? default;
             if (Dealer is not null && dealer.Card is null) return;

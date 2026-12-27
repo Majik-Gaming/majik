@@ -1,0 +1,5 @@
+card	line	proved by	text
+Alexander, Ship's Fool	hash	9919f9f1e2acef05	
+Alexander, Ship's Fool	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Legendary Creature — Klingon Human 3/5
+Alexander, Ship's Fool	1	family:combat-keyword(vigilance;haste)	Vigilance, haste
+Alexander, Ship's Fool	2	family:activated-reveal-damage(;{T}: Each player reveals the top card of their library%2C then draws a card. Alexander deals X damage to a random opponent%2C where X is the greatest mana value among cards revealed this way.)	{T}: Each player reveals the top card of their library, then draws a card. Alexander deals X damage to a random opponent, where X is the greatest mana value among cards revealed this way.

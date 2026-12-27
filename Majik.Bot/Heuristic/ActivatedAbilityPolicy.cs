@@ -125,6 +125,9 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        if (RevealDamageActivationPolicy.Worth(ability, ctx) is { } reveal)
+            return reveal ? weights.Tempo : 0;
+
         if (GraveyardReturnPolicy.Gain(ability, ctx) is { } gain)
             return weights.HandSize * gain / CreatureSacrificeActivationPolicy.PointsPerCard;
 
