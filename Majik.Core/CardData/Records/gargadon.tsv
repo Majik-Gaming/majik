@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gargadon	hash	bee91dcbe5bb2fc2	
+Gargadon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Beast 7/5
+Gargadon	1	family:combat-keyword(trample)	Trample
+Gargadon	2	family:suspend-keyword(4—{1}{R})	Suspend 4—{1}{R}

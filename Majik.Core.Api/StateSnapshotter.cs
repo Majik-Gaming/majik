@@ -606,7 +606,7 @@ public static class StateSnapshotter
             if ((zone ?? perm.Zone) == ZoneType.Battlefield) counters = SnapshotCounters(perm);
         }
         // CR 702.62b — a suspended card in exile shows its time counters.
-        if (card is Card { IsSuspended: true, SuspendTimeCounters: { } time } && (zone ?? card.Zone) == ZoneType.Exile)
+        if (card is Card { SuspendTimeCounters: > 0 and { } time } && (zone ?? card.Zone) == ZoneType.Exile)
         {
             counters = new Dictionary<string, int> { [Majik.Core.Counters.CounterType.Time.Name] = time };
         }

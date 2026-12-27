@@ -42,11 +42,16 @@ internal static class SuspendAbility
         if (card.Abilities.OfType<TriggeredAbility>().Any(ability => ability.Program is TriggerProgram.SuspendProgram))
             return;
 
-        card.AddAbility(Build(card, owner, SuspendTrigger.Upkeep));
-        card.AddAbility(Build(card, owner, SuspendTrigger.LastCounter));
+        foreach (var trigger in Build(card, owner)) card.AddAbility(trigger);
     }
 
-    private static TriggeredAbility Build(Card card, Player owner, SuspendTrigger kind)
+    internal static IEnumerable<TriggeredAbility> Build(ICard card, Player owner)
+    {
+        yield return Build(card, owner, SuspendTrigger.Upkeep);
+        yield return Build(card, owner, SuspendTrigger.LastCounter);
+    }
+
+    private static TriggeredAbility Build(ICard card, Player owner, SuspendTrigger kind)
     {
         var program = TriggerProgram.OfKeyword(kind);
         return program.Frame.Build(card, owner, restored: null, carriedProgram: program);
@@ -73,11 +78,11 @@ internal static class SuspendAbility
 
     private static bool LastCounterOfSource(SuspendCounterDrainedEvent e, ITriggeredAbility ability)
     {
-        if (e.ExileObject is not { } named || e.Card is not Card card
+        if (e.Card is not Card card
             || ability is not TriggeredAbility trigger || !ReferenceEquals(card, trigger.Source))
             return false;
 
-        trigger.SetTriggeringObject(card, named);
+        trigger.SetTriggeringObject(card, e.ExileObject);
         trigger.SetTriggeringPlayer(e.Owner);
         return true;
     }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plunder	hash	1f1e845ba85c5863	
+Plunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Plunder	1	family:destroy-target(artifact or land)	Destroy target artifact or land.
+Plunder	2	family:suspend-keyword(4—{1}{R})	Suspend 4—{1}{R}
