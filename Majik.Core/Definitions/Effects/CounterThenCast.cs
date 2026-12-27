@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Players;
@@ -21,6 +22,8 @@ public abstract partial record EffectDef
         // The new spell gets its own stack entry and its cast is judged separately.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Counter.CardsTakenFromLibrary(probe, player);
+
+        internal override TriggerOffer EventAmountNeeds => Counter.EventAmountNeeds;
 
         public override bool TakesLife() => Counter.TakesLife();
 

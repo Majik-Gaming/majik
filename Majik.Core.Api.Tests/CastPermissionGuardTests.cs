@@ -36,7 +36,7 @@ public sealed class CastPermissionGuardTests
     public void OnlyTheListedEffects_CastWithoutPriority()
     {
         Uses(@"\bEffectCast\.(WithoutPaying|WithoutPayingUpTo|PayingItsCosts|FromSuspend)\b").Should().Equal(
-            "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
+            "Majik.Core/Definitions/Effects/CastFromHandForFree.cs", "Majik.Core/Definitions/Effects/CounterThenCast.cs",
             "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs",
             "Majik.Core/Definitions/Effects/LookAndCastBySourcePower.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
