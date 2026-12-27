@@ -33,7 +33,8 @@ public enum StackExitKind
 ///   <item>flashback and jump-start exile the card on any exit (CR 702.34a, 702.133a);</item>
 ///   <item>buyback returns it to its owner's hand, only as it resolves (CR 702.27a);</item>
 ///   <item>rebound exiles it, only as it resolves and only when cast from
-///   hand (CR 702.88a; the upkeep recast is not modelled).</item>
+///   hand (CR 702.88a); in a game it competes with other replacements and
+///   registers the upkeep trigger only on the committed move.</item>
 /// </list>
 /// Retrace (CR 702.81) and escape (CR 702.138) have no such rule: the card
 /// goes where it normally would. Otherwise a counter's own destination
@@ -51,7 +52,7 @@ public static class SpellStackExit
         if (kind == StackExitKind.Resolved && intended == ZoneType.Graveyard)
         {
             if (s.ReturnToHandOnResolution) return ZoneType.Hand;
-            if (s.WasCastFromHand && HasRebound(s.Card)) return ZoneType.Exile;
+            if (CanRebound(s)) return ZoneType.Exile;
         }
         return intended;
     }
@@ -132,8 +133,6 @@ public static class SpellStackExit
         card.SetZone(to);
     }
 
-    /// <summary>Rebound is modelled only in part (the exile, not the upkeep
-    /// recast), so only a factory that typed the marker opts into it; a
-    /// marker bound from the card data does not (<see cref="KeywordMarkers"/>).</summary>
-    private static bool HasRebound(ICard card) => KeywordMarkers.HasFactoryMarker(card, "Rebound");
+    internal static bool CanRebound(Spell spell) =>
+        spell.WasCastFromHand && Keywords.Rebound.Has(spell.Card);
 }

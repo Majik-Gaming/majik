@@ -232,6 +232,13 @@ internal abstract record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Madness.Resolve(about, ctx, Cost);
     }
 
+    internal sealed record ReboundProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.Upkeep;
+        protected override bool ControllersStepOnly => true;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Rebound.Resolve(about, ctx);
+    }
+
     /// <summary>"At the beginning of the next end step, …" (CR 513.1, 603.7b): a step that began before the ability was
     /// made is not it.</summary>
     internal abstract record NextEndStepProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)

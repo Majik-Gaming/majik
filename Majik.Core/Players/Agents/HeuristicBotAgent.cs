@@ -435,11 +435,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
+        var rebound = CastJudge.ReboundValue(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
             bids.Add((card, printedCost, null, printedCost.TotalValue
                 + SequencingBonus(card, ctx, sorceryWindow, intent)
+                + rebound
                 + vanillaPenalty));
         }
         // Alt-cost bids: cheapest alt strictly cheaper than printed cost
@@ -451,7 +453,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .FirstOrDefault();
         if (cheapestAlt is { } chosen)
         {
-            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + vanillaPenalty));
+            bids.Add((card, chosen.Cost, chosen.Alt, printedCost.TotalValue + rebound + vanillaPenalty));
         }
     }
 
