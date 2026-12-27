@@ -99,6 +99,7 @@ public abstract partial record EffectDef
             {
                 PayingFor = this,
                 TriggeringAmount = context.Resolution.TriggeringAmount,
+                TriggeringCastManaSpent = context.Resolution.TriggeringCastManaSpent,
                 TriggeringPlayer = context.Resolution.TriggeringPlayer,
             };
             var offer = PaymentOffer.MayPay(payer, _mana ?? ManaCost.Zero, source, Then.OptionalQuestion([]), IntentNow(context, probe), other)

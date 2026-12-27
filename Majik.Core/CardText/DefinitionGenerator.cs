@@ -109,14 +109,17 @@ public static class DefinitionGenerator
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        if (!adventurer && row.Layout is not ("normal" or "saga" or "class")) return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
-        if (!adventurer && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
+        var split = SplitCards.IsOrdinarySpellPair(row);
+        if (!adventurer && !split && row.Layout is not ("normal" or "saga" or "class"))
+            return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (!adventurer && !split && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
         if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
         // Only a family that reads a face alone reads a line of an adventurer card for its definition.
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
+        if (split) families = [.. families.Where(f => f.ReadsOrdinarySplitSpells)];
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
         // A Class is read by its sections, never line by line (CR 717.3).
@@ -138,9 +141,9 @@ public static class DefinitionGenerator
                 entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
             reasons.Add($"its class name '{className}' is another type's");
 
-        // Each face is built from its own characteristics and lines (CR 716.2b, 721.2b).
-        var faces = adventurer
-            ? row.Faces.Select(f => (Row: LineText.AdventurerFace(f),
+        // Each face is built from its own characteristics and lines (CR 709.3, 716.2b, 721.2b).
+        var faces = adventurer || split
+            ? row.Faces.Select(f => (Row: LineText.IndividualFace(f),
                 Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
             : [(Row: row, Lines: lines.Select(l => l.Line).ToList())];
         var built = new List<CardDefinition>();
@@ -149,8 +152,12 @@ public static class DefinitionGenerator
         if (reasons.Count > 0) return new(null, reasons);
         if (adventurer && built[1].Faces[0].Spell is null)
             return Refuse($"the inset {row.Faces[1].Name} has no spell ability");
+        if (split && built.FirstOrDefault(face => face.Faces[0].Spell is null) is { } missing)
+            return Refuse($"the half {missing.Name} has no spell ability");
 
-        var definition = adventurer ? CardDefinition.Adventurer(row.Name, built[0], built[1]) : built[0];
+        var definition = adventurer ? CardDefinition.Adventurer(row.Name, built[0], built[1])
+            : split ? CardDefinition.Split(row.Name, built[0], built[1])
+            : built[0];
         // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
         try
         {
@@ -239,7 +246,7 @@ public static class DefinitionGenerator
             return null;
         }
         var reading = found[0].Reading!;
-        if (found.Any(r => r.Reading != reading))
+        if (found.Count > 1 && (SplitCards.IsOrdinarySpellPair(row) || found.Any(r => r.Reading != reading)))
         {
             reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;

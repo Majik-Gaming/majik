@@ -13,9 +13,9 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
     private const string FreeCastLabel = "Cast without paying its mana cost";
 
     internal ValueTask<bool> FromLibraryAsync(ResolutionContext resolution, IReadOnlyList<ICard> shown,
-        HiddenZoneReveals.Scope scope, bool revealed) =>
+        HiddenZoneReveals.Scope scope, bool revealed, bool showWhenNoCast = false) =>
         OfferAsync(resolution, shown, Price.ForLibrarySelection(scope),
-            revealed ? Pool.Revealed : Pool.LookedAt);
+            revealed ? Pool.Revealed : Pool.LookedAt, showWhenNoCast: showWhenNoCast);
 
     internal ValueTask<bool> FromExileAsync(ResolutionContext resolution, Card card, ObjectRef exiled, string sourceName,
         string? question = null) =>
@@ -25,7 +25,7 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
         OfferAsync(resolution, Caster.Zones.Hand.CardsView, Price, Pool.Hand);
 
     private async ValueTask<bool> OfferAsync(ResolutionContext resolution, IReadOnlyList<ICard> cards,
-        EffectCast price, Pool pool, string? sourceName = null, string? question = null)
+        EffectCast price, Pool pool, string? sourceName = null, string? question = null, bool showWhenNoCast = false)
     {
         var caster = Caster;
         if (caster.HasLost || resolution.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game)
@@ -50,7 +50,9 @@ internal readonly record struct ResolvingCastOffer(Player Caster, EffectCast Pri
             if (whyNot(caster, card, permission) is null && offered.TryAdd(card, (reference, permission)))
                 eligible.Add(card);
         }
-        if (eligible.Count == 0 || caster.HasLost) return false;
+        // The instruction can still let its controller inspect a private look with no legal cast (CR 701.20e).
+        if (caster.HasLost || eligible.Count == 0 && !(showWhenNoCast && pool == Pool.LookedAt && shown!.Count > 0))
+            return false;
 
         var label = price.WithoutPayingManaCost ? FreeCastLabel : "Cast a spell";
         var decisions = resolution.Decisions;

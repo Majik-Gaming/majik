@@ -45,7 +45,7 @@ public sealed class DestroyEffectFamily : INodeFamily<EffectDef.Destroy>
         }
 
         var mark = grammar.Targets.Count;
-        if (RemovalPhrase.Read(phrase, targets[..^rider.Length], grammar) is not { } who
+        if (RemovalPhrase.Read(phrase, targets[..^rider.Length], grammar, exactX: true) is not { } who
             || rider.Length > 0 && grammar.Targets[mark].Max > 1 != (rider == Many)) return null;
         return new EffectDef.Destroy(who) { CantBeRegenerated = rider.Length > 0 };
     }

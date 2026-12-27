@@ -124,7 +124,6 @@ Boneyard Parley
 Boom // Bust
 Boon of Boseiju
 Boros Fury-Shield
-Boulderfall
 Bouncer's Beatdown
 Bound // Determined
 Brace for Impact
@@ -819,7 +818,6 @@ Punishing Punch
 Pure // Simple
 Pure Intentions
 Pursue Glory
-Pyrotechnics
 Pyrrhic Revival
 Pyrrhic Strike
 Quag Feast

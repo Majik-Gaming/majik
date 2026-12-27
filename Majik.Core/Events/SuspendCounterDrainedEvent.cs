@@ -9,12 +9,9 @@ public sealed class SuspendCounterDrainedEvent : GameEvent
     public ICard Card { get; }
     public Player Owner { get; }
 
-    // A live removal names its exact exile object. The standalone registry can only report a diagnostic.
-    internal ObjectRef? ExileObject { get; }
+    internal ObjectRef ExileObject { get; }
 
-    public SuspendCounterDrainedEvent(ICard card, Player owner) : this(card, owner, null) { }
-
-    internal SuspendCounterDrainedEvent(ICard card, Player owner, ObjectRef? exileObject)
+    internal SuspendCounterDrainedEvent(ICard card, Player owner, ObjectRef exileObject)
     {
         Card = card ?? throw new ArgumentNullException(nameof(card));
         Owner = owner ?? throw new ArgumentNullException(nameof(owner));

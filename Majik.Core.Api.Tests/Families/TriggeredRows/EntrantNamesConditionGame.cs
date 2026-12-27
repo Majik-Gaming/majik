@@ -10,7 +10,7 @@ internal sealed class EntrantNamesConditionGame : TriggerConditionGame
 
     internal override string Id => "entrant-names";
     internal override IReadOnlyList<string> Texts => [Text];
-    internal override bool HasEntryGame => true;
+    internal override bool HasDedicatedGame => true;
 
     internal override void Set(TestGame game, Player you, string text, bool met) =>
         throw new NotSupportedException("An entry must supply the object whose names are compared.");

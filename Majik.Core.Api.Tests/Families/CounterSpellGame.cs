@@ -1,6 +1,8 @@
 ﻿using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -29,7 +31,8 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
-        var noun = words["counter target ".Length..];
+        var noun = words["counter target ".Length..].Split('.', 2)[0];
+        var exiles = words.Contains("exile it instead", StringComparison.Ordinal);
         if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
         game.SetTurn(foe);
@@ -44,12 +47,14 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         var legal = spells.Where(spell => Is(spell.Card.Name, noun)).ToList();
         legal.Should().NotBeEmpty($"no sample spell is one that \"{words}\" names");
         var countered = game.Record<SpellCounteredEvent>();
-        return new(() => string.Join(", ", countered
-            .Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal).Select(e => ((Spell)e.CounteredSpell).Card.Name)), legal[0].Card.Name)
+        return new(() => string.Join(", ", countered.Where(e => e.Reason != SpellCounterReason.AllTargetsIllegal)
+            .Select(e => Label((Spell)e.CounteredSpell, exiles))), exiles ? $"{legal[0].Card.Name}: Exile" : legal[0].Card.Name)
         {
             Chosen = [legal[0]], Named = [.. legal],
         };
     }
+
+    private static string Label(Spell spell, bool exiles) => exiles ? $"{spell.Card.Name}: {spell.Card.Zone}" : spell.Card.Name;
 
     // CR 608.2b: the chosen spell is countered before this one resolves, so this one does nothing.
     internal override async Task CounteredThenCastAgain(string name, Variant variant)
@@ -57,22 +62,28 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         using var game = Table.New(variant, ScenarioKit.Library, atLeast: 2);
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
-        var words = InstructionSpellInAGameTests.Family.LinesOf(name).Single().Reading.Parameters["counter;".Length..];
+        var family = InstructionSpellInAGameTests.Family;
+        var reading = family.LinesOf(name).Single(line => InstructionSpellFamily.PartitionOf(line.Reading) == Row).Reading;
+        var words = reading.Parameters["counter;".Length..];
         var board = Arrange(game, [you], foe, words);
         game.SetTurn(you);
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var face = FaceCast.Printing(row, PrintedLines.Of(row).Single(line => family.Read(row, line) == reading));
         var spell = game.Place(you, name, ZoneType.Hand);
         game.Script(you).QueueX(X);
-        game.Script(you).QueueTargets(board.Chosen);
-        game.AddMana(you, SpellLines.Mana(row.ManaCost).Replace("X", new string('C', X), StringComparison.Ordinal));
-        (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast");
+        var mana = face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost);
+        game.AddMana(you, mana.Replace("X", new string('C', X), StringComparison.Ordinal));
+        (await face.CastAsync(game, you, spell, [.. board.Chosen])).Should().BeTrue($"{face.Name} is cast");
         if (board.Chosen[0] is Majik.Core.Stack.StackEntry)
             await ScenarioKit.Cast(game, foe, "Stifle", "U", board.Chosen[0]);
         else
             await ScenarioKit.Cast(game, foe, "Counterspell", "UU", board.Chosen[0]);
         await game.ResolveAsync();
 
-        board.Observe().Should().Be(board.Expected, $"only the Counterspell countered it; {name} did not resolve");
+        if (words.Contains("exile it instead", StringComparison.Ordinal))
+            board.Observe().Should().Be($"{((Spell)board.Chosen[0]).Card.Name}: Graveyard");
+        else
+            board.Observe().Should().Be(board.Expected, $"only the Counterspell countered it; {name} did not resolve");
         spell.Zone.Should().Be(ZoneType.Graveyard);
     }
 

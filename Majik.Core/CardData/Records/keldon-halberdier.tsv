@@ -1,0 +1,5 @@
+card	line	proved by	text
+Keldon Halberdier	hash	302066e239ae7fbb	
+Keldon Halberdier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Warrior 4/1
+Keldon Halberdier	1	family:combat-keyword(first strike)	First strike
+Keldon Halberdier	2	family:suspend-keyword(4—{R})	Suspend 4—{R}

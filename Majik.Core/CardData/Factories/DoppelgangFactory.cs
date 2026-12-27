@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// <list type="bullet">
 ///   <item><description><b>X target permanents</b> — the same open-cardinality
 ///   <see cref="TargetRequest"/> + <see cref="SpellDefinition.HasVariableX"/>
-///   pattern as <see cref="ByForceFactory"/> ("X target artifacts"). The chosen
+///   pattern as other spells with an exact X target count. The chosen
 ///   X arrives at resolution as the count of supplied targets; here the
 ///   candidate pool is EVERY permanent on EVERY battlefield (CR 109 — Doppelgang
 ///   has no controller/type restriction).</description></item>

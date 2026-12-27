@@ -316,6 +316,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("var rules = \"{G}\";")]
     [InlineData("CardDefinition.Creature(name: \"{G}\", manaCost: \"{U}\", power: 2, toughness: 2);")]
+    [InlineData("new SuspendDef(4, \"{X}{U}\");")]
+    [InlineData("new SuspendDef(4, other: \"{U}\");")]
     [InlineData("new CostDef.Mana(other: \"{G}\");")]
     [InlineData("new CostDef.Mana(cost: \"{G}\\n\");")]
     [InlineData("new EquipDef(other: \"{G}\");")]
@@ -332,6 +334,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("new SuspendDef(4, Mana: \"{U}\");")]
+    [InlineData("new SuspendDef(3, \"{0}\");")]
     [InlineData("new CostDef.Mana(cost: \"{X}{R}\");")]
     [InlineData("new EquipDef(Cost: \"{2}\");")]
     [InlineData("new TapManaDef(Outputs: Seq.Of<string>(\"{W}\", \"{C}{U}\"), Price: new CostDef.Mana(\"{1}\"));")]
@@ -389,14 +393,20 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void ValidLiteralSpellingDoesNotExcuseInvalidSource(string source, string issue) =>
         Assert.Contains(UnexpectedText(source), problem => problem.Contains(issue, StringComparison.Ordinal));
 
-    [Fact]
-    public void EachFaceOfAnAdventurerCardIsNamedByItsOwnFace()
+    [Theory]
+    [InlineData("Faerie Guidemother // Gift of the Fae")]
+    [InlineData("Expansion // Explosion")]
+    public void EachFaceIsNamedByItsOwnPrintedFace(string name)
     {
-        var row = WriterTestKit.Pool("Faerie Guidemother // Gift of the Fae");
+        var row = WriterTestKit.Pool(name);
         var written = WriterTestKit.FileOf(row);
+        var front = $"\"{row.Faces[0].Name}\"";
+        var back = $"\"{row.Faces[1].Name}\"";
 
         Assert.Empty(UnexpectedWriter(written, row));
-        Assert.Contains(UnexpectedWriter(written.Replace("\"Gift of the Fae\"", "\"Draw a card.\"", StringComparison.Ordinal), row),
+        Assert.Contains(UnexpectedWriter(written.Replace(back, front, StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+        Assert.Contains(UnexpectedWriter(written.Replace(back, "\"Draw a card.\"", StringComparison.Ordinal), row),
             issue => issue.Contains("unexpected string", StringComparison.Ordinal));
     }
 

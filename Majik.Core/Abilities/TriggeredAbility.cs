@@ -458,9 +458,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 700.2g, 707.10b: copy the exact typed firing and its announced choices.</summary>
     internal TriggeredAbility CopyAnnouncedOnStack(Guid entryId, Player controller)
     {
-        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount) || !CarriesOnlyItsProgram
+        if ((!HasTypedMode && AnnouncedTargetCeilings is null && !CapturesCastTargetCount
+                && TriggeringCastManaSpent is null
+                && Definition?.When is not Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }) || !CarriesOnlyItsProgram
             || Program is not Simulation.TriggerProgram.FrameProgram program || Source is not Permanent source)
-            throw new InvalidOperationException("Only a typed modal, counted-target, or cast target-count trigger can be copied here.");
+            throw new InvalidOperationException("This firing does not have a supported typed trigger copy.");
 
         lock (_firingStamps)
         {
@@ -641,6 +643,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
+
+    /// <summary>The publicly committed mana total, when this firing needs it (CR 601.2h, 603.2).</summary>
+    public int? TriggeringCastManaSpent => Firing.CastManaSpent;
 
     private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
         { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
@@ -1289,6 +1294,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
+            EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
+                && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
+                ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
                 && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
@@ -1307,11 +1315,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     public bool CanBePutOnStack() => CanBePutOnStack(null);
 
-    internal bool CanBePutOnStack(TriggerSourceAtMove? source)
+    // A preview supplies its own declaration for the first CR 603.4 check without installing the combat in the game.
+    internal GameEvent? EventForTriggerCheck { get; private set; }
+
+    internal bool CanBePutOnStack(TriggerSourceAtMove? source, GameEvent? occurrence = null)
     {
         if (InterveningIf is null) return true;
         var previous = _readingSource;
+        var previousEvent = EventForTriggerCheck;
         _readingSource = source;
+        EventForTriggerCheck = occurrence;
         try
         {
             return InterveningIf();
@@ -1319,6 +1332,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         finally
         {
             _readingSource = previous;
+            EventForTriggerCheck = previousEvent;
         }
     }
 
@@ -1363,6 +1377,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 TriggeringObject = TriggeringObject,
                 TriggeringObjects = TriggeringObjects,
                 TriggeringAmount = TriggeringAmount,
+                TriggeringCastManaSpent = TriggeringCastManaSpent,
                 TriggeringAttack = TriggeringAttack,
                 TargetingEntry = Firing.TargetingEntry,
                 TriggeringCastSpell = Firing.CastSpell,

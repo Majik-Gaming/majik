@@ -223,11 +223,35 @@ public sealed class TargetSpecSourceTests
         return (TargetSpec[])Assembly.Load(image.ToArray()).GetType("Rebuilt")!.GetMethod("Specs")!.Invoke(null, null)!;
     }
 
+    [Theory]
+    [InlineData("X target artifacts")]
+    [InlineData("X target creatures")]
+    [InlineData("X target lands")]
+    [InlineData("X target nonland permanents")]
+    public void ExactXTargetsRoundTripThroughTheWriter(string wording)
+    {
+        // A reader without games for the count is not given it.
+        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(wording)).Should().BeNull();
+        var spec = Read(new Phrase(wording) { ExactX = true });
+        spec.CountIsX.Should().BeTrue();
+        Grammar.Engine.Start().Render(NodeKind.Filter, spec).Should().Be(wording);
+        var source = TargetSpecSource.TryWrite(spec);
+        source.Should().Contain(".ExactlyX()");
+        Compile([source!], []).Should().Equal(spec);
+
+        var conflicting = spec with { MaximumQuantity = QuantityDef.AnnouncedX };
+        TargetSpecSource.TryWrite(conflicting).Should().BeNull();
+        var validate = () => DefinitionTargets.RefuseRuntimeBound(Seq.Of(conflicting));
+        validate.Should().Throw<ArgumentException>();
+    }
+
     [Fact]
     public void AnUnsupportedFilterHasNoSource() =>
         TargetSpecSource.TryWrite(Read("target creature that's attacking alone")).Should().BeNull();
 
-    private static TargetSpec Read(string phrase) =>
-        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(phrase))
-        ?? throw new InvalidOperationException($"The target grammar did not read {phrase}.");
+    private static TargetSpec Read(string phrase) => Read(new Phrase(phrase));
+
+    private static TargetSpec Read(Phrase phrase) =>
+        Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, phrase)
+        ?? throw new InvalidOperationException($"The target grammar did not read {phrase.Text}.");
 }

@@ -1,14 +1,19 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
-/// <summary>One target instant or sorcery spell, with the optional retarget sentence (CR 115.1a, 707.10c).</summary>
+/// <summary>Copy an instant or sorcery, optionally bounded by its stack mana value (CR 202.3e, 707.10c).</summary>
 internal sealed class CopyTargetSpellRow : SpellInstructionRow
 {
-    internal const string Copy = "copy target instant or sorcery spell";
-    internal const string Retarget = ". You may choose new targets for the copy";
+    private const string Verb = "copy ";
     private const string Subject = "target instant or sorcery spell";
+    internal const string Copy = Verb + Subject;
+    internal const string Retarget = ". You may choose new targets for the copy";
+    private static readonly TargetSpec Unbounded = StackTargetPhrase.ReadSpell(Subject)!;
+    private static readonly ObjectFilter InstantOrSorcery = ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery);
 
     internal override string Id => "copy-target-spell";
 
@@ -22,9 +27,13 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         if (!words.StartsWith(Copy, StringComparison.Ordinal)) return null;
         var policy = words.EndsWith(Retarget, StringComparison.Ordinal) ? SpellCopyTargetPolicy.MayChooseNew : SpellCopyTargetPolicy.Keep;
         var length = words.Length - (policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget.Length : 0);
-        return length == Copy.Length + continuation.Length
-            && words.AsSpan(Copy.Length, continuation.Length).SequenceEqual(continuation)
-            && StackTargetPhrase.ReadSpell(Subject) is { } spec
+        var targetWords = words.AsSpan(Verb.Length, length - Verb.Length);
+        if (!targetWords.EndsWith(continuation, StringComparison.Ordinal)) return null;
+        targetWords = targetWords[..(targetWords.Length - continuation.Length)];
+
+        var target = targetWords.SequenceEqual(Subject) ? Unbounded
+            : continuation.Length == 0 ? StackTargetPhrase.ReadSpell(targetWords.ToString()) : null;
+        return target is { } spec && Takes(spec)
             ? new EffectDef.CopySpell(new SpellCopySubject.Target(grammar.DeclareTarget(spec)), policy) : null;
     }
 
@@ -32,11 +41,15 @@ internal sealed class CopyTargetSpellRow : SpellInstructionRow
         spell is { Targets: [var target], Effect: EffectDef.CopySpell { Subject: SpellCopySubject.Target { Slot: 0 } } }
         && Takes(target);
 
-    internal static bool Takes(Targeting.TargetSpec target) =>
-        StackTargetPhrase.ReadSpell(Subject) == target;
+    internal static bool TakesUnbounded(TargetSpec target) => target == Unbounded;
 
-    internal override string Render(SpellDef spell) => Print((EffectDef.CopySpell)spell.Effect);
+    private static bool Takes(TargetSpec target) => TakesUnbounded(target)
+        || target.Filter is SpellSelector { Filter: ObjectFilter.And(var kinds, ObjectFilter.SpellManaValue { Value: >= 0, AtLeast: false }) }
+        && kinds == InstantOrSorcery && StackTargetPhrase.Print(target) == target.Description;
 
-    internal static string Print(EffectDef.CopySpell effect, string continuation = "") => Copy + continuation
-        + (effect.Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "");
+    internal override string? Render(SpellDef spell) => Print(spell.Targets[0], (EffectDef.CopySpell)spell.Effect);
+
+    internal static string? Print(TargetSpec target, EffectDef.CopySpell effect, string continuation = "") =>
+        StackTargetPhrase.Print(target) is { } printed ? Verb + printed + continuation
+            + (effect.Policy == SpellCopyTargetPolicy.MayChooseNew ? Retarget : "") : null;
 }

@@ -690,17 +690,16 @@ public sealed record PromptDto(
     /// </summary>
     IReadOnlyList<TriggerOptionDto>? TriggerOptions = null,
     /// <summary>
-    /// CR 107.3 / 601.2b — smallest legal value for <c>ChooseXCommand.X</c>
-    /// (always 0: X can't be negative). Non-null only on choose-X prompts.
+    /// CR 107.3 / 601.2b — smallest legal value for <c>ChooseXCommand.X</c>.
+    /// Non-null only on choose-X prompts.
     /// </summary>
     int? MinX = null,
     /// <summary>
-    /// Largest X the player could currently pay for, when the engine can tell:
-    /// only for a spell being cast with {X} in its mana cost, computed as
-    /// (floating mana + one activation of every untapped mana source − the rest
-    /// of the effective cost) ÷ the number of {X} symbols. A hint for the UI,
-    /// not enforced. Null when the engine knows no upper bound (X chosen during
-    /// resolution, activated-ability X, …) and on every other prompt kind.
+    /// Upper value shown for X (CR 601.2b–c). The decision can enforce a legal
+    /// maximum, such as the number of distinct legal targets. For a spell with
+    /// {X} in its mana cost the prompt also estimates the payable maximum.
+    /// Payment is checked when the spell's cost is paid. Null when the engine
+    /// knows no upper bound and on other prompt kinds.
     /// </summary>
     int? MaxX = null,
     /// <summary>

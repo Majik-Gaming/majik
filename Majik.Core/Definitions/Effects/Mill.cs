@@ -1,4 +1,5 @@
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.CardText;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
@@ -21,6 +22,8 @@ public abstract partial record EffectDef
     /// an empty one loses nobody the game until they draw (CR 704.5b). A player who has left mills nothing (CR 800.4a).</summary>
     public sealed record Mill : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         public Mill(Millers Who, QuantityDef Count)
         {
             this.Who = Who is Millers.You or Millers.EachPlayer

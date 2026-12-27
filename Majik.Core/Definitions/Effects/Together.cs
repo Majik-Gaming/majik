@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 
@@ -11,6 +12,8 @@ public abstract partial record EffectDef
     /// (CR 608.2b). Instructions followed one after another are a <see cref="Sequence"/> (CR 608.2c).</summary>
     public sealed record Together : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Changes.Aggregate(TriggerOffer.None, (needs, change) => needs | change.EventAmountNeeds);
+
         public Together(Seq<EffectDef> changes)
         {
             if (changes.Count < 2) throw new ArgumentException("At least two changes are made together.", nameof(changes));

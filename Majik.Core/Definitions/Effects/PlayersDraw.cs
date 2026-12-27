@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -17,6 +18,8 @@ public abstract partial record EffectDef
     /// "they control"): it is read with that player as "you", once for each of them.</para></summary>
     public sealed record PlayersDraw(Drawers Who, QuantityDef Count, bool CountedByDrawer = false) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
+
         internal override BotIntent Intent => BotIntent.Draw;
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;

@@ -1,3 +1,4 @@
+using Majik.Core.CardText.Families;
 using Majik.Core.Players;
 using Majik.Core.CardText;
 
@@ -10,6 +11,8 @@ public abstract partial record EffectDef
     /// as in CR 107.1b's Chameleon Colossus example.</summary>
     internal sealed record WhereX(QuantityDef Amount, EffectDef Then) : EffectDef
     {
+        internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer | Then.EventAmountNeeds;
+
         internal override bool ReadsAnnouncedX => false;
 
         internal override bool ReadsCastSpellPower => Then.ReadsCastSpellPower;

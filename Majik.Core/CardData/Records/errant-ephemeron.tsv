@@ -1,0 +1,5 @@
+card	line	proved by	text
+Errant Ephemeron	hash	857084f9164b6b33	
+Errant Ephemeron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Illusion 4/4
+Errant Ephemeron	1	family:combat-keyword(flying)	Flying
+Errant Ephemeron	2	family:suspend-keyword(4—{1}{U})	Suspend 4—{1}{U}

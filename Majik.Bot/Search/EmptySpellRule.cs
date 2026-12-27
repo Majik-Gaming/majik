@@ -56,7 +56,8 @@ internal static class EmptySpellRule
         return announced is { Effect: EffectDef.Modal } modal
             ? !ModeJudge.Worthwhile(ctx, self, card, modal,
                 mode => DoesNothing(ctx, self, card, mode, free, freeX, pools, alternative, additional),
-                forTheCast: HasProwess(self), alternative: alternative, additional: additional, fixedX: fixedX)
+                forTheCast: HasProwess(self), alternative: alternative, additional: additional, fixedX: fixedX,
+                free: free && alternative is null)
             : DoesNothing(ctx, self, card, announced, free, freeX, pools, alternative, additional);
     }
 

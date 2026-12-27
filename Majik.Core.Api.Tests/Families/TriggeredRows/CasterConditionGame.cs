@@ -7,7 +7,7 @@ internal sealed class CasterConditionGame : TriggerConditionGame
 {
     internal override string Id => "caster";
     internal override IReadOnlyList<string> Texts => ["you cast it"];
-    internal override bool HasEntryGame => true;
+    internal override bool HasDedicatedGame => true;
     internal override bool CanBecomeFalse => false;
 
     internal override void Set(TestGame game, Player you, string text, bool met) =>

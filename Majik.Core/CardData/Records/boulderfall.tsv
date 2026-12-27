@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boulderfall	hash	1461d7b860b8721d	
+Boulderfall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Instant
+Boulderfall	1	family:spell-instruction(fixed-divided-damage;Boulderfall deals 5 damage divided as you choose among any number of targets)	Boulderfall deals 5 damage divided as you choose among any number of targets.

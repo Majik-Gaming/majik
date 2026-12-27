@@ -1,9 +1,11 @@
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -50,13 +52,13 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Desperate Lunge", "Diresight", "Dissolve", "Douse in Gloom", "Drain the Well",
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
-            "Excavation Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
+            "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
             "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
             "Glimmerburst", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
-            "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Introduction to Prophecy",
+            "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
             "Kiss of Death", "Last Kiss", "Launch Mishap", "Lessons from Life", "Lich's Caress",
             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet",
@@ -136,6 +138,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        if (Family.LinesOf(name)[0].Reading.Rest is { } half)
+        {
+            foreach (var seats in new[] { 2, 4 })
+                if (name == OrdinarySplitSpellsInAGameTests.Integrity)
+                    await new OrdinarySplitSpellsInAGameTests().IntegrityAndInterventionUseTheRedSpellReductionAndResolveTheirOwnClause(seats, right: true);
+                else await OrdinarySplitSpellsInAGameTests.PlayDamageAndDraw(name, half, seats);
+            return;
+        }
         if (AnnouncedXHandCast(Family.LinesOf(name)[0].Text))
         {
             foreach (var seats in new[] { 2, 4 }) await AnnouncedXHandCastInAGameTests.PlayWholeCard(name, seats);
@@ -168,16 +178,28 @@ public sealed partial class OrderedStepsSpellInAGameTests
     public async Task EveryPoolLineOfTheFamily_DoesItsInstructionsInThePrintedOrder()
     {
         var lines = FamilyCards.PoolLines()
-            // A line with a step that acts on an object is played by each of its cards, which arrange what it acts on.
-            .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null && !ActsOnAnObject(line.Text))
-                .Select(line => line.RecordText))
-            .Distinct(StringComparer.Ordinal).ToList();
-        lines.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
+            .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null)
+                .Select(line => (card.Card, Line: line, Split: line.Face is not null
+                    && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true })))
+            // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
+            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text))
+            .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
+        var text = lines.Select(entry => entry.Line.Text);
+        text.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
             .And.Contain(line => line.StartsWith("You gain"));
-        foreach (var line in lines)
+        lines.Should().Contain(entry => entry.Split && entry.Line.Face == "Explosion")
+            .And.Contain(entry => entry.Split && entry.Line.Face == "Intervention");
+        foreach (var (row, printed, split) in lines)
             foreach (var seats in new[] { 2, 4 })
             {
+                if (split)
+                {
+                    await PlaySplitLine(row, printed, seats);
+                    continue;
+                }
+
                 using var game = NewGame(seats);
+                var line = printed.Text;
                 var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
                 game.Place(game.Alice, "Plains", ZoneType.Hand);
                 HoldALand(game, line);
@@ -194,6 +216,29 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.Should().Equal(Expected(line, game), line);
                 countered.Select(e => e.CounteredSpell).Should().Equal(offered is null ? [] : new Majik.Core.Spells.ISpell[] { offered }, line);
             }
+    }
+
+    private static async Task PlaySplitLine(CardEntity row, PrintedLine line, int seats)
+    {
+        var face = FaceCast.Printing(row, line);
+        var spell = NamedCardFactory.DeclaredDefinitionOf(row.Name)!.Faces
+            .Single(candidate => candidate.Printed.Name == face.Name).Spell!;
+        if (spell.Effect is EffectDef.Instructions { ReadsAnnouncedX: true })
+        {
+            await OrdinarySplitSpellsInAGameTests.PlayDamageAndDraw(row.Name, face.Name, seats);
+            return;
+        }
+
+        using var game = NewGame(seats);
+        var card = game.Place(game.Alice, row.Name, ZoneType.Hand);
+        ArrangeObjects(game, line.Text);
+        game.AddMana(game.Alice, FaceCast.PoolMana(face.ManaCost));
+        (await game.ActAsync(game.Alice, face.Cast(card))).Should().BeTrue("{0} casts independently", face.Name);
+        var events = Watch(game);
+        await game.ResolveAsync();
+
+        events.Should().Equal(Expected(line.Text, game), "{0}: {1}", row.Name, line.Text);
+        card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     // CR 121.4, 704.3, 704.5a, 704.5b: state-based actions wait for the whole spell, so the player loses once, after it.

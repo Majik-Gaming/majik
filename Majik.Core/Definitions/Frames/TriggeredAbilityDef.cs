@@ -665,8 +665,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             throw new ArgumentException("A cast trigger cannot capture both its target count and its mana value.", nameof(when));
         DefinitionTargets.RefuseRuntimeBound(targets);
         When = when;
-        Effect = effect;
         Targets = targets;
+        Effect = effect;
         NamesGranter = Affected.Granter.IsNamedBy(effect);
     }
 
@@ -677,7 +677,23 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal EntryAnchor? RequiredAnchor { get; init; }
 
     // The generator alone replaces it, to mark an exile as linked (ExileLinkage); the checks above do not ask that.
-    public EffectDef Effect { get; internal init; }
+    public EffectDef Effect
+    {
+        get => _effect;
+        internal init
+        {
+            ArgumentNullException.ThrowIfNull(value);
+            ReadsTriggeringCastManaSpent = (value.EventAmountNeeds & TriggerOffer.CastManaSpent) != 0;
+            if (ReadsTriggeringCastManaSpent && When is not
+                (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand or TriggerDef.SpellCastOfChosenCreatureType))
+                throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
+            _effect = value;
+        }
+    }
+
+    private readonly EffectDef _effect = null!;
+
+    internal bool ReadsTriggeringCastManaSpent { get; private init; }
 
     /// <summary>Whether the effect names the object that granted the ability (CR 201.5a). Only a static ability's grant
     /// can give that object, so no card can print such a frame.</summary>

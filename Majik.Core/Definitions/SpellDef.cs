@@ -24,7 +24,7 @@ public sealed record SpellDef : IDefinitionData
         DefinitionTargets.RefuseRuntimeBound(targets);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
-        if (effect is EffectDef.DivideDamage { TargetSlot: var slot }
+        if (EffectDef.DivideDamage.In(effect) is { TargetSlot: var slot }
             && (slot < 0 || slot >= targets.Count || targets[slot].Min != 0))
             throw new ArgumentException("An announced damage amount requires an optional target slot (CR 601.2d).", nameof(targets));
         if (kicked is { Kicked: not null })
@@ -41,6 +41,17 @@ public sealed record SpellDef : IDefinitionData
     /// Null for a spell no kicker changes. The choice between the two is made once, as the cast announces its costs
     /// (<see cref="SpellDefinition.AsAnnounced(IReadOnlyList{Costs.IAdditionalCost})"/>), so no condition is asked as the spell resolves.</summary>
     public SpellDef? Kicked { get; }
+
+    internal bool ReadsAnnouncedX
+    {
+        get
+        {
+            if (Effect.ReadsAnnouncedX) return true;
+            for (var slot = 0; slot < Targets.Count; slot++)
+                if (Targets[slot].CountIsX) return true;
+            return false;
+        }
+    }
 
     /// <summary>How the card prints the kicked part. Printed words only.</summary>
     public KickedWording Wording { get; }
@@ -83,14 +94,18 @@ public sealed record SpellDef : IDefinitionData
 
         if (effect is not EffectDef.Modal modal)
         {
+            var divided = EffectDef.DivideDamage.In(effect);
             return new SpellDefinition(
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
-                TargetRequests: [.. Targets.Select((spec, slot) => announcedVariant || SpellCopyPolicy.Of(effect, slot) is not null
-                    ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
+                TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
+                    ? TargetRequest.For(spec, divided)
+                    : announcedVariant || spec.EachOpponent || SpellCopyPolicy.Of(effect, slot) is not null
+                        ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
-                DamageDivision: (effect as EffectDef.DivideDamage)?.Division)
+                DamageDivision: divided is { Amount: QuantityDef.Fixed }
+                    ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)
                 { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
         }
 

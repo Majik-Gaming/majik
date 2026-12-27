@@ -32,11 +32,17 @@ internal abstract class SpellInstructionRow
     /// <summary>Whether the row's spells are those with a kicked form; no other row takes one.</summary>
     internal virtual bool ReadsKicked => false;
 
+    /// <summary>Whether this row reads the whole paragraph, including words that lean on an earlier instruction.</summary>
+    internal virtual bool ReadsLeaning(string paragraph) => ReadsKicked && Candidate(paragraph);
+
     /// <summary>Whether the spell's effect and targets are the row's.</summary>
     internal abstract bool Accepts(SpellDef spell);
 
     /// <summary>The words of a spell the row accepts, written from its records, or null for the grammar to write them.</summary>
     internal virtual string? Render(SpellDef spell) => null;
+
+    /// <summary>The instruction's words when they name the spell itself (CR 201.5).</summary>
+    internal virtual string? Render(SpellDef spell, string self) => Render(spell);
 
     /// <summary><paramref name="words"/> as <see cref="Render"/> writes them, when the row reads a second printed wording of
     /// the same instruction.</summary>

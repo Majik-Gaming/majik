@@ -352,10 +352,17 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 else
                 {
                     var picked = new List<object>(t.TargetInstanceIds.Count);
+                    Dictionary<Guid, object>? indexed = null;
+                    if (_pendingPayload?.ExactTargetCount == true && t.TargetInstanceIds.Count > 1)
+                    {
+                        indexed = new(targetCandidates.Count);
+                        foreach (var candidate in targetCandidates)
+                            if (CandidateId(candidate) is { } id) indexed.TryAdd(id, candidate);
+                    }
                     foreach (var id in t.TargetInstanceIds)
                     {
-                        var match = targetCandidates
-                            .FirstOrDefault(c => CandidateMatchesId(c, id));
+                        var match = indexed is null ? targetCandidates.FirstOrDefault(c => CandidateMatchesId(c, id))
+                            : indexed.GetValueOrDefault(id);
                         if (match == null)
                         {
                             throw new InvalidOperationException(
@@ -833,12 +840,14 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
     internal IEnumerable<(Guid Id, ITriggeredAbility Ability)> ReplayTriggerOptions() =>
         _pendingTriggerOrder is { } triggers ? TriggerEntryIds(triggers).Zip(triggers) : [];
 
-    private bool CandidateMatchesId(object candidate, Guid id) => candidate switch
+    private bool CandidateMatchesId(object candidate, Guid id) => CandidateId(candidate) == id;
+
+    private Guid? CandidateId(object candidate) => candidate switch
     {
-        ICard card => StateSnapshotter.IdFor(card, _player) == id,
-        Player player => player.Id == id,
-        Majik.Core.Stack.IStackObject stackObject => stackObject.Id == id,
-        _ => false,
+        ICard card => StateSnapshotter.IdFor(card, _player),
+        Player player => player.Id,
+        Majik.Core.Stack.IStackObject stackObject => stackObject.Id,
+        _ => null,
     };
 
     // CR 601.2d — a card recipient uses the id this player knows it by.
@@ -1135,11 +1144,12 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // and an effect's own choice carries its objects.
         var candidates = request.LegalCandidates;
         _pendingTargetCandidates = candidates;
-        // #4349 — fewer targets than needed is not refused here: it backs out a
-        // cast or activation (CR 601.2c, 734.1), and the channel, which knows
-        // whether that is open, judges it.
-        Judge<IReadOnlyList<object>>(
-            new ChooseTargets(_player, Asks(DecisionReason.Targets), request) { MayBackOut = true }.Check);
+        // An exact-X announcement takes a complete selection or the explicit
+        // CancelCastCommand. A copied slot may keep all its old targets (CR 707.10c).
+        Judge<IReadOnlyList<object>>(new ChooseTargets(_player, Asks(DecisionReason.Targets), request)
+        {
+            MayBackOut = !request.CountIsX || request.CopyRetarget is not null,
+        }.Check);
 
         // #4349 — CR 115.1b / 601.2c / 602.2b: how many targets this
         // requirement takes, and which requirement it is. Always shipped, so a
@@ -1194,12 +1204,13 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 Label: request.Description,
                 PlayerCandidates: playerSnapshots.Count > 0 ? playerSnapshots : null,
                 StackCandidates: stackSnapshots.Count > 0 ? stackSnapshots : null,
-                TargetsView: targetsView);
+                TargetsView: targetsView) { ExactTargetCount = request.CountIsX };
         }
 
         try
         {
-            return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)));
+            return PromptWithReview(review, ct, WithCancel(canBackOut || CastInProgress(ctx), typeof(ChooseTargetsCommand)),
+                keepWireJudge: request.CountIsX);
         }
         catch
         {
@@ -1338,7 +1349,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         {
             throw new InvalidOperationException("A prompt is already pending.");
         }
-        var asked = number is { CanPayAmount: not null } ? number : new ChooseNumber(_player, Asks(DecisionReason.X));
+        var asked = number ?? new ChooseNumber(_player, Asks(DecisionReason.X));
         Judge<int>(asked.Check);
         _pendingPayload = new PromptPayload(MinX: number?.Min ?? 0, MaxX: number?.Max is { } most
             ? Math.Min(most, AffordableMaxX(ctx, source) ?? most) : AffordableMaxX(ctx, source));
@@ -2398,6 +2409,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         CancellationToken ct = default) =>
         PresentDivision(source, totalDamage, targets, combat: null, correction: null, ct);
 
+    Task<IReadOnlyList<int>> INumberPromptScreen.ShowDivisionAsync(Distribute division, CancellationToken ct) =>
+        PresentDivision(division.Context.Source!, division.Total, division.Recipients, combat: null, correction: null, ct,
+            announced: division);
+
     /// <summary>CR 510.1c-d, 702.19b — the controller assigns combat damage and
     /// confirms or edits a proposed correction before any damage is dealt.</summary>
     public Task<IReadOnlyList<int>> ChooseCombatDamageAssignmentAsync(
@@ -2435,7 +2450,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 Editor<int, int>(answer => answer, n => n.ToString()), ct)),
             ChooseTargets targets => As(PresentTargets(view, targets.Request,
                 Editor<IReadOnlyList<object>, IReadOnlyList<object>>(answer => answer, selected =>
-                    targets.MayBackOut && selected.Count < targets.Request.MinTargets
+                    targets.MayBackOut && !targets.Request.CountIsX && selected.Count < targets.Request.MinTargets
                         ? "cancel the announcement" : DescribeSelection(selected)), ct, canBackOut: targets.MayBackOut)),
             ChooseOrder<ITriggeredAbility> order => As(PresentTriggerOrder(order.Items,
                 Editor<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>(answer => answer,
@@ -2504,7 +2519,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
     private Task<IReadOnlyList<int>> PresentDivision(
         ICard source, int total, IReadOnlyList<object> targets, CombatDamageChoice? combat,
-        DecisionCorrection<IReadOnlyList<int>>? correction, CancellationToken ct)
+        DecisionCorrection<IReadOnlyList<int>>? correction, CancellationToken ct, Distribute? announced = null)
     {
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(targets);
@@ -2534,6 +2549,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 return correction.Check(answer);
             });
         }
+        else if (announced is not null)
+            Judge<IReadOnlyList<int>>(announced.Check);
         else if (combat?.PromptNote is { } note)
             label = $"{label}. {note}";
 
@@ -3206,4 +3223,7 @@ public sealed record PromptPayload(
     Guid? SearchedLibraryOf = null,
     IReadOnlyList<BlockerDeclarationDto>? DefaultBlocks = null,
     IReadOnlyList<AttackerDeclarationDto>? ProposedAttackers = null,
-    IReadOnlyList<BlockerDeclarationDto>? ProposedBlockers = null);
+    IReadOnlyList<BlockerDeclarationDto>? ProposedBlockers = null)
+{
+    internal bool ExactTargetCount { get; init; }
+}

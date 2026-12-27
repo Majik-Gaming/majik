@@ -166,9 +166,10 @@ public static partial class LifeLossRule
     }
 
     private static int Change(GameContext ctx, Player controller, ICard source, IReadOnlyList<EffectDef> effects,
-        IReadOnlyList<Player> targeted, int x, Player player)
+        IReadOnlyList<Player> targeted, int x, Player player, int? triggeringCastManaSpent = null)
     {
-        var probe = new LibraryTakeProbe(controller, source, x, ctx, targeted);
+        var probe = new LibraryTakeProbe(controller, source, x, ctx, targeted)
+            { TriggeringCastManaSpent = triggeringCastManaSpent };
         if (effects.Count == 1) return effects[0].LifeChange(probe, player);
         // Triggers of their own, with state-based actions between them (CR 704.3): what one gives may come too late.
         var change = 0;
@@ -196,7 +197,8 @@ public static partial class LifeLossRule
                 _ => (self, null, [], [], 0),
             };
             if (source is not null && effects.Any(effect => effect.TakesLife()))
-                lost += Math.Max(0, -Change(ctx, controller, source, effects, [.. targeted], x, self));
+                lost += Math.Max(0, -Change(ctx, controller, source, effects, [.. targeted], x, self,
+                    (waiting as TriggeredAbility)?.TriggeringCastManaSpent));
         }
         return lost;
     }

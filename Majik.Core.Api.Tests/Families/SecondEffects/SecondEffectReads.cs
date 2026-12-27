@@ -171,6 +171,10 @@ internal static class SecondEffectReads
                     if (reflected.Lands == ReflectedLands.GateYouControl) Add("operand/mana output", "Subtypes", ReadTime.Mana);
                     if (reflected.Lands == ReflectedLands.BasicYouControl) Add("operand/mana output", "Supertypes", ReadTime.Mana);
                     return;
+                case SuspendDef:
+                    Add("source/suspend cast", "cost increase", ReadTime.Pay);
+                    Add("source/suspend cast", "stack interaction", ReadTime.Resolve);
+                    return;
                 case StaticFlashbackGrantDef grant:
                     var grantRole = grant.DuringYourTurn ? "source/own-turn graveyard grant" : "source/graveyard grant";
                     Add(grantRole, "Controller", ReadTime.Offer);
@@ -218,6 +222,11 @@ internal static class SecondEffectReads
                     }
                     if (target.Rules.DistinctFromRequest is not null)
                         Add("target/earlier target", "zone identity", ReadTime.Offer);
+                    if (target.EachOpponent)
+                    {
+                        Add("target/opponent seat", "Controller", ReadTime.Offer);
+                        Add("target/opponent seat", "Controller", ReadTime.Resolve);
+                    }
                     var firstFilterRead = slots.Count;
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Offer);
                     Visit(target.Filter, path + ".Filter", "target", ReadTime.Resolve);
@@ -233,6 +242,11 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    if (target.CountIsX)
+                    {
+                        Add("target/exact count", "cost increase", ReadTime.Offer);
+                        Add("target/exact count", "copy", ReadTime.Resolve);
+                    }
                     return;
                 case StackObjectSelector:
                     Add("target/stack entry", "copy", time);

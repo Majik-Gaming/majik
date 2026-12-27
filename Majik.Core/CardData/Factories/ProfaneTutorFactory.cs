@@ -24,7 +24,7 @@ namespace Majik.Core.CardData.Factories;
 /// Profane Tutor combines two already-supported shapes that no single
 /// JSON/binder template composes together:
 /// - The Suspend wrapper + no-printed-mana-cost identity of
-///   <see cref="LotusBloomFactory"/> / <see cref="SearchForTomorrowFactory"/>
+///   <see cref="LotusBloomFactory"/> / Search for Tomorrow
 ///   (Suspend is surfaced via <see cref="SuspendAlternativeCost"/>, NOT yet
 ///   auto-detected from oracle text by the binders).
 /// - The unconditional "search your library for a card, put it into your
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Suspend 2—{1}{B} surfaced via <see cref="BuildSuspendCost"/> →
 ///   <see cref="SuspendAlternativeCost"/> (2 time counters, mana cost
 ///   {1}{B}). On each of the controller's upkeeps
-///   <see cref="SuspendedCardRegistry"/> decrements the counter; when it
+///   the first suspend ability removes a time counter; when it
 ///   hits zero the spell may be cast for free (CR 702.62d). Mirrors the
 ///   Rift Bolt / Search for Tomorrow pattern; only the counter value (2)
 ///   and cost ({1}{B}) differ.
