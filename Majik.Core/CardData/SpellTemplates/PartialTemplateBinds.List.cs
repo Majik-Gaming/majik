@@ -1025,7 +1025,6 @@ public static partial class PartialTemplateBinds
         @"Long Rest",
         @"Lookout's Dispersal",
         @"Loran's Escape",
-        @"Lorehold Charm",
         @"Lorehold Command",
         @"Lose Calm",
         @"Lost Days",

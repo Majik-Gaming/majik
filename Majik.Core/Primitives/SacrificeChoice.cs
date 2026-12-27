@@ -32,7 +32,8 @@ public static class SacrificeChoice
     /// The cause is available for rules that prohibit only particular sacrifices (#5561).</summary>
     public static bool CanSacrifice(Player? player, ICard permanent, SacrificeCause cause) =>
         player is not null && permanent.Zone == ZoneType.Battlefield
-        && ReferenceEquals(permanent.Controller ?? permanent.Owner, player);
+        && ReferenceEquals(permanent.Controller ?? permanent.Owner, player)
+        && (permanent is not Permanent card || player.Game?.Services.Effects.ForbidsSacrificing(card) != true);
 
     internal static bool CanSacrifice(SacrificePayment payment, ICard permanent) =>
         CanSacrifice(payment.Payer, permanent, payment.Cause);

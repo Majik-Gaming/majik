@@ -2385,6 +2385,14 @@ public sealed partial class ContinuousEffectsService
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
             && (entering || !rule.KeepsExisting) && IsInForce(effect) && effect.AppliesTo(host));
 
+    internal bool ForbidsSacrificing(Permanent permanent)
+    {
+        foreach (var effect in _effects)
+            if (DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeSacrificed
+                && IsInForce(effect) && effect.AppliesTo(permanent)) return true;
+        return false;
+    }
+
     /// <summary>CR 101.2 — true while a live <see cref="RuleEffects.StaticVentureLimit"/> of an
     /// opponent of <paramref name="player"/> applies.</summary>
     internal bool LimitsVentures(Player player)

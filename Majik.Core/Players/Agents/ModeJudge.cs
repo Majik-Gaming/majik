@@ -197,6 +197,18 @@ public static class ModeJudge
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
 
+        internal double OpponentSacrifices(EffectDef.OpponentsSacrificeNontoken effect)
+        {
+            var total = 0.0;
+            foreach (var opponent in Services.ApnapOrdering.Opponents(ctx, self))
+            {
+                var choice = Primitives.SacrificeChoice.Eligible(opponent, effect.Matches).FirstOrDefault();
+                if (choice is not null)
+                    total += Math.Max(0, SacrificeTradePolicy.CostOfGivingUp(choice)) / 3.0;
+            }
+            return total;
+        }
+
         /// <summary>The worth of what <paramref name="effect"/> does to the permanents it reaches; null when it names no
         /// group and no target.</summary>
         public double? Recipients(EffectDef effect)

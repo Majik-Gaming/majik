@@ -188,6 +188,7 @@ internal sealed partial class PrintedModeOutcome
     private void Step(string words, IReadOnlyList<object> picks, IReadOnlyList<IReadOnlyList<object>> offered, ref int slot)
     {
         if (FollowTargetedPlayerInstruction(words, picks, offered, ref slot)) return;
+        if (FollowOpponentSacrifice(words)) return;
         if (words == "It can't be regenerated") return;
         // The permission to play them shows nothing on the table.
         if (words is "You may play those cards until your next end step"
