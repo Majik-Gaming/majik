@@ -23,6 +23,10 @@ time on a shared slot, so it is refused (exit 2) before it waits. A deliberate
 full run passes --full "<reason>" (or -Full:<reason>) before "--"; the reason is
 printed on stderr. Listing tests needs neither.
 
+A filter that selects more than 2,000 known cases in Core, Api or Bot also
+needs --full. MAJIK_TEST_SLOT_MAX_FILTERED sets the limit. Completed runs
+teach the counts per test method without a discovery pass.
+
 Normal slots: at most 3. $env:MAJIK_TEST_SLOTS can set a lower ceiling;
 -Slots can lower the count for one call. Light slots use -Slots, else
 $env:MAJIK_TEST_SLOTS_LIGHT, else 4. The command is a program, a .ps1 file, or a .sh file run
@@ -75,7 +79,9 @@ checkout) stays busy while its command runs.
 A call that takes a slot, or is stopped while it waits for one, leaves one line
 in a local record: UTC start, wait and run time in ms, a category from a fixed
 list, whether a filter was given, and the exit code. No paths, arguments or
-names. tools/test-slot-times.ps1 summarizes a date range. The record is in
+names. A newly measured filter adds its count. A wide filter refused before
+queueing records status "refused" and its count.
+tools/test-slot-times.ps1 summarizes a date range. The record is in
 %LOCALAPPDATA%\majik\test-slot-times (times.jsonl and one older file, at most
 2 MiB each). Writing it never changes the run: it gives up after a few seconds
 without a word. A wrapper killed from outside leaves no line.
@@ -143,8 +149,8 @@ function Enter-RunJob([string] $Name) {
         $references += 'System.Runtime.dll', 'System.Collections.dll', 'System.ComponentModel.Primitives.dll',
             'Microsoft.Win32.Primitives.dll', 'System.Console.dll',
             'System.Diagnostics.Process.dll', 'System.Text.RegularExpressions.dll', 'System.Threading.dll', 'System.Threading.Thread.dll',
-            'System.Text.Encoding.Extensions.dll', 'System.Runtime.InteropServices.dll'
-    } else { $references += 'System.dll' }
+            'System.Text.Encoding.Extensions.dll', 'System.Runtime.InteropServices.dll', 'System.Xml.ReaderWriter.dll'
+    } else { $references += 'System.dll', 'System.Xml.dll' }
     Add-Type -ReferencedAssemblies $references -TypeDefinition @'
 using System;
 using System.Collections.Generic;
@@ -154,8 +160,346 @@ using System.Globalization;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Xml;
+
+public static class MajikTestSlotCounts
+{
+    // Use postfix instructions so very long unions need no recursive evaluation.
+    // False < Unknown < True makes AND the minimum and OR the maximum.
+    enum Truth { False, Unknown, True }
+    sealed class Clause
+    {
+        public string Value;
+        public string Operator;
+        public bool Name;
+        public bool Guard;
+        public char Join;
+    }
+
+    static bool Same(string first, string second)
+    {
+        return String.Equals(first, second, StringComparison.OrdinalIgnoreCase);
+    }
+
+    static Clause ParseClause(string text)
+    {
+        var parts = new List<string>();
+        var value = new StringBuilder();
+        for (int i = 0; i < text.Length; i++)
+        {
+            char c = text[i];
+            if (c == '\\')
+            {
+                if (++i == text.Length || "\\()&|=!~".IndexOf(text[i]) < 0) throw new FormatException();
+                value.Append(text[i]);
+            }
+            else if ("=!~".IndexOf(c) >= 0)
+            {
+                parts.Add(value.ToString().Trim());
+                value.Clear();
+                string op = c.ToString();
+                if (c == '!' && i + 1 < text.Length && "=~".IndexOf(text[i + 1]) >= 0)
+                    op += text[++i];
+                if (op == "!") throw new FormatException();
+                parts.Add(op);
+            }
+            else value.Append(c);
+        }
+        parts.Add(value.ToString().Trim());
+        string name = parts.Count == 1 ? "FullyQualifiedName" : parts[0];
+        if ((parts.Count != 1 && parts.Count != 3) || name.Length == 0 || parts[parts.Count - 1].Length == 0)
+            throw new FormatException();
+        string operand = parts[parts.Count - 1];
+        string operation = parts.Count == 1 ? "~" : parts[1];
+        return new Clause {
+            Name = Same(name, "FullyQualifiedName"),
+            Guard = Same(name, "Category") && operation == "=" && Same(operand, "Guard"),
+            Value = operand, Operator = operation
+        };
+    }
+
+    static List<Clause> Parse(string filter)
+    {
+        // MSBuild can decode percent escapes before VSTest sees the filter.
+        // Without its expanded expression we cannot determine the grouping.
+        if (Regex.IsMatch(filter, "%[0-9a-fA-F]{2}")) throw new FormatException();
+        var clauses = new List<Clause>();
+        var operators = new Stack<char>();
+        bool needsOperand = true;
+        for (int i = 0; i < filter.Length;)
+        {
+            char c = filter[i];
+            if (Char.IsWhiteSpace(c)) { i++; continue; }
+            if (c == '(')
+            {
+                if (!needsOperand) throw new FormatException();
+                operators.Push(c);
+                i++;
+            }
+            else if (c == ')' || c == '&' || c == '|')
+            {
+                if (needsOperand) throw new FormatException();
+                while (operators.Count > 0 && operators.Peek() != '(' &&
+                    (c != '&' || operators.Peek() == '&'))
+                    clauses.Add(new Clause { Join = operators.Pop() });
+                if (c == ')')
+                {
+                    if (operators.Count == 0) throw new FormatException();
+                    operators.Pop();
+                }
+                else
+                {
+                    operators.Push(c);
+                    needsOperand = true;
+                }
+                i++;
+            }
+            else
+            {
+                if (!needsOperand) throw new FormatException();
+                int start = i;
+                while (i < filter.Length && "()&|".IndexOf(filter[i]) < 0)
+                    i += filter[i] == '\\' && i + 1 < filter.Length ? 2 : 1;
+                clauses.Add(ParseClause(filter.Substring(start, i - start)));
+                needsOperand = false;
+            }
+        }
+        if (needsOperand) throw new FormatException();
+        while (operators.Count > 0)
+        {
+            char op = operators.Pop();
+            if (op == '(') throw new FormatException();
+            clauses.Add(new Clause { Join = op });
+        }
+        return clauses;
+    }
+
+    static bool SurelyMatches(List<Clause> clauses, Truth[] values, string name)
+    {
+        int size = 0;
+        foreach (var clause in clauses)
+        {
+            if (clause.Join != '\0')
+            {
+                int right = (int)values[--size];
+                int left = (int)values[size - 1];
+                values[size - 1] = (Truth)(clause.Join == '&' ? Math.Min(left, right) : Math.Max(left, right));
+                continue;
+            }
+            if (!clause.Name) { values[size++] = Truth.Unknown; continue; }
+            bool match = clause.Operator.EndsWith("=", StringComparison.Ordinal) ?
+                Same(name, clause.Value) : name.IndexOf(clause.Value, StringComparison.OrdinalIgnoreCase) >= 0;
+            if (clause.Operator.StartsWith("!", StringComparison.Ordinal)) match = !match;
+            values[size++] = match ? Truth.True : Truth.False;
+        }
+        return values[0] == Truth.True;
+    }
+
+    public static bool CanLearn(string filter, bool guards)
+    {
+        if (String.IsNullOrEmpty(filter)) return true;
+        try
+        {
+            // The guard front end selects class/method-level Category=Guard, optionally
+            // intersected with a shard of fully qualified names.
+            foreach (var clause in Parse(filter))
+                if (clause.Join == '\0' && !clause.Name && !(guards && clause.Guard)) return false;
+            return true;
+        }
+        catch (FormatException) { return false; }
+    }
+
+    sealed class Observation
+    {
+        public int Count;
+        public long Seen;
+    }
+
+    const string TableHeader = "majik-test-method-counts-v1";
+    const int MaxTableBytes = 16 * 1024 * 1024;
+    // How xunit logs a failed test: as an error of the run.
+    static readonly Regex FailedCase = new Regex(@"^\[xUnit\.net [0-9:.]+\]\s+[^\r\n]*\[FAIL\]\s*$");
+
+    static Dictionary<string, Observation> ReadTable(FileStream stream)
+    {
+        var table = new Dictionary<string, Observation>(StringComparer.Ordinal);
+        if (stream.Length > MaxTableBytes) throw new FormatException();
+        using (var reader = new StreamReader(stream, new UTF8Encoding(false, true)))
+        {
+            if (reader.ReadLine() != TableHeader) throw new FormatException();
+            long oldest = DateTime.UtcNow.AddDays(-14).Ticks;
+            long now = DateTime.UtcNow.Ticks;
+            string line;
+            while ((line = reader.ReadLine()) != null)
+            {
+                if (line.Length == 0)
+                {
+                    if (reader.ReadLine() != null) throw new FormatException();
+                    return table;
+                }
+                var fields = line.Split('\t');
+                int count;
+                long seen;
+                if (fields.Length != 3 || fields[0].Length == 0 ||
+                    !Int32.TryParse(fields[1], NumberStyles.None, CultureInfo.InvariantCulture, out count) || count <= 0 ||
+                    !Int64.TryParse(fields[2], NumberStyles.None, CultureInfo.InvariantCulture, out seen) ||
+                    seen <= 0 || seen > now) throw new FormatException();
+                if (seen >= oldest) table.Add(fields[0], new Observation { Count = count, Seen = seen });
+            }
+            // The blank line is a commit marker even for an empty table.
+            throw new FormatException();
+        }
+    }
+
+    public static long Count(string path, string filter)
+    {
+        try
+        {
+            using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            {
+                var clauses = Parse(filter);
+                var values = new Truth[clauses.Count];
+                long count = 0;
+                foreach (var pair in ReadTable(file))
+                    if (SurelyMatches(clauses, values, pair.Key)) count += pair.Value.Count;
+                return count;
+            }
+        }
+        catch (Exception) { return -1; }
+    }
+
+    static Dictionary<string, int> ReadReport(string path, int code)
+    {
+        var methods = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var results = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        using (var reader = XmlReader.Create(path))
+        {
+            const string ns = "http://microsoft.com/schemas/VisualStudio/TeamTest/2010";
+            string id = null, outcome = null;
+            int total = -1, resultCount = 0;
+            bool broken = false;
+            while (reader.Read())
+            {
+                if (reader.NamespaceURI != ns) continue;
+                if (reader.NodeType == XmlNodeType.EndElement && reader.LocalName == "UnitTest") id = null;
+                if (reader.NodeType != XmlNodeType.Element) continue;
+                switch (reader.LocalName)
+                {
+                    case "UnitTest":
+                        id = reader.GetAttribute("id");
+                        break;
+                    case "TestMethod":
+                        string type = (reader.GetAttribute("className") ?? "").Split(',')[0];
+                        string method = reader.GetAttribute("name");
+                        if (id != null && type.Length > 0 && !String.IsNullOrEmpty(method))
+                            methods.Add(id, type + "." + method);
+                        break;
+                    case "UnitTestResult":
+                        string testId = reader.GetAttribute("testId");
+                        string status = reader.GetAttribute("outcome");
+                        if (status != "Passed" && status != "Failed" && status != "NotExecuted" && status != "Skipped") broken = true;
+                        int runs;
+                        results.TryGetValue(testId, out runs);
+                        results[testId] = runs + 1;
+                        resultCount++;
+                        break;
+                    case "ResultSummary":
+                        outcome = reader.GetAttribute("outcome");
+                        break;
+                    case "Counters":
+                        total = Int32.Parse(reader.GetAttribute("total"), CultureInfo.InvariantCulture);
+                        foreach (string field in new[] { "aborted", "error", "timeout", "passedButRunAborted" })
+                            if ((reader.GetAttribute(field) ?? "0") != "0") broken = true;
+                        break;
+                    case "RunInfo":
+                        // A failed test is an error of the run, which is complete all the same. Any other
+                        // error (a crashed or hung testhost) means cases may be missing from the report.
+                        string level = reader.GetAttribute("outcome");
+                        if (level != "Error" && level != "Aborted") break;
+                        var text = new StringBuilder();
+                        using (var info = reader.ReadSubtree())
+                            while (info.Read())
+                                if (info.NodeType == XmlNodeType.Text || info.NodeType == XmlNodeType.CDATA) text.Append(info.Value);
+                        if (level == "Aborted" || !FailedCase.IsMatch(text.ToString())) broken = true;
+                        break;
+                }
+            }
+            if (broken || resultCount != total || (code == 0 ? outcome != "Completed" && outcome != "Passed" : outcome != "Failed"))
+                return null;
+        }
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var pair in results)
+        {
+            string method = methods[pair.Key];
+            if (method.IndexOfAny(new[] { '\t', '\r', '\n' }) >= 0) return null;
+            int count;
+            counts.TryGetValue(method, out count);
+            counts[method] = count + pair.Value;
+        }
+        return counts;
+    }
+
+    static FileStream LockTable(string path)
+    {
+        var watch = Stopwatch.StartNew();
+        while (true)
+        {
+            try { return new FileStream(path + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None); }
+            catch (IOException)
+            {
+                if (watch.ElapsedMilliseconds >= 250) throw;
+                Thread.Sleep(10);
+            }
+        }
+    }
+
+    public static int Learn(string path, string report, int code, long seen)
+    {
+        string pending = null;
+        try
+        {
+            var counts = ReadReport(report, code);
+            if (counts == null || counts.Count == 0) return -1;
+            int total = 0;
+            foreach (int count in counts.Values) total += count;
+            Directory.CreateDirectory(Path.GetDirectoryName(path));
+            using (LockTable(path))
+            {
+                Dictionary<string, Observation> table;
+                try
+                {
+                    using (var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                        table = ReadTable(file);
+                }
+                catch (FileNotFoundException) { table = new Dictionary<string, Observation>(StringComparer.Ordinal); }
+                catch (FormatException) { table = new Dictionary<string, Observation>(StringComparer.Ordinal); }
+                catch (ArgumentException) { table = new Dictionary<string, Observation>(StringComparer.Ordinal); }
+                foreach (var pair in counts)
+                {
+                    Observation old;
+                    if (!table.TryGetValue(pair.Key, out old) || old.Seen <= seen)
+                        table[pair.Key] = new Observation { Count = pair.Value, Seen = seen };
+                }
+                pending = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+                using (var writer = new StreamWriter(pending, false, new UTF8Encoding(false)))
+                {
+                    writer.WriteLine(TableHeader);
+                    foreach (var pair in table)
+                        writer.WriteLine("{0}\t{1}\t{2}", pair.Key, pair.Value.Count, pair.Value.Seen);
+                    writer.WriteLine();
+                }
+                if (File.Exists(path)) File.Replace(pending, path, null);
+                else File.Move(pending, path);
+            }
+            return total;
+        }
+        catch (Exception) { return -1; }
+        finally { if (pending != null) try { File.Delete(pending); } catch (Exception) { } }
+    }
+}
 
 public static class MajikTestSlotJob
 {
@@ -205,6 +549,7 @@ public static class MajikTestSlotJob
     const long MaxLog = 2 * 1024 * 1024;
     static string logDirectory, logCategory;
     static bool logFiltered;
+    static string logCount = "";
     static DateTime logStart;
     static Stopwatch logClock;
     static long logWaited = -1;
@@ -224,6 +569,12 @@ public static class MajikTestSlotJob
         if (logClock != null) logWaited = logClock.ElapsedMilliseconds;
     }
 
+    public static void Count(long count, bool refused)
+    {
+        logCount = (refused ? ",\"status\":\"refused\"" : "") +
+            ",\"count\":" + count.ToString(CultureInfo.InvariantCulture);
+    }
+
     // Writes the record, once. On a thread of its own and not waited for long:
     // a locked, full or unreachable folder must not hold up the run.
     public static void Finish(int code)
@@ -235,10 +586,10 @@ public static class MajikTestSlotJob
         {
             long now = logClock.ElapsedMilliseconds;
             string line = String.Format(CultureInfo.InvariantCulture,
-                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}}}\n",
+                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}{6}}}\n",
                 logStart, logWaited < 0 ? now : logWaited,
                 logWaited < 0 ? "null" : (now - logWaited).ToString(CultureInfo.InvariantCulture),
-                logCategory, logFiltered ? "true" : "false", code);
+                logCategory, logFiltered ? "true" : "false", code, logCount);
             var writer = new Thread(() => Append(directory, line));
             writer.IsBackground = true;
             writer.Start();
@@ -985,16 +1336,78 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
         Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
     }
 
-    if ($filtered -or $listing) { return }
+    if ($listing) { return }
     if (-not $targets) { $targets = @('.') }
-    $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
-    if (-not $suites) { return }
-    if ($FullReason) {
-        [Console]::Error.WriteLine("test-slot: full run of $($suites -join ', '), reason: $FullReason")
-        return
+    if (-not $filtered) {
+        $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
+        if ($suites) {
+            if (-not $FullReason) {
+                Stop-Usage ("without --filter this runs the whole of $($suites -join ' and '). Add --filter `"...`", " +
+                    "or for a deliberate full run put --full `"<reason>`" before --") 2
+            }
+            [Console]::Error.WriteLine("test-slot: full run of $($suites -join ', '), reason: $FullReason")
+        }
     }
-    Stop-Usage ("without --filter this runs the whole of $($suites -join ' and '). Add --filter `"...`", " +
-        "or for a deliberate full run put --full `"<reason>`" before --") 2
+    return @{ Filtered = $filtered; Target = if (-not $solution -and $targets.Count -eq 1) { $targets[0] } }
+}
+
+# Resolve one suite and its effective filter. Only ordinary VSTest options
+# are eligible, since others can change discovery, select rows or own the TRX.
+function Get-CountInput([string] $Target, [string[]] $Arguments) {
+    if (-not $Target -or $env:MAJIK_FOCUS_KEY -or $env:MAJIK_GUARD_CARDS -or
+        $env:MAJIK_RELEASE_COHORT_CHECKS -or $env:MAJIK_RELEASE_COHORT_CARDS -or $env:VSTestTestCaseFilter -or
+        $env:VSTestSetting) { return }
+    try {
+        $path = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target)
+        if ([IO.Directory]::Exists($path)) {
+            $projects = [IO.Directory]::GetFiles($path, '*.*proj')
+            if ($projects.Count -ne 1) { return }
+            $path = $projects[0]
+        }
+        $suite = [IO.Path]::GetFileNameWithoutExtension($path)
+        if ($suite -notin 'Majik.Core.Tests', 'Majik.Core.Api.Tests', 'Majik.Bot.Tests') { return }
+        $filter = $null
+        $settingsFilter = $null
+        $hasSettings = $false
+        $customTrx = $false
+        for ($i = 0; $i -lt $Arguments.Count; $i++) {
+            $arg = $Arguments[$i]
+            # Options that do not change which cases run.
+            if ($arg -ceq $Target -or $arg -in '--no-build', '--no-restore', '--nologo', '-nologo', '--blame',
+                '--blame-crash', '--blame-hang' -or $arg -match '^(--?|/)((m|maxcpucount):1|tl(:\w+)?)$') { continue }
+            if ($arg -eq '--' -and $i -eq $Arguments.Count - 2 -and
+                $Arguments[$i + 1] -eq 'RunConfiguration.TreatNoTestsAsError=true') { break }
+            if (-not ($arg -match ('^(-c|--configuration|-f|--framework|-s|--settings|--filter|--project|-v|--verbosity|' +
+                '-l|--logger|--results-directory|--blame-hang-timeout|--blame-hang-dump-type|--blame-crash-dump-type)' +
+                '(?:[:=](.+))?$'))) { return }
+            $option = $Matches[1]
+            $value = $Matches[2]
+            if (-not $value) { $i++; $value = $Arguments[$i] }
+            if (-not $value) { return }
+            switch -Regex ($option) {
+                '^--filter$' {
+                    if ($null -ne $filter) { return }
+                    $filter = $value
+                }
+                '^(-l|--logger)$' {
+                    if ($value -match '^trx(?:;|$)|logger://.*trx') { $customTrx = $true }
+                }
+                '^(-s|--settings)$' {
+                    if ($hasSettings) { return }
+                    $hasSettings = $true
+                    [xml]$settings = Get-Content -LiteralPath $value -Raw -ErrorAction Stop
+                    if ($settings.SelectSingleNode('/RunSettings/LoggerRunSettings')) { $customTrx = $true }
+                    # The ordinary runsettings file has only the filter and this
+                    # no-tests check. Other settings may select a different host.
+                    if ($settings.SelectSingleNode('/RunSettings/*[not(self::RunConfiguration)] | /RunSettings/RunConfiguration/*[not(self::TestCaseFilter or self::TreatNoTestsAsError)]')) { return }
+                    $settingsFilter = $settings.SelectSingleNode('/RunSettings/RunConfiguration/TestCaseFilter').InnerText
+                }
+            }
+        }
+        if ($filter -and $settingsFilter) { return }
+        if ($settingsFilter) { $filter = $settingsFilter }
+        return @{ Suite = $suite; Filter = $filter; CustomTrx = $customTrx }
+    } catch { }
 }
 
 # A light slot is for runs that start no testhost: refuse one that plainly would.
@@ -1042,10 +1455,14 @@ if ($build) {
 }
 
 $dotnetTest = $false
+$testInput = $null
 if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     $verbAt = Get-DotnetVerbIndex $rest
     $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
-    if ($dotnetTest) { Assert-TestArguments @($rest | Select-Object -Skip ($verbAt + 1)) $fullReason }
+    if ($dotnetTest) {
+        $testArguments = @($rest | Select-Object -Skip ($verbAt + 1))
+        $testInput = Assert-TestArguments $testArguments $fullReason
+    }
 }
 
 # The record's category: a name from this list, never words of the command.
@@ -1081,7 +1498,7 @@ function Get-Category {
 }
 
 function Test-Filtered {
-    if ($rest -contains '--guards-held') { return $true }
+    if ($testInput.Filtered -or $rest -contains '--guards-held') { return $true }
     foreach ($argument in $rest) {
         if ($argument -eq '--') { break }
         if ($argument -match '^(--|/)(filter|testcasefilter)([:=]|$)') { return $true }
@@ -1089,8 +1506,8 @@ function Test-Filtered {
     return $false
 }
 
-# A record that cannot be set up is left out; the run goes on.
-function Start-Record {
+# A record or count that cannot be set up is left out; the run goes on.
+function Get-RecordFolder {
     try {
         $folder = $env:MAJIK_TEST_SLOT_LOG_DIR
         if (-not $folder -and $env:MAJIK_TEST_SLOT_DIR) { $folder = $env:MAJIK_TEST_SLOT_DIR.TrimEnd('\', '/') + '-times' }
@@ -1099,8 +1516,13 @@ function Start-Record {
             if (-not $local) { return }
             $folder = Join-Path $local 'majik\test-slot-times'
         }
-        $folder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
-        [MajikTestSlotJob]::Record($folder, (Get-Category), (Test-Filtered))
+        return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
+    } catch { }
+}
+
+function Start-Record {
+    try {
+        if ($recordFolder) { [MajikTestSlotJob]::Record($recordFolder, (Get-Category), (Test-Filtered)) }
     } catch { }
 }
 
@@ -1137,6 +1559,20 @@ $command = Get-Command $name -CommandType Application, ExternalScript -ErrorActi
     Select-Object -First 1
 if (-not $command) { Stop-Usage "command not found: $name" 127 }
 
+$recordFolder = Get-RecordFolder
+$countInput = $null
+$reportPath = $null
+$guardReports = $env:MAJIK_TEST_SLOT_GUARD_REPORTS
+$ownsGuardReports = $false
+$scriptGuardSweep = $rest -contains '--guards-held' -and [IO.Path]::GetFileName($rest[0]) -eq 'test-slot.sh'
+$learnLocally = $recordFolder -and -not $env:CI -and $env:GITHUB_ACTIONS -ne 'true'
+if ($learnLocally) {
+    $tableFolder = Join-Path $recordFolder 'method-counts'
+    if ($testInput.Target -and (-not $held -or $guardReports)) {
+        $countInput = Get-CountInput $testInput.Target $testArguments
+    }
+}
+
 # Running a .sh as an application can open its Windows file association
 # without waiting. Use Git for Windows' bash.exe; bash on PATH may be WSL's.
 $gitBash = $null
@@ -1165,7 +1601,6 @@ if (-not $gitBash -and $dotnetTest -and -not @($rest -like '--blame-hang*')) {
         @('--blame-hang', '--blame-hang-timeout', "${hang}s", '--blame-hang-dump-type', 'mini') +
         @($rest | Select-Object -Skip $at)
 }
-
 $slot = $null
 $inJob = $false
 $code = 1
@@ -1178,6 +1613,33 @@ try {
         $inJob = $true
         Watch-Caller
         Start-Record
+
+        if ($countInput.Filter -and -not $fullReason) {
+            $maxFiltered = 0
+            if (-not [int]::TryParse($env:MAJIK_TEST_SLOT_MAX_FILTERED, [ref]$maxFiltered) -or $maxFiltered -lt 1) {
+                $maxFiltered = 2000
+            }
+            $count = [MajikTestSlotCounts]::Count((Join-Path $tableFolder "$($countInput.Suite).tsv"), $countInput.Filter)
+            if ($count -gt $maxFiltered) {
+                [MajikTestSlotJob]::Count($count, $true)
+                [MajikTestSlotJob]::Finish(2)
+                [MajikTestSlotJob]::Leave()
+                $inJob = $false
+                $finished = $true
+                Stop-Usage ("filter for $($countInput.Suite) selects $count known tests (limit $maxFiltered). " +
+                    "Narrow it to a class or use tools/focus-build.sh or tools/covering-tests.sh. " +
+                    "For a deliberate wide run put --full `"<reason>`" before --") 2
+            }
+        }
+
+        if ($learnLocally -and $scriptGuardSweep) {
+            try {
+                $guardReports = Join-Path ([IO.Path]::GetTempPath()) "majik-guard-reports-$([Guid]::NewGuid().ToString('N'))"
+                [void][IO.Directory]::CreateDirectory($guardReports)
+                $env:MAJIK_TEST_SLOT_GUARD_REPORTS = $guardReports
+                $ownsGuardReports = $true
+            } catch { }
+        }
 
         $directory = $env:MAJIK_TEST_SLOT_DIR
         if (-not $directory) {
@@ -1225,6 +1687,26 @@ try {
         $env:MSBUILDDISABLENODEREUSE = '1'
     }
 
+    if ($countInput -and -not $countInput.CustomTrx) {
+        # A nested guard transfers its report to the slot owner before parsing.
+        # That path is trusted only inside the guard front end's own scope.
+        $teach = if ($held) {
+            $fullReason -eq 'test-slot.sh --guards selection' -and $guardReports -and
+                $countInput.Filter -match '^Category=Guard(?:$|&\()'
+        } else { [MajikTestSlotCounts]::CanLearn($countInput.Filter, $false) }
+        if ($teach) {
+            $reportFolder = if ($held) { $guardReports } else { [IO.Path]::GetTempPath() }
+            # The logger announces the file, so its name says whose it is. The line stays: piping the output
+            # to hide it would wait for every process that inherits the pipe (a build server lives for
+            # minutes) and would reorder stdout against stderr.
+            $reportPath = Join-Path $reportFolder "test-slot-count.$($countInput.Suite).$([Guid]::NewGuid().ToString('N')).trx"
+            $at = [Array]::IndexOf([object[]]$passed, '--')
+            if ($at -lt 0) { $at = $passed.Count }
+            $passed = @($passed | Select-Object -First $at) +
+                @('--logger', "trx;LogFileName=$reportPath") + @($passed | Select-Object -Skip $at)
+        }
+    }
+
     # The command's stderr and exit code are its own business, not script errors.
     $ErrorActionPreference = 'Continue'
     $PSNativeCommandUseErrorActionPreference = $false
@@ -1270,7 +1752,39 @@ try {
         $slot.SetLength(0)
         $slot.Dispose()
     }
-    # After the slot is free. A run stopped by the job itself recorded it there.
+    # Reading TRX and publishing the table happen after the slot is free.
+    if ($reportPath) {
+        try {
+            $seen = [DateTime]::UtcNow.Ticks
+            if ($finished -and $code -in 0, 1 -and [IO.File]::Exists($reportPath)) {
+                if ($held) {
+                    $ready = Join-Path $guardReports "$($countInput.Suite).$seen.$code.ready"
+                    [IO.File]::WriteAllText("$ready.filter", $countInput.Filter)
+                    [IO.File]::Move($reportPath, $ready)
+                } else {
+                    $observed = [MajikTestSlotCounts]::Learn((Join-Path $tableFolder "$($countInput.Suite).tsv"),
+                        $reportPath, $code, $seen)
+                    if ($observed -ge 0) { [MajikTestSlotJob]::Count($observed, $false) }
+                }
+            }
+        } catch { }
+        try { [IO.File]::Delete($reportPath) } catch { }
+    }
+    if ($ownsGuardReports) {
+        try {
+            foreach ($file in [IO.Directory]::GetFiles($guardReports, '*.ready')) {
+                if ([IO.Path]::GetFileName($file) -match '^(Majik\.(?:Core(?:\.Api)?|Bot)\.Tests)\.(\d+)\.([01])\.ready$') {
+                    if ([IO.File]::Exists("$file.filter") -and
+                        [MajikTestSlotCounts]::CanLearn([IO.File]::ReadAllText("$file.filter"), $true)) {
+                        $null = [MajikTestSlotCounts]::Learn((Join-Path $tableFolder "$($Matches[1]).tsv"),
+                            $file, [int]$Matches[3], [long]$Matches[2])
+                    }
+                }
+            }
+            foreach ($file in [IO.Directory]::GetFiles($guardReports)) { [IO.File]::Delete($file) }
+            [IO.Directory]::Delete($guardReports)
+        } catch { }
+    }
     if ($inJob) { [MajikTestSlotJob]::Finish($(if ($finished) { $code } else { 130 })) }
     # Ctrl+C skips "exit $code" below, and the process would then report success.
     if (-not $finished) { $host.SetShouldExit(130) }

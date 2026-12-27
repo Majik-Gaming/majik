@@ -1,3 +1,4 @@
+using System.Reflection;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -40,7 +41,7 @@ namespace Majik.Core.Tests.Simulation;
 /// supplied or not (as the bot's search does), waiting and stacked, on three seats.
 /// </summary>
 [Trait("Category", "Guard")]
-public sealed class FrameTriggersInAForkTests
+public sealed partial class FrameTriggersInAForkTests
 {
     private const string Fixture = "Frame Bearer";
 
@@ -67,7 +68,26 @@ public sealed class FrameTriggersInAForkTests
     private sealed record Shape(TriggerDef When, EffectDef Effect, Func<TestGame, Permanent, Task> Fire,
         bool Placed = true, ZoneType FunctionsIn = ZoneType.Battlefield);
 
-    private static readonly Dictionary<string, Shape> Shapes = new(StringComparer.Ordinal)
+    /// <summary>A shape in a file of its own, <c>FrameTriggersInAForkTests.[record].cs</c>. A new trigger record adds its
+    /// case there, so two new records don't meet in this file.</summary>
+    private abstract class ForkCase
+    {
+        internal abstract Shape Shape { get; }
+    }
+
+    private static Dictionary<string, Shape> WithTheCasesInTheirOwnFiles(Dictionary<string, Shape> shapes)
+    {
+        foreach (var type in typeof(FrameTriggersInAForkTests).GetNestedTypes(BindingFlags.NonPublic)
+                     .Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(ForkCase))))
+        {
+            var shape = ((ForkCase)Activator.CreateInstance(type, nonPublic: true)!).Shape;
+            shapes.Add(shape.When.GetType().Name, shape);
+        }
+
+        return shapes;
+    }
+
+    private static readonly Dictionary<string, Shape> Shapes = WithTheCasesInTheirOwnFiles(new(StringComparer.Ordinal)
     {
         // CR 603.6a
         ["EntersSelf"] = new(new TriggerDef.EntersSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
@@ -247,14 +267,6 @@ public sealed class FrameTriggersInAForkTests
                     Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
                 }
             }),
-        // CR 121.2, 603.2: the drawer is carried with the waiting ability.
-        [nameof(TriggerDef.PlayerDraws)] = new(new TriggerDef.PlayerDraws(TriggerPlayer.APlayer),
-            new EffectDef.GainLife(new QuantityDef.Fixed(1)),
-            (game, _) => Evaluate(game, new CardDrawnEvent(game.Place(game.Carol, "Grizzly Bears", ZoneType.Hand), game.Carol, 1))),
-        // CR 702.29c: the cycle event binds the exact destination object.
-        [nameof(TriggerDef.SelfCycles)] = new(new TriggerDef.SelfCycles(),
-            new EffectDef.GainLife(new QuantityDef.Fixed(1)),
-            (game, bearer) => Evaluate(game, new CardCycledEvent(bearer, game.Alice))),
         // CR 707.10, 603.3a: the firing of a copied spell is carried as that of a cast one.
         [nameof(TriggerDef.SpellCastOrCopied)] = new(new TriggerDef.SpellCastOrCopied(new CostSpellFilter.Type(CardType.Instant)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>
@@ -321,7 +333,7 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
-    };
+    });
 
     /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire, each half carried alone, and the other
     /// forms of entry and attack triggers.</summary>

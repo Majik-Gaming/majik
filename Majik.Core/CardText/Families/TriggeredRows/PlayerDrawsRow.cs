@@ -1,10 +1,11 @@
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Whenever [a player] draws a card" (CR 121.2, 603.2). "That player" is the drawer where the words name another
 /// than "you". A token the instruction makes is no draw.</summary>
-internal sealed class PlayerDrawsRow : TriggerEventRow
+internal sealed class PlayerDrawsRow : WatchedTriggerEventRow<TriggerDef.PlayerDraws>
 {
     internal override string Id => "player-draws";
 
@@ -12,7 +13,10 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
         | TriggerOffer.SourcePermanent | TriggerOffer.Once
         | (((TriggerDef.PlayerDraws)trigger).Who == TriggerPlayer.You ? TriggerOffer.None : TriggerOffer.Player);
 
-    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.PlayerDraws;
+    internal override IEnumerable<TriggerDef> Examples => PlayerDrawsTriggerFamily.Events();
+
+    protected override string SourceIn(TriggerDef.PlayerDraws draws, DefinitionSourceWriter writer) => draws.Nth is { } nth
+        ? $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who}, {nth})" : $"new TriggerDef.PlayerDraws(TriggerPlayer.{draws.Who})";
 
     // CR 121.2, 603.2, 704.5b: a group draw after an unnumbered draw can keep firing until a library runs out.
     // Even "you draw, each opponent draws" feeds a second copy controlled by an opponent, which feeds the first.
@@ -28,4 +32,61 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
         || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)
         || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually, watched) || Draws(choice.Instead, watched))
         || effect is EffectDef.MayPay paid && Draws(paid.Then, watched);
+}
+
+/// <summary>"Whenever [you|an opponent|a player] draws a card" and "Whenever [you draw your|an opponent draws their|a player
+/// draws their] second card each turn" (CR 121.1, 121.2, 603.2), the number second to fifth.</summary>
+public sealed class PlayerDrawsTriggerFamily : INodeFamily<TriggerDef.PlayerDraws>
+{
+    private const string Whenever = "Whenever ";
+
+    private static readonly (TriggerPlayer Who, string Draws, string Whose)[] Subjects =
+    [
+        (TriggerPlayer.You, "you draw ", "your"),
+        (TriggerPlayer.AnOpponent, "an opponent draws ", "their"),
+        (TriggerPlayer.APlayer, "a player draws ", "their"),
+    ];
+
+    private static readonly (int Nth, string Word)[] Ordinals = [(2, "second"), (3, "third"), (4, "fourth"), (5, "fifth")];
+
+    internal static IEnumerable<TriggerDef.PlayerDraws> Events()
+    {
+        foreach (var (who, _, _) in Subjects)
+        {
+            yield return new(who);
+            foreach (var (nth, _) in Ordinals) yield return new(who, nth);
+        }
+    }
+
+    public string Id => "trigger.player-draws";
+    public NodeKind Kind => NodeKind.Trigger;
+    public Type NodeType => typeof(TriggerDef.PlayerDraws);
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 121.1", "CR 121.2", "CR 603.2", "CR 603.3a");
+
+    public TriggerDef.PlayerDraws? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith(Whenever, StringComparison.Ordinal) || !text.Contains(" draw", StringComparison.Ordinal))
+            return null;
+        foreach (var (who, _, _) in Subjects)
+        {
+            if (text == Print(new(who))) return new(who);
+            foreach (var (nth, _) in Ordinals)
+                if (text == Print(new(who, nth))) return new(who, nth);
+        }
+
+        return null;
+    }
+
+    public string Render(TriggerDef.PlayerDraws node, IRenderer renderer) => Print(node);
+
+    private static string Print(TriggerDef.PlayerDraws node) => Whenever + WordsOf(node);
+
+    internal static string WordsOf(TriggerDef.PlayerDraws node)
+    {
+        var (_, draws, whose) = Array.Find(Subjects, subject => subject.Who == node.Who);
+        return node.Nth is { } nth
+            ? $"{draws}{whose} {Array.Find(Ordinals, ordinal => ordinal.Nth == nth).Word} card each turn"
+            : draws + "a card";
+    }
 }

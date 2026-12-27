@@ -9,6 +9,7 @@
 # A mutation loop calls this once for each mutant, never once around the loop.
 # A Core or Api test run without --filter is refused unless the whole run is
 # deliberate: tools/test-slot.sh --full "<reason>" -- dotnet test ...
+# The same flag allows a filtered run above the measured case limit.
 #
 #   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the
@@ -216,6 +217,8 @@ if [[ $guards == --guards ]]; then
         --guards-held --no-build ${selection[@]+"${selection[@]}"} ${extra[@]+"${extra[@]}"}
 fi
 
+reason=()
+[[ $unslotted ]] || reason=(--full "test-slot.sh --guards selection")
 failed=()
 for project in "${test_projects[@]}"; do
     name=${project%%/*}
@@ -225,7 +228,7 @@ for project in "${test_projects[@]}"; do
         filter="Category=Guard&($shard_filter)"
     fi
     started=$SECONDS
-    "${wrapper[@]}" -- dotnet test "$project" --no-build --nologo \
+    "${wrapper[@]}" "${reason[@]}" -- dotnet test "$project" --no-build --nologo \
         --filter "$filter" ${extra[@]+"${extra[@]}"} && status=0 || status=$?
     # Stopped by Ctrl+C: the wrapper exits 130 itself, so bash would carry on.
     if ((status == 130)); then
