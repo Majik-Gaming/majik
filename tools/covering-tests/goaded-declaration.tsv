@@ -1,0 +1,2 @@
+Majik.Core/Definitions/Frames/TriggerDef.PlayerAttacks.cs	Majik.Core.Api.Tests	class	Families.GoadedDeclarationInAGameTests	-	Project 352985194: declaration goad snapshot, targeting, bots, scale and replay
+Majik.Core/CardText/Families/TriggeredRows/ControlledCreatureCounterRow.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 352985194: fixed counter on a controlled creature through the triggered product

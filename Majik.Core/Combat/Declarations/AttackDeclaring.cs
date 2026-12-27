@@ -89,6 +89,9 @@ internal static class AttackDeclaring
             power += attack.Attacker.GetEffectivePower();
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
 
+        // Capture the declaration before publishing any of its individual attack events (CR 508.1m).
+        var declaration = attacking.Count > 0 ? new AttackersDeclaredEvent(combat, attacking) : null;
+
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
@@ -97,7 +100,7 @@ internal static class AttackDeclaring
             });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
-        if (attacking.Count > 0) context.Events.Publish(new AttackersDeclaredEvent(combat));
+        if (declaration is not null) context.Events.Publish(declaration);
 
         // CR 508.1m, 603.3 — the linked abilities wait with the "attacks"
         // triggers for the step's priority.

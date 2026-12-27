@@ -236,7 +236,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
-        + @"|Whenever one or more creatures attack"
+        + @"|Whenever one or more (?:goaded )?creatures attack"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 

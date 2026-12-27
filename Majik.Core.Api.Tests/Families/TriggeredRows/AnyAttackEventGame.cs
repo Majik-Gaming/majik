@@ -1,4 +1,6 @@
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -11,7 +13,7 @@ internal sealed class AnyAttackEventGame : TriggerEventGame
 {
     internal override string Id => "any-attack";
 
-    internal override IReadOnlyList<string> Heads => ["Whenever one or more creatures attack"];
+    internal override IReadOnlyList<string> Heads => ["Whenever one or more creatures attack", GoadedDeclarationInAGameTests.Head];
 
     internal override int Halves => 2;
 
@@ -31,6 +33,12 @@ internal sealed class AnyAttackEventGame : TriggerEventGame
             return new AttackerDeclaration(creature, foes[i % foes.Length]);
         }).ToArray();
         game.SetTurn(attacker);
+        if (head == GoadedDeclarationInAGameTests.Head)
+        {
+            using var scope = game.Game.EnterScope();
+            Assert.True(game.Game.Goad(attacker, attacks[0].Attacker, DurationDef.Indefinite));
+            Assert.True(game.Game.Goad(attacker, attacks[1].Attacker, DurationDef.Indefinite));
+        }
         game.Script(attacker).QueueAttackers(new CombatPlan(attacks));
         Action<int>? happened = null;
         var looked = false;

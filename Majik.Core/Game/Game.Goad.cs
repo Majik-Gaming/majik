@@ -6,6 +6,7 @@ using Majik.Core.Events;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -113,6 +114,27 @@ public sealed partial class Game
         ids = Array.AsReadOnly(ordered);
         cache.Add(goaders, ids);
         return ids;
+    }
+
+    // CR 508.1m, 701.15: refresh the static designations once, then read only the declared attackers' masks.
+    internal bool HasGoadedAttacker(CombatState combat, IReadOnlyList<AttackerDeclaration>? declared)
+    {
+        if (Services.AttackRestrictions.RefreshRequirements is not null) RefreshStaticGoads();
+        if (_goadIndex is null) return false;
+
+        if (declared is not null)
+        {
+            foreach (var attack in declared)
+                if (IsGoaded(attack.Attacker)) return true;
+        }
+        else
+        {
+            foreach (var attack in combat.DeclaredAttackerObjects())
+                if (attack.Card is Permanent creature && IsGoaded(creature)) return true;
+        }
+        return false;
+
+        bool IsGoaded(Permanent creature) => (ResolvedGoadersOf(creature) | CachedStaticGoaders(creature)) != 0;
     }
 
     private static uint ResolvedGoadersOf(Permanent creature) =>

@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Combat;
 using Majik.Core.Events;
+using Majik.Core.Players.Agents;
 
 namespace Majik.Core.Domain.DomainEvents;
 
@@ -17,6 +18,9 @@ public class AttackersDeclaredEvent : GameEvent
     /// <summary>The game's combat (<c>Game.Combat</c>), as it goes on: read at
     /// resolution it answers for then, not for the declaration.</summary>
     public CombatState Combat { get; }
+
+    /// <summary>Whether any declared attacker was goaded (CR 508.1m, 508.4, 701.15).</summary>
+    internal bool HasGoadedAttacker { get; }
 
     // Most declarations need neither projection. Keep the same storage for games that use just one.
     private object? _captured;
@@ -45,9 +49,11 @@ public class AttackersDeclaredEvent : GameEvent
         return players.Contains(player);
     }
 
-    public AttackersDeclaredEvent(CombatState combat)
-        : base()
+    public AttackersDeclaredEvent(CombatState combat) : this(combat, declared: null) { }
+
+    internal AttackersDeclaredEvent(CombatState combat, IReadOnlyList<AttackerDeclaration>? declared)
     {
         Combat = combat ?? throw new ArgumentNullException(nameof(combat));
+        HasGoadedAttacker = combat.Game.HasGoadedAttacker(combat, declared);
     }
 }
