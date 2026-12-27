@@ -56,6 +56,7 @@ public sealed class TriggerProductInAGameTests
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
             || pair.Words == ExileCreatedTokensEffectGame.VariableWords && pair.On != "your-cast"
             || pair.Then == "produced-mana-stays" && pair.On != "self-attack"
+            || pair.Then == AttackLookForSubtypeCreatureRow.Name && pair.On != "self-attack"
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)

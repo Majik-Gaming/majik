@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/EquipmentAttackLookInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EquipmentAttackLookInAGameTests	-	Project 352461197 quoted attack, layers, control, bots and replay
+Majik.Core.Api.Tests/Families/StaticGrantLinesInAGameTests.cs	Majik.Core.Api.Tests	class	Families.StaticGrantProofTests	-	Baseline and scenario proof for the attached grant
+Majik.Core.Api.Tests/Families/TriggeredEffects/AttackLookForSubtypeCreatureEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Whole-card effect wording and outcome
+Majik.Core.Api.Tests/Families/TriggeredRows/AttackLookForSubtypeCreatureInstructionGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Private creature selection has a product game
+Majik.Core/CardText/Families/TriggeredRows/AttackLookForSubtypeCreatureRow.cs	Majik.Core.Api.Tests	class	Families.EquipmentAttackLookInAGameTests	-	A declared attack gives the host controller the private library choice
+Majik.Core/Players/Agents/AttackRewardPolicy.cs	Majik.Core.Api.Tests	class	Families.EquipmentAttackLookInAGameTests	-	Both bots equip a creature that can attack

@@ -31,6 +31,7 @@ public static class TargetPolicy
         if (DividedDamagePolicy.Pick(self, request) is { } recipients) return recipients;
         if (GoadTargetPolicy.Pick(ctx, self, request) is { } goaded) return goaded;
         if (AttackRewardPolicy.HostForCast(ctx, self, request) is { } curseHost) return [curseHost];
+        if (AttackRewardPolicy.HostForEquip(ctx, request) is { } attacker) return [attacker];
 
         // Who draws is DrawRule's: a finishing draw, itself, or the least threatening opponent for a gift.
         if (Search.DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;

@@ -1,11 +1,14 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Values mandatory token rewards for attacking a player (CR 508.3b, 508.6) from visible abilities.</summary>
+/// <summary>Values rewards from visible abilities that trigger when creatures attack (CR 508.3, 508.6).</summary>
 public static class AttackRewardPolicy
 {
     /// <summary>One reward per ability on a directly attacked player, regardless of the number of attackers.</summary>
@@ -38,6 +41,27 @@ public static class AttackRewardPolicy
             || ctx.Stack.BeingCast.LastOrDefault(cast => cast.Caster == caster)?.Card is not Permanent source
             || Worth(source) == 0) return null;
         return PickHost(caster, request.LegalCandidates.OfType<Player>());
+    }
+
+    // Read the installed grant so a copied Equipment can give the same advice (CR 707.2).
+    internal static bool RewardsEquip(Permanent equipment) =>
+        equipment.ActiveEffects?.RegisteredEffects.Any(effect => effect is DefinedStaticEffect
+            {
+                Grant.Ability.Def: TriggeredAbilityDef { When: TriggerDef.AttacksSelf },
+            } grant && grant.Anchor == equipment && grant.Def.Affects.Equals(Selector.AttachedTo)
+                && grant.HasCurrentObjectsAndAbility()) == true;
+
+    /// <summary>Give an attached attack trigger to a creature that can attack this turn (CR 508.1a).</summary>
+    public static Permanent? HostForEquip(GameContext ctx, TargetRequest request)
+    {
+        if (!request.EquipRewardsAttacking || !ctx.CanPrepareForCombat) return null;
+        Permanent? best = null;
+        foreach (var candidate in request.LegalCandidates)
+        {
+            if (candidate is not Permanent creature || !BlockLegality.CanAttack(creature, out _)) continue;
+            if (best is null || creature.CombatDamagePower() > best.CombatDamagePower()) best = creature;
+        }
+        return best;
     }
 
     private static Player? PickHost(Player caster, IEnumerable<Player> candidates)
