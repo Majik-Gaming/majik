@@ -1,5 +1,8 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -17,9 +20,32 @@ public static class HandEntryPolicy
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
     /// valuable where one must be chosen (CR 609.3).</summary>
-    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
-        BestFirst(candidates).FirstOrDefault()
-        ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
+    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true)
+    {
+        var missing = ManaTypes.None;
+        ICard? best = null;
+        var bestScore = (Fixes: false, Value: int.MinValue);
+        foreach (var card in candidates)
+        {
+            if (!Worth(card)) continue;
+            if (best is null && card is { Zone: ZoneType.Hand, Owner: { } chooser }
+                && CurrentCharacteristics.HasType(card, CardType.Land))
+                missing = ManaTypes.Colors & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true);
+
+            var score = (Fixes: AddsColor(card, missing), Value: SacrificeTradePolicy.Value(card));
+            if (score.CompareTo(bestScore) <= 0) continue;
+            (best, bestScore) = (card, score);
+        }
+        return best ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
+    }
+
+    private static bool AddsColor(ICard card, ManaTypes missing)
+    {
+        if (missing == ManaTypes.None || !CurrentCharacteristics.HasType(card, CardType.Land)) return false;
+        foreach (var ability in card.Abilities)
+            if (ability is IManaAbility mana && (ManaCouldProduce.TypesOf(mana.ManaGenerated) & missing) != 0) return true;
+        return false;
+    }
 
     private static IEnumerable<ICard> BestFirst(IEnumerable<ICard> candidates) =>
         candidates.Where(Worth).OrderByDescending(card => SacrificeTradePolicy.Value(card));

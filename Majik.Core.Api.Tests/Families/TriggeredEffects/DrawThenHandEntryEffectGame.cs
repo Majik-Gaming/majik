@@ -32,8 +32,10 @@ internal sealed class DrawThenHandEntryEffectGame : TriggeredEffectGame
         for (var i = 0; i < 12; i++) held.Add((Permanent)game.Place(you, "Forest", ZoneType.Hand));
         game.Script(you).OtherDeclarativeChoice = request =>
             request is { Kind: ChoiceKind.PickN, Intent: BotIntent.CheatIntoPlay, Optional: true }
-                && request.Description.StartsWith("Choose up to ", StringComparison.Ordinal)
-                && request.Description.EndsWith(" in your hand to put onto the battlefield.", StringComparison.Ordinal)
+                && request.Description.StartsWith("You may put up to ", StringComparison.Ordinal)
+                && request.Description.EndsWith(" from your hand onto the battlefield tapped, or choose none", StringComparison.Ordinal)
+                && (request.Description.Contains(" land cards from your hand", StringComparison.Ordinal)
+                    || request.Description.Contains(" land card from your hand", StringComparison.Ordinal))
                 ? request.Candidates.OfType<Permanent>().Where(held.Contains).Take(request.Max).ToArray()
                 : null;
         return held;
