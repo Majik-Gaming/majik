@@ -104,9 +104,8 @@ public static class ArenaOfGloryFactory
     /// <see cref="ReplacementBus"/> wiring.
     /// </summary>
     /// <param name="owner">Card owner / initial controller.</param>
-    /// <param name="eventBus">When supplied, the exert ability's one-shot
-    /// "doesn't untap next untap step" cleanup is driven by the controller's
-    /// next Untap <see cref="StepStartedEvent"/> (CR 502.1).</param>
+    /// <param name="eventBus">The bus used if the mana rider has to create a
+    /// continuous effects service for the creature it pays for.</param>
     /// <param name="replacements">When supplied, the
     /// "enters tapped unless you control a Mountain" replacement is
     /// registered (CR 614.1c).</param>
@@ -158,7 +157,7 @@ public static class ArenaOfGloryFactory
             controller: owner,
             manaGenerated: ManaCost.Parse("RR"),
             canActivateCheck: null,
-            additionalCostPayer: ManaAbilityCosts.ExertsSource(land, ManaCost.Parse("R"), eventBus));
+            additionalCostPayer: ManaAbilityCosts.ExertsSource(land, ManaCost.Parse("R")));
 
         // CR 702.10 — "If that mana is spent on a creature spell, it gains
         // haste until end of turn." Fired by the payment resolver for each

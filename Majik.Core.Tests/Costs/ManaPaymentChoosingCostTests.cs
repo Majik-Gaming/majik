@@ -29,8 +29,7 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
             // The pool scan uses ten creatures. Larger boards are allowed
             // linear growth as the search can use more members of a class.
             var cap = count <= 10 ? 1_500 : 4_000;
-            using var limit = ManaPaymentResolver.WithOrderedSearchLimit(cap);
-            using var game = Board(source, count);
+            using var game = Board(source, count, cap);
             var payable = "{U}{B}{R}" + string.Concat(Enumerable.Repeat("{G}", count));
             Check(game, source, count, payable, true, cap);
             Check(game, source, count, "{" + (3 * count) + "}{W}", false, cap);
@@ -42,7 +41,8 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     [InlineData("Heritage Druid", "{G}{G}{G}{G}{G}{G}{G}{G}{G}", "{G}{G}{W}")]
     public void RepeatableTapCostsUseAGroupOfDistinctPermanents(string outlet, string payable, string unpayable)
     {
-        using var game = new TestGame();
+        const int cap = 1_500;
+        using var game = new TestGame(orderedManaSearchStateLimit: cap);
         Ready(game, outlet);
         for (var i = 0; i < 10; i++)
         {
@@ -50,8 +50,6 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
             creature.AddCardType(CardType.Artifact);
             creature.AddSubtype(CardSubtype.Elf);
         }
-        const int cap = 1_500;
-        using var limit = ManaPaymentResolver.WithOrderedSearchLimit(cap);
         Check(game, outlet, 10, payable, true, cap);
         Check(game, outlet, 10, unpayable, false, cap);
     }
@@ -61,12 +59,12 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     [InlineData(15)]
     public void AnAltarConsumesAtMostOneCreaturePerMana(int count)
     {
-        using var game = new TestGame();
+        const int cap = 5_000;
+        using var game = new TestGame(orderedManaSearchStateLimit: cap);
         Ready(game, "Phyrexian Altar");
         for (var i = 0; i < count; i++) CreatureAt(game, i);
-        using var limit = ManaPaymentResolver.WithOrderedSearchLimit(5_000);
-        Check(game, "Phyrexian Altar", count, $"{{{count - 1}}}{{W}}", true, 5_000);
-        Check(game, "Phyrexian Altar", count, $"{{{count}}}{{W}}", false, 5_000);
+        Check(game, "Phyrexian Altar", count, $"{{{count - 1}}}{{W}}", true, cap);
+        Check(game, "Phyrexian Altar", count, $"{{{count}}}{{W}}", false, cap);
     }
 
     [Theory]
@@ -156,9 +154,8 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
     [Fact]
     public async Task ExhaustingTheSearchReportsTheBoardAndAllowsOnlyARemoteSeatToProceed()
     {
-        using var game = Board("Phyrexian Tower", 3);
+        using var game = Board("Phyrexian Tower", 3, 0);
         using var faults = EngineDiagnostics.Collect();
-        using var limit = ManaPaymentResolver.WithOrderedSearchLimit(0);
         var cost = ManaCost.Parse("{B}{B}");
         var context = PaymentContext.For(game.Alice);
         var mana = new ManaAvailability(context);
@@ -193,9 +190,9 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         (plan is not null).Should().Be(payable);
     }
 
-    private static TestGame Board(string source, int count)
+    private static TestGame Board(string source, int count, int? stateLimit = null)
     {
-        var game = new TestGame();
+        var game = new TestGame(orderedManaSearchStateLimit: stateLimit);
         foreach (var name in new[] { "Citanul Hierophants", "Fellwar Stone", "Rakdos Signet", "Graven Cairns", source })
             Ready(game, name);
         game.Place(game.Bob, "Island");

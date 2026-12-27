@@ -19,7 +19,6 @@ public sealed class ManaPaymentPoolScanTests(ITestOutputHelper output)
     {
         if (Environment.GetEnvironmentVariable("MAJIK_MANA_PAYMENT_SCAN") != "1") return;
         const int cap = 1_500;
-        using var limit = ManaPaymentResolver.WithOrderedSearchLimit(cap);
         string[] companions = ["Citanul Hierophants", "Fellwar Stone", "Rakdos Signet", "Graven Cairns"];
         var costs = new[] { "{B}{B}{B}{R}", "{U}{B}{R}" + new string('G', 10) }.Select(ManaCost.Parse).ToArray();
         var failures = new List<string>();
@@ -31,7 +30,7 @@ public sealed class ManaPaymentPoolScanTests(ITestOutputHelper output)
                 || face.Contains("Sorcery", StringComparison.Ordinal))) continue;
             foreach (var own in new[] { true, false })
             {
-                using var game = new TestGame();
+                using var game = new TestGame(orderedManaSearchStateLimit: cap);
                 var examined = game.Place(own ? game.Alice : game.Bob, row.Name);
                 if (examined is not Permanent permanent || !CurrentCharacteristics.IsPermanentCard(permanent)) continue;
                 permanent.ClearSummoningSickness();

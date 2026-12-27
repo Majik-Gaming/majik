@@ -364,19 +364,10 @@ public sealed partial class ManaPaymentResolver
     private const int OrderedWorkLimit = 500_000;
     private const int OrderedDepthLimit = 256;
     private static readonly AsyncLocal<int?> StateCap = new();
-    private static readonly AsyncLocal<int?> OrderedLimitOverride = new();
 
     internal sealed class SearchLimitStatus
     {
         internal bool Reached { get; set; }
-    }
-
-    /// <summary>Tests the outcome of the production limit, including diagnostics.</summary>
-    internal static IDisposable WithOrderedSearchLimit(int states)
-    {
-        var previous = OrderedLimitOverride.Value;
-        OrderedLimitOverride.Value = states;
-        return new Restore(() => OrderedLimitOverride.Value = previous);
     }
 
     /// <summary>Tests only: stop each search in order at
@@ -396,7 +387,6 @@ public sealed partial class ManaPaymentResolver
         bool sourcesOnly = false, SearchLimitStatus? limitStatus = null)
     {
         LastSearchStates = 0;
-        var orderedLimit = OrderedLimitOverride.Value ?? (NoGrouping ? int.MaxValue : OrderedStateLimit);
         var orderedStates = 0;
         var work = 0;
         var exhausted = false;
@@ -425,6 +415,8 @@ public sealed partial class ManaPaymentResolver
                 : group with { Abilities = [.. group.Abilities.OrderByDescending(ability => ProjectedManaAbility.CountsOf(ability).Total)] })];
 
         var payer = groups[0].Abilities[0].Controller;
+        var orderedLimit = Math.Min(payer.Game?.Options.OrderedManaSearchStateLimit ?? int.MaxValue,
+            NoGrouping ? int.MaxValue : OrderedStateLimit);
         var initial = ManaPaymentState.Start(payer, opening);
         var path = new List<IManaAbility>();
         List<IManaAbility>? best = null;

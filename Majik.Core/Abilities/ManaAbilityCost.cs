@@ -145,8 +145,8 @@ public static class ManaAbilityCosts
 
     /// <summary>CR 701.43a. Exert changes only the source's next untap. The
     /// projection accounts for its tap and mana price during this payment.</summary>
-    internal static Action<Player> ExertsSource(Cards.Permanent source, ManaCost price, Events.IEventBus? bus) =>
-        Declare(player => Keywords.ExertAction.Exert(source, player, bus),
+    internal static Action<Player> ExertsSource(Cards.Permanent source, ManaCost price) =>
+        Declare(player => Keywords.ExertAction.Exert(source, player),
             new ManaAbilityCost(Mana: price, Other: $"Costs {price.ToBraceString()} from your mana pool; exerts it")
             { SpendsOnlyItsSource = true });
 

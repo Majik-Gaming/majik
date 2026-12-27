@@ -1,6 +1,12 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Decisions;
+using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -16,6 +22,47 @@ namespace Majik.Core.Api.Tests;
 /// </summary>
 public sealed class PlainSourceManaOfferTests(ITestOutputHelper output)
 {
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [ExpectsContainedFault]
+    public async Task AFilterSupportsAutoPayUntilTheOrderedSearchLimitIsReached(int? stateLimit)
+    {
+        using var game = new TestGame(orderedManaSearchStateLimit: stateLimit);
+        using var diagnostics = EngineDiagnostics.Collect();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var filter = (Permanent)game.Place(game.Alice, "Unknown Shores");
+        game.SetTurn(game.Alice);
+        var spell = InHand(game, new Artifact("Filtered spell", "{U}"));
+        var cost = TotalCost.OfMana(ManaCost.Parse("{U}"), ManaSpendContext.None);
+        var payment = PaymentContext.For(game.Alice);
+
+        var offer = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+        if (stateLimit is null)
+        {
+            Assert.Contains(spell.InstanceId, offer.CastableCardIds);
+            Assert.NotNull(Payment.Propose(cost, payment));
+            Assert.True(await game.CastAsync(game.Alice, spell));
+            Assert.True(forest.IsTapped);
+            Assert.True(filter.IsTapped);
+            Assert.Empty(diagnostics.Faults);
+            return;
+        }
+
+        Assert.DoesNotContain(spell.InstanceId, offer.CastableCardIds);
+        Assert.Null(Payment.Propose(cost, payment));
+        game.Services.Decisions.Seat(game.Alice, new AgentDecider(new ScriptedAgent()), SeatKind.Remote);
+
+        var humanOffer = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+        Assert.Contains(spell.InstanceId, humanOffer.CastableCardIds);
+        var request = new PaymentRequest(cost, payment, spell);
+        Assert.False(request.AutoPayAvailable);
+        Assert.Contains("Choose mana abilities", request.Options.AutoPayUnavailable!.Text);
+        Assert.False(forest.IsTapped);
+        Assert.False(filter.IsTapped);
+        Assert.StartsWith("Ordered mana search limit", Assert.Single(diagnostics.Faults).Context);
+    }
+
     /// <summary>The ten original duals and four shocklands.</summary>
     private static readonly string[] FourteenLands =
     [
