@@ -227,7 +227,9 @@ public static partial class FamilyAudit
         foreach (var reading in readings)
         foreach (var mutant in proof.Mutations(reading))
             if (!await proof.Kills(reading, mutant))
-                failures.Add(new(family.Id, FailureKind.MutantSurvives, $"{mutant} passes the check of {reading}"));
+                failures.Add(new(family.Id, FailureKind.MutantSurvives, Equals(mutant, reading)
+                    ? $"Mutation left the reading unchanged: {reading}"
+                    : $"{mutant} passes the check of {reading}"));
         return failures;
     }
 

@@ -7,7 +7,9 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.TestSupport;
+using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -56,27 +58,48 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 
         var run = new SimpleActivationGame(game, you, source, line);
         run.Arrange();
-        var copies = run.Printed.CopiesNextCast ? game.Record<Majik.Core.Domain.DomainEvents.SpellCopiedEvent>() : null;
+        var copies = run.Printed.CopiesNextCast ? game.Record<SpellCopiedEvent>() : null;
         if (source.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().SingleOrDefault() is { } ability
             && await run.ActivateAsync(ability))
         {
-            if (copies is not null) run.CheckPaid();
+            if (copies is not null)
+            {
+                run.CheckPaid();
+                if (run.Printed.Removes is { } cost)
+                {
+                    var counter = ActivationCostGame.Removing().Match(cost).Groups["counter"].Value;
+                    source.Counters.Count(ActivationCostGame.CounterOf(counter)).Should().Be(1, cost);
+                }
+
+                game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty("the ability has yet to resolve (CR 603.7a)");
+                var instruction = ability.Definition.Should().BeOfType<ActivatedAbilityDef>().Which.Effect
+                    .Should().BeOfType<EffectDef.CopyNextInstantOrSorcery>().Which;
+                instruction.UsesIt.Should().Be(line.Contains(", copy it", StringComparison.Ordinal), line);
+                instruction.Joined.Should().Be(line.Contains(" and you may choose new targets", StringComparison.Ordinal), line);
+            }
+
             await game.ResolveAsync();
         }
         scene.Facts["run"] = run;
         if (copies is not null)
         {
-            // An uninstalled line and a mere registration with the wrong event both fail this comparison.
-            await ScenarioKit.Cast(game, you, "Dark Ritual", "B");
+            run.Check();
+            await ScenarioKit.Cast(game, you, "Shock", "R", game.Bob);
+            game.Script(you).QueueTargets([you]);
             await game.ResolveAsync();
-            scene.Facts["delayed copies"] = copies.Count;
+            scene.Facts["delayed copies"] = copies;
         }
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
-        if (scene.Facts.TryGetValue("delayed copies", out var count))
-            ((int)count!).Should().Be(1);
+        if (scene.Facts.TryGetValue("delayed copies", out var events))
+        {
+            var copy = ((IReadOnlyList<SpellCopiedEvent>)events!).Should().ContainSingle().Which.Spell
+                .Should().BeOfType<Spell>().Which;
+            copy.Controller.Should().BeSameAs(scene.You);
+            copy.ChosenTargets.Should().ContainSingle().Which.Should().BeSameAs(scene.You);
+        }
         else
             ((SimpleActivationGame)scene.Facts["run"]!).Check();
     }
@@ -107,6 +130,25 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 yield return With(costs + effect.Replace("target artifact card", "target creature card", StringComparison.Ordinal));
             if (effect.Contains("target creature card", StringComparison.Ordinal))
                 yield return With(costs + effect.Replace("target creature card", "target artifact card", StringComparison.Ordinal));
+        }
+        else if (partition == SimpleInstructionRows.NextCastCopy)
+        {
+            const string it = ", copy it";
+            const string thatSpell = ", copy that spell";
+            const string joined = " and you may choose";
+            const string separate = ". You may choose";
+            yield return With(costs + (effect.Contains(it, StringComparison.Ordinal)
+                ? effect.Replace(it, thatSpell, StringComparison.Ordinal)
+                : effect.Replace(thatSpell, it, StringComparison.Ordinal)));
+            yield return With(costs + (effect.Contains(joined, StringComparison.Ordinal)
+                ? effect.Replace(joined, separate, StringComparison.Ordinal)
+                : effect.Replace(separate, joined, StringComparison.Ordinal)));
+            yield return With(costs + effect.Replace("may choose", "choose", StringComparison.Ordinal));
+            yield return With(costs + effect.Replace("spell this turn,", "spell next turn,", StringComparison.Ordinal));
+            if (costs.Contains("Remove three ", StringComparison.Ordinal))
+                yield return With(costs.Replace("Remove three ", "Remove two ", StringComparison.Ordinal) + effect);
+            if (costs.StartsWith("{T}, ", StringComparison.Ordinal))
+                yield return With(costs["{T}, ".Length..] + effect);
         }
         else if (partition == SimpleInstructionRows.CreatureToken)
         {
