@@ -27,6 +27,8 @@ public sealed class ReturnCostCardActivationFamily : ActivatedLineFamily
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
         effect == Return ? Instruction : null;
 
+    private protected override bool AcceptsEffect(EffectDef effect) => effect is EffectDef.ReturnCostCard;
+
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.AnotherNontokenCreature.Accepts(cost);
 

@@ -199,12 +199,10 @@ internal class ObjectCostSelection
         }
         var permanents = eligible.Cast<Permanent>().ToList();
         var kind = SacrificeCostPrompt.What(description, count, permanents);
-        var question = $"Choose {kind} to sacrifice ({description})";
-        return ReturnSacrificedUnder is not null
-            ? await SacrificeChoice.ChooseFromOrderedCostAsync(decisions, game, payer, permanents, count, question, ct, mayFinish)
-                .ConfigureAwait(false)
-            : await SacrificeChoice.ChooseForCostAsync(decisions, game, payer, permanents, count, question,
-                promptSource ?? Source, ct, mayFinish).ConfigureAwait(false);
+        if (ReturnSacrificedUnder is null)
+            permanents = SacrificeTradePolicy.LeastValuableFirst(permanents, promptSource ?? Source);
+        return await SacrificeChoice.ChooseFromOrderedCostAsync(decisions, game, payer, permanents, count,
+            $"Choose {kind} to sacrifice ({description})", ct, mayFinish).ConfigureAwait(false);
     }
 
     internal bool AllowsGroup(Player payer, IReadOnlyList<ICard> cards) =>

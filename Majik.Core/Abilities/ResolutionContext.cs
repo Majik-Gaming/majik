@@ -32,6 +32,37 @@ public sealed record ResolutionContext(
     IReadOnlyList<IReadOnlyList<object>> ChosenTargets,
     CancellationToken Ct = default)
 {
+    // Normal resolution has an optional agent. A payment move already has the decision channel.
+    private readonly object? _answerer = Agent;
+
+    public IPlayerAgent? Agent
+    {
+        get => _answerer as IPlayerAgent;
+        init => _answerer = value;
+    }
+
+    internal static ResolutionContext ForPayment(Player payer, IDecisions decisions, GameContext game,
+        IReadOnlyList<IReadOnlyList<object>> targets, ICard? source, ObjectRef? sourceObject, CancellationToken ct) =>
+        new(payer, null, game, targets, ct)
+        {
+            PaymentDecisions = new PaymentMoveDecisions(payer, decisions),
+            SourceCard = source,
+            SourceObject = sourceObject,
+        };
+
+    private IDecisions PaymentDecisions { init => _answerer = value; }
+
+    // CR 101.4, 616.1: the affected player orders replacements. Only the payer uses the payment channel.
+    private sealed class PaymentMoveDecisions(Player payer, IDecisions payment) : IDecisions
+    {
+        private IDecisions For(Player player) => ReferenceEquals(player, payer) ? payment : PlayerDecisions.Of(player);
+
+        public Task<TAnswer> Ask<TAnswer>(Decision<TAnswer> decision, CancellationToken ct = default) =>
+            For(decision.For).Ask(decision, ct);
+
+        public bool IsSeated(Player player) => For(player).IsSeated(player);
+    }
+
     internal Layers.DurationHistory? SourceHistory { get; init; }
     internal Layers.DurationHistory? ResolutionHistory { get; init; }
 
@@ -189,9 +220,9 @@ public sealed record ResolutionContext(
         get
         {
             var channel = Controller?.Game?.Services.Decisions;
-            Majik.Core.Decisions.IDecisions decisions = channel is null
+            var decisions = _answerer as IDecisions ?? (channel is null
                 ? new Majik.Core.Decisions.AgentDecisions(AgentFor)
-                : Agent is null ? channel : new Majik.Core.Decisions.AgentDecisions(HandedAgent, channel);
+                : Agent is null ? channel : new Majik.Core.Decisions.AgentDecisions(HandedAgent, channel));
             return EntryTarget is { } entrant ? Services.EntryBatch.ForDecision(EntryBatch, decisions, entrant) : decisions;
         }
     }
