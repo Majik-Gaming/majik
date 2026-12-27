@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
@@ -36,7 +35,7 @@ public sealed class AttackerPumpForecast
             for (var j = 0; j < abilities.Count; j++)
             {
                 if (abilities[j] is not TriggeredAbility { Definition: { } frame }
-                    || AttackerPumpRow.PumpOf(frame) is not { } pump) continue;
+                    || AttackerPump.Of(frame) is not { } pump) continue;
                 if (pump.Power is QuantityDef.OtherAttackingCreaturesSharingType) counted++;
                 else power += pump.Power.Printed.GetValueOrDefault();
                 toughness += pump.Toughness.Printed.GetValueOrDefault();
