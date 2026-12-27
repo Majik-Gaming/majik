@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Keywords;
@@ -149,11 +150,11 @@ public sealed partial class DemonstrateInAGameTests
         if (outcome == "original")
             await ScenarioKit.Cast(game, bob, "Counterspell", "UU", original);
         var copies = game.Record<SpellCopiedEvent>();
-        var choices = new List<string>();
+        var choices = new List<Decision>();
         game.Services.Decisions.Decided += entry =>
         {
             if (entry.Decision.Context.Prompt.StartsWith(Demonstrate.Keyword, StringComparison.Ordinal))
-                choices.Add(entry.Decision.GetType().Name);
+                choices.Add(entry.Decision);
         };
         game.Script(alice).QueueYesNo(outcome != "decline");
         if (outcome == "original")
@@ -170,7 +171,8 @@ public sealed partial class DemonstrateInAGameTests
 
         if (outcome == "original")
         {
-            Assert.Equal(["YesNo", "ChooseOne`1"], choices);
+            Assert.Collection(choices, decision => Assert.IsType<YesNo>(decision),
+                decision => Assert.IsType<ChooseOne<Player>>(decision));
             Assert.Equal(2, copies.Count);
             Assert.All(copies, copy => Assert.Same(original, copy.Original));
             Assert.Equal(["Hill Giant"], Tokens(alice));
@@ -178,7 +180,8 @@ public sealed partial class DemonstrateInAGameTests
         }
         else
         {
-            Assert.Equal(outcome == "decline" ? ["YesNo"] : Array.Empty<string>(), choices);
+            if (outcome == "decline") Assert.IsType<YesNo>(Assert.Single(choices));
+            else Assert.Empty(choices);
             Assert.Empty(copies);
             Assert.Equal(["Grizzly Bears"], Tokens(alice));
             Assert.Empty(Tokens(bob));

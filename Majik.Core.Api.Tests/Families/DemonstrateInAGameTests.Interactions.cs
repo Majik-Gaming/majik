@@ -35,7 +35,7 @@ public sealed partial class DemonstrateInAGameTests
         game.Place(carol, "Grizzly Bears");
         game.Place(game.Players[3], "Craw Wurm");
         for (var i = 0; i < extraCandidates; i++)
-            game.Place(game.Players[i % game.Players.Count], "Mountain");
+            game.Place(alice, "Mountain");
         await ScenarioKit.Cast(game, alice, Technique, "4U", castTarget);
         foreach (var seat in game.Players)
             game.SetAgent(seat, desktopBot ? Majik.Bot.BotSeat.Create(seat, "Burn", seed: 1) : new HeuristicBotAgent());
