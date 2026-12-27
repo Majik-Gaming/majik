@@ -82,7 +82,7 @@ internal static class SurvivalBlocks
         Player player, IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockerDeclaration> blocks,
         OpponentThreat.Harm alreadyTaken = default) =>
         (alreadyTaken + Taken(attackers, blocks)).Kills(player)
-        || attackers.Any(a => CommanderKills(player, a, Through(a, blocks)));
+        || attackers.Any(a => OpponentThreat.CommanderKills(player, a, Through(a, blocks)));
 
     public static bool KillsWithSharedBlocks(Player player, IReadOnlyList<Permanent> attackers, BlockPlan plan)
     {
@@ -94,14 +94,8 @@ internal static class SurvivalBlocks
             harm += OpponentThreat.HarmOf(attacker, damage);
             through[attacker] = through.GetValueOrDefault(attacker) + damage;
         });
-        return harm.Kills(player) || through.Any(hit => CommanderKills(player, hit.Key, hit.Value));
+        return harm.Kills(player) || through.Any(hit => OpponentThreat.CommanderKills(player, hit.Key, hit.Value));
     }
-
-    private static bool CommanderKills(Player player, Permanent attacker, int through) =>
-        through > 0
-        && player.Game?.Commanders is { } commanders
-        && commanders.Of(attacker) is { } commander
-        && commanders.CombatDamageDealt(commander.Card, player.Id) + through >= CommanderState.LethalCombatDamage;
 
     /// <summary>
     /// <paramref name="blocks"/>, with creatures from <paramref name="spare"/>
@@ -148,7 +142,7 @@ internal static class SurvivalBlocks
             // poison coming is lethal, the most counters, then the most damage.
             var poisoned = (alreadyTaken + Taken(attackers, completed)).PoisonsOut(player);
             var attacker = open
-                .OrderByDescending(a => CommanderKills(player, a, Through(a, completed)))
+                .OrderByDescending(a => OpponentThreat.CommanderKills(player, a, Through(a, completed)))
                 .ThenByDescending(a => poisoned ? OpponentThreat.HarmOf(a, Through(a, completed)).Poison : 0)
                 .ThenByDescending(a => Through(a, completed))
                 .First();
