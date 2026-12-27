@@ -100,6 +100,14 @@ A cast trigger for a spell with one or more targets captures the number of annou
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
+### Spells that ask when you cast them
+
+At CR 601.2i the cast stamp records the caster and whether they were the active player in a main phase.
+An added main phase is still a main phase (CR 505.1a). The stack may already hold an object.
+`IfCastDuringOwnMain` reads that spell's cast when resolving and compares the caster with its resolving controller
+(CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
+meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
+
 ### Adventures and Omens (CR 716, 721)
 
 A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a

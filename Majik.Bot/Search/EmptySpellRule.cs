@@ -45,10 +45,13 @@ internal static class EmptySpellRule
     /// <paramref name="pools"/>: target pools shared by one decision.
     /// </summary>
     public static bool DoesNothing(GameContext ctx, Player self, ICard card, bool free, int? freeX = null,
-        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null, IAlternativeCost? alternative = null)
+        TargetPools? pools = null, IReadOnlyList<IAdditionalCost>? additional = null, IAlternativeCost? alternative = null,
+        bool canWaitForOwnMain = false)
     {
         // CR 702.33g — a kicked cast is judged by the spell it announces.
         var announced = ctx.SpellDefinitions?.Invoke(card, self)?.AsAnnounced(additional);
+        if (canWaitForOwnMain && announced is { } definition && CastJudge.WaitsForOwnMainBonus(ctx, card, definition))
+            return true;
         var fixedX = freeX ?? (free && alternative is null ? 0 : null);
         if (announced is not null && !CastJudge.HasPayableAim(ctx, card, announced, alternative, additional, fixedX,
             withoutPayingManaCost: free && alternative is null)) return true;
@@ -201,6 +204,8 @@ internal static class EmptySpellRule
     {
         public Impact Effect(EffectDef effect)
         {
+            if (effect is EffectDef.IfCastDuringOwnMain guarded)
+                return Selected(guarded) is { } branch ? Effect(branch) : Impact.Empty;
             if (effect is EffectDef.Sequence sequence)
             {
                 // A removal that could only take the bot's own is not paid for by the life, card or token beside it; nor,
@@ -236,11 +241,16 @@ internal static class EmptySpellRule
             };
         }
 
+        private EffectDef? Selected(EffectDef.IfCastDuringOwnMain effect) =>
+            Ctx.IsOwnMainPhase(Self) ? effect.DuringMain : effect.Otherwise;
+
         /// <summary>Whether the spell is for a moment that has not come: casting it now would only hurt its caster or
         /// waste the card, whatever else it does (a card drawn beside a bounce does not pay for one's own creature).
         /// Tapping and preventing damage are judged only when they are the whole spell.</summary>
         public bool Waits(EffectDef effect, bool alone)
         {
+            if (effect is EffectDef.IfCastDuringOwnMain guarded)
+                return Selected(guarded) is { } branch && Waits(branch, alone);
             if (effect is EffectDef.Sequence sequence)
             {
                 foreach (var step in sequence.Steps)

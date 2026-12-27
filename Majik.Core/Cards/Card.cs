@@ -111,12 +111,19 @@ public partial class Card : ICard
     internal Guid? CasterSeatId => _object?.Cast?.CasterSeatId;
 
     // CR 601.2i, 400.7d. The cast belongs to the object and survives as it resolves into a permanent.
-    internal void StampCast(Guid casterSeatId)
+    internal void StampCast(Guid casterSeatId, bool duringOwnMainPhase)
     {
         var cast = CastWrite;
         cast.WasCast = true;
         cast.CasterSeatId = casterSeatId;
+        cast.WasCastDuringOwnMainPhase = duringOwnMainPhase;
     }
+
+    // CR 109.5, 400.7, 601.2i. Read the cast of this stack object for its resolving controller.
+    internal bool WasCastInOwnMainBy(ObjectRef? spell, Player controller) =>
+        Zone == ZoneType.Stack && spell == Ref
+        && _object?.Cast is { WasCastDuringOwnMainPhase: true, CasterSeatId: { } caster }
+        && caster == controller.Id;
 
     internal void SetPermanentGiftRecipient(Guid recipient) => CastWrite.PermanentGiftRecipientId = recipient;
 

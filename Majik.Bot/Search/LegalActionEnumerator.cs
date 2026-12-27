@@ -210,7 +210,7 @@ internal static class LegalActionEnumerator
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)
-                : null, pools: pools, additional: cast.AdditionalCosts, alternative: cast.AlternativeCost);
+                : null, pools: pools, additional: cast.AdditionalCosts, alternative: cast.AlternativeCost, canWaitForOwnMain: true);
 
     /// <summary>The card an evoke or pitch cost exiles from hand, if any.</summary>
     private static string OffspringSelection(PriorityAction.CastSpell cast) =>
