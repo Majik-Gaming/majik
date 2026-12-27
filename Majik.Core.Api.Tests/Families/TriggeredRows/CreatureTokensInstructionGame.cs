@@ -40,19 +40,22 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     {
         if (!Wordings.TryGetValue(words, out var token))
         {
-            var sizes = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
-                .OfType<TriggeredAbility>().Where(firing => firing.Source == source)
-                .Select(firing => firing.TriggeringCastManaSpent ?? 1).ToArray();
+            var usesPayment = words == ExileCreatedTokensEffectGame.VariableWords;
+            var payments = usesPayment
+                ? game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+                    .OfType<TriggeredAbility>().Where(firing => firing.Source == source)
+                    .Select(firing => firing.TriggeringCastManaSpent!.Value).Order().ToArray()
+                : [];
             return times =>
             {
                 var delayed = ExileCreatedTokensEffectGame.Waiting(game, you).ToArray();
                 Assert.Equal(times, delayed.Length);
-                var expected = sizes.Take(times).Order().ToArray();
+                if (usesPayment) Assert.Equal(times, payments.Length);
                 var actual = delayed.Select(firing => Assert.IsAssignableFrom<Permanent>(Assert.Single(firing.About.StillThere)))
                     .OrderBy(entrant => entrant.GetEffectivePower()).ToArray();
                 for (var index = 0; index < actual.Length; index++)
                 {
-                    var printed = ExileCreatedTokensEffectGame.TokenOf(words, expected[index])!;
+                    var printed = ExileCreatedTokensEffectGame.TokenOf(words, usesPayment ? payments[index] : 1)!;
                     printed.Compare(you, [actual[index]], 1);
                 }
             };
