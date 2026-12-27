@@ -32,17 +32,17 @@ public sealed partial class FixedDividedDamageInAGameTests
         Assert.Equal(4, targets.TargetsView.MaxTargets);
         var walls = live.Bob.Zones.Battlefield.CardsView.Select(card => card.InstanceId).ToArray();
         var count = live.Log.Count;
-        await Refuse(new ChooseTargetsCommand([walls[0], walls[0]]), "same target twice");
-        await Refuse(new ChooseTargetsCommand([.. walls, live.Alice.Id, live.Bob.Id]), "at most 4");
+        await Refuse(live, new ChooseTargetsCommand([walls[0], walls[0]]), "same target twice");
+        await Refuse(live, new ChooseTargetsCommand([.. walls, live.Alice.Id, live.Bob.Id]), "at most 4");
         Assert.Equal(count, live.Log.Count);
 
         var division = await Answer(live, prompts, targets, new ChooseTargetsCommand([walls[0], live.Bob.Id]));
         Assert.Equal(4, division.DamageDivisionView!.TotalDamage);
         Assert.Equal(new[] { walls[0], live.Bob.Id }, division.DamageDivisionView.Targets.Select(target => target.TargetId));
         count = live.Log.Count;
-        await Refuse(Split(walls[0], live.Bob.Id, 4, 0), "at least 1");
-        await Refuse(Split(walls[0], live.Bob.Id, 3, 2), "add up to 5");
-        await Refuse(Split(walls[0], walls[0], 3, 1), "duplicate recipient");
+        await Refuse(live, Split(walls[0], live.Bob.Id, 4, 0), "at least 1");
+        await Refuse(live, Split(walls[0], live.Bob.Id, 3, 2), "add up to 5");
+        await Refuse(live, Split(walls[0], walls[0], 3, 1), "duplicate recipient");
         Assert.Equal(count, live.Log.Count);
 
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
@@ -55,6 +55,8 @@ public sealed partial class FixedDividedDamageInAGameTests
         Assert.Equal(division.PlayerId, restored.PlayerId);
         Assert.Equal(division.DamageDivisionView.Targets, restored.DamageDivisionView!.Targets);
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
+        await Refuse(replay, Split(walls[0], replay.Bob.Id, 4, 0), "at least 1");
+        Assert.Equal(count, replay.Log.Count);
 
         var answer = Split(walls[0], live.Bob.Id, 3, 1);
         var originalHits = await Deal(live, prompts, division, answer);
@@ -74,11 +76,16 @@ public sealed partial class FixedDividedDamageInAGameTests
             GameFacade.FromSnapshot(corrupt, () => Position(seats)).WaitAsync(HangGuard.Bound));
         Assert.Contains("add up to 3", error.Message, StringComparison.Ordinal);
 
-        async Task Refuse(GameCommand command, string message)
+        static async Task Refuse(GameFacade game, GameCommand command, string message)
         {
+            var agent = game.AliceAgent();
+            var pending = agent.PendingPayload;
+            Assert.NotNull(pending);
             var problem = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-                live.SubmitAsync(command with { PlayerId = live.Alice.Id }).WaitAsync(HangGuard.Bound));
+                game.SubmitAsync(command with { PlayerId = game.Alice.Id }).WaitAsync(HangGuard.Bound));
             Assert.Contains(message, problem.Message, StringComparison.Ordinal);
+            Assert.True(agent.HasPending);
+            Assert.Same(pending, agent.PendingPayload);
         }
     }
 

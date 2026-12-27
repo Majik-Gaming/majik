@@ -93,7 +93,8 @@ public sealed record SpellDef : IDefinitionData
                     : announcedVariant || SpellCopyPolicy.Of(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
-                DamageDivision: divided?.Division)
+                DamageDivision: divided is { Amount: QuantityDef.Fixed }
+                    ? divided.Division with { ValidateOnSubmit = true } : divided?.Division)
                 { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
         }
 

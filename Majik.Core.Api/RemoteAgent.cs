@@ -28,7 +28,7 @@ namespace Majik.Core.Api;
 /// </summary>
 public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPickScreen, Majik.Core.Decisions.IEntryPromptScreen,
     Majik.Core.Decisions.IRememberableQuestionScreen,
-    INumberPromptScreen, IDamageDivisionPromptScreen, IHandPickScreen, ICorrectionDecider, IPendingDecision
+    INumberPromptScreen, IHandPickScreen, ICorrectionDecider, IPendingDecision
 {
     private readonly Player _player;
     private readonly Func<Guid, ICard?>? _cardLookup;
@@ -2398,7 +2398,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         CancellationToken ct = default) =>
         PresentDivision(source, totalDamage, targets, combat: null, correction: null, ct);
 
-    Task<IReadOnlyList<int>> IDamageDivisionPromptScreen.ShowDivisionAsync(Distribute division, CancellationToken ct) =>
+    Task<IReadOnlyList<int>> INumberPromptScreen.ShowDivisionAsync(Distribute division, CancellationToken ct) =>
         PresentDivision(division.Context.Source!, division.Total, division.Recipients, combat: null, correction: null, ct,
             announced: division);
 

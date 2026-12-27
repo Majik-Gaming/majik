@@ -267,7 +267,7 @@ public static class TargetCollection
                     try
                     {
                         division = await DamageDivisionDefaults.PromptThroughAsync(decisions, controller, ctx, source,
-                            total, collected[slot], game is not null ? boundary : default, ct)
+                            divisionSpec, total, collected[slot], game is not null ? boundary : default, ct)
                             .ConfigureAwait(false);
                         answered = true;
                     }
