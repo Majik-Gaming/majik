@@ -25,7 +25,8 @@ internal sealed class WhereXRow : TriggerInstructionRow
 
     /// <summary>Whether the frame's X is the row's, and the pair is one of the product's.</summary>
     internal static bool Binds(TriggeredAbilityDef frame) =>
-        frame.Effect is EffectDef.WhereX { Then: EffectDef.Instructions } && WatchedEventPartition.Matches(frame);
+        frame.Effect is EffectDef.WhereX { Then: EffectDef.Instructions } && WatchedEventPartition.Matches(frame)
+        || AttackHistoryExileRow.Matches(frame);
 
     internal override TriggerOffer Needs(EffectDef effect) =>
         CountedAmountRow.ReadsTheSource(((EffectDef.WhereX)effect).Amount) ? TriggerOffer.Source : TriggerOffer.None;

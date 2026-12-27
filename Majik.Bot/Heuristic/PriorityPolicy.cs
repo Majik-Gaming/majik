@@ -169,7 +169,8 @@ public class PriorityPolicy
         foreach (var (action, projected) in EnumerateCandidates(ctx, self, current))
         {
             candidates.Add((action, projected, LabelFor(action)));
-            if (projected > bestScore)
+            if (projected > bestScore || projected == bestScore && best is not PriorityAction.PassAction
+                && LegalActionEnumerator.ExileDeadline(action) < LegalActionEnumerator.ExileDeadline(best))
             {
                 bestScore = projected;
                 best = action;

@@ -186,7 +186,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // flood of "rejected PlayLand" lines over a long game. LandPlayAvailable
         // is the engine's live LandDropTracker truth (handles extra-drop caps).
         if (!ctx.LandPlayAvailable) return null;
-        var land = ctx.Self.Zones.Hand.GetCards()
+        var exile = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
+            .Where(c => !_failedThisTurn.Contains(c.InstanceId));
+        var land = exile.Where(c => Keywords.ExilePlayWindow.Of(c) != int.MaxValue)
+            .OrderBy(Keywords.ExilePlayWindow.Of).FirstOrDefault() ?? ctx.Self.Zones.Hand.GetCards()
             .FirstOrDefault(c => CurrentCharacteristics.HasType(c, CardType.Land)
                 && !_failedThisTurn.Contains(c.InstanceId));
 
@@ -212,8 +215,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
         if (land == null)
         {
-            var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-                .FirstOrDefault(c => !_failedThisTurn.Contains(c.InstanceId));
+            var exileLand = exile.FirstOrDefault();
             if (exileLand != null) land = exileLand;
         }
 
@@ -288,7 +290,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         // The shared judge costs more than the bids, so it is asked from the best one down until one passes.
-        var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault(b => !CastJudge.AsAnnounced(
+        var best = bids.OrderByDescending(b => b.Priority).ThenBy(b => Keywords.ExilePlayWindow.Of(b.Card))
+            .FirstOrDefault(b => !CastJudge.AsAnnounced(
             ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;

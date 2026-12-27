@@ -1536,6 +1536,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastNotAsInset = false;
+        RuntimeExilePlayWindow = null;
     }
 
     /// <summary>
@@ -1573,6 +1574,12 @@ public partial class Card : ICard
         private set => PermissionWrite.RuntimeExileCastNotAsInset = value;
     }
 
+    internal Keywords.ExilePlayWindow? RuntimeExilePlayWindow
+    {
+        get => _object?.Permissions?.RuntimeExilePlayWindow;
+        set => PermissionWrite.RuntimeExilePlayWindow = value;
+    }
+
     /// <summary>CR 712.6a — the object standing in for a double-faced card while
     /// its back face is cast or played is that card: the permissions to cast it
     /// are its too.</summary>
@@ -1589,6 +1596,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastNotAsInset = false;
+        RuntimeExilePlayWindow = null;
     }
 
     /// <summary>

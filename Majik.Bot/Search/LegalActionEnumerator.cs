@@ -59,7 +59,10 @@ internal static class LegalActionEnumerator
             .Select(g => g.OrderBy(c => ApproxCmc(GivenUp(c)!)).First())
             .ToHashSet(ReferenceEqualityComparer.Instance);
 
-        foreach (var action in offered)
+        // Visit expiring exile plays first so the single land branch and equally ranked casts use them first.
+        var actions = offered.Any(action => ExileDeadline(action) != int.MaxValue)
+            ? offered.OrderBy(ExileDeadline).AsEnumerable() : offered;
+        foreach (var action in actions)
         {
             // #3925 — the bot does not pay its last life (CR 119.4 allows it).
             if (Majik.Core.Players.Agents.BotLifePolicy.Refuses(action, self, ctx.AllPlayers, ctx.ActivePlayer)) continue;
@@ -181,6 +184,13 @@ internal static class LegalActionEnumerator
         }
         return result;
     }
+
+    internal static int ExileDeadline(PriorityAction action) => action switch
+    {
+        PriorityAction.PlayLand land => Majik.Core.Keywords.ExilePlayPermission.PlayPriority(land.Land),
+        PriorityAction.CastSpell cast => Majik.Core.Keywords.ExilePlayPermission.PlayPriority(cast.Card),
+        _ => int.MaxValue,
+    };
 
     /// <summary>
     /// #3895 — the bot's own target choice (<see cref="Heuristic.TargetPolicy"/>),

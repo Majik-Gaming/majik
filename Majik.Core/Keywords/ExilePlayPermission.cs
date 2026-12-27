@@ -48,6 +48,29 @@ public enum ExilePlayExpiry
     UntilYourNextEndStep,
 }
 
+/// <summary>The deadline of a timed grant on the current exiled object.</summary>
+internal readonly record struct ExilePlayWindow(ExilePlayExpiry Expiry, bool FinalTurn)
+{
+    internal int Priority => (Expiry, FinalTurn) switch
+    {
+        (ExilePlayExpiry.UntilYourNextEndStep, true) => 0,
+        (ExilePlayExpiry.EndOfTurn, _) or (ExilePlayExpiry.EndOfYourNextTurn, true) => 1,
+        (ExilePlayExpiry.UntilYourNextEndStep, false) => 2,
+        _ => 3,
+    };
+
+    internal string Words => (Expiry, FinalTurn) switch
+    {
+        (ExilePlayExpiry.UntilYourNextEndStep, true) => "until your end step",
+        (ExilePlayExpiry.UntilYourNextEndStep, false) => "until your next end step",
+        (ExilePlayExpiry.EndOfYourNextTurn, false) => "until the end of your next turn",
+        _ => "until end of turn",
+    };
+
+    internal static int Of(ICard card) => card is Card { Zone: Zones.ZoneType.Exile, RuntimeExilePlayWindow: { } window }
+        ? window.Priority : int.MaxValue;
+}
+
 /// <summary>
 /// CR 118.9 — reusable "exile this card and grant a TEMPORARY play/cast
 /// permission with an expiry moment" primitive.
@@ -86,6 +109,9 @@ public enum ExilePlayExpiry
 /// </summary>
 public static class ExilePlayPermission
 {
+    /// <summary>Order equally useful legal plays by deadline, with undated plays last.</summary>
+    public static int PlayPriority(ICard card) => ExilePlayWindow.Of(card);
+
     /// <summary>
     /// Stamp a temporary play/cast permission on <paramref name="exiledCard"/>
     /// for <paramref name="caster"/> at <paramref name="price"/>, and — when
@@ -119,7 +145,18 @@ public static class ExilePlayPermission
         bool spendAsAnyColor = false)
     {
         var revoke = Grant(exiledCard, caster, price, spendAsAnyColor);
-        ScheduleRevocation(caster, expiry, eventBus, revoke);
+        var granted = exiledCard.Ref;
+        var game = caster.Game;
+        var finalTurn = expiry == ExilePlayExpiry.EndOfTurn
+            || expiry == ExilePlayExpiry.UntilYourNextEndStep && game?.Services.Effects.ActivePlayer == caster
+            && game.CurrentStep < StepStateType.End;
+        exiledCard.RuntimeExilePlayWindow = new ExilePlayWindow(expiry, finalTurn);
+        ScheduleRevocation(caster, expiry, eventBus, revoke, () =>
+        {
+            if (exiledCard.Ref == granted && ReferenceEquals(exiledCard.RuntimeExileCastAllowedCaster, caster)
+                && exiledCard.RuntimeExilePlayWindow is { } window)
+                exiledCard.RuntimeExilePlayWindow = window with { FinalTurn = true };
+        });
         return revoke;
     }
 
@@ -188,7 +225,10 @@ public static class ExilePlayPermission
         Player caster,
         ExilePlayExpiry expiry,
         IEventBus? eventBus,
-        Action revoke)
+        Action revoke) => ScheduleRevocation(caster, expiry, eventBus, revoke, null);
+
+    private static void ScheduleRevocation(Player caster, ExilePlayExpiry expiry, IEventBus? eventBus, Action revoke,
+        Action? onFinalTurn)
     {
         ArgumentNullException.ThrowIfNull(caster);
         ArgumentNullException.ThrowIfNull(revoke);
@@ -198,7 +238,12 @@ public static class ExilePlayPermission
         var laterTurnBegan = false;
         Action<TurnStartedEvent>? onTurn = null;
         Action<StepStartedEvent>? onStep = null;
-        onTurn = _ => laterTurnBegan = true;
+        onTurn = e =>
+        {
+            if (!ReferenceEquals(e.Player, caster)) return;
+            laterTurnBegan = true;
+            onFinalTurn?.Invoke();
+        };
         onStep = e =>
         {
             var ends = expiry switch
