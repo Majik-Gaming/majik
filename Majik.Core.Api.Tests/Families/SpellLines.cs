@@ -30,7 +30,10 @@ internal static class SpellLines
         game.Services.Stack.GetAll().Should().BeEmpty();
         var text = row.OracleText ?? "";
         var own = text.Contains("exile", StringComparison.OrdinalIgnoreCase) || text.Contains("into its owner's library", StringComparison.Ordinal);
-        if (!own) card.Zone.Should().Be(ZoneType.Graveyard, $"{row.Name} is put into its owner's graveyard as it finishes resolving (CR 608.2n)");
+        if (ReboundKeywordProofTests.HasPrintedRebound(row))
+            card.Zone.Should().Be(ZoneType.Exile, $"{row.Name} rebounded from the hand (CR 702.88a)");
+        else if (!own)
+            card.Zone.Should().Be(ZoneType.Graveyard, $"{row.Name} is put into its owner's graveyard as it finishes resolving (CR 608.2n)");
         else card.Zone.Should().NotBe(ZoneType.Stack).And.NotBe(ZoneType.Hand);
     }
 

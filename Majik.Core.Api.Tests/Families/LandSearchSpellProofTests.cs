@@ -174,7 +174,8 @@ public sealed class LandSearchSpellProofTests(ITestOutputHelper output)
         }
 
         spell.Definition!.Faces[0].Spell.Should().Be(Family.DefineSpell(reading));
-        spell.Zone.Should().Be(replacement is null ? ZoneType.Graveyard : ZoneType.Exile);
+        var destination = ReferenceEquals(owner, you) ? ReboundKeywordProofTests.HandCastDestination(row) : ZoneType.Graveyard;
+        spell.Zone.Should().Be(replacement is null ? destination : ZoneType.Exile);
         owner.Zones.GetZone(spell.Zone).GetCards().Should().Contain(spell);
     }
 

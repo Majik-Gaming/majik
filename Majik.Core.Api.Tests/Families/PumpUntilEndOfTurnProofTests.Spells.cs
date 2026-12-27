@@ -143,6 +143,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         if (team && variant is Variant.ControlChange or Variant.Copy) Stats(theirs).Should().Be((3 + p, 3 + t));
         if (team) CombatAbilities.HasKeyword(yours, "Haste").Should().BeFalse();
         foreach (var bystander in third) Stats(bystander).Should().Be((3, 3));
+        if (!omitLine && variant != Variant.ControlChange && ReboundKeywordProofTests.HasPrintedRebound(row))
+            game.Script(you).QueueYesNo(false);
         await game.RunTurnAsync(you);
         Stats(affected).Should().Be((initial, initial));
         if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();

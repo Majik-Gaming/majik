@@ -205,6 +205,11 @@ public static class DefinitionBuild
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
+                // CR 702.88a. The typed marker is read as the instant or sorcery resolves.
+                case AbilityDef.Keyword { Name: Rebound.Keyword, Value: null }
+                    when printed.Types.Contains(CardType.Instant) || printed.Types.Contains(CardType.Sorcery):
+                    if (markers) frames.Add(new KeywordAbility(Rebound.Keyword, card, owner));
+                    break;
                 // CR 702.40, 702.144. These triggers function while the card is a spell.
                 case AbilityDef.Keyword { Name: StormHelper.Keyword or Demonstrate.Keyword, Value: null } spellKeyword:
                     if (markers) frames.Add(new KeywordAbility(spellKeyword.Name, card, owner));

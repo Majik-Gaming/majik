@@ -15,6 +15,7 @@ internal sealed class HoldUntapSpellGame : BoardSpellGame
     internal override IEnumerable<string> OtherWords =>
     [
         "tap up to two target creatures", "tap target creature. It doesn't untap during your next untap step",
+        "tap target creature. It doesn't untap during its controller's next untap step",
         "tap all creatures. Those creatures don't untap during their controller's next untap step",
     ];
 

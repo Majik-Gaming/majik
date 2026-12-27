@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+tap-for-mana	counted mana of one color	Baseline	passed	TapForManaProofTests.Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach	-
+tap-for-mana	counted mana of one color	ControlChange	passed	TapForManaProofTests.ControlChange_TheControllerAndNotTheOwnerGetsTheMana	-
+tap-for-mana	counted mana of one color	LastKnownInformation	excluded	-	CR 605.3b: unrestricted mana is made immediately and does not read its source when spent
+tap-for-mana	counted mana of one color	ThreeSeats	passed	TapForManaProofTests.ThreeSeats_OnlyTheThirdSeatGetsTheMana	-
+tap-for-mana	counted mana of one color	Replacement	passed	BeaconManaInAGameTests.ReplacementChangesAllManaOfTheChosenColor	-
+tap-for-mana	counted mana of one color	Copy	passed	TapForManaProofTests.Copy_ATokenCopysControllerGetsTheMana	-

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Staggershock	hash	38bff96557377201	
-Staggershock	0	-	{2}{R} Instant
+Staggershock	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
 Staggershock	1	family:damage-to-any-target(2)	Staggershock deals 2 damage to any target.
-Staggershock	2	-	Rebound
+Staggershock	2	family:rebound(1)	Rebound

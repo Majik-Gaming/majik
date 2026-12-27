@@ -1,0 +1,5 @@
+card	line	proved by	text
+Profound Journey	hash	8b523bd99dc9908d	
+Profound Journey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Sorcery
+Profound Journey	1	family:graveyard-return-spell(battlefield;target permanent card)	Return target permanent card from your graveyard to the battlefield.
+Profound Journey	2	family:rebound(1)	Rebound

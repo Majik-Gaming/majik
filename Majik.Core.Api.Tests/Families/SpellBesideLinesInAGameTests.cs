@@ -103,6 +103,8 @@ public sealed partial class SpellBesideLinesInAGameTests
             if (line.Text.StartsWith("Kicker ", StringComparison.Ordinal)) continue;
             else if (StormKeywordProofTests.ReadsStorm(row, line))
                 await StormKeywordProofTests.PlayAtSeats(name, seats);
+            else if (ReboundKeywordProofTests.ReadsRebound(row, line))
+                await ReboundKeywordProofTests.PlayAtSeats(name, seats);
             else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))
                 await DemonstrateInAGameTests.PlayBothCopies(name, seats);
             else if (Cycling().Match(line.Text) is { Success: true } cycling)
@@ -269,7 +271,7 @@ public sealed partial class SpellBesideLinesInAGameTests
                 ? ZoneType.Exile : ZoneType.Graveyard);
         if (payment is not null) payment.Zone.Should().Be(ZoneType.Graveyard);
         others.Where(p => p != payment && p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
-        card.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(row));
     }
 
     private static async Task Damages(CardEntity row, LineReading reading, int seats)
@@ -315,7 +317,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
 
         GraveyardReturnSpellGame.Returned(picked, others, you, reading);
-        card.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(row));
     }
 
     private static async Task Cycles(string name, string cost, int seats)
@@ -489,7 +491,7 @@ public sealed partial class SpellBesideLinesInAGameTests
         await game.ResolveAsync();
 
         check();
-        card.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(row));
     }
 
     // CR 702.180a: cast from the graveyard for its harmonize cost, it does what its paragraph says and is exiled.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Void Squall	hash	f6a590465816190f	
+Void Squall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Void Squall	1	family:spell-instruction(return-to-hand;return target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand.
+Void Squall	2	family:rebound(1)	Rebound

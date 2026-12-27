@@ -280,9 +280,10 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(4)]
-    [InlineData(20)]
-    public void StableCountsHaveTheSameSearchStatesAndPlansAsFixedOutput(int sources)
+    [InlineData(4, false)]
+    [InlineData(20, false)]
+    [InlineData(20, true)]
+    public void StableCountsHaveTheSameSearchStatesAndPlansAsFixedOutput(int sources, bool twoAbilities)
     {
         ((bool Pays, bool Impossible, long States, string Plan) Result, string Position, long Bytes)
             Measure(bool counted)
@@ -294,8 +295,18 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
             game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Bob.Id);
             game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Carol.Id);
             var frame = counted ? null : new TapManaDef(Seq.Of("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"));
-            Put(game, you, frame);
-            Put(game, you, frame);
+            for (var i = 0; i < 2; i++)
+            {
+                if (!twoAbilities)
+                {
+                    Put(game, you, frame);
+                    continue;
+                }
+                var builder = CardDefinition.Artifact(FixtureName, "{0}")
+                    .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}")))
+                    .WithAbility(frame ?? new TapManaDef(default, Counted: new(new QuantityDef.OpponentsAttackedThisTurn())));
+                game.Place(you, DefinitionBuild.Build(builder.Build(), you));
+            }
             for (var i = 2; i < sources; i++)
                 ((Permanent)game.Place(you, i % 2 == 0 ? "Forest" : "Lotus Guardian")).ClearSummoningSickness();
 
@@ -329,7 +340,7 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
         Assert.True(fixedResult.Result.Impossible);
         Assert.Equal(fixedResult.Result, countedResult.Result);
         Assert.InRange(countedResult.Result.States, 0, 1024);
-        output.WriteLine($"{sources} sources, {countedResult.Result.States} states. Fixed and counted: "
+        output.WriteLine($"{sources} sources, two abilities: {twoAbilities}, {countedResult.Result.States} states. Fixed and counted: "
             + $"{fixedResult.Bytes} / {countedResult.Bytes} B per sample.");
     }
 

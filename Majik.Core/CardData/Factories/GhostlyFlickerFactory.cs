@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///    return those cards to the battlefield under your control."
 ///
 /// Ghostly Flicker is the two-target, self-blink ("flicker") variant in the
-/// <see cref="EphemerateFactory"/> / <see cref="FlickerwispFactory"/> family.
+/// Ephemerate / <see cref="FlickerwispFactory"/> family.
 /// Unlike Ephemerate (single creature) it targets exactly two permanents
 /// drawn from the artifact/creature/land types you control, and unlike
 /// Flickerwisp it returns the cards immediately in the same resolution (no
@@ -138,7 +138,7 @@ public static class GhostlyFlickerFactory
     /// <summary>
     /// Exile then immediately return one chosen permanent under the caster's
     /// control (CR 701.21 + CR 614). Mirrors the raw owner-routed zone moves in
-    /// <see cref="EphemerateFactory.BuildSpellDefinition"/>.
+    /// Ephemerate's spell.
     /// </summary>
     private static async ValueTask BlinkAsync(object raw, Player caster, ResolutionContext rc)
     {

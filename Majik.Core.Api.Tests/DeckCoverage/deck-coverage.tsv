@@ -372,7 +372,7 @@ EldraziTron	sideboard	Warping Wail	2	works
 EldraziTron	sideboard	Wurmcoil Engine	1	works	
 EsperBlink	main	Boggart Trawler	1	cannot tell	line 1 (no oracle text in the card data)
 EsperBlink	main	Emperor of Bones	3	works	
-EsperBlink	main	Ephemerate	3	cannot tell	line 2 Rebound
+EsperBlink	main	Ephemerate	3	works	
 EsperBlink	main	Fatal Push	3	works	
 EsperBlink	main	Flickerwisp	1	works	
 EsperBlink	main	Flooded Strand	4	works	
@@ -407,7 +407,7 @@ EsperBlink	sideboard	Wrath of God	1	works
 GoryoVengeance	main	Atraxa, Grand Unifier	4	works	
 GoryoVengeance	main	Breeding Pool	1	works	
 GoryoVengeance	main	Emperor of Bones	1	works	
-GoryoVengeance	main	Ephemerate	4	cannot tell	line 2 Rebound
+GoryoVengeance	main	Ephemerate	4	works	
 GoryoVengeance	main	Faithful Mending	2	works	
 GoryoVengeance	main	Flooded Strand	4	works	
 GoryoVengeance	main	Force of Negation	3	works	
