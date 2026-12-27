@@ -9,5 +9,6 @@ internal sealed class LookForSubtypeCreatureToBattlefieldCase : RecordCase<Effec
 
     internal override IEnumerable<object> Different() =>
         [new EffectDef.LookForSubtypeCreatureToBattlefield(7, CardSubtype.Dragon),
-         new EffectDef.LookForSubtypeCreatureToBattlefield(8, CardSubtype.Dinosaur)];
+         new EffectDef.LookForSubtypeCreatureToBattlefield(8, CardSubtype.Dinosaur),
+         new EffectDef.LookForSubtypeCreatureToBattlefield(8, Seq.Of(CardSubtype.Dragon, CardSubtype.Warrior))];
 }

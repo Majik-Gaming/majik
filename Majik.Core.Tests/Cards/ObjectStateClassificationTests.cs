@@ -419,8 +419,10 @@ public class ObjectStateClassificationTests
         // has announced. CR 400.7d — a resolving permanent: how it was cast.
         if (to == ZoneType.Stack)
         {
-            next.Cast.Should().BeEquivalentTo(old.Cast!, options => options.Excluding(cast => cast.CasterSeatId));
+            next.Cast.Should().BeEquivalentTo(old.Cast!, options => options
+                .Excluding(cast => cast.CasterSeatId).Excluding(cast => cast.WasCastDuringOwnMainPhase));
             next.Cast!.CasterSeatId.Should().BeNull("only the committed cast names its caster (CR 601.2i)");
+            next.Cast.WasCastDuringOwnMainPhase.Should().BeFalse("the new spell has not been cast yet (CR 601.2i)");
             old.Cast!.CasterSeatId.Should().NotBeNull("the old object's cast is still known (CR 608.2h)");
         }
         else

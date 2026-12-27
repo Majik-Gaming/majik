@@ -10,6 +10,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -31,6 +32,12 @@ public sealed class AttackedOpponentsReductionLineGames
     [SecondEffectCase]
     public Task AttackingThenCastingWithAnotherReducer(int seats) => Play(FastForward, seats);
 
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Own the Day", 2)]
+    [InlineData("Own the Day", 4)]
+    public Task TheDiscountPaysForTheExtraCombatSpell(string name, int seats) => Play(name, seats);
+
     internal static async Task Play(string name, int seats)
     {
         var deck = new TestSeat(Deck: Deck);
@@ -43,7 +50,9 @@ public sealed class AttackedOpponentsReductionLineGames
         var second = (Permanent)game.Place(alice, "Grizzly Bears");
         game.Place(alice, "Goblin Electromancer");
         var opponents = game.Players.Skip(1).Select(player => (Permanent)game.Place(player, "Llanowar Elves")).ToArray();
-        var lands = Enumerable.Range(0, 4).Select(i => (Land)game.Place(alice, i == 0 ? "Mountain" : "Wastes")).ToArray();
+        var printed = ManaCost.Parse(spell.ManaCost!);
+        var lands = Enumerable.Range(0, printed.TotalValue - 1)
+            .Select(i => (Land)game.Place(alice, i < printed.Red ? "Mountain" : "Wastes")).ToArray();
         var multiplayer = game.Players.Count >= 4;
         game.Script(alice).QueueAttackers(new CombatPlan([new(first, bob), new(second, multiplayer ? game.Carol : bob)]));
         var prices = new List<string>();
@@ -68,12 +77,15 @@ public sealed class AttackedOpponentsReductionLineGames
 
         await game.RunTurnAsync(alice);
 
-        Assert.Equal(["{3}{R}", multiplayer ? "{1}{R}" : "{2}{R}"], prices);
-        Assert.Equal(multiplayer ? 2 : 3, lands.Count(land => land.IsTapped));
+        var before = printed.WithGeneric(printed.Generic - 1);
+        var after = before.WithGeneric(before.Generic - (multiplayer ? 2 : 1));
+        Assert.Equal([before.ToBraceString(), after.ToBraceString()], prices);
+        Assert.Equal(after.TotalValue, lands.Count(land => land.IsTapped));
         Assert.Equal(multiplayer, bob.HasLost);
         Assert.Null(game.Game.GoaderIdsInTurnOrder(first));
-        Assert.All(opponents.Skip(multiplayer ? 1 : 0),
-            creature => Assert.Equal([alice.Id], game.Game.GoaderIdsInTurnOrder(creature)));
+        foreach (var creature in opponents.Skip(multiplayer ? 1 : 0))
+            if (name == FastForward) Assert.Equal([alice.Id], game.Game.GoaderIdsInTurnOrder(creature));
+            else Assert.Null(game.Game.GoaderIdsInTurnOrder(creature));
         Assert.Equal(ZoneType.Graveyard, spell.Zone);
     }
 

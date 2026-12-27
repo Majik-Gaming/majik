@@ -686,6 +686,8 @@ public class Spell : ISpell, IHoldsObjects
             {
                 SourceObject = SourceObject,
                 ResolvingSpellCopy = IsCopy ? this : null,
+                CastDuringControllersMainPhase = !IsCopy && Card is Card actual
+                    && actual.WasCastInOwnMainBy(SourceObject, Controller),
                 ChosenX = ChosenX,
                 PaidObjects = PaidObjects,
             };

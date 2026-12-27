@@ -30,7 +30,7 @@ public static class BlockLegality
     }
 
     internal static bool CanAttack(Permanent creature, out string reason, ContinuousEffectsService? effects,
-        ref DeclarationAnswers answers)
+        ref DeclarationAnswers answers, bool afterUntap = false)
     {
         if (creature.IsBattle)
         {
@@ -52,7 +52,7 @@ public static class BlockLegality
             reason = "creature has defender";
             return false;
         }
-        if (creature.IsTapped)
+        if (!afterUntap && creature.IsTapped)
         {
             reason = "creature is tapped";
             return false;
@@ -64,6 +64,13 @@ public static class BlockLegality
         }
         reason = string.Empty;
         return true;
+    }
+
+    // Use the same declaration rules when the bot considers a spell that untaps the attacker.
+    internal static bool CanAttackAfterUntap(Permanent creature, ContinuousEffectsService? effects)
+    {
+        var answers = default(DeclarationAnswers);
+        return CanAttack(creature, out _, effects, ref answers, afterUntap: true);
     }
 
     /// <summary>

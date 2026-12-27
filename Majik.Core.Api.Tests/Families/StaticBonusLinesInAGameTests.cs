@@ -77,12 +77,12 @@ public sealed class StaticBonusLinesInAGameTests
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword)
             || ControllerAuraCardsInAGameTests.Selects(card))
-        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !IsAnyGroup(card, line)
+        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !RequiresDefinition(card, line)
             || HasExactBonus(card, line));
 
-    private static bool IsAnyGroup(CardEntity card, PrintedLine line) =>
+    private static bool RequiresDefinition(CardEntity card, PrintedLine line) =>
         Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
-            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof };
+            { Group: not null } or { Subject: StaticBonusFamily.TurnHexproof } or { Protections.IsDefaultOrEmpty: false };
 
     // A factory may install its own effect for these lines, so only a definition that holds the family's ability is played.
     private static bool IsWholeTeamBonus(string text) => text.StartsWith("Creatures you control get ", StringComparison.Ordinal);
@@ -341,6 +341,7 @@ public sealed class StaticBonusLinesInAGameTests
         StaticBonusProof.Stats(creature).Should().Be((3 + power, 5 + toughness), because);
         StaticBonusProof.Keywords(creature).Should().Equal(
             has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
+        StaticBonusProof.ExpectProtection(creature, parts, has, because);
     }
 
     private static string Printed(StaticBonusFamily.Parts parts) =>

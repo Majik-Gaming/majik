@@ -1,0 +1,5 @@
+card	line	proved by	text
+Own the Day	hash	cf8810b5e3168e88	
+Own the Day	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Sorcery
+Own the Day	1	family:attacked-opponents-reduction(1;Battlefront)	Battlefront — This spell costs {1} less to cast for each opponent you attacked this turn.
+Own the Day	2	family:spell-instruction(attacker-untap-phase-pair;untap all creatures that attacked this turn. After this main phase%2C there is an additional combat phase followed by an additional main phase)	Untap all creatures that attacked this turn. After this main phase, there is an additional combat phase followed by an additional main phase.

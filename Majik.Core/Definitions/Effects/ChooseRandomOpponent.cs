@@ -87,6 +87,16 @@ public abstract partial record EffectDef
 
         internal override ValueTask Resolve(EffectContext context)
         {
+            // CR 120.8: an instruction that only deals zero damage needs no recipient. These amounts
+            // are independent of the recipient, so read them once before consulting public randomness.
+            var directDamage = Otherwise is null && Then is DealDamage
+            {
+                Recipient: Affected.ChosenPlayer, Players: DamagedPlayers.None, Dealer: null,
+                Amount: QuantityDef.Fixed or QuantityDef.RevealedTopMaxManaValue,
+            } damage ? damage : null;
+            var amount = directDamage?.Amount.Evaluate(context) ?? 0;
+            if (directDamage is not null && amount <= 0) return ValueTask.CompletedTask;
+
             var controller = context.Controller;
             var game = controller.Game!;
             var candidates = game.PlayersAsSetUp
@@ -96,7 +106,8 @@ public abstract partial record EffectDef
             if (candidates.Count == 0) return Otherwise?.Resolve(context) ?? ValueTask.CompletedTask;
 
             var at = candidates.Count == 1 ? 0 : Random.GameRandomRegistry.ForPublic(controller).Next(candidates.Count);
-            return Then.Resolve(context.WithChosenPlayer(candidates[at]));
+            var chosen = context.WithChosenPlayer(candidates[at]);
+            return directDamage?.Resolve(chosen, amount) ?? Then.Resolve(chosen);
         }
     }
 }

@@ -1,5 +1,4 @@
 using Majik.Core.CardData;
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 
@@ -10,10 +9,11 @@ public sealed class EntryOrAttackLibraryDragonFamily : WholeLineFamily, IAbility
 {
     public const string FamilyName = "entry-or-attack-library-dragon";
     private const string Parameters = "8;Dragon";
-    private const string Instructions = ", look at the top eight cards of your library. You may put a Dragon creature "
-        + "card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.";
+    private const string Look = "Look at the top eight cards of your library. You may put a Dragon creature "
+        + "card from among them onto the battlefield. Put the rest on the bottom of your library in a random order";
+    private static readonly string Instructions = ", l" + Look[1..] + ".";
     private static readonly EntersOrAttacksSelfTriggerFamily Event = new();
-    private static readonly EffectDef.LookForSubtypeCreatureToBattlefield Selection = new(8, CardSubtype.Dragon);
+    private static readonly EffectDef.LookForSubtypeCreatureToBattlefield Selection = LookForSubtypeCreaturePhrase.Read(Look)!;
 
     public EntryOrAttackLibraryDragonFamily() : base(FamilyName, "CR 401.4", "CR 508.3a", "CR 603.6a", "CR 608.2c", "CR 701.20") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349155097" };

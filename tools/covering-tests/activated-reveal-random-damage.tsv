@@ -1,0 +1,10 @@
+Majik.Core/CardText/Families/ActivatedRevealDamageFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: reveal, draw, and random damage activation
+Majik.Core/CardText/Families/RevealTopRandomDamageInstruction.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: activated reveal instruction adapter
+Majik.Core/Definitions/Affected/ChosenPlayer.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: random nontargeted player binding
+Majik.Core/Players/Agents/RevealDamageActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: both bots judge the tap from public state
+Majik.Core.Tests/Definitions/Cases/AffectedChosenPlayerCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Project 352985460: chosen player definition record
+Majik.Core.Api.Tests/Families/ActivatedRevealDamageProof.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: play the activated reveal reading
+Majik.Core.Api.Tests/Families/SecondEffects/Games/ActivatedRevealDamageSecondEffects.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352985460: prove the reveal amount and chosen recipient beside other effects
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/ChosenPlayerReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352985460: chosen player evidence
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/RevealedTopMaxManaValueReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352985460: saved mana value evidence
+Majik.Core/Definitions/Frames/RevealTopDamageActivation.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: the family and both bots share the typed activation shape

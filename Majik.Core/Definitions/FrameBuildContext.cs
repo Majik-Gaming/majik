@@ -258,18 +258,21 @@ public sealed class FrameBuildContext
         var layer = LayerOf(ability);
         var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
         var requirement = Add(new StaticAbility());
-        // LayerOf has refused every shape with more than the one quoted ability (CR 613.1f).
-        var granted = ability.Effect.Parts.OfType<LayerPart.Abilities>()
-            .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
-            .SelectMany(change => change.Added)
-            .Select(added => added switch
-            {
-                // A trigger that names its granter cannot be built without one: it is made per source below.
-                TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
-                ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
-                _ => null,
-            })
-            .SingleOrDefault(found => found is not null);
+        // LayerOf has verified the attached protection pair or at most one quoted ability (CR 613.1f).
+        var granted = ability.Effect.Parts is [LayerPart.PtModify, LayerPart.Abilities
+            { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } }]
+            ? GrantedAbility.Protection(first, second)
+            : ability.Effect.Parts.OfType<LayerPart.Abilities>()
+                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+                .SelectMany(change => change.Added)
+                .Select(added => added switch
+                {
+                    // A trigger that names its granter cannot be built without one: it is made per source below.
+                    TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
+                    ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
+                    _ => null,
+                })
+                .SingleOrDefault(found => found is not null);
         // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
         var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
         WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
@@ -382,6 +385,12 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException(
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
+            {
+                if (ability.Effect.Affects == Selector.AttachedTo
+                    && parts is [LayerPart.PtModify, LayerPart.Abilities
+                        { Change: AbilityChange.AddAbilities { Added: [ProtectionGrantDef first, ProtectionGrantDef second] } }]
+                    && first.Quality != second.Quality)
+                    continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
                         && !(grantsToOthers && a is TriggeredAbilityDef)
@@ -393,6 +402,7 @@ public sealed class FrameBuildContext
                             : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger, or on the "
                                 + "source itself one quoted activation in an animation, have a static ability frame yet "
                                 + "(CR 613.1f, #3842).");
+            }
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))

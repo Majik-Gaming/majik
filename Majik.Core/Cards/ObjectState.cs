@@ -104,6 +104,7 @@ internal sealed class ObjectState
             {
                 next.Cast = previousCast.Copy();
                 next.Cast.CasterSeatId = null;
+                next.Cast.WasCastDuringOwnMainPhase = false;
             }
             next.Spell = old.Spell;
         }
@@ -205,6 +206,7 @@ internal sealed class CastStamps
     public bool WasCastForMadnessCost;
     public bool WasCast;
     public Guid? CasterSeatId;
+    public bool WasCastDuringOwnMainPhase;
     public bool WasCastFromHand;
     public bool WasCastFromLibrary;
     public bool WasCastFromGraveyard;

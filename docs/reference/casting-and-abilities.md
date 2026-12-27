@@ -102,6 +102,14 @@ A cast trigger for a spell with one or more targets captures the number of annou
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
+### Spells that ask when you cast them
+
+At CR 601.2i the cast stamp records the caster and whether they were the active player in a main phase.
+An added main phase is still a main phase (CR 505.1a). The stack may already hold an object.
+`IfCastDuringOwnMain` reads that spell's cast when resolving and compares the caster with its resolving controller
+(CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
+meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
+
 ### Adventures and Omens (CR 716, 721)
 
 A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a
@@ -401,6 +409,8 @@ An intrinsic printed color protection line builds one typed protection ability p
 
 ### Damage sweeps by flying status
 
+`ActivatedRevealDamageFamily` reads the tap activation that reveals every live player's top card, then has each player draw. The greatest mana value is taken from the saved reveal. If it is positive, the resolving effect picks one remaining opponent from the game's public random stream. The damage uses the source's current or last known characteristics and goes through ordinary prevention (CR 101.4, 113.7a, 115.10a, 120.4, 120.8, 608.2h, 701.20, 800.4a).
+
 `ActivatedFlyingSweepFamily` reads fixed mana activations that have their creature deal a printed amount to each creature with or without flying. The typed effect checks effective creature type and flying at resolution. A printed “other” excludes the activating source's incarnation. The qualifying creatures receive damage in one batch under CR 120.4 and 608.2c.
 
 ### Boast and speed
@@ -600,7 +610,7 @@ Clifftop Lookout's enter effect reveals the library through the first land to al
 
 An owned self-entry trigger can use `SearchForLands` to find up to two basic lands. The search moves the chosen lands onto the battlefield tapped as one event and shuffles once even if none are found (CR 701.23b, 701.23h, 701.24a). A Dragon entry can return the resolving ability's source to its owner's hand. This move requires the original source object to still be on the battlefield (CR 400.3, 400.7). The whole-line reader reserves the non-self entry form spelled “When” for this exact Dragon-return frame (CR 603.1, 603.6a).
 
-A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one eligible creature onto the battlefield through the awaited move. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
+A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one creature that has any of the listed subtypes onto the battlefield through the awaited move. Changeling counts as every creature subtype (CR 702.73a). The instruction reader can be used independently of the ability that grants it. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
 
@@ -838,6 +848,13 @@ A creature's own "as long as" static is `ConditionalSelfStaticFamily` (`conditio
 A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, EffectDef effect, targets)` (CR 603.1). The `TriggerDef` cases are the printed conditions (it enters, it attacks, it deals combat damage to an opponent, your creatures deal combat damage to a player, one of your steps begins); a new condition adds a case there, not a factory. A target phrase bounded by "mana value X or less" uses `Selector.Described(phrase, QuantityDef)`, which counts X as the target is chosen and again as the ability resolves (CR 601.2c, 603.3d, 608.2b). A delayed triggered ability that waits only for the rest of the turn sets `ExpiresAtCleanup` (CR 603.7b).
 
 A self-entry or declared-attack goad trigger announces one unrestricted creature target through the trigger drain (CR 115, 603.3d). After the target recheck, the typed goad effect applies that slot through the game's shared goad designation until the firing controller's next turn (CR 608.2b, 701.15). A creature entering attacking has an entry, but makes no attack declaration (CR 508.4).
+
+A creature's entry trigger can goad the entrant and one creature an opponent controls for as long as the resolving
+controller controls the entrant (CR 603.3d, 608.2b, 611.2b). The target must still be legal for either designation to
+start. Control of the entrant that was lost and regained while the ability waited on the stack starts neither (CR 611.2b).
+In a copy another player controls (CR 707.10), only that player's own period of control counts (`DurationHistory.ForCopy`).
+The game tracks each conditional duration in its existing goad state. A seat still contributes only one set of
+combat requirements when multiple durations apply (CR 701.15).
 
 "Whenever a goaded creature attacks" is `TriggerDef.ObjectAttacks` for any player's creature that is goaded as it is declared: one firing for each, never re-asked at resolution (CR 508.3a, 603.2c, 701.15). "It deals N damage to its controller" uses that creature as the dealer and reads its controller as the ability resolves, or its last known controller (`Affected.TriggeringPermanentController`, CR 608.2h).
 

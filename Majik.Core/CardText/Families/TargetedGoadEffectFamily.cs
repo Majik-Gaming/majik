@@ -4,12 +4,16 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A creature target or a group of creatures, goaded until the resolving controller's next turn (CR 701.15).</summary>
+/// <summary>Goad an announced creature or group, or give a creature pair a source-control duration (CR 701.15, 611.2b).</summary>
 public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
 {
     private const string Prefix = "goad ";
     internal const string Wording = Prefix + "target creature";
     private const string OptionalPrefix = Prefix + "up to ";
+    private const string ChoosePair = "choose target creature an opponent controls. ";
+    private const string TargetFirst = "That creature and ";
+    private const string SourceFirst = " and that creature";
+    private const string PairDuration = " are goaded ";
     private const string NonYou = "all creatures you don't control";
     private const string Opponents = "all creatures your opponents control";
 
@@ -41,7 +45,27 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
             _ when phrase.Text.StartsWith(OptionalPrefix, StringComparison.Ordinal) => ReadOptional(phrase, grammar),
             _ => null,
         };
-        return who is null ? null : new(who, DurationDef.UntilYourNextTurn);
+        if (who is not null) return new(who, DurationDef.UntilYourNextTurn);
+        return phrase.Text.StartsWith(ChoosePair, StringComparison.Ordinal) ? ReadPair(phrase, grammar) : null;
+    }
+
+    private static EffectDef.Goad? ReadPair(Phrase phrase, IGrammar grammar)
+    {
+        var pair = phrase.Text[ChoosePair.Length..];
+        var split = pair.IndexOf(PairDuration, StringComparison.Ordinal);
+        if (split < 0) return null;
+        var subject = pair[..split];
+        var sourceFirst = !subject.StartsWith(TargetFirst, StringComparison.Ordinal);
+        var self = !sourceFirst ? subject[TargetFirst.Length..]
+            : subject.EndsWith(SourceFirst, StringComparison.Ordinal) ? subject[..^SourceFirst.Length] : null;
+        if (self is null || grammar.Read<Affected.ThisObject>(NodeKind.Filter, phrase with { Text = self }) is not { } source
+            || grammar.Read<DurationDef.Conditional>(NodeKind.Duration,
+                phrase with { Text = pair[(split + PairDuration.Length)..] }) is not
+                { Conditions: [{ Object: DurationObject.Source, State: DurationState.ControlledByYou }] } duration
+            || grammar.Read<TargetSpec>(NodeKind.Filter,
+                phrase with { Text = "target creature an opponent controls" }) is not { } target) return null;
+        return new(new Affected.Target(grammar.DeclareTarget(target), JoinedSource: source), duration)
+            { SourceFirst = sourceFirst };
     }
 
     private static Affected.Target? ReadOptional(Phrase phrase, IGrammar grammar)
@@ -60,6 +84,12 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
 
     public string Render(EffectDef.Goad node, IRenderer renderer)
     {
+        if (node.IsConditionalPair && node.Who is Affected.Target { JoinedSource: { } source })
+        {
+            var self = renderer.Render(NodeKind.Filter, source);
+            var subject = node.SourceFirst ? SliceInfo.Sentence(self) + SourceFirst : TargetFirst + self;
+            return ChoosePair + subject + PairDuration + renderer.Render(NodeKind.Duration, node.Duration);
+        }
         if (GroupWords(node) is { } group) return group;
         if (node.Duration == DurationDef.UntilYourNextTurn
             && node.Who is Affected.Target { JoinedSource: null } target)

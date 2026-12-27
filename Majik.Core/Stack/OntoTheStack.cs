@@ -138,6 +138,8 @@ internal static class OntoTheStack
             Identity = TriggeredAbility.FreshIdentity(trigger.Source),
             EntryId = null,
             Controller = controller,
+            History = Layers.DurationHistory.ForCopy(occurrence.History, trigger.Source,
+                (occurrence.Controller ?? trigger.BuiltFor).Id, controller.Id),
             Targets = occurrence.Targets is { Slots.Count: > 0 } held
                 ? new HeldTargets(held.Slots.Select(slot => (IReadOnlyList<HeldTarget>)slot.ToArray()).ToArray())
                 : null,
