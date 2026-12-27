@@ -36,7 +36,7 @@ public static class SacrificeGain
     private static readonly Regex LoseLife = Rx(@"\b(?:(each opponent)|target player|target opponent|target players each)\s+loses?\s+(\d+)\s+life\b");
     private static readonly Regex Edict = Rx(@"\bsacrifices?\s+a\s+creature\b");
     // Not "return target artifact card from ...", and not a condition the policy does not read.
-    private static readonly Regex Remove = Rx(@"\b(?<how>destroy|exile|return)\s+(?:up to one )?target\s+(?<what>(?:(?:nonland|attacking|blocking|tapped)\s+)?(?:creature|artifact|enchantment|land|planeswalker|permanent)(?:(?:,\s*|\s+or\s+|,\s*or\s+)(?:creature|artifact|enchantment|land|planeswalker))*)(?=\s*(?:[.,;]|$|and\b|to its owner|an opponent controls|you don't control))");
+    private static readonly Regex Remove = Rx(@"\b(?<how>destroy|exile|return)\s+(?:up to one )?target\s+(?<what>(?:(?:nonland|attacking|blocking|tapped)\s+)?(?:creature|artifact|enchantment|land|planeswalker|spacecraft|permanent)(?:(?:,\s*|\s+or\s+|,\s*or\s+)(?:creature|artifact|enchantment|land|planeswalker|spacecraft))*)(?=\s*(?:[.,;]|$|and\b|to its owner|an opponent controls|you don't control))");
     private static readonly Regex ManaValueAtMost = Rx(@"mana value (\d+) or less");
     private static readonly Regex Reanimate = Rx(@"\breturns?\s+(?<what>[^.]*?)\s+from\s+your\s+graveyard\b");
     internal static readonly Regex MinusCounter = Rx(@"-1/-1\s+counter\s+on\s+(up\s+to\s+one\s+)?target\s+creature");
@@ -509,6 +509,7 @@ public static class SacrificeGain
             || (Named("artifact") && CurrentCharacteristics.HasType(p, CardType.Artifact))
             || (Named("enchantment") && CurrentCharacteristics.HasType(p, CardType.Enchantment))
             || (Named("planeswalker") && p.IsEffectivePlaneswalker())
+            || (Named("spacecraft") && CurrentCharacteristics.HasSubtype(p, CardSubtype.Spacecraft))
             || (kinds.Contains("land", StringComparison.OrdinalIgnoreCase) && !Named("nonland") && land);
     }
 

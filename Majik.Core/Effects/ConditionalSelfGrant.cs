@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -50,13 +51,18 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     internal DefinedStaticEffect EffectOn(Permanent source)
     {
+        // CR 722.2a, 605.3a. The layer selector can read the projected charge
+        // count, including when a preceding mana activation changed it.
+        var selector = ChargeThreshold is { } count
+            ? ObjectFilter.SourceHasCounters(CounterType.Charge, count)
+            : ObjectFilter.Any;
         var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability"))
         {
-            While = condition,
+            While = ChargeThreshold is null ? condition : null,
             WhileReads = Reads,
             IsUnderOwnSymbol = IsUnderOwnSymbol,
         };
-        var effect = AbilityEffects.HasWhile(source, ObjectFilter.Any, grant, this, StartsAt);
+        var effect = AbilityEffects.HasWhile(source, selector, grant, this, StartsAt);
         effect.GainedAt = GainedAt;
         return effect;
     }

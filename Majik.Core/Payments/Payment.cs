@@ -362,7 +362,7 @@ public static class Payment
 
     /// <summary>
     /// CR 601.2g, 602.2b — how a cost that is no spell's is paid: from the
-    /// floating mana when it pays and it has no Phyrexian symbol (no prompt), else the player's answer to the
+    /// floating mana when it pays and there is no Phyrexian symbol or choice of lasting mana, else the player's answer to the
     /// payment prompt, naming <paramref name="source"/>. Nothing is paid here.
     /// Null when the player cancelled. When a part of the cost or the mana
     /// cannot be paid at all there is no prompt with no answer: the plan
@@ -376,7 +376,8 @@ public static class Payment
         // CR 107.4f, 601.2b, 602.2b — a Phyrexian symbol is announced, as mana
         // or 2 life: the player is asked even when the floating mana pays it.
         if (UnpayablePart(cost, context.Payer) is not null || cost.ManaToPay.PhyrexianPips.Count == 0
-            && context.Payer.SpendablePool(cost.Spend).CanPay(cost.Match.ForPaymentBy(context.Payer)))
+            && context.Payer.SpendablePool(cost.Spend).CanPay(cost.Match.ForPaymentBy(context.Payer))
+            && !PaymentRequest.HasFloatingChoice(cost, context))
             return PlanWith(cost, context, []);
         var request = new PaymentRequest(cost, context, source);
         // A source the engine does not propose (one whose cost sacrifices,

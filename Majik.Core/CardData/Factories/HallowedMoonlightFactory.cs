@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///    replacement at resolution" shape proven by
 ///    <see cref="AngerOfTheGodsFactory"/>.
 /// 3. <b>Cantrip (CR 121.1)</b> — <see cref="Fx.DrawCards"/> draws one card,
-///    same as <see cref="DeadlyDisputeFactory"/>'s draw half.
+///    same as Deadly Dispute's draw half.
 ///
 /// ## Implemented (v1)
 /// - Instant shape, mana cost {1}{W}, white. Card shape comes from the

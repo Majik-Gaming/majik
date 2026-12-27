@@ -139,6 +139,8 @@ internal abstract record TriggerProgram
 
     internal virtual bool CopiesTriggeringCast => false;
 
+    internal virtual TriggeredAbilityDef? FiringFrame => null;
+
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
     internal abstract TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity);
@@ -147,11 +149,34 @@ internal abstract record TriggerProgram
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
     internal abstract int Targets { get; }
 
-    // CR 603.7b-c: the condition has a creation fence. The delayed ability holds the
-    // objects it names, which the binder supplies for the game where it builds this program.
-    internal abstract record DelayedObjectProgram(DateTime Created, string Text) : TriggerProgram
+    // CR 603.7c–e: the binder supplies the original source incarnation and named objects
+    // in the game where the program is being built.
+    internal abstract record DelayedProgram : TriggerProgram
     {
         internal sealed override bool CanBuild => true;
+
+        internal sealed override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Build((DelayedObjectOperands)bearer, builtFor, identity);
+
+        internal abstract DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity);
+    }
+
+    // CR 603.7b: a delayed ability with a duration sees every matching event after its creation.
+    internal sealed record TurnScopedProgram(TriggeredAbilityDef Frame, DateTime Created, int X,
+        OptionalTriggerPrompt? Prompt = null) : DelayedProgram
+    {
+        internal override TriggeredAbilityDef FiringFrame => Frame;
+        internal override int Targets => Frame.TargetRequestCount;
+        internal override bool HasInterveningIf => Frame.If is not null;
+        internal override bool CopiesTriggeringCast => Frame.CopiesTriggeringCast;
+        internal override OptionalTriggerPrompt? Optional => Prompt;
+
+        internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity) =>
+            (DelayedTriggeredAbility)Frame.Build(operands.Source, controller, identity, delayed: (this, operands));
+    }
+
+    internal abstract record DelayedObjectProgram(DateTime Created, string Text) : DelayedProgram
+    {
         internal sealed override int Targets => 0;
         protected virtual StepStateType Step =>
             throw new InvalidOperationException("This ability does not wait for a step.");
@@ -166,10 +191,7 @@ internal abstract record TriggerProgram
 
         protected abstract ValueTask Resolve(About about, ResolutionContext ctx);
 
-        internal sealed override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Build((DelayedObjectOperands)bearer, builtFor, identity);
-
-        internal DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
+        internal override DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
         {
             var about = operands.About;
             return new(identity, operands.Source, controller, Waits(controller), about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
@@ -354,6 +376,8 @@ internal abstract record TriggerProgram
         internal Cards.ObjectRef? Granter { get; init; }
 
         internal override bool CanBuild => true;
+
+        internal override TriggeredAbilityDef FiringFrame => Frame;
 
         internal override int Targets => Frame.TargetRequestCount;
 

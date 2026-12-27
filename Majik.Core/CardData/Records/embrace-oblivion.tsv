@@ -1,0 +1,5 @@
+card	line	proved by	text
+Embrace Oblivion	hash	1ffdd1848c5ad66b	
+Embrace Oblivion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Embrace Oblivion	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Embrace Oblivion	2	family:targeted-removal-spell(destroy;target creature or Spacecraft)	Destroy target creature or Spacecraft.

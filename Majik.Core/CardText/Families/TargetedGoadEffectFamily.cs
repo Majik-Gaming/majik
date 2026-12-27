@@ -1,5 +1,6 @@
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -8,6 +9,7 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
 {
     private const string Prefix = "goad ";
     internal const string Wording = Prefix + "target creature";
+    private const string OptionalPrefix = Prefix + "up to ";
     private const string NonYou = "all creatures you don't control";
     private const string Opponents = "all creatures your opponents control";
 
@@ -36,16 +38,39 @@ public sealed class TargetedGoadEffectFamily : INodeFamily<EffectDef.Goad>
             Wording => grammar.Read<Affected.Target>(NodeKind.Filter, phrase with { Text = "target creature" }),
             Prefix + NonYou => NonYouGroup,
             Prefix + Opponents => OpponentsGroup,
+            _ when phrase.Text.StartsWith(OptionalPrefix, StringComparison.Ordinal) => ReadOptional(phrase, grammar),
             _ => null,
         };
         return who is null ? null : new(who, DurationDef.UntilYourNextTurn);
     }
 
-    public string Render(EffectDef.Goad node, IRenderer renderer) =>
-        GroupWords(node) ?? (node.Duration == DurationDef.UntilYourNextTurn && node.Who is Affected.Target target
-            && renderer.Render(NodeKind.Filter, target) == "target creature"
-            ? Wording
-            : throw new InvalidOperationException("The goad effect has no proved wording."));
+    private static Affected.Target? ReadOptional(Phrase phrase, IGrammar grammar)
+    {
+        if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = phrase.Text[Prefix.Length..] }) is not { } target
+            || !IsOptionalCreatureSlot(target)) return null;
+        var several = target.Max > 1;
+        return new Affected.Target(grammar.DeclareTarget(target), Distributive: several) { NoEach = several };
+    }
+
+    internal static bool IsOptionalCreatureSlot(TargetSpec target) =>
+        target is { Min: 0, CountIsX: false, SeatBinding: null }
+        && target.Filter == TargetSpec.CreaturePermanent.Filter && target.Rules == TargetRules.None
+        && target is { Max: >= 1 and <= 10, MaximumQuantity: null }
+            or { Max: int.MaxValue, MaximumQuantity: QuantityDef.OpponentsAttackedThisTurn };
+
+    public string Render(EffectDef.Goad node, IRenderer renderer)
+    {
+        if (GroupWords(node) is { } group) return group;
+        if (node.Duration == DurationDef.UntilYourNextTurn
+            && node.Who is Affected.Target { JoinedSource: null } target)
+        {
+            var words = renderer.Render(NodeKind.Filter, target);
+            if (words == "target creature" || IsOptionalCreatureSlot(renderer.Target(target.Slot))
+                && target.Distributive == (renderer.Target(target.Slot).Max > 1) && target.NoEach == target.Distributive)
+                return Prefix + words;
+        }
+        throw new InvalidOperationException("The goad effect has no proved wording.");
+    }
 
     internal static string? GroupWords(EffectDef.Goad node)
     {

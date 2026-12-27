@@ -167,11 +167,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
         Program is { } program
-        && (program is Simulation.TriggerProgram.DelayedObjectProgram
-            ? GetType() == typeof(DelayedTriggeredAbility)
-            : GetType() == typeof(TriggeredAbility))
+        && (program switch
+        {
+            Simulation.TriggerProgram.TurnScopedProgram => this is RepeatingDelayedTriggeredAbility,
+            Simulation.TriggerProgram.DelayedObjectProgram => GetType() == typeof(DelayedTriggeredAbility),
+            _ => GetType() == typeof(TriggeredAbility),
+        })
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
-        && DamageDivision == (program as Simulation.TriggerProgram.FrameProgram)?.Frame.DamageDivision
+        && DamageDivision == program.FiringFrame?.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && _targets.Count == 0
@@ -462,11 +465,24 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var program = Program;
         var supportsCopy = program switch
         {
+            Simulation.TriggerProgram.TurnScopedProgram => true,
             Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
+            Simulation.TriggerProgram.FrameProgram
+            {
+                Frame.Effect: Definitions.EffectDef.WhereX
+                {
+                    Amount: Definitions.QuantityDef.OpponentsAttackedThisTurn,
+                    Then: Definitions.EffectDef.ModifyPt { Who: Definitions.Affected.Each },
+                },
+            } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
+            Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.ExileTopForPlay
+                { Count: Definitions.QuantityDef.OpponentsAttackedThisTurn } } when Source is Permanent => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
                 || TriggeringCastManaSpent is not null || Firing.CastTypes != 0
+                || Definition is { When: Definitions.TriggerDef.AttacksSelf, Effect: Definitions.EffectDef.AddFixedMana
+                    { Lasts: Mana.ManaDuration.Turn } or Definitions.EffectDef.AddManaOfChosenColor { Lasts: Mana.ManaDuration.Turn } }
                 || Definition?.When is Definitions.TriggerDef.PlayerAttacks { ByOpponent: true }
                     or Definitions.TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true },
             _ => false,
@@ -486,9 +502,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 throw new InvalidOperationException("The copy needs a controller still in this game.");
 
             // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-            var copy = program is Simulation.TriggerProgram.FrameProgram frame
-                ? frame.Frame.Build(source, controller, restored: null, carriedProgram: frame)
-                : Keywords.Demonstrate.Build(source, controller);
+            var copy = program switch
+            {
+                Simulation.TriggerProgram.FrameProgram frame =>
+                    frame.Frame.Build(source, controller, restored: null, carriedProgram: frame),
+                Simulation.TriggerProgram.TurnScopedProgram delayed =>
+                    delayed.Build(new DelayedObjectOperands(source, ((DelayedTriggeredAbility)this).About,
+                        (stamp.Object, stamp.Transforms), ExpiresAtCleanup: true), controller, identity: null),
+                _ => Keywords.Demonstrate.Build(source, controller),
+            };
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
@@ -534,6 +556,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // CR 707.10b: a copy of the firing retains the original source and exact named objects.
     internal DelayedTriggeredAbility CopyDelayedOnStack(Guid entryId, Player controller)
     {
+        if (Program is Simulation.TriggerProgram.TurnScopedProgram)
+            return (DelayedTriggeredAbility)CopyAnnouncedOnStack(entryId, controller);
         if (this is not DelayedTriggeredAbility delayed || Program is not Simulation.TriggerProgram.DelayedObjectProgram program
             || !CarriesOnlyItsProgram || Source is not ICard source)
             throw new InvalidOperationException("Only a typed delayed object trigger can be copied here.");
@@ -644,14 +668,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // the firing record can describe damage or life changes, and zero is a cast value.
     internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
 
-    private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
+    private bool CapturesSpellManaValue => Program?.FiringFrame is
         {
-            Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
+            When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
                 or Definitions.TriggerDef.SpellCastFromHand,
         };
 
-    private bool CapturesCastTargetCount => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
+    private bool CapturesCastTargetCount => Program?.FiringFrame is
+        { When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
@@ -659,8 +683,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>The publicly committed mana total, when this firing needs it (CR 601.2h, 603.2).</summary>
     public int? TriggeringCastManaSpent => Firing.CastManaSpent;
 
-    private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
+    private bool ReadsTreasureManaSpent => Program?.FiringFrame is
+        { If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
 
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
@@ -1250,6 +1274,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         occurrences = 0;
         if (e is null) return false;
+        if (Program is Simulation.TriggerProgram.TurnScopedProgram delayed && e.Timestamp <= delayed.Created)
+            return false;
         if (source is null)
         {
             if (Source is ICard card && !ActiveZones.Contains(card.Zone) && LookedBackAtDeparture(e, card) is null)
@@ -1299,6 +1325,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             CastX = e switch
             {
+                _ when Program is Simulation.TriggerProgram.TurnScopedProgram registration => registration.X,
                 Domain.DomainEvents.SpellCastEvent cast => cast.Spell.ChosenX,
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
@@ -1307,10 +1334,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
             // CR 205.2a, 601.2i, 608.2h: keep the announced face's types, even if the spell leaves the stack.
-            CastTypes = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastTypes: true }
+            CastTypes = Program?.FiringFrame is { ReadsTriggeringCastTypes: true }
                 && e is Domain.DomainEvents.SpellCastEvent castTypes
                 ? (ushort)CardTypeRules.Mask(CurrentCharacteristics.Types(castTypes.Spell.Card)) : (ushort)0,
-            EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
+            EncodedCastManaSpent = Program?.FiringFrame is { ReadsTriggeringCastManaSpent: true }
                 && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
                 ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
@@ -1546,10 +1573,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)
     {
-        if (Program is not Simulation.TriggerProgram.FrameProgram { Frame.Optional: true } program) return offered;
+        if (Program?.FiringFrame is not { Optional: true } frame) return offered;
         var controller = context.Controller;
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
-        if (program.Frame.Effect is Definitions.EffectDef.Draw draw)
+        if (frame.Effect is Definitions.EffectDef.Draw draw)
         {
             if (controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true) return null;
             // The exact public count also lets the bot check its remaining library (CR 401.3, 704.5b).
@@ -1558,7 +1585,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 ? offered with { Question = $"{card.Name}: draw {amount} {(amount == 1 ? "card" : "cards")}?" }
                 : offered;
         }
-        if (program.Frame.OptionalFight is { } fight)
+        if (frame.OptionalFight is { } fight)
         {
             // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.
             if (Source is not Majik.Core.Cards.ICard fighterCard || fight.Fighters(context, fighterCard) is not { } pair) return null;
@@ -1571,7 +1598,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             };
         }
         // CR 400.7, 608.2d: a source that is no longer that permanent cannot become anything.
-        if (program.Frame.OptionalEntryCopy is not null)
+        if (frame.OptionalEntryCopy is not null)
         {
             if (Source is not Permanent copier || !context.SourceIsStillThatPermanent(copier)
                 || TriggeringObject is not { } entered) return null;
@@ -1583,32 +1610,32 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         }
         // CR 603.5, 611.2a: power or a keyword lent to a creature attacking the controller only hurts them, and
         // nothing but their own permanents made smaller does too: the answer a bot reads.
-        if (TurnChangeHurtsTheController(context, controller, program.Frame.Effect))
+        if (TurnChangeHurtsTheController(context, controller, frame.Effect))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         // A removal, damage or a tap the controller may decline, with nothing but their own permanents chosen, helps only an
         // opponent: the answer a bot reads (CR 603.5).
-        if (program.Frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
+        if (frame.Effect is Definitions.EffectDef.Destroy or Definitions.EffectDef.Exile
                 or Definitions.EffectDef.ReturnToOwnersHand { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.Tap { Who: Definitions.Affected.Target }
                 or Definitions.EffectDef.DealDamage { Recipient: Definitions.Affected.Target, Players: Definitions.DamagedPlayers.None }
                 or Definitions.EffectDef.DoesNotUntapNextStep { TapFirst: true, Who: Definitions.Affected.Target }
             && ChoosesOnlyOwn(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        if (program.Frame.Effect is Definitions.EffectDef.ExileThenReturn returns
-            && ReturnGainsNothing(context, controller, program.Frame, returns))
+        if (frame.Effect is Definitions.EffectDef.ExileThenReturn returns
+            && ReturnGainsNothing(context, controller, frame, returns))
             return offered with { Intent = BotIntent.BenefitsOpponent };
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
+        if (frame.Effect is Definitions.EffectDef.ReturnFromGraveyard { To: Definitions.ReturnTo.Battlefield }
             && ReturnsOnlySecondLegends(context, controller))
             return offered with { Intent = BotIntent.BenefitsOpponent };
         // CR 400.7, 608.2d: with nothing there to return there is nothing to choose. Only the controller's own can come back: a
         // bot declines, so it never repeats a free return (CR 603.5).
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
+        if (frame.Effect is Definitions.EffectDef.ReturnSelfToOwnersHand)
             return Source is Permanent returning && context.SourceIsStillThatPermanent(returning)
                 ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
-        if (program.Frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
+        if (frame.Effect is Definitions.EffectDef.ReturnChosenToOwnersHand own)
             return Source is Majik.Core.Cards.ICard chooser && own.HasACandidate(new(context, chooser))
                 ? offered with { Intent = BotIntent.BenefitsOpponent } : null;
-        if (program.Frame.OptionalCastCounters is not { } put) return offered;
+        if (frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.
         // A replacement that reduces the amount to zero still lets the controller choose.

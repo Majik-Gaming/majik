@@ -139,7 +139,7 @@ public sealed class SacrificeChoiceEffectGuardTests
         }
     }
 
-    /// <summary>The card's own factory (the file that names it), and for an
+    /// <summary>The card's own definition or factory (the file that names it), and for an
     /// instant or sorcery a game binds from its text, the template that binds
     /// it.</summary>
     private static IReadOnlyList<string> ImplementingFiles(string name)
@@ -151,7 +151,8 @@ public sealed class SacrificeChoiceEffectGuardTests
             .ToList();
 
         var entity = Repo.GetByName(name)!;
-        if (entity.TypeLine is { } type && (type.Contains("Instant", StringComparison.Ordinal) || type.Contains("Sorcery", StringComparison.Ordinal)))
+        if (NamedCardFactory.DeclaredDefinitionOf(name) is null && entity.TypeLine is { } type
+            && (type.Contains("Instant", StringComparison.Ordinal) || type.Contains("Sorcery", StringComparison.Ordinal)))
         {
             var factory = new ScryfallCardFactory(Repo);
             var caster = new Player("Alice", 20);
@@ -196,9 +197,11 @@ public sealed class SacrificeChoiceEffectGuardTests
         // The same question as a decision, for several players who choose in
         // APNAP order before any of them sacrifices (CR 101.4, #4780).
         if (code.Contains("SacrificeChoice.Decision(", StringComparison.Ordinal)) return true;
-        foreach (Match m in Regex.Matches(code, @"\b([A-Z][A-Za-z0-9]*(?:Factory|Templates?|Edict))\.[A-Z]"))
+        const string delegates = @"\b(?<type>[A-Z][A-Za-z0-9]*(?:Factory|Templates?|Edict))\.[A-Z]"
+            + @"|\bnew EffectDef\.(?<type>[A-Z][A-Za-z0-9]*)\(";
+        foreach (Match m in Regex.Matches(code, delegates))
         {
-            var target = FileDeclaring(m.Groups[1].Value);
+            var target = FileDeclaring(m.Groups["type"].Value);
             if (target is null || string.Equals(target, file, StringComparison.OrdinalIgnoreCase)) continue;
             if (GoesThroughTheChoice(target, visited)) return true;
         }

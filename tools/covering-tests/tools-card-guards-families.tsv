@@ -1,5 +1,4 @@
 # path	project	kind	target	seconds	evidence
-@cards	Majik.Core.Api.Tests	namespace	Families	10	Project item 354202753: a first push of #6996-#7000 failed it
 @cards	Majik.Core.Api.Tests	class	DoneRecords.UnbuiltLineGuardTests	2	Project item 354202753: a first push of #6996-#7000 failed it
 @cards	Majik.Core.Api.Tests	class	DeckCardBehaviour.HybridPipsArePaidInAGameTests	0.5	Project item 354202753: a first push of #6996-#7000 failed it
 @cards	Majik.Core.Api.Tests	class	WholeCards.WholeCardGuardTests	5	Project item 354202753: a first push of #6996-#7000 failed it

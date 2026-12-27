@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Why it gets its own factory
 /// Village Rites is the mono-black, one-mana cousin of
-/// <see cref="CostlyPlunderFactory"/>: pitch an expendable creature, draw two.
+/// Costly Plunder: pitch an expendable creature, draw two.
 /// The only differences from Costly Plunder are the cheaper {B} cost and a
 /// narrower additional cost — sacrifice a *creature* (not "an artifact or
 /// creature"). It reuses the existing

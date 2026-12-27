@@ -13,7 +13,11 @@ public abstract partial record QuantityDef
 
         internal override int Evaluate(EffectContext context) => Inner.Evaluate(context) * Multiplier;
 
+        internal override int For(Players.Player you) => Inner.For(you) * Multiplier;
+
         internal override int? Printed => Inner.Printed * Multiplier;
+
+        internal override int? OpponentMultiplier => Inner is Opponents ? Multiplier : null;
 
         internal override (Layers.Quantity Expression, int? Each)? AsCounted =>
             Inner is InView view ? (view.Expression, Multiplier) : null;

@@ -463,7 +463,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
         var postCost = original?.PostCostOutput;
-        if (original?.GivenBy is { } basic && source is Permanent land && !KeepsIntrinsicMana(land, basic)) yield break;
+        if (original?.GivenBy is { } basic && source is Permanent land && openingReads?.StableLandTypes != true
+            && !KeepsIntrinsicMana(land, basic)) yield break;
         if (postCost is not null
             && (!ReservedByOpaqueCost.IsEmpty || CharacteristicView(Sublayer.Control, needsBoardFacts: false) is { } controlled
                 && (!controlled.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller)

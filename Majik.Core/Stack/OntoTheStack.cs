@@ -107,7 +107,7 @@ internal static class OntoTheStack
         if (original.Object is not DelayedTriggeredAbility trigger || !stack.Contains(original))
             throw new InvalidOperationException("Only a delayed triggered ability entry on the stack can be copied.");
         var copy = trigger.CopyDelayedOnStack(original.EntryId, controller);
-        Put(stack, copy, events);
+        PutTriggeredModeCopy(stack, copy, events);
         return copy;
     }
 

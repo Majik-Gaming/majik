@@ -14,7 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 {
     private sealed record Token(int Count, string Name, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
-        bool Artifact, string[] Keywords, bool TemporaryHaste = false);
+        bool Artifact, string[] Keywords, bool TemporaryHaste = false, bool PerOpponent = false);
 
     private static readonly Dictionary<string, Token> Wordings = new(StringComparer.Ordinal)
     {
@@ -22,6 +22,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
             new(1, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
         ["create that many 1/1 white Monk creature tokens with prowess"] =
             new(0, "Monk Token", 1, 1, [ManaColor.White], [CardSubtype.Monk], false, ["Prowess"]),
+        ["for each opponent, you create a 2/1 black Villain creature token with menace"] =
+            new(1, "Villain Token", 2, 1, [ManaColor.Black], [CardSubtype.Villain], false, ["Menace"], PerOpponent: true),
         ["create a 1/1 colorless Soldier artifact creature token"] =
             new(1, "Soldier Token", 1, 1, [], [CardSubtype.Soldier], true, []),
         ["create a 1/1 colorless Thopter artifact creature token with flying. That token gains haste until end of turn"] =
@@ -75,7 +77,8 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         Permanent[] Tokens() =>
             [.. game.Players.SelectMany(seat => seat.Zones.Battlefield.CardsView.OfType<Permanent>()).Where(card => card.IsToken)];
         var before = Tokens().ToHashSet();
-        var expected = token.Count == 0 ? HitDamage(game, source) : token.Count;
+        var expected = token.Count == 0 ? HitDamage(game, source)
+            : token.PerOpponent ? token.Count * (game.Players.Count - 1) : token.Count;
         return times =>
         {
             var made = Tokens().Where(card => !before.Contains(card)).ToArray();

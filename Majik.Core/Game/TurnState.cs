@@ -88,6 +88,9 @@ public sealed class TurnState
     internal int OpponentsAttackedThisTurnBy(Player player) =>
         _opponentsAttacked is { } attacked && attacked.TryGetValue(player.Id, out var opponents) ? opponents.Count : 0;
 
+    internal bool HasAttackedThisTurn(Player player, Player opponent) =>
+        _opponentsAttacked is { } attacked && attacked.TryGetValue(player.Id, out var opponents) && opponents.Contains(opponent.Id);
+
     /// <summary>Combat phases begun this turn (CR 506.1): 1 during the first.</summary>
     public int CombatPhasesThisTurn { get; private set; }
 

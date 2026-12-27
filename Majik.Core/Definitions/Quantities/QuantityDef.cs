@@ -24,6 +24,9 @@ public abstract partial record QuantityDef : IDefinitionData
     /// <summary>The number the card prints, "-0" included; null for one only known as the instruction resolves.</summary>
     internal virtual int? Printed => null;
 
+    /// <summary>The printed multiplier when this quantity counts the resolving controller's opponents (CR 608.2h).</summary>
+    internal virtual int? OpponentMultiplier => null;
+
     /// <summary>What is counted as the instruction resolves, and the number "for each" one of them ("equal to the number
     /// of" has none); null for a number that is not such a count.</summary>
     internal virtual (Layers.Quantity Expression, int? Each)? AsCounted => null;

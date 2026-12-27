@@ -24,8 +24,7 @@ namespace Majik.Core.CardData.Factories;
 ///   card shape (name / Instant type / {3}{U} cost) is materialised from the
 ///   embedded JSON definition (<c>behold-the-multiverse.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
-///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="DeadlyDisputeFactory"/>.
+///   <see cref="CardDefinitionFactory.Build"/>.
 /// - <b>Resolve</b> (via <see cref="BuildResolveEffect"/>): scry 2 then draw
 ///   two cards, sequenced left-to-right exactly like
 ///   <see cref="PreordainFactory"/> ("Scry 2, then draw a card") — the only

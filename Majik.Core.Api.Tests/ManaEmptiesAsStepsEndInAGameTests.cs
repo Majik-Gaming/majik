@@ -5,6 +5,9 @@ using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Mana;
 using Majik.Core.StateMachine;
@@ -300,12 +303,11 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
 
     // ---- the class --------------------------------------------------------
 
-    /// <summary>Implemented cards whose printed text keeps mana, each proved
-    /// above. The seed carries no text for two-faced cards, so those are named
-    /// here by hand.</summary>
+    /// <summary>Legacy retention implementations with a game above.</summary>
     private static readonly string[] KeepsMana =
         ["Karn, Legacy Reforged", "Birgi, God of Storytelling", "Avatar Roku", "Leyline Tyrant"];
 
+    // These legacy cards have separate face text in the seed.
     private static readonly string[] TwoFaced = ["Birgi, God of Storytelling", "Avatar Roku"];
 
     private static readonly Regex KeepsManaText = new(
@@ -316,12 +318,35 @@ public sealed class ManaEmptiesAsStepsEndInAGameTests
     public void EveryImplementedCardThatKeepsMana_IsInTheTable()
     {
         var repo = new EmbeddedCardRepository();
-        var printed = ImplementedCardNames.All
-            .Where(n => repo.GetByName(n) is { OracleText: { } text } && KeepsManaText.IsMatch(text));
+        var needsLegacyGame = ImplementedCardNames.All
+            .Where(n => repo.GetByName(n) is { OracleText: { } text } card && KeepsManaText.IsMatch(text)
+                && !HasProvedRetentionDefinition(card));
 
-        printed.Concat(TwoFaced).Should().BeEquivalentTo(KeepsMana,
-            "a card that keeps mana must give it a ManaDuration (or extend Player.EmptyManaPool for a static "
-            + "\"you don't lose unspent mana\" effect, e.g. Upwelling or Omnath, Locus of Mana) and be proved here");
+        needsLegacyGame.Concat(TwoFaced).Should().BeEquivalentTo(KeepsMana,
+            "each printed mana retention line needs the proved typed trigger on its own face or a legacy game here");
+    }
+
+    private static bool HasProvedRetentionDefinition(CardEntity card)
+    {
+        if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is not { } definition) return false;
+        var lines = PrintedLines.Of(card).Where(line => line.Number != 0 && KeepsManaText.IsMatch(line.Text)).ToArray();
+        if (lines.Length == 0) return false;
+
+        var family = new TriggeredLineFamily();
+        foreach (var group in lines.GroupBy(line => line.Face ?? card.Name, StringComparer.Ordinal))
+        {
+            var abilities = definition.Faces.SingleOrDefault(face => face.Printed.Name == group.Key)
+                ?.Abilities.OfType<TriggeredAbilityDef>().ToList();
+            if (abilities is null) return false;
+
+            foreach (var line in group)
+            {
+                if (family.Read(card, line) is not { } reading || TriggeredLineFamily.Frame(reading) is not { } expected
+                    || TriggerProduct.InstructionOf(expected.Effect) is not ProducedManaStaysRow || !abilities.Remove(expected))
+                    return false;
+            }
+        }
+        return true;
     }
 
     // ---- harness ----------------------------------------------------------

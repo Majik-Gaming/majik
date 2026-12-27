@@ -36,7 +36,7 @@ Counterspell	1	family:spell-instruction(counter;counter target spell)	Counter ta
 Cultivate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
 Cultivate	1	CommanderDeckCardsInAGameTests.ItFindsFewerThanTwo_WhenItsControllerChoosesSo_OrTheLibraryHasNoMore, CommanderDeckCardsInAGameTests.ItFindsTwoBasicLandCards_RevealsThem_PutsOneOntoTheBattlefieldTapped_AndTheOtherIntoTheHand	Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped and the other into your hand, then shuffle.
 Deadly Dispute	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
-Deadly Dispute	1	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Deadly Dispute	1	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure, family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
 Deadly Dispute	2	PredefinedTokenCardsInAGameTests.DeadlyDispute_SacrificesAnArtifactOrCreature_DrawsTwoAndCreatesATreasure, family:ordered-steps-spell(draw two cards and create a Treasure token)	Draw two cards and create a Treasure token.
 Deduce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
 Deduce	1	PredefinedTokenCardsInAGameTests.Deduce_DrawsACard_AndInvestigates, family:ordered-steps-spell(draw a card. Investigate)	Draw a card. Investigate.

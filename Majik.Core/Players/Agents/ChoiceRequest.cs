@@ -147,6 +147,9 @@ public sealed record ChoiceRequest(
     /// a person; null for every other choice.</summary>
     public Majik.Core.Combat.AttackReselectionHint? Reselects { get; init; }
 
+    /// <summary>How long the chosen color of mana will float (CR 500.5). Used by the bot's spell forecast.</summary>
+    internal Mana.ManaDuration? ProducedManaDuration { get; init; }
+
     /// <summary>
     /// Materialize the live candidate pool — the union of <see cref="Candidates"/>
     /// and any objects produced by <see cref="CandidateGatherer"/> (deduped by

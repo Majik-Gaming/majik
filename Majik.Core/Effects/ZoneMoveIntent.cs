@@ -51,6 +51,8 @@ public sealed record ZoneMoveIntent(
 
     /// <summary>The ability that puts the card onto the battlefield, when its instruction asks for that fact to be kept.</summary>
     internal Abilities.PutWithAbility? PutWith { get; init; }
+    /// <summary>The Aura's entry instruction, including any specified host.
+    /// During replacements the attachment is still pending (CR 608.3c, 614.12).</summary>
     public Services.AuraEntry? AuraEntry { get; init; }
     internal Guid? BattleProtectorId { get; init; }
 

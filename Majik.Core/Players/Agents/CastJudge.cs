@@ -31,7 +31,7 @@ public interface ICastJudgingAgent : IPlayerAgent
 /// game: every cast it holds back stays legal, only the bot does not propose it. It reads only the chooser's own hand and
 /// what every player sees.
 /// </summary>
-public static class CastJudge
+public static partial class CastJudge
 {
     /// <summary>Whether a free cast of <paramref name="card"/> is worth making: it has a use now, the sacrifice it still asks
     /// for (CR 118.9d) is worth it, it does not take the last life (CR 704.5a), and no required target or harmful group
@@ -164,6 +164,7 @@ public static class CastJudge
     // so counting one as the other's would also never end.
     private static bool OnlyPreparesACast(EffectDef? effect) =>
         effect is EffectDef.GrantGraveyardFlashback or EffectDef.CopyNextInstantOrSorcery
+            || OwnCastWatcher(effect) is not null
             || effect is EffectDef.Modal modal && modal.Modes.Any(mode => OnlyPreparesACast(mode.Effect));
 
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
@@ -178,7 +179,10 @@ public static class CastJudge
         IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, int? fixedX,
         bool withoutPayingManaCost) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && (definition.Effect is not EffectDef.OpponentsSacrifice sacrifice
+            || sacrifice.HasVictim(new SpellEmptinessProbe(game, game.Self, fixedX) { Spell = card as Card }))
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
+        && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
         && DividedDamagePolicy.HasAim(game, card, definition)

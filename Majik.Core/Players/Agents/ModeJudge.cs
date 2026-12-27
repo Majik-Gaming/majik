@@ -204,6 +204,22 @@ public static class ModeJudge
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
 
+        private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
+
+        internal double OpponentSacrifices(EffectDef.OpponentsSacrifice effect)
+        {
+            var total = 0.0;
+            foreach (var opponent in Services.ApnapOrdering.Opponents(ctx, self))
+            {
+                // They give up their least valuable one, which is worth nothing when it was leaving or comes back.
+                // The others are on the scale of a removal, so a mode is compared like for like.
+                var choice = Primitives.SacrificeChoice.Eligible(opponent, effect.Matches).FirstOrDefault();
+                if (choice is not null && SacrificeTradePolicy.CostOfGivingUp(choice) > 0)
+                    total += Signed(choice, self, GivenUp);
+            }
+            return total;
+        }
+
         /// <summary>The worth of what <paramref name="effect"/> does to the permanents it reaches; null when it names no
         /// group and no target.</summary>
         public double? Recipients(EffectDef effect)
@@ -238,6 +254,8 @@ public static class ModeJudge
             DamagedPlayers.Each => 0.5 * (ctx.AllPlayers.Count - 2),
             _ => 0,
         };
+
+        internal int TokensPerOpponent(QuantityDef count) => count.For(self);
 
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>

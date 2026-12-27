@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Keywords;
 using Majik.Core.Players.Agents;
 using Majik.Core.Effects;
 
@@ -30,7 +31,7 @@ namespace Majik.Core.Api;
 public static class OfferedPriorityActions
 {
     /// <summary>Pass first, then land plays, casts (one per cast option) and
-    /// non-mana activations, in the order the engine lists them.</summary>
+    /// non-mana activations. Plays with a deadline come first within lands and casts, soonest first.</summary>
     public static IReadOnlyList<PriorityAction> For(GameContext ctx, ContinuousEffectsService? layers = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
@@ -50,6 +51,7 @@ public static class OfferedPriorityActions
                 .GroupBy(c => c.InstanceId).ToDictionary(g => g.Key, g => g.First());
             foreach (var id in dto.PlayableLandIds)
                 if (landsById.TryGetValue(id, out var land)) result.Add(new PriorityAction.PlayLand(land));
+            OrderByDeadline(result, first: 1);
         }
 
         foreach (var door in offers.Doors.Values)
@@ -60,6 +62,7 @@ public static class OfferedPriorityActions
             result.Add(new PriorityAction.TurnFaceUp(turnUp.Permanent, turnUp.Cost));
 
         // CR 601.2b — each offered way to cast, with the costs it casts with.
+        var firstCast = result.Count;
         foreach (var option in options)
         {
             result.Add(new PriorityAction.CastSpell(
@@ -77,6 +80,7 @@ public static class OfferedPriorityActions
                     ? option.Id : null,
             });
         }
+        OrderByDeadline(result, firstCast);
 
         // CR 602 / 606 — activated and loyalty abilities (mana abilities are
         // activated while paying, CR 605.3a, and are not offered here). The
@@ -112,4 +116,19 @@ public static class OfferedPriorityActions
 
         return result;
     }
+
+    // Bots keep one land branch and use offer order to break equal scores. Preserve the original order within a deadline.
+    private static void OrderByDeadline(List<PriorityAction> actions, int first)
+    {
+        if (actions.FindIndex(first, static action => Deadline(action) != int.MaxValue) < 0) return;
+        var ordered = actions.Skip(first).OrderBy(Deadline).ToArray();
+        for (var i = 0; i < ordered.Length; i++) actions[first + i] = ordered[i];
+    }
+
+    private static int Deadline(PriorityAction action) => action switch
+    {
+        PriorityAction.PlayLand land => ExilePlayPermission.PlayPriority(land.Land),
+        PriorityAction.CastSpell cast => ExilePlayPermission.PlayPriority(cast.Card),
+        _ => int.MaxValue,
+    };
 }

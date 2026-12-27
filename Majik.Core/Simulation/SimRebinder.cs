@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 
@@ -314,6 +315,13 @@ internal sealed class SimRebinder
 
     /// <summary>The copy already made for <paramref name="original"/>, or null.</summary>
     internal object? Held(object original) => _memo.GetValueOrDefault(original);
+
+    /// <summary>Record a trigger registration already built from its program in the new game.</summary>
+    internal void RememberRegistration(DelayedTriggeredAbility original, DelayedTriggeredAbility copy)
+    {
+        _memo[original] = copy;
+        _memo[copy] = copy;
+    }
 
     // The buses already know the type of a registration's owner. Skip the runtime
     // type lookup for every record, using the same mapping as Rebind.

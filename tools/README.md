@@ -79,19 +79,26 @@ tools/card-guards.sh <base>   # or against another base
   of changed files under `CardData/Defined/` and `CardData/Factories/`, and the `name` of changed
   `CardData/Cards/*.json`. A face names its whole card; a factory or JSON card that is not in the pool is left out, and a
   factory that states no card name is reported, each with a note.
-- **Classes:** the rows whose path is `@cards` in the `covering-tests` tables (their seconds together stay within 180):
-  the per-card guards, the line families (`Families`, without the lanes that judge the readers) and a few source scans.
-  Also every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card
-  (`"Name"`) or a changed factory or definition class, unless it is a guard (a guard judges the whole pool).
+- **Classes:** three sources, never a namespace.
+  - Every family class that declares a `[Trait("ReleaseCohortFiltered", "check")]` method runs those methods, and
+    every family class with a `[ProvesFamily]` sweep and no such method runs whole. Both are read from the sources,
+    so a new family needs no row.
+  - Every test class of `Majik.Core.Tests` and `Majik.Core.Api.Tests` whose source names a changed card (`"Name"`, or
+    one face of it) or a changed factory or definition class. A guard is left out, since it judges the whole pool,
+    except a family game test that carries the trait for its CI leg (a `Families` class not named `*GuardTests`).
+  - The `@cards` rows: one test class each (`scripts/covering-tests.py` rejects a namespace). Give a class one when it
+    declares no such check and has caught, or plays, changed cards that its source does not name.
 - **How:** the script writes the cards to a temporary file, names it in `MAJIK_GUARD_CARDS`, and runs the classes of
   one test project at a time (through `test-slot.sh` on Windows; directly on other systems, where there is no slot wrapper).
   In WSL it refuses: the test limit is the machine's and the wrapper does not run there, so use Git Bash.
   The filter goes in a run settings file (`TestCaseFilter`), so it has no length limit: on a command line, Git Bash
   started by a Windows program cuts an argument with a space, `(` or `*` at 8,186 characters.
-- **It checks that the classes ran.** It lists the tests of each built assembly and fails when a class of the
-  selection that holds a test has no result in the run's report. That list is one more short slot run a project.
-  `CardFilter` (`Majik.TestSupport`) reads it: `GuardSweep`, `[SlicedTheory(CardRows = true)]`, `ScenarioSweep`,
-  `ExceptionInventory` and `FamilyLines.Cards()` then look at those cards alone. A family none of them uses plays its first card.
+- **It checks the filter and budget.** Before running any test, it lists each assembly's tests with and without
+  the run settings. It prints the case count and largest classes and refuses a filter that selects different
+  tests than intended or more than 2,000 discovered cases per project. Use `--max-cases N` to override.
+  Discovery counts distinct method names. The TRX checks the actual results and reports when theory rows
+  push a run over budget or a class takes more than triple or less than a third of its recorded time.
+  `CardFilter` supplies the changed cards to the per-card helpers and theories.
 - **It refuses an out-of-date build**, since `--no-build` would pass on the old assemblies. `Directory.Build.targets`
   writes `<project>.build-inputs` beside each assembly after every successful build. A listed file that is newer than
   that list or gone, a new C# or globbed data file that is not listed, and a project with no list or assembly, in the

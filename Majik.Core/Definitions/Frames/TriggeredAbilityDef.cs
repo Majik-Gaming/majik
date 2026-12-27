@@ -806,7 +806,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
     /// </summary>
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, TriggerProgram.FrameProgram? carriedProgram = null,
-        ObjectRef? granter = null)
+        ObjectRef? granter = null, (TriggerProgram.TurnScopedProgram Program, DelayedObjectOperands Operands)? delayed = null)
     {
         var effect = Effect;
         granter ??= carriedProgram?.Granter;
@@ -820,7 +820,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
-            var restoredPrompt = carriedProgram?.Optional;
+            var restoredPrompt = carriedProgram?.Optional ?? delayed?.Program.Optional;
             if (OptionalCastCounters is { } put)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
@@ -856,10 +856,19 @@ public sealed record TriggeredAbilityDef : FrameDef
 
         var condition = When.Bind(card, builtFor);
         if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
+        var body = new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)));
+        if (delayed is { } registration)
+            return new RepeatingDelayedTriggeredAbility(restored, registration.Operands, builtFor, condition, [body],
+                targetRequests, prompt, If?.BindTriggerCheck())
+            {
+                Program = registration.Program with { Prompt = prompt },
+                ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
+            };
+
         var trigger = new TriggeredAbility(
             source: card, controller: builtFor, condition: condition,
             targets: null,
-            effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
+            effects: [body],
             interveningIf: null,
             activeZones: When is TriggerDef.SelfCycles ? [] : [FunctionsIn],
             targetRequests: targetRequests,

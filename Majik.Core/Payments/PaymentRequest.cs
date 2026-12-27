@@ -53,14 +53,22 @@ public sealed class PaymentRequest
     public bool FloatingManaPays =>
         Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match.ForPaymentBy(Context.Payer));
 
-    /// <summary>CR 601.2h — the choice between floating units, when it changes
-    /// how much mana from a Treasure pays; null otherwise. Built when asked
-    /// for, and searches no source.</summary>
+    internal static bool HasFloatingChoice(TotalCost cost, PaymentContext context)
+    {
+        if (cost.ManaToPay.PhyrexianPips.Count != 0) return false;
+        var pool = context.Payer.ManaPool;
+        var match = cost.Match.ForPaymentBy(context.Payer);
+        return ManaUnitSelection.TurnManaSpendVaries(pool, match, cost.Spend)
+            || cost.Spend.Spell is not null && ManaUnitSelection.TreasureSpendVaries(pool, match, cost.Spend);
+    }
+
+    /// <summary>CR 601.2h. The choice between floating units when the payment can vary how much Treasure mana
+    /// or turn-duration mana it spends. Built when asked for, and searches no source.</summary>
     public FloatingManaChoice? FloatingChoice
     {
         get
         {
-            if (!Game.CastPayment.LeavesTreasureChoice(Cost, Context)) return null;
+            if (!HasFloatingChoice(Cost, Context)) return null;
             var units = Context.Payer.ManaPool.Units.Where(unit => unit.CanSpendOn(Cost.Spend)).ToList();
             var held = ManaPool.CountOf(units);
             // The resolutions Payment.Validate accepts, so the offer and the judge agree.

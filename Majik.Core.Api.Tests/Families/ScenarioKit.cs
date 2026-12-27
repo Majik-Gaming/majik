@@ -23,6 +23,18 @@ public static class ScenarioKit
             _ => 0,
         } : 0;
 
+    internal static Card? SupplyPrintedSacrifice(TestGame game, Player caster, Majik.Core.CardData.CardEntity row)
+    {
+        if (AdditionalCostSentence.Find(row.OracleText) is not { } clause
+            || !clause.StartsWith("sacrifice ", StringComparison.Ordinal)
+            || Majik.Core.CardText.Families.PrintedSacrificeCostFamily.CostOf(clause["sacrifice ".Length..]) is not { } cost)
+            return null;
+        var card = game.Place(caster, PrintedSacrificeProof.Fodder(cost.Noun));
+        if (((ISacrificeChoiceCost)cost.AsAdditionalCost()).EligiblePermanents(caster).Count > 1)
+            game.Script(caster).QueueChoice(_ => [card]);
+        return card;
+    }
+
     /// <summary>Distinct cards from the top, so a test can say which card went where.</summary>
     public static readonly string[] Library =
     [
