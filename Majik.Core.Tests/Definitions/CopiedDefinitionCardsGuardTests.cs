@@ -215,7 +215,9 @@ public class CopiedDefinitionCardsGuardTests
 
     [Theory]
     [InlineData("Keywords/Embalm.cs", true)]
-    [InlineData("Keywords/OffspringAbility.cs", true)]
+    [InlineData("Keywords/LinkedEntryCopies.cs", true)]
+    [InlineData("Keywords/OffspringAbility.cs", false)]
+    [InlineData("Keywords/SquadAbility.cs", false)]
     [InlineData("CardData/Factories/VaultbornTyrantFactory.cs", true)]
     [InlineData("Effects/CopyEffects.cs", false)]
     [InlineData("Effects/CopiedRegistrations.cs", false)]

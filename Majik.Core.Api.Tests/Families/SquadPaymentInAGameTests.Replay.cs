@@ -1,11 +1,13 @@
 using System.Text.Json;
 using System.Threading.Channels;
+using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.Zones;
@@ -77,12 +79,38 @@ public sealed partial class SquadPaymentInAGameTests
             facade => facade.SubscribePrompts(prompt => replayPrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token);
         var replayAsk = await Next(replayPrompts);
         while (replayPrompts.Reader.TryRead(out var later)) replayAsk = later;
-        await Finish(live, prompts, ask, 2);
-        await Finish(replay, replayPrompts, replayAsk, 2);
+        var liveTrigger = await Pay(live, prompts, ask, 2);
+        var replayTrigger = await Pay(replay, replayPrompts, replayAsk, 2);
+        Assert.Equal(Assert.IsType<TriggeredAbility>(live.LiveStack.Top).SourceObject,
+            Assert.IsType<TriggeredAbility>(replay.LiveStack.Top).SourceObject);
+        Assert.Equal(liveTrigger.ExpectedKinds, replayTrigger.ExpectedKinds);
+        Assert.Equal(liveTrigger.PlayerId, replayTrigger.PlayerId);
+
+        var stacked = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var stackedPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var stackedReplay = await GameFacade.FromSnapshot(stacked, Position,
+            facade => facade.SubscribePrompts(prompt => stackedPrompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(stop.Token);
+        var stackedTrigger = await Next(stackedPrompts);
+        while (stackedPrompts.Reader.TryRead(out var later)) stackedTrigger = later;
+        Assert.IsType<TriggeredAbility>(stackedReplay.LiveStack.Top);
+
+        var liveEntries = RecordSquadEntries(live);
+        var replayEntries = RecordSquadEntries(replay);
+        var stackedEntries = RecordSquadEntries(stackedReplay);
+        await Resolve(live, prompts, liveTrigger);
+        await Resolve(replay, replayPrompts, replayTrigger);
+        await Resolve(stackedReplay, stackedPrompts, stackedTrigger);
+        Assert.Equal(2, liveEntries.Count);
+        Assert.Equal(liveEntries, replayEntries);
+        Assert.Equal(liveEntries, stackedEntries);
         Assert.Equal(2, Assert.Single(BattlefieldBear(live).SquadPaid).Times);
-        Assert.True(BattlefieldBear(live).SquadPaid.SequenceEqual(BattlefieldBear(replay).SquadPaid));
-        Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
-            StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount));
+        Assert.Equal(2, SquadCopiesInAGameTests.Copies(live.Alice, name).Length);
+        foreach (var restored in new[] { replay, stackedReplay })
+        {
+            Assert.True(BattlefieldBear(live).SquadPaid.SequenceEqual(BattlefieldBear(restored).SquadPaid));
+            Assert.Equal(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount),
+                StateFingerprint.Of(restored.Seats, restored.LiveStack, restored.Triggers.PendingCount));
+        }
 
         static GameFacade Position()
         {
@@ -102,16 +130,37 @@ public sealed partial class SquadPaymentInAGameTests
             return game;
         }
 
+        static List<(Guid Card, int BatchSize)> RecordSquadEntries(GameFacade game)
+        {
+            var entries = new List<(Guid, int)>();
+            game.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true, Name: name } })
+                    entries.Add((move.Card.InstanceId, move.Simultaneous?.Moves.Count ?? 1));
+            });
+            return entries;
+        }
+
         static Card Bear(GameFacade game) => Assert.IsAssignableFrom<Card>(
             Assert.Single(game.Alice.Zones.Hand.CardsView, c => c.Name == name));
 
         static Card BattlefieldBear(GameFacade game) => Assert.IsAssignableFrom<Card>(
-            Assert.Single(game.Alice.Zones.Battlefield.CardsView, c => c.Name == name));
+            Assert.Single(game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), c => c.Name == name && !c.IsToken));
 
-        async Task Finish(GameFacade game, Channel<PromptDto> queue, PromptDto prompt, int times)
+        async Task Finish(GameFacade game, Channel<PromptDto> queue, PromptDto prompt, int times) =>
+            await Resolve(game, queue, await Pay(game, queue, prompt, times));
+
+        async Task<PromptDto> Pay(GameFacade game, Channel<PromptDto> queue, PromptDto prompt, int times)
         {
             prompt = await Submit(game, queue, prompt, new ChooseXCommand(times));
             prompt = await Submit(game, queue, prompt, new ChooseManaCommand([]));
+            while (game.LiveStack.Top is Majik.Core.Spells.Spell)
+                prompt = await Submit(game, queue, prompt, SnapshotReplayTests.NextCommand(game, prompt));
+            return prompt;
+        }
+
+        async Task Resolve(GameFacade game, Channel<PromptDto> queue, PromptDto prompt)
+        {
             while (!game.LiveStack.IsEmpty)
                 prompt = await Submit(game, queue, prompt, SnapshotReplayTests.NextCommand(game, prompt));
         }

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Imperial Hullbreachers	hash	a8bde692a3409bf4	
+Imperial Hullbreachers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Klingon Warrior 2/2
+Imperial Hullbreachers	1	family:printed-squad({2})	Squad {2}
+Imperial Hullbreachers	2	family:combat-keyword(flying)	Flying
+Imperial Hullbreachers	3	family:combat-keyword(battle cry)	Battle cry

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Space Marine Devastator	hash	56f05b235ed873d8	
+Space Marine Devastator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Astartes Warrior 3/3
+Space Marine Devastator	1	family:printed-squad({2})	Squad {2}
+Space Marine Devastator	2	family:triggered(watched-event;Grav-cannon — When ~ enters^ destroy up to one target artifact or enchantment.)	Grav-cannon — When this creature enters, destroy up to one target artifact or enchantment.
