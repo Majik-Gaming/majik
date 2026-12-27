@@ -1070,3 +1070,10 @@ A copy keeps that determined body (CR 707.2). A 0/0 still enters and then dies a
 A next-end-step exile holds the committed battlefield identities from the batch and fires once at the next beginning of an end
 step (CR 400.7, 513.1, 603.7). Copies of the trigger keep those identities. Copies of the tokens do not acquire the delayed exile.
 Both bots make such tokens only when they can still fight (`BriefTokenPolicy`, asked through `TurnChangePolicy`).
+
+## Fights with two targets
+
+A fight with two required targets announces both when it goes on the stack (CR 603.3d). An instruction that says the
+controller may have those creatures fight asks at resolution, once both can still fight (CR 608.2b, 608.2d, 701.14b).
+`EffectDef.Fight.FightersAsync` returns the original object references that committed to the simultaneous fight, before
+state-based actions. Zero power and damage prevention still leave fighters in the result (CR 701.14, 704.3).

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	targeted-fight	Baseline	passed	SimpleActivationProofTests.TargetedFightPaysThePrintedCost	-
+simple-activation	targeted-fight	ControlChange	passed	SimpleActivationProofTests.TargetedFightReadsTheActivatorsSide	-
+simple-activation	targeted-fight	LastKnownInformation	passed	SimpleActivationProofTests.TargetedFightStillWorksAfterTheSourceLeaves	-
+simple-activation	targeted-fight	ThreeSeats	passed	SimpleActivationProofTests.TargetedFightWorksAtThreeSeats	-
+simple-activation	targeted-fight	Replacement	passed	SimpleActivationProofTests.TargetedFightCanPreventOneDirectionOfDamage	-
+simple-activation	targeted-fight	Copy	passed	SimpleActivationProofTests.TargetedFightCanBeActivatedFromACopy	-

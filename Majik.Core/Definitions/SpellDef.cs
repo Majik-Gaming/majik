@@ -101,7 +101,7 @@ public sealed record SpellDef : IDefinitionData
                 // The card alone cannot tell an agent what this slot does, especially on a copy (CR 707.10c).
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
-                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue
+                    : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue || effect is EffectDef.Fight
                         || SpellCopyPolicy.Of(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
@@ -116,7 +116,8 @@ public sealed record SpellDef : IDefinitionData
         for (var mode = 0; mode < modal.Modes.Count; mode++)
             foreach (var spec in modal.Modes[mode].Targets)
                 requests.Add(TargetRequest.For(
-                    spec with { Min = 0}, modal.Modes[mode].Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode));
+                    spec with { Min = 0}, modal.Modes[mode].Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode)
+                    with { Effect = modal.Modes[mode].Effect as EffectDef.Fight });
         return new SpellDefinition(
             Modes: [.. modal.Modes.Select(mode => mode.Text)],
             HasVariableX: hasX,

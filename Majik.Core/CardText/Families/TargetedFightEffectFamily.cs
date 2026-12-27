@@ -1,18 +1,24 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>
-/// "Target creature you control fights target creature you don't control" or "... an opponent controls"
-/// (CR 701.14a): two target slots and one <see cref="EffectDef.Fight"/> (CR 115.1, 601.2c). The loyalty frame reads
-/// it as its effect; the keyword action line <see cref="FightFamily"/> gives its spell the same definition.
-/// </summary>
+/// <summary>CR 115.1, 701.14. The printed choice and fight name two target slots and one fight.</summary>
 public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
 {
-    private const string Mine = "target creature you control";
-    private const string Verb = " fights ";
-    private const string Opposed = "target creature an opponent controls";
+    internal const string Mine = "target creature you control";
+    internal const string OtherMine = "another " + Mine;
+    internal const string Verb = " fights ";
+    internal const string Opposed = "target creature an opponent controls";
+    internal const string UpToOpposed = "up to one " + Opposed;
+    private const string Choose = "choose ";
+    private const string ChosenFight = ". You may have the chosen creatures fight each other";
+
+    internal static readonly TargetSpec OtherOwnCreature = TargetPhraseFamily.Describe(new TargetSpec(
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, new TargetRules(NotItsSource: true)));
+    internal static readonly TargetSpec OpponentCreature = TargetPhraseFamily.Describe(new TargetSpec(
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None));
 
     public string Id => "effect.targeted-fight";
 
@@ -22,8 +28,8 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 115.1", "CR 601.2c", "CR 608.2b", "CR 701.14"],
-        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350773634",
+        Rules = ["CR 115.1", "CR 601.2c", "CR 608.2b", "CR 608.2d", "CR 701.14"],
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352986260",
         // The enclosing whole-line family's games prove it.
         Form = ProofForm.PerCardGames,
     };
@@ -31,21 +37,38 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
     public EffectDef.Fight? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
-        if (!text.StartsWith(Mine + Verb, StringComparison.Ordinal)
-            || TheirsOf(text[(Mine + Verb).Length..], grammar) is not { } theirs
-            || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = Mine }) is not { } mine) return null;
+        if (text == Choose + OtherMine + " and " + Opposed + ChosenFight)
+            return new EffectDef.Fight(grammar.DeclareTarget(OtherOwnCreature), grammar.DeclareTarget(OpponentCreature))
+            {
+                MayFight = true,
+            };
+
+        var verb = text.IndexOf(Verb, StringComparison.Ordinal);
+        if (verb < 0 || text[..verb] is not (Mine or OtherMine)
+            || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = text[..verb] }) is not { } mine) return null;
+
+        var second = text[(verb + Verb.Length)..];
+        var theirs = second switch
+        {
+            "another target creature" => TargetSpec.CreaturePermanent,
+            "target creature you don't control" => TargetSpec.CreaturePermanentYouDontControl,
+            Opposed or UpToOpposed => grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = second }),
+            _ => null,
+        };
+        if (theirs is null) return null;
         var first = grammar.DeclareTarget(mine);
+        // CR 601.2c. "Another" here names the other participant, not the source of the fight.
+        if (second == "another target creature")
+            theirs = TargetPhraseFamily.Describe(theirs.DistinctFrom(first));
         return new EffectDef.Fight(first, grammar.DeclareTarget(theirs));
     }
 
-    // The shared target reader has no reading of "you don't control"; its one typed form is the named spec.
-    private static TargetSpec? TheirsOf(string text, IGrammar grammar) =>
-        text == TargetSpec.CreaturePermanentYouDontControl.Description ? TargetSpec.CreaturePermanentYouDontControl
-            : text == Opposed ? grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(text))
-            : null;
-
     public string Render(EffectDef.Fight node, IRenderer renderer) =>
-        $"{renderer.Target(node.First).Description}{Verb}{renderer.Target(node.Second).Description}";
+        Words(node, renderer.Target(node.First), renderer.Target(node.Second));
+
+    private static string Words(EffectDef.Fight node, TargetSpec mine, TargetSpec theirs) =>
+        node.MayFight ? $"{Choose}{mine.Description} and {theirs.Description}{ChosenFight}"
+            : $"{mine.Description}{Verb}{theirs.Description}";
 
     /// <summary>The spell of a printed fight line: the two targets and the fight.</summary>
     internal static SpellDef? SpellOf(string theirs)
@@ -56,7 +79,15 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
             : null;
     }
 
-    /// <summary>The source of a fight's two targets, or null when they are not the two this family declares.</summary>
+    internal static bool Matches(EffectDef.Fight fight, IReadOnlyList<TargetSpec> targets)
+    {
+        if (fight is not { First: 0, Second: 1 } || targets is not [var mine, var theirs]) return false;
+        var grammar = Grammar.Engine.Start();
+        return grammar.Read<EffectDef.Fight>(NodeKind.Effect, new Phrase(Words(fight, mine, theirs))) == fight
+            && grammar.Targets.SequenceEqual(targets);
+    }
+
+    /// <summary>The source of a fight's two targets, or null when they are not the two this spell declares.</summary>
     internal static (string Mine, string Theirs)? Sources(IReadOnlyList<TargetSpec> targets) =>
         targets is [var mine, var theirs] && SpellOf(theirs.Description) is { } spell && spell.Targets.SequenceEqual(targets)
             && TargetSpecSource.TryWrite(mine) is { } first && TargetSpecSource.TryWrite(theirs) is { } second

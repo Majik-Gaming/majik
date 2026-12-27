@@ -1,0 +1,7 @@
+Majik.Core/Definitions/Effects/Fight.cs	Majik.Core.Api.Tests	class	Families.OptionalTargetedFightInAGameTests	-	Two required targets, resolution choice, actual fighter objects and replay
+Majik.Core/CardText/Families/TriggeredRows/TargetedFightRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Two target fight wordings on self entry
+Majik.Core.Api.Tests/Families/TriggeredEffects/TargetedFightEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Whole-card triggered fight games
+Majik.Core/CardText/Families/TargetedFightEffectFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedFightInAGameTests	-	Typed fights in spell and loyalty frames
+Majik.Core/CardText/Families/TargetedFightEffectFamily.cs	Majik.Core.Api.Tests	class	Families.KeywordActionLinesInAGameTests	-	Standalone printed fight cohort
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Announced fights from paid activations
+Majik.Core.Tests/Multiplayer/TargetedFightThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.TargetedFightThreeSeatTests	-	The opponent target is legal for either opponent

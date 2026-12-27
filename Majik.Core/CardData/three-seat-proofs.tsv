@@ -590,6 +590,7 @@ Tourach, Dread Cantor	3	an opponent	ThreeSeatAnOpponentTests.Tourach_GrowsWhenEi
 Tourach, Dread Cantor	4	target opponent	ThreeSeatTargetOpponentTests.Tourach_Kicked_TheTargetedOpponentDiscardsTwoAtRandom	When Tourach enters, if it was kicked, target opponent discards two cards at random.
 Trade the Helm	1	an opponent	-	Exchange control of target artifact or creature you control and target artifact or creature an opponent controls.
 Training Center	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
+Triangle of War	1	an opponent	TargetedFightThreeSeatTests.TheSacrificedArtifactStillMakesTheChosenCreaturesFight	{2}, Sacrifice this artifact: Target creature you control fights target creature an opponent controls.
 Tribute to Hunger	1	target opponent	ThreeSeatTargetOpponentTests.TributeToHunger_TheTargetedOpponentSacrifices_AndYouGainItsToughness	Target opponent sacrifices a creature of their choice. You gain life equal to that creature's toughness.
 Tunneling Geopede	1	each opponent	ThreeSeatEachOpponentTests.AWatchedEvent_ReachesBothOpponents	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
 Turbulent Crater	1	an opponent	ThreeSeatEntryConditionTests.BothOpponentsLandsAreAddedUp	This land enters tapped unless your opponents control eight or more lands.
@@ -670,6 +671,7 @@ Worf, Defiant Commander	2	an opponent	AttackHistoryExileThreeSeatTests.TheTokenA
 Wu Warship	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Yahenni, Undying Partisan	2	an opponent	YahenniThreeSeatTests.EachOpponentsDyingCreatureGivesACounter_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on Yahenni.
 Yawgmoth's Edict	1	an opponent	OtherCasterThreeSeatTests.EachOpponentsCastTriggersOnce	Whenever an opponent casts a white spell, that player loses 1 life and you gain 1 life.
+Yoshimaru, Scrappy Stray	1	an opponent	TargetedFightThreeSeatTests.TheEntryOffersEitherOpponentAndExcludesTheEnteringCreature	When Yoshimaru enters, another target creature you control fights up to one target creature an opponent controls.
 Zealot of the God-Pharaoh	1	target opponent	ThreeSeatTargetedDamageActivationTests.OnlyTheTargetedOpponentIsDealtDamage	{4}{R}: This creature deals 2 damage to target opponent or planeswalker.
 Zealous Persecution	1	an opponent	-	Until end of turn, creatures you control get +1/+1 and creatures your opponents control get -1/-1.
 Zhou Yu, Chief Commander	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	Zhou Yu can't attack unless defending player controls an Island.

@@ -16,8 +16,11 @@ public abstract partial record EffectDef
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.FightTriggeringPermanent()";
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            Fighters(context.Resolution) is { } pair ? Fx.FightTogetherAsync([pair], context.Resolution) : ValueTask.CompletedTask;
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            if (Fighters(context.Resolution) is { } pair)
+                await Fx.FightTogetherAsync([pair], context.Resolution, recordFighters: false).ConfigureAwait(false);
+        }
 
         public string Question => "Have the entering creature fight its target?";
 

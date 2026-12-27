@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 
@@ -19,10 +18,11 @@ public abstract partial record EffectDef
 
         internal override string SourceIn(DefinitionSourceWriter writer) => "new EffectDef.FightGranter()";
 
-        internal override ValueTask Resolve(EffectContext context) =>
-            context.Source is { } fighter && Fighters(context.Resolution, fighter) is { } pair
-                ? Fx.FightTogetherAsync([pair], context.Resolution)
-                : ValueTask.CompletedTask;
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            if (context.Source is { } fighter && Fighters(context.Resolution, fighter) is { } pair)
+                await Fx.FightTogetherAsync([pair], context.Resolution, recordFighters: false).ConfigureAwait(false);
+        }
 
         public string Question => "Have this creature fight the creature that gave it this ability?";
 
@@ -47,12 +47,9 @@ public abstract partial record EffectDef
             var game = controller.Game;
             if (owner.Id == controller.Id || game?.AreOpponents(controller.Id, owner.Id) == false)
                 return BotIntent.BenefitsOpponent;
-            var (dealt, taken) = (mine.GetEffectivePower(), theirs.GetEffectivePower());
-            if (dealt <= 0) return BotIntent.BenefitsOpponent;
-            var kills = !CombatAbilities.HasIndestructible(theirs)
-                && (CombatAbilities.HasDeathtouch(mine) || dealt >= theirs.GetEffectiveToughness() - theirs.MarkedDamage);
-            var survives = CombatAbilities.HasIndestructible(mine) || taken <= 0
-                || !CombatAbilities.HasDeathtouch(theirs) && taken < mine.GetEffectiveToughness() - mine.MarkedDamage;
+            if (mine.GetEffectivePower() <= 0) return BotIntent.BenefitsOpponent;
+            var kills = Players.Agents.FightPolicy.TakesLethalDamage(theirs, mine);
+            var survives = !Players.Agents.FightPolicy.TakesLethalDamage(mine, theirs);
             return kills || survives ? BotIntent.Removal : BotIntent.BenefitsOpponent;
         }
     }

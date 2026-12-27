@@ -176,6 +176,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         {
             var asked = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
             if (RequiredTargetsPolicy.ChooseForOpponent(ctx, asked) is { } bySeat) return bySeat;
+            if (FightPolicy.Pick(ctx.Self, asked) is { } fighters) return fighters;
             if (CastJudge.ChooseSecondRemovalTarget(ctx, asked) is { } second) return second;
             if (asked.CountIsX && asked.LegalCandidates.Count < asked.MinTargets) return [];
             // CR 508.7: whose attack to move, the policy shared by both bots.

@@ -1239,7 +1239,6 @@ public static partial class PartialTemplateBinds
         @"Pippin's Bravery",
         @"Piracy Charm",
         @"Pistus Strike",
-        @"Pit Fight",
         @"Pitfall Trap",
         @"Plagiarize",
         @"Plan the Heist",
