@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -145,13 +146,41 @@ public sealed partial class ShuffleRedrawInAGameTests
             .Spell(static _ => { }, new EffectDef.ShuffleRedraw(new Drawers.Each(DamagedPlayers.Each),
                 ShuffleSources.HandAndGraveyard, 7)).Build();
         var card = game.Place(game.Alice, DefinitionBuild.Build(fixture, game.Alice), ZoneType.Hand);
-        var draws = game.Record<CardDrawnEvent>();
+        var order = new List<(string Action, Player Player)>();
+        game.Services.EventBus.Subscribe<LibraryShuffledEvent>(e => order.Add(("shuffle", e.Player)));
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(e => order.Add(("draw", e.Player)));
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(e =>
+        {
+            if (e.StackObject is ITriggeredAbility trigger) order.Add(("stack", trigger.Controller));
+        });
+
+        // Each watcher sees the next player's actions, so encounter order differs from stack order.
+        var observed = game.Players.Skip(1).Append(game.Alice);
+        foreach (var (controller, next) in game.Players.Zip(observed))
+        {
+            var watcher = game.Place(controller, new Artifact("Wheel watcher", ""));
+            Watch(new EventTriggerCondition<LibraryShuffledEvent>((e, _) => e.Player == next));
+            Watch(new EventTriggerCondition<CardDrawnEvent>((e, _) => e.Player == next));
+
+            void Watch(ITriggerCondition condition)
+            {
+                var ability = new TriggeredAbility(watcher, controller, condition,
+                    effects: [Effect.WithContext("Observe wheel", static _ => { })]);
+                watcher.AddAbility(ability);
+                game.Services.Triggers.RegisterTriggeredAbility(ability);
+            }
+        }
+
         game.AddMana(game.Alice, "U");
         Assert.True(await game.CastAsync(game.Alice, card));
         SpellCopier.PushCopyOfTopSpell(game.Services.Stack, game.Services.Stack.Top!, game.Bob);
         await game.ResolveAsync();
-        var ordered = game.Players.Skip(2).Concat(game.Players.Take(2)).SelectMany(p => Enumerable.Repeat(p, 7));
-        Assert.Equal(ordered.Concat(ordered), draws.Select(e => e.Player));
+
+        Player[] apnap = [game.Carol!, game.Players[3], game.Alice, game.Bob];
+        var steps = apnap.Select(p => ("shuffle", p))
+            .Concat(apnap.SelectMany(p => Enumerable.Repeat(("draw", p), 7)))
+            .Concat(apnap.SelectMany(p => Enumerable.Repeat(("stack", p), 8)));
+        Assert.Equal(steps.Concat(steps), order);
     }
 
     [Fact]

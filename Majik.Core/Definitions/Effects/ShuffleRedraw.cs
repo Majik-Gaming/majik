@@ -60,20 +60,22 @@ public abstract partial record EffectDef
         internal override async ValueTask Resolve(EffectContext context)
         {
             var resolution = context.Resolution;
-            var players = Players(context);
+            var game = resolution.Game;
+            var named = Players(context);
+            var players = ApnapOrdering.By(named, static player => player, game?.AllPlayers ?? named, game?.ActivePlayer);
             if (players.Count == 0) return;
 
             // CR 101.4, 614.6, 616.1, 903.9b: name the whole event before any move or replacement.
             var moves = new List<ZoneMove>();
-            var affected = Count is null ? new Dictionary<ObjectRef, int>() : null;
-            for (var i = 0; i < players.Count; i++)
+            var affected = Count is null ? new Dictionary<ObjectRef, Player>() : null;
+            foreach (var player in players)
             {
-                var zones = players[i].Zones;
-                if (From != ShuffleSources.Graveyard) Add(zones.Hand.CardsView, i);
-                if (From != ShuffleSources.Hand) Add(zones.Graveyard.CardsView, i);
+                var zones = player.Zones;
+                if (From != ShuffleSources.Graveyard) Add(zones.Hand.CardsView, player);
+                if (From != ShuffleSources.Hand) Add(zones.Graveyard.CardsView, player);
             }
 
-            var counts = affected is null ? null : new int[players.Count];
+            var counts = affected is null ? null : new Dictionary<Player, int>(ReferenceEqualityComparer.Instance);
             if (moves.Count != 0)
             {
                 var zones = context.Controller.Game?.Services.Zones ?? ZoneServiceRegistry.Get(context.Controller)
@@ -82,24 +84,24 @@ public abstract partial record EffectDef
                     await zones.MoveCardsToAsync(moves, resolution).ConfigureAwait(false);
                 else
                     foreach (var move in await zones.MoveCardsReportingAsync(moves, resolution).ConfigureAwait(false))
-                        if (move.To == ZoneType.Library && affected.TryGetValue(move.Original, out var seat))
-                            counts![seat]++;
+                        if (move.To == ZoneType.Library && affected.TryGetValue(move.Original, out var player))
+                            counts![player] = counts.GetValueOrDefault(player) + 1;
             }
 
             // CR 701.24d–e, 121.2c: even an empty set shuffles, and every shuffle finishes before the first draw.
             foreach (var player in players)
                 if (!player.HasLost) LibraryShuffle.ShuffleLibrary(player, context.SourceName);
 
-            for (var i = 0; i < players.Count; i++)
-                if ((Count ?? counts![i]) is > 0 and var count && !players[i].HasLost)
-                    await Fx.DrawCardsAsync(players[i], count, resolution).ConfigureAwait(false);
+            foreach (var player in players)
+                if (!player.HasLost && (Count ?? counts!.GetValueOrDefault(player)) is > 0 and var count)
+                    await Fx.DrawCardsAsync(player, count, resolution).ConfigureAwait(false);
 
-            void Add(IReadOnlyList<ICard> cards, int seat)
+            void Add(IReadOnlyList<ICard> cards, Player player)
             {
                 foreach (var card in cards)
                 {
                     moves.Add(new ZoneMove(card, ZoneType.Library));
-                    if (affected is not null && card is Card original) affected.Add(original.Ref, seat);
+                    if (affected is not null && card is Card original) affected.Add(original.Ref, player);
                 }
             }
         }
