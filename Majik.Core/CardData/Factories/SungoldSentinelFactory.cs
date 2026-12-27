@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -44,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ManaCostCost"/>{1}{W}. The "Activate only if you control three
 ///   or more creatures with different powers" rider is the Coven condition
 ///   (CR 702.150) exposed via <see cref="CanActivateCoven"/> (shared with
-///   <see cref="AugurOfAutumnFactory.HasCoven"/>).
+///   <see cref="Coven.Holds"/>).
 /// - <b>Hexproof-from-colour grant (CR 702.11e)</b> — on resolution, registers
 ///   a <see cref="AbilityEffects.GrantUntilEndOfTurn"/> adding
 ///   "Hexproof from {Colour}" to Sungold's keyword set until end of turn (CR
@@ -205,11 +206,11 @@ public static class SungoldSentinelFactory
     /// <summary>
     /// The Coven activation gate (CR 702.150 / the printed "Activate only if
     /// you control three or more creatures with different powers"). Delegates
-    /// to <see cref="AugurOfAutumnFactory.HasCoven"/> — the canonical Coven
+    /// to <see cref="Coven.Holds"/> — the canonical Coven
     /// condition helper.
     /// </summary>
     public static bool CanActivateCoven(Player controller) =>
-        AugurOfAutumnFactory.HasCoven(controller);
+        Coven.Holds(controller);
 
     /// <summary>
     /// Apply Sungold Sentinel's Coven grant against <paramref name="self"/>:
