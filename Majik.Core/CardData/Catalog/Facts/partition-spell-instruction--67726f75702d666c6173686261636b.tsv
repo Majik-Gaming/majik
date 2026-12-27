@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	group-flashback	Baseline	passed	GroupFlashbackInstructionRowProofTests.Baseline	-
+spell-instruction	group-flashback	ControlChange	passed	GroupFlashbackInstructionRowProofTests.ControlChange	-
+spell-instruction	group-flashback	LastKnownInformation	passed	GroupFlashbackInstructionRowProofTests.Countered	-
+spell-instruction	group-flashback	ThreeSeats	passed	GroupFlashbackInstructionRowProofTests.ThreeSeats	-
+spell-instruction	group-flashback	Replacement	passed	GroupFlashbackInstructionRowProofTests.GraveyardReplacement	-
+spell-instruction	group-flashback	Copy	passed	GroupFlashbackInstructionRowProofTests.Copy	-

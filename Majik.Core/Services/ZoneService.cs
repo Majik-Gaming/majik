@@ -502,11 +502,12 @@ public partial class ZoneService
         if (direct is { } d && d.Zone.Type == to) d.Zone.Place(card, d.Index);
         else (owner?.Zones.GetZone(to) as Zone)?.Place(card, index: null);
 
+        var result = card.Ref;
         intent.CompleteExile(card);
         commit.End();
         announcement.Moved.Arrival = card.Owner?.Game?.ObserveCard?.Invoke(card, to);
         announcement.Moved.CompleteDeparture();
-        return announcement;
+        return announcement with { Result = result };
     }
 
     /// <summary>
@@ -1235,6 +1236,7 @@ public partial class ZoneService
         }
 
         MoveBetweenZones(card, fromZone, finalToZone, finalController, direct);
+        var result = (card as Card)?.Ref;
 
         // CR 400.7. Awaited new entries defer zone notifications until placement
         // is complete. A notification can move an entrant again before the call returns.
@@ -1251,7 +1253,7 @@ public partial class ZoneService
             occurrence.Moved.EnteredFaceDown = FaceDownBeforeTheMove(card);
         occurrence.Moved.Arrival = card.Owner?.Game?.ObserveCard?.Invoke(card, finalToZone);
         occurrence.Moved.CompleteDeparture();
-        return occurrence with { EntryCounters = entryCounters, UnlockedDoor = enteringDoor, Entry = settle };
+        return occurrence with { EntryCounters = entryCounters, UnlockedDoor = enteringDoor, Entry = settle, Result = result };
     }
 
     // Physical placement after the move and all entry choices have been committed.

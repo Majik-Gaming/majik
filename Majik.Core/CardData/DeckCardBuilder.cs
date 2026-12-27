@@ -238,16 +238,16 @@ public static class DeckCardBuilder
             }
             if (Route == Route.FrontFactory && triggers is not null) BindTriggersToZone(built, triggers);
             origin.Stamp(built);
-            return FinishSplitCard(built);
+            return FinishSplitCard(built, Entity);
         }
     }
 
-    private static ICard FinishSplitCard(ICard built)
+    private static ICard FinishSplitCard(ICard built, CardEntity? entity)
     {
         // CR 709.4b — a split card's mana cost off the stack is both halves'
         // combined (so its mana value and colours are too).
-        if (built is Majik.Core.Cards.Card { SplitSpec: null } concrete
-            && Majik.Core.Game.SplitCards.For(concrete) is { } split)
+        if (entity is { Layout: not "split" }) return built;
+        if (built is Card { SplitSpec: null } concrete && SplitCards.For(concrete) is { } split)
         {
             concrete.SetSplitCard(split);
         }

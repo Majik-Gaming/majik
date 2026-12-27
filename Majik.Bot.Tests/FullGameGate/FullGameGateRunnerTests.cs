@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Api;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.Core.Events;
@@ -18,6 +20,28 @@ namespace Majik.Bot.Tests.FullGameGate;
 [Collection(HandlerHookCollection.Name)]
 public class FullGameGateRunnerTests
 {
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task ACopyCountsForItsCastOnlyWhenItChangedTheGame(bool hasLibraryCard)
+    {
+        using var game = new TestGame(alice: new TestSeat(Deck: hasLibraryCard ? ["Mountain"] : []));
+        var player = game.Alice;
+        var ascension = (Permanent)game.Place(player, "Pyromancer Ascension");
+        ascension.Counters.Add(CounterType.Quest, 2);
+        var card = game.Place(player, "Wrenn's Resolve", ZoneType.Hand);
+        game.AddMana(player, "{1}{R}");
+        game.Script(player).QueueYesNo(true);
+        var copies = game.Record<SpellCopiedEvent>();
+        var noChange = new NoChangeDetector(game.Game);
+
+        Assert.True(await game.CastAsync(player, card));
+        await game.ResolveAsync();
+
+        var copy = Assert.Single(copies);
+        Assert.Same(card, copy.Original?.Card);
+        Assert.Equal(hasLibraryCard, player.Zones.Exile.CardsView.Any(card => card.Name == "Mountain"));
+        Assert.Equal(hasLibraryCard ? 0 : 1, noChange.Counts.GetValueOrDefault("NoChange|Cast|Wrenn's Resolve"));
+    }
+
     private static GateGame AnyGame()
     {
         var a = Majik.Bot.Decks.BotDeckCatalog.AllArchetypes.OrderBy(x => x, StringComparer.Ordinal).First();

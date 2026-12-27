@@ -25,7 +25,8 @@ internal static class CastFrom
 {
     /// <summary>Why the caster may not cast the proposed card from where it
     /// is for the proposed cost, or null.</summary>
-    public static string? WhyNot(CastProposal proposal, GameContext game, out PermittedCast? permission)
+    public static string? WhyNot(CastProposal proposal, GameContext game, out PermittedCast? permission,
+        PermittedCast? forecastPermission = null)
     {
         var (card, caster, alternative) = (proposal.Card, proposal.Caster, proposal.Alternative);
         permission = null;
@@ -67,6 +68,8 @@ internal static class CastFrom
 
         var permitted = PlayPermissions.Casts(caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
             .Where(p => ReferenceEquals(p.Card, card));
+        if (forecastPermission is { } forecast && ReferenceEquals(forecast.Card, card) && forecast.Zone == card.Zone)
+            permitted = permitted.Prepend(forecast);
         foreach (var way in permitted)
         {
             if (proposal.ZonePermissionId is { } id && way.Id != id) continue;

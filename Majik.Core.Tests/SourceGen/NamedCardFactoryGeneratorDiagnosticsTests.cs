@@ -73,7 +73,7 @@ public sealed class NamedCardFactoryGeneratorDiagnosticsTests
     }
 
     [Fact]
-    public void DefinitionCard_EmitsArms_DefinitionOf_AndAPartialCreate()
+    public void DefinitionCards_ShareALookup_AndKeepTheirTypedPartialCreates()
     {
         var (diagnostics, sources) = RunWithSources(Usings + """
 
@@ -83,13 +83,36 @@ public sealed class NamedCardFactoryGeneratorDiagnosticsTests
             {
                 public static CardDefinition Definition { get; } = CardDefinition.Creature("Zz Def One", "{1}", 1, 1).Build();
             }
+
+            [CardName("Zz Def Two")]
+            public static partial class ZzDefTwoFactory
+            {
+                public static CardDefinition Definition { get; } = CardDefinition.Creature("Zz Def Two", "{2}", 2, 2).Build();
+            }
+
+            [CardName("Zz Ordinary")]
+            public static class ZzOrdinaryFactory
+            {
+                public static Creature Create(Player owner) => null!;
+            }
             """);
 
         diagnostics.Should().NotContain(d => d.Id == "MJK006" || d.Id == "MJK007");
-        var all = string.Join("\n", sources);
-        all.Should().Contain("DefinitionOf").And.Contain("GeneratedDefinitionNames")
-            .And.Contain("\"Zz Def One\"").And.Contain("DefinitionBuild.Build");
-        sources.Should().Contain(s => s.Contains("public static global::Majik.Core.Cards.Creature Create(global::Majik.Core.Players.Player owner)"));
+        var dispatcher = sources.Single(s => s.Contains("partial class NamedCardFactory"));
+        const string build = "global::Majik.Core.Definitions.DefinitionBuild.Build";
+        var perNameBuildArms = dispatcher.Split($"=> {build}(", StringSplitOptions.None).Length - 1;
+        perNameBuildArms.Should().Be(0,
+            "the owner and context dispatchers must share the lookup instead of emitting per-name build arms");
+        dispatcher.Split("DeclaredDefinitionOf(name)", StringSplitOptions.None).Should().HaveCount(3);
+        dispatcher.Should().Contain($"{build}(definition, owner)")
+            .And.Contain($"{build}(definition, ctx)")
+            .And.Contain("\"Zz Ordinary\" => global::Zz.ZzOrdinaryFactory.Create(owner)");
+        dispatcher.Split("\"Zz Def One\" => global::Zz.ZzDefOneFactory.Definition", StringSplitOptions.None)
+            .Should().HaveCount(2);
+        dispatcher.Split("\"Zz Def Two\" => global::Zz.ZzDefTwoFactory.Definition", StringSplitOptions.None)
+            .Should().HaveCount(2);
+        sources.Where(s => s.Contains("public static global::Majik.Core.Cards.Creature Create(global::Majik.Core.Players.Player owner)"))
+            .Should().HaveCount(2);
     }
 
     [Fact]

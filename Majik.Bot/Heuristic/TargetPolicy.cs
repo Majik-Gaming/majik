@@ -383,7 +383,7 @@ public static class TargetPolicy
             Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness
                 + (harmful ? 10 * PermanentWorth.PointsPerCard * PermanentWorth.Of(c, self) : 0)),
             // CR 701.5b — countering what can't be countered does nothing.
-            ISpell s when effect.Counters && !TargetPoolDefaults.IsCounterable(s) => 0,
+            IStackObject o when effect.Counters && !TargetPoolDefaults.IsCounterable(o) => 0,
             ISpell s => 10 + ManaValue(s.Card),
             ICard c => 1 + ManaValue(c),
             // An ability on the stack.

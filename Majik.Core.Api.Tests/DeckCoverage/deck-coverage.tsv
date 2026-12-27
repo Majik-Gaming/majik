@@ -560,7 +560,7 @@ Prowess	main	Arid Mesa	2	works
 Prowess	main	Bloodstained Mire	3	works	
 Prowess	main	Cori-Steel Cutter	4	works	
 Prowess	main	Dragon's Rage Channeler	4	works	
-Prowess	main	Expressive Iteration	3	cannot be cast	not playable: Expressive Iteration is not implemented in full: bound by a template that drops "You may play the exiled card this turn." (#3942).
+Prowess	main	Expressive Iteration	3	works	
 Prowess	main	Faithless Looting	2	works	
 Prowess	main	Fiery Islet	2	works	
 Prowess	main	Lava Dart	4	partial	bound by a template that drops "Flashback—Sacrifice a Mountain." (#4236)
@@ -630,7 +630,7 @@ RubyStorm	main	Glimpse the Impossible	2	cannot be cast	not playable: Glimpse the
 RubyStorm	main	Grapeshot	1	works	
 RubyStorm	main	Manamorphose	4	cannot be cast	not playable: Manamorphose is not implemented in full: bound by a template that drops "Add two mana in any combination of colors." (#3945).
 RubyStorm	main	Mountain	4	works	
-RubyStorm	main	Past in Flames	3	cannot be cast	not playable: Past in Flames is not supported yet: the engine has no rules for this spell, so it can't be cast.
+RubyStorm	main	Past in Flames	3	works	
 RubyStorm	main	Pyretic Ritual	4	works	
 RubyStorm	main	Ral, Monsoon Mage	4	cannot tell	line 1 (no oracle text in the card data)
 RubyStorm	main	Reckless Impulse	4	works	

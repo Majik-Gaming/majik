@@ -344,6 +344,7 @@ public static class TargetCollection
             {
                 RequirementIndex = promptIndex,
                 RequirementCount = requirementTotal ?? count,
+                EstimatedDamage = TargetEffect.JoinedSourceDamage(req.Effect, who),
             };
             var question = new ChooseTargets(controller,
                 new DecisionContext(DecisionReason.Targets, promptReq.Description)

@@ -11,6 +11,9 @@ internal sealed class SpellsCannotBeCounteredDefCase : FrameCase<SpellsCannotBeC
 
     protected override SpellsCannotBeCounteredDef Make() => new(new CostSpellFilter.Type(CardType.Creature), YoursOnly: true);
 
+    internal override IEnumerable<object> Different() =>
+        [Make() with { Filter = new CostSpellFilter.Any() }, Make() with { YoursOnly = false }, Make() with { IncludesAbilities = true }];
+
     protected override Shown<BuiltAbility> Built(SpellsCannotBeCounteredDef frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<SpellsCannotBeCounteredAbility>(ability => ability.Definition, frame));
 

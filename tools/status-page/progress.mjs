@@ -123,6 +123,36 @@ function cardsPart(readings, openOneOff) {
   };
 }
 
+/**
+ * The graph of one deck, and the net change in the 24 hours before the page or its last reading, whichever is later:
+ * readings are published only when a count changes, so the last one can be days old. A run of equal readings is
+ * drawn and listed once.
+ */
+export function renderCurrentDeckChart(all, now = 0) {
+  const readings = all.filter((r, i) => i === 0 || i === all.length - 1 || r.left !== all[i - 1].left);
+  if (!readings.length) return { html: '', readings: [], daily: undefined };
+  const first = readings[0];
+  const last = readings.at(-1);
+  const label = reading => reading.current ? 'Current page' : stamp(reading.time);
+  const before = all.findLast(r => r.time <= Math.max(now, last.time) - DAY);
+  const daily = before ? before.left - last.left : undefined;
+  const summary = readings.length > 1
+    ? `From ${fmt(first.left)} on ${shortDate(first.time)} to ${fmt(last.left)} on ${shortDate(last.time)}.`
+    : `${fmt(last.left)} left on ${shortDate(last.time)}.`;
+  const numbers = table('Cards left in this deck each time the number changed', ['Reading (UTC)', 'Cards left'],
+    readings.toReversed().map(r => [label(r), fmt(r.left)]));
+  return {
+    daily,
+    readings: readings.map(r => ({ ...r, label: label(r) })),
+    html: `<div class="current-deck-chart">
+      <h4>Cards left in this deck</h4>
+      <p id="chart-current-deck-summary">${summary}</p>
+      <div id="chart-current-deck" class="chart"></div>
+      ${numbers}
+    </div>`,
+  };
+}
+
 function deckPart(readings, missingCards) {
   const first = readings[0];
   const last = readings.at(-1);

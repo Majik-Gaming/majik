@@ -3,8 +3,6 @@ using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Players;
-using Majik.Core.Services;
-using Majik.Core.Simulation;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
 
@@ -30,13 +28,6 @@ public abstract partial record TriggerDef
                     || CreatureTypes.ToSubtype(name) is not { } subtype || !CurrentCharacteristics.HasSubtype(card, subtype))
                     return false;
 
-                if (trigger.Program is TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })
-                {
-                    // CR 608.2h, 707.10. Keep the cast occurrence even if that card
-                    // leaves the stack and becomes a different spell before this resolves.
-                    SpellCopier.RetainCast(spell);
-                    trigger.SetTriggeringCastSpell(spell);
-                }
                 return true;
             });
     }

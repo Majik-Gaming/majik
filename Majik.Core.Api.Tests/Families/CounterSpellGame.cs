@@ -23,13 +23,14 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
     internal override string Words => "counter target creature spell";
     internal override IEnumerable<string> OtherWords =>
     [
-        "counter target spell unless its controller pays {1}", "counter target activated ability",
+        "counter target spell unless its controller pays {1}", "counter target activated ability from an artifact source",
         "counter target Spirit or Arcane spell",
     ];
 
     private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
     {
         var noun = words["counter target ".Length..];
+        if (CounterAbilityGame.NamesAbilities(noun)) return CounterAbilityGame.Arrange(game, casters[0], foe, noun);
         var first = SorcerySpeed.FirstOrDefault(card => Is(card.Name, noun), SorcerySpeed[0]);
         game.SetTurn(foe);
         var spells = new List<Spell>();
@@ -65,7 +66,10 @@ internal sealed partial class CounterSpellGame : BoardSpellGame
         game.Script(you).QueueTargets(board.Chosen);
         game.AddMana(you, SpellLines.Mana(row.ManaCost).Replace("X", new string('C', X), StringComparison.Ordinal));
         (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast");
-        await ScenarioKit.Cast(game, foe, "Counterspell", "UU", board.Chosen[0]);
+        if (board.Chosen[0] is Majik.Core.Stack.StackEntry)
+            await ScenarioKit.Cast(game, foe, "Stifle", "U", board.Chosen[0]);
+        else
+            await ScenarioKit.Cast(game, foe, "Counterspell", "UU", board.Chosen[0]);
         await game.ResolveAsync();
 
         board.Observe().Should().Be(board.Expected, $"only the Counterspell countered it; {name} did not resolve");

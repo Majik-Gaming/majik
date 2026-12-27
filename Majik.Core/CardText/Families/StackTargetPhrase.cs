@@ -7,15 +7,19 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "target spell", "target noncreature spell", "target spell with mana value 2 or less": one spell on the stack (CR 115.1a,
-/// 601.2c, 608.2b). The words are read into a <see cref="Selector.Spells"/> filter as the card is generated; a game reads
-/// only the filter. The words are closed lists, so a restriction with no term (a subtype pair, "that targets ...") is no
-/// phrase here.
+/// One spell or ability on the stack (CR 115.1a, 601.2c, 608.2b). The reader writes a selector from the printed words
+/// when the card is generated. The spell-only phrases can include a filter. The ability phrases name kinds of entry.
 /// </summary>
 internal static partial class StackTargetPhrase
 {
     private const string Type = "(?:artifact|creature|enchantment|instant|sorcery|planeswalker)";
     private const string Color = "(?:white|blue|black|red|green)";
+    private static readonly (StackObjectKind Kind, string Words)[] AbilityTargets =
+    [
+        (StackObjectKind.Activated, "target activated ability"),
+        (StackObjectKind.Ability, "target activated or triggered ability"),
+        (StackObjectKind.Any, "target spell, activated ability, or triggered ability"),
+    ];
 
     // Card types (CR 205.2a), a type or colour left out, the colours (CR 105.2), "legendary" (CR 205.4a), a mana value
     // (CR 202.3) and "you don't control" (CR 109.5).
@@ -28,6 +32,14 @@ internal static partial class StackTargetPhrase
 
     /// <summary>The requirement of <paramref name="phrase"/>, or null when it is not one of these.</summary>
     internal static TargetSpec? Read(string phrase)
+    {
+        foreach (var (kind, words) in AbilityTargets)
+            if (phrase == words) return new TargetSpec(new StackObjectSelector(kind), 1, 1, TargetRules.None) { Description = words };
+        return ReadSpell(phrase);
+    }
+
+    /// <summary>A requirement that only names spells.</summary>
+    internal static TargetSpec? ReadSpell(string phrase)
     {
         var words = Printed().Match(phrase);
         if (!words.Success) return null;
@@ -58,13 +70,20 @@ internal static partial class StackTargetPhrase
     /// <summary>The requirement with the prompt's words, which are written from its filter.</summary>
     internal static TargetSpec Describe(TargetSpec spec) => spec with
     {
-        Description = Print(spec) ?? throw new InvalidOperationException("The filter has no printed wording for a target spell."),
+        Description = Print(spec) ?? throw new InvalidOperationException("The filter has no printed wording for a stack target."),
     };
 
-    /// <summary>The words of a requirement for one spell, or null when it is another or has none.</summary>
+    /// <summary>The words of a requirement for one spell or ability, if this reader recognizes it.</summary>
     internal static string? Print(TargetSpec spec)
     {
-        if (spec is not { Min: 1, Max: 1, Filter: SpellSelector { Filter: var filter } } || spec.Rules != TargetRules.None) return null;
+        if (spec is not { Min: 1, Max: 1, MaximumQuantity: null } || spec.Rules != TargetRules.None) return null;
+        if (spec.Filter is StackObjectSelector abilities)
+        {
+            foreach (var (kind, words) in AbilityTargets)
+                if (kind == abilities.Kinds) return words;
+            return null;
+        }
+        if (spec.Filter is not SpellSelector { Filter: var filter }) return null;
         List<string> before = [];
         var after = "";
         foreach (var term in Terms(filter))

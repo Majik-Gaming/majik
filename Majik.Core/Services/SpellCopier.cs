@@ -52,7 +52,7 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(originalSpell);
 
         if (TryBuildCopy(originalSpell, copyController) is { } copy)
-            OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+            OntoTheStack.PutSpellCopy(stack, copy, originalSpell, EventsOf(copy));
     }
 
     /// <summary>
@@ -77,24 +77,38 @@ public static class SpellCopier
         ArgumentNullException.ThrowIfNull(originalSpell);
 
         if (TryBuildCopy(originalSpell, copyController) is { } copy)
-            await ChooseAndPlaceAsync(stack, copy, decisions, game, ct).ConfigureAwait(false);
+            await ChooseAndPlaceAsync(stack, copy, originalSpell, decisions, game, ct).ConfigureAwait(false);
     }
 
     private static async ValueTask<bool> ChooseAndPlaceAsync(
-        Majik.Core.Stack.Stack stack, Spell copy, IDecisions? decisions, GameContext? game, CancellationToken ct)
+        Majik.Core.Stack.Stack stack, Spell copy, IStackObject original, IDecisions? decisions, GameContext? game, CancellationToken ct)
     {
         // CR 707.10c — "you may choose new targets for the copy". Only when the
         // original retained its per-slot requests and we have a live decision
         // surface; otherwise the copy keeps the original's targets verbatim.
         if (decisions is not null && game is not null && copy.RetargetRequests is { Count: > 0 })
-            await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct)
-                .ConfigureAwait(false);
+        {
+            while (copy.Controller.IsInGame)
+            {
+                try
+                {
+                    await new TargetChange(copy, game).ChooseAsync(copy.Controller, decisions, isCopy: true, ct,
+                        retryAt: DepartureBoundary.ResolutionChoice).ConfigureAwait(false);
+                    break;
+                }
+                catch (DecisionInterrupted) when (copy.Controller.Game is { } live)
+                {
+                    // CR 800.4a, 707.10c. Take up the concession before building another offer or placing the copy.
+                    await live.TakeUpConcessionsAsync(DepartureBoundary.ResolutionChoice, ct).ConfigureAwait(false);
+                }
+            }
+        }
 
         // CR 707.10c — put on the stack with the targets decided for it, which
         // become the copy's targets, kept or new (CR 601.2c). A player who left
         // during the choice cannot control a newly placed copy (CR 800.4a).
         if (!copy.Controller.IsInGame) return false;
-        OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
+        OntoTheStack.PutSpellCopy(stack, copy, original, EventsOf(copy));
         return true;
     }
 
@@ -229,7 +243,7 @@ public static class SpellCopier
         if (TryBuildCopy(originalSpell, copyController) is not { } copy) return ValueTask.FromResult(false);
 
         var decisions = targetPolicy == SpellCopyTargetPolicy.MayChooseNew ? rc.DecisionsOf(copy.Controller) : null;
-        return ChooseAndPlaceAsync(stack, copy, decisions, rc.Game, rc.Ct);
+        return ChooseAndPlaceAsync(stack, copy, originalSpell, decisions, rc.Game, rc.Ct);
     }
 
 }

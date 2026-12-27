@@ -8,6 +8,7 @@ using Majik.Core.Game;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -31,36 +32,101 @@ public static class CastJudge
     /// <summary>Whether a free cast of <paramref name="card"/> is worth making: it has a use now, the sacrifice it still asks
     /// for (CR 118.9d) is worth it, it does not take the last life (CR 704.5a), and no required target or harmful group
     /// could only be on the wrong side.</summary>
-    public static bool WouldCast(GameContext game, ICard card)
+    public static bool WouldCast(GameContext game, ICard card) => WorthMaking(game, card, null, free: true);
+
+    private static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
-        if (!EntryReturnPolicy.WorthCasting(card, self, game) || WastedAtZero(card)) return false;
-        if (CreatureSacrificeActivationPolicy.NetCast(card, alternative: null, offered: null, game) <= 0) return false;
+        if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
+        if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         var definition = game.SpellDefinitions?.Invoke(card, self);
-        if (LifeLossRule.RefusesCast(game, self, card, definition, free: true)) return false;
+        if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
-        if (!HasPayableAim(game, card, definition, fixedX: 0)) return false;
+        if (definition.Effect is EffectDef.GrantGraveyardFlashback
+            && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
+        if (!HasPayableAim(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
         // CR 107.3b: a free cast's X is 0.
-        if (definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
+        if (free && definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
             && !AimedByXPolicy.Applies(definition)
             && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
-        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, fixedX: 0);
+        if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, alternative: alternative, fixedX: free ? 0 : null);
         return TargetPoolDefaults.HasOpposingStackTarget(definition, game)
             // CR 608.2b, 608.2g: what is resolving now, an opponent's included, is gone before the spell resolves.
             && !TargetPoolDefaults.AimsOnlyAtResolving(definition, game)
             && !OnlyReachesTheWrongSide(definition, card, game);
     }
 
-    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, and a copy
-    /// instruction a spell worth copying (CR 707.10c).</summary>
+    // Estimate an exile slot's value after resolution. Use only an object the chooser is already looking at.
+    // The real play will still be judged from exile with priority (CR 305.2, 601.3).
+    internal static bool CanPlayAfterLook(GameContext game, Player player, ICard card, HiddenZoneReveals.Scope showing)
+    {
+        var step = game.CurrentPhase;
+        var hasMainThisTurn = ReferenceEquals(game.ActivePlayer, player)
+            && step is not (StepStateType.End or StepStateType.Cleanup);
+        if (hasMainThisTurn && game.WhyNotPlayLandWhileResolving is { } land
+            && (land(player, card, false) is null || land(player, card, true) is null)) return true;
+        if (step is { } now && Rules.ActionValidator.WhyCantCastNow(card, player, hasMainThisTurn, now) is not null) return false;
+        var definition = game.SpellDefinitions?.Invoke(card, player);
+        // Asking about a card with no rules reports it to the host by name, as if it were being cast.
+        // Only the chooser has seen this one (CR 701.20e).
+        if (game.SpellDefinitions is not null && CastDefinitions.OrPermanent(card, definition) is null) return false;
+        return game.WhyNotCastWhileResolving is { } spell
+            && spell(player, card, EffectCast.PayingItsCosts.ForLibrarySelection(showing)) is null
+            && (definition is null || !TargetPoolDefaults.AimsOnlyAtResolving(definition, game));
+    }
+
+    /// <summary>Forecast a spell that grants own-mana flashback and a useful follow-up cast through the shared cast stages.</summary>
+    public static bool OpensOwnManaFlashback(GameContext game, ICard? source, IAlternativeCost? alternative = null,
+        bool withoutPayingManaCost = false)
+    {
+        var self = game.Self;
+        var graveyard = self.Zones.Graveyard.CardsView;
+        if (graveyard.Count == 0 || Effects.ContinuousEffectsService.HasStaticFlashbackProvider(self)) return false;
+
+        var dry = new OfferDryRun(game, self.Game?.Services.Effects);
+        var reserved = source is not null && !withoutPayingManaCost
+            ? CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
+                activePlayer: game.ActivePlayer)
+            : ManaCost.Zero;
+        var payment = Payments.PaymentContext.For(self).Search;
+        for (var i = 0; i < graveyard.Count; i++)
+        {
+            if (graveyard[i] is not Card card || ReferenceEquals(source, card)
+                || !EffectDef.GrantGraveyardFlashback.Includes(card) || card.RuntimeFlashbackChargesItsManaCost
+                || card.RuntimeFreeFlashback) continue;
+            foreach (var way in CastOptions.Granted(card, self, game, forecastOwnManaGrant: true))
+            {
+                if (dry.Inspect(way, forecastPermission: true) is not { Total: { } cost } future
+                    || future.Definition.Effect is EffectDef.GrantGraveyardFlashback
+                    || !CanFund(cost)) continue;
+                if (CastOptions.FromGraveyard(card, self, game).Any(existing => existing.SelectedFace == way.SelectedFace
+                    && dry.Inspect(existing) is not null)) continue;
+                if (As(game, card, way.Alternative, way.BackFace == true, way.Additional,
+                    view => WorthMaking(view, card, way.Alternative, free: false)
+                        && (future.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, card, future.X ?? 0, view, [self]), self) ?? 0)
+                            <= self.Zones.Library.Count))
+                    return true;
+            }
+        }
+        return false;
+
+        // A shared mana source can pay only once. Forecast an automatic payment for the combined
+        // bill with unrestricted mana, since the two spells need not accept the same restricted units.
+        bool CanFund(Payments.TotalCost cost) => reserved.IsZero
+            || payment.CanAutoPay(self, reserved.Combine(cost.Match), spend: Mana.ManaSpendContext.None);
+    }
+
+    /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
+    /// instruction a spell worth copying (CR 707.10c), and an exile-for-play spell cards to exile (CR 406).</summary>
     public static bool HasPayableAim(GameContext game, ICard card, SpellDefinition definition,
         IAlternativeCost? alternative = null, IReadOnlyList<IAdditionalCost>? additional = null, int? fixedX = null) =>
-        SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
+        (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
+        && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
     /// <summary>CR 107.3b, 704.5f: a creature cast for X = 0 with no toughness of its own dies.</summary>

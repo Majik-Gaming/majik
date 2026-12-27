@@ -125,19 +125,70 @@ Exit 0 means every required game passed. Exit 1 means a refused deck (no game is
 
 #### The status page's Commander figures
 
-CI cannot measure the public status page's Commander section, because the deck lists are private local files. `tools/status-page/refresh-commander.mjs` measures them on the machine that holds them and publishes counts only. Never edit a published file by hand, and never commit a deck list, a card name from one, or a local path.
+CI cannot measure Commander admission because the deck lists are private.
+`tools/status-page/refresh-commander.mjs` publishes per-deck counts. Keep deck lists and card membership private.
+The public work lists come from the card pool and release pull requests.
 
-**What the page shows.** The heading and 40-block meter count finished decks and the unfinished decks in the current group. **Working on now** lists the group from `tools/status-page/focus-decks.json` in file order, including its finished decks. Change the group by pull request after all four are finished. The page then says the next group is being chosen. An unknown or repeated name fails the build. With no group, the four closest unfinished decks lead, under **Closest to finished**. With a group, **Closest after these** shows the four closest unfinished decks outside it. Cards left is the larger of the two- and four-seat counts.
+**Working on now** shows one deck. The meter counts finished decks, the current deck and those to come.
+The refresh keeps the current deck and its start date until the deck finishes. Then it picks the unfinished
+deck with the fewest cards left, breaking ties by name. A new entry in `tools/status-page/focus-decks.json`
+can start or override the selection once. An entry naming a finished deck is skipped. **Up next** shows
+the next three picks using the same order.
 
-**Finished decks** includes every deck with no refused card or other deck issue at either table size and verified full games. The first four have the stock full-game result. Other decks have a named game revision in `verifiedDecks`. The list orders decks by the UTC commit date of the revision whose games were played, then by name. An unavailable date is omitted. All finished decks are in the HTML, with the newest eight shown first when JavaScript is available. A later refusal voids verification. The checked-in record and strict-checked older publications identify previously verified decks, so the page can name a deck that falls back, even in the current group. The stock full-game result appears only when it needs attention.
+Cards left is the higher number refused at two or four seats. The bar shows one block per distinct card,
+with the counts for cards that work, cards being checked, and cards still to build. The last category
+is the number left minus those being checked. The three states are one measurement, with its time shown; a
+card merged since then moves at the next one. The deck chart uses the published readings from the first
+one, with a keyboard-readable graph and a table that lists each change. The day’s net change compares the
+newest reading with the last one at least 24 hours before it or before the built commit, whichever is later.
+With the cards admitted and games pending, the page says that the full games are still to be played.
 
-**Progress over time** uses the same finished rule as the heading. Each historical reading uses the proof in that publication. Keen Engineering first counts as finished in the publication that recorded its verification. Earlier readings that already had zero cards left still exclude it from the finished total. If the current page figures differ from the last publication, the graph labels the final point as the current page. The missing-card series adds up cards left deck by deck, so it can count the same card in multiple decks. When the figures also hold `missingCards`, the chart text gives the number of different missing cards and the deck-by-deck sum.
+**Latest work** shows pool-wide names. The refresh reads same-repository open pull requests by authors
+with write access: two GitHub calls, then one `git fetch` of their head commits, whose files are read as
+data and never checked out or run. A pull request too large for GitHub to show its diff is read the same way.
+An added file under `Majik.Core.Api.Tests/Definitions/released-cards/` contributes exact names of cards in
+the pool that the catalog's card-record judge still refuses. Each name counts once. Drafts and pull requests
+with a red check or a conflict count too, until they are merged or closed. Only the public names, their
+count, the measurement time and the current deck's overlap count are published. If a reading fails,
+the refresh logs the reason and publishes without the work list. The build drops names that are now
+playable.
 
-**All 40 decks** lists the unfinished decks in the current group first, then the other unfinished decks by cards left, then the finished decks. Search combines with the All, Unfinished and Finished filters, with ten results per page. Where the seat counts differ the table gives both, and it includes any other deck issues. One line gives the newest measurement and its engine revision. Measurements follow merges and publish when a count changes.
+The build uses the same card-record judge as the coverage total to compare main with the first-parent
+revision at least 24 hours before the build revision. It shows newly playable names ordered by their
+record changes, newest first. If some cards stopped being playable during the same time, a note gives
+their number: the playable total rose by the difference. Each work list shows eight names initially and
+can be expanded without JavaScript.
 
-**Where the figures live** (owner, 2026-12-22: published after each merge, without a reviewed pull request). The refresh pushes `commander-progress.json`, the only file, to the `status-data` branch, one commit for each publication, then dispatches `status-page`. The checked-in `tools/status-page/commander-progress.json` is the fallback and holds recorded full-game results. `status-page` and `catalog-current` read both and show, for each of the two groups, the one that measured the newer revision; a recorded result stays while newer figures only wait for the games. They read that one file from the branch and run nothing from it.
+**Finished decks** includes each deck with no refused card or other deck issue at both table sizes and
+verified full games. The stock full-game result supplies proof for each of the first four individually.
+Other runs have a named game revision in `verifiedDecks`. A later refusal voids the affected deck's proof.
+The finished list orders decks by the UTC date of their game revision and then by name. The page omits a
+date it cannot read and identifies decks that fall back.
 
-**The strict check** (`commander-data.mjs`) stands in for the review. It runs before the push and again in the page build: the file must be exactly the published form, with only the known fields, the 40 published deck names (in `verifiedDecks` too), whole numbers in range, full commit ids of `main`, real dates that are not in the future (an hour is allowed between two clocks), and the known outcome words. The optional `missingCards` is a count only. The measurement counts canonical card names once across the 40 decks, taking the table size that refuses more for each deck (four seats on a tie). The strict check bounds it by the largest deck count and the deck-by-deck sum. The page keeps it only with the deck figures it was measured with. Its messages never quote the file. A missing branch or a bad file never fails the build: the last file on the branch that passes is shown, else the checked-in one, and the next refresh replaces the bad file. A file that is there but could not be downloaded does fail the build: the page that is up stays, and older figures never replace it.
+**Progress over time** counts finished decks using the proof in each historical reading. When the
+effective figures differ from the last publication, the graph labels the final point as the current page.
+The missing-card series adds up cards left deck by deck. When the figures also hold `missingCards`, the
+chart gives both the number of different missing cards and that sum.
+
+**All 40 decks** lists the current deck, then other unfinished decks by cards left and name, then finished
+decks. Search combines with the All, Unfinished and Finished filters, with ten results per page. A deck
+waiting for game proof can show **Full games still to run**. Where the seat counts differ the table gives
+both, along with other deck issues. One line gives the newest measurement and its engine revision.
+
+**Where the figures live.** The refresh pushes `commander-progress.json`, the only file on `status-data`,
+and dispatches `status-page` after a publication. The checked-in copy holds reviewed full-game evidence and
+serves as the fallback. Older files still supply deck readings. Before the first refresh with work names,
+the page can already choose the current deck and show its history. Older page builders can use the last
+legacy publication they recognize.
+
+**The strict check** (`commander-data.mjs`) accepts the published shape, known fields and deck names,
+sensible whole-number counts, real UTC dates and revisions on main. The current deck's overlap count is
+bounded by both the list size and the deck's cards left. The build also checks the work names against its
+embedded pool before displaying them. The refresh counts `missingCards` once per canonical card across
+the 40 decks, using the table size that refuses more of each deck (four seats on a tie). The page keeps
+that count with the corresponding readings. If the newest file fails the checks, the page uses the last
+valid one or the checked-in copy. A failed download of an existing file stops the build so it cannot
+replace the current page with an older reading.
 
 Put the two fixtures in one private folder outside every checkout: `majik-four-precons-full-lists.json` (the four stock lists above) and `majik-selected-40-local-fixture.json` (all 40 selected precons, from the local [MTGJSON lists](https://mtgjson.com/downloads/all-decks/), as objects with `name` and `list`). The measurement adds up rows of one card before the deck check, so a basic land listed once per printing is one entry. Name the folder with `--fixtures` or `MAJIK_COMMANDER_FIXTURES`.
 
@@ -150,7 +201,7 @@ node tools/status-page/refresh-commander.mjs --fixtures <folder> --force        
 
 **When it runs.** `tools/pr-shepherd.sh --loop` reads the head of `main` with its open pull requests (no extra call). When it moved, and the fixtures are in `MAJIK_COMMANDER_FIXTURES` (default `~/.majik/commander-fixtures`), it starts `--after-merge` detached and does not wait. The timed task is the fallback for a stopped shepherd.
 
-A run fetches `main` and stops there unless a merge since the last measurement touched the engine projects the Console is built from or the deck measurement script. Otherwise it builds `Majik.Console` once in its own worktree (`-m:2`, removed afterwards), runs `commander-audit`, `commander-acceptance-evidence` and `commander-measure.ps1` (`CommanderAdmission.Problems` at two and four seats for all 40), and refuses to publish when the revisions differ, the decks are not the 40 published ones, the figures disagree with the acceptance report, or the data branch already holds a newer revision. A changed count is published at once; the revision and time shown are those of the published measurement. One run works at a time, at below-normal priority: merges that arrive meanwhile are combined, and the newest revision is measured next. A dispatch that fails is tried again by the next run.
+A run fetches `main` and stops there unless a merge since the last measurement touched the engine projects the Console is built from or the deck measurement and selection scripts or settings. Otherwise it builds `Majik.Console` once in its own worktree (`-m:2`, removed afterwards), runs `commander-audit`, `commander-acceptance-evidence` and `commander-measure.ps1` (`CommanderAdmission.Problems` at two and four seats for all 40), and refuses to publish when the revisions differ, the decks are not the 40 published ones, the figures disagree with the acceptance report, or the data branch already holds a newer revision. A changed count is published at once; the revision and time shown are those of the published measurement. One run works at a time, at below-normal priority: merges that arrive meanwhile are combined, and the newest revision is measured next. A dispatch that fails is tried again by the next run.
 
 **Once the four priority decks are admitted** the full-game milestone needs the eighteen recorded games. Refreshes go on publishing the other 36. If the page still shows refusals in the priority group, they publish its zero counts with the outcome `AwaitingGames` (games still to be recorded); otherwise they leave that group as published, with its own revision and date. Until a result is published the run also prints the revision to play: run `tools/commander-acceptance.ps1` for it (above), then `refresh-commander.mjs --acceptance <report>`. A recorded result is still reviewed: that call opens a draft pull request to `main` (branch `chore/commander-progress-<sha>`), which a reviewer merges as usual, and does nothing while one is open. A published `Verified` or `GameplayFailed` result is not asked for again while the decks stay admitted. A report older than the published figures of the other 36 changes only the priority group.
 
