@@ -106,20 +106,19 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         if (!omitLine && face.TypeLine.Contains("Sorcery", StringComparison.Ordinal)
             || omitLine && LineText.IsA(row, "Sorcery")) game.SetTurn(you);
         if (!omitLine && name == "Violent Outburst") game.Script(you).QueueYesNo(false);
-        game.AddMana(you, omitLine ? "R" : SpellLines.Mana(face.ManaCost));
+        game.AddMana(you, omitLine ? "R" : face.Half is not null ? FaceCast.PoolMana(face.ManaCost) : SpellLines.Mana(face.ManaCost));
         if (!omitLine && variant == Variant.ControlChange)
         {
             // CR 716.3a, 721.3 — the permission offers the face that prints the line at that face's cost.
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
             var way = CastOptions.Candidates(you, game.Context(you))
-                .Single(o => o.Card == spell && o.Alternative is AdventureAlternativeCost == face.IsInset).Alternative;
+                .Single(o => o.Card == spell && face.Matches(o)).Alternative;
             game.Script(you).QueueTargets(targets);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue(name);
         }
-        else if (!omitLine && face.IsInset)
+        else if (!omitLine && (face.IsInset || face.Half is not null))
         {
-            game.Script(you).QueueTargets(targets);
-            (await game.ActAsync(you, face.Cast((Card)spell))).Should().BeTrue(name);
+            (await face.CastAsync(game, you, (Card)spell, targets)).Should().BeTrue(name);
         }
         else
             (await game.CastAsync(you, spell, targets)).Should().BeTrue(name);
@@ -380,16 +379,18 @@ public sealed partial class PumpUntilEndOfTurnProof
         game.SetTurn(you);
         var face = actual is null ? null
             : FaceCast.Printing(actual, PrintedLines.Of(actual).First(line => Family.Read(actual, line) == node));
-        game.AddMana(you, face is null ? "R" : SpellLines.Mana(face.ManaCost));
         var target = (Permanent)scene.Facts["target"]!;
         object[] targets = frame.Targets.Count == 0 ? [] : [target];
-        if (face is { IsInset: true })
+        if (face is null)
         {
-            game.Script(you).QueueTargets(targets);
-            (await game.ActAsync(you, face.Cast((Card)card))).Should().BeTrue();
+            game.AddMana(you, "R");
+            (await game.CastAsync(you, card, targets)).Should().BeTrue();
         }
         else
-            (await game.CastAsync(you, card, targets)).Should().BeTrue();
+        {
+            game.AddMana(you, face.Half is null ? SpellLines.Mana(face.ManaCost) : FaceCast.PoolMana(face.ManaCost));
+            (await face.CastAsync(game, you, card, targets)).Should().BeTrue();
+        }
         PumpUntilEndOfTurnProofTests.Stats(target).Should().Be((2, 2));
         await game.ResolveAsync();
     }

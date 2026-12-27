@@ -155,7 +155,8 @@ public sealed partial class CharacteristicsInAGameTests
             foreach (var half in faces)
             {
                 await CastHalfForExactlyItsCost(printed, half);
-                await HalfNotCastable(printed, half, OneShort(half), "one mana short");
+                if (half.XSymbols == 0)
+                    await HalfNotCastable(printed, half, OneShort(half), "one mana short");
                 if (WrongMana(half) is { } wrongHalf)
                     await HalfNotCastable(printed, half, wrongHalf, "the right amount of unsuitable mana");
             }
@@ -413,8 +414,10 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static async Task CastHalfForExactlyItsCost(Printed whole, Printed half)
     {
-        var t = Table(whole, PayingLands(half), "Glorious Anthem");
+        var (t, opponentCast) = SplitHalfTable(whole, half, PayingLands(half));
+        using var facade = t.Facade;
         var card = t.In(t.Alice, ZoneType.Hand, whole.Faces![0].Name);
+        t.XAnswer = half.XSymbols > 0 ? 1 : null;
         bool? offered = null;
         CardSnapshotDto? onStack = null;
         var sent = false;
@@ -422,7 +425,7 @@ public sealed partial class CharacteristicsInAGameTests
         GameCommand? Alice(PromptDto p)
         {
             if (!t.AliceTurn || !t.IsMain) return null;
-            if (!sent && t.StackCount == 0)
+            if (!sent && t.StackCount == (opponentCast is null ? 0 : 1))
             {
                 sent = true;
                 var option = HalfOption(p, card, half);
@@ -434,27 +437,28 @@ public sealed partial class CharacteristicsInAGameTests
             return null;
         }
 
-        await t.RunAsync(Alice, maxTurns: 1);
+        await t.RunAsync(Alice, opponentCast, maxTurns: 1);
 
         t.Problems.Should().BeEmpty($"{half.Name} is cast for exactly its printed cost");
         offered.Should().BeTrue($"{half.Name} is offered with lands that make {half.ManaCost}");
         onStack.Should().NotBeNull($"{half.Name} was on the stack");
-        Matches(onStack!, half, stackX: null, where: "on the stack (only the cast half, CR 709.3b)");
+        Matches(onStack!, half, stackX: t.XAnswer, where: "on the stack (only the cast half, CR 709.3b)");
         card.Zone.Should().Be(ZoneType.Graveyard, $"{whole.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
     private static async Task HalfNotCastable(Printed whole, Printed half, IReadOnlyList<string> lands, string why)
     {
-        var t = Table(whole, lands, "Glorious Anthem");
+        var (t, opponentCast) = SplitHalfTable(whole, half, lands);
+        using var facade = t.Facade;
         var card = t.In(t.Alice, ZoneType.Hand, whole.Faces![0].Name);
         bool? offered = null;
 
         await t.RunAsync(p =>
         {
-            if (offered is not null || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            if (offered is not null || !t.AliceTurn || !t.IsMain || t.StackCount != (opponentCast is null ? 0 : 1)) return null;
             offered = HalfOption(p, card, half) is not null;
             return null;
-        }, maxTurns: 1);
+        }, opponentCast, maxTurns: 1);
 
         offered.Should().BeFalse($"{half.Name} is not offered: {why} ({string.Join(", ", lands)} for {half.ManaCost})");
         card.Zone.Should().Be(ZoneType.Hand);
@@ -463,6 +467,31 @@ public sealed partial class CharacteristicsInAGameTests
 
     private static CastOptionDto? HalfOption(PromptDto p, ICard card, Printed half) =>
         p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId && o.Label == $"Cast {half.Name}");
+
+    private static (LiveTable Table, Func<PromptDto, GameCommand?>? OpponentCast) SplitHalfTable(
+        Printed whole, Printed half, IReadOnlyList<string> lands)
+    {
+        var text = Repo.GetByName(whole.Name)!.Faces.FirstOrDefault(face => face.Name == half.Name)?.OracleText;
+        if (text?.StartsWith("Counter target activated or triggered ability", StringComparison.Ordinal) == true)
+        {
+            var abilityTable = Table(whole, lands, CounterAbilityGame.PumpSource, "Mountain");
+            var answer = new Answered(null, source: (Permanent)abilityTable.In(abilityTable.Bob, ZoneType.Battlefield,
+                CounterAbilityGame.PumpSource));
+            return (abilityTable, p => answer.Activate(abilityTable, half, p));
+        }
+        if (text?.Contains("target creature you control", StringComparison.OrdinalIgnoreCase) == true)
+            return (LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands, "Grizzly Bears"]), new Seat()), null);
+        if (text?.Contains("target instant or sorcery spell", StringComparison.OrdinalIgnoreCase) != true)
+            return (Table(whole, lands, "Glorious Anthem", "Air Elemental"), null);
+
+        var table = LiveTable.Create(new Seat(Hand: [whole.Name], Battlefield: [.. lands]),
+            new Seat(Hand: ["Shock"], Battlefield: ["Mountain"]));
+        var offeredSpell = table.In(table.Bob, ZoneType.Hand, "Shock");
+        return (table, p => table.IsMain && table.StackCount == 0
+            && p.LegalActions?.CastOptions?.FirstOrDefault(way => way.CardInstanceId == offeredSpell.InstanceId) is { } option
+            ? new CastSpellCommand(offeredSpell.InstanceId, [], null, null, option.Id)
+            : null);
+    }
 
     // ── adventurer cards (CR 716, 721) ──────────────────────────────────
 
@@ -833,6 +862,10 @@ public sealed partial class CharacteristicsInAGameTests
     // Supply the single stack target of a spell or of its own enters ability (CR 601.2c, 603.3d).
     private static SpellAnswer? SpellItAnswers(Printed printed)
     {
+        var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var counterDestination = text.Contains(
+            ". If that spell is countered this way, exile it instead of putting it into its owner's graveyard.",
+            StringComparison.Ordinal) ? ZoneType.Exile : ZoneType.Graveyard;
         var face = NamedCardFactory.DefinitionOf(printed.Name)?.Faces[0];
         if (DeclaredStackTarget(face) is { } declaration)
         {
@@ -848,13 +881,13 @@ public sealed partial class CharacteristicsInAGameTests
             {
                 var (name, lands) = SampleSpell(words["target ".Length..]);
                 var destination = effect.StackOperationsAt(0).HasFlag(StackTargetOperations.Return)
-                    ? ZoneType.Hand : ZoneType.Graveyard;
+                    ? ZoneType.Hand : counterDestination;
                 return new SpellAnswer(name, lands, destination);
             }
         }
 
-        return LegacySpellTarget(Repo.GetByName(printed.Name)?.OracleText ?? "") is { } legacy
-            ? new SpellAnswer(legacy.Name, legacy.Lands, ZoneType.Graveyard)
+        return LegacySpellTarget(text) is { } legacy
+            ? new SpellAnswer(legacy.Name, legacy.Lands, counterDestination)
             : null;
     }
 

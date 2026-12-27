@@ -1,0 +1,5 @@
+card	line	proved by	text
+Expansion // Explosion	hash	23b6eef2a63a9bfd	
+Expansion // Explosion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U/R}{U/R} // {X}{U}{U}{R}{R} Instant // Instant
+Expansion // Explosion	1	family:spell-instruction(copy-target-spell;copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy)	Expansion: Copy target instant or sorcery spell with mana value 4 or less. You may choose new targets for the copy.
+Expansion // Explosion	2	family:ordered-steps-spell(Explosion deals X damage to any target. Target player draws X cards)	Explosion: Explosion deals X damage to any target. Target player draws X cards.

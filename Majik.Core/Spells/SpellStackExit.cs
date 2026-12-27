@@ -1,8 +1,12 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Services;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Spells;
+
+/// <summary>CR 701.6a, 400.7j. A successful counter can leave no object in exile.</summary>
+internal readonly record struct CounterSpellResult(bool WasCountered, ObjectRef? ExiledObject);
 
 /// <summary>How a spell left the stack.</summary>
 public enum StackExitKind
@@ -91,6 +95,28 @@ public static class SpellStackExit
         else
             MoveWithoutEvents(card, zone);
         return zone;
+    }
+
+    internal static async ValueTask<ObjectRef?> LeaveCounteredAsync(Majik.Core.Stack.Stack stack, ISpell spell,
+        ZoneType destination, ResolutionContext context, ObjectRef? original)
+    {
+        var card = spell.Card;
+        if (stack.ZoneService is not { } zones)
+        {
+            Leave(stack, spell, StackExitKind.Countered, destination);
+            return null;
+        }
+        if (Destination(spell, StackExitKind.Countered, destination) is not { } to
+            || original is not { } expected || card.Zone != ZoneType.Stack) return null;
+        var moves = await zones.MoveCardsReportingAsync(
+            [new ZoneMove(card, to, card.Owner) { ExpectedObject = expected }], context).ConfigureAwait(false);
+        if (moves is not [{ From: ZoneType.Stack, To: ZoneType.Exile, Original: var from, Result: { } arrival }]
+            || from != expected) return null;
+
+        // CR 400.7j, 712.6a. The move reports the whole card. Its notifications may already have moved it again.
+        var physical = ZoneService.StandsFor(card) ?? card as Card;
+        if (physical is not { Zone: ZoneType.Exile, Owner: { } owner }) return null;
+        return TrackedObject.StillNames(physical, arrival) && owner.Zones.Exile.ContainsCard(physical) ? arrival : null;
     }
 
     /// <summary>Owner's zone lists + the card's zone, with no event (the

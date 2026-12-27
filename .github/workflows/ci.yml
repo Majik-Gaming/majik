@@ -201,6 +201,10 @@ jobs:
         if: matrix.leg == 'other'
         run: tools/test-slot.sh --light -- tools/release-cohort.tests.sh
 
+      - name: Focused test builds
+        if: matrix.leg == 'other'
+        run: tools/test-slot.sh --light -- tools/focus-build.tests.sh
+
       - name: Document links and paths
         if: matrix.leg == 'other'
         # Every relative link and anchor in a tracked .md, and the repository
