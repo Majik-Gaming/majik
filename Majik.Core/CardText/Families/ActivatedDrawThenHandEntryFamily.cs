@@ -42,6 +42,8 @@ public sealed class ActivatedDrawThenHandEntryFamily : ActivatedLineFamily
             ],
         };
 
+    private protected override bool CouldWriteFrame(ActivatedAbilityDef frame) => Matches(frame);
+
     private protected override bool Accepts(ActivatedAbilityDef frame) => Matches(frame);
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) => "";
