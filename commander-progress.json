@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "0c8e25ed6ffd2f62b7d0d1bbe411dbfda81e2a6b",
-    "measured": "2026-12-27T21:13Z",
+    "revision": "bb12cc7b06f99c57619edba1c3ba35e632548022",
+    "measured": "2026-12-27T21:23Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -31,8 +31,8 @@
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
+      {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":43,"deckProblems":0},"fourSeats":{"refusedCards":43,"deckProblems":0}},
-      {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
       {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
@@ -59,7 +59,7 @@
     {"deck":"Jeskai Striker","revision":"a7f386e817d86a8272e25d45afc5542dcb6f1118"},
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1301,
+  "missingCards": 1300,
   "focus": {"current":{"deck":"Klingon Fury","started":"2026-12-27T10:13Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"0c8e25ed6ffd2f62b7d0d1bbe411dbfda81e2a6b","measured":"2026-12-27T21:13Z","count":9,"names":["Captain Pike, Fullness of Time","Colossal Clone Master","Garruk's Horde","Goblin Spy","Panharmonicon","The Regalia","Treasure Hunt","Verge Rangers","Yarok, the Desecrated"],"currentDeckCount":0}
+  "beingChecked": {"revision":"bb12cc7b06f99c57619edba1c3ba35e632548022","measured":"2026-12-27T21:23Z","count":7,"names":["Captain Pike, Fullness of Time","Colossal Clone Master","Garruk's Horde","Goblin Spy","The Regalia","Treasure Hunt","Verge Rangers"],"currentDeckCount":0}
 }
