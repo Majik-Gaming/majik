@@ -154,7 +154,7 @@ public sealed class TriggeredMayInventoryTests
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
         EquipmentEnters, EquippedHit, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, RetargetSecondCast,
-        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, Unmeasured,
+        DragonEntersWithBattlefieldSource, StationAttack, FirstInstantOrSorcery, RevealOddOnAttack, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -177,6 +177,8 @@ public sealed class TriggeredMayInventoryTests
 
     private static Drive DriveFor(string line)
     {
+        if (line.EndsWith(", " + RevealTopCastInstructionGame.Counted + ".", StringComparison.Ordinal)) return Drive.Cast;
+        if (line.EndsWith(", " + RevealTopCastInstructionGame.Odd + ".", StringComparison.Ordinal)) return Drive.RevealOddOnAttack;
         // Self names become bare "this" here. Drive the entry or attack of a named source with a look-and-take choice.
         var look = line.IndexOf(", look at the top ", StringComparison.Ordinal);
         if (look >= 0 && line.EndsWith("in a random order.", StringComparison.Ordinal)
@@ -257,6 +259,7 @@ public sealed class TriggeredMayInventoryTests
         if (name is "Chulane, Teller of Tales" or "Loam Dweller") hand.Add("Forest");
         if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
+            : drive == Drive.RevealOddOnAttack ? [.. Library.Skip(1), Library[0]]
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
@@ -352,6 +355,7 @@ public sealed class TriggeredMayInventoryTests
                 t.PreferTargets.Add(bears.InstanceId);
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Vindicate")); });
                 break;
+            case Drive.RevealOddOnAttack:
             case Drive.Battlefield:
                 // A land, an instant, a creature that is also an artifact, an
                 // artifact; then an attack with everything that can.
@@ -402,7 +406,7 @@ public sealed class TriggeredMayInventoryTests
             }, firstPlayerSlot: 1);
         }
         else
-            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
+            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.RevealOddOnAttack or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
         if (drive == Drive.EquippedHit)
         {
             t.Problems.Should().BeEmpty();
