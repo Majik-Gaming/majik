@@ -218,6 +218,8 @@ internal static class EmptySpellRule
             if (effect is EffectDef.ReturnToOwnersHand { Who: Affected.Target }) return Impact.CouldHelp;
             // Only the caster's own can come back (CR 608.2d): what is done beside it is what the spell is cast for.
             if (effect is EffectDef.ReturnChosenToOwnersHand) return Impact.Empty;
+            if (effect is EffectDef.TokensForExiledCreatures { ExileStep.Who: Affected.Target targetSlot })
+                return Target(targetSlot.Slot, TargetEffect.OfSlot(effect, targetSlot.Slot)!.Value);
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
