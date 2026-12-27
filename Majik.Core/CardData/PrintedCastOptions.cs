@@ -69,9 +69,9 @@ internal static class PrintedCastOptions
                 SuspendAbility.Attach(suspendable, owner);
         }
 
-        // CR 702.157a. The printed mana payments are independent of the entry trigger.
-        if (built is Permanent squad && CurrentCharacteristics.HasType(squad, CardType.Creature))
-            RecordSquad(squad, entity?.OracleText);
+        // CR 702.157a. The printed mana payments are independent of the entry trigger. The rule names
+        // creatures, but an enchantment prints squad too (Endless Foot Assault) and means the same by it.
+        if (built is Permanent squad) RecordSquad(squad, entity?.OracleText);
 
         // CR 702.175b. The same attachment registers the linked trigger and its
         // additional cost. Named factories may already have attached that instance.

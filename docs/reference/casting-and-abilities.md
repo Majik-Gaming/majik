@@ -195,7 +195,10 @@ Squad announces one count per printed instance (CR 601.2b, 702.157b). The
 number prompt checks the whole tentative bill, including earlier choices,
 before the cast locks its total (CR 601.2f). A fixed positive mana price
 gives an increasing bill, so the range is found by bracketing and bisecting
-the payable counts with the regular payment search. Squad payments add
+the payable counts with the regular payment search. One search that stops
+at its limit ends the searching: a bot keeps the largest number it proved,
+and a person, who can pay by hand, is offered no more than the mana and
+other payments the board could give. Squad payments add
 their mana before global adjustments and work alongside convoke, improvise
 and alternative or free casts (CR 118.9d, 702.51a, 702.126a).
 

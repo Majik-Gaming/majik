@@ -46,6 +46,95 @@ public sealed class SquadPaymentSearchTests(ITestOutputHelper output)
         }
     }
 
+    /// <summary>Creatures that make mana, sources that sacrifice a creature or themselves and an Elf that counts
+    /// Elves, against every order of activations.</summary>
+    [Fact]
+    public void BoardsWithSacrificesAndCountedManaAgreeWithEveryOrderOfActivations()
+    {
+        string[] names = ["Forest", "Plains", "Llanowar Elves", "Grizzly Bears", "Treasure", "Phyrexian Altar", "Elvish Archdruid", "Sol Ring"];
+        var random = new System.Random(601);
+        var largest = 0;
+        for (var sample = 0; sample < 80; sample++)
+        {
+            using var game = new TestGame();
+            var board = Enumerable.Range(0, random.Next(2, 7)).Select(_ => random.Next(names.Length)).ToArray();
+            // One of each engine keeps the oracle small.
+            board = [.. board.Where((kind, index) => kind is < 5 or 7 || Array.IndexOf(board, kind) == index)];
+            foreach (var kind in board)
+            {
+                if (names[kind] == "Treasure")
+                    game.Place(game.Alice, (Majik.Core.Cards.Card)Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice), ZoneType.Battlefield);
+                else game.Place(game.Alice, names[kind]);
+            }
+            Assert.All(game.Alice.Zones.Battlefield.CardsView,
+                source => Assert.True(Majik.Core.CardData.CardImplementation.IsPlayable(source, out var why), why));
+            var (_, trial, _) = Position(game);
+            var price = ManaCost.Parse(random.Next(2) == 0 ? "{1}{G}" : "{2}");
+            var green = price.Green;
+            var card = game.Place(game.Alice, new Majik.Core.Cards.Creature("Search fixture", "{W}", 1, 1), ZoneType.Hand);
+            var spell = new CastProposal
+            {
+                Card = card, Caster = game.Alice, Definition = new SpellDefinition([], false, [], static _ => []),
+            };
+            var squad = new SquadInstance(card.Name, 0, price);
+            var pools = Pools(board, names);
+            bool Expected(int count) => pools.Any(pool =>
+                pool.White >= 1 && pool.Green >= green * count && pool.White + pool.Green + pool.Other >= 1 + 2 * count);
+
+            for (var count = 0; count <= 12; count++)
+                Assert.True(Expected(count) == CanPay(spell, trial, squad, count),
+                    $"{string.Join(", ", board.Select(kind => names[kind]))}: {count} times {price.ToBraceString()}");
+            var maximum = Enumerable.Range(0, 40).LastOrDefault(Expected);
+            Assert.Equal(maximum, AnnounceSquad.Maximum(count => CanPay(spell, trial, squad, count), 1000));
+            largest = Math.Max(largest, maximum);
+        }
+        Assert.True(largest >= 3, $"The boards are too poor to tell: {largest}.");
+    }
+
+    // Independent oracle: every pool some order of activations can reach. Other is mana that is neither white nor green.
+    private static HashSet<(int White, int Green, int Other)> Pools(int[] board, string[] names)
+    {
+        var pools = new HashSet<(int, int, int)>();
+        var seen = new HashSet<(int, int, int, int, int)>();
+        Visit(0, 0, 0, 0, 0);
+        return pools;
+
+        void Visit(int tapped, int gone, int white, int green, int other)
+        {
+            if (!seen.Add((tapped, gone, white, green, other))) return;
+            pools.Add((white, green, other));
+            for (var i = 0; i < board.Length; i++)
+            {
+                if ((gone >> i & 1) != 0) continue;
+                var tap = tapped | 1 << i;
+                var ready = (tapped >> i & 1) == 0;
+                switch (names[board[i]])
+                {
+                    case "Forest" or "Llanowar Elves" when ready: Visit(tap, gone, white, green + 1, other); break;
+                    case "Plains" when ready: Visit(tap, gone, white + 1, green, other); break;
+                    case "Sol Ring" when ready: Visit(tap, gone, white, green, other + 2); break;
+                    case "Elvish Archdruid" when ready: Visit(tap, gone, white, green + Elves(gone), other); break;
+                    case "Treasure" when ready:
+                        Visit(tap, gone | 1 << i, white + 1, green, other);
+                        Visit(tap, gone | 1 << i, white, green + 1, other);
+                        break;
+                    case "Phyrexian Altar":
+                        foreach (var victim in Creatures(gone))
+                        {
+                            Visit(tapped, gone | 1 << victim, white + 1, green, other);
+                            Visit(tapped, gone | 1 << victim, white, green + 1, other);
+                        }
+                        break;
+                }
+            }
+        }
+
+        int Elves(int gone) => Creatures(gone).Count(i => names[board[i]] != "Grizzly Bears");
+
+        IEnumerable<int> Creatures(int gone) => Enumerable.Range(0, board.Length)
+            .Where(i => (gone >> i & 1) == 0 && names[board[i]] is "Llanowar Elves" or "Grizzly Bears" or "Elvish Archdruid");
+    }
+
     [Theory]
     [InlineData(20)]
     [InlineData(40)]

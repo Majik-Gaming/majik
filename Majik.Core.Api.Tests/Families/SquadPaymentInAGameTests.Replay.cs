@@ -124,4 +124,48 @@ public sealed partial class SquadPaymentInAGameTests
 
         ValueTask<PromptDto> Next(Channel<PromptDto> queue) => queue.Reader.ReadAsync(stop.Token);
     }
+
+    [Theory]
+    [InlineData(null, 5, 5)]
+    [InlineData(0, 5, 11)]
+    [ExpectsContainedFault]
+    public async Task ASearchThatStopsAtItsLimitOffersNoMoreThanTheBoardCouldEverPay(int? stateLimit, int least, int most)
+    {
+        const string name = "Grizzly Bears";
+        using var stop = new CancellationTokenSource(HangGuard.Bound);
+        using var diagnostics = EngineDiagnostics.Collect();
+        var repo = EmbeddedCardRepository.Shared;
+        ICard Shell(string cardName) => DeckCardShellBuilder.Build(repo.GetByName(cardName)!);
+        var deck = Enumerable.Repeat("Wastes", 20).ToArray();
+        string[] lands = [.. Enumerable.Repeat("Forest", 6), .. Enumerable.Repeat("Unknown Shores", 6)];
+        using var game = GameFacade.Create(new GameSetup(
+            [new SeatSetup("Alice", deck.Concat(lands).Append(name).Select(Shell).ToArray()),
+                new SeatSetup("Bob", deck.Select(Shell).ToArray())],
+            repo, new GameOptions
+            {
+                DefinitionOverrides = new Dictionary<string, CardDefinition> { [name] = SquadFixture(name, "{U}", "{U}").Build() },
+                OrderedManaSearchStateLimit = stateLimit,
+            }));
+        foreach (var land in game.Alice.Zones.Library.CardsView.Where(c => c.Name != "Wastes" && c.Name != name).ToArray())
+            game.Place(game.Alice, land, ZoneType.Battlefield);
+        var card = game.Alice.Zones.Library.CardsView.Single(c => c.Name == name);
+        game.Place(game.Alice, card, ZoneType.Hand);
+
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var watching = game.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(1), ct: stop.Token);
+        var ask = await prompts.Reader.ReadAsync(stop.Token);
+        while (ask.LegalActions?.CastableCardIds.Contains(card.InstanceId) != true)
+        {
+            await game.SubmitAsync(SnapshotReplayTests.NextCommand(game, ask) with { PlayerId = ask.PlayerId }, stop.Token);
+            ask = await prompts.Reader.ReadAsync(stop.Token);
+        }
+        await game.SubmitAsync(LiveTable.Cast(card) with { PlayerId = ask.PlayerId }, stop.Token);
+        ask = await prompts.Reader.ReadAsync(stop.Token);
+
+        // Six Forests pay for six filters: {U} and five times {U}. Twelve lands never make more than twelve mana.
+        Assert.Contains(nameof(ChooseXCommand), ask.ExpectedKinds);
+        Assert.InRange(Assert.IsType<int>(ask.MaxX), least, most);
+        Assert.Equal(stateLimit is null, diagnostics.Faults.Count == 0);
+    }
 }

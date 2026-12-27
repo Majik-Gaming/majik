@@ -248,6 +248,13 @@ internal sealed class ManaAvailability
     public bool CanPayWithAnySource(ManaCost cost, ManaSpendContext spend, object? subject = null,
         ICard? excludedSource = null) => SearchAvailableMana(cost, spend, excludedSource, allowManualOnSearchLimit: false);
 
+    /// <summary>Whether a search of <see cref="CanPayOrAnnounceManually"/> has stopped at its limit: from then on its
+    /// answer is no proof, a larger cost gets the same one, and it takes the longest a search can.</summary>
+    internal bool StoppedAtSearchLimit { get; private set; }
+
+    /// <summary>The payer chooses mana abilities themselves, so an undecided search leaves the payment to them.</summary>
+    internal bool PaysByHand => _payer.Game?.Services.Decisions.KindOf(_payer) == Decisions.SeatKind.Remote;
+
     internal bool CanPayOrAnnounceManually(ManaCost cost, ManaSpendContext spend) =>
         SearchAvailableMana(cost, spend, excludedSource: null, allowManualOnSearchLimit: true);
 
@@ -286,17 +293,23 @@ internal sealed class ManaAvailability
 
         // CR 107.4f, 119.4: life for a Phyrexian pip is reserved before
         // spending any life on mana abilities.
-        var manual = allowManualOnSearchLimit && _payer.Game?.Services.Decisions.KindOf(_payer) == Decisions.SeatKind.Remote;
-        var limit = manual || cost.PhyrexianPips.Count != 0 ? new ManaPaymentResolver.SearchLimitStatus() : null;
-        if (cost.PhyrexianPips.Count == 0) return Search(cost, 0, limit) || manual && limit!.Reached;
+        var manual = allowManualOnSearchLimit && PaysByHand;
+        var limit = allowManualOnSearchLimit || cost.PhyrexianPips.Count != 0 ? new ManaPaymentResolver.SearchLimitStatus() : null;
+        if (cost.PhyrexianPips.Count == 0) return Search(cost, 0, limit) || limit is { Reached: true } && Undecided();
         foreach (var split in cost.PhyrexianSplits())
         {
             var life = 2 * split.Count;
             if (!Rules.LifePayment.CanPay(_payer, life)) continue;
             if (Search(cost.PayPhyrexian(split), life, limit)) return true;
-            if (limit!.Reached) return manual;
+            if (limit!.Reached) return Undecided();
         }
         return false;
+
+        bool Undecided()
+        {
+            StoppedAtSearchLimit |= allowManualOnSearchLimit;
+            return manual;
+        }
 
         bool Search(ManaCost match, int life, ManaPaymentResolver.SearchLimitStatus? status) =>
             ManaPaymentResolver.FindPayment(_payer.ManaPool, options, match, spend,

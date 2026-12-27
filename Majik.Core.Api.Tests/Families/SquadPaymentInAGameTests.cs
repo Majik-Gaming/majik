@@ -206,13 +206,16 @@ public sealed partial class SquadPaymentInAGameTests
             Assert.False(CardImplementation.IsPlayable(card, out var reason), row.Name);
             foreach (var keyword in CardDataKeywords(row).Where(keyword => keyword.Name == PrintedSquadDef.NameOfKeyword))
             {
-                if (PrintedSquadDef.ReadPrice(keyword.Parameter) is null)
+                if (PrintedSquadDef.ReadPrice(keyword.Parameter) is not { } price)
                 {
+                    Assert.Empty(card.PrintedSquad);
                     Assert.Contains(keyword.Printed, reason);
                     tally.Other++;
                 }
                 else
                 {
+                    // Whatever type the card has: one of the pool is an enchantment.
+                    Assert.Equal(price, Assert.Single(card.PrintedSquad).Price);
                     tally.Mana++;
                 }
             }
