@@ -36,10 +36,10 @@ internal static class StandingRegistrations
             effects.CarryInto(copy.Effects, rebinder, () => seats);
             state.Effects = copy.Effects;
             // Every permanent of the copy asks its one service, the ones that
-            // only receive an effect too.
+            // only receive an effect too, including those that will phase back in (CR 702.26d).
             foreach (var player in state.Players)
             {
-                var battlefield = player.Zones.Battlefield.CardsView;
+                var battlefield = player.Zones.Battlefield.RetainedCardsView;
                 for (var i = 0; i < battlefield.Count; i++)
                     if (battlefield[i] is Cards.Permanent permanent) permanent.ActiveEffects = copy.Effects;
             }
@@ -70,7 +70,7 @@ internal static class StandingRegistrations
     {
         foreach (var player in players)
         {
-            var battlefield = player.Zones.Battlefield.CardsView;
+            var battlefield = player.Zones.Battlefield.RetainedCardsView;
             for (var i = 0; i < battlefield.Count; i++)
                 if (battlefield[i] is Cards.Permanent { ActiveEffects: { } effects }) return effects;
         }

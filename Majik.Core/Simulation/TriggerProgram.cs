@@ -225,6 +225,18 @@ internal abstract record TriggerProgram
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
     }
 
+    // CR 603.7b: even another inserted combat in the same turn is a different phase.
+    internal sealed record InsertedCombatUntapProgram(long Grant, Affected Who)
+        : DelayedObjectProgram(default, "Untap at the beginning of that combat")
+    {
+        protected override ITriggerCondition Waits(Player controller) =>
+            new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == StepStateType.BeginningOfCombat
+                && e.Player.Game?.Services.Registries.AdditionalCombats.ActiveCombatGrantId == Grant);
+
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            new EffectDef.Untap(Who).Resolve(new EffectContext(ctx, ctx.SourceCard));
+    }
+
     // CR 603.7b, 707.10c: the first matching cast supplies the exact spell to this firing.
     internal sealed record NextInstantOrSorceryCopyProgram() : DelayedObjectProgram(default, "Copy that spell")
     {
@@ -350,6 +362,16 @@ internal abstract record TriggerProgram
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
             OffspringAbility.Build((Permanent)bearer, builtFor, Payment, identity);
+    }
+
+    internal sealed record SquadProgram(Costs.SquadInstance Instance) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override bool HasInterveningIf => true;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            SquadAbility.Build((Permanent)bearer, builtFor, Instance, identity);
     }
 
     internal sealed record WardProgram(WardTriggerWiring.WardTriggerKind Kind, WardTriggerWiring.WardPayment Payment,

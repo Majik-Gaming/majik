@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	shuffle-redraw	Baseline	passed	ShuffleRedrawInAGameTests.ThePrintedInstructionShufflesAndDraws	-
+spell-instruction	shuffle-redraw	ControlChange	passed	ShuffleRedrawInAGameTests.InstantSpeedCopyStillStartsWithActivePlayer	-
+spell-instruction	shuffle-redraw	LastKnownInformation	passed	ShuffleRedrawInAGameTests.CounteredFlashbackExilesWithoutWheeling	-
+spell-instruction	shuffle-redraw	ThreeSeats	passed	ShuffleRedrawInAGameTests.BothCastsFinishAllMovesAndShufflesBeforeApnapDraws	-
+spell-instruction	shuffle-redraw	Replacement	passed	ShuffleRedrawInAGameTests.EachMoveAndDrawCanBeReplaced	-
+spell-instruction	shuffle-redraw	Copy	passed	ShuffleRedrawInAGameTests.CopyWithAnotherControllerShufflesEvenEmptyZones	-

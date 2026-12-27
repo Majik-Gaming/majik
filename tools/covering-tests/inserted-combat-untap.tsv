@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/DeckCardBehaviour/InsertedCombatUntapReplayTests.cs	Majik.Core.Api.Tests	touched	-	-	U97 3: save and fork at a grant-bound combat
+Majik.Core.Api.Tests/Families/InsertedCombatUntap*Tests*.cs	Majik.Core.Api.Tests	touched	-	-	U97 3: inserted combat untap scenarios
+Majik.Core.Api.Tests/Families/InsertedCombatUntapSpellGame.cs	Majik.Core.Api.Tests	class	Families.InsertedCombatUntapInAGameTests	-	U97 3: reader game and round-trip proof
+Majik.Core.Api.Tests/Families/SecondEffects/*/InsertedCombatUntap*.cs	Majik.Core.Api.Tests	class	Families.InsertedCombatUntapInAGameTests	-	U97 3: delayed trigger proves the grant identity
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/AdditionalCombatAfterSecondMainReads.cs	Majik.Core.Api.Tests	class	Families.InsertedCombatUntapInAGameTests	-	U97 3: delayed trigger proves the grant identity
+Majik.Core.Tests/Definitions/Cases/AdditionalCombatAfterSecondMainCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	U97 3: definition record equality

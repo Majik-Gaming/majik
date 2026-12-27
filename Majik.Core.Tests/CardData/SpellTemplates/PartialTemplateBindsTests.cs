@@ -95,7 +95,10 @@ public partial class PartialTemplateBindsTests(ITestOutputHelper output)
         // #6236 retires the two substring restriction templates (its acceptance criteria).
         // These cards were already refused by the game's proof gate. They need a
         // second spell paragraph (#5399), discover, or two independent clauses (#6240).
-        string[] retiredLossyBindings = ["Blow Your House Down", "Daring Discovery", "Enter the Enigma", "Seismic Shift"];
+        // The shuffle-redraw row retires the wheel template, which skipped shuffling and dropped these riders.
+        string[] retiredLossyBindings =
+            ["Blow Your House Down", "Daring Discovery", "Day's Undoing", "Emergency Powers",
+                "Enter the Enigma", "Seismic Shift", "Time Reversal"];
         const string path = "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt";
         var lines = File.ReadAllLines(Path.Combine(Ratchet.RepoRoot(), path));
         var known = lines.Where(l => l.Length > 0 && !l.StartsWith('#')).ToHashSet(StringComparer.Ordinal);

@@ -99,6 +99,12 @@ Under CR 610.3, a resolved exile-until-leaves effect stores its return on that b
 
 A token's name is derived, not passed (Rule 111.4): a `TokenFactory.TokenSpec` with no `Named` is its subtypes plus "Token" (`TokenFactory.UnstatedName`), a predefined token included ("Treasure Token"). Pass `Named:` only for a name the card prints ("Ragavan"); a copy keeps the copied name (Rule 707.2). `TokenNameGuardTests` fails on a new place that states one. `TokenNames` watches every game of `TestGame` and `LiveTable` and fails the test when a token made there is named only by subtypes in any other way.
 
+## Phased status and battlefield membership
+
+Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCard`. These reads and `Game.TryGet` only see permanents present under the rules (CR 702.26b–d). Copying a game, reversing a payment, clearing damage and removing an owner's objects on departure use the internal `RetainedCardsView` (CR 514.2, 702.26k, 734.1, 800.4a). It includes phased-out permanents in their original order. Use `Game.TryGetRetained` when game maintenance follows an identity through phasing, such as preserving a source's linked exile records (CR 607.2a, 702.26d).
+
+The status belongs to the current permanent. It carries the controller's stable ID at phase-out and, for an indirect phase-out, the direct root's `ObjectRef` (CR 110.5, 400.7, 502.1, 702.26a, 702.26g–i). A fork supplies its own objects for both IDs. Setting the status leaves the object in its holder without a move or an entry or departure announcement. The zone reuses its ordinary list when there are no phased-out permanents and builds a cached visible view when there are.
+
 ## Battles and protectors
 
 Rule 310 gives Battles their printed defense through `EntryCounters` and their

@@ -623,7 +623,10 @@ public sealed partial class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
-        string[] counted = printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
+        var countsDifferentLandNames = Repo.GetByName(printed.Name)?.OracleText
+            ?.Contains("the number of differently named lands you control", StringComparison.Ordinal) == true;
+        string[] counted = countsDifferentLandNames
+            || printed.Name is "Braulios of Pheres Band" or "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
         // One that counts its caster's hand needs a card there.
         string[] held = printed.Name is "Soramaro, First to Dream" or "Psychosis Crawler" or "Tishana, Voice of Thunder" or "Masumaro, First to Live" ? ["Grizzly Bears"] : [];
         var t = LiveTable.Create(new Seat(Hand: held, Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
