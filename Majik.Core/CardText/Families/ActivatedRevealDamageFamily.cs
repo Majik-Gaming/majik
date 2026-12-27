@@ -23,16 +23,9 @@ public sealed class ActivatedRevealDamageFamily : ActivatedLineFamily
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar) =>
         RevealTopRandomDamageInstruction.Read(phrase);
 
-    private protected override bool Accepts(ActivatedAbilityDef frame) => Supports(frame);
-
-    internal static bool Supports(ActivatedAbilityDef frame) =>
-        frame is
-        {
-            Costs: [CostDef.TapSelf], Targets.Count: 0, FlavorWord: null, ActivatedFrom: null,
-            Boast: false, MaxSpeed: false, CostsLess: null,
-        }
-        && frame.Timing == TimingDef.AnyTime
-        && RevealTopRandomDamageInstruction.SourceWords(frame.Effect) is not null;
+    private protected override bool Accepts(ActivatedAbilityDef frame) =>
+        RevealTopDamageActivation.Matches(frame)
+        && RevealTopDamageActivation.DamageOf(frame.Effect)?.PrintedSource is { Length: > 0 };
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) => "";
 

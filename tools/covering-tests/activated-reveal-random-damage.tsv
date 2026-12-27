@@ -8,3 +8,4 @@ Majik.Core.Api.Tests/Families/SecondEffects/Games/ActivatedRevealDamageSecondEff
 Majik.Core.Api.Tests/Families/SecondEffects/Reads/ChosenPlayerReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352985460: chosen player evidence
 Majik.Core.Api.Tests/Families/SecondEffects/Reads/RevealedTopMaxManaValueReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Project 352985460: saved mana value evidence
 Majik.Core/Stack/Stack.cs	Majik.Core.Tests	class	Simulation.StackForkKnownGapsTests	-	Project 352985460: fork targetless reveal activation without changing unsupported cases
+Majik.Core/Definitions/Frames/RevealTopDamageActivation.cs	Majik.Core.Api.Tests	class	Families.ActivatedRevealDamageInAGameTests	-	Project 352985460: bots and forks share the typed activation shape

@@ -2,7 +2,6 @@ using Majik.Core.Game;
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.CardText.Families;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
@@ -570,7 +569,7 @@ public class Stack
         {
             { Definition: ActivatedAbilityDef definition, Effects: [ActivatedAbilityDef.BoundEffect] } =>
                 definition is { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] }
-                || ActivatedRevealDamageFamily.Supports(definition),
+                || RevealTopDamageActivation.Matches(definition),
             { Definition: CyclingDef, Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] } => true,
             _ => false,
         };

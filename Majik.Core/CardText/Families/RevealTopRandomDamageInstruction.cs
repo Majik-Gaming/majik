@@ -29,29 +29,6 @@ internal static class RevealTopRandomDamageInstruction
             new EffectDef.Sequence(Seq.Of<EffectDef>(draw, new EffectDef.ChooseRandomOpponent(damage))));
     }
 
-    internal static string? Print(EffectDef effect) => SourceWords(effect) is { } self
-        ? EffectDef.RevealTopBatch.Words + Draw + self + Damage
-        : null;
-
-    internal static string? SourceWords(EffectDef effect) => effect is EffectDef.RevealTopBatch
-    {
-        Then: EffectDef.Sequence
-        {
-            Steps:
-            [
-                EffectDef.PlayersDraw { Who: Drawers.Each { Group: DamagedPlayers.Each }, Count: QuantityDef.Fixed { Value: 1 }, CountedByDrawer: false },
-                EffectDef.ChooseRandomOpponent
-                {
-                    Among: null, Otherwise: null,
-                    Then: EffectDef.DealDamage
-                    {
-                        Recipient: Affected.ChosenPlayer, Amount: QuantityDef.RevealedTopMaxManaValue,
-                        Dealer: null, Players: DamagedPlayers.None, TrampleExcessToController: false, PrintedSource: { Length: > 0 } self,
-                    },
-                },
-            ],
-        } sequence,
-    } && sequence.GetType() == typeof(EffectDef.Sequence)
-        ? self
-        : null;
+    internal static string? Print(EffectDef effect) => RevealTopDamageActivation.DamageOf(effect)?.PrintedSource
+        is { Length: > 0 } self ? EffectDef.RevealTopBatch.Words + Draw + self + Damage : null;
 }
