@@ -177,7 +177,7 @@ public sealed class PhasedLayersInAGameTests
         var source = (Permanent)Synthetic(game, game.Alice, RuleEffects.StaticBattlefieldTriggerCount(TriggerCountObjects.Land));
         Watch(game, TriggerDef.ObjectEnters.Landfall);
         var effects = game.Services.Effects;
-        var registered = Assert.Single(effects.RegisteredEffects.Where(e => ReferenceEquals(e.StandingSource, source)));
+        var registered = Assert.Single(effects.RegisteredEffects, e => ReferenceEquals(e.StandingSource, source));
 
         await Landfall();
         Assert.Equal(22, game.Alice.LifeTotal);
@@ -189,7 +189,7 @@ public sealed class PhasedLayersInAGameTests
         Assert.Equal(23, game.Alice.LifeTotal);
 
         source.SetPhasedStatus(null);
-        Assert.Same(registered, Assert.Single(effects.RegisteredEffects.Where(e => ReferenceEquals(e.StandingSource, source))));
+        Assert.Same(registered, Assert.Single(effects.RegisteredEffects, e => ReferenceEquals(e.StandingSource, source)));
         await Landfall();
         Assert.Equal(25, game.Alice.LifeTotal);
 
@@ -226,5 +226,26 @@ public sealed class PhasedLayersInAGameTests
         replacement.SetPhasedStatus(null);
         Assert.Equal(LibraryTopVisibility.Controller, LibraryTopPlayPermissions.VisibilityOfTop(game.Alice));
         Assert.True(((Permanent)game.Enter(game.Bob, "Grizzly Bears")).IsTapped);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void AnOrdinaryGoadCanExpireWhileItsCreatureIsAway(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        Assert.True(game.Game.Goad(game.Bob, bear));
+        Assert.NotEqual(0u, Game.Game.GoadersOf(bear));
+
+        bear.SetPhasedStatus(new(game.Alice.Id));
+        Assert.False(game.Game.Goad(game.Bob, bear));
+        Assert.Equal(0u, Game.Game.GoadersOf(bear));
+        Assert.NotEqual(0u, bear.LiveState.OrdinaryGoaders);
+        game.Game.ExpireGoads(game.Bob);
+        bear.SetPhasedStatus(null);
+
+        Assert.Equal(0u, Game.Game.GoadersOf(bear));
     }
 }
