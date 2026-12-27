@@ -231,7 +231,8 @@ public abstract record ProtectionQuality
             case "activated abilities": return new Abilities(Activated: true, Triggered: false);
             case "triggered abilities": return new Abilities(Activated: false, Triggered: true);
         }
-        if (ManaValue.Match(q) is { Success: true } mv) return new ManaValueAtLeast(int.Parse(mv.Groups[1].Value));
+        if (ManaValue.Match(q) is { Success: true } mv && int.TryParse(mv.Groups[1].Value, out var manaValue))
+            return new ManaValueAtLeast(manaValue);
         if (NonSubtypeCreatures.Match(q) is { Success: true } ns && TryParseSubtype(ns.Groups[1].Value, out var not))
             return new CreaturesWithoutSubtype(not);
         if (TryParseSubtype(q, out var subtype)) return new OfSubtype(subtype);

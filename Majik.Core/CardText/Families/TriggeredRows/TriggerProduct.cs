@@ -69,6 +69,9 @@ internal enum TriggerOffer
     /// <summary>The attack of the creature the instruction refers to (CR 508.1b, 508.7a).</summary>
     Attack = 8192,
 
+    /// <summary>The source's own creature entry, where a goad may affect the entrant and one target.</summary>
+    SelfCreatureEntry = 1 << 30,
+
     /// <summary>The intervening condition established that the trigger's controller cast the source (CR 603.4).</summary>
     CastSource = 4194304,
 

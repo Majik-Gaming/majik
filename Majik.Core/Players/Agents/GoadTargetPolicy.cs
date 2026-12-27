@@ -6,21 +6,26 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Use optional goad to send an opponent's attacker at a different opponent.</summary>
+/// <summary>Use goad to send an opponent's attacker at a different opponent.</summary>
 public static class GoadTargetPolicy
 {
-    /// <summary>Returns the picks for an optional goad instruction, or null for other requests.</summary>
+    /// <summary>Returns the picks for an optional goad or a mandatory goad pair, or null for other requests.</summary>
     public static IReadOnlyList<object>? Pick(GameContext context, Player self, TargetRequest request)
     {
-        if (request.MinTargets != 0 || request.Effect is not EffectDef.Goad { Who: Affected.Target target }
+        if (request.Effect is not EffectDef.Goad { Who: Affected.Target target } goad
             || target.Slot != request.RequirementIndex || self.Game is not { } game) return null;
 
+        var mandatory = request.MinTargets == 1 && request.MaxTargets == 1 && goad.IsConditionalPair;
+        if (!mandatory && request.MinTargets != 0) return null;
+
         var players = context.AllPlayers;
-        if (players.Count(player => !player.HasLost && game.AreOpponents(self.Id, player.Id)) < 2) return [];
+        if (!mandatory && players.Count(player => !player.HasLost && game.AreOpponents(self.Id, player.Id)) < 2) return [];
         var effects = game.Services.Effects;
         var restrictions = game.Services.AttackRestrictions;
         Dictionary<Player, IReadOnlyList<object>> defendersByController = [];
         List<(Permanent Creature, int Power)> useful = [];
+        Permanent? safest = null;
+        var risk = int.MaxValue;
 
         foreach (var creature in request.LegalCandidates.OfType<Permanent>())
         {
@@ -28,7 +33,11 @@ public static class GoadTargetPolicy
             if (creature.Controller is not { } controller || !game.AreOpponents(self.Id, controller.Id)
                 || game.IsGoadedBy(self, creature) || BlockLegality.DefenderStopsAttack(creature, effects)
                 || CombatDeclarationRules.ForbiddenToAttack(creature, effects)
-                || power <= 0) continue;
+                || power <= 0)
+            {
+                KeepSafest(creature, 0);
+                continue;
+            }
 
             if (!defendersByController.TryGetValue(controller, out var defenders))
                 defendersByController[controller] = defenders = CombatDeclarationRules.LegalDefenders(controller, players);
@@ -49,9 +58,24 @@ public static class GoadTargetPolicy
                 else bestOther = Math.Max(bestOther, score);
             }
             if (bestRival > bestOther) useful.Add((creature, power));
+            else KeepSafest(creature, bestOther < 0 ? 0 : power);
         }
 
+        // The source is goaded with every legal choice of target. If no target sends damage at
+        // another opponent, choose the creature whose forced attack poses the least danger.
+        if (mandatory)
+        {
+            var preferred = useful.Count == 0 ? safest : useful.MaxBy(candidate => candidate.Power).Creature;
+            return preferred is null ? null : [preferred];
+        }
         return useful.OrderByDescending(candidate => candidate.Power).Take(request.MaxTargets)
             .Select(candidate => (object)candidate.Creature).ToArray();
+
+        void KeepSafest(Permanent creature, int harm)
+        {
+            if (!mandatory || safest is not null && harm >= risk) return;
+            safest = creature;
+            risk = harm;
+        }
     }
 }

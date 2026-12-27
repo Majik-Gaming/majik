@@ -79,7 +79,7 @@ internal sealed class BecomeCast : ICastStage
         var kicked = additional.OfType<KickerAdditionalCost>().Any()
             || additional.OfType<MultikickerAdditionalCost>().Any(m => m.Times > 0);
         StampSpellAndCardSentinels(
-            spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From);
+            spell, card, caster, alternative, proposal.Spent, kicked, proposal.GiftRecipient, proposal.From, context.Game.IsOwnMainPhase(caster));
         // CR 702.27a — buyback paid: to hand as it resolves (SpellStackExit).
         spell.ReturnToHandOnResolution = additional.OfType<BuybackAdditionalCost>().Any();
 
@@ -146,7 +146,8 @@ internal sealed class BecomeCast : ICastStage
         Majik.Core.Mana.ManaSpent spent,
         bool hasKickerPayment,
         Player? giftRecipient,
-        ZoneType sourceZoneAtCast)
+        ZoneType sourceZoneAtCast,
+        bool duringOwnMainPhase)
     {
         // CR 608.2 / CR 716.3d — alt-cost post-resolution zone override.
         if (alternativeCost?.PostResolutionZone is { } overrideZone)
@@ -264,7 +265,7 @@ internal sealed class BecomeCast : ICastStage
         // ZoneService on battlefield exit).
         if (card is Card concreteForCast)
         {
-            concreteForCast.StampCast(caster.Id);
+            concreteForCast.StampCast(caster.Id, duringOwnMainPhase);
         }
 
         // CR 601.2 / CR 113.5 — strict "cast from hand" sentinel for ETB

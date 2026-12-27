@@ -862,7 +862,6 @@ Refraction Trap
 Refuse // Cooperate
 Regenerate
 Reknit
-Relentless Assault
 Relic's Roar
 Relive the Past
 Renounce the Guilds

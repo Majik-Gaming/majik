@@ -40,7 +40,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     }
 
     internal override bool RequiresCreatureFor(TriggeredAbilityDef frame) =>
-        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? false;
+        TriggerProduct.OwnEventRowOf(frame)?.RequiresCreature ?? frame.Effect is EffectDef.Goad { IsConditionalPair: true };
 
     internal override bool Accepts(TriggeredAbilityDef frame) =>
         TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
@@ -54,6 +54,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         && TriggerProduct.InstructionOf(frame.Effect) is { } then
         && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets, frame.If)
         && (!frame.Optional || then.MayBeOptional(frame.Effect))
+        && (frame.Effect is not EffectDef.Goad { IsConditionalPair: true }
+            || frame is { If: null, EachModeOncePerTurn: false })
         && (!JoinedRow.IsCounterThenTokens(frame.Effect) || frame is { If: null, When:
             TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null, Nth: 2 }
             or TriggerDef.YourStep { Step: StateMachine.StepStateType.Upkeep } });

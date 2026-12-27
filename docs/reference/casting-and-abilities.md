@@ -102,6 +102,14 @@ A cast trigger for a spell with one or more targets captures the number of annou
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
+### Spells that ask when you cast them
+
+At CR 601.2i the cast stamp records the caster and whether they were the active player in a main phase.
+An added main phase is still a main phase (CR 505.1a). The stack may already hold an object.
+`IfCastDuringOwnMain` reads that spell's cast when resolving and compares the caster with its resolving controller
+(CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
+meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
+
 ### Adventures and Omens (CR 716, 721)
 
 A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a
@@ -375,6 +383,8 @@ Declare a mana ability's mana price with `ManaAbilityCosts.PayMana` or as the ma
 
 A tap mana ability with `TapManaDef.DoubleOutputIf` keeps one choice per printed color. The amount is read after paying the tap, against the activating player's effective battlefield (CR 605.3b, 608.2h). The payment search projects the same read after each candidate activation. It follows layer dependencies to group independent taps and preserves the order of costs that can change the answer. If the amount is unknown, a plan can spend units guaranteed by both resolutions with compatible replacement and trigger choices. Live activation deposits the full output. Any surplus stays with its originating source in the activating player's pool (CR 106.3, 106.6).
 
+A counted tap frame reads one payment-stable quantity for the activating controller (CR 109.5, 605.3b, 608.2h). The supported quantity counts opponents declared attacked this turn, including an opponent who has left (CR 508.6, 800.4i). One chosen color supplies the full amount, or the frame supplies one printed type. The payment search treats that amount as fixed during the payment. A player can tap for zero, which contributes no mana to a payment (CR 605.2). Restrictions and duration go on each unit through the ordinary mana deposit and replacement path (CR 106.4, 106.6, 500.5, 614.1a).
+
 A fixed restriction to casting a creature spell of a named creature type uses the same `CostSpellFilter` in `TapManaDef.SpendOnly.Spells` and the Oracle mana binder. `SpendOnlyDef.AbilitiesOf` adds "or activate abilities of" such permanents (CR 109.2), as in "cast Dragon spells or activate abilities of Dragons"; restrictions built from equal data are equal, so the mana of two such sources groups in the payment search. The abilities' source is read as it is when the mana is spent, or as it last existed if it left after the activation began (CR 608.2h). Both card type and subtype are checked on the proposed spell. Each mana unit keeps the restriction through replacement, departure of its source and game copies (CR 106.4, 106.6, 601.2a, 702.73a).
 
 CR 106.12 and 605.1b distinguish a permanent tapped for mana using its own tap symbol from mana entering a pool. The trigger manager snapshots the triggered mana abilities that match the event. The mana engine resolves their choices and effects during the activation or deposit (CR 605.4a). A tap trigger reads the originating ability's production after replacements. Each added unit retains the trigger's source, duration and spending restriction. The payment search projects the same alternatives and validates the units it spends. A reversed activation takes back its bonus units, reversible damage and pending triggers together (CR 734.1).
@@ -598,7 +608,7 @@ Clifftop Lookout's enter effect reveals the library through the first land to al
 
 An owned self-entry trigger can use `SearchForLands` to find up to two basic lands. The search moves the chosen lands onto the battlefield tapped as one event and shuffles once even if none are found (CR 701.23b, 701.23h, 701.24a). A Dragon entry can return the resolving ability's source to its owner's hand. This move requires the original source object to still be on the battlefield (CR 400.3, 400.7). The whole-line reader reserves the non-self entry form spelled “When” for this exact Dragon-return frame (CR 603.1, 603.6a).
 
-A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one eligible creature onto the battlefield through the awaited move. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
+A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one creature that has any of the listed subtypes onto the battlefield through the awaited move. Changeling counts as every creature subtype (CR 702.73a). The instruction reader can be used independently of the ability that grants it. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
 
@@ -838,6 +848,13 @@ A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, E
 A combat hit on you names the exact creature that dealt it (CR 510.2, 603.2c). A destruction instruction using that creature has no target, follows it through a control change and loses it when it changes zones (CR 115.1d, 400.7). A turn-scoped firing carries its own dealer across copies and forks. A separate token instruction runs even when the dealer is gone or indestructible (CR 608.2c).
 
 A self-entry or declared-attack goad trigger announces one unrestricted creature target through the trigger drain (CR 115, 603.3d). After the target recheck, the typed goad effect applies that slot through the game's shared goad designation until the firing controller's next turn (CR 608.2b, 701.15). A creature entering attacking has an entry, but makes no attack declaration (CR 508.4).
+
+A creature's entry trigger can goad the entrant and one creature an opponent controls for as long as the resolving
+controller controls the entrant (CR 603.3d, 608.2b, 611.2b). The target must still be legal for either designation to
+start. Control of the entrant that was lost and regained while the ability waited on the stack starts neither (CR 611.2b).
+In a copy another player controls (CR 707.10), only that player's own period of control counts (`DurationHistory.ForCopy`).
+The game tracks each conditional duration in its existing goad state. A seat still contributes only one set of
+combat requirements when multiple durations apply (CR 701.15).
 
 "Whenever a goaded creature attacks" is `TriggerDef.ObjectAttacks` for any player's creature that is goaded as it is declared: one firing for each, never re-asked at resolution (CR 508.3a, 603.2c, 701.15). "It deals N damage to its controller" uses that creature as the dealer and reads its controller as the ability resolves, or its last known controller (`Affected.TriggeringPermanentController`, CR 608.2h).
 

@@ -26,7 +26,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         try
         {
             var registered = TriggeredLinePartition.OwnerOf(frame);
-            if (registered is null && frame.Effect is EffectDef.Modal) return false;
+            if (registered is null && frame.Effect is EffectDef.Modal or EffectDef.Goad { Who: Affected.Target })
+                return false;
             var canWrite = registered is not null ? registered.Accepts(frame)
                 : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks

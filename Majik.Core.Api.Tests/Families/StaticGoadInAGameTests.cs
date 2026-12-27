@@ -258,7 +258,7 @@ public sealed partial class StaticGoadInAGameTests(ITestOutputHelper output)
         return creature;
     }
 
-    private static Permanent Source(TestGame game, string words, bool aura = false, ZoneType zone = ZoneType.Battlefield)
+    internal static Permanent Source(TestGame game, string words, bool aura = false, ZoneType zone = ZoneType.Battlefield)
     {
         const string name = "Static goad fixture";
         var card = new CardEntity { Name = name, TypeLine = aura ? "Enchantment — Aura" : "Enchantment", OracleText = words };
