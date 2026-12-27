@@ -1,0 +1,6 @@
+card	line	proved by	text
+K'Vort-Class Raider	hash	70be88b83ef66c00	
+K'Vort-Class Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Spacecraft 5/3
+K'Vort-Class Raider	1	family:static-bonus(turn-hexproof ~+creatures_you_control)	During your turn, this Spacecraft and creatures you control have hexproof.
+K'Vort-Class Raider	2	family:station()	Station
+K'Vort-Class Raider	3	TurnHexproofInAGameTests.TheRaiderStationsIntoAnAttackingFiveThreeWithFlyingAndMenace, family:station-symbol(4|5/3|1|family:combat-keyword(flying;menace;haste))	4+ | Flying, menace, haste

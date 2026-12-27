@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fast Forward	hash	ba39cdd6aa733888	
+Fast Forward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Fast Forward	1	family:attacked-opponents-reduction(1)	This spell costs {1} less to cast for each opponent you attacked this turn.
+Fast Forward	2	family:spell-instruction(group-goad;goad all creatures your opponents control)	Goad all creatures your opponents control.

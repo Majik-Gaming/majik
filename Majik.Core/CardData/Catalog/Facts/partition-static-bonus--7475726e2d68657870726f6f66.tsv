@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+static-bonus	turn-hexproof	Baseline	passed	StaticBonusProofTests.Baseline_EveryReadingChangesTheCreatureItIsOnExactly	-
+static-bonus	turn-hexproof	ControlChange	passed	TurnHexproofInAGameTests.CopyChangesControllerAndAnAnimatedAllyJoinsItsGroup	-
+static-bonus	turn-hexproof	LastKnownInformation	passed	TurnHexproofInAGameTests.ATargetChosenBeforeTheGrantIsRecheckedAtResolution	-
+static-bonus	turn-hexproof	ThreeSeats	passed	TurnHexproofInAGameTests.UnstationedSpacecraftAndItsCreaturesHaveHexproofOnlyOnItsControllersTurn	-
+static-bonus	turn-hexproof	Replacement	excluded	-	CR 611.3a, 614.1: a static change of power, toughness or abilities is not an event; no replacement effect applies to it
+static-bonus	turn-hexproof	Copy	passed	TurnHexproofInAGameTests.CopyChangesControllerAndAnAnimatedAllyJoinsItsGroup	-

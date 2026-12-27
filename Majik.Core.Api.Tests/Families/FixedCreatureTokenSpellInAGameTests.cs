@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.WholeCards;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -8,8 +9,10 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -82,8 +85,11 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static bool Selects(CardEntity card) => Costs.ContainsKey(card.Name) || NoManaCostWithSuspend(card)
+        || SelfCyclesEventGame.HasTypedFrame(card)
         || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line));
+        && PrintedLines.Of(card).Any(line => StormKeywordProofTests.ReadsStorm(card, line))
+        || NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces[0].Spell?.Effect
+            is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null };
 
     private static bool NoManaCostWithSuspend(CardEntity card) =>
         string.IsNullOrEmpty(card.ManaCost) && SuspendDefinitionsInAGameTests.Selects(card);
@@ -121,14 +127,16 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
             return;
         }
 
-        using var game = new TestGame();
+        using var game = Table.New();
         var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
         game.AddMana(game.Alice, Costs.GetValueOrDefault(name) ?? SpellLines.Mana(row.ManaCost));
         (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();
         await game.ResolveAsync();
 
-        var expected = PrintedTokens(LineText.Bare(printed.Text));
+        var words = LineText.Bare(printed.Text);
+        var split = words.IndexOf(". Exile ", StringComparison.Ordinal);
+        var expected = PrintedTokens(split < 0 ? words : words[..(split + 1)]);
         var tokens = Tokens(game);
         expected.Compare(game.Alice, tokens, expected.Count);
         if (expected.Keywords.Contains("prowess"))
@@ -137,6 +145,11 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
             await game.ResolveAsync();
             tokens.Should().OnlyContain(token => token.GetEffectivePower() == expected.Power + 1
                 && token.GetEffectiveToughness() == expected.Toughness + 1);
+        }
+        if (split >= 0)
+        {
+            await game.BeginStepAsync(StepStateType.End);
+            Tokens(game).Should().BeEmpty();
         }
         // CR 716.3d: a resolved Adventure is exiled.
         spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);

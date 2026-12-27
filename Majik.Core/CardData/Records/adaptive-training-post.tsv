@@ -1,0 +1,5 @@
+card	line	proved by	text
+Adaptive Training Post	hash	866938bb77a6685b	
+Adaptive Training Post	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact
+Adaptive Training Post	1	family:triggered(marker-counter;Whenever you cast an instant or sorcery spell^ if ~ has fewer than three charge counters on it^ put a charge counter on it.)	Whenever you cast an instant or sorcery spell, if this artifact has fewer than three charge counters on it, put a charge counter on it.
+Adaptive Training Post	2	family:simple-activation(copy-next-instant-or-sorcery;Remove three charge counters from this artifact: When you next cast an instant or sorcery spell this turn%2C copy it and you may choose new targets for the copy.)	Remove three charge counters from this artifact: When you next cast an instant or sorcery spell this turn, copy it and you may choose new targets for the copy.

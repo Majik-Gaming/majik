@@ -176,6 +176,19 @@ public class PriorityPolicy
             }
         }
 
+        // CR 603.7: each action is scored alone, but a copy of the next cast has to be set up before the cast it is for.
+        if (best is PriorityAction.CastSpell { Card: var followUp })
+        {
+            foreach (var (action, _, _) in candidates)
+            {
+                if (action is not PriorityAction.ActivateAbility { Ability: var setup }
+                    || !SpellCopyPolicy.IsNextCastCopyActivation(setup)
+                    || !CastJudge.WorthActivatingNextCastCopy(setup, ctx, followUp)) continue;
+                best = action;
+                break;
+            }
+        }
+
         if (best is PriorityAction.ActivateAbility act)
         {
             _lastAbilityProposed = act.Ability.Id;

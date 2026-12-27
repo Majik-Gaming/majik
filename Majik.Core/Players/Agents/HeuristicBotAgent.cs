@@ -124,6 +124,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             return Task.FromResult<PriorityAction>(landDrop);
         }
 
+        // CR 603.7: this activation has to resolve before the cast it is meant to copy.
+        if (PickNextCastCopy(ctx) is { } setup)
+        {
+            var action = new PriorityAction.ActivateAbility(setup, []);
+            if (!BotLifePolicy.Refuses(action, ctx.Self))
+            {
+                _lastAbilityProposed = setup.Id;
+                return Task.FromResult<PriorityAction>(action);
+            }
+        }
+
         // 2. Highest-priority affordable spell across hand+graveyard.
         if (PickHighestPriorityCast(ctx, sorceryWindow) is { } castAction
             && !BotLifePolicy.Refuses(castAction, ctx.Self, ctx.AllPlayers, ctx.ActivePlayer))
@@ -533,6 +544,22 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     private readonly StationRepeat _station = new();
 
+    private IActivatedAbility? PickNextCastCopy(GameContext ctx)
+    {
+        if (ctx.Self.Zones.Hand.Count == 0) return null;
+        var cards = ctx.Self.Zones.Battlefield.CardsView;
+        for (var cardIndex = 0; cardIndex < cards.Count; cardIndex++)
+        {
+            if (cards[cardIndex] is not Permanent permanent) continue;
+            var abilities = permanent.EffectiveAbilities;
+            for (var abilityIndex = 0; abilityIndex < abilities.Count; abilityIndex++)
+                if (abilities[abilityIndex] is IActivatedAbility ability && SpellCopyPolicy.IsNextCastCopyActivation(ability)
+                    && !_abilityFiredThisTurn.Contains(ability.Id) && CastJudge.WorthActivatingNextCastCopy(ability, ctx))
+                    return ability;
+        }
+        return null;
+    }
+
     private IActivatedAbility? PickActivatedAbility(GameContext ctx)
     {
         var self = ctx.Self;
@@ -540,7 +567,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .SelectMany(c => c.Abilities.OfType<IActivatedAbility>())
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
-            .Where(a => a is not IManaAbility)
+            .Where(a => a is not IManaAbility && !SpellCopyPolicy.IsNextCastCopyActivation(a))
             // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || _station.Allows(a, self)
@@ -904,7 +931,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 && (change is not { } does || RequiredTargetsPolicy.Touches(does, p)))
             .Take(request.MaxTargets).ToList();
         if (wanted.Count < request.MinTargets)
-            wanted.AddRange(ranked.Except(wanted).Take(request.MinTargets - wanted.Count));
+            // A harm fills its count with other players' first, then with what it does nothing to (a tapped one for "tap").
+            wanted.AddRange(ranked.Except(wanted)
+                .OrderBy(c => helps || c is not Permanent { Controller: { } controller } p || controller != self ? 0
+                    : change is { } harm && !RequiredTargetsPolicy.Touches(harm, p) ? 1 : 2)
+                .Take(request.MinTargets - wanted.Count));
         return wanted;
     }
 
@@ -1088,7 +1119,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
+        CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
+        || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
@@ -1294,7 +1326,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.ToList());
+        => Task.FromResult<IReadOnlyList<ITriggeredAbility>>(mine.Any(trigger => TokenTriggerValue.Of(trigger) is not null)
+            ? mine.OrderByDescending(trigger => TokenTriggerValue.Of(trigger) ?? 0).ToList() : mine.ToList());
 
     /// <summary>
     /// CR 106.4 / 601.2g — pick sources under the spend the payment uses: the

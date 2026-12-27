@@ -10,7 +10,8 @@ internal sealed class CasterConditionRow : TriggerConditionRow
 
     internal override bool AcceptsEvent(TriggerDef trigger) => trigger is TriggerDef.EntersSelf;
 
-    // The draw witness plays the condition. Add other combinations when their joined instructions have games.
+    internal override TriggerOffer Offers => TriggerOffer.CastSource;
+
     internal override bool AcceptsInstruction(EffectDef effect) =>
-        effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } };
+        effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } or EffectDef.CounterThenCast;
 }

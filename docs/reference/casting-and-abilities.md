@@ -10,9 +10,13 @@ The casting journal shares the dispatcher's checkpoint for the physical card. Re
 
 Discover binds its resolving cast permission to the face-up exile incarnation (CR 400.7, 608.2g, 701.57a). The cast checkpoint checks it after the choice of ways, after announcement, and before committing the spell. Reversal leaves a later incarnation in its current zone.
 
+A counter followed by an optional cast uses the committed exile result (CR 400.7j, 608.2g, 701.6a). The resolving ability's controller can cast that exact card through the ordinary resolving cast offer. The caster declares a new spell, including its face, targets and additional costs, while the ability is still resolving.
+
 A Discover follow-up receives the discovered card's mana value after the cast or hand choice, the random bottom move, and the completion event. A spell cast this way supplies its chosen face's value through its exact stack entry, with the observed stack value as last-known information if it leaves. A card put into hand or returned with the misses uses its exile value. The follow-up's count is scoped to that instruction (CR 400.7h, 608.2c, 608.2h, 701.57c).
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
+
+A spell that costs less per opponent attacked reads the caster's turn history as its cost is determined (CR 508.6, 601.2f, 800.4i). Attacking one player in several combats earns one reduction, and that player still counts after leaving the game. An attack on a planeswalker or battle contributes zero.
 
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
 
@@ -40,6 +44,12 @@ Filtered discard and sacrifice use the same selection in activation, additional 
 
 An activated ability pays all of its costs as it is activated (CR 602.2b applying 601.2h) and resolves on its own (CR 113.7a): what it does as it resolves never repeats a cost. The source may have come back as a new object (CR 400.7), may be under another player's control (CR 109.5), and a copy of the ability pays nothing (CR 707.10), so an effect reads "you" with `ResolutionContext.YouOf`, and a cost that moved the source is not moved again by a zone check or an incarnation check. `Definitions/Frames/ArtifactSacrificeDraw.cs` builds the fixed draw after any printed mana and tap costs and the sacrifice of that exact source. The ability draws for its controller when it resolves, and countering it leaves the costs paid (CR 109.5, 118.12, 121.1).
 
+An activated instruction to copy the next instant or sorcery uses the same delayed trigger as the spell
+instruction (CR 603.7, 707.10c). The activation pays through its cost rows, then resolution registers the
+trigger for the activation's controller. The first qualifying cast after registration consumes it. Any unused
+registration expires at cleanup (CR 514.2). A copied activation can register its own trigger through the same
+resolution path (CR 707.10).
+
 A fixed marker placed on the source as an activation cost binds to `AddCounterCost` on that permanent. The offer checks prohibitions for the payer, kind and amount. Payment places the markers in one event through `CountersService` with `ByEffect` false. A replacement may change the amount to zero and still pay the cost (CR 118.3, 118.11, 614.16). The simple activation family admits the placement alongside {T} and optional fixed mana for draw and scry.
 
 Each occurrence in the locked total has its own nomination, even when two occurrences share a cost definition. Mana abilities use their own objects at CR 601.2g. The payer chooses the remaining objects at CR 601.2h. After each mana ability resolves, the remaining mana sources must still be the same objects (CR 400.7, 605.3a). A tapped mana source can still be sacrificed, and cannot pay a second tap. The return-a-permanent and discard-X costs use the same reservations. An announced X fixes the discard count. When the choice of cards defines X, the caster may choose any subset left after the required payments.
@@ -55,6 +65,8 @@ Where a spell may be cast from is judged at 601.2a by `Game/Casting/CastFrom.cs`
 For split spell cards, `SplitCards` indexes the embedded faces and the printed fuse and aftermath keywords. These descriptors supply the names and costs for Rule 709. The legacy cast route requires both halves' registered spell definitions and supports fuse from hand through the cast pipeline (Rule 702.102a). Aftermath needs its own zone permission and leave-stack handling (Rule 702.127a). Room doors use their face definitions (Rule 709.5).
 
 `EffectDef.CastFromHandForFree` offers the controller one cast from their current hand during resolution (CR 608.2g). When it follows a draw instruction, the offer includes the drawn cards and stays private to that player. The cast pipeline checks the proposed spell face or the combined mana value of a fused spell (CR 202.3, 601.3e, 702.102). It still requires any additional costs and cost increases.
+
+A lesser shared-type cast uses the triggering spell's announced mana value and card types, including kindred. Both are held in the firing, so a copied trigger or a trigger whose spell has left still has the same comparison (CR 202.3e, 205.2a, 608.2h, 709.3a). The cast pipeline checks each way from hand before offering it. The fallback runs if no cast completes. A later counter leaves that outcome intact (CR 601.2i).
 
 `ResolvingCastOffer` handles one optional cast from a scoped library look or reveal, a face-up exile object, or the caster's hand. The containing instruction opens the look or reveal scope and moves the remaining cards. The offer keeps the original object references. `ResolvingCasts` checks the allowed types and the strict or inclusive mana value bound on the same proposed face, with zero for X in a free cast (CR 107.3b, 202.3, 400.7, 601.3e, 608.2g). The library card is held by the proposal through payment. It becomes public at the committed move to the stack. A private proposal is visible only to its caster and reversing it publishes no card identity (CR 401.2, 701.20e, 734.1).
 
@@ -334,6 +346,12 @@ controller and its owner is the player who can activate it (CR 108.4, 602.2).
 
 The fixed-mana pump that grants trample to another target creature uses `TargetRules.NotItsSource` when choosing its creature (CR 115.1c, 602.2b). Any controller’s creature is eligible if it satisfies the ordinary targeting rules. The selected incarnation must still be legal at resolution (CR 400.7, 608.2b). Both continuous changes apply to that creature and end at cleanup (CR 611.2c, 613.1f, 613.4c, 514.2).
 
+A self-cycle trigger matches the card named by the cycling cost's event (CR 702.29c, 702.29e).
+The trigger manager checks that card in its destination zone and carries its new object identity and the payer into the firing.
+The activation and trigger occupy separate stack entries, and the trigger goes on top when pending abilities are announced (CR 603.3).
+A copy of the activation pays no discard cost (CR 707.10). A destruction sweep selects the union of the named types and moves
+its victims in one batch (CR 701.8, 603.10a).
+
 **"Abilities of <kind>" means abilities of permanents** (CR 109.2). Mana spent only on "abilities of artifacts" pays no cycling or other ability of a card in a hand or a graveyard; "abilities of artifact sources" pays it. `ManaSpendContext.ForAbilityCost` records `AbilitySourceIsPermanent` when it is built, so an ability whose cost sacrifices its source is still an ability of a permanent while its mana is paid (CR 601.2h, 602.2b). A hand-written `SpendRestriction` of the first wording reads it (Eldrazi Temple).
 
 A text-built mana ability whose line has a cost beyond mana and {T} is read whole by `CostedManaLine` (`Majik.Core/CardData/`) and lowered to ordinary `ManaAbility` objects, one per choice; `OracleManaBinder` removes the line before its other patterns run. It reads "{T}, Pay {E}…: Add …" (CR 107.14) and "{T}, Pay N life: Add …" (CR 119.4, 119.8) with a plain list of outputs; a "Spend this mana only …" sentence is taken off first and restricts the mana (CR 106.6). Any other wording stays unbound and in the mana inventory (`Majik.Core/CardData/unresolved-mana-lines.tsv`), never bound in part (a printed condition or rider keeps its own binding, as Spire of Industry's and Boseiju's do). The ability pays the energy itself (`ManaAbilityCosts.PayEnergy`), life is paid by the one payment rule (`ManaAbilityCosts.PayLife`, `LifePayment.CanPay`), and nothing captures the source or a player, so a control change or a copy pays from its own controller (CR 602.2b, 707.2). A factory that owns such a line lowers it the same way (#4074).
@@ -511,6 +529,8 @@ Every cast and activation stage has a `DryRun`: whether the step has a legal ans
 Suspend (CR 116.2f, 702.62) exiles the card as a special action. Its upkeep and last-counter abilities are ordinary exile-zone triggers. `Card.RemoveExileTimeCountersAsync` applies replacements, commits the removal to the current exile object and publishes the last-counter event on a drain. Both triggers keep the exile object's identity through copies. The second ability offers the cast through the shared resolving cast path, and a creature spell cast this way gains haste until its caster loses control of it or its battlefield successor.
 
 `ExileUntilNonlandCastOrHand` exiles cards in library order through the first nonland. The optional cast happens during resolution, uses the mana value of the proposed spell, and still requires any mandatory additional costs (CR 118.9, 406.2, 608.2c, 608.2g). After a declined, cancelled or unavailable cast, the found card goes to hand if it is still the same object in exile. Earlier lands stay in exile.
+
+`DestroyThenExileUntilNonland` uses the same top-of-library walk when its destruction commits a battlefield departure. A destination replacement still counts, and the departure report supplies the permanent's last controller. That player exiles from their library and may cast the first nonland immediately without paying its mana cost. Any uncast cards stay in exile (CR 400.7j, 608.2g–h, 614.6, 701.8). For demonstrate, both bots weigh an additional removal against what the recipient can destroy on their board. Their estimate accounts for the free cast using the public library count.
 
 ## Playing a land (CR 116.2a, 305; #4867)
 
@@ -727,6 +747,8 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 `OrderedSteps` (`CardText/Families`) is the one reader and renderer of "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction is read by its own family; the reader finds the cuts ("and", ", then", a new sentence, "Then", list commas, at most six), and refuses a phrase that divides two ways. The result is an `EffectDef.Instructions`, a `Sequence` whose `Joins` and `Subjects` also hold the printed words; no game can show those words, so they are not fields of the `Sequence` that `pump-and-grant`'s mutation audit changes. A step must be on `OrderedSteps.Independent` (draw, gain life, lose life, each with a printed number): one that reads an earlier step ("if you do", "that much", "it") stays unread, and a new effect joins the list with a game. `EffectDef.LoseLife` (you, each opponent, a target player or opponent) is life loss, not damage (CR 119.3); its reader answers only for a step, so no single-instruction frame claims it. `ordered-steps-spell` claims such a paragraph of an instant or sorcery. A frame of another kind (a trigger, an activation) calls `OrderedSteps.Read` with its own phrase and grammar and prints with `OrderedSteps.Render`; it does not divide a line itself. No state-based action or trigger comes between the steps (CR 603.3, 704.3).
 
+A spell paragraph can include one fixed divided-damage step and a separate pair of mandatory tap targets. The damage and tap steps declare their own slots, and a permanent can be in both groups (CR 115.3, 601.2c–d). Only the damage slot contributes to the division. Later instructions resolve in printed order whenever at least one target across the spell is still legal (CR 608.2b–c). A copy keeps the share for each announced position when either group is retargeted (CR 115.7f, 707.10).
+
 ### Protection from a chosen quality
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
@@ -934,4 +956,17 @@ Each row of the turn's damage (`TurnState.DamageDealt`) records the controller o
 
 An instruction that draws, mills, or carries out another instruction overrides `EffectDef.CardsTakenFromLibrary` beside its `Resolve` (guard: `LibraryTakeGuardTests`). The bot reads it through `DrawRule`, which keeps one card for its next draw step unless the action wins, and takes a draw that finishes an opponent (CR 121.4, 704.5b).
 
+Reveal-trigger instructions that count nonlands keep their counter placement and
+draw inside the same reveal batch. The sequence preserves the printed order,
+and counters affect only the source permanent that generated the ability
+(CR 400.7, 608.2c, 608.2h, 701.20).
+
 For casts with fewer than 20 cards in the bot's library, `DrawRule` also checks typed mandatory upkeep draws through its next draw step (CR 503.1, 504.1). It reads the abilities of the proposed permanent and visible permanents at every seat, so an opponent's group draw can already have committed one of the bot's cards. It uses public library sizes and the current battlefield to project draw steps and upkeep triggers in order. Optional draws are decisions at resolution. A draw that wins first or a working empty-library replacement can make the cast worthwhile. The forecast also counts the life that typed "whenever ... draws a card" triggers take for each of those draws (CR 121.2, 704.5a): `LibraryTakeProbe.TriggeringPlayer` supposes their firing. A cast is held only when it is what loses the game: a bot that is lost at its next draw step anyway keeps looking for an answer.
+
+### Token bodies and delayed exile
+
+A creation instruction that gives a token an X/X body reads its typed quantity once per batch (CR 111.3, 608.2h).
+A copy keeps that determined body (CR 707.2). A 0/0 still enters and then dies at the state-based action check (CR 704.5f).
+A next-end-step exile holds the committed battlefield identities from the batch and fires once at the next beginning of an end
+step (CR 400.7, 513.1, 603.7). Copies of the trigger keep those identities. Copies of the tokens do not acquire the delayed exile.
+Both bots make such tokens only when they can still fight (`BriefTokenPolicy`, asked through `TurnChangePolicy`).

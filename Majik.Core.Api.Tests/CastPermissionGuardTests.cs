@@ -35,12 +35,15 @@ public sealed class CastPermissionGuardTests
     [Fact]
     public void OnlyTheListedEffects_CastWithoutPriority()
     {
-        Uses(@"\bEffectCast\.(WithoutPaying|WithoutPayingUpTo|PayingItsCosts|FromSuspend)\b").Should().Equal(
+        Uses(@"\bEffectCast\.(WithoutPaying|WithoutPayingUpTo|PayingItsCosts|FromSuspend)\b").Should().BeEquivalentTo(
             "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
+            "Majik.Core/Definitions/Effects/DestroyThenExileUntilNonland.cs",
             "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs",
             "Majik.Core/Definitions/Effects/LookAndCastBySourcePower.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs",
+            "Majik.Core/Definitions/Effects/CastLesserSharedTypeFromHand.cs",
             "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Keywords/DiscoverAction.cs", "Majik.Core/Keywords/SuspendAbility.cs",
+            "Majik.Core/Definitions/Effects/CounterThenCast.cs",
             "Majik.Core/Players/Agents/CastJudge.cs", "Majik.Core/Primitives/CardCopies.cs",
             "Majik.Core/Primitives/FreeCast.cs");
 

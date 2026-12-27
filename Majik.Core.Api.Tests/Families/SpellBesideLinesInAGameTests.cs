@@ -93,7 +93,9 @@ public sealed partial class SpellBesideLinesInAGameTests
     public async Task EveryPrintedLineHasItsEffect(string name, int seats)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        foreach (var line in Lines(name))
+        var lines = Lines(name);
+        var selfCycle = lines.Any(line => line.Text.StartsWith(SelfCyclingInAGameTests.Head + ", ", StringComparison.Ordinal));
+        foreach (var line in lines)
         {
             // CR 101.2: ThisSpellCannotBeCounteredInAGameTests counters the card every way.
             if (UncounterableSibling.Is(row, line)) continue;
@@ -103,7 +105,13 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await StormKeywordProofTests.PlayAtSeats(name, seats);
             else if (DemonstrateInAGameTests.ReadsDemonstrate(row, line))
                 await DemonstrateInAGameTests.PlayBothCopies(name, seats);
-            else if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
+            else if (Cycling().Match(line.Text) is { Success: true } cycling)
+            {
+                // The trigger's game also resolves and checks this activation.
+                if (!selfCycle) await Cycles(name, cycling.Groups["cost"].Value, seats);
+            }
+            else if (line.Text.StartsWith(SelfCyclingInAGameTests.Head + ", ", StringComparison.Ordinal))
+                await CycleTrigger(name, line.Text, seats);
             else if (line.Text.StartsWith("Wizardcycling {2}", StringComparison.Ordinal)) await Wizardcycles(name, seats);
             else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
             else if (Convoke().IsMatch(line.Text)) await Convokes(row, seats);
@@ -120,6 +128,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
             // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
             else if (new SelfCostReductionFamily().Read(row, line.Text) is not null) continue;
+            else if (new AttackedOpponentsReductionFamily().Read(row, line) is not null)
+                await AttackedOpponentsReductionLineGames.Play(name, seats);
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);
@@ -297,6 +307,15 @@ public sealed partial class SpellBesideLinesInAGameTests
 
         game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
         card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static async Task CycleTrigger(string name, string text, int seats)
+    {
+        using var game = PlayersGame(seats, name, "Forest", "Forest");
+        var you = game.Alice;
+        var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == name);
+        game.Place(you, card, ZoneType.Hand);
+        await TriggeredLineGames.PlayCycling(game, you, game.Players[^1], TriggeredWords.Of(text), card);
     }
 
     // CR 702.29e: typecycling searches for a card of its type, so it takes the Wizard and leaves the other card.

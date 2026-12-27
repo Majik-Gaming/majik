@@ -64,7 +64,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5940",
             Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther, GroupPtControlled,
-                GroupOfPt, GroupOfLowers, GroupOfKeywords, GroupOfPtKeywords],
+                GroupOfPt, GroupOfLowers, GroupOfKeywords, GroupOfPtKeywords, TurnHexproof],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -75,10 +75,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     /// <summary>What a reading holds: the subject word, the change of power and toughness, and the keywords as printed.</summary>
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
-        CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null)
+        CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null, bool IncludesSource = false)
     {
         internal bool Equipment => Subject == Equipped;
-        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of;
+        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of or TurnHexproof;
         internal bool AttackingOnly => Subject == Attacking;
     }
 
@@ -86,6 +86,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) switch
     {
         null => null,
+        { Subject: TurnHexproof } => TurnHexproof,
         { Group: not null, Change.Toughness: < 0 } => GroupOfLowers,
         { Group: not null, Change: not null, Keywords.IsEmpty: false } => GroupOfPtKeywords,
         { Group: not null, Change: not null } => GroupOfPt,
@@ -104,6 +105,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
+        if (line.StartsWith(DuringYourTurn, StringComparison.Ordinal)) return ReadTurnHexproof(line, card);
         if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
@@ -127,7 +129,9 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     protected override string? PrintLine(LineReading reading)
     {
-        if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (parts.Subject == TurnHexproof) return PrintTurnHexproof(parts, reading.Self);
+        if (reading.Self is not null) return null;
         if (parts.Group is not null) return PrintGroupOf(parts);
         if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt, parts.ExcludesSource);
         if (parts.IsGroup) return parts.Change is { } all ? PrintControlledPt(all) : PrintGroup(parts);
@@ -149,6 +153,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
         return Seq.Of<AbilityDef>(parts switch
         {
+            { Subject: TurnHexproof } => new AbilityDef.Static(GroupEffect(TurnGroup(parts), null, ["Hexproof"])),
             { Group: { } any } => new AbilityDef.Static(GroupEffect(any, parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
@@ -177,7 +182,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
-        if (fixedAbility.Effect.Affects is ZoneSelector) return WriteGroup(fixedAbility.Effect);
+        if (fixedAbility.Effect.Affects is ZoneSelector)
+            return WriteTurnHexproof(fixedAbility.Effect, cardName) ?? WriteGroup(fixedAbility.Effect);
         if (Written(fixedAbility) is not { } written) return null;
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
@@ -269,6 +275,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a citation's parameters hold, or null when they are not ones this family reads.</summary>
     internal static Parts? Parse(string parameters)
     {
+        if (parameters.StartsWith(TurnHexproof + " ", StringComparison.Ordinal)) return ParseTurnHexproof(parameters);
         if (parameters.StartsWith(GroupPt + " ", StringComparison.Ordinal)
             || parameters.StartsWith(GroupPtOther + " ", StringComparison.Ordinal)) return ParseGroupPt(parameters);
         if (parameters.StartsWith(Of + " ", StringComparison.Ordinal)) return ParseGroupOf(parameters);

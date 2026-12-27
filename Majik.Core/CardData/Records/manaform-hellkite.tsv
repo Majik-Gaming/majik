@@ -1,0 +1,5 @@
+card	line	proved by	text
+Manaform Hellkite	hash	333e624e680599ff	
+Manaform Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 4/4
+Manaform Hellkite	1	family:combat-keyword(flying)	Flying
+Manaform Hellkite	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ create an X/X red Dragon Illusion creature token with flying and haste^ where X is the amount of mana spent to cast that spell. Exile that token at the beginning of the next end step.)	Whenever you cast a noncreature spell, create an X/X red Dragon Illusion creature token with flying and haste, where X is the amount of mana spent to cast that spell. Exile that token at the beginning of the next end step.

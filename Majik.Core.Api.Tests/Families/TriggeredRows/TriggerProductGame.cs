@@ -30,6 +30,8 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <see cref="Cause"/> then makes under "you".</summary>
     internal virtual ZoneType SourceStartsIn => ZoneType.Battlefield;
 
+    internal virtual void Prepare(CardDefinitionBuilder fixture) { }
+
     /// <summary>Makes the events happen for the ability of <paramref name="you"/> on <paramref name="source"/> and resolves
     /// it. It calls <paramref name="watch"/> before the first instruction resolves, and what that returns once the last has,
     /// with how often the ability triggered: an event inside a turn looks before the turn's own changes and before
@@ -73,6 +75,9 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 
     /// <summary>Queues the refusal of an instruction whose "you may" is its own choice and no yes or no (CR 603.5).</summary>
     internal virtual void Decline(TestGame game, Player you) { }
+
+    /// <summary>The printed continuation still happens when the optional action is declined (CR 608.2c).</summary>
+    internal virtual bool DecliningRunsFallback => false;
 
     /// <summary>Reads the board now; the returned check asserts that the instruction happened this many times since, and
     /// reached no other player.</summary>
@@ -155,6 +160,7 @@ internal static class TriggerProductGame
                     ? CardDefinition.Artifact(SourceName, "").WithSubtype(CardSubtype.Equipment)
                     : CardDefinition.Creature(SourceName, "", 2, 8))
             .WithAbility(Frame(head, words));
+        on.Prepare(card);
         var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.StartsIn(half));
         if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
         if (words.StartsWith(May, StringComparison.Ordinal))
@@ -169,7 +175,7 @@ internal static class TriggerProductGame
             return times =>
             {
                 Assert.True(times > 0);
-                check(accepts ? times : 0);
+                check(accepts || then.DecliningRunsFallback ? times : 0);
                 looked++;
             };
         });

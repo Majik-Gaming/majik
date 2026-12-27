@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+simple-activation	copy-next-instant-or-sorcery	Baseline	passed	SimpleActivationProofTests.EveryDistinctReadingPaysItsCostsAndDoesItsInstruction	-
+simple-activation	copy-next-instant-or-sorcery	ControlChange	passed	ActivatedNextCastCopyInAGameTests.EachActivationRegistersOnceAndOnlyRealActivationsPay	-
+simple-activation	copy-next-instant-or-sorcery	LastKnownInformation	passed	ActivatedNextCastCopyInAGameTests.PaysThreeImmediatelyAndOnlyCopiesTheNextCastAfterResolution	-
+simple-activation	copy-next-instant-or-sorcery	ThreeSeats	passed	ActivatedNextCastCopyInAGameTests.ATokenCopyAtThreeSeatsStillCopiesASpellCounteredToExile	-
+simple-activation	copy-next-instant-or-sorcery	Replacement	passed	ActivatedNextCastCopyInAGameTests.ATokenCopyAtThreeSeatsStillCopiesASpellCounteredToExile	-
+simple-activation	copy-next-instant-or-sorcery	Copy	passed	ActivatedNextCastCopyInAGameTests.ATokenCopyAtThreeSeatsStillCopiesASpellCounteredToExile	-

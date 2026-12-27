@@ -683,7 +683,11 @@ public sealed record TriggeredAbilityDef : FrameDef
         internal init
         {
             ArgumentNullException.ThrowIfNull(value);
-            ReadsTriggeringCastManaSpent = (value.EventAmountNeeds & TriggerOffer.CastManaSpent) != 0;
+            var needs = value.EventAmountNeeds;
+            ReadsTriggeringCastTypes = (needs & TriggerOffer.CastSpellTypes) != 0;
+            if (ReadsTriggeringCastTypes && When is not TriggerDef.SpellCast)
+                throw new ArgumentException("The triggering spell's card types require a cast trigger.", nameof(value));
+            ReadsTriggeringCastManaSpent = (needs & TriggerOffer.CastManaSpent) != 0;
             if (ReadsTriggeringCastManaSpent && When is not
                 (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand or TriggerDef.SpellCastOfChosenCreatureType))
                 throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value));
@@ -694,6 +698,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     private readonly EffectDef _effect = null!;
 
     internal bool ReadsTriggeringCastManaSpent { get; private init; }
+    internal bool ReadsTriggeringCastTypes { get; private init; }
 
     /// <summary>Whether the effect names the object that granted the ability (CR 201.5a). Only a static ability's grant
     /// can give that object, so no card can print such a frame.</summary>
@@ -710,7 +715,8 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
 
-    /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
+    /// <summary>The standing registration zone (CR 113.6, 113.6m). Self-cycling matches its discard's destination
+    /// directly (CR 702.29c).</summary>
     public ZoneType FunctionsIn { get; init; } = ZoneType.Battlefield;
 
     /// <summary>The ability word or flavor word printed before a dash, kept only to print the line back: it has no rules
@@ -855,7 +861,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
-            activeZones: [FunctionsIn],
+            activeZones: When is TriggerDef.SelfCycles ? [] : [FunctionsIn],
             targetRequests: targetRequests,
             activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),

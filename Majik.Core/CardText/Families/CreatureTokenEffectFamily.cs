@@ -17,11 +17,17 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal const string EachPlayerCreates = "each player creates ";
     internal const string CannotBlock = " with \"This token can't block.\"";
 
+    private const string ManaSpentSize = ", where X is the amount of mana spent to cast that spell";
+    internal const string EndStepExile = ". Exile ";
+    private const string NextEndStep = " at the beginning of the next end step";
+
+    internal static bool MayBindSize(string text) => text.Contains(ManaSpentSize, StringComparison.Ordinal);
+
     private const string PerCounter = " for each ";
 
     private const string Color = "(?:white|blue|black|red|green)";
 
-    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many)) (?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?:(?<name>" + NamePattern + @"), a legendary|(?<count>a|an|two|three|four|five|six|seven|eight|nine|ten|that many)) (?:(?<variable>X/X)|(?<power>0|[1-9][0-9]*)/(?<toughness>0|[1-9][0-9]*)) (?<colors>colorless|" + Color + @"(?:(?:, and |, | and )" + Color + @")*) (?<subtypes>[A-Z][A-Za-z'-]*(?: [A-Z][A-Za-z'-]*)*) (?:(?<type>artifact|enchantment) )?creature token(?<plural>s)?(?: with (?<keywords>[a-z][a-z, ]*))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -59,21 +65,43 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     {
         if (!phrase.Text.StartsWith("create ", StringComparison.Ordinal)
             && !phrase.Text.StartsWith("Create ", StringComparison.Ordinal)) return null;
-        var words = phrase.Text;
+        var text = phrase.Text;
+        TokenExileReference? exile = null;
+        var after = text.LastIndexOf(EndStepExile, StringComparison.Ordinal);
+        if (after >= 0 && text.EndsWith(NextEndStep, StringComparison.Ordinal))
+        {
+            exile = text[(after + EndStepExile.Length)..^NextEndStep.Length] switch
+            {
+                "it" => TokenExileReference.It,
+                "that token" => TokenExileReference.ThatToken,
+                "the token" => TokenExileReference.TheToken,
+                "them" => TokenExileReference.Them,
+                "those tokens" => TokenExileReference.ThoseTokens,
+                "the tokens" => TokenExileReference.TheTokens,
+                _ => null,
+            };
+            if (exile is null) return null;
+            text = text[..after];
+        }
+
         CreatedTokenHasteReference? haste = null;
-        if (words.EndsWith(ItGainsHaste, StringComparison.Ordinal))
+        if (text.EndsWith(ItGainsHaste, StringComparison.Ordinal))
         {
             haste = CreatedTokenHasteReference.It;
-            words = words[..^ItGainsHaste.Length];
+            text = text[..^ItGainsHaste.Length];
         }
-        else if (words.EndsWith(ThatTokenGainsHaste, StringComparison.Ordinal))
+        else if (text.EndsWith(ThatTokenGainsHaste, StringComparison.Ordinal))
         {
             haste = CreatedTokenHasteReference.ThatToken;
-            words = words[..^ThatTokenGainsHaste.Length];
+            text = text[..^ThatTokenGainsHaste.Length];
         }
+
+        var variable = phrase.HasExactCast && text.EndsWith(ManaSpentSize, StringComparison.Ordinal);
+        if (variable) text = text[..^ManaSpentSize.Length];
+
         // CR 111.3: the words in quotes are an ability the token is created with.
-        var split = QuotedAbility.TrySplit(words, out var head, out var join, out var quoted);
-        var body = split ? head : words;
+        var split = QuotedAbility.TrySplit(text, out var head, out var join, out var quoted);
+        var body = split ? head : text;
         QuantityDef.SourceCounters? sourceCount = null;
         var suffix = body.IndexOf(PerCounter, StringComparison.Ordinal);
         if (suffix >= 0)
@@ -91,10 +119,13 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var eventCount = number == "that many";
         if (eventCount && (phrase.EventAmount != TriggerAmountKind.CombatDamage || split)) return null;
         var count = name is not null || number == "an" ? 1 : Array.IndexOf(Counts, number) + 1;
-        if (sourceCount is not null && count != 1 || (eventCount || count > 1) != match.Groups["plural"].Success
-            || !int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
-            || !int.TryParse(match.Groups["toughness"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var toughness)
-            || name is null && count == 1 && number != Article(power)
+        var power = 0;
+        var toughness = 0;
+        if (variable != match.Groups["variable"].Success
+            || sourceCount is not null && count != 1 || (eventCount || count > 1) != match.Groups["plural"].Success
+            || !variable && (!int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out power)
+                || !int.TryParse(match.Groups["toughness"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out toughness))
+            || name is null && count == 1 && number != (variable ? "an" : Article(power))
             || Colors(match.Groups["colors"].Value) is not { } colors
             || Subtypes(match.Groups["subtypes"].Value) is not { } subtypes) return null;
 
@@ -117,6 +148,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var token = new EffectDef.CreateCreatureTokens(quantity, power, toughness, colors, subtypes, keywords)
         {
             Abilities = abilities,
+            BodySize = variable ? new QuantityDef.TriggeringCastManaSpent() : null,
+            ExileAtNextEndStep = exile,
             Named = name,
             Legendary = name is not null,
             HasteUntilEndOfTurn = haste,
@@ -240,8 +273,10 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         node.Count is not QuantityDef.Fixed { Value: > 2 } && IsOneColorToken(node);
 
     private static bool HasWritableCharacteristics(EffectDef.CreateCreatureTokens node) =>
-        node is { Power: >= 0, Toughness: >= 0, Subtypes.Count: >= 1 and <= 3 }
-        && (node.Toughness > 0 || node.Legendary)
+        node is { Subtypes.Count: >= 1 and <= 3 }
+        && (node is { BodySize: null, Power: >= 0, Toughness: >= 0 } && (node.Toughness > 0 || node.Legendary)
+            || node is { BodySize: QuantityDef.TriggeringCastManaSpent, Power: 0, Toughness: 0,
+                Count: QuantityDef.Fixed { Value: 1 }, ExileAtNextEndStep: not null })
         && node.Colors.All(color => color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)
         && node.Colors.Distinct().Count() == node.Colors.Count
         && node.ExtraTypes is [] or [CardType.Artifact] or [CardType.Enchantment]
@@ -261,16 +296,26 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (node.HasteUntilEndOfTurn is { } haste
             && (haste is not (CreatedTokenHasteReference.It or CreatedTokenHasteReference.ThatToken)
                 || node.Count is not QuantityDef.Fixed { Value: 1 })) return false;
-        return !node.CannotBlock && (IsOneColorToken(node)
+        return !node.CannotBlock && CanWriteExile(node) && (IsOneColorToken(node)
             || (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } or QuantityDef.TriggeringCombatDamage
                 || node.Count is QuantityDef.SourceCounters counted && CounterWords.Of(counted.Counter) is { Kind: CounterWordKind.Marker })
             && node.Abilities.Count == 0 && HasWritableCharacteristics(node));
     }
 
     private static bool IsOrdinary(EffectDef.CreateCreatureTokens node) =>
-        node.Named is null && node is { Legendary: false, HasteUntilEndOfTurn: null };
+        node.Named is null && node is { Legendary: false, HasteUntilEndOfTurn: null, BodySize: null, ExileAtNextEndStep: null };
 
     internal static bool IsStatedName(string name) => name.Trim() == name && PrintedName().IsMatch(name);
+
+    private static bool CanWriteExile(EffectDef.CreateCreatureTokens node) => node.ExileAtNextEndStep switch
+    {
+        null => true,
+        TokenExileReference.It or TokenExileReference.ThatToken or TokenExileReference.TheToken =>
+            node.Count is QuantityDef.Fixed { Value: 1 },
+        TokenExileReference.Them or TokenExileReference.ThoseTokens or TokenExileReference.TheTokens =>
+            node.Count is QuantityDef.Fixed { Value: > 1 },
+        _ => false,
+    };
 
     internal static bool IsEachPlayersBatch(EffectDef.CreateCreatureTokens node) =>
         node is { EachPlayer: true, Count: QuantityDef.Fixed { Value: 1 or 2 }, Colors.Count: 1, Subtypes.Count: 1,
@@ -281,7 +326,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         if (!CanWrite(node) || node.Count is not (QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage or QuantityDef.SourceCounters))
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var singular = node.Count is QuantityDef.Fixed { Value: 1 } or QuantityDef.SourceCounters;
-        var number = node.Named is { } name ? $"{name}, a legendary" : singular ? Article(node.Power)
+        var number = node.Named is { } name ? $"{name}, a legendary"
+            : singular ? node.BodySize is null ? Article(node.Power) : "an"
             : node.Count is QuantityDef.Fixed fixedCount ? Counts[fixedCount.Value - 1] : "that many";
         var quantity = node.Count is QuantityDef.SourceCounters counted
             ? $"{PerCounter}{CounterWords.Of(counted.Counter)!.Word} counter on {counted.PrintedReference}"
@@ -292,14 +338,28 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         var type = node.ExtraTypes.Count == 0 ? "" : SliceInfo.Lower(node.ExtraTypes[0].ToString()) + " ";
         if (node.CannotBlock) ability = CannotBlock;
         var create = node.EachPlayer ? EachPlayerCreates : "create ";
+        var body = node.BodySize is null
+            ? $"{DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)}" : "X/X";
+        var exile = node.ExileAtNextEndStep switch
+        {
+            TokenExileReference.It => "it",
+            TokenExileReference.ThatToken => "that token",
+            TokenExileReference.TheToken => "the token",
+            TokenExileReference.Them => "them",
+            TokenExileReference.ThoseTokens => "those tokens",
+            TokenExileReference.TheTokens => "the tokens",
+            _ => null,
+        };
         var haste = node.HasteUntilEndOfTurn switch
         {
             CreatedTokenHasteReference.It => ItGainsHaste,
             CreatedTokenHasteReference.ThatToken => ThatTokenGainsHaste,
             _ => "",
         };
-        return $"{create}{number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
+        return $"{create}{number} {body} "
             + $"{ColorWords(node.Colors)} {string.Join(' ', node.Subtypes.Select(SubtypeNames.Printed))} "
-            + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}{quantity}{haste}";
+            + $"{type}creature token{(singular ? "" : "s")}{keywords}{ability}{quantity}"
+            + (node.BodySize is null ? "" : ManaSpentSize) + haste
+            + (exile is null ? "" : $"{EndStepExile}{exile}{NextEndStep}");
     }
 }

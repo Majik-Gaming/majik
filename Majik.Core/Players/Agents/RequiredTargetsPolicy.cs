@@ -37,11 +37,16 @@ public static class RequiredTargetsPolicy
 
     /// <summary>The same for an activation that must have several targets. One target is judged by the policy of what the
     /// ability does (<see cref="TargetedRemovalActivationPolicy"/>, <see cref="ReturnToHandActivationPolicy"/>), and a cost
-    /// that sacrifices a chosen permanent by <see cref="CreatureSacrificeActivationPolicy"/>.</summary>
+    /// that sacrifices a chosen permanent by <see cref="CreatureSacrificeActivationPolicy"/>. A cycling
+    /// ability is judged by the trigger its cost sets off.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(ctx);
+        // CR 702.29c, 603.3d: the trigger of a paid cycling cost must have its targets too.
+        if (TriggerDef.SelfCycles.RequiredBy(ability) is { } cycled)
+            return Worth(cycled.Effect, cycled.Targets.Count, slot => cycled.Targets[slot], atLeast: 2,
+                new TargetChooser(ctx.Self, (ICard)ability.Source), ctx);
         return ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
             || ability.Costs.OfType<ISacrificeChoiceCost>().Any()
             || Worth(frame.Effect, frame.Targets.Count, slot => frame.Targets[slot], atLeast: 2,
@@ -57,15 +62,23 @@ public static class RequiredTargetsPolicy
         foreach (var change in changes)
         {
             if (change.Helps || change.Who is not Affected.Target { JoinedSource: null, Slot: var slot } || slot >= slots) continue;
+            if (IsTapBesideDividedDamage(effect, slot)) continue;
             // A slot that is also helped is a trade of its own.
             if (changes.Exists(other => other.Helps && other.Who is Affected.Target helped && helped.Slot == slot)) continue;
             var target = spec(slot);
             // An ability that only holds a permanent has no policy of its own: one target is judged here.
-            var judged = target.Min >= (change.Holds ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
+            var judged = target.Min >= (change.Holds || change.OffersControllerAFreeSpell ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
             if (judged && !WorthNaming(change, target, chooser, ctx)) return false;
         }
         return true;
     }
+
+    /// <summary>Whether <paramref name="slot"/> is only tapped by a spell that also divides damage (CR 608.2c). The damage is what
+    /// the spell is for: with little of the others' to tap, what the tap takes of the bot's own untaps in its next turn. A spell
+    /// that could tap only its own is still held (<see cref="CastJudge"/>).</summary>
+    public static bool IsTapBesideDividedDamage(EffectDef? effect, int slot) =>
+        effect is EffectDef.Sequence && ChangeTo(effect, slot) is { LeavesTapped: true }
+        && EffectDef.DivideDamage.In(effect) is not null;
 
     /// <summary>Choose for one announced opponent seat from its visible, legal pool (CR 601.2c).
     /// A single pass compares worthwhile permanents, including the target a copy can retain.</summary>
@@ -125,7 +138,12 @@ public static class RequiredTargetsPolicy
                 && self.Game?.AreOpponents(self.Id, permanent.Controller!.Id) != false;
             if (!Touches(change, permanent)) idle++;
             // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
-            else if (theirs) gains.Add(SacrificeTradePolicy.GiveUpValue(permanent));
+            else if (theirs)
+            {
+                var gain = RemovalValue(permanent, change.OffersControllerAFreeSpell);
+                if (change.OffersControllerAFreeSpell && gain <= 0) idle++;
+                else gains.Add(gain);
+            }
             else if (!SacrificeSituation.IsDoomed(permanent)) costs.Add(SacrificeTradePolicy.GiveUpValue(permanent));
             else if (change.Returns) gains.Add(1);
             else idle++;
@@ -137,6 +155,15 @@ public static class RequiredTargetsPolicy
         if (added <= 0) return true;
         costs.Sort();
         return gains.Sum() > costs.Take(added).Sum();
+    }
+
+    // The hidden part of the library is never inspected. A free cast can replace a small permanent
+    // with a better one, using the same estimate for the original spell and either demonstrate copy.
+    internal static int RemovalValue(Permanent permanent, bool offersFreeSpell)
+    {
+        const int freeSpellValue = 6;
+        var gain = SacrificeTradePolicy.GiveUpValue(permanent);
+        return offersFreeSpell && permanent.Controller is { Zones.Library.Count: > 0 } ? gain - freeSpellValue : gain;
     }
 
     /// <summary>Whether the change does anything to <paramref name="permanent"/> now.</summary>

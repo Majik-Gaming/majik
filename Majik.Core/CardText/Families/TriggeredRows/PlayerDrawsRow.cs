@@ -24,6 +24,7 @@ internal sealed class PlayerDrawsRow : TriggerEventRow
         effect is EffectDef.Draw && watched != TriggerPlayer.AnOpponent
         || effect is EffectDef.PlayersDraw { Who: Drawers.Each }
         || effect is EffectDef.Sequence sequence && sequence.Steps.Any(step => Draws(step, watched))
+        || effect is EffectDef.RevealTopBatch reveal && Draws(reveal.Then, watched)
         || effect is EffectDef.WhereX bound && Draws(bound.Then, watched)
         || effect is EffectDef.InsteadIf choice && (Draws(choice.Usually, watched) || Draws(choice.Instead, watched))
         || effect is EffectDef.MayPay paid && Draws(paid.Then, watched);

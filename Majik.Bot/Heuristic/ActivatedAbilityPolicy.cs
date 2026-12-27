@@ -95,6 +95,11 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        if (SpellCopyPolicy.IsNextCastCopyActivation(ability))
+            return CastJudge.WorthActivatingNextCastCopy(ability, ctx)
+                ? weights.HandSize + weights.Tempo
+                : 0;
+
         // A group destroyed or exiled: judged whole by the shared policy, costs included.
         if (GroupRemovalPolicy.Judges(ability))
         {

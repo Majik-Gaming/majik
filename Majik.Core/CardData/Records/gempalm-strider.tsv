@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gempalm Strider	hash	739475544b379d7e	
+Gempalm Strider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf 2/2
+Gempalm Strider	1	family:cycling({2}{G}{G})	Cycling {2}{G}{G}
+Gempalm Strider	2	family:triggered(watched-event;When you cycle this card^ Elf creatures get +2/+2 until end of turn.)	When you cycle this card, Elf creatures get +2/+2 until end of turn.

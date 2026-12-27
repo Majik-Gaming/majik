@@ -182,10 +182,14 @@ internal static class EmptySpellRule
             .Any(p => CombatAbilities.HasKeyword(p, "Prowess"));
 
     /// <summary>Whether a spell cast by <paramref name="self"/> might trigger something of theirs.
-    /// Which spells it wants is code that can't be asked ahead of the cast, so any counts.</summary>
+    /// Which spells it wants can't be asked ahead of the cast, so any counts, unless its source already rules it out
+    /// (CR 603.4).</summary>
     internal static bool HasCastTrigger(Player self) =>
-        self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(OnACast))
-        || self.Emblems.Any(e => e.Abilities.Any(OnACast));
+        self.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.EffectiveAbilities.Any(CouldFireOnCast))
+        || self.Emblems.Any(e => e.Abilities.Any(CouldFireOnCast));
+
+    private static bool CouldFireOnCast(IAbility ability) =>
+        OnACast(ability) && ability is not TriggeredAbility { SourceAlreadyFailsItsIf: true };
 
     // CR 601.2i, 707.10: a cast trigger, "cast or copy" among them.
     internal static bool OnACast(IAbility ability) =>
@@ -203,7 +207,8 @@ internal static class EmptySpellRule
                 // in a spell of joined steps, is any step on a target that would help the other side or hurt the bot.
                 foreach (var step in sequence.Steps)
                     if ((step is EffectDef.Destroy or EffectDef.Exile or EffectDef.DealDamage
-                            || sequence is EffectDef.Instructions && ActsOnATarget(step))
+                            || sequence is EffectDef.Instructions && ActsOnATarget(step)
+                                && !TapsTheirsBesideDamage(sequence, step))
                         && Effect(step) == Impact.WrongSide)
                         return Impact.WrongSide;
                 // Before any other target work: a card or a token is worth the cast on its own.
@@ -330,6 +335,16 @@ internal static class EmptySpellRule
         private static bool ActsOnATarget(EffectDef step) => step is EffectDef.Sequence sequence
             ? sequence.Steps.Any(ActsOnATarget)
             : step is not EffectDef.ReturnToOwnersHand && step.DescribeRecipientChange() is { Who: Affected.Target };
+
+        // Only tapped ones to name: the damage beside the tap is still worth the cast.
+        private bool TapsTheirsBesideDamage(EffectDef whole, EffectDef step)
+        {
+            if (step.DescribeRecipientChange() is not { Who: Affected.Target aimed }
+                || !Majik.Core.Players.Agents.RequiredTargetsPolicy.IsTapBesideDividedDamage(whole, aimed.Slot)) return false;
+            foreach (var candidate in Admitted(aimed.Slot))
+                if (!IsMine(candidate)) return true;
+            return false;
+        }
 
         private static bool Independent(EffectDef effect) => effect is
             EffectDef.Draw or EffectDef.GainLife or EffectDef.CreateCreatureTokens;

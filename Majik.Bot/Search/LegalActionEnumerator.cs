@@ -90,6 +90,7 @@ internal static class LegalActionEnumerator
                     break;
                 case PriorityAction.CastSpell cast:
                     if (!CastJudge.WorthKicking(ctx, cast.Card, cast.AdditionalCosts)) continue;
+                    if (CastJudge.WaitsForAttackedOpponentDiscount(ctx, cast.Card, cast.AlternativeCost, cast.AdditionalCosts)) continue;
                     if (!BotAimsIt(cast, self, ctx)) continue;
                     // Not a permanent whose entry could only return itself.
                     if (!Majik.Core.Players.Agents.EntryReturnPolicy.WorthCasting(cast.Card, self, ctx)) continue;
@@ -105,6 +106,9 @@ internal static class LegalActionEnumerator
                 // choosing): the ability declares what it acts on.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility idle }
                     when !idle.WouldChangeAnythingNow(ctx) || !TapCostPolicy.WorthActivating(idle, ctx):
+                    continue;
+                case PriorityAction.ActivateAbility { Ability: var setup }
+                    when SpellCopyPolicy.IsNextCastCopyActivation(setup) && !CastJudge.WorthActivatingNextCastCopy(setup, ctx):
                     continue;
                 // Nor a group sized by X that no X it could pay is worth (XSweep).
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility sizing }
@@ -124,6 +128,10 @@ internal static class LegalActionEnumerator
                 // Nor a return to hand that could only take back its own permanents for nothing.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
                     when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
+                    continue;
+                // The trigger on a cycling cost has a visible trade of its own (CR 702.29c).
+                case PriorityAction.ActivateAbility { Ability: var cycling }
+                    when GroupRemovalPolicy.IsCyclingSweep(cycling) && !GroupRemovalPolicy.WorthActivating(cycling, ctx):
                     continue;
                 // Nor a removal that could only take its own permanents, or nothing.
                 case PriorityAction.ActivateAbility { Ability: var removing }

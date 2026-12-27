@@ -67,6 +67,31 @@ public class ThreeSeatEachOpponentTests
     }
 
     [Fact]
+    [ThreeSeatProof("Dismantling Wave", 1, Each)]
+    public async Task DismantlingWaveChoosesOnePermanentFromEachOpponent()
+    {
+        var own = _game.Place(Alice, "Mind Stone");
+        var target = _game.Place(Bob, "Ornithopter");
+        var spared = _game.Place(Bob, "Mind Stone");
+        var third = _game.Place(Carol, "Glorious Anthem");
+        var wave = _game.Place(Alice, "Dismantling Wave", ZoneType.Hand);
+        _game.Script(Alice).QueueTargets([target]);
+        _game.Script(Alice).QueueTargets([third]);
+        _game.AddMana(Alice, "2W");
+
+        Assert.True(await _game.CastAsync(Alice, wave));
+        Assert.Equal(2, _game.Script(Alice).TargetRequestsSeen.Count);
+        _game.Script(Alice).TargetRequestsSeen[0].LegalCandidates.Should().BeEquivalentTo(new[] { target, spared });
+        Assert.Same(third, Assert.Single(_game.Script(Alice).TargetRequestsSeen[1].LegalCandidates));
+        await _game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, own.Zone);
+        Assert.Equal(ZoneType.Battlefield, spared.Zone);
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
+        Assert.Equal(ZoneType.Graveyard, third.Zone);
+    }
+
+    [Fact]
     [ThreeSeatProof("Eshki, Temur's Roar", 1, OpponentWordings.EachOpponent)]
     public async Task EshkiDamagesBothOpponentsAfterPuttingTheCounter()
     {

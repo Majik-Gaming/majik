@@ -1,12 +1,16 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Activating;
 using Majik.Core.Game.Casting;
 using Majik.Core.Game.Offering;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
@@ -33,6 +37,37 @@ public static class CastJudge
     /// for (CR 118.9d) is worth it, it does not take the last life (CR 704.5a), and no required target or harmful group
     /// could only be on the wrong side.</summary>
     public static bool WouldCast(GameContext game, ICard card) => WorthMaking(game, card, null, free: true);
+
+    /// <summary>Hold a normally cast sorcery for a possible attack discount when combat can lower its price.</summary>
+    public static bool WaitsForAttackedOpponentDiscount(GameContext game, ICard card, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? additional = null)
+    {
+        var self = game.Self;
+        if (game.CurrentPhase != StepStateType.PreCombatMain || self != game.ActivePlayer || alternative is not null
+            || card.Zone != ZoneType.Hand || !CurrentCharacteristics.HasType(card, CardType.Sorcery)
+            || !HasAttackedOpponentDiscount(card.Abilities))
+            return false;
+
+        var cost = CostReduction.TotalCost(card, self, game.AllPlayers, additional: additional, activePlayer: self);
+        if (cost.Generic == 0 || cost.CheapestTotal <= cost.MinimumTotal) return false;
+
+        var state = self.Game;
+        var opponents = game.AllPlayers.Where(opponent => opponent.IsInGame && opponent != self
+            && state?.AreOpponents(self.Id, opponent.Id) != false).ToArray();
+        var effects = state?.Services.Effects;
+        return self.Zones.Battlefield.CardsView.OfType<Permanent>().Any(creature =>
+            CombatDeclarationRules.AttackerReason(creature, self, effects) is null
+            && CombatDeclarationRules.DefendersFor(creature, opponents, effects).Count > 0);
+    }
+
+    private static bool HasAttackedOpponentDiscount(IReadOnlyList<IAbility> abilities)
+    {
+        for (var i = 0; i < abilities.Count; i++)
+            if (abilities[i] is CostModifierAbility
+                { Definition: { Lifetime: ModifierLifetime.ThisSpell, Amount: CostAmount.OpponentsAttackedThisTurn } })
+                return true;
+        return false;
+    }
 
     private static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
     {
@@ -121,8 +156,9 @@ public static class CastJudge
 
     // A shared mana source can pay only once. Forecast an automatic payment for the combined
     // bill with unrestricted mana, since the two spells need not accept the same restricted units.
-    internal static bool CanFundBoth(ManaPaymentResolver payment, Player payer, ManaCost reserved, ManaCost followUp) =>
-        payment.CanAutoPay(payer, reserved.Combine(followUp), spend: Mana.ManaSpendContext.None);
+    internal static bool CanFundBoth(ManaPaymentResolver payment, Player payer, ManaCost reserved, ManaCost followUp,
+        ICard? excluded = null) =>
+        payment.CanAutoPay(payer, reserved.Combine(followUp), excluded, ManaSpendContext.None);
 
     // A spell that only prepares a later cast is no use to another such spell. Each is judged by its follow-up,
     // so counting one as the other's would also never end.
@@ -153,22 +189,48 @@ public static class CastJudge
     private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
         bool withoutPayingManaCost)
     {
+        var reserved = withoutPayingManaCost ? ManaCost.Zero
+            : CostReduction.GetEffectiveCost(source, game.Self, game.AllPlayers, alternative?.AlternativeManaCost,
+                activePlayer: game.ActivePlayer);
+        return CanFollowWithCopyableCast(game, source, reserved);
+    }
+
+    /// <summary>CR 602.2, 603.7: set up a copy when a worthwhile cast from hand can follow the activation.</summary>
+    /// <param name="followUp">Only this card's cast counts; null: any in hand.</param>
+    public static bool WorthActivatingNextCastCopy(IActivatedAbility ability, GameContext game, ICard? followUp = null)
+    {
+        var self = game.Self;
+        if (SpellCopyPolicy.HasOwnSetup(game)
+            || new OfferDryRun(game, self.Game?.Services.Effects).WhyNotActivate(ability) is not null
+            || self.Game?.Services.Triggers.WaitingOrDelayed.Any(trigger =>
+                trigger is DelayedTriggeredAbility { Program: TriggerProgram.NextInstantOrSorceryCopyProgram }
+                && ReferenceEquals(trigger.Controller, self)) == true)
+            return false;
+        var what = Activatable.Of(ability);
+        var total = ActivationTotal.Of(what, what.Costs, self, []);
+        var excluded = TotalCost.SourceSpentBy(what.Costs, what.Source as ICard);
+        return CanFollowWithCopyableCast(game, null, total.Mana, ownHandOnly: true, excluded, followUp);
+    }
+
+    private static bool CanFollowWithCopyableCast(GameContext game, ICard? source, ManaCost reserved,
+        bool ownHandOnly = false, ICard? excluded = null, ICard? followUp = null)
+    {
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
-        var reserved = withoutPayingManaCost ? ManaCost.Zero
-            : CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
-                activePlayer: game.ActivePlayer);
         var dry = new OfferDryRun(game, self.Game?.Services.Effects);
-        var payment = Payments.PaymentContext.For(self).Search;
+        var payment = PaymentContext.For(self).Search;
         foreach (var way in CastOptions.Candidates(self, game))
         {
-            if (way.Card == source || way.Kind == CastOptions.SuspendKind
+            if (way.Card == source || way.Kind == CastOptions.SuspendKind || ownHandOnly && way.Zone != ZoneType.Hand
+                || followUp is not null && way.Card != followUp
                 || dry.Inspect(way) is not { Total: { } total } cast
                 || OnlyPreparesACast(cast.Definition.Effect)
-                || !reserved.IsZero && !CanFundBoth(payment, self, reserved, total.Match))
+                || (!reserved.IsZero || excluded is not null)
+                    && !CanFundBoth(payment, self, reserved, total.Match, excluded))
                 continue;
             if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
                 view => Triggers.CastMatches(way.Card, EffectDef.CopyNextInstantOrSorcery.CastFilter)
+                    && !way.Card.Abilities.OfType<KeywordAbility>().Any(KeywordMarkers.IsUncopiable)
                     && WorthMaking(view, way.Card, way.Alternative, free: false)
                     && (cast.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, way.Card, cast.X ?? 0, view, [self]), self) ?? 0)
                         <= self.Zones.Library.Count / 2))
@@ -377,8 +439,10 @@ public static class CastJudge
         {
             case ChooseOne<ICard> pick:
                 // The question is a cast whatever zone it shows (a look says Tutor, a reveal nothing).
-                said = HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
-                    (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
+                said = effect.TokenFallback is { } token
+                    ? CastOverToken(game, pick.Options, effect, token, wouldCast)
+                    : HandPickPolicy.Pick(pick.For, pick.Options, pick.Optional, BotIntent.CardAdvantage,
+                        (_, card) => WouldCastSomeWay(game, card, effect, wouldCast));
                 break;
             case YesNo { Context.CastCard: { } card }:
                 said = WouldCastSomeWay(game, card, effect, wouldCast);
@@ -404,17 +468,73 @@ public static class CastJudge
         var game = view.AsSeenBy(question.For);
         int? best = null;
         var (rank, any) = ((0, 0), false);
+        var bestWorth = double.NegativeInfinity;
         for (var i = 0; i < ways.Count; i++)
         {
             any |= ways[i].Kind != ways[0].Kind || ways[i].Label != ways[0].Label && ways[i].Additional is null;
             if (!Worth(game, ways[i], wouldCast)) continue;
+            var worth = question.Context.Casting?.TokenFallback is null ? 0 : ResolvingWorth(game, ways[i]);
             var here = Rank(ways[i]);
-            if (best is null || here.CompareTo(rank) > 0) (best, rank) = (i, here);
+            if (worth > bestWorth || worth == bestWorth && here.CompareTo(rank) > 0)
+                (best, rank, bestWorth) = (i, here, worth);
         }
         if (!any) return null;
         if (best is { } chosen) return [chosen];
         // The option after the ways is not to cast it.
         return question.Options.Count > ways.Count ? [ways.Count] : null;
+    }
+
+    // Compare the promised token with a spell read as its legal way, using the same effect values as modal choices.
+    private static ICard? CastOverToken(GameContext game, IReadOnlyList<ICard> cards, EffectCast effect,
+        EffectDef.CreateCreatureTokens token, Func<GameContext, ICard, bool> wouldCast)
+    {
+        var self = game.Self;
+        var hasLegend = token.Legendary && self.Zones.Battlefield.CardsView.Any(card => card.Name == token.Named
+            && CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary));
+        var bestWorth = hasLegend ? 0 : token.ModeWorth(new ModeJudge.View(game, self, default, [], false));
+        ICard? best = null;
+        foreach (var card in cards)
+            foreach (var way in ResolvingCasts.Ways(card, self, effect, game, self.Game?.Services.Effects, out _))
+            {
+                if (!Worth(game, way, wouldCast)) continue;
+                var worth = ResolvingWorth(game, way);
+                if (worth <= bestWorth) continue;
+                (best, bestWorth) = (card, worth);
+            }
+        return best;
+    }
+
+    private static double ResolvingWorth(GameContext game, CastOption way)
+    {
+        var worth = 0.0;
+        As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional, view =>
+        {
+            var card = way.Card;
+            var definition = view.SpellDefinitions?.Invoke(card, view.Self)?.AsAnnounced(way.Additional);
+            // A spell whose effect the bots do not read is worth what its size says.
+            var bySize = 1 + CurrentCharacteristics.ManaValue(card) * 0.2;
+            if (definition?.Effect is not { } effect)
+            {
+                worth = bySize;
+                return true;
+            }
+
+            if (effect is EffectDef.Modal modal)
+            {
+                worth = ModeJudge.ForecastWorth(view, view.Self, card, definition, modal, holds: null,
+                    way.Alternative, way.Additional, fixedX: 0, free: true);
+                return true;
+            }
+
+            var specs = new Seq<TargetSpec>(definition.TargetRequests.Select(request => request.Spec));
+            var chooser = new TargetChooser(view.Self, card, SourceIsSpell: true, X: 0);
+            var pools = specs.Select(spec => (IReadOnlyList<object>)TargetEvaluator.Candidates(spec, view, chooser).ToList()).ToList();
+            var read = new ModeJudge.View(view, view.Self, specs, pools, false);
+            worth = effect.ModeWorth(read);
+            if (worth == read.Unread) worth = bySize;
+            return true;
+        });
+        return worth;
     }
 
     // Both halves of a split card before one; an adventure, which leaves the creature to cast later (CR 716.3d), before the

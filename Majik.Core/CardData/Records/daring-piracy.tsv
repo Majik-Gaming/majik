@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Piracy	hash	22920f8062b4839f	
+Daring Piracy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Daring Piracy	1	family:triggered(watched-event;At the beginning of combat on your turn^ create a 1/1 red Pirate creature token with menace and haste. Exile it at the beginning of the next end step.)	At the beginning of combat on your turn, create a 1/1 red Pirate creature token with menace and haste. Exile it at the beginning of the next end step.

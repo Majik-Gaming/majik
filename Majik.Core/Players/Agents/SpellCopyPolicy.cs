@@ -13,7 +13,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Which spell is worth copying or returning, using the stack and board every player sees.</summary>
-public static class SpellCopyPolicy
+public static partial class SpellCopyPolicy
 {
     // CR 115.5, 707.10: the copy does not exist yet, and it may target the spell it copies.
     private static readonly object NotYetMade = new();
@@ -26,10 +26,19 @@ public static class SpellCopyPolicy
     public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
         if (request.CopyRetarget is { } retarget)
+        {
             // The copy's card may be a bare print. A trigger that copies its own cast still names that cast (CR 608.2h).
-            return game.Stack.CurrentlyResolving is TriggeredAbility { Firing.CastSpell: Spell original }
-                && original.Card.Name == retarget.Card.Name && TokenCopySlot(original, retarget.Slot)
-                    ? NewTokenTarget(request, retarget) : null;
+            if (game.Stack.CurrentlyResolving is not TriggeredAbility { Firing.CastSpell: Spell original }
+                || original.Card.Name != retarget.Card.Name) return null;
+            if (TokenCopySlot(original, retarget.Slot)) return NewTokenTarget(request, retarget);
+            if (retarget.Slot != 0 || RemovalRequest(original) is not { } removal) return null;
+            var reserved = ReservedRemoval(game, original, removal);
+            var (picked, gain) = BestRemoval(request.LegalCandidates, game.Self, reserved);
+            var current = retarget.CurrentTargets.FirstOrDefault();
+            var kept = current is not null && (reserved is not { } held || !held.Names(current))
+                ? RemovalValue(current, game.Self) : 0;
+            return picked is not null && gain > kept ? [picked] : [];
+        }
         if (Of(request.Effect, request.RequirementIndex) is not { } operation)
             return null;
         return request.LegalCandidates.MaxBy(candidate =>
@@ -113,12 +122,27 @@ public static class SpellCopyPolicy
     internal static bool WaitsForOwnSetup(GameContext game, ICard card)
     {
         if (game.Stack.IsEmpty || !Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter)) return false;
-        var waiting = game.Stack.GetAll();
-        for (var i = waiting.Count - 1; i >= 0 && ReferenceEquals(waiting[i].Controller, game.Self); i--)
-            if (waiting[i] is Spell spell
-                && game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery) return true;
+        foreach (var waiting in game.Stack.ObjectsTopFirst)
+        {
+            if (!ReferenceEquals(waiting.Controller, game.Self)) break;
+            if (SetsUpNextCast(waiting, game)) return true;
+        }
         return false;
     }
+
+    internal static bool HasOwnSetup(GameContext game) =>
+        game.Stack.ObjectsTopFirst.Any(item => ReferenceEquals(item.Controller, game.Self) && SetsUpNextCast(item, game));
+
+    /// <summary>Whether this activation registers a copy of the next qualifying cast.</summary>
+    public static bool IsNextCastCopyActivation(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.CopyNextInstantOrSorcery } };
+
+    private static bool SetsUpNextCast(IStackObject item, GameContext game) => item switch
+    {
+        Spell spell => game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery,
+        StackActivation activation => IsNextCastCopyActivation(activation),
+        _ => false,
+    };
 
     /// <summary>
     /// CR 707.10c / 115.7 — new targets for a spell copy's slot, or none to
@@ -211,6 +235,12 @@ public static class SpellCopyPolicy
     {
         if (game is null || Demonstrating(game) is not { } spell) return null;
         var opponents = game.Opponents;
+        if (RemovalRequest(spell) is { } removal)
+        {
+            var (_, gain) = BestRemoval(RemovalTargets(game, spell, removal, game.Self), game.Self,
+                ReservedRemoval(game, spell, removal));
+            return gain > 0 && RemovalRecipient(game, spell, removal, opponents, out var risk) is not null && gain > risk;
+        }
         return opponents.Count > 0
             && BestToken(game, spell, game.Self) > opponents.Min(player => BestToken(game, spell, player));
     }
@@ -221,6 +251,11 @@ public static class SpellCopyPolicy
         if (request is not { Kind: ChoiceKind.PickOne, Candidates: { Count: > 0 } candidates }
             || Demonstrating(game) is not { } spell)
             return null;
+
+        if (RemovalRequest(spell) is { } removal)
+            return candidates.All(candidate => candidate is Player)
+                && RemovalRecipient(game, spell, removal, candidates.Cast<Player>(), out _) is { } leastRisk
+                ? [leastRisk] : null;
 
         Player? recipient = null;
         var leastBenefit = int.MaxValue;
