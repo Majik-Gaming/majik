@@ -1,0 +1,6 @@
+Majik.Core.Api.Tests/Families/BorrowedQuotedTriggerInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.BorrowedQuotedTriggerInAGameTests	-	Borrow, combat, bots, copies and replay
+Majik.Core.Api.Tests/Families/TriggeredEffects/BorrowedQuotedTriggerEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Whole-card effect wording
+Majik.Core.Api.Tests/Families/TriggeredRows/BorrowedQuotedTriggerInstructionGame.cs	Majik.Core.Api.Tests	class	Families.BorrowedQuotedTriggerInAGameTests	-	The borrowed quote at two and four seats
+Majik.Core/CardText/Families/TriggeredRows/BorrowedQuotedTriggerRow.cs	Majik.Core.Api.Tests	class	Families.BorrowedQuotedTriggerInAGameTests	-	The printed entry and quoted trigger
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Original source grants and cleanup
+Majik.Core/Players/Agents/BorrowedCreaturePolicy.cs	Majik.Core.Api.Tests	class	Families.BorrowCreatureInAGameTests	-	Shared borrowing policy

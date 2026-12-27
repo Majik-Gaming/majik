@@ -176,7 +176,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
             return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
-                ?? DeathGainControlPartition.Read(trigger, effect, word, condition);
+                ?? DeathGainControlPartition.Read(trigger, effect, word, condition)
+                ?? WatchedEventPartition.Read(phrase, session, trigger, effect, word, condition);
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null

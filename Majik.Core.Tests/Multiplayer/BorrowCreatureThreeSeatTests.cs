@@ -1,6 +1,8 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -10,6 +12,41 @@ namespace Majik.Core.Tests.Multiplayer;
 public sealed class BorrowCreatureThreeSeatTests
 {
     private const string Spell = "Act of Aggression";
+
+    [Fact]
+    [ThreeSeatProof("Grilka, Widowed Warrior", 1, OpponentWordings.AnOpponent)]
+    public async Task TheEntryBorrowsFromOneOpponentAndTheCreatureCanHitAnother()
+    {
+        using var game = new TestGame(carol: new());
+        var own = game.Place(game.Alice, "Grizzly Bears");
+        var first = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var second = (Permanent)game.Place(game.Carol, "Craw Wurm");
+        Fx.Tap(second, game.Carol);
+        game.SetTurn(game.Alice);
+        game.Script(game.Alice).QueueTargets([second]);
+        await game.EnterAsync(game.Alice, "Grilka, Widowed Warrior");
+        await game.ResolveAsync();
+
+        var offered = Assert.Single(game.Script(game.Alice).TargetRequestsSeen).LegalCandidates;
+        Assert.Contains(first, offered);
+        Assert.Contains(second, offered);
+        Assert.DoesNotContain(own, offered);
+        Assert.Same(game.Bob, first.Controller);
+        Assert.Same(game.Alice, second.Controller);
+        Assert.False(second.IsTapped);
+        Assert.True(second.HasEffectiveKeyword("Haste"));
+        Assert.True(second.HasEffectiveKeyword("Trample"));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(second, game.Bob)]));
+        await game.PlayOnAsync(game.Alice, 1, 1);
+
+        Assert.Equal(14, game.Bob.LifeTotal);
+        Assert.Equal(20, game.Carol.LifeTotal);
+        var treasures = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsToken && card.Name == PredefinedToken.Treasure.TokenName).ToArray();
+        Assert.Equal(6, treasures.Length);
+        Assert.All(treasures, token => Assert.True(token.IsTapped));
+        Assert.Same(game.Carol, second.Controller);
+    }
 
     [Fact]
     [ThreeSeatProof(Spell, 1, OpponentWordings.AnOpponent)]
