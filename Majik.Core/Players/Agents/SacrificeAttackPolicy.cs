@@ -62,61 +62,80 @@ public static class SacrificeAttackPolicy
     }
 
     private static int AddedDamage(Player defender, IReadOnlyList<Permanent> attackers, Permanent fodder,
-        Change change, Func<Permanent, bool> includes)
+        Change change, Func<Permanent, bool> includes, AttackerPumpForecast? pending = null)
     {
-        var before = Harm(defender, attackers);
-        var after = Harm(defender, attackers, fodder, change, includes);
+        var before = Harm(defender, attackers, pending: pending);
+        var after = Harm(defender, attackers, fodder, change, includes, pending);
         if (before.Kills(defender)) return after.Kills(defender) ? 0 : -SacrificeGain.Win;
-        if (after.Kills(defender)) return SacrificeGain.Win;
+        // At a table the kill is worth its damage alone while another opponent can answer it with one (CR 802.1).
+        if (after.Kills(defender) && fodder.Controller is { Game: { } game } you
+            && SacrificeGain.EndsWell(defender, [.. game.Players.Where(p => p != you && !p.HasLost)], you)) return SacrificeGain.Win;
         // The payment policy already charges for losing an attacker's own contribution.
-        var withoutFodder = attackers.Contains(fodder) ? Harm(defender, attackers, fodder) : before;
+        var withoutFodder = attackers.Contains(fodder) ? Harm(defender, attackers, fodder, pending: pending) : before;
         return Math.Max(0, after.Life - withoutFodder.Life + after.Poison - withoutFodder.Poison);
     }
 
-    // Use each blocker once in a greedy assignment. Spend the best legal blockers on the hardest hits first.
-    // Menace needs multiple legal blockers and trample can absorb several (CR 702.111b, 702.19b).
+    // The defender stops what it can: each hit, the hardest first, by the creatures that can stop the fewest of them, so a
+    // flyer's only blocker is not spent on the ground. Only the blockers still free then soak up trample damage: one that
+    // could stop another attacker is worth more there. Menace needs several blockers (CR 702.19b, 702.111b).
+    // Pending is what the attack triggers still to come add; none once attackers are declared.
     private static OpponentThreat.Harm Harm(Player defender, IReadOnlyList<Permanent> attackers, Permanent? fodder = null,
-        Change change = default, Func<Permanent, bool>? includes = null)
+        Change change = default, Func<Permanent, bool>? includes = null, AttackerPumpForecast? pending = null,
+        bool unblocked = false)
     {
-        var spare = defender.Zones.Battlefield.CardsView.Creatures().Where(b => !b.IsTapped)
-            .OrderByDescending(b => b.GetEffectiveToughness() - b.MarkedDamage).ToList();
-        var threats = attackers.Where(a => a != fodder).Select(a =>
+        var sent = attackers.Where(a => a != fodder).ToArray();
+        var boosted = pending?.Project(sent);
+        var threats = sent.Select(a =>
         {
             var bonus = includes?.Invoke(a) == true ? change : default;
-            var power = Math.Max(0, a.CombatDamagePower() + bonus.Power);
+            var power = Math.Max(0, (boosted is null ? a.CombatDamagePower() : boosted[a].Damage) + bonus.Power);
             var strikes = bonus.DoubleStrike || CombatAbilities.HasDoubleStrike(a) ? 2 : 1;
             return (Attacker: a, Damage: power * strikes, Bonus: bonus);
-        }).OrderByDescending(a => a.Damage);
+        }).Where(threat => threat.Damage > 0).OrderByDescending(threat => threat.Damage).ToArray();
+        var spare = unblocked ? [] : defender.Zones.Battlefield.CardsView.Creatures().Where(b => !b.IsTapped)
+            .OrderBy(b => threats.Count(threat => !threat.Bonus.Unblockable && BlockLegality.CanBlock(b, threat.Attacker, null)))
+            .ThenByDescending(Endures).ToList();
+
+        var blocks = new (int Blockers, int Soaked)[threats.Length];
+        for (var i = 0; i < threats.Length && spare.Count > 0; i++)
+        {
+            if (threats[i].Bonus.Unblockable) continue;
+            var needed = CombatDeclarationRules.MinBlockers(threats[i].Attacker);
+            if (needed <= (CombatDeclarationRules.MaxBlockers(threats[i].Attacker) ?? needed)) Block(i, needed);
+        }
+        for (var i = 0; i < threats.Length && spare.Count > 0; i++)
+        {
+            if (blocks[i].Blockers == 0 || !Tramples(i)) continue;
+            var most = CombatDeclarationRules.MaxBlockers(threats[i].Attacker) ?? int.MaxValue;
+            while (blocks[i].Soaked < threats[i].Damage && blocks[i].Blockers < most && Block(i, 1)) { }
+        }
 
         var harm = new OpponentThreat.Harm();
-        foreach (var (attacker, damage, bonus) in threats)
+        for (var i = 0; i < threats.Length; i++)
         {
-            if (damage == 0) continue;
-            var dealt = damage;
-            if (!bonus.Unblockable)
-            {
-                var tramples = bonus.Trample || CombatAbilities.HasTrample(attacker);
-                var minimum = CombatDeclarationRules.MinBlockers(attacker);
-                var maximum = CombatDeclarationRules.MaxBlockers(attacker) ?? spare.Count;
-                var legal = spare.Where(b => BlockLegality.CanBlock(b, attacker, null)).Take(maximum).ToArray();
-                if (legal.Length >= minimum)
-                {
-                    for (var i = 0; i < legal.Length; i++)
-                    {
-                        var blocker = legal[i];
-                        spare.Remove(blocker);
-                        dealt -= CombatAbilities.HasDeathtouch(attacker)
-                            ? 1 : Math.Max(0, blocker.GetEffectiveToughness() - blocker.MarkedDamage);
-                        if (i + 1 >= minimum && (!tramples || dealt <= 0)) break;
-                    }
-                    if (!tramples) continue;
-                }
-            }
+            if (blocks[i].Blockers > 0 && !Tramples(i)) continue;
+            var (attacker, dealt) = (threats[i].Attacker, threats[i].Damage - blocks[i].Soaked);
             if (dealt > 0 && defender.Replacements?.Lessens(
                     new DamageIntent(attacker, dealt, TargetPlayer: defender) { IsCombatDamage = true }) != true)
                 harm += OpponentThreat.HarmOf(attacker, dealt);
         }
         return harm;
+
+        static int Endures(Permanent blocker) => Math.Max(0, blocker.GetEffectiveToughness() - blocker.MarkedDamage);
+        bool Tramples(int i) => threats[i].Bonus.Trample || CombatAbilities.HasTrample(threats[i].Attacker);
+        bool Block(int i, int count)
+        {
+            var attacker = threats[i].Attacker;
+            var chosen = spare.Where(b => BlockLegality.CanBlock(b, attacker, null)).Take(count).ToArray();
+            if (chosen.Length < count) return false;
+            foreach (var blocker in chosen)
+            {
+                spare.Remove(blocker);
+                blocks[i].Soaked += CombatAbilities.HasDeathtouch(attacker) ? 1 : Endures(blocker);
+            }
+            blocks[i].Blockers += count;
+            return true;
+        }
     }
 
     /// <summary>Consider a free, legal attack whose paid trigger adds a lethal hit. Ordinary attacks
@@ -162,6 +181,7 @@ public static class SacrificeAttackPolicy
             ? LiveDefinition.Picks(group.Filter, scope, attacker)
             : change.Who is Affected.ThisObject && attacker == source;
         var defenders = request.Defenders;
+        var pending = AttackerPumpForecast.For(you);
         foreach (var defender in defenders.OfType<Player>())
         {
             var eligible = request.Eligible.Where(a => a != fodder && request.DefendersFor(a, defenders).Contains(defender)).ToArray();
@@ -175,7 +195,9 @@ public static class SacrificeAttackPolicy
 
         CombatPlan? Wins(Player defender, Permanent[] attackers)
         {
-            if (AddedDamage(defender, attackers, fodder, change, Helps) != SacrificeGain.Win) return null;
+            // Most attacks can't kill even unblocked, and then no blocks are weighed.
+            if (!Harm(defender, attackers, fodder, change, Helps, pending, unblocked: true).Kills(defender)
+                || AddedDamage(defender, attackers, fodder, change, Helps, pending) != SacrificeGain.Win) return null;
             var proposal = new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToArray());
             return request.CostOf(proposal) is null && request.Check(proposal) is null ? proposal : null;
         }

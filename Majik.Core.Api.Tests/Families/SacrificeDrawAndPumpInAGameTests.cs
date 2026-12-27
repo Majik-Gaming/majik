@@ -11,6 +11,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -274,6 +275,72 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         Assert.True(BlockLegality.CanBlock(blocker, attacker, game.Services.Effects));
     }
 
+    // CR 802.1: the attack that kills one opponent taps the bot's only creature under the eyes of another.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ThePaidKillIsNotWorthDyingToAnotherOpponent(bool client, bool answered)
+    {
+        using var game = New(4);
+        var attacker = (Permanent)game.Place(game.Alice, "Bloodmist Infiltrator");
+        attacker.ClearSummoningSickness();
+        TokenFactory.CreateCopies((Permanent)game.Place(game.Bob, "Memnite", ZoneType.Graveyard), game.Alice, 1, game.Services.Zones);
+        game.Place(game.Bob, "Colossal Dreadmaw");
+        game.Bob.LifeTotal = 3;
+        game.Alice.LifeTotal = 12;
+        if (answered) for (var i = 0; i < 2; i++) game.Place(game.Carol, "Colossal Dreadmaw");
+
+        var request = new AttackRequest(game.Alice, [attacker], game.Players, game.Services.Effects);
+        var plan = await Bot(game, client).DeclareAttackersAsync(game.Context(game.Alice).Declaring(request), [attacker]);
+
+        Assert.Equal(!answered, plan.Attackers.Any(attack => attack.DefendingPlayerOrPlaneswalker == game.Bob));
+    }
+
+    // The defender chumps both attackers, keeps its only flying blocker for the flyer, or is dead to the attack without a payment.
+    [Theory]
+    [InlineData("Trample", "", 8, 5, false)]
+    [InlineData("Trample", "", 5, 5, true)]
+    [InlineData("Flying", "Reach", 5, 3, false)]
+    [InlineData("Flying", "", 5, 3, true)]
+    public void AnAttackIsAKillOnlyThroughTheBestBlocks(string attack, string block, int life, int power, bool kills)
+    {
+        using var game = New(2);
+        ((Permanent)game.Place(game.Alice, Kor)).Tap();
+        ((Permanent)game.Place(game.Alice, "Memnite")).Tap();
+        var first = Sized(game, game.Alice, power == 5 ? 4 : 3, 4, attack);
+        var second = Sized(game, game.Alice, power == 5 ? 3 : 4, 3, "");
+        Sized(game, game.Bob, 0, block == "Reach" ? 6 : 1, block);
+        Sized(game, game.Bob, 0, 1, "");
+        game.Bob.LifeTotal = life;
+        var request = new AttackRequest(game.Alice, [first, second], game.Players, game.Services.Effects);
+        var none = new CombatPlan([]);
+
+        var plan = SacrificeAttackPolicy.Improve(game.Context(game.Alice).Declaring(request), none);
+
+        Assert.Equal(kills ? 2 : 0, plan.Attackers.Count);
+    }
+
+    [Fact]
+    public void AnAttackThatKillsWithItsOtherTriggersIsLeftAlone()
+    {
+        using var game = New(4);
+        ((Permanent)game.Place(game.Alice, Kor)).Tap();
+        ((Permanent)game.Place(game.Alice, "Memnite")).Tap();
+        var fighters = Enumerable.Range(0, 4).Select(_ => Put(game, CardSubtype.Warrior)).ToArray();
+        game.Bob.LifeTotal = 14;
+        var request = new AttackRequest(game.Alice, fighters, game.Players, game.Services.Effects);
+        var context = game.Context(game.Alice).Declaring(request);
+        var none = new CombatPlan([]);
+        Assert.Equal(4, SacrificeAttackPolicy.Improve(context, none).Attackers.Count);
+
+        game.Place(game.Alice, "Shared Animosity");
+        foreach (var other in game.Players.Skip(2)) other.LifeTotal = 100;
+
+        Assert.Same(none, SacrificeAttackPolicy.Improve(context, none));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -389,6 +456,13 @@ public sealed class SacrificeDrawAndPumpInAGameTests
     {
         var deck = new TestSeat(Deck: ScenarioKit.Library);
         return new(deck, deck, seats == 4 ? deck : null, dave: seats == 4 ? deck : null);
+    }
+
+    private static Permanent Sized(TestGame game, Player player, int power, int toughness, string keyword)
+    {
+        var fighter = CardDefinition.Creature("Fixture Fighter", "", power, toughness).WithSubtypes(CardSubtype.Warrior);
+        return (Permanent)game.Place(player, DefinitionBuild.Build(
+            (keyword.Length == 0 ? fighter : fighter.WithKeyword(keyword)).Build(), player));
     }
 
     private static Permanent Put(TestGame game, params CardSubtype[] subtypes) =>
