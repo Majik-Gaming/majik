@@ -59,7 +59,7 @@ public static class RequiredTargetsPolicy
             if (changes.Exists(other => other.Helps && other.Who is Affected.Target helped && helped.Slot == slot)) continue;
             var target = spec(slot);
             // An ability that only holds a permanent has no policy of its own: one target is judged here.
-            var judged = target.Min >= (change.Holds ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
+            var judged = target.Min >= (change.Holds || change.OffersControllerAFreeSpell ? 1 : atLeast) || target.Min == 0 && atLeast == 1 && effect is not EffectDef.Sequence;
             if (judged && !WorthNaming(change, target, chooser, ctx)) return false;
         }
         return true;
@@ -123,7 +123,23 @@ public static class RequiredTargetsPolicy
                 && self.Game?.AreOpponents(self.Id, permanent.Controller!.Id) != false;
             if (!Touches(change, permanent)) idle++;
             // CR 400.7: one that is leaving anyway loses nothing more, and a return to hand saves it.
-            else if (theirs) gains.Add(SacrificeTradePolicy.GiveUpValue(permanent));
+            else if (theirs)
+            {
+                var gain = SacrificeTradePolicy.GiveUpValue(permanent);
+                // A resolving free cast can replace a small permanent with a much better one.
+                // Estimate the exchange from public information: only an empty library rules out a hit here.
+                if (change.OffersControllerAFreeSpell && permanent.Controller!.Zones.Library.Count > 0)
+                {
+                    const int freeSpellValue = 6;
+                    if (gain <= freeSpellValue)
+                    {
+                        idle++;
+                        continue;
+                    }
+                    gain -= freeSpellValue;
+                }
+                gains.Add(gain);
+            }
             else if (!SacrificeSituation.IsDoomed(permanent)) costs.Add(SacrificeTradePolicy.GiveUpValue(permanent));
             else if (change.Returns) gains.Add(1);
             else idle++;

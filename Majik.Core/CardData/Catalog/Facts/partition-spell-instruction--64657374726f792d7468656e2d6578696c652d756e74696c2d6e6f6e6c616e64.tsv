@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	destroy-then-exile-until-nonland	Baseline	passed	DestroyThenExileUntilRowProofTests.Baseline	-
+spell-instruction	destroy-then-exile-until-nonland	ControlChange	passed	DestroyThenExileUntilInAGameTests.TheControllerOfAnotherPlayersPermanentChoosesForTheirOwnLibrary	-
+spell-instruction	destroy-then-exile-until-nonland	LastKnownInformation	passed	DestroyThenExileUntilInAGameTests.TheControllerOfAnotherPlayersPermanentChoosesForTheirOwnLibrary	-
+spell-instruction	destroy-then-exile-until-nonland	ThreeSeats	passed	DestroyThenExileUntilInAGameTests.CopiesResolveForTheControllersOfTheirOwnTargets	-
+spell-instruction	destroy-then-exile-until-nonland	Replacement	passed	DestroyThenExileUntilInAGameTests.AGraveyardReplacementStillLetsTheControllerChoose	-
+spell-instruction	destroy-then-exile-until-nonland	Copy	passed	DestroyThenExileUntilInAGameTests.CopiesResolveForTheControllersOfTheirOwnTargets	-
