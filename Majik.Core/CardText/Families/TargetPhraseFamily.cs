@@ -115,7 +115,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     private static string CountText(TargetSpec spec)
     {
-        if (spec is { Min: 1, Max: 1 }) return spec.Rules.NotItsSource ? "another " : "";
+        var other = spec.Rules.NotItsSource || spec.Rules.DistinctFromRequest.HasValue;
+        if (spec is { Min: 1, Max: 1 }) return other ? "another " : "";
         var count = spec switch
         {
             { CountIsX: true } => "X",
@@ -127,7 +128,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             _ when spec.Min == spec.Max && NumberWord(spec.Max) is { } n => n,
             _ => throw new InvalidOperationException("The count has no printed wording."),
         };
-        return spec.Rules.NotItsSource ? $"{count} other " : $"{count} ";
+        return other ? $"{count} other " : $"{count} ";
     }
 
     // "Up to seven target attacking creatures": the counts of target slots go past the ones other instructions print.
@@ -230,8 +231,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         }
         if (PlayerTarget(node.Description) is { } player && node == player) return node.Description;
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector
-            || node.Rules.DistinctFromRequest is not null || node.Rules.ControlledByRequest is not null)
-            throw new InvalidOperationException("Expected a single independent battlefield target.");
+            || node.Rules.ControlledByRequest is not null)
+            throw new InvalidOperationException("Expected a battlefield target with its own selector.");
         var body = WriteFilter(selector.Filter);
         // A tree with status moved inside an alternative must not print the
         // same words as a tree with status shared across the whole list.

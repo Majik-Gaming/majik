@@ -114,6 +114,11 @@ An added main phase is still a main phase (CR 505.1a). The stack may already hol
 (CR 109.5, 608.2c). A direct stack copy never meets the condition (CR 707.10). A copy cast through the usual stages can
 meet it (CR 707.12). The branch shares the spell's announced targets, which are chosen and rechecked by the usual rules.
 
+Return to Dust announces one required target and one optional target linked by a distinctness rule (CR 115.3, 115.7, 601.2c).
+The cast stamp gates the resolution choice to exile the second target. The first exile is its own event, followed by the optional
+second exile if that target survives the legality check. Copies retain their target count and have no cast stamp (CR 608.2b–d,
+707.10). Relic Crush uses the same distinct target slots and destroys the legal picks in one simultaneous event (CR 701.8a).
+
 ### Adventures and Omens (CR 716, 721)
 
 A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a

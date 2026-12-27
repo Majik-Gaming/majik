@@ -1,0 +1,4 @@
+card	line	proved by	text
+Return to Dust	hash	68cd0ed3321e3dab	
+Return to Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Return to Dust	1	family:spell-instruction(second-removal-target;exile target artifact or enchantment. If you cast this spell during your main phase%2C you may exile up to one other target artifact or enchantment)	Exile target artifact or enchantment. If you cast this spell during your main phase, you may exile up to one other target artifact or enchantment.

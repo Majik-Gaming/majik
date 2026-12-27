@@ -407,6 +407,9 @@ internal static class SecondEffectReads
                     if (distribution.Destinations.Contains(EffectDef.LookDestination.ExileForPlay))
                         Add("operand/play permission", "cast cost", ReadTime.Offer);
                     break;
+                case EffectDef.Exile { MayExileSecondInOwnMain: true }:
+                    Add("cast condition", "caster's own main phase", ReadTime.Resolve);
+                    break;
                 case EffectDef.ExileTopForPlay:
                     Add("operand/unpriced play permission", "alternative price", ReadTime.Offer);
                     Add("operand/unpriced play permission", "chosen face", ReadTime.Offer);
