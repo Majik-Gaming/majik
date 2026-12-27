@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Tests.Helpers;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -170,7 +171,7 @@ public class StubbornDenialTests
         var effects = new ContinuousEffectsService();
         Func<IEnumerable<ICard>> allGraveyards = () =>
             _alice.Zones.Graveyard.GetCards().Concat(_bob.Zones.Graveyard.GetCards());
-        var goyf = ((Creature)Majik.Core.CardData.Defined.Generated.Tarmogoyf.Create(_alice)).InGame(effects, _alice, _bob);
+        var goyf = RequiredCard.Build<Creature>("Tarmogoyf", _alice).InGame(effects, _alice, _bob);
         goyf.ActiveEffects = effects;
         // Seed in Library, then route through ZoneService so (a) the player-
         // local Zones collection actually has the card on Battlefield, and

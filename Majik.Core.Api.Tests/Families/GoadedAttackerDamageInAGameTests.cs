@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Defined.Generated;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -34,7 +33,7 @@ public sealed class GoadedAttackerDamageInAGameTests
 
     private static TriggeredAbilityDef PrintedFrame()
     {
-        var card = EmbeddedCardRepository.Shared.GetByName(VengefulAncestor.CardName)!;
+        var card = EmbeddedCardRepository.Shared.GetByName("Vengeful Ancestor")!;
         var reading = Assert.IsType<LineReading>(new TriggeredLineFamily().Read(card, PrintedLines.Of(card).Single(line => line.Number == 3)));
         return Assert.IsType<TriggeredAbilityDef>(TriggeredLineFamily.Frame(reading));
     }
