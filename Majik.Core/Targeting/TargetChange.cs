@@ -109,7 +109,7 @@ internal sealed partial class TargetChange
         var spec = request.Spec;
         if (spec.OpponentSeat is { } seat && partitions is not null)
         {
-            var clause = spec with { OpponentSeat = null };
+            var clause = spec with { SeatBinding = null };
             if (!partitions.TryGetValue(clause, out var groups))
                 partitions.Add(clause, groups = TargetEvaluator.ByController(clause, game, _chooser));
             return [.. groups[seat]];

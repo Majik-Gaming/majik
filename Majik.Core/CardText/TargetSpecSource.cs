@@ -31,7 +31,7 @@ internal static class TargetSpecSource
         if (spec == GraveyardTargetPhrase.UpToOnePermanent) return "GraveyardTargetPhrase.UpToOnePermanent";
         if (spec.EachOpponent)
             return spec.OpponentSeat is null && spec is { Min: 0, Max: 1, MaximumQuantity: null, Filter: ZoneSelector { Zone: ZoneType.Battlefield } }
-                && TryWrite(spec with { EachOpponent = false }, filters) is { } basis ? $"{basis}.ForEachOpponent()" : null;
+                && TryWrite(spec with { SeatBinding = null }, filters) is { } basis ? $"{basis}.ForEachOpponent()" : null;
         if (spec.Filter is SpellSelector spells)
             return StackTargetPhrase.Print(spec) == spec.Description && WriteFilter(spells.Filter) is { } words
                 ? $"StackTargetPhrase.Describe(new TargetSpec(Selector.Spells({words}), 1, 1, new TargetRules()))" : null;

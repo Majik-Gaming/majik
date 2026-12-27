@@ -50,6 +50,7 @@ internal sealed class BecomeCast : ICastStage
         var spell = new Spells.Spell(card, caster)
         {
             ChosenX = proposal.X,
+            TargetSeats = proposal.TargetSeats,
             DamageDivisionSlot = definition.DamageDivision is { } division
                 ? proposal.TargetSeats?.PositionOf(division.TargetSlotIndex) ?? division.TargetSlotIndex : null,
             ChosenDamageDivision = proposal.Division,
@@ -72,7 +73,7 @@ internal sealed class BecomeCast : ICastStage
 
         spell.Program = SpellProgram.Capture(proposal);
         spell.SetCastTargets(targets, SpellProgram.BuildEffects(definition, proposal.Modes, proposal.Plan,
-            context.Game.AllPlayers, additional, alternative, proposal.TargetSeats));
+            context.Game.AllPlayers, additional, alternative));
 
         // CR 702.33 / 702.32a — a multikicker paid zero times leaves the spell un-kicked.
         var kicked = additional.OfType<KickerAdditionalCost>().Any()

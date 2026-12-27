@@ -12,9 +12,17 @@ internal sealed class TargetSeatLayout(ImmutableArray<TargetSeatLayout.Position>
 {
     internal readonly record struct Position(int Slot, Guid? Seat);
 
+    // The ordinary target path needs only an empty reference. Each expansion creates its own bindings.
+    internal sealed record Binding(bool EachOpponent, Guid? Seat, int? PrintedSlot)
+    {
+        internal static Binding Declared { get; } = new(true, null, null);
+    }
+
     internal static TargetSeatLayout? Bind(IReadOnlyList<TargetRequest?> requests, GameContext game, Player caster)
     {
-        if (!requests.Any(static request => request?.EachOpponent == true)) return null;
+        var first = 0;
+        while (first < requests.Count && requests[first]?.EachOpponent != true) first++;
+        if (first == requests.Count) return null;
 
         var layout = ImmutableArray.CreateBuilder<Position>();
         var opponents = game.AllPlayers.Where(player => player.IsInGame && ContextOpponents.AreOpposed(caster, player)).ToArray();
@@ -47,14 +55,16 @@ internal sealed class TargetSeatLayout(ImmutableArray<TargetSeatLayout.Position>
             if (requests[slot] is not { } request) continue;
             expanded[i] = request with
             {
-                OpponentSeat = seat,
-                PrintedSlot = slot,
+                SeatBinding = new Binding(request.EachOpponent, seat, slot),
                 DistinctFromRequest = request.DistinctFromRequest is { } distinct ? PositionOf(distinct) : null,
                 ControlledByRequest = request.ControlledByRequest is { } controller ? PositionOf(controller) : null,
             };
         }
         return expanded;
     }
+
+    internal TargetSeatLayout CopyForFork() =>
+        new(ImmutableArray.Create(positions.AsSpan()), printedCount);
 
     // CR 608.2b, 701.8a: after the seat-by-seat legality check, the printed instruction sees a
     // single group of picks. Non-partitioned instructions keep their original slot indexes.

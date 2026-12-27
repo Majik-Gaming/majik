@@ -1365,5 +1365,3 @@ Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
 Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
 Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader
-Majik.Core/Targeting/TargetSeatLayout.cs	Majik.Core.Api.Tests	class	Families.PerOpponentRemovalInAGameTests	-	CR 601.2c: each opponent has its own optional battlefield target
-Majik.Core/Targeting/TargetSeatLayout.cs	Majik.Core.Api.Tests	class	Families.PerOpponentRemovalReplayTests	-	CR 608.2b and 800.4a: opponent seat bindings survive replay and departures

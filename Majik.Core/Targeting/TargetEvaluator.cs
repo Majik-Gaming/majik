@@ -103,8 +103,8 @@ public static class TargetEvaluator
 
     // A permanent stays in its owner's battlefield collection when its controller changes (CR 110.2).
     // Group a single candidate scan by effective controller, also when a copy has a different caster.
-    internal static ILookup<Guid, object> ByController(TargetSpec spec, GameContext game, TargetChooser chooser) =>
-        Candidates(spec with { OpponentSeat = null, EachOpponent = false }, game, chooser)
+    internal static ILookup<Guid, object> ByController(TargetSpec unbound, GameContext game, TargetChooser chooser) =>
+        Candidates(unbound, game, chooser)
             .OfType<Permanent>()
             .Where(permanent => permanent is { Zone: ZoneType.Battlefield, HasLeftTheGame: false }
                 && (permanent.Controller ?? permanent.Owner) is { IsInGame: true })

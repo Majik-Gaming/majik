@@ -255,7 +255,7 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         yield return node with { Description = player.Description };
         // An opponent's partition cannot name the creature its caster controls (CR 601.2c).
         if (node.Description == "target untapped creature you control")
-            yield return node with { EachOpponent = true };
+            yield return node with { SeatBinding = TargetSeatLayout.Binding.Declared };
     }
 }
 

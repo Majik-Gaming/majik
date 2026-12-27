@@ -55,6 +55,8 @@ public class Spell : ISpell, IHoldsObjects
     // Slot sizes of a cast spell's targets (one per target request), so the
     // flat ChosenTargets can be cut back into the slots its EffectFactory reads.
     private ImmutableArray<int> _slotSizes;
+    // The occurrence's target positions. A fork carries its own layout with its held targets.
+    internal TargetSeatLayout? TargetSeats { get; set; }
     // Rebuilds the effects for a given set of slots (SpellCastFlow's effect
     // pipeline), and the targets the current effects were built for.
     private SpellEffectBuilder? _rebuildEffects;
@@ -133,6 +135,7 @@ public class Spell : ISpell, IHoldsObjects
         // Each as the object the original's target is (CR 707.10, 400.7).
         _chosen.ReplaceWith(original._chosen.AllHeld);
         _slotSizes = original._slotSizes;
+        TargetSeats = original.TargetSeats;
         // CR 707.10: controller-relative factories must bind with this spell's
         // controller even when the live copy remains in the original game.
         if (Controller.Game is not { } game || Program?.Bind(this, game.Services) != true)
@@ -283,7 +286,7 @@ public class Spell : ISpell, IHoldsObjects
 
     private void BuildEffects(SpellEffectBuilder build, IReadOnlyList<IReadOnlyList<object>> slots, object[] current)
     {
-        var rebuilt = build(this, slots);
+        var rebuilt = build(this, TargetSeats?.Combine(slots) ?? slots);
         _effects.Clear();
         _effects.AddRange(rebuilt);
         _effectsBuiltFor = current;
@@ -581,6 +584,7 @@ public class Spell : ISpell, IHoldsObjects
         copy._chosen.CopyFrom(_chosen, copyOf);
         // The shape is fixed at announcement. Redirects rewrite only the held picks.
         copy._slotSizes = _slotSizes;
+        copy.TargetSeats = TargetSeats?.CopyForFork();
         copy.DamageDivisionSlot = DamageDivisionSlot;
         if (ChosenDamageDivision is not { } division)
         {

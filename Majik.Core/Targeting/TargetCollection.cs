@@ -296,7 +296,7 @@ public static class TargetCollection
 
             var spec = req.Spec;
             var live = spec.OpponentSeat is { } seat
-                ? CandidatesForSeat(spec, seat)
+                ? CandidatesForSeat(spec, seat, ctx, who, ref partitions)
                 : Candidates(spec, ctx, who, current);
 
             // Empty seats retain their position. In particular a departure must not discard the
@@ -355,8 +355,13 @@ public static class TargetCollection
                     $"needs {req.MinTargets} legal target(s); there are {legalCount} ({Rule(verb)}).");
 
             var promptReq = Prompted(req, live, ownPoolEmpty, labelSource);
-            if (spec.OpponentSeat is { } opponent && ctx.AllPlayers.FirstOrDefault(player => player.Id == opponent) is { } forSeat)
-                promptReq = promptReq with { Description = $"{promptReq.Description} ({forSeat.Name})" };
+            if (spec.OpponentSeat is { } opponent)
+                foreach (var player in ctx.AllPlayers)
+                    if (player.Id == opponent)
+                    {
+                        promptReq = promptReq with { Description = $"{promptReq.Description} ({player.Name})" };
+                        break;
+                    }
             promptReq = promptReq with
             {
                 RequirementIndex = promptIndex,
@@ -436,18 +441,19 @@ public static class TargetCollection
             if (requirementTotal is null || req.MaxTargets > 0) promptIndex++;
             onSlotChosen?.Invoke(collected.ToArray());
         }
+    }
 
-        IReadOnlyList<object> CandidatesForSeat(TargetSpec spec, Guid seat)
+    private static IReadOnlyList<object> CandidatesForSeat(TargetSpec spec, Guid seat, GameContext ctx, TargetChooser who,
+        ref Dictionary<TargetSpec, ILookup<Guid, object>>? partitions)
+    {
+        var unbound = spec with { SeatBinding = null };
+        partitions ??= [];
+        if (!partitions.TryGetValue(unbound, out var bySeat))
         {
-            var unbound = spec with { OpponentSeat = null };
-            partitions ??= [];
-            if (!partitions.TryGetValue(unbound, out var bySeat))
-            {
-                bySeat = TargetEvaluator.ByController(unbound, ctx, who);
-                partitions.Add(unbound, bySeat);
-            }
-            return [.. bySeat[seat]];
+            bySeat = TargetEvaluator.ByController(unbound, ctx, who);
+            partitions.Add(unbound, bySeat);
         }
+        return [.. bySeat[seat]];
     }
 
     // CR 724.5, 800.4g-h. A cached route through a different chooser needs
