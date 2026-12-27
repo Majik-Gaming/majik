@@ -233,7 +233,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     private static int Number(Match match) =>
         int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
 
-    [GeneratedRegex(@"^(?:[^â€”]+? â€” )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks|dies"
+    [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters or is put into a graveyard from the battlefield|enters|attacks|dies"
         + @"|is put into a graveyard from the battlefield"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|When you cycle this card"
