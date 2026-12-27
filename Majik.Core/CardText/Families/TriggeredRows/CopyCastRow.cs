@@ -17,7 +17,7 @@ internal sealed class CopyCastRow : TriggerInstructionRow
         { Subject: SpellCopySubject.TriggeringCast, Policy: SpellCopyTargetPolicy.Keep or SpellCopyTargetPolicy.MayChooseNew };
 
     internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
-        effect is not EffectDef.CopySpell { Policy: SpellCopyTargetPolicy.Keep } || trigger is TriggerDef.SelfCast;
+        effect is not EffectDef.CopySpell { Policy: SpellCopyTargetPolicy.Keep } || trigger.Referent == Referent.Source;
 
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => phrase switch
     {

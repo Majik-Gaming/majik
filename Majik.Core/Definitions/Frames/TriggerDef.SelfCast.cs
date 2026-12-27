@@ -11,6 +11,7 @@ public abstract partial record TriggerDef
     public sealed record SelfCast : TriggerDef
     {
         internal override string Words => "you cast this spell";
+        internal override bool NamesExactCast => true;
         internal override Referent Referent => Referent.Source;
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new ThisSpellCast();
     }

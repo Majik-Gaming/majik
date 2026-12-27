@@ -324,14 +324,17 @@ internal static class TriggerProduct
         return found;
     }
 
-    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger) =>
-        new(words, card, trigger.Referent)
+    internal static Phrase EffectWords(string words, CardEntity? card, TriggerDef trigger)
+    {
+        var offers = OffersOf(trigger);
+        return new(words, card, trigger.Referent)
         {
-            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(OffersOf(trigger)) : TriggerAmountKind.None,
-            HasExactCast = trigger is TriggerDef.SpellCast or TriggerDef.SelfCast,
+            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(offers) : TriggerAmountKind.None,
+            HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
         };
+    }
 
     private static TriggerOffer OffersOf(TriggerDef trigger) => trigger is TriggerDef.SpellCastFromHand
         ? TriggerOffer.SpellManaValueAmount : EventOf(trigger)?.Offers(trigger) ?? TriggerOffer.None;
