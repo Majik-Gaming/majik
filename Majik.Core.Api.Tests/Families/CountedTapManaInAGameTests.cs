@@ -8,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -284,44 +285,49 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
     [InlineData(20)]
     public void StableCountsHaveTheSameSearchStatesAndPlansAsFixedOutput(int sources)
     {
-        using var game = Table(4);
-        var you = game.Alice;
-        game.SetTurn(you);
-        game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Bob.Id);
-        game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Carol.Id);
-        var colors = Seq.Of("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}");
-        var fixedSources = new[] { Put(game, you, new TapManaDef(colors)), Put(game, you, new TapManaDef(colors)) };
-        var countedSources = new[] { Put(game, you), Put(game, you) };
-        for (var i = 2; i < sources; i++)
-            ((Permanent)game.Place(you, i % 2 == 0 ? "Forest" : "Lotus Guardian")).ClearSummoningSickness();
+        ((bool Pays, bool Impossible, long States, string Plan) Result, string Position, long Bytes, double Milliseconds)
+            Measure(bool counted)
+        {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(49));
+            using var game = Table(4);
+            var you = game.Alice;
+            game.SetTurn(you);
+            game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Bob.Id);
+            game.Services.TurnState.RecordAttackerDeclared(you.Id, default, game.Carol.Id);
+            var frame = counted ? null : new TapManaDef(Seq.Of("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"));
+            Put(game, you, frame);
+            Put(game, you, frame);
+            for (var i = 2; i < sources; i++)
+                ((Permanent)game.Place(you, i % 2 == 0 ? "Forest" : "Lotus Guardian")).ClearSummoningSickness();
 
-        var resolver = new ManaPaymentResolver(null, game.Services.EventBus);
-        var payable = ManaCost.Parse("{W}{W}{U}{U}{G}");
-        var impossible = ManaCost.Parse(new string('U', sources + 6));
-        (bool Pays, bool Impossible, long States, string Plan) Sample()
-        {
-            ManaPaymentResolver.ResetSearchStates();
-            var pays = resolver.TryAutoSelectSources(you, payable, out var plan);
-            var cannotPay = !resolver.TryAutoSelectSources(you, impossible, out _);
-            return (pays, cannotPay, ManaPaymentResolver.SearchStatesTotal, string.Join("|", plan.Steps?.Select(a => a.ManaGenerated.ToBraceString()) ?? []));
-        }
-        ((bool Pays, bool Impossible, long States, string Plan) Result, long Bytes, double Milliseconds) Measure(
-            Permanent[] active, Permanent[] inactive)
-        {
-            foreach (var source in inactive) source.Tap();
-            foreach (var source in active.Where(source => source.IsTapped)) source.Untap();
+            var resolver = new ManaPaymentResolver(null, game.Services.EventBus);
+            var payable = ManaCost.Parse("{W}{W}{U}{U}{G}");
+            var impossible = ManaCost.Parse(new string('U', sources + 6));
+            (bool Pays, bool Impossible, long States, string Plan) Sample()
+            {
+                ManaPaymentResolver.ResetSearchStates();
+                var pays = resolver.TryAutoSelectSources(you, payable, out var plan);
+                var cannotPay = !resolver.TryAutoSelectSources(you, impossible, out _);
+                return (pays, cannotPay, ManaPaymentResolver.SearchStatesTotal,
+                    string.Join("|", plan.Steps?.Select(a => a.ManaGenerated.ToBraceString()) ?? []));
+            }
+
+            string Position() => StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+            var opening = Position();
             var result = Sample();
             for (var i = 0; i < 8; i++) Sample();
             var time = Stopwatch.StartNew();
             var bytes = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 24; i++) Sample();
-            return (result, (GC.GetAllocatedBytesForCurrentThread() - bytes) / 24, time.Elapsed.TotalMilliseconds / 24);
+            var allocated = (GC.GetAllocatedBytesForCurrentThread() - bytes) / 24;
+            var milliseconds = time.Elapsed.TotalMilliseconds / 24;
+            Assert.Equal(opening, Position());
+            return (result, opening, allocated, milliseconds);
         }
 
-        var fixedResult = Measure(fixedSources, countedSources);
-        var fixedPosition = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
-        var countedResult = Measure(countedSources, fixedSources);
-        Assert.Equal(fixedPosition, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+        var fixedResult = Measure(counted: false);
+        var countedResult = Measure(counted: true);
+        Assert.Equal(fixedResult.Position, countedResult.Position);
         Assert.True(fixedResult.Result.Pays);
         Assert.True(fixedResult.Result.Impossible);
         Assert.Equal(fixedResult.Result, countedResult.Result);
