@@ -658,7 +658,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
-        if (effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast } && when is not TriggerDef.SpellCastOfChosenCreatureType)
+        if (effect.CopiesTriggeringCast && when is not (TriggerDef.SpellCast or TriggerDef.SpellCastOfChosenCreatureType))
             throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         if (when is TriggerDef.SpellCast { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount }
             && (TriggerProduct.AmountNeeds(effect, targets) & TriggerOffer.SpellManaValueAmount) == TriggerOffer.SpellManaValueAmount)
@@ -738,7 +738,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
-    internal bool CopiesTriggeringCast => Effect is EffectDef.CopySpell { Subject: SpellCopySubject.TriggeringCast };
+    internal bool CopiesTriggeringCast => Effect.CopiesTriggeringCast;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
     /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>

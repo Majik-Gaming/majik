@@ -1,0 +1,6 @@
+Majik.Core/Definitions/Effects/LookAndDistribute.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributePlayTests	-	Assigned objects, play costs, short libraries and bot choices
+Majik.Core/CardText/Families/SpellInstructionRows/LookAndDistributeSpellRow.cs	Majik.Core.Api.Tests	class	Families.LookAndDistributeProofTests	-	Every private distribution shape and its near misses
+Majik.Core.Api.Tests/Families/LookAndDistributePlayTests.cs	Majik.Core.Api.Tests	touched	-	-	Private distribution and exile play games
+Majik.Core.Api.Tests/Families/LookAndDistributePromptTests.cs	Majik.Core.Api.Tests	touched	-	-	Seat privacy and replay of the look and order prompts
+Majik.Core.Api.Tests/Families/SecondEffects/Games/BottomAndPlaySecondEffects.cs	Majik.Core.Api.Tests	class	Families.SecondEffects.Games.BottomAndPlayInAGameTests	-	Search and cost increase at two and four seats
+Majik.Bot/Heuristic/LibraryPickPolicy.cs	Majik.Bot.Tests	class	LibraryPickPolicyTests	-	Existing library scores and distribution destination preference

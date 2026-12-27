@@ -1,4 +1,4 @@
 card	line	proved by	text
 Expressive Iteration	hash	f82e0236e5f7f600	
-Expressive Iteration	0	-	{U}{R} Sorcery
-Expressive Iteration	1	-	Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.
+Expressive Iteration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{R} Sorcery
+Expressive Iteration	1	family:spell-instruction(look-and-distribute;look at the top three cards of your library. Put one of them into your hand%2C put one of them on the bottom of your library%2C and exile one of them. You may play the exiled card this turn)	Look at the top three cards of your library. Put one of them into your hand, put one of them on the bottom of your library, and exile one of them. You may play the exiled card this turn.

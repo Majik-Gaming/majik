@@ -185,6 +185,9 @@ public sealed record DecisionContext(DecisionReason Reason, string Prompt = "")
     public Player? Chooser { get; init; }
 }
 
+/// <summary>A slot that gives up a card or keeps it, with the candidates the chooser can play if saved for exile.</summary>
+public sealed record LibraryDistributionPick(bool Bottom, IReadOnlyList<ICard> PlayableFromExile);
+
 // CR 800.4f–h. An each-player instruction has no remaining choice for
 // a departed participant. Unclassified procedures keep their own boundary.
 internal enum ChoiceOrigin : byte { Unclassified, Rule, Object, Cost, EachPlayer }

@@ -52,7 +52,8 @@ public sealed class TriggerProductInAGameTests
         string[] noPermanent = ["attached-attack", "self-death", "self-entry-or-death"];
         Assert.All(left, pair => Assert.True(
             pair.On == "attached-combat-damage"
-            || noPermanent.Contains(pair.On) && changesTheSource.Contains(pair.Then)
+            || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
+            || noPermanent.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noPermanent.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
             || noPermanent.Contains(pair.On) && pair.Then == "hold-untap" && pair.Words.StartsWith("it ", StringComparison.Ordinal)

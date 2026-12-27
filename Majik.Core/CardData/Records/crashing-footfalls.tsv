@@ -1,5 +1,5 @@
 card	line	proved by	text
 Crashing Footfalls	hash	a4f53bbb2fd52228	
-Crashing Footfalls	0	-	(no mana cost) Sorcery
-Crashing Footfalls	1	-	Suspend 4—{G}
-Crashing Footfalls	2	-	Create two 4/4 green Rhino creature tokens with trample.
+Crashing Footfalls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Sorcery
+Crashing Footfalls	1	family:suspend-keyword(4—{G})	Suspend 4—{G}
+Crashing Footfalls	2	family:fixed-creature-token-spell(Create two 4/4 green Rhino creature tokens with trample.)	Create two 4/4 green Rhino creature tokens with trample.

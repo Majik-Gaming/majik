@@ -34,23 +34,24 @@ internal static class CombatDamageHits
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
         Action<int>? happened = null;
         var looked = false;
+        PriorityAction CheckAfterResolution(Majik.Core.Game.GameContext _)
+        {
+            if (game.Services.Stack.Count == 0)
+            {
+                happened!(happens);
+                looked = true;
+            }
+            else
+                game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, CheckAfterResolution);
+            return PriorityAction.Pass;
+        }
+
         game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>
         {
             happened = watch();
+            game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, CheckAfterResolution);
             return PriorityAction.Pass;
         });
-        // Each firing resolves before priority comes back with an empty stack.
-        for (var i = 0; i < happens; i++)
-            game.Script(you).QueuePriorityAt(StepStateType.CombatDamage, _ =>
-            {
-                if (game.Services.Stack.Count == 0 && !looked)
-                {
-                    happened!(happens);
-                    looked = true;
-                }
-
-                return PriorityAction.Pass;
-            });
 
         await game.RunTurnAsync(you);
 

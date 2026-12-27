@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Dustwasp	hash	25246c282b61cba1	
+Giant Dustwasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Insect 3/3
+Giant Dustwasp	1	family:combat-keyword(flying)	Flying
+Giant Dustwasp	2	family:suspend-keyword(4—{1}{G})	Suspend 4—{1}{G}

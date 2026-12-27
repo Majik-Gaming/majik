@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mox Tantalite	hash	424cfaf3d2c9f468	
+Mox Tantalite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Artifact
+Mox Tantalite	1	family:suspend-keyword(3—{0})	Suspend 3—{0}
+Mox Tantalite	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

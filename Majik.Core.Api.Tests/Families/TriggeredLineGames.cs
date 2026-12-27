@@ -181,7 +181,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             }
 
             if (TriggeredCreatureToken.Read(lower) is { } token) { words = words with { Token = token }; continue; }
-            if (Part().Match(part) is not { Success: true } m) return null;
+            if (Part().Match(part) is not { Success: true } m) return TriggeredEffectGame.Reading(trigger, effect);
             var theirs = m.Groups["who"].Value.Equals("each opponent ", StringComparison.OrdinalIgnoreCase);
             var n = m.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
             var verb = m.Groups["draw"].Value.ToLowerInvariant();
@@ -232,6 +232,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
+        + @"|Whenever an opponent attacks with creatures"
         + @"|Whenever one or more [^,]+ you control attack"
         + @"|Whenever (?:an?|one or more) [^,]+? you control(?: with [a-z]+)? deals? combat damage to (?:a player|an opponent)"
         + @"|Whenever one or more creatures attack"
@@ -946,6 +947,9 @@ internal static partial class TriggeredLineGames
                 return;
             case var hit when Hits().IsMatch(hit):
                 await Hit(game, you, foe, words, bearer, board, sourceLeaves);
+                return;
+            case OpponentAttackThresholdInAGameTests.Head:
+                await OpposingDeclaration(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case var declared when Declarations().IsMatch(declared):
                 await Declare(game, you, foe, words, bearer, board, sourceLeaves);

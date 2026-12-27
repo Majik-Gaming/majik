@@ -190,7 +190,6 @@ public static class OracleSpellBinder
             new SpellTemplates.Templates.Bespoke.RevealHandGraveOrHandExileTemplate(),
             new SpellTemplates.Templates.Bespoke.MalevolentRumblePatternTemplate(),
             new SpellTemplates.Templates.Bespoke.GrappleWithThePastPatternTemplate(),
-            new SpellTemplates.Templates.Bespoke.ExpressiveIterationTemplate(),
         new SpellTemplates.Templates.Bespoke.ArcTrailTemplate(),
         new SpellTemplates.Templates.Bespoke.LoreCounterOnSagaTemplate(),
             new SpellTemplates.Templates.Bespoke.BrainstormTemplate(),

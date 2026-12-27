@@ -831,7 +831,6 @@ public static partial class PartialTemplateBinds
         @"Hell to Pay",
         @"Hellish Sideswipe",
         @"Herd Migration",
-        @"Heroes Remembered",
         @"Heroes' Hangout",
         @"Heroic Charge",
         @"Heroic Reinforcements",
@@ -891,7 +890,6 @@ public static partial class PartialTemplateBinds
         @"Imp's Mischief",
         @"Impede Momentum",
         @"Impossible Inferno",
-        @"Impulse",
         @"In Oketra's Name",
         @"In Thrall to the Pit",
         @"In the Presence of Ages",
@@ -1268,7 +1266,6 @@ public static partial class PartialTemplateBinds
         @"Pledge of Unity",
         @"Plow Through Reito",
         @"Plumb the Forbidden",
-        @"Plunder",
         @"Plunge into Darkness",
         @"Poison the Cup",
         @"Poison the Waters",
@@ -1599,8 +1596,6 @@ public static partial class PartialTemplateBinds
         @"Shell Shield",
         @"Sheltering Word",
         @"Sheoldred's Restoration",
-        @"Shimmer of Possibility",
-        @"Shivan Meteor",
         @"Shoot Down",
         @"Show of Confidence",
         @"Showstopper",
@@ -2108,7 +2103,6 @@ public static partial class PartialTemplateBinds
         [@"Rabbit Response"] = new(4232, @"If you control a Rabbit, scry 2."),
         [@"Reckless Rage"] = new(4230, @"you don't control and 2 damage to target creature you control."),
         [@"Recommission"] = new(4237, @"If a creature enters this way, it enters with an additional +1/+1 counter on it."),
-        [@"Rift Bolt"] = new(4236, @"Suspend 1—{R}"),
         [@"Searing Blood"] = new(4237, @"When that creature dies this turn, ~ deals 3 damage to the creature's controller."),
         [@"Slick Sequence"] = new(4232, @"If you've cast another spell this turn, draw a card."),
         [@"Surge of Salvation"] = new(4237, @"You and … Prevent all damage that black and/or red sources would deal to creatures you control this turn."),
@@ -2124,7 +2118,6 @@ public static partial class PartialTemplateBinds
     /// item that fixes each and the dropped text.</summary>
     private static readonly Dictionary<string, PartialBind> BuiltInDeck = new(StringComparer.Ordinal)
     {
-        [@"Expressive Iteration"] = new(3942, @"You may play the exiled card this turn."),
         [@"Galvanic Blast"] = new(4232, @"~ deals 4 damage instead if you control three or more artifacts."),
         [@"Glimpse the Impossible"] = new(3943, @"Exile the top three cards of your library. You may play those cards this turn. At the beginning of the next end step, if any of those cards remain exiled, put them into your graveyard, then … for each card put into your graveyard this way. Those tokens have ""Sacrifice this token: Add {C}."""),
         [@"Kozilek's Return"] = new(3944, @"Whenever you cast an Eldrazi creature spell with mana value 7 or greater, you may exile this card from your graveyard. If you do, this card deals 5 damage to each creature."),
