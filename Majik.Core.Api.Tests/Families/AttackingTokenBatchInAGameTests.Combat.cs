@@ -99,6 +99,29 @@ public sealed partial class AttackingTokenBatchInAGameTests
         Assert.Equal(AttackTarget.Battle(battle, game.Carol), aim);
     }
 
+    // CR 508.4: "attacking that player or a planeswalker they control" names no battle, whoever protects it.
+    [Fact]
+    public async Task ATokenBoundToAnOpponentCannotAttackTheBattleTheyControl()
+    {
+        using var game = Table(4);
+        game.Script(game.Bob).QueueChoice(_ => [game.Carol]);
+        await game.EnterAsync(game.Bob, "Invasion of Gobakhan // Lightshield Array");
+        await game.ResolveAsync();
+        game.Place(game.Alice, "Adeline, Resplendent Cathar");
+        game.Script(game.Alice).QueueChoice(_ => throw new InvalidOperationException("Each token has one defender."));
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(Attacker(game), game.Bob)]));
+        var aims = new List<AttackTarget>();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.DeclareBlockers)
+                aims.AddRange(Tokens(game).Select(token => Assert.IsType<Attack>(game.Game.Combat!.AttackOf(token)).Target));
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(game.Players.Skip(1).Select(AttackTarget.Player), aims);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(1)]

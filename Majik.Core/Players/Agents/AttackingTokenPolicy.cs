@@ -69,7 +69,7 @@ public static class AttackingTokenPolicy
                 || best.Attackers.Any(attack => ReferenceEquals(attack.DefendingPlayerOrPlaneswalker, defender))) continue;
 
             if (best.Attackers.Count == 0)
-                best = StartAttack(request, defender, reward, already + 1) ?? best;
+                best = StartAttack(context, request, defender, reward, already + 1) ?? best;
             else
                 best = DivertAttack(request, best, defender, self, history) ?? best;
         }
@@ -77,26 +77,32 @@ public static class AttackingTokenPolicy
         // Declaring at a previously attacked player can still earn the tokens from that earlier combat.
         if (best.Attackers.Count == 0 && already > 0)
             foreach (var defender in request.Defenders.OfType<Player>())
-                if (StartAttack(request, defender, reward, already) is { } attack) return attack;
+                if (StartAttack(context, request, defender, reward, already) is { } attack) return attack;
         return best;
     }
 
-    private static CombatPlan? StartAttack(AttackRequest request, Player defender, (int Batches, int Power) reward,
-        int opponentsAttacked)
+    // The base policy sent nobody. It may be keeping a blocker home, and the tokens enter tapped, so they can't
+    // take its place on the opponents' turns (CR 110.5b, 509.1a).
+    private static CombatPlan? StartAttack(GameContext context, AttackRequest request, Player defender,
+        (int Batches, int Power) reward, int opponentsAttacked)
     {
+        var self = context.Self;
+        bool? othersCanKill = null, defenderCanKill = null;
         foreach (var attacker in request.Eligible)
         {
             if (!request.DefendersFor(attacker).Contains(defender)) continue;
-            if (Blocking(defender, attacker) >= CombatDeclarationRules.MinBlockers(attacker))
-            {
-                // Discount the largest possible hit for each available blocker in a conservative lethal estimate.
-                var blockers = defender.Zones.Battlefield.CardsView.Count(card => card is Permanent creature
-                    && creature.IsEffectivelyCreature() && !creature.IsTapped && !CombatAbilities.HasCantBlock(creature));
-                var harm = OpponentThreat.AttackDamage(attacker);
-                var tokens = (long)reward.Batches * opponentsAttacked;
-                var through = harm + tokens * reward.Power - (long)blockers * Math.Max(harm, reward.Power);
-                if (!TakesTheLastLife(defender, through)) continue;
-            }
+            // Discount the largest possible hit for each available blocker in a conservative lethal estimate.
+            var blockers = defender.Zones.Battlefield.CardsView.Count(card => card is Permanent creature
+                && creature.IsEffectivelyCreature() && !creature.IsTapped && !CombatAbilities.HasCantBlock(creature));
+            var harm = OpponentThreat.AttackDamage(attacker);
+            var tokens = (long)reward.Batches * opponentsAttacked;
+            var kills = TakesTheLastLife(defender,
+                harm + tokens * reward.Power - (long)blockers * Math.Max(harm, reward.Power));
+            if (!kills && Blocking(defender, attacker) >= CombatDeclarationRules.MinBlockers(attacker)) continue;
+            if (!CombatAbilities.HasVigilance(attacker)
+                && ((othersCanKill ??= OpponentThreat.Others(context, self)
+                        .Any(other => other != defender && OpponentThreat.CanWinSoon(self, other)))
+                    || !kills && (defenderCanKill ??= OpponentThreat.CanWinSoon(self, defender)))) continue;
             var candidate = new CombatPlan([new(attacker, defender)]);
             if (request.CostOf(candidate) is null && request.Check(candidate) is null) return candidate;
         }

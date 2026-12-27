@@ -8,7 +8,7 @@ using Xunit;
 
 namespace Majik.Bot.Tests;
 
-public sealed class AttackingTokenBatchBotTests
+public sealed partial class AttackingTokenBatchBotTests
 {
     [Fact]
     public void TheForecastStartsAnAttackWhenTheBotControlsTheRegisteredReward()
