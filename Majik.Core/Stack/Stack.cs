@@ -477,8 +477,8 @@ public class Stack
             {
                 Spell spell when supplied && binder.Seat(spell.Controller) is { } controller
                     && binder.CopyCard(spell.Card) is { } card => entries!.ExistingSpell(spell) ?? RestoreSpell(spell, card, controller, players, rebinder),
-                // CR 113.7a, 602.2b: proved targetless activations carry their bound effect and source into the fork.
-                StackActivation activation when CanCarryActivation(activation)
+                // CR 113.7a, 602.2b: paid hand activations carry their bound effect and source into the fork.
+                StackActivation activation when CanCarryHandDiscard(activation)
                     && binder.Seat(activation.Controller) is not null
                     && binder.CopyCard((ICard)activation.Source) is not null => (StackActivation?)rebinder.Rebind(activation),
                 TriggeredAbility trigger => TriggerProgram.Select(trigger, site, ids[i]) switch
@@ -555,7 +555,7 @@ public class Stack
                     ? StackCopyReason.UnmappedOperand : StackCopyReason.None)),
             TriggeredAbility trigger when shell is not null || TriggerProgram.Select(trigger, site, entryId) != TriggerCarry.Unsupported =>
                 (StackCopyKind.Trigger, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
-            StackActivation activation when CanCarryActivation(activation) =>
+            StackActivation activation when CanCarryHandDiscard(activation) =>
                 (StackCopyKind.Activation, shell is null ? StackCopyReason.UnmappedOperand : StackCopyReason.None),
             IActivatedAbility => (StackCopyKind.Activation, StackCopyReason.UnsupportedActivation),
             ITriggeredAbility => (StackCopyKind.Trigger, StackCopyReason.UnsupportedTrigger),
@@ -563,16 +563,13 @@ public class Stack
             _ => (StackCopyKind.Other, StackCopyReason.UnsupportedType),
         };
 
-    private static bool CanCarryActivation(StackActivation activation) =>
+    private static bool CanCarryHandDiscard(StackActivation activation) =>
         activation is { IsResolving: false, Source: ICard, Targets.Count: 0, DamageDivision: null }
-        && activation switch
-        {
-            { Definition: ActivatedAbilityDef definition, Effects: [ActivatedAbilityDef.BoundEffect] } =>
-                definition is { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] }
-                || RevealTopDamageActivation.Matches(definition),
-            { Definition: CyclingDef, Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] } => true,
-            _ => false,
-        };
+        && activation is
+            { Definition: ActivatedAbilityDef { Targets.Count: 0, Costs: [CostDef.Mana, CostDef.DiscardSelf] },
+                Effects: [ActivatedAbilityDef.BoundEffect] }
+            or { Definition: CyclingDef,
+                Effects: [ActivatedAbilityDef.BoundEffect or Keywords.TypedCyclingFactory.SearchEffect] };
 
     internal static Spell RestoreSpell(Spell original, ICard card, Player controller,
         IReadOnlyDictionary<Player, Player> players, SimRebinder rebinder) =>

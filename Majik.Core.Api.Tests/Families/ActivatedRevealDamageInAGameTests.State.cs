@@ -93,27 +93,30 @@ public sealed partial class ActivatedRevealDamageInAGameTests
     }
 
     [Fact]
-    public async Task NestedForksResolveTheCopiedStackWithoutSpendingTheParentsRandomness()
+    public async Task NestedForksPlayTheAbilityWithoutSpendingTheParentsRandomness()
     {
         var stock = new TestSeat(Deck: ["Grizzly Bears", "Air Elemental", "Forest"]);
         using var game = new TestGame(stock, stock, stock, dave: stock, seed: Seed);
         game.SetTurn(game.Alice);
         var source = (Permanent)game.Place(game.Alice, Alexander);
-        Assert.True(await Activate(game, game.Alice, source));
 
+        // An activated ability on the stack is not copied for any card yet (project item 348858218), so each copy activates.
         var fork = SandboxGame.From(game.Players, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
             game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
         var nested = SandboxGame.From(fork.State.Players, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
             fork.Game.Services.Stack, fork.Game.Services.TurnState, EmbeddedCardRepository.Shared);
         foreach (var copy in new[] { nested, fork })
         {
-            Assert.True(copy.State.IsComplete, string.Join("; ", copy.State.StackCopyIssues));
             using var scope = copy.Driver.Open();
+            var ability = Assert.Single(((Permanent)copy.State.CardMap[source.InstanceId]).Abilities.OfType<ActivatedAbility>());
+            Assert.True(await copy.Driver.ActAsync(copy.State.Players[0], new PriorityAction.ActivateAbility(ability, [])));
             await copy.Driver.PriorityRoundAsync();
         }
 
+        Assert.False(source.IsTapped);
         Assert.False(GameRandomRegistry.ForPublic(game.Alice).HasDrawn);
         Assert.All(game.Players, player => Assert.Equal(20, player.LifeTotal));
+        Assert.True(await Activate(game, game.Alice, source));
         await game.ResolveAsync();
         Assert.Equal(game.Players.Select(p => p.LifeTotal), fork.State.Players.Select(p => p.LifeTotal));
         Assert.Equal(game.Players.Select(p => p.LifeTotal), nested.State.Players.Select(p => p.LifeTotal));
@@ -224,6 +227,30 @@ public sealed partial class ActivatedRevealDamageInAGameTests
         await game.ResolveAsync();
         Assert.True(source.IsTapped);
         Assert.Equal(hiddenTop == "Forest" ? 20 : 15, game.Bob.LifeTotal);
+    }
+
+    /// <summary>Everything untaps as the bot's turn begins (CR 502.3). Tapped at an earlier end step, the creature could not
+    /// block for the players in between.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AtFourSeatsBothBotsKeepTheBlockerUntilTheEndStepBeforeTheirOwnTurn(bool shipped)
+    {
+        var stock = new TestSeat(Deck: ["Forest", "Forest"]);
+        using var game = new TestGame(stock, stock, stock, dave: stock);
+        var source = (Permanent)game.Place(game.Alice, Alexander);
+        IPlayerAgent bot = shipped ? BotSeat.Create(game.Alice, "Default", Seed, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe());
+        game.SetAgent(game.Alice, bot);
+        foreach (var other in new[] { game.Bob, game.Carol })
+        {
+            game.SetTurn(other, StepStateType.End);
+            Assert.IsNotType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        }
+
+        game.SetTurn(game.Players[3], StepStateType.End);
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(game.Alice)));
+        Assert.Same(source, action.Ability.Source);
     }
 
     private sealed class WaitingDredge : StubAgent, IPlayerAgent

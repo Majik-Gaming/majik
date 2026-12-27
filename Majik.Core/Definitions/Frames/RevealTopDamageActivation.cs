@@ -1,6 +1,6 @@
 namespace Majik.Core.Definitions;
 
-/// <summary>The targetless tap activation whose bound effect can be judged and forked from its definition.</summary>
+/// <summary>The targetless tap activation as its family reads it and the bots judge it, from its definition.</summary>
 internal static class RevealTopDamageActivation
 {
     internal static bool Matches(ActivatedAbilityDef frame) =>
