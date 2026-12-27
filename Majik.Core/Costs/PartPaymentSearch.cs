@@ -58,7 +58,7 @@ internal sealed class PartPaymentSearch
     private readonly int _maxPayers;
     private readonly ManaSpendContext _spend;
     private readonly ManaAvailability _mana;
-    private readonly Func<ManaCost, ManaSpendContext, bool> _canPay;
+    private readonly Func<ManaCost, ManaSpendContext, ManaAffordability> _canPay;
     private readonly IReadOnlyList<Kind> _kinds;
     private Group[]? _groups;
     private ConvokeAssignment.Payer[]? _open;
@@ -81,7 +81,7 @@ internal sealed class PartPaymentSearch
     /// <param name="kinds">The keywords still to be asked, in the order they are.</param>
     internal PartPaymentSearch(
         Player caster, ManaCost rest, ManaSpendContext spend, ManaAvailability mana,
-        Func<ManaCost, ManaSpendContext, bool> canPay, IReadOnlyList<Kind> kinds)
+        Func<ManaCost, ManaSpendContext, ManaAffordability> canPay, IReadOnlyList<Kind> kinds)
     {
         _caster = caster;
         _rest = rest;
@@ -316,7 +316,7 @@ internal sealed class PartPaymentSearch
 
     private bool Dfs(int at, List<Candidate> chosen, int[] kindsUsed, bool recommend)
     {
-        if (!Relaxed(chosen, at)) return false;
+        if (!Relaxed(chosen, at, recommend)) return false;
         var groups = _groups!;
         if (at == groups.Length)
         {
@@ -361,7 +361,7 @@ internal sealed class PartPaymentSearch
     /// not set aside only adds mana). At the end no group is open and the
     /// answer is exact.
     /// </summary>
-    private bool Relaxed(List<Candidate> chosen, int at)
+    private bool Relaxed(List<Candidate> chosen, int at, bool recommend)
     {
         var payers = chosen.Select(c => c.Payer).Concat(_open!.Skip(_start![at]));
         var rests = ConvokeAssignment.Undominated(ConvokeAssignment.For(_rest, payers).Rests);
@@ -369,7 +369,8 @@ internal sealed class PartPaymentSearch
         foreach (var rest in rests)
         {
             Questions++;
-            if (_canPay(rest, spend)) return true;
+            var result = _canPay(rest, spend);
+            if (result == ManaAffordability.Payable || !recommend && _mana.CanProceed(result)) return true;
         }
         return false;
     }

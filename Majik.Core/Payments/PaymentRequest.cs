@@ -16,6 +16,13 @@ public sealed class PaymentRequest
 {
     private readonly Lazy<PaymentPlan?> _proposal;
     private readonly Lazy<ManaPaymentOptions> _options;
+    private ManaAffordability? _affordability;
+
+    internal ManaAffordability Affordability => _affordability ??=
+        Payment.Availability(Cost, Context, new ManaAvailability(Context), Source);
+
+    private static readonly ManaPaymentProblem SearchStopped = new(ManaPaymentProblemKind.NeedsChoice, [],
+        "Automatic mana search reached its limit. Choose mana abilities to pay by hand.");
 
     /// <param name="cost">The cost to pay.</param>
     /// <param name="context">Who pays, in which game.</param>
@@ -32,8 +39,14 @@ public sealed class PaymentRequest
         _proposal = new Lazy<PaymentPlan?>(() => Payment.Propose(Cost, Context));
         // Floating mana that pays leaves nothing for a source to pay. Proving that
         // of each source beside a filter and several Treasures is a long search.
-        _options = new Lazy<ManaPaymentOptions>(() => FloatingManaPays && AutoPayAvailable ? new([], null, []) :
-            Context.Search.OptionsFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude, AutoPayAvailable));
+        _options = new Lazy<ManaPaymentOptions>(() =>
+        {
+            if (FloatingManaPays && AutoPayAvailable) return new([], null, []);
+            var options = Context.Search.OptionsFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),
+                Cost.Spend, Context.Exclude, AutoPayAvailable);
+            return !AutoPayAvailable && _affordability == ManaAffordability.Stopped
+                ? options with { AutoPayUnavailable = SearchStopped } : options;
+        });
     }
 
     public TotalCost Cost { get; }
@@ -138,8 +151,13 @@ public sealed class PaymentRequest
     {
         ArgumentNullException.ThrowIfNull(answer);
         if (answer.IsCancelled) return null;
-        if (answer.Plan is { } plan) return Payment.Validate(Cost, plan, Context).Problem;
-        return EmptyAnswerPays ? null
+        if (answer.Plan is { } plan)
+        {
+            var check = Payment.Validate(Cost, plan, Context);
+            return check.Problem ?? (check.Unpayable is { } why
+                ? new(ManaPaymentProblemKind.SourcesDoNotPay, [], why) : null);
+        }
+        return EmptyAnswerPays ? null : Affordability == ManaAffordability.Stopped ? SearchStopped
             : Context.Search.WhyNoAutoPay(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude);
     }
 
@@ -164,6 +182,8 @@ public sealed class PaymentRequest
     public ManaPaymentProblem? CheckSources(IReadOnlyList<ICard> sources, IReadOnlyList<ManaColor>? phyrexianLife = null)
     {
         ArgumentNullException.ThrowIfNull(sources);
+        if (sources.Count == 0 && phyrexianLife is not { Count: > 0 } && !AutoPayAvailable
+            && Affordability == ManaAffordability.Stopped) return SearchStopped;
         return RefusalFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer),
             new SourceChoice(sources) { PhyrexianLife = phyrexianLife }, Context.Exclude, Cost.Spend, Context.Search,
             EmptyAnswerPays, Cost.What);
@@ -227,7 +247,8 @@ public sealed class PaymentRequest
 
     private bool EmptyAnswerPays =>
         AutoPayAvailable
-        || (UnpayableGoesToPayment && (Cost.ManaToPay.PhyrexianPips.Count > 0 || !Payment.IsPayable(Cost, Context)));
+        || (UnpayableGoesToPayment && Affordability != ManaAffordability.Stopped
+            && (Cost.ManaToPay.PhyrexianPips.Count > 0 || Affordability == ManaAffordability.Impossible));
 }
 
 /// <summary>CR 601.2h — a choice between floating units

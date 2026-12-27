@@ -14,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.SeersLantern"/> (Khans of Tarkir / Dragons of
+/// Tests for the generated "Seer's Lantern" (Khans of Tarkir / Dragons of
 /// Tarkir). Artifact. Oracle text (Scryfall-confirmed 2026-06):
 ///   "{T}: Add {C}.
 ///    {2}, {T}: Scry 1. (Look at the top card of your library. You may put

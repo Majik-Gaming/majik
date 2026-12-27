@@ -188,7 +188,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             var label = announcement.Life == 0 ? $"pay {mana.ToBraceString()}"
                 : mana.IsZero ? $"pay {announcement.Life} life"
                 : $"pay {mana.ToBraceString()} and {announcement.Life} life";
-            payable.Add((with, label, trial.Mana.CanPayWithAnySource(total.Match, total.Spend, card)));
+            payable.Add((with, label, trial.Mana.CanPayWithAnySource(total.Match, total.Spend, card) == ManaAffordability.Payable));
         }
         // None: refused here. Paid unannounced instead, a minimum (Trinisphere)
         // would not apply to the mana left when a Phyrexian pip is paid with life.
@@ -429,14 +429,23 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             var most = largestTargetCount;
             var mana = new ManaAvailability(PaymentContext.For(caster));
             var spend = CastSpend.For(card, caster, alternativeCost, mergedAdditional);
+            var stopped = false;
+            var suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers, Probe, upTo: most,
+                alternativeCost, mergedAdditional, ctx.ActivePlayer, maximum: most);
             number = number with
             {
                 Max = most,
                 CanPayAmount = x => x <= most,
-                Suggested = CostReduction.LargestAffordableX(card, caster, ctx.AllPlayers,
-                    total => mana.CanPayWithAnySource(total, spend, card), upTo: most, alternativeCost, mergedAdditional,
-                    ctx.ActivePlayer, maximum: most) ?? 0,
+                Suggested = stopped ? null : suggested ?? 0,
             };
+
+            bool Probe(ManaCost total)
+            {
+                if (stopped) return false; // This suggestion will be discarded.
+                var result = mana.CanPayWithAnySource(total, spend, card);
+                stopped = result == ManaAffordability.Stopped;
+                return result == ManaAffordability.Payable;
+            }
         }
         return await AgentDecisions.Of(agent).Ask(number, ct);
     }

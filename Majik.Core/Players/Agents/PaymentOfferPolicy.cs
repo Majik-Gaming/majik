@@ -124,8 +124,10 @@ public static class PaymentOfferPolicy
 
             // A spare land may be the wrong colour for the offer or for the spell.
             var spend = ManaSpendContext.ForProspectiveCast(card, payer);
-            return sources.CanPayWithAnySource(cost, spend, card)
-                && (minimum > available - mana || !sources.CanPayWithAnySource(cost.Combine(price), spend, card));
+            var before = sources.CanPayWithAnySource(cost, spend, card);
+            // Preserve the bot's resources when the trade-off could not be checked.
+            return before != ManaAffordability.Impossible && (minimum > available - mana
+                || sources.CanPayWithAnySource(cost.Combine(price), spend, card) != ManaAffordability.Payable);
         });
     }
 

@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.BottleGnomes"/> — Artifact Creature — Gnome {3}
+/// Tests for the generated "Bottle Gnomes" — Artifact Creature — Gnome {3}
 /// 1/3 (Tempest). Oracle text (Scryfall, verified 2026-06-02):
 ///   "Sacrifice this creature: You gain 3 life."
 ///

@@ -36,7 +36,11 @@ internal static class ActivationTotal
 
     public static bool IsPayable(
         TotalCost total, IReadOnlyList<ICost> costs, PaymentContext payer, ManaAvailability mana, ICard? source) =>
-        Majik.Core.Payments.Payment.IsPayable(
+        mana.CanProceed(Affordability(total, costs, payer, mana, source));
+
+    public static ManaAffordability Affordability(
+        TotalCost total, IReadOnlyList<ICost> costs, PaymentContext payer, ManaAvailability mana, ICard? source) =>
+        Majik.Core.Payments.Payment.Availability(
             total, payer with { Exclude = TotalCost.SourceSpentBy(costs, source) }, mana, source);
 
     /// <summary>Whether the total with a target as the first one chosen can be
@@ -68,30 +72,39 @@ internal static class ActivationTotal
             .Distinct().Order().ToArray();
     }
 
-    public static bool CanChooseX(ActivationProposal proposal, GameContext game, ManaAvailability mana, int x)
+    public static ManaAffordability AffordabilityAtX(ActivationProposal proposal, GameContext game, ManaAvailability mana, int x)
     {
         var what = proposal.What;
         if (x < what.MinimumX || !TargetFeasibility.HasLegalTargets(what.TargetRequests, game, what.Source, announcedX: x))
-            return false;
+            return ManaAffordability.Impossible;
 
         var costs = VariableXCostExpansion.Expand(what.Costs, x);
         var source = what.Source as ICard;
-        return Possible(what, proposal.Activator, game, costs, x)
-            .Any(total => IsPayable(total, costs, proposal.Payer, mana, source));
+        var stopped = false;
+        foreach (var total in Possible(what, proposal.Activator, game, costs, x))
+        {
+            var result = Affordability(total, costs, proposal.Payer, mana, source);
+            if (result == ManaAffordability.Payable) return result;
+            stopped |= result == ManaAffordability.Stopped;
+        }
+        return stopped ? ManaAffordability.Stopped : ManaAffordability.Impossible;
     }
 
     public static int? SuggestedX(ActivationProposal proposal, GameContext game, ManaAvailability mana)
     {
         if (TargetValues(proposal, game) is { } values)
-            return values.Reverse().Where(x => CanChooseX(proposal, game, mana, x)).Select(x => (int?)x).FirstOrDefault();
+            return values.Reverse().Where(x => AffordabilityAtX(proposal, game, mana, x) == ManaAffordability.Payable)
+                .Select(x => (int?)x).FirstOrDefault();
 
         var least = proposal.What.MinimumX;
         var most = proposal.What.Costs.OfType<LoyaltyCost>().FirstOrDefault(c => c.Variable)?.MaximumX ?? mana.Potential;
-        if (most < least || !CanChooseX(proposal, game, mana, least)) return null;
+        if (most < least || AffordabilityAtX(proposal, game, mana, least) != ManaAffordability.Payable) return null;
         while (least < most)
         {
             var probe = least + (int)(((long)most - least + 1) / 2);
-            if (CanChooseX(proposal, game, mana, probe)) least = probe;
+            var result = AffordabilityAtX(proposal, game, mana, probe);
+            if (result == ManaAffordability.Stopped) break;
+            if (result == ManaAffordability.Payable) least = probe;
             else most = probe - 1;
         }
         return least;
@@ -162,15 +175,26 @@ internal sealed class ProposeTheAbility : IActivationStage
         if (targetValues is not null || what.MinimumX > 0)
         {
             var candidates = targetValues ?? [what.MinimumX];
-            return candidates.Any(x => ActivationTotal.CanChooseX(proposal, game, mana, x)) ? null
+            var interrupted = false;
+            foreach (var x in candidates)
+            {
+                var result = ActivationTotal.AffordabilityAtX(proposal, game, mana, x);
+                if (mana.CanProceed(result)) return null;
+                interrupted |= result == ManaAffordability.Stopped;
+            }
+            return interrupted ? SearchStopped()
                 : new("No legal payable X", $"Cannot activate {what.SourceName}: no value of X has legal targets and a payable cost.");
         }
         TotalCost? cheapest = null;
+        var stopped = false;
         foreach (var priced in ActivationTotal.Possible(what, activator, game))
         {
-            if (ActivationTotal.IsPayable(priced, what.Costs, proposal.Payer, mana, source)) return null;
+            var result = ActivationTotal.Affordability(priced, what.Costs, proposal.Payer, mana, source);
+            if (mana.CanProceed(result)) return null;
+            stopped |= result == ManaAffordability.Stopped;
             if (cheapest is null || priced.Mana.CheapestTotal < cheapest.Mana.CheapestTotal) cheapest = priced;
         }
+        if (stopped) return SearchStopped();
         var total = cheapest!;
 
         // CR 302.6 — a {T} cost: the source is tapped, or a creature with summoning sickness.
@@ -181,6 +205,9 @@ internal sealed class ProposeTheAbility : IActivationStage
             (total.ManaToPay.TotalValue == 0
                 ? "its cost cannot be paid now (CR 602.2b)."
                 : $"its cost {total.ManaToPay.ToBraceString()} cannot be paid with the mana available (CR 602.2b, 107.4e)."));
+
+        ActivationRefusal SearchStopped() =>
+            new("Mana search stopped", $"The automatic payment search for {what.SourceName} reached its limit.");
     }
 }
 
@@ -325,8 +352,8 @@ internal sealed class ActivationManaAbilities : ManaAbilitiesStage<ActivationPro
     {
         // CR 601.6 and 602.2b — the permission to begin was checked as the
         // activation began. Only the locked costs must still be payable.
-        if (!ActivationTotal.IsPayable(proposal.ToPay!, proposal.Costs, proposal.Payer,
-                new ManaAvailability(proposal.Payer), proposal.What.Source as ICard))
+        if (ActivationTotal.Affordability(proposal.ToPay!, proposal.Costs, proposal.Payer,
+                new ManaAvailability(proposal.Payer), proposal.What.Source as ICard) == ManaAffordability.Impossible)
             throw new InvalidOperationException("The locked activation cost cannot be paid (CR 601.2g).");
     }
 

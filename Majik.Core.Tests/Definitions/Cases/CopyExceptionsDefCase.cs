@@ -1,5 +1,6 @@
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
@@ -14,6 +15,7 @@ internal sealed class CopyExceptionsDefCase : RecordCase<CopyExceptionsDef>
     [
         new CopyExceptionsDef(Name: "Name"),
         new CopyExceptionsDef(PowerToughness: (4, 4)),
+        new CopyExceptionsDef(CountedSize: Quantity.YourLife),
         new CopyExceptionsDef(AddSupertypes: Seq.Of(CardSupertype.Legendary)),
     ];
 
@@ -21,6 +23,7 @@ internal sealed class CopyExceptionsDefCase : RecordCase<CopyExceptionsDef>
     [
         () => _ = new CopyExceptionsDef(),
         () => _ = new CopyExceptionsDef(Name: " "),
+        () => _ = new CopyExceptionsDef(PowerToughness: (4, 4), CountedSize: Quantity.YourLife),
         () => _ = new CopyExceptionsDef(AddKeywords: Seq.Of("")),
     ];
 }

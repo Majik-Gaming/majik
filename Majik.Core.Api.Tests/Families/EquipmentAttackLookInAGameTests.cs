@@ -255,7 +255,7 @@ public sealed partial class EquipmentAttackLookInAGameTests
         carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
 
     private static Permanent PlaceSword(TestGame game) => game.Place(game.Alice,
-        (Permanent)DefinitionBuild.Build(Majik.Core.CardData.Defined.Generated.TheSwordOfKahless.Definition, game.Alice));
+        (Permanent)DefinitionBuild.Build(RequiredCard.Definition("The Sword of Kahless"), game.Alice));
 
     private static Permanent Ready(TestGame game, Player owner, string name = "Grizzly Bears")
     {
