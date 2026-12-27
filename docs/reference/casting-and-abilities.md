@@ -853,6 +853,10 @@ For a typed upkeep trigger such as Colossal Majesty's or a self-entry trigger su
 
 A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
 
+A triggered instruction can place a named marker on its source and then create one creature token per marker (CR 608.2c,
+608.2h, 614.16). The placement and token creation each use their ordinary replacement path. The quantity reads the source
+between those steps, using its last battlefield state if it has left. The batch goes to the resolving trigger's controller.
+
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
 
 Positive damage matches a damage-received trigger using the live source at delivery, before state-based actions (CR 120.8, 603.2, 603.10a, 704.3). The firing retains its controller, source object and damage amount. The shared damage ability declares its one required target at construction. The trigger drain collects the choice before priority and resolution rechecks it against the same specification (CR 603.3d, 608.2b). The damage funnel returns the actual recipient after replacements. Screaming Nemesis applies the life-gain prohibition to the player dealt damage this way (CR 119.7, 614.17).

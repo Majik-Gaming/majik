@@ -51,12 +51,17 @@ public static class LibraryPickPolicy
         // Snapshot caller-side state once; reused across scoring passes.
         var ctxs = BuildContext(self, ctx);
 
+        var distribution = ctx?.LibraryDistribution;
+        // Keep a playable exile available while taking the best hand card or giving up the worst.
+        var reserved = distribution?.PlayableFromExile is [var only] ? only : null;
+        var direction = distribution?.Bottom == true ? -1 : 1;
         ICard? best = null;
         double bestScore = double.NegativeInfinity;
         for (int i = 0; i < candidates.Count; i++)
         {
             var c = candidates[i];
-            var s = Score(c, ctxs, weights);
+            if (ReferenceEquals(c, reserved)) continue;
+            var s = direction * Score(c, ctxs, weights);
             // Stable tie-break: first candidate wins on equal score (matches
             // the legacy "first candidate" default).
             if (s > bestScore)

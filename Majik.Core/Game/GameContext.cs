@@ -137,6 +137,16 @@ public sealed class GameContext
         return view;
     }
 
+    /// <summary>How to value candidates at this private library pick. Other views carry no distribution.</summary>
+    public Decisions.LibraryDistributionPick? LibraryDistribution { get; private set; }
+
+    internal GameContext ForLibraryDistribution(Decisions.LibraryDistributionPick distribution)
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.LibraryDistribution = distribution;
+        return view;
+    }
+
     /// <summary>Marks <paramref name="activator"/> as announcing an activation
     /// until the returned scope is disposed (see <see cref="ActivatingPlayer"/>).</summary>
     /// <summary>CR 508.1 — the attack declaration <see cref="Self"/> is being

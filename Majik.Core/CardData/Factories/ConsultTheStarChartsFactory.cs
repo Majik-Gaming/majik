@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///      kicked). The controller picks via the registered
 ///      <see cref="IPlayerAgent.ChooseLibraryPickAsync"/>; the pre-agent
 ///      default keeps the first peeked card(s) (deterministic, matching
-///      <see cref="AnticipateFactory"/> / every look-and-pick factory).
+///      <c>Anticipate</c> / every look-and-pick factory).
 ///   4. Put the rest on the bottom of the library "in a random order".
 ///      Hidden information — the exact bottom order is unobservable, so v1
 ///      bottoms them in peek order (legal; the randomization is cosmetic).
@@ -54,7 +54,7 @@ namespace Majik.Core.CardData.Factories;
 ///   what is reachable; never throws.
 ///
 /// ## Analogues
-/// - Look-top-N + pick: <see cref="AnticipateFactory"/>.
+/// - Look-top-N + pick: <c>Anticipate</c>.
 /// - Kicker rider + resolve-time <c>WasKicked</c> branch:
 ///   <see cref="BurstLightningFactory"/>.
 ///
