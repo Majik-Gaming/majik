@@ -34,27 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the creature Battlefield → Exile (CR 701.21), then immediately moves
 ///   it Exile → Battlefield under its owner's control (CR 614). Token
 ///   blink defensively guards on <c>Zone == Exile</c> before the return.
-/// - <b>Rebound keyword marker</b>: <see cref="KeywordAbility"/>("Rebound")
-///   so oracle audits + future bot-decision layers can detect the keyword
-///   without scanning the spell-definition shape (matches the
-///   <see cref="DriftOfPhantasmsFactory"/> Transmute-marker convention).
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Rebound mechanic</b> (CR 702.88): "If you cast this spell from
-///   your hand, exile it as it resolves. At the beginning of your next
-///   upkeep, you may cast this card from exile without paying its mana
-///   cost." Requires:
-///     (1) a hand-source replacement on resolution (instead of routing
-///         Stack → Graveyard, route Stack → Exile when the spell was cast
-///         from hand — CR 702.88a), and
-///     (2) a delayed triggered ability registered on resolve that fires
-///         on the controller's next upkeep <see cref="Events.StepStartedEvent"/>
-///         and offers a free-cast prompt from exile (CR 702.88b).
-///   Neither half exists as a reusable primitive today. The flicker body
-///   is shape-correct without Rebound — when the engine surfaces the
-///   "cast from exile without paying" cost path, the marker keyword here
-///   becomes the wiring point. Tracked alongside Snapcaster Mage's "cast
-///   from graveyard" rider as a single "alternative-zone-cast" primitive.
+/// - Rebound uses the shared stack-exit replacement and upkeep cast (CR 702.88).
 /// </summary>
 [CardName("Ephemerate")]
 public static class EphemerateFactory
@@ -63,9 +43,8 @@ public static class EphemerateFactory
     public const string PrintedManaCost = "{W}";
 
     /// <summary>Construct Ephemerate as an Instant owned and controlled by
-    /// <paramref name="owner"/>. Attaches the Rebound keyword marker; the
-    /// resolve closure (flicker half only — Rebound rider deferred) is
-    /// produced by <see cref="BuildSpellDefinition"/>.</summary>
+    /// <paramref name="owner"/>. Attaches the marker consumed by the shared
+    /// rebound mechanism (CR 702.88).</summary>
     public static Instant Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
@@ -74,13 +53,7 @@ public static class EphemerateFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // Keyword marker — CR 702.88 (Rebound). Attached so oracle audits
-        // + KeywordRegistry consumers see the keyword without parsing the
-        // SpellDefinition. The actual Rebound rider is deferred (see
-        // class xmldoc "Deferred" gap).
-        // ----------------------------------------------------------------
-        card.AddAbility(new KeywordAbility("Rebound", card, owner));
+        card.AddAbility(new KeywordAbility(Keywords.Rebound.Keyword, card, owner));
 
         return card;
     }
@@ -96,9 +69,6 @@ public static class EphemerateFactory
     /// Build the <see cref="SpellDefinition"/> for Ephemerate. Same shape
     /// as <see cref="CloudshiftFactory.BuildSpellDefinition"/> — single
     /// 1..1 "target creature you control" + immediate exile/return body.
-    /// The Rebound exile-on-resolve rider is NOT modelled at this surface
-    /// (see class xmldoc — needs a reusable "alternative-zone-cast"
-    /// primitive shared with Snapcaster's grave-flashback).
     /// </summary>
     public static SpellDefinition BuildSpellDefinition(Player caster)
     {

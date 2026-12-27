@@ -12,6 +12,8 @@ internal sealed class SelfAttackEventGame : TriggerEventGame
 {
     internal override string Id => "self-attack";
 
+    internal override bool ItNamesSource => true;
+
     internal override IReadOnlyList<string> Heads => ["Whenever this creature attacks"];
 
     // Another creature attacks with it: its attack is no event of the source (CR 508.3a).

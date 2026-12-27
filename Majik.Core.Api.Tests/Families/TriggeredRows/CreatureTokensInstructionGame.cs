@@ -37,6 +37,16 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override string Id => "creature-tokens";
 
+    internal override bool MakesDamageCountedTokens(string words) =>
+        words.StartsWith("create that many ", StringComparison.Ordinal);
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        (MakesDamageCountedTokens(words) ? at.NoCombatDamageAmount(head) : null)
+        ?? (words.Contains(" creature token", StringComparison.Ordinal) && at is WatchedEntryEventGame
+            ? WatchedEntryEventGame.TokenEntersAgain(head) : null)
+        ?? (words == ExileCreatedTokensEffectGame.VariableWords && at is not YourCastEventGame
+            ? "CR 106.1, 601.2h: the instruction needs the mana paid for the actual cast." : null);
+
     internal override IReadOnlyList<string> Words =>
         [.. Wordings.Keys, ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords];
 

@@ -1,0 +1,2 @@
+Majik.Core/CardText/Families/TriggeredRows/MayPayRow.cs	Majik.Core.Api.Tests	class	Families.MaySacrificeInAGameTests	-	Project 349015819 U33 6a: sacrifice offer, move receipt, and continuation in games
+Majik.Core/Costs/SacrificeFilteredCost.cs	Majik.Core.Api.Tests	class	Families.MaySacrificeInAGameTests	-	Project 349015819 U33 6a: legal object and source incarnation at resolution

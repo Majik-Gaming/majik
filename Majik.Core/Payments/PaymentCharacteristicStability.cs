@@ -24,7 +24,8 @@ internal static class PaymentCharacteristicStability
     internal static bool IsFixed(Player payer, CharacteristicSet reads, PaymentReadInputs changes,
         bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null,
         bool payerPowerOnly = false, ViewSelector? selection = null, Permanent? reader = null,
-        CharacteristicSet counterWrites = PowerAndToughness | CharacteristicSet.Abilities, bool manaTriggers = false)
+        CharacteristicSet counterWrites = PowerAndToughness | CharacteristicSet.Abilities, bool manaTriggers = false,
+        bool localManaGrantsMayChange = false)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -160,6 +161,9 @@ internal static class PaymentCharacteristicStability
                 hasCopy |= part is LayerPart.Copy;
                 var writes = part.Changes;
                 var (exact, writesHaste, triggers, staticAbilities) = AbilityWrites(part);
+                if (localManaGrantsMayChange && definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } grant
+                    && IsLocalManaGrant(grant.Filter, part))
+                    exact = triggers = false;
                 var restrictsMana = part is LayerPart.Rule { Change: RuleChange.CantActivate { ExcludesManaAbilities: false } };
                 if (writes == CharacteristicSet.None && !restrictsMana) continue;
                 var formula = ManaCharacteristics.FormulaOf(part);
@@ -344,6 +348,21 @@ internal static class PaymentCharacteristicStability
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } => add.Added.OfType<AbilityDef.Static>(),
         LayerPart.Copy copy => copy.Spec.Values.Abilities.Select(ability => ability.Def).OfType<AbilityDef.Static>(),
         _ => [],
+    };
+
+    // These grants can disappear with a named granter, without changing any
+    // other ability or reading the identity of a different bearer (CR 611.3a).
+    private static bool IsLocalManaGrant(ObjectFilter filter, LayerPart part) =>
+        IsLocalToBearer(filter) && part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
+        && add.Added.All(ability => ability is Definitions.TapManaDef);
+
+    private static bool IsLocalToBearer(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype => true,
+        ObjectFilter.And(var first, var second) => IsLocalToBearer(first) && IsLocalToBearer(second),
+        ObjectFilter.Or(var first, var second) => IsLocalToBearer(first) && IsLocalToBearer(second),
+        ObjectFilter.Not(var inner) => IsLocalToBearer(inner),
+        _ => false,
     };
 
     private static bool OnlyGivesActivated(ContinuousEffectDef definition) => definition.Parts.All(OnlyGivesActivated);

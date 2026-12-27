@@ -960,17 +960,17 @@ public sealed class CharacteristicManaPaymentTests
     public void AnOpaqueReservationStillLeavesItsPermanentAsACharacteristicWitness()
     {
         using var game = new TestGame();
-        var arena = (Permanent)game.Place(game.Alice, "Arena of Glory");
+        var land = game.Place(game.Alice, new Land("Opaque Plains"));
         var verge = (Permanent)game.Place(game.Alice, "Hushwood Verge");
-        game.Services.Effects.Register(TypeEffects.AddSubtype(arena, CardSubtype.Plains));
-        game.AddMana(game.Alice, "R");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(land, CardSubtype.Plains));
 
-        var exert = arena.Abilities.OfType<ManaAbility>().Single(ability => ability.ExtraCost?.Mana != null);
-        var state = ManaPaymentState.Start(game.Alice).Advance(exert, ManaSpendContext.None).Single().After;
-        state.IsUnavailable(arena).Should().BeTrue();
+        var opaque = new ManaAbility(land, game.Alice, ManaCost.Parse("R"), null,
+            ManaAbilityCosts.Other("opaque cost", _ => { }));
+        var state = ManaPaymentState.Start(game.Alice).Advance(opaque, ManaSpendContext.None).Single().After;
+        state.IsUnavailable(land).Should().BeTrue();
         var controlsPlains = ManaRead.ControlsSubtype(verge, CardSubtype.Plains);
         ((ManaRead<bool>)controlsPlains.Target!).In(state).Should().BeTrue();
-        arena.IsTapped.Should().BeFalse();
+        land.IsTapped.Should().BeFalse();
     }
 
     [Fact]

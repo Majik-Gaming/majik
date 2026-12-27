@@ -35,10 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   registered on the target's <see cref="Creature.ActiveEffects"/>. The
 ///   default <c>expiresAtEndOfTurn = true</c> matches the printed "this
 ///   turn" rider (CR 514.2).
-/// - The <b>Rebound rider</b> (CR 702.88) is attached only as a
-///   <see cref="KeywordAbility"/>("Rebound") marker, matching the
-///   <see cref="StaggershockFactory"/> / <see cref="EphemerateFactory"/>
-///   convention (see "Deferred" below).
+/// - Rebound uses the shared stack-exit replacement and upkeep cast (CR 702.88).
 ///
 /// Card shape comes from the embedded JSON (<c>distortion-strike.json</c>)
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
@@ -51,21 +48,6 @@ namespace Majik.Core.CardData.Factories;
 /// On resolution the pump and the can't-be-blocked grant share a single
 /// resolution clause (CR 608.2e); both no-op when the target is no longer a
 /// creature on the battlefield (CR 608.2b — an illegal target fizzles).
-///
-/// ## Deferred (v1 gap)
-/// - <b>Rebound mechanic</b> (CR 702.88): "If you cast this spell from your
-///   hand, exile it as it resolves. At the beginning of your next upkeep,
-///   you may cast this card from exile without paying its mana cost."
-///   Requires (1) a cast-from-hand replacement that routes Stack → Exile
-///   instead of Stack → Graveyard on resolution (CR 702.88a), and (2) a
-///   delayed triggered ability registered on resolve that fires on the
-///   controller's next upkeep and offers a free-cast prompt from exile
-///   (CR 702.88b). Neither half exists as a reusable primitive today, so
-///   the rider is deferred and only the keyword marker is attached — the
-///   same posture as <see cref="StaggershockFactory"/> (the marker becomes
-///   the wiring point once the "cast from exile without paying" primitive
-///   lands). The pump + can't-be-blocked body is shape-correct without
-///   Rebound.
 /// </summary>
 [CardName("Distortion Strike")]
 public static class DistortionStrikeFactory
@@ -82,7 +64,7 @@ public static class DistortionStrikeFactory
 
     /// <summary>
     /// Build the card shape from the embedded JSON definition and attach the
-    /// Rebound keyword marker (CR 702.88 — rider deferred, see class xmldoc).
+    /// marker the shared rebound mechanism reads (CR 702.88).
     /// </summary>
     public static Sorcery Create(Player owner)
     {
@@ -91,11 +73,7 @@ public static class DistortionStrikeFactory
         var def = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Sorcery)CardDefinitionFactory.Build(def, owner);
 
-        // CR 702.88 — Rebound marker. The actual rider (exile-on-resolve +
-        // next-upkeep free cast from exile) is deferred; the marker is
-        // attached so oracle audits / KeywordRegistry consumers detect the
-        // keyword without inspecting the SpellDefinition shape.
-        card.AddAbility(new KeywordAbility("Rebound", card, owner));
+        card.AddAbility(new KeywordAbility(Keywords.Rebound.Keyword, card, owner));
 
         return card;
     }
@@ -104,9 +82,7 @@ public static class DistortionStrikeFactory
     /// Build the <see cref="SpellDefinition"/> used when Distortion Strike is
     /// cast. Single 1..1 "target creature" request, no modes, no X. On
     /// resolution: pump the target +1/+0 until end of turn (CR 514.2) and grant
-    /// it can't-be-blocked-this-turn (CR 509.1b). The Rebound
-    /// exile-on-resolve rider is NOT modelled at this surface (see class
-    /// xmldoc gap).
+    /// it can't-be-blocked-this-turn (CR 509.1b).
     /// </summary>
     /// <param name="resolver">Target resolver supplied by the caller's
     /// <see cref="GameContext"/> (chosen target → live game object).</param>

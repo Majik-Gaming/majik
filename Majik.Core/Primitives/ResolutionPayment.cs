@@ -92,6 +92,8 @@ public static class ResolutionPayment
             var subject = offer.Source ?? (offer.AtStake as ICard) ?? (offer.AtStake as Spells.ISpell)?.Card
                 ?? ctx.SourceCard ?? ctx.Source;
             var context = PaymentContext.For(payer);
+            if (offer.OtherCosts is [SacrificeFilteredCost { Resolving: true }])
+                context = context with { Resolution = ctx };
             // CR 106.4 — neither a spell's cost nor an ability's: mana with a
             // spend restriction does not pay it.
             var cost = CostOf(payer, mana, offer.OtherCosts, subject?.Name, offer.Spend, subject);

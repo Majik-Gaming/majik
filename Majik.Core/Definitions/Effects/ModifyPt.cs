@@ -45,6 +45,8 @@ public abstract partial record EffectDef
             Duration = duration;
         }
 
+        internal override bool ReadsAnnouncedX => Power == QuantityDef.AnnouncedX || Toughness == QuantityDef.AnnouncedX;
+
         public Affected Who { get; }
 
         public QuantityDef Power { get; }

@@ -143,6 +143,9 @@ public sealed record GameOptions
     /// </summary>
     internal bool UnprovedCardsArePlayable { get; init; } = CardRecords.ProvingGamesByDefault;
 
+    /// <summary>Lets a test exercise exhaustion by lowering the ordered mana search limit in this game.</summary>
+    internal int? OrderedManaSearchStateLimit { get; init; }
+
     /// <summary>Card definitions a deck card of these names is built from, ahead of its factory or its declared
     /// definition: how <c>replace-factories</c> compares a card's two builds in one run. Only tests and tools set it
     /// (<c>DefinitionOverrideGuardTests</c>).</summary>

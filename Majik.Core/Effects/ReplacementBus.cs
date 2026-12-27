@@ -777,6 +777,11 @@ public sealed class ReplacementBus
 
         if (typeof(TIntent) == typeof(DamageIntent)) Consider(ProtectionDamagePrevention.Instance);
         if (entering is { MdfcState: not null }) Consider(Keywords.DayboundEntry.Instance);
+        if (intent is Keywords.Rebound.Move { ToZone: Zones.ZoneType.Graveyard } resolving)
+        {
+            Consider(Keywords.Rebound.ExileOnResolution);
+            if (resolving.BuybackCompetes) Consider(Keywords.Rebound.ReturnForBuyback);
+        }
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
         if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
         {

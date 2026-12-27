@@ -107,9 +107,10 @@ public sealed partial class ManaPaymentResolver
             a is not ProjectedManaAbility { ManaGenerated.IsZero: true } &&
             ways.Any(plain => Helps(plain, pool, ProjectedManaAbility.CountsOf(a)))).ToList()).ToList();
         List<ManaSourceOption> listed;
+        var searchLimitReached = false;
         if (costed)
         {
-            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool);
+            listed = CostedSources(payer, cost, spend, candidates.Select(c => c.Card).ToList(), options, helpful, pool, out searchLimitReached);
         }
         else
         {
@@ -124,7 +125,11 @@ public sealed partial class ManaPaymentResolver
         // unavailable, so it announces no cost (#4075: the two agree).
         if (autoAvailable && !AutoPaysWithoutLife(payer, cost, exclude, spend))
             return new ManaPaymentOptions(listed, PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>()));
-        return new ManaPaymentOptions(listed, autoAvailable ? null : WhyNoAutoPay(payer, cost, spend, exclude),
+        var unavailable = autoAvailable ? null : searchLimitReached
+            ? new ManaPaymentProblem(ManaPaymentProblemKind.NeedsChoice, [],
+                "Automatic mana search reached its limit. Choose mana abilities to pay by hand.")
+            : WhyNoAutoPay(payer, cost, spend, exclude);
+        return new ManaPaymentOptions(listed, unavailable,
             autoAvailable ? AutoPayCosts(payer, cost, spend, exclude) : null);
     }
 

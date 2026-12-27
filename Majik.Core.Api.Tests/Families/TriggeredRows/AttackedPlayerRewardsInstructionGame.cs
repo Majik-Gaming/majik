@@ -12,6 +12,9 @@ internal sealed class AttackedPlayerRewardsInstructionGame : TriggerInstructionG
     internal const string Repeat = ". Each opponent attacking that player does the same";
 
     internal override string Id => "attacked-player-rewards";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) =>
+        at is not EnchantedPlayerAttackedEventGame ? "CR 508.6: the effect needs the directly attacked player to find their attackers." : null;
     internal override IReadOnlyList<string> Words => [Gold + Repeat, Zombie + Repeat];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)

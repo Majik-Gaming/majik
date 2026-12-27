@@ -1,0 +1,4 @@
+card	line	proved by	text
+Act of Treason	hash	f702f9487e7aa835	
+Act of Treason	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Act of Treason	1	family:spell-instruction(borrow-creature;gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn)	Gain control of target creature until end of turn. Untap that creature. It gains haste until end of turn.

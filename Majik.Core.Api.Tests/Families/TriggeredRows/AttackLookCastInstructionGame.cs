@@ -14,6 +14,8 @@ internal sealed class AttackLookCastInstructionGame : TriggerInstructionGame
         + "from among them without paying its mana cost. Put the rest on the bottom of your library in a random order";
 
     internal override string Id => "attack-look-cast";
+
+    internal override string? Excludes(TriggerEventGame at, string head, string words) => at.CannotChangeSource;
     internal override IReadOnlyList<string> Words => [Example];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)

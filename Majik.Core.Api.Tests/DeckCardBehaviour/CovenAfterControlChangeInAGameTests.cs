@@ -25,19 +25,10 @@ public sealed class CovenAfterControlChangeInAGameTests
         game.Place(qualifyingPlayer, "Grizzly Bears");
         if (!bobHasCoven) game.Place(game.Alice, "Shivan Dragon");
 
-        game.AddMana(game.Bob, "1W");
-        // Start after announcement. Act of Treason is still refused at cast
-        // time by #4229, so use the game's bound spell on the stack.
-        var context = game.Context(game.Bob);
-        var definition = context.SpellDefinitions!(treason, game.Bob);
-        definition.Should().NotBeNull();
-        IReadOnlyList<IReadOnlyList<object>> targets = [[sentinel]];
-        var effects = definition!.EffectFactory(new ChosenSpellParams(
-            null, null, targets, PaymentPlan.Empty, AllPlayers: game.Players, Caster: game.Bob));
-        var spell = game.PushSpell(game.Bob, treason, effects.ToArray());
-        spell.AnnouncedTargets = targets;
-        spell.RetargetRequests = definition.TargetRequests;
+        game.AddMana(game.Bob, "2R");
+        (await game.CastAsync(game.Bob, treason, sentinel)).Should().BeTrue();
         await game.ResolveAsync();
+        game.AddMana(game.Bob, "1W");
         sentinel.Owner.Should().BeSameAs(game.Alice);
         sentinel.Controller.Should().BeSameAs(game.Bob);
 

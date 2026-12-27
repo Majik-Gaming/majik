@@ -152,9 +152,15 @@ public sealed partial class ManaPaymentResolver
             var leaves = false;
             foreach (var ability in group.Abilities)
             {
-                if (MayRemoveUnspecifiedObject(ability)
-                    && (ManaPaymentState.IsOpaque(ability) || ManaPaymentState.SacrificeOf(ability) is null))
-                    return null;
+                if (MayRemoveUnspecifiedObject(ability))
+                {
+                    if (ManaPaymentState.IsOpaque(ability)) return null;
+                    if (ManaPaymentState.SacrificeOf(ability) is null)
+                    {
+                        if (ManaPaymentState.CardChoiceOf(ability, ability.Controller) is not { } choice) return null;
+                        (departing ??= new(ReferenceEqualityComparer.Instance)).UnionWith(choice.Eligible);
+                    }
+                }
                 leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
                     && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
             }
@@ -284,7 +290,7 @@ public sealed partial class ManaPaymentResolver
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
         bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds,
-        DamageBudget? damage, bool searchPaysLife)
+        DamageBudget? damage, bool searchPaysLife, Func<bool> canContinue)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
@@ -316,8 +322,10 @@ public sealed partial class ManaPaymentResolver
             var dropped = false;
             foreach (var state in states)
             {
+                if (!canContinue()) return [];
                 foreach (var option in options)
                 {
+                    if (!canContinue()) return [];
                     var paid = state.Paid + option.Price.Life;
                     var taken = state.Taken + option.Price.Life + option.Price.Damage;
                     var energy = state.Energy + option.Price.Energy;
@@ -366,8 +374,15 @@ public sealed partial class ManaPaymentResolver
                      .OrderBy(c => c.State.Used).ThenBy(c => c.State.Taken).ThenBy(c => c.State.Energy).ThenBy(c => c.State.Spent)
                      .ThenByDescending(c => c.State.Class.Strength).ThenBy(c => c.State.Paid))
         {
-            if (!kept.Exists(k => k.State.NoWorseThan(candidate.State) && k.State.Class.Covers(candidate.State.Class)))
-                kept.Add(candidate);
+            var covered = false;
+            foreach (var prior in kept)
+            {
+                if (!canContinue()) return [];
+                if (!prior.State.NoWorseThan(candidate.State) || !prior.State.Class.Covers(candidate.State.Class)) continue;
+                covered = true;
+                break;
+            }
+            if (!covered) kept.Add(candidate);
         }
         return kept.OrderBy(k => k.State.Used).ThenBy(k => k.State.Taken).ThenBy(k => k.State.Energy).ThenBy(k => k.State.Spent)
             .ThenBy(k => k.Found).Select(k => Steps(k.State)).ToList();

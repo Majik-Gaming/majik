@@ -17,6 +17,10 @@ internal sealed class YourCastEventGame : TriggerEventGame
 {
     internal override string Id => "your-cast";
 
+    internal override bool NamesPlayer(string head) => !head.StartsWith("Whenever you cast ", StringComparison.Ordinal);
+
+    internal static bool CountsSpellTargets(string head) => head == CastWithTargetsInAGameTests.Head;
+
     // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
     internal override IReadOnlyList<string> Heads =>
         [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell"),

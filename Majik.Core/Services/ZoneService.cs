@@ -76,7 +76,7 @@ public partial class ZoneService
     {
         ArgumentNullException.ThrowIfNull(card);
         if (!SacrificeChoice.CanSacrifice(payer ?? card.Controller ?? card.Owner, card, cause)) return;
-        ApplyMove(new ZoneMove(Revealed(card), ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause }, ZoneType.Battlefield);
+        ApplyMove(SacrificeMove(Revealed(card), cause), ZoneType.Battlefield);
     }
 
     /// <summary>CR 701.21a, 109.5 - the resolving ability's controller sacrifices <paramref name="cards"/>,
@@ -100,12 +100,21 @@ public partial class ZoneService
         var cause = new SacrificeCause(ctx.SourceCard ?? ctx.Source, IsCost: false);
         var moves = named
             .Where(n => SacrificeChoice.CanSacrifice(n.By, n.Card, cause))
-            .Select(n => new ZoneMove(n.Card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause })
+            .Select(n => SacrificeMove(n.Card, cause))
             .ToArray();
         if (moves.Length == 0) return false;
         await MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
         return true;
     }
+
+    // CR 118.12, 400.7j, 608.2h: the paid instruction may name the resulting object.
+    internal static ValueTask<IReadOnlyList<CommittedZoneMove>> SacrificeForPaymentAsync(SacrificePayment payment,
+        ICard card, ObjectRef expected, ResolutionContext ctx) =>
+        (payment.Payer.Game?.Services.Zones ?? ZoneServiceRegistry.Get(payment.Payer) ?? Game.GameBuilder.BuildDetached().Services.Zones)
+            .MoveCardsReportingAsync([SacrificeMove(card, payment.Cause) with { ExpectedObject = expected }], ctx);
+
+    private static ZoneMove SacrificeMove(ICard card, SacrificeCause cause) =>
+        new(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause };
 
     // CR 400.7, 704.3: the pass has already grouped every cause for this object.
     internal void MoveForStateCheck(ICard card, ZoneType from, ZoneType to, ObjectRef? expected, bool sacrificed = false)
@@ -197,6 +206,24 @@ public partial class ZoneService
             destination == ZoneType.Battlefield ? spell.Controller : null, false, null, attachment, false,
             destination == ZoneType.Battlefield ? spell.ChosenX : null,
             destination == ZoneType.Battlefield ? Definitions.PermanentCardGiftDef.EntryStamp(spell) : null);
+
+    // CR 608.2n, 616.1, 702.88a. Offer the ordinary graveyard move to all replacements.
+    internal async ValueTask MoveReboundingSpellAsync(Spells.Spell spell, ResolutionContext ctx)
+    {
+        RequireReportableMove();
+        var card = Revealed(spell.Card);
+        var physical = (Card)MoveIdentity(card);
+        if (physical.HeldBy?.Type != ZoneType.Stack) return;
+        var original = physical.Ref;
+        var transforms = physical.MdfcState?.TransformCount;
+        if (IntentFor(new ZoneMove(card, ZoneType.Graveyard), ZoneType.Stack) is not { } initial) return;
+        var intent = new Keywords.Rebound.Move(initial, spell.Controller, spell.ReturnToHandOnResolution);
+        var moves = await CommitReportingAsync([new(intent)], ctx).ConfigureAwait(false);
+
+        if (moves is [{ From: ZoneType.Stack, To: ZoneType.Exile, Original: var departed, Rebounded: true, Result: { } exiled }]
+            && departed == original)
+            Keywords.Rebound.Register(spell.Controller, physical, original, transforms, exiled);
+    }
 
     private ValueTask MoveCardAsync(
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
@@ -1274,7 +1301,9 @@ public partial class ZoneService
             // Cards placed in detached player zones can lack an assigned owner.
             // CR 110.2 — it enters the battlefield on its controller's side.
             var side = finalToZone == ZoneType.Battlefield ? card.Controller ?? owner : owner;
-            owner.Zones.MoveCard(card, fromZone, finalToZone, side.Zones);
+            // A spell can be in a different seat's stack list than its owner's.
+            var from = card is Card { HeldBy: Zone held } && held.Type == fromZone ? held.Player ?? owner : owner;
+            from.Zones.MoveCard(card, fromZone, finalToZone, side.Zones);
         }
     }
 

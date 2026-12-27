@@ -1,4 +1,6 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
@@ -18,6 +20,10 @@ internal static class ActivationCostRows
         // One permanent of a printed noun: "a creature" may be the source, "another creature" may not (CR 701.21a).
         new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null }),
     ];
+
+    // CR 205.3g, 701.21a. The subtype is enough, including on a nontoken artifact.
+    internal static readonly ActivationCostRow Treasure = new("sacrifice-treasure", static cost =>
+        cost is CostDef.Sacrifice { Count: 1, Group: null, Filter: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Treasure } });
 
     /// <summary>The further costs of <see cref="TargetedRemovalActivationFamily"/> and
     /// <see cref="TargetedDamageActivationFamily"/>, whose games pay them. A family takes
