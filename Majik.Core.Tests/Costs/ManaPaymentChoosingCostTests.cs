@@ -113,6 +113,80 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         problems.Should().BeEmpty();
     }
 
+    /// <summary>CR 601.2g-h. A payment that exists is found however early the search for the best one stops:
+    /// the plan is then the one the offer's question finds, so a spell that is offered can be paid.</summary>
+    [Theory]
+    [InlineData("{7}")]
+    [InlineData("{9}")]
+    [InlineData("{10}")]
+    public void AtTheLimitAnyLegalPaymentStandsInForTheBestOne(string symbols)
+    {
+        var stopped = 0;
+        foreach (var limit in new[] { 10, 12, 15, 25, 50, 200, 1_000 })
+        {
+            using var game = new TestGame(orderedManaSearchStateLimit: limit);
+            foreach (var name in new[] { "Worn Powerstone", "Bloom Tender", "Phyrexian Altar", "Signal Pest", "Citanul Hierophants",
+                "Grizzly Bears", "Grizzly Bears", "Grizzly Bears" })
+                Ready(game, name);
+            using var faults = EngineDiagnostics.Collect();
+            var cost = ManaCost.Parse(symbols);
+            var options = Options(game, cost);
+            var offered = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false, anyWitness: true);
+            if (offered is null) continue;
+            faults.Faults.Should().BeEmpty();
+            var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
+            plan.Should().NotBeNull($"the offer found a payment within {limit} states");
+            if (faults.Faults.Count > 0) stopped++;
+            Carries(game, plan!, cost).Should().BeTrue();
+        }
+        stopped.Should().BePositive("some limits stop the search for the best payment");
+    }
+
+    /// <summary>The grouped search against every order of every activation over the exact cards and mana, with
+    /// no grouping, bound or preference (CR 601.2g, 605.3a).</summary>
+    [Fact]
+    public void ChoosingCostsAgreeWithEveryOrderOfActivations()
+    {
+        string[] outlets = ["Phyrexian Altar", "Skirk Prospector", "Springleaf Drum", "Phyrexian Tower", "Heritage Druid",
+            "Holdout Settlement", "Arena of Glory"];
+        string[] others = ["Citanul Hierophants", "Rakdos Signet", "Graven Cairns", "Unknown Shores", "Fellwar Stone", "Reflecting Pool",
+            "Hushwood Verge", "Snow-Covered Forest", "Swamp", "Cavern of Souls", "Elvish Archdruid", "Llanowar Elves"];
+        string[] symbols = ["{B}{B}", "{G}{W}", "{3}", "{2}{R}", "{1}{U}", "{S}{R}", "{G/U}{G}", "{B}{R}{G}", "{W}{W}", "{4}", "{3}{B}{B}"];
+        var random = new System.Random(358591098);
+        var paid = 0;
+        var problems = new List<string>();
+        const int cases = 400;
+        for (var i = 0; i < cases; i++)
+        {
+            using var game = new TestGame(seed: i);
+            List<string> names = [outlets[i % outlets.Length]];
+            if (random.Next(3) == 0) names.Add(outlets[random.Next(outlets.Length)]);
+            for (var n = random.Next(4); n > 0; n--) names.Add(others[random.Next(others.Length)]);
+            foreach (var name in names) Ready(game, name);
+            for (var j = random.Next(1, 4); j > 0; j--)
+            {
+                var creature = CreatureAt(game, j);
+                if (random.Next(3) == 0) creature.AddSubtype(CardSubtype.Goblin);
+                if (random.Next(3) == 0) creature.AddSubtype(CardSubtype.Elf);
+                if (random.Next(4) == 0) creature.HasSummoningSickness = true;
+                if (random.Next(5) == 0) creature.Tap();
+                if (random.Next(4) == 0) creature.AddAbility(new ManaAbility(creature, game.Alice, ManaCost.Parse("{R}")));
+            }
+            if (random.Next(4) == 0) game.AddMana(game.Alice, "{G}");
+            var cost = ManaCost.Parse(symbols[random.Next(symbols.Length)]);
+            var options = Options(game, cost);
+            var exists = EveryOrderPays(game, options, cost);
+            if (exists) paid++;
+            var plan = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false);
+            var offered = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, cost, null, everySource: false, anyWitness: true);
+            if ((plan is not null) != exists || (offered is not null) != exists || plan is not null && !Carries(game, plan, cost))
+                problems.Add($"{i} {cost} [{string.Join(", ", names)}]: exists {exists}, plan {plan?.Count}, offer {offered?.Count}");
+        }
+        output.WriteLine($"{paid} payable and {cases - paid} unpayable boards");
+        paid.Should().BeInRange(50, cases - 50);
+        problems.Should().BeEmpty();
+    }
+
     [Fact]
     public void ACreatureCanTapFirstAndThenBeSacrificedInPreferenceOrder()
     {
@@ -177,6 +251,40 @@ public sealed class ManaPaymentChoosingCostTests(ITestOutputHelper output)
         (await Payment.ExecuteAsync(request.Cost, plan, context, game.Context())).Paid.Should().BeTrue();
         chosen.Zone.Should().Be(ZoneType.Graveyard);
         kept.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // The plan's own activations, objects and mana, one after the other.
+    private static bool Carries(TestGame game, List<IManaAbility> plan, ManaCost cost)
+    {
+        var state = ManaPaymentState.Start(game.Alice);
+        foreach (var step in plan)
+        {
+            var projected = step as ProjectedManaAbility;
+            var next = state.Advance(step, null, mana: projected?.ActivationPayment, objects: projected?.CostObjects)
+                .Select(advanced => advanced.After).FirstOrDefault();
+            if (next is null) return false;
+            state = next;
+        }
+        return state.Pool.CanPay(cost) && state.CanFinish(null);
+    }
+
+    private static bool EveryOrderPays(TestGame game, IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost)
+    {
+        var ids = new Dictionary<ICard, int>(ReferenceEqualityComparer.Instance);
+        string Ids(IEnumerable<ICard> cards) => string.Join(",", cards.Select(card =>
+            ids.TryGetValue(card, out var id) ? id : ids[card] = ids.Count).Order());
+        string Key(ManaPaymentState state) => $"{Ids(state.Tapped)}|{Ids(state.Unavailable)}|{state.HasPaidResource}|"
+            + string.Join(",", state.Pool.Units.Select(unit => $"{unit.Color}{unit.Snow}{unit.Restriction is null}").Order());
+        var open = new Queue<ManaPaymentState>([ManaPaymentState.Start(game.Alice)]);
+        var seen = new HashSet<string> { Key(open.Peek()) };
+        while (open.TryDequeue(out var state))
+        {
+            if (state.Pool.CanPay(cost)) return true;
+            foreach (var ability in options.SelectMany(group => group))
+                foreach (var (_, after) in state.Advance(ability, null, demand: cost.MaximumManaPayment))
+                    if (seen.Add(Key(after))) open.Enqueue(after);
+        }
+        return false;
     }
 
     private void Check(TestGame game, string source, int count, string symbols, bool payable, int cap)

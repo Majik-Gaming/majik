@@ -365,6 +365,8 @@ public sealed partial class ManaPaymentResolver
     private const int OrderedDepthLimit = 256;
     private static readonly AsyncLocal<int?> StateCap = new();
 
+    /// <summary>Whether a search stopped at its limit before it found any payment:
+    /// "no payment" is then no answer.</summary>
     internal sealed class SearchLimitStatus
     {
         internal bool Reached { get; set; }
@@ -715,9 +717,18 @@ public sealed partial class ManaPaymentResolver
         }
         if (exhausted)
         {
-            if (limitStatus is not null) limitStatus.Reached = true;
             ReportOrderedLimit(payer, cost, orderedStates, work);
-            return null;
+            // CR 601.2g-h. A payment found before the limit is legal. Only a
+            // cheaper one can have been missed. Without one, ask for any legal
+            // payment, as the offer did: that search merges more positions.
+            if (best is null && !firstWitness)
+                return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
+                    anyWitness: true, fixedDamage, openingReads, stateLimit, sourcesOnly, limitStatus);
+            if (best is null)
+            {
+                if (limitStatus is not null) limitStatus.Reached = true;
+                return null;
+            }
         }
         // Without a dependent characteristic read, place the life payments before damage.
         return best != null && plainGroups.Length > 0 && !preserveCostOrder && best.Exists(TakesResources)
@@ -897,7 +908,7 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial)) continue;
+                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial) && !exhausted) continue;
                 return false;
             }
             return true;
