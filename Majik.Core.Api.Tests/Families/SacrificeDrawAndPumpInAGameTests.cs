@@ -54,6 +54,7 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         var changeling = (Permanent)game.Place(game.Alice, "Universal Automaton");
         var fodder = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var outsider = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var rank = seats == 4 && pay ? Enumerable.Range(0, 100).Select(_ => Put(game, CardSubtype.Warrior)).ToArray() : [];
         var log = new DecisionLog();
         log.Attach(game.Game);
         var korPower = kor.GetEffectivePower();
@@ -78,6 +79,7 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         Assert.Equal(pay ? 4 : 2, both.GetEffectivePower());
         Assert.Equal(pay ? 3 : 1, changeling.GetEffectivePower());
         Assert.Equal(korPower + (pay ? 2 : 0), kor.GetEffectivePower());
+        Assert.All(rank, member => Assert.Equal((4, 4), (member.GetEffectivePower(), member.GetEffectiveToughness())));
         Assert.Equal(3, outsider.GetEffectivePower());
         Assert.Equal(!pay, combat.IsAttacking(fodder));
         Assert.Equal(pay ? ZoneType.Graveyard : ZoneType.Battlefield, fodder.Zone);
@@ -282,8 +284,8 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         var death = game.Place(game.Bob, "Falkenrath Noble");
         game.Place(game.Alice, "Forest", ZoneType.Hand);
         var draw = game.Place(game.Alice, "Psychosis Crawler");
-        var sacrifice = game.Place(game.Bob, "Mind Stone");
-        sacrifice.AddAbility(new TriggeredAbility(sacrifice, game.Bob, Triggers.OnAnyPlayerSacrifices()));
+        var sacrifice = game.Place(game.Bob, "Mayhem Devil");
+        game.Script(game.Bob).QueueTargets([game.Alice]);
         game.Script(game.Bob).QueueTargets([game.Alice]);
         game.Script(game.Alice).QueueYesNo(true);
         game.Script(game.Alice).QueueChoice(_ => [payment]);
@@ -300,10 +302,10 @@ public sealed class SacrificeDrawAndPumpInAGameTests
         LiveAttack.Announce(LiveAttack.Declare(game.Alice, game.Bob, warrior));
         await game.ResolveAsync();
 
-        Assert.Equal(3, seen.Count);
         Assert.Contains(death, seen);
         Assert.Contains(draw, seen);
         Assert.Contains(sacrifice, seen);
+        Assert.Equal(3, seen.Count);
     }
 
     [Theory]
