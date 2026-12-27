@@ -259,7 +259,7 @@ internal static class ManaRead
     internal static void ValidateTapCount(QuantityDef amount)
     {
         if (amount is not QuantityDef.OpponentsAttackedThisTurn)
-            throw new InvalidOperationException("Counted tap mana requires a quantity stable during payment; only opponents attacked this turn is supported.");
+            throw new InvalidOperationException("Counted tap mana requires a quantity stable during payment. Only opponents attacked this turn is supported.");
     }
 
     // CR 508.6, 800.4i, 605.3b. A mana payment neither declares attackers

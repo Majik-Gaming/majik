@@ -25,7 +25,7 @@ public sealed record CountedTapManaDef(QuantityDef Amount, ManaColor? Type = nul
 /// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price,
 /// damage rider or spending restriction.
 /// A <paramref name="Rider"/> is what happens when the mana the line adds is spent (CR 106.6a): each unit it makes
-/// carries it. <paramref name="SpendOnly"/> restricts what the fixed outputs may be spent on
+/// carries it. <paramref name="SpendOnly"/> restricts what the produced mana may be spent on
 /// (<see cref="SpendOnlyDef"/>, CR 106.4).
 /// <paramref name="Counted"/> has its own output and reads the amount as the ability resolves.
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).

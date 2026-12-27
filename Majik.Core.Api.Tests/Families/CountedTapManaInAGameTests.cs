@@ -319,7 +319,9 @@ public sealed partial class CountedTapManaInAGameTests(ITestOutputHelper output)
         }
 
         var fixedResult = Measure(fixedSources, countedSources);
+        var fixedPosition = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
         var countedResult = Measure(countedSources, fixedSources);
+        Assert.Equal(fixedPosition, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
         Assert.True(fixedResult.Result.Pays);
         Assert.True(fixedResult.Result.Impossible);
         Assert.Equal(fixedResult.Result, countedResult.Result);

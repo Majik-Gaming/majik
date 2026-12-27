@@ -1,3 +1,4 @@
+Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	Families.CountedTapManaInAGameTests	-	Resolve a stable tap count for its activating controller
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.CountedTapManaInAGameTests	-	Stable attack-history output and fixed-equivalent payment
 Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	Families.CountedTapManaInAGameTests	-	Counted tap definition in priority, payment, replay and forks
 Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	Families.CountedTapManaInAGameTests	-	Counted units preserve duration and restriction through replacement
