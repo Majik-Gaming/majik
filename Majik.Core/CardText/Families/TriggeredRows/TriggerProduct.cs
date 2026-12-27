@@ -281,6 +281,10 @@ internal static class TriggerProduct
 {
     internal static ImmutableArray<TriggerEventRow> Events { get; } = TriggeredLinePartition.Discover<TriggerEventRow>();
 
+    private static readonly Lazy<WatchedEventRoutes> Routes = new(() => WatchedEventRoutes.Build(Events, Grammar.Engine));
+
+    internal static bool AllowsNonpermanentHost(ReadOnlySpan<char> body) => Routes.Value.AllowsNonpermanentHost(body);
+
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
         TriggeredLinePartition.Discover<TriggerInstructionRow>();
 
@@ -401,10 +405,12 @@ internal static class TriggerProduct
         return TriggerOffer.None;
     }
 
+    internal static WatchedTriggerEventRow? WatchedOnly(TriggerDef trigger) => Routes.Value.For(trigger);
+
     internal static TriggerEventRow? EventOf(TriggerDef trigger)
     {
-        TriggerEventRow? found = null;
-        foreach (var row in Events)
+        TriggerEventRow? found = WatchedOnly(trigger);
+        foreach (var row in Routes.Value.Legacy)
         {
             if (!row.Matches(trigger)) continue;
             if (found is not null) throw new InvalidOperationException($"Event rows '{found.Id}' and '{row.Id}' match one trigger.");

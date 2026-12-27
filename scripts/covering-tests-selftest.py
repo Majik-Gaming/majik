@@ -30,6 +30,7 @@ import sys
 import tempfile
 import time
 import xml.etree.ElementTree
+from unittest.mock import patch
 
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
@@ -208,7 +209,7 @@ def select_cases():
     check(ct.collapse({("class", "A.B.C"), ("namespace", "A.B"), ("class", "A.X"), ("namespace", "A.B"), ("class", "AB.C")})
           == [("namespace", "A.B"), ("class", "A.X"), ("class", "AB.C")], "collapse: descendants of a namespace go, a prefix collision stays")
     lines = ct.render({"Majik.Core.Tests": {("class", "Zones.B"), ("class", "Zones.A"), ("namespace", "Costs")}})
-    check(lines == ["tools/test-slot.sh -- dotnet test Majik.Core.Tests --no-build --filter "
+    check(lines == ['tools/test-slot.sh --full "covering-tests.sh selected covering tests" -- dotnet test Majik.Core.Tests --no-build --filter '
                     "'FullyQualifiedName~Majik.Core.Tests.Costs.|FullyQualifiedName~Majik.Core.Tests.Zones.A.|FullyQualifiedName~Majik.Core.Tests.Zones.B.'"],
           f"render: one sorted line per project with the trailing dots ({lines})")
     check(ct.render({}) == [], "render: nothing selected prints nothing")
@@ -277,7 +278,7 @@ def replay(fx, rows, objects):
     filters = {}
     for command in ct.render(selection):
         prefix, expression, _ = command.split("'")
-        project = prefix.split()[4]
+        project = prefix.split(" -- dotnet test ", 1)[1].split()[0]
         filters.setdefault(project, []).extend(expression.split("|"))
     for want in fx["expect"]:
         key = ("class", want["class"])
@@ -473,7 +474,7 @@ MINI_TABLE = "\n".join([
     tsv("Majik.Core.Api.Tests/**/*.cs", "Majik.Core.Api.Tests", "touched", "-", "-", "a changed test runs"),
     "",
 ])
-SAFE_LINE = re.compile(r"^tools/test-slot\.sh -- dotnet test Majik(?:\.[A-Za-z0-9]+)+ --no-build --filter '[A-Za-z0-9_.~|]+'$")
+SAFE_LINE = re.compile(r"""^tools/test-slot\.sh --full "covering-tests\.sh selected covering tests" -- dotnet test Majik(?:\.[A-Za-z0-9]+)+ --no-build --filter '[A-Za-z0-9_.~|]+'$""")
 
 
 def write(root, rel, text="", binary=False):
@@ -552,7 +553,8 @@ def repo_checks(real_rows):
         write(root, ".github/workflows/b.yml", "name: example\n")
         status, out, err = repo.run()
         check(status == 0 and lines_of(out) == [
-            "tools/test-slot.sh -- dotnet test Majik.Core.Tests --no-build --filter 'FullyQualifiedName~Majik.Core.Tests.Zones.ZoneScanTests.'"],
+            'tools/test-slot.sh --full "covering-tests.sh selected covering tests" -- dotnet test Majik.Core.Tests --no-build --filter '
+            "'FullyQualifiedName~Majik.Core.Tests.Zones.ZoneScanTests.'"],
             f"a tooling diff selects the always rows ({out!r})")
         check(out.rstrip("\n").endswith(ct.LAST_LINE), "the output ends with the line saying a green selection certifies nothing")
         check(out.splitlines()[0].startswith("# 2 changed file(s) since "), f"the header counts the changed files ({out.splitlines()[0]!r})")
@@ -790,9 +792,9 @@ def launcher_checks(repo):
     line = next(line for line in lines_of(done.stdout) if "|" in line)
     run = subprocess.run([bash, "-c", line], capture_output=True, text=True, cwd=str(root), env=env, stdin=subprocess.DEVNULL)
     args = calls.read_text().splitlines()[1:] if calls.exists() else []
-    check(run.returncode == 0 and args == ["--", "dotnet", "test", "Majik.Core.Tests", "--no-build", "--filter",
-                                           line.split("'")[1]],
-          f"a pasted line reaches the wrapper unchanged with one --filter argument ({run.stderr!r})")
+    check(run.returncode == 0 and args == ["--full", "covering-tests.sh selected covering tests", "--",
+                                           "dotnet", "test", "Majik.Core.Tests", "--no-build", "--filter", line.split("'")[1]],
+          f"a pasted line reaches the wrapper with one reason and one filter ({run.stderr!r})")
 
 
 # ---- 5. the row files and the frozen old table ---------------------------------------
@@ -1244,6 +1246,12 @@ def wsl_cases():
 
 
 def card_run_cases():
+    with patch.object(ct.sys, "platform", "win32"), patch.object(ct.subprocess, "run") as run:
+        command = ["dotnet", "test", "Majik.Core.Api.Tests"]
+        ct.execute(ROOT, command, {"MAJIK_BASH": "bash"})
+        check(run.call_args[0][0] == ["bash", ct.SLOT, "--full", "card-guards.sh selected checks", "--", *command],
+              "card run: the Windows wrapper receives a reason for the named set")
+
     with tempfile.TemporaryDirectory(prefix="covering-tests-") as tmp:
         repo = make_repo(tmp)
         root = repo.root

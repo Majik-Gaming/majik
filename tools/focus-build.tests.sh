@@ -70,6 +70,12 @@ printf 'namespace Fixture.Tests; class TreeTests { [Fact] public void Test() => 
 cat >tools/test-slot.sh <<'SH'
 #!/usr/bin/env bash
 set -euo pipefail
+if [[ $1 == --full ]]; then
+    [[ $2 == 'focus-build.sh selected test classes' && $5 == test ]]
+    shift 2
+else
+    [[ $3 == build ]]
+fi
 [[ $# -ge 4 && $1 == -- && $2 == dotnet && $4 == Fixture.Tests/Fixture.Tests.csproj ]]
 [[ ${MAJIK_FOCUS_PROJECT-} == Fixture.Tests && ${MAJIK_FOCUS_KEY-} =~ ^[[:xdigit:]]{16}$ ]]
 case $3 in

@@ -18,7 +18,7 @@ added there) and tools/covering-tests/*.tsv (one new file for each branch, so tw
 branches never append at one point). This file only parses those rows,
 reads the diff, and prints. A path, a base or a table cell is never put on a command
 line unchecked: every name printed was matched against a strict identifier pattern
-first, and the line is one `tools/test-slot.sh -- dotnet test` command in single
+first, and the line is one `tools/test-slot.sh` command with a `dotnet test` filter in single
 quotes around characters from [A-Za-z0-9_.~|].
 
 A green selection never certifies a head: CI runs the full suite.
@@ -467,7 +467,7 @@ def collapse(targets):
     return sorted(keep, key=lambda kt: (kt[1], kt[0]))
 
 
-def render(selection):
+def render(selection, command=f'{SLOT} --full "covering-tests.sh selected covering tests" --'):
     """The pasteable lines: {project: [(kind, target)]} -> [str], one command per project
     (split between selectors when one would pass MAX_LINE characters)."""
     lines = []
@@ -479,7 +479,7 @@ def render(selection):
             if not TARGET_RE.fullmatch(target):
                 raise Problem(f"refusing to print target '{show(target)}'")
             clauses.append(f"FullyQualifiedName~{project}.{target}.")
-        head = f"{SLOT} -- dotnet test {project} --no-build --filter '"
+        head = f"{command} dotnet test {project} --no-build --filter '"
         chunk = []
         for clause in clauses:
             if chunk and len(head) + len("|".join(chunk + [clause])) + 1 > MAX_LINE:
@@ -1234,7 +1234,7 @@ def remote_lines(root, mb, paths, rows, projects):
     """The covering selection of a diff as tools/test-remote.sh lines, for the changes a card run does not see."""
     notes = []
     selection = selection_of(lambda p: read_text(pathlib.Path(root) / p), paths, rows, projects, notes)
-    return [line.replace(f"{SLOT} -- ", f"{REMOTE} -- ", 1) for line in render(selection)]
+    return render(selection, command=f"{REMOTE} --")
 
 
 def execute(root, command, env):
@@ -1244,7 +1244,7 @@ def execute(root, command, env):
         shell = env.get("MAJIK_BASH")
         if not shell:
             raise Problem(f"run this through {CARDS_COMMAND}", 2)
-        command = [shell, SLOT, "--", *command]
+        command = [shell, SLOT, "--full", "card-guards.sh selected checks", "--", *command]
     return subprocess.run(command, cwd=root, env=env, stdin=subprocess.DEVNULL).returncode
 
 
