@@ -697,10 +697,6 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return false;
     }
 
-    /// <summary>Greedy pick of untapped mana sources to cover <paramref name="cost"/>.
-    /// Returns null when the cost can't be paid from current untapped lands.
-    /// Pure (doesn't tap anything) — engine's ManaPaymentResolver does the
-    /// actual tapping once the payment commits.</summary>
     /// <summary>
     /// CR 605.3a / 302.6 — the mana abilities of <paramref name="p"/> that can
     /// be activated now, read through the layers (CR 305.7). A summoning-sick
@@ -739,6 +735,17 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(p => !p.IsTapped)
             .Where(p => HasActivatableManaAbility(p, spend))
             .ToList();
+
+        // One activation may supply several pips, but it still spends the source once (CR 106.1, 605.3a).
+        // Ask the payment search when one source can make more than one mana. The single-pip
+        // estimate below cannot compare a counted output with the other abilities on that source.
+        if (cost.CheapestTotal > 1 && cost.PhyrexianPips.Count == 0
+            && pool.Any(p => ActivatableManaAbilities(p, spend).Any(a => a.ManaGenerated.CheapestTotal > 1)))
+        {
+            var resolver = Majik.Core.Payments.PaymentContext.For(self).Search;
+            if (resolver.TryAutoSelectSources(self, cost, out var payment, exclude: null, spend))
+                return payment.Sources.Distinct().ToList();
+        }
 
         var picked = new List<ICard>();
         var used = new HashSet<Permanent>();
