@@ -226,18 +226,41 @@ public sealed partial class TurnHexproofInAGameTests
     {
         using var game = NewGame(2);
         game.SetTurn(game.Alice);
-        var silencer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var ally = (Permanent)game.Place(game.Alice, Host);
-        var silence = AbilityEffects.PermanentsLoseAll(silencer, ObjectFilter.Is(CardSubtype.Spacecraft));
-        if (removalFirst) game.Services.Effects.Register(silence);
+        ContinuousEffect? silence = null;
+        if (removalFirst) silence = Silence(game, ObjectFilter.Is(CardSubtype.Spacecraft));
         var raider = BuildSource(game, game.Alice, Raider, RaiderLine);
-        if (!removalFirst) game.Services.Effects.Register(silence);
+        if (!removalFirst) silence = Silence(game, ObjectFilter.Is(CardSubtype.Spacecraft));
         HasHexproof(raider, false);
         HasHexproof(ally, false);
 
-        game.Services.Effects.Unregister(silence);
+        game.Services.Effects.Unregister(silence!);
         HasHexproof(raider, true);
         HasHexproof(ally, true);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void AGroupMemberThatLosesAllAbilitiesKeepsOnlyALaterGrant(bool removalFirst)
+    {
+        using var game = NewGame(2);
+        game.SetTurn(game.Alice);
+        var ally = (Permanent)game.Place(game.Alice, "Hill Giant");
+        if (removalFirst) Silence(game, ObjectFilter.Is(CardSubtype.Giant));
+        BuildSource(game, game.Alice, Raider, RaiderLine);
+        if (!removalFirst) Silence(game, ObjectFilter.Is(CardSubtype.Giant));
+
+        HasHexproof(ally, removalFirst);
+    }
+
+    // CR 613.7a: a static ability's effect has its source's timestamp, so the source's entry orders the two.
+    private static ContinuousEffect Silence(TestGame game, ObjectFilter affected)
+    {
+        var silencer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var silence = AbilityEffects.PermanentsLoseAll(silencer, affected);
+        game.Services.Effects.Register(silence);
+        return silence;
     }
 
     [Theory]
