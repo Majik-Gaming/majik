@@ -163,6 +163,100 @@ public sealed class PhasedBattlefieldInAGameTests
         Assert.Same(exiled, Assert.Single(game.Game.ExiledWith(identity)));
     }
 
+    // Every ordinary read answers from the same set, whatever happened to the list.
+    private static void ReadsAgree(TestGame game)
+    {
+        foreach (var player in game.Players)
+        {
+            var battlefield = player.Zones.Battlefield;
+            var present = battlefield.RetainedCardsView.Where(c => c is not Permanent { IsPhasedOut: true }).ToArray();
+            Assert.Equal(present.Length, battlefield.Count);
+            Assert.Equal(present, battlefield.CardsView);
+            Assert.Equal(present, battlefield.GetCards());
+            Assert.All(battlefield.RetainedCardsView, c => Assert.Equal(present.Contains(c), battlefield.ContainsCard(c)));
+        }
+    }
+
+    // CR 400.7, 702.26n, 800.4a. Rules can move an object that is phased out. The move ends the
+    // object and its status before the list lets the card go, and the new object is phased in.
+    [Theory]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Hand)]
+    [InlineData(ZoneType.Graveyard)]
+    [InlineData(ZoneType.Library)]
+    public void AMoveOfAPhasedPermanentLeavesTheOtherReadsRight(ZoneType destination)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        var moved = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var stays = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var token = (Permanent)TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        foreach (var permanent in new[] { moved, stays, token }) permanent.SetPhasedStatus(new(game.Alice.Id));
+        ReadsAgree(game);
+
+        game.Services.Zones.MoveCard(moved, ZoneType.Battlefield, destination);
+        ReadsAgree(game);
+        game.Services.Zones.MoveCard(token, ZoneType.Battlefield, destination);
+        ReadsAgree(game);
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView);
+
+        game.Services.Zones.MoveCard(moved, destination, ZoneType.Battlefield);
+        Assert.False(moved.IsPhasedOut);
+        ReadsAgree(game);
+        stays.SetPhasedStatus(null);
+        ReadsAgree(game);
+        Assert.Same(game.Alice.Zones.Battlefield.RetainedCardsView, game.Alice.Zones.Battlefield.CardsView);
+    }
+
+    [Fact]
+    public void AControlChangeKeepsTheStatusOnBothLists()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Bob, "Island");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        bear.SetPhasedStatus(new(game.Alice.Id));
+        ReadsAgree(game);
+
+        bear.ChangeController(game.Bob);
+        ReadsAgree(game);
+        Assert.Contains(bear, game.Bob.Zones.Battlefield.RetainedCardsView);
+        Assert.Equal(new PhasedStatus(game.Alice.Id), bear.Phasing);
+        bear.SetPhasedStatus(null);
+        ReadsAgree(game);
+    }
+
+    // CR 734.1. The status itself is what is taken back, with the place in the list.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AReversedPaymentTakesTheStatusBack(bool phasedBefore)
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Forest");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var giant = (Permanent)game.Place(game.Alice, "Hill Giant");
+        PhasedStatus? status = phasedBefore ? new(game.Alice.Id) : null;
+        bear.SetPhasedStatus(status);
+        var before = StateFingerprint.Of(game.Players, null, 0);
+        ReadsAgree(game);
+        var saved = Assert.IsType<PaidCosts>(PaidCosts.Remember(
+            TotalCost.Of([AdditionalCost.PayLife(2)], game.Alice, ManaSpendContext.None), PaymentPlan.Empty, new(game.Alice)));
+
+        bear.SetPhasedStatus(phasedBefore ? null : new(game.Bob.Id));
+        giant.SetPhasedStatus(new(game.Alice.Id));
+        ReadsAgree(game);
+        Assert.NotEqual(before, StateFingerprint.Of(game.Players, null, 0));
+        game.Services.Zones.MoveCard(bear, ZoneType.Battlefield, ZoneType.Exile);
+        ReadsAgree(game);
+        saved.Undo();
+
+        ReadsAgree(game);
+        Assert.Equal(status, bear.Phasing);
+        Assert.False(giant.IsPhasedOut);
+        Assert.Equal(before, StateFingerprint.Of(game.Players, null, 0));
+    }
+
     [Fact]
     public void DepartingOwnerTakesAPhasedPermanentFromItsControllersListSilently()
     {

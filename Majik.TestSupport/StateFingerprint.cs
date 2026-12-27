@@ -10,7 +10,7 @@ namespace Majik.TestSupport;
 /// before and after, and readable when it is not. Life and counters, floating
 /// mana, every zone in order (hand and battlefield by card state then identity, CR 402.3),
 /// what each permanent carries, the monarch and the initiative, the stack and
-/// the waiting triggers.
+/// the waiting triggers. A phased-out permanent is listed with the seat it returns for (CR 702.26a).
 /// </summary>
 public static class StateFingerprint
 {
@@ -36,7 +36,7 @@ public static class StateFingerprint
                 .AppendLine("]");
             foreach (var zone in Zones)
             {
-                var cards = player.Zones.GetZone(zone).GetCards().Select(Describe).ToList();
+                var cards = player.Zones.GetZone(zone).RetainedCardsView.Select(Describe).ToList();
                 if (cards.Count == 0) continue;
                 // #6042. A replay can assign new IDs. Compare the original and its tokens
                 // separately, then their state. Only indistinguishable cards need the ID
@@ -87,6 +87,13 @@ public static class StateFingerprint
         if (permanent.Controller is { } controller) text.Append(" (").Append(controller.Name).Append(')');
         var goaders = Majik.Core.Game.Game.GoadersOf(permanent);
         if (goaders != 0) text.Append(" goad ").Append(goaders);
+        if (permanent.Phasing is { } phasing)
+        {
+            text.Append(" phased out for ").Append(permanent.Owner?.Game?.Players
+                .FirstOrDefault(p => p.Id == phasing.ReturnControllerId)?.Name ?? "nobody");
+            if (phasing.IndirectRoot is { } root)
+                text.Append(" with ").Append(permanent.Owner?.Game?.TryGetRetained(root)?.Name ?? "nothing");
+        }
         return new(card.Name, permanent.IsToken, text.ToString(), id);
     }
 }

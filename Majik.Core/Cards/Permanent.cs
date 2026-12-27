@@ -41,7 +41,7 @@ public class Permanent : Card
         var before = Phasing;
         if (before == status) return;
         State.SetPhasing(status);
-        if (before.HasValue != status.HasValue) held.PhasedMembershipChanged(status.HasValue);
+        if (before.HasValue != status.HasValue) held.PhasedStatusChanged(status.HasValue);
     }
 
     /// <summary>CR 110.5, 710.4. The status belongs to this battlefield object.</summary>

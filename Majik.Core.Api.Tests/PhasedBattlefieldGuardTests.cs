@@ -25,38 +25,60 @@ public sealed class PhasedBattlefieldGuardTests
         Assert.Empty(readings);
     }
 
-    [Fact]
-    public void RetainedReadsAreLimitedToMaintenanceAndPhasingHasNoProducer()
+    // Every use, declarations and comments included, so a new one in a file that has some is seen too.
+    private static readonly Dictionary<string, (string Pattern, string Question, (string File, int Uses)[] Expected)> Uses = new()
     {
-        // Count each access, including declarations. A new caller in an
-        // existing file must justify the exception too (CR 702.26b, d).
-        var expected = new Dictionary<string, int>(StringComparer.Ordinal)
-        {
-            ["Majik.Core/Cards/Permanent.cs"] = 2,
-            ["Majik.Core/Cards/PermanentState.cs"] = 1,
-            ["Majik.Core/Game/Game.cs"] = 3,
-            ["Majik.Core/Game/Game.Leaving.cs"] = 1,
-            ["Majik.Core/Game/Proposals/PaidCosts.cs"] = 3,
-            ["Majik.Core/Game/TurnDriver.cs"] = 1,
-            ["Majik.Core/Simulation/GameStateCloner.cs"] = 2,
-            ["Majik.Core/Simulation/StandingRegistrations.cs"] = 2,
-            ["Majik.Core/Zones/IZone.cs"] = 1,
-            ["Majik.Core/Zones/Zone.cs"] = 3,
-        };
-        var identifiers = new Regex(@"\b(?:RetainedCardsView|TryGetRetained|SetPhasedStatus|SetPhasing)\b",
-            RegexOptions.CultureInvariant);
+        ["retained reads"] = (@"\b(?:RetainedCardsView|TryGetRetained)\b", """
+            A read of the battlefield asks one of two questions. Which one is yours?
+              1. Which permanents are there under the rules? A phased-out one is not (CR 702.26b).
+                 Use CardsView, GetCards, Count, ContainsCard or Game.TryGet. Nearly every read is this one.
+              2. Which objects does the zone hold? Only what copies the game, takes an action back (CR 734.1),
+                 cleans up (CR 514.2) or removes what a leaving player owns (CR 702.26k, 800.4a) asks this.
+                 Use RetainedCardsView or Game.TryGetRetained, cite the rule there and change the count here.
+            """,
+            [
+                ("Majik.Core/Game/Game.cs", 3),
+                ("Majik.Core/Game/Game.Leaving.cs", 1),
+                ("Majik.Core/Game/Proposals/PaidCosts.cs", 3),
+                ("Majik.Core/Game/TurnDriver.cs", 1),
+                ("Majik.Core/Simulation/GameStateCloner.cs", 2),
+                ("Majik.Core/Simulation/StandingRegistrations.cs", 2),
+                ("Majik.Core/Zones/IZone.cs", 1),
+                ("Majik.Core/Zones/Zone.cs", 3),
+            ]),
+        ["changes of the phased status"] = (@"\b(?:SetPhasedStatus|SetPhasing)\b", """
+            Nothing in the game may phase a permanent yet: layers, triggers, combat, attachments and the untap step
+            do not know the status. The one phase operation (CR 502.1, 702.26) will be the only caller.
+            """,
+            [
+                ("Majik.Core/Cards/Permanent.cs", 2),
+                ("Majik.Core/Cards/PermanentState.cs", 1),
+            ]),
+    };
+
+    [Theory]
+    [InlineData("retained reads")]
+    [InlineData("changes of the phased status")]
+    public void EveryUseIsKnown(string kind)
+    {
+        var (pattern, question, expected) = Uses[kind];
+        var identifiers = new Regex(pattern, RegexOptions.CultureInvariant);
         var root = Ratchet.RepoRoot();
-        var actual = new Dictionary<string, int>(StringComparer.Ordinal);
+        var known = expected.ToDictionary(row => row.File, row => row.Uses, StringComparer.Ordinal);
+        var found = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var project in new[] { "Majik.Core", "Majik.Core.Api", "Majik.Bot", "Majik.Server" })
         foreach (var file in Directory.EnumerateFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories))
         {
             var relative = Path.GetRelativePath(root, file).Replace('\\', '/');
             if (relative.Split('/').Any(part => part is "bin" or "obj")) continue;
             var count = identifiers.Count(File.ReadAllText(file));
-            if (count != 0) actual.Add(relative, count);
+            if (count != 0) found.Add(relative, count);
         }
 
-        Assert.Equal(expected.OrderBy(pair => pair.Key, StringComparer.Ordinal),
-            actual.OrderBy(pair => pair.Key, StringComparer.Ordinal));
+        var differences = found.Keys.Union(known.Keys).Order(StringComparer.Ordinal)
+            .Where(file => found.GetValueOrDefault(file) != known.GetValueOrDefault(file))
+            .Select(file => $"  {file}: {found.GetValueOrDefault(file)} uses, {known.GetValueOrDefault(file)} known")
+            .ToArray();
+        Assert.True(differences.Length == 0, $"{kind}:\n{string.Join('\n', differences)}\n{question}");
     }
 }

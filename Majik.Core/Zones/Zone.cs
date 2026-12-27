@@ -54,7 +54,7 @@ public class Zone : IZone
     public int Count => _readOverride switch
     {
         null => _cards.Count,
-        PhasedBattlefield phased => _cards.Count - phased.HiddenCount,
+        PhasedBattlefield phased => View(phased).Count,
         _ => ProjectedCards?.Count ?? _cards.Count,
     };
 
@@ -96,44 +96,44 @@ public class Zone : IZone
     IReadOnlyList<ICard> IZone.RetainedCardsView => RetainedCardsView;
 
     // CR 702.26b-d. Status changes keep the card in this list, at its old index.
-    // Invalidate in constant time; the first visible enumeration rebuilds in
-    // retained order, with no extra work for later indices or enumerations.
-    internal void PhasedMembershipChanged(bool phasedOut)
+    // Forget the view in constant time; the first read makes it again in retained
+    // order, with no extra work for later indices or enumerations.
+    internal void PhasedStatusChanged(bool phasedOut)
     {
-        if (phasedOut)
-        {
-            var phased = (PhasedBattlefield)(_readOverride ??= new PhasedBattlefield());
-            phased.HiddenCount++;
-            phased.Present = null;
-        }
-        else if (_readOverride is PhasedBattlefield phased)
-        {
-            if (--phased.HiddenCount == 0) _readOverride = null;
-            else phased.Present = null;
-        }
+        if (_readOverride is PhasedBattlefield phased) phased.Present = null;
+        else if (phasedOut) _readOverride = new PhasedBattlefield();
     }
 
-    private void MembershipChanged(ICard card, bool added)
+    private void MembershipChanged(ICard card)
     {
-        if (Type != ZoneType.Battlefield) return;
-        if (card is Permanent { IsPhasedOut: true }) PhasedMembershipChanged(added);
-        else if (_readOverride is PhasedBattlefield phased) phased.Present = null;
+        if (Type == ZoneType.Battlefield) PhasedStatusChanged(card is Permanent { IsPhasedOut: true });
     }
 
+    // The permanents are asked, not counted as they come and go: a move ends the
+    // object, and its status with it, before the list lets the card go (CR 400.7).
+    private IReadOnlyList<ICard> View(PhasedBattlefield phased)
+    {
+        if (phased.Present is { } existing) return existing;
+        var hidden = 0;
+        foreach (var card in _cards)
+            if (card is Permanent { IsPhasedOut: true }) hidden++;
+        if (hidden == 0)
+        {
+            _readOverride = null;
+            return _cards;
+        }
+
+        var present = new ICard[_cards.Count - hidden];
+        var index = 0;
+        foreach (var card in _cards)
+            if (card is not Permanent { IsPhasedOut: true }) present[index++] = card;
+        return phased.Present = present;
+    }
+
+    // There from the first permanent that phases out to the first read that finds none.
     private sealed class PhasedBattlefield
     {
-        public int HiddenCount { get; set; }
         public ICard[]? Present { get; set; }
-
-        public IReadOnlyList<ICard> View(List<ICard> cards)
-        {
-            if (Present is { } existing) return existing;
-            var present = new ICard[cards.Count - HiddenCount];
-            var index = 0;
-            foreach (var card in cards)
-                if (card is not Permanent { IsPhasedOut: true }) present[index++] = card;
-            return Present = present;
-        }
     }
 
     // CR 401.4, 701.20d. The order was judged against the current prefix. Update that prefix in place
@@ -220,7 +220,7 @@ public class Zone : IZone
         if (removed)
         {
             _cards.RemoveAt(index);
-            MembershipChanged(card, added: false);
+            MembershipChanged(card);
             if (card is Card held && ReferenceEquals(held.HeldBy, this))
             {
                 held.HeldBy = null;
@@ -255,8 +255,8 @@ public class Zone : IZone
     {
         if (ReferenceEquals(this, to) || !_cards.Remove(card)) return;
         to._cards.Add(card);
-        MembershipChanged(card, added: false);
-        to.MembershipChanged(card, added: true);
+        MembershipChanged(card);
+        to.MembershipChanged(card);
         card.HeldBy = to;
     }
 
@@ -282,7 +282,7 @@ public class Zone : IZone
         if (Type != ZoneType.Battlefield) return;
         _readOverride = null;
         foreach (var card in _cards)
-            if (card is Permanent { IsPhasedOut: true }) PhasedMembershipChanged(phasedOut: true);
+            MembershipChanged(card);
     }
 
     public bool ContainsCard(ICard card)
@@ -301,7 +301,7 @@ public class Zone : IZone
     public IReadOnlyList<ICard> CardsView => _readOverride switch
     {
         null => _cards,
-        PhasedBattlefield phased => phased.View(_cards),
+        PhasedBattlefield phased => View(phased),
         _ => ProjectedCards ?? _cards,
     };
 
@@ -365,17 +365,14 @@ public class Zone : IZone
         using var placement = Type == ZoneType.Battlefield ? Primitives.Fx.ChangeTogether(_player) : null;
         if (index is { } at) _cards.Insert(Math.Clamp(at, 0, _cards.Count), card);
         else _cards.Add(card);
+        MembershipChanged(card);
         if (card is Card held)
         {
             held.HeldBy = this;
             held.RemovedFrom = null;
         }
         card.SetZone(Type);
-        if (Type == ZoneType.Battlefield)
-        {
-            MembershipChanged(card, added: true);
-            JoinTheGamesLayers(card);
-        }
+        if (Type == ZoneType.Battlefield) JoinTheGamesLayers(card);
     }
 
     /// <summary>
