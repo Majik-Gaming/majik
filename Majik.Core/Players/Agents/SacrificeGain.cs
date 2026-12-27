@@ -162,24 +162,12 @@ public static class SacrificeGain
             if (context.SourceHasLeft && change.Who is Affected.ThisObject) return 0;
             return TurnChangeGain(change, source, self, self.Game?.Players ?? [self], new([fodder], 1, 1), out _);
         }
-        return effect switch
-        {
-            EffectDef.Sequence sequence => sequence.Steps.Sum(step => OfResolution(step, context, fodder)),
-            EffectDef.Draw draw => CreatureSacrificeActivationPolicy.PointsPerCard * Math.Max(0,
-                draw.Count is QuantityDef.SacrificedPower ? fodder.GetEffectivePower() : draw.Count.Evaluate(context)),
-            EffectDef.GainLife life => life.Amount.Evaluate(context),
-            EffectDef.LibraryLook look => Math.Min(look.Count.Evaluate(context), self.Zones.Library.Count),
-            EffectDef.PutCounters put when put.Counter == CounterType.PlusOnePlusOne =>
-                CreatureSacrificeActivationPolicy.CounterBonus * put.Count
-                * put.Who.Resolve(context).OfType<Permanent>().Count(p => p.Controller == self && p != fodder),
-            EffectDef.CreatePredefinedTokens { Creator: null } tokens =>
-                tokens.Count.Evaluate(context) * CreatureSacrificeActivationPolicy.PointsPerCard,
-            _ when effect.DescribePaymentBenefit() is { Helps: false, Temporary: false } harm =>
-                harm.Who.Resolve(context).OfType<Permanent>()
+        return effect.ResolutionSacrificeValue(context, fodder)
+            ?? (effect.DescribePaymentBenefit() is { Helps: false, Temporary: false } harm
+                ? harm.Who.Resolve(context).OfType<Permanent>()
                     .Where(p => p.Controller != self && RequiredTargetsPolicy.Touches(harm, p) && !SacrificeSituation.IsDoomed(p))
-                    .Sum(SacrificeTradePolicy.Value),
-            _ => 0,
-        };
+                    .Sum(SacrificeTradePolicy.Value)
+                : 0);
     }
 
     /// <summary>What the spell <paramref name="card"/> buys, its sacrifice sentence aside.</summary>
