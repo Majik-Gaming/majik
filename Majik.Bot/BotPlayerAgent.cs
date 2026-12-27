@@ -445,6 +445,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         {
             var candidates = req.Candidates ?? Array.Empty<object>();
             if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return recipient;
+            if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return mana;
 
             // CR 603.12 / 701.21 — a reflexive "you may" trade and a choice of
             // which permanent to sacrifice: the shared policy both bot agents

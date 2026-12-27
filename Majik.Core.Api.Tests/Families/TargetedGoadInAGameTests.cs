@@ -335,7 +335,7 @@ public sealed class TargetedGoadInAGameTests
             yield return line.Replace("goad", "you may goad", StringComparison.Ordinal);
             yield return line.Replace("target creature", "another target creature", StringComparison.Ordinal);
             yield return line.Replace("target creature", "target creature an opponent controls", StringComparison.Ordinal);
-            yield return line.Replace("target creature", "up to two target creatures", StringComparison.Ordinal);
+            yield return line.Replace("target creature", "up to two target artifacts", StringComparison.Ordinal);
             yield return line.Replace("creature.", "creature until end of turn.", StringComparison.Ordinal);
             yield return line.Replace("creature.", "creature, then draw a card.", StringComparison.Ordinal);
         }

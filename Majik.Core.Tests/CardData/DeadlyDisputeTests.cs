@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -13,14 +12,14 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="DeadlyDisputeFactory"/> — Instant {1}{B}.
+/// Tests for Deadly Dispute — Instant {1}{B}.
 ///
 /// "As an additional cost to cast this spell, sacrifice an artifact or
 ///  creature. Draw two cards and create a Treasure token."
 ///
 /// Covers:
 ///   - Identity (Instant, {1}{B}, black, owner / controller) +
-///     NamedCardFactory dispatch (built from the embedded JSON definition).
+///     NamedCardFactory dispatch through the registered definition.
 ///   - SpellDefinition shape:
 ///     <see cref="SacrificeAnArtifactOrCreatureAdditionalCost"/> additional
 ///     cost (CR 601.2f), no modes, no X, no target requests.
@@ -89,10 +88,12 @@ public class DeadlyDisputeTests
     [Fact]
     public void SpellDefinition_DeclaresSacArtifactOrCreatureCost_NoTargets()
     {
-        var def = DeadlyDisputeFactory.BuildSpellDefinition(_alice);
+        using var game = new TestGame();
+        var spell = game.Place(game.Alice, "Deadly Dispute", ZoneType.Hand);
+        var def = game.Context().SpellDefinitions!(spell, game.Alice)!;
 
         def.AdditionalCostsOrEmpty.Should().ContainSingle()
-            .Which.Should().BeOfType<SacrificeAnArtifactOrCreatureAdditionalCost>(
+            .Which.Should().BeAssignableTo<ISacrificeChoiceCost>(
                 "Deadly Dispute prints 'As an additional cost to cast this spell, sacrifice an artifact or creature.' (CR 601.2f)");
         def.HasVariableX.Should().BeFalse();
         def.Modes.Should().BeEmpty();
@@ -104,13 +105,17 @@ public class DeadlyDisputeTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Resolve_DrawsTwoCards_AndCreatesTreasure()
+    public async Task Resolve_DrawsTwoCards_AndCreatesTreasure()
     {
         var top1 = SeedLibraryCard(_alice, "Top1");
         var top2 = SeedLibraryCard(_alice, "Top2");
         SeedLibraryCard(_alice, "Top3");
 
-        foreach (var e in DeadlyDisputeFactory.BuildResolveEffect(_alice)) e.Execute();
+        var spell = _game.Place(_alice, "Deadly Dispute", ZoneType.Hand);
+        _game.Place(_alice, "Memnite");
+        _game.AddMana(_alice, "{1}{B}");
+        (await _game.CastAsync(_alice, spell)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(2)
             .And.Contain(new[] { top1, top2 });
@@ -124,16 +129,20 @@ public class DeadlyDisputeTests
     }
 
     [Fact]
-    public void Resolve_EmptyLibraryMidDraw_StillCreatesTreasure_FlagsSbaLoss()
+    public async Task Resolve_EmptyLibraryMidDraw_StillCreatesTreasure_FlagsSbaLoss()
     {
         var only = SeedLibraryCard(_alice, "Only");
 
-        foreach (var e in DeadlyDisputeFactory.BuildResolveEffect(_alice)) e.Execute();
+        var spell = _game.Place(_alice, "Deadly Dispute", ZoneType.Hand);
+        _game.Place(_alice, "Memnite");
+        _game.AddMana(_alice, "{1}{B}");
+        (await _game.CastAsync(_alice, spell)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         _alice.Zones.Hand.GetCards().Should().ContainSingle()
             .Which.Should().BeSameAs(only);
         _alice.Zones.Library.GetCards().Should().BeEmpty();
-        _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
+        _alice.HasLost.Should().BeTrue(
             "second draw hit an empty library — SBA flag must be set (CR 704.5b)");
 
         _alice.Zones.Battlefield.GetCards()

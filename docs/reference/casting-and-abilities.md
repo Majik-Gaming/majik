@@ -16,6 +16,8 @@ A Discover follow-up receives the discovered card's mana value after the cast or
 
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
 
+A spell that costs less per opponent attacked reads the caster's turn history as its cost is determined (CR 508.6, 601.2f, 800.4i). Attacking one player in several combats earns one reduction, and that player still counts after leaving the game. An attack on a planeswalker or battle contributes zero.
+
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
 
 A spell that names exactly X targets uses `TargetSpec.ExactlyX()` for the slot. The cast caps the X choice by the number of distinct legal candidates and freezes both target bounds before collecting the picks (CR 115.3, 601.2b–c). X = 0 leaves the slot empty without asking for targets. Copies retain the frozen count when choosing new targets (CR 707.10c). The resolver rechecks each chosen target and applies the instruction to the legal ones together (CR 608.2b, 701.8a).
@@ -75,6 +77,8 @@ A lesser shared-type cast uses the triggering spell's announced mana value and c
 **Harmonize** (CR 702.180, #6835 follow-on): a graveyard alternative cost (`HarmonizeAlternativeCost`) with one optional creature tap (`HarmonizeTapCost`, `IReducesTotalCost`) that reduces generic mana by the creature's power, read as the cost is determined. `Game/Casting/HarmonizeChoice` asks for the creature at 601.2b and offers only creatures that leave the cost payable; the tapped creature is withheld from the mana search. The X asked after it reads the costs announced so far (`CastInProgress.Additional`), in the X prompt and in both bots. The card is exiled on every exit from the stack (`ExileWhenLeavesStack`), so an effect that takes a spell off the stack does so through `SpellStackExit` (`Return` for a bounce).
 
 A play permission supplies a source zone and may supply a price (CR 601.3, 118.9). A price of its own, such as a free exile cast or the life paid for a library-top cast, replaces the mana cost and excludes other alternative costs (CR 118.9a). A permission without a price lets the caster choose any of the card's costs legal in that zone. An additional cost, such as life or a land discarded for a graveyard cast, is paid with the chosen price. "Mana of any type can be spent" goes with the permission and leaves the cost as it is (CR 118.14). The offer's label names the source zone before a cost told in words. Once-per-turn use is recorded when the cast commits. A spell with no mana cost can be cast only for an alternative cost (CR 118.6, 118.6a).
+
+An attack trigger that exiles the top X cards using the number of opponents attacked reads the controller's turn history as it resolves (CR 508.6, 608.2h, 800.4i). `ExilePlayPermission.GrantUntil` keeps the play window on each exiled object through that player's next actual turn. The holder's snapshot describes the window and both bots use it to break ties between legal plays. An exiled land uses the normal timing and land allowance, and a spell goes through the normal cast offer and payment (CR 305.2, 400.7, 601.3, 611.2a).
 
 A flashback or escape an effect gives a card keeps no price: the card holds the grant (`RuntimeFlashbackChargesItsManaCost`, `RuntimeFreeFlashback`, `RuntimeEscapeExileCount`) and its cost is read from the spell being cast, a split half, an Adventure or a back face included (CR 709.3, 712.6, 716.3a). `CastOptions.Granted` is the one list of those casts, read by the offer and by the bot's probes; a face's cost (`SplitCardCastCost`, `AdventureAlternativeCost`, `RoomDoorCastCost`) carries the ability as its `PermissionCost`, so anything that asks what kind of cost a cast pays reads `PermissionCost`. A flashback casts only an instant or sorcery spell (CR 702.34a) and fuse stays with the hand. Temporary grants are kept on the card and priced when it is cast.
 
@@ -493,6 +497,8 @@ the player who puts the counter.
 
 When a static ability retains a color as steps and phases end, `Player.EmptyManaPool` keeps each unit of that color with its original source, spend restriction, snow quality and rider. An unexpired duration stays in force. Mana retained past its own expiry empties at the next step or phase boundary without an active retention rule. The boundary reads who controls the active ability at that moment (CR 106.4, 500.5, 611.3a).
 
+An attack ability can give the units it produces `ManaDuration.Turn`. `AddFixedMana` and `AddManaOfChosenColor` carry that duration through mana replacement and deposit. The triggered ability uses the stack, and each resolution of a color choice asks independently (CR 508.3a, 605.1b, 608.2d, 707.10). Automatic payment spends unrestricted ordinary units first, then units that stay for the combat, then units that stay for the turn, when they pay the same cost. The mana payment prompt exposes the duration of selectable units.
+
 ### The prompt for what pays part of the total (CR 601.2h, 702.51a, 702.66a, 702.126a; #5985)
 
 `TotalCostPayments.ChooseAsync` asks, for each of delve, improvise and convoke the spell has, which objects pay for one mana each. The list (`Candidates`) holds every object that alone can pay for one mana of what is left; `Max` is the most that can pay together (the assignment's `Paid`; for delve and improvise the generic mana left; with escape, less the cards its cost exiles). So the list can be longer than `Max`, and a client must not assume that choosing every candidate is legal. The prompt carries a `TotalCostPaymentHint` (`ChoiceRequest.PaysPartOfTotal`): what a bot gives (`Recommended`), and `Refusal(picks)`, which `DeclarativeChoice.Check` asks beside the count and duplicate checks. A pick whose objects cannot each pay is refused and the prompt asked again, never trimmed to the ones that can.
@@ -752,6 +758,13 @@ A spell paragraph can include one fixed divided-damage step and a separate pair 
 ### Casting from a single exile event
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 716.3).
+
+### Tokens counted per opponent
+
+A token instruction can count each remaining opponent of the resolving controller (CR 102.2, 109.5, 608.2h, 800.4a).
+Multiply that count by the printed number per opponent and create one batch for the controller (CR 111.2, 701.7a).
+Apply creation replacements to that batch. The token description uses the same reader as an ordinary creature token.
+Spells, Saga chapters and supported trigger frames use this count for unconditional creation.
 
 ### Tokens counted from a combat hit
 

@@ -81,6 +81,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node)
+                && !AttackHistoryExileRow.Matches(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }
                 && !(read.Targets.Any(target => target.MaximumQuantity is not null) && WatchedEventPartition.Matches(read.Node)))
                 continue;

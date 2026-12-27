@@ -5,14 +5,15 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
-using Majik.Core.Payments;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -199,24 +200,14 @@ public class BoonSatyrFactoryTests
     }
 
     [Fact]
-    public void BestowSpell_AttachesToChosenTarget_OnResolution()
+    public void BestowSpellDefinitionLeavesAttachmentToBattlefieldEntry()
     {
-        var effects = _game.Services.Effects;
-        var satyr = (Creature)_game.Game.CreateCard(_alice, "Boon Satyr");
+        var satyr = (Permanent)_game.Game.CreateCard(_alice, "Boon Satyr");
         var bear = NewCreatureOnBattlefield("Bear");
-
-        var def = BoonSatyrFactory.BuildBestowSpellDefinition(
-            satyr, new Permanent[] { bear });
-
-        var chosen = new Majik.Core.Game.ChosenSpellParams(
-            ModeIndex: null,
-            X: null,
-            Targets: new[] { new object[] { bear } },
-            Mana: PaymentPlan.Empty);
-
-        foreach (var effect in def.EffectFactory(chosen)) effect.Execute();
-
-        satyr.AttachedTo.Should().BeSameAs(bear, "CR 303.4f — the aura enters attached to its target");
+        var definition = BoonSatyrFactory.BuildBestowSpellDefinition(satyr, [bear]);
+        var chosen = new ChosenSpellParams(ModeIndex: null, X: null, Targets: [[bear]], Mana: PaymentPlan.Empty);
+        definition.EffectFactory(chosen).Should().BeEmpty("CR 608.3c attaches the resolving Aura during entry");
+        satyr.Enchanted.Should().BeNull();
     }
 
     [Fact]

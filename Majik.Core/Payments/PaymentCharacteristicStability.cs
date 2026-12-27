@@ -326,7 +326,7 @@ internal static class PaymentCharacteristicStability
     {
         var grant = DefinedEffects.GrantOf(effect);
         return effect.PaymentRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
-                || effect is DefinedStaticEffect { SelfGrant: not null })
+                || effect is DefinedStaticEffect { SelfGrant: not null, HasOpaqueGrantCondition: true })
             || grant is { HasOpaquePaymentInputs: true } && (effect.PaymentRead is null
                 || grant is { ZoneMembershipInputs: false } && (grant.BuiltFrom is not null || grant.Candidates is not null));
     }

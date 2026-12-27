@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	attack-history-exile	Baseline	passed	AttackHistoryExileProofTests.EveryReading_ExilesFromTheControllersLibrary	-
+triggered	attack-history-exile	ControlChange	passed	AttackHistoryExileProofTests.AStolenSourceUsesItsControllersLibrary	-
+triggered	attack-history-exile	LastKnownInformation	passed	AttackHistoryExileInAGameTests.ARemovedSourceAndACopiedTriggerUseTheirOwnControllersAttackHistory	-
+triggered	attack-history-exile	ThreeSeats	passed	AttackHistoryExileProofTests.TheThirdSeatCanAttackTwoOpponents	-
+triggered	attack-history-exile	Replacement	passed	AttackHistoryExileInAGameTests.ACardSentToTheGraveyardByAReplacementGetsNoPermission	-
+triggered	attack-history-exile	Copy	passed	AttackHistoryExileProofTests.ACopyHasTheAttackAbility	-

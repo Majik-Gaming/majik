@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 
@@ -5,6 +7,25 @@ namespace Majik.Core.CardText.Families;
 
 public sealed partial class CostModifierFamily
 {
+    private static readonly CostAmount OpponentsAttacked = new CostAmount.OpponentsAttackedThisTurn();
+
+    [GeneratedRegex(@"\AThis spell costs \{(?<amount>[1-9][0-9]*)\} less to cast for each opponent you attacked this turn\.\z")]
+    private static partial Regex AttackedOpponentsWording();
+
+    internal static int? ReadAttackedOpponentsReduction(string line)
+    {
+        if (!line.EndsWith(" for each opponent you attacked this turn.", StringComparison.Ordinal)) return null;
+        var match = AttackedOpponentsWording().Match(line);
+        return match.Success && int.TryParse(match.Groups["amount"].ValueSpan, NumberStyles.None,
+            CultureInfo.InvariantCulture, out var amount) ? amount : null;
+    }
+
+    internal static CostModifierDef AttackedOpponentsReduction(int amount) =>
+        SpellReduction(amount, OpponentsAttacked);
+
+    internal static string PrintAttackedOpponentsReduction(int amount) =>
+        $"This spell costs {{{DefinitionLiterals.Number(amount)}}} less to cast for each opponent you attacked this turn.";
+
     // Whole printed abilities that read what a player has cast or discarded this turn (CR 601.2f).
     private static readonly (string Text, CostModifierDef Frame)[] HistoryClauses =
     [
@@ -29,11 +50,14 @@ public sealed partial class CostModifierFamily
     {
         foreach (var (text, frame) in HistoryClauses)
             if (text == line) return frame;
-        return null;
+        return ReadAttackedOpponentsReduction(line) is { } amount ? AttackedOpponentsReduction(amount) : null;
     }
 
     private static string? RenderHistory(CostModifierDef node)
     {
+        if (node is { Generic: > 0 and var amount, Amount: CostAmount.OpponentsAttackedThisTurn }
+            && node with { SourceParagraph = null } == AttackedOpponentsReduction(amount))
+            return PrintAttackedOpponentsReduction(amount);
         foreach (var (text, frame) in HistoryClauses)
             if (frame == node with { SourceParagraph = frame.SourceParagraph }) return text;
         return null;

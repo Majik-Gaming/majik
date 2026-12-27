@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brazen Collector	hash	1410e2c792b374e3	
+Brazen Collector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Raccoon Rogue 2/1
+Brazen Collector	1	family:combat-keyword(first strike)	First strike
+Brazen Collector	2	family:triggered(watched-event;Whenever ~ attacks^ add {R}. Until end of turn^ you don't lose this mana as steps and phases end.)	Whenever this creature attacks, add {R}. Until end of turn, you don't lose this mana as steps and phases end.

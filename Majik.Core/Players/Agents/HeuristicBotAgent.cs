@@ -64,6 +64,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// only casts spells for their printed cost.
     /// </summary>
     private readonly IAlternativeCostProbe? _altCostProbe;
+    private static readonly RuntimeExileCastAltCostProbe TimedExileCastProbe = new();
 
     /// <summary>
     /// Optional card-data lookup used to read per-card
@@ -221,11 +222,12 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // consuming the CR 305.2 land drop via the loop's LandDropTracker). The
         // lands read are the ones the offer reads (PlayPermissions.Lands): in
         // any player's exile, not only the bot's own (Fallen Shinobi's victim's).
-        if (land == null)
+        if (ctx.AllPlayers.Any(static seat => seat.Zones.Exile.CardsView.Count > 0))
         {
             var exileLand = Keywords.ExilePlayPermission.PlayableLandsFromExile(ctx.Self, ctx.AllPlayers)
-                .FirstOrDefault(c => !_failedThisTurn.Contains(c.InstanceId));
-            if (exileLand != null) land = exileLand;
+                .Where(c => !_failedThisTurn.Contains(c.InstanceId)).MinBy(Keywords.ExilePlayPermission.PlayPriority);
+            if (exileLand != null && (land == null || Keywords.ExilePlayPermission.PlayPriority(exileLand) != int.MaxValue))
+                land = exileLand;
         }
 
         if (land == null) return null;
@@ -294,6 +296,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 bids.Add((way.Card, way.ManaCost, way.Alternative, way.ManaCost.CheapestTotal));
             }
         }
+
+        // Of equal bids the card whose permission ends first comes first: the ranking below keeps the order of equals.
+        if (bids.Exists(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card) != int.MaxValue))
+            bids = [.. bids.OrderBy(static b => Keywords.ExilePlayPermission.PlayPriority(b.Card))];
 
         // CR 701.21a — nor a cast that sacrifices more than it buys.
         bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
@@ -397,8 +403,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         GameContext ctx, ICard card)
     {
         var altBids = new List<(ManaCost Cost, IAlternativeCost Alt)>();
-        if (_altCostProbe == null) return altBids;
-        foreach (var alt in _altCostProbe.CandidatesFor(card, ctx.Self, ctx))
+        var probe = Keywords.ExilePlayPermission.PlayPriority(card) != int.MaxValue ? TimedExileCastProbe : _altCostProbe;
+        if (probe == null) return altBids;
+        foreach (var alt in probe.CandidatesFor(card, ctx.Self, ctx))
         {
             if (!alt.CanCastFor(card, ctx.Self)) continue;
             // CR 601.2f — the total the dispatcher pays (issue 3779).
@@ -798,6 +805,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
+        if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
         if (request.Effect is Definitions.EffectDef.TokensForExiledCreatures
             && TargetEffect.OfRequest(ctx, ctx.Self, request) is { ExchangeToken: not null } exchange)
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
@@ -1124,7 +1132,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     // Nothing required only on the wrong side; no last life paid (CR 704.5a); no creature dead for X = 0 (CR 704.5f).
     // A modal spell is judged mode by mode (CR 700.2).
     private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
-        ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
+        CastJudge.WaitsForAttackedOpponentDiscount(ctx, card, alternative)
+        || ctx.SpellDefinitions?.Invoke(card, ctx.Self) is { } definition
             && (!CastJudge.HasPayableAim(ctx, card, definition, alternative)
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
@@ -1376,6 +1385,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
+        defender = CountedAttackPumpPolicy.SaferFocus(ctx.Self, request, defender, targets);
         object AimOf(Permanent attacker)
         {
             var legal = request.DefendersFor(attacker, attackable);
@@ -1468,8 +1478,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
         // CR 508.1 — settle the rules on the whole declaration ("can't attack
         // alone", "attacks each combat if able") the engine's way.
-        return Task.FromResult(TollJudge.Attacks(ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx,
-            new CombatPlan(attacks)));
+        var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
+        return Task.FromResult(CountedAttackPumpPolicy.Improve(declaring,
+            TollJudge.Attacks(declaring, new CombatPlan(attacks))));
     }
 
     /// <summary>True when EVERY untapped opposing creature can profitably
@@ -1850,6 +1861,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     {
         var candidates = req.Candidates ?? Array.Empty<object>();
         if (SpellCopyPolicy.ChooseDemonstrateOpponent(ctx, req) is { } recipient) return Task.FromResult(recipient);
+        if (ManaColorChoicePolicy.Choose(ctx, req) is { } mana) return Task.FromResult(mana);
         // CR 603.12 / 701.21 — the policy shared with the client's bot.
         if (SacrificeTradePolicy.TryChoose(ctx, req, out var policyAnswer))
             return Task.FromResult(policyAnswer);

@@ -273,7 +273,7 @@ public class StackResolver
             // A different effect moving a card from the stack follows Rule 303.4f/i.
             var attachment = destinationZone == ZoneType.Battlefield && card is Permanent aura
                 && CurrentCharacteristics.HasSubtype(aura, Cards.Types.CardSubtype.Aura)
-                ? AuraEntry.AttachedTo(spell is Spells.Spell targeted ? targeted.ChosenTargets.FirstOrDefault() : aura.Enchanted)
+                ? AuraEntry.AttachedTo((spell as Spells.Spell)?.ChosenTargets.FirstOrDefault())
                 : null;
             await _zoneService.MoveResolvedSpellAsync(spell, destinationZone, ctx, attachment)
                 .ConfigureAwait(false);

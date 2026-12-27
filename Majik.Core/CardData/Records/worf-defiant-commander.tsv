@@ -1,0 +1,5 @@
+card	line	proved by	text
+Worf, Defiant Commander	hash	4163a4f6bee54062	
+Worf, Defiant Commander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W}{B} Legendary Creature — Klingon Warrior Officer 3/4
+Worf, Defiant Commander	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/1 red Klingon Warrior creature token with haste.)	When Worf enters, create a 2/1 red Klingon Warrior creature token with haste.
+Worf, Defiant Commander	2	family:triggered(attack-history-exile;Battlefront — Whenever you attack^ exile the top X cards of your library^ where X is the number of opponents you attacked this turn. Until the end of your next turn^ you may play those cards.)	Battlefront — Whenever you attack, exile the top X cards of your library, where X is the number of opponents you attacked this turn. Until the end of your next turn, you may play those cards.

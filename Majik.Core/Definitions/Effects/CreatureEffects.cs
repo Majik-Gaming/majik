@@ -21,6 +21,9 @@ public enum TokenExileReference { It, ThatToken, TheToken, Them, ThoseTokens, Th
 /// <summary>The printed reference to the entrant of a creation instruction (CR 608.2c).</summary>
 public enum CreatedTokenHasteReference { It, ThatToken }
 
+/// <summary>The position of the counted opponents and the printed subject of the creation (CR 109.5, 608.2h).</summary>
+public enum OpponentTokenWording { BeforeCreation, BeforeYouCreate, AfterCreation, AfterCreationYouHave }
+
 public abstract partial record EffectDef
 {
     /// <summary>"Create [a number of] [power]/[toughness] [colours] [subtypes] [artifact or enchantment] creature tokens
@@ -31,7 +34,8 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
-        internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
+        internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this)
+            || CreatureTokenEffectFamily.IsOpponentBatch(this);
 
         internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
 
@@ -42,7 +46,10 @@ public abstract partial record EffectDef
             (Count.EventAmountOffer | (BodySize?.EventAmountOffer ?? TriggerOffer.None)) is var offer
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
-        internal override double ModeWorth(Players.Agents.ModeJudge.View view) => 1;
+        internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
+            OpponentMultiplier is not null ? view.TokensPerOpponent(Count) : 1;
+
+        internal int? OpponentMultiplier => Count.OpponentMultiplier;
 
         private readonly Seq<FrameDef> _abilities;
 
@@ -70,6 +77,9 @@ public abstract partial record EffectDef
 
         /// <summary>A subsequent instruction grants haste only to the created objects (CR 611.2c, 702.10).</summary>
         public CreatedTokenHasteReference? HasteUntilEndOfTurn { get; init; }
+
+        /// <summary>Printed wording when the creator makes tokens for each opponent (CR 111.2, 608.2h).</summary>
+        public OpponentTokenWording? OpponentWording { get; init; }
 
         /// <summary>Each player creates the stated batch simultaneously (CR 101.4, 111.2, 701.7a).</summary>
         public bool EachPlayer { get; init; }
@@ -115,6 +125,7 @@ public abstract partial record EffectDef
             if (Named is { } named) properties.Add($"Named = {DefinitionLiterals.Literal(named)}");
             if (Legendary) properties.Add("Legendary = true");
             if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
+            if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
             if (Abilities.Count != 0)

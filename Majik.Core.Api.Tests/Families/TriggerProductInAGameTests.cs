@@ -55,6 +55,7 @@ public sealed class TriggerProductInAGameTests
             || pair.Then == "attacked-player-rewards" && pair.On != "enchanted-player-attacked"
             || pair.Then == "copy-triggering-cast-or-draw" && pair.On != "your-cast"
             || pair.Words == ExileCreatedTokensEffectGame.VariableWords && pair.On != "your-cast"
+            || pair.Then == "produced-mana-stays" && pair.On != "self-attack"
             || noChangeableSource.Contains(pair.On) && (changesTheSource.Contains(pair.Then) || pair.Then == "attack-look-cast")
             || noChangeableSource.Contains(pair.On) && pair.Then is "restrict-combat" or "joined"
                 && pair.Words.Contains("this creature", StringComparison.Ordinal)
@@ -86,6 +87,7 @@ public sealed class TriggerProductInAGameTests
                 && !pair.Head.StartsWith("Whenever a Saproling you control deals combat damage to ", StringComparison.Ordinal)
             || pair.Words.EndsWith("defending player", StringComparison.Ordinal) && pair.On != "self-attack"
             || pair.Words.EndsWith("the player or planeswalker it's attacking", StringComparison.Ordinal) && pair.On != "self-attack"
+            || pair.Then == CountedAttackPumpRow.Name && pair.On != "self-attack"
             || pair.On == "entry" && pair.Words.Contains(" creature token", StringComparison.Ordinal)
             // A copy of the source would be its own next entry (CR 104.4b).
             || pair.Then == "instead-if" && pair.Words.Contains("copy of this creature", StringComparison.Ordinal)

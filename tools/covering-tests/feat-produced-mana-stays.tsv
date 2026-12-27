@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/TriggeredRows/ProducedManaStaysRow.cs	Majik.Core.Api.Tests	class	Families.ProducedManaStaysInAGameTests	-	U103 reads and plays all three attack mana variants
+Majik.Core.Api.Tests/Families/TriggeredRows/ProducedManaStaysInstructionGame.cs	Majik.Core.Api.Tests	class	Families.ProducedManaStaysInAGameTests	-	U103 lasting mana proof
+Majik.Core.Api.Tests/Families/TriggeredEffects/ProducedManaStaysEffectGame.cs	Majik.Core.Api.Tests	class	Families.ProducedManaStaysInAGameTests	-	U103 lasting mana in whole-card games
+Majik.Core/Players/Agents/ManaColorChoicePolicy.cs	Majik.Core.Api.Tests	class	Families.ProducedManaStaysInAGameTests	-	U103 bot color choice and postcombat use

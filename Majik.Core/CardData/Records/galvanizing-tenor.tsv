@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galvanizing Tenor	hash	1764e8669ae30f76	
+Galvanizing Tenor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Klingon Performer 4/3
+Galvanizing Tenor	1	family:combat-keyword(menace)	Menace
+Galvanizing Tenor	2	family:triggered(watched-event;Battlefront — Whenever ~ attacks^ goad up to X target creatures^ where X is the number of opponents you attacked this turn.)	Battlefront — Whenever this creature attacks, goad up to X target creatures, where X is the number of opponents you attacked this turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Artillerize	hash	f9dd6ae58e3e7fd8	
+Artillerize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Artillerize	1	family:printed-sacrifice-cost(an artifact or creature)	As an additional cost to cast this spell, sacrifice an artifact or creature.
+Artillerize	2	family:damage-to-any-target(5)	Artillerize deals 5 damage to any target.

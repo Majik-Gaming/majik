@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savage Ventmaw	hash	b0c5ca6d04ecad9e	
+Savage Ventmaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{G} Creature — Dragon 4/4
+Savage Ventmaw	1	family:combat-keyword(flying)	Flying
+Savage Ventmaw	2	family:triggered(watched-event;Whenever ~ attacks^ add {R}{R}{R}{G}{G}{G}. Until end of turn^ you don't lose this mana as steps and phases end.)	Whenever this creature attacks, add {R}{R}{R}{G}{G}{G}. Until end of turn, you don't lose this mana as steps and phases end.

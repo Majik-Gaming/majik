@@ -1,4 +1,5 @@
 using Majik.Core.Definitions;
+using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -11,5 +12,6 @@ internal sealed class AddManaOfChosenColorCase : RecordCase<EffectDef.AddManaOfC
     [
         new EffectDef.AddManaOfChosenColor(Seq.Of(ManaColor.Red, ManaColor.White)),
         new EffectDef.AddManaOfChosenColor(Seq.Of(ManaColor.Green, ManaColor.Red)),
+        new EffectDef.AddManaOfChosenColor(Seq.Of(ManaColor.Red, ManaColor.Green), ManaDuration.Turn),
     ];
 }

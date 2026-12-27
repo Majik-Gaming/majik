@@ -149,9 +149,23 @@ public static class SpellDefinitionResolverFactory
 
     internal static bool HasDefinedSpell(FaceDef face) => face.Spell is not null || EnchantOf(face) is not null;
 
-    private static SpellDefinition? FromFace(ICard card, FaceDef face) =>
-        face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
-        : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
+    private static SpellDefinition? FromFace(ICard card, FaceDef face)
+    {
+        var definition = face.Spell is { } spell ? spell.ToSpellDefinition(card, face.Printed)
+            : EnchantOf(face) is { } enchant ? AuraEnchant.Definition(enchant.Words) : null;
+        for (var i = 0; i < face.Abilities.Count; i++)
+        {
+            if (face.Abilities[i] is not PrintedSacrificeDef sacrifice) continue;
+
+            // CR 118.8, 118.9d: the announced face has this cost for every way of casting it.
+            definition ??= Game.Casting.CastDefinitions.OrPermanent(card, null);
+            return definition is null ? null : definition with
+            {
+                AdditionalCosts = [.. definition.AdditionalCostsOrEmpty, sacrifice.Cost.AsAdditionalCost()],
+            };
+        }
+        return definition;
+    }
 
     // CR 303.4a, 702.5: the defined enchant ability supplies the Aura's casting target.
     private static EnchantCreatureFamily.EnchantCreatureDef? EnchantOf(FaceDef face) =>

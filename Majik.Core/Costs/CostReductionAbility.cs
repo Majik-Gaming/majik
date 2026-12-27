@@ -523,7 +523,7 @@ public static class CostReduction
 
         // CR 601.2f — a reduction paid for with an additional cost (a March's
         // exiled cards) joins the other reductions.
-        var totalReduction = Math.Max(0, paidReduction);
+        long totalReduction = Math.Max(0, paidReduction);
         Dictionary<ManaColor, int>? coloured = null;
         void Reduce(ManaColor color, int amount)
         {
@@ -558,7 +558,7 @@ public static class CostReduction
                 if (!otherAmounts.TryGetValue(amount, out value))
                     otherAmounts.Add(amount, value = amount.Read(card, caster, allPlayers));
             }
-            totalReduction += definition.Generic * value;
+            totalReduction += (long)definition.Generic * value;
             if (definition.Pips is var pips && pips != default)
             {
                 Reduce(ManaColor.White, pips.White * value);
@@ -617,7 +617,7 @@ public static class CostReduction
                             var times = modifier.Definition.Amount?.Read(card, caster, allPlayers) ?? 1;
                             if (modifier.Definition.Operation == CostOperation.Increase)
                                 totalIncrease += modifier.Definition.Generic * times;
-                            else totalReduction += modifier.Definition.Generic * times;
+                            else totalReduction += (long)modifier.Definition.Generic * times;
                             break;
                         case SpellCostReductionAbility red when ReferenceEquals(player, caster) && red.Predicate(card):
                             totalReduction += Math.Max(0, red.Reduction(card, caster));
@@ -647,7 +647,7 @@ public static class CostReduction
         var redLeft = Take(ManaColor.Red, cost.Red);
         var green = Take(ManaColor.Green, cost.Green);
 
-        var newGeneric = Math.Max(0, cost.Generic + totalIncrease - totalReduction);
+        var newGeneric = (int)Math.Clamp((long)cost.Generic + totalIncrease - totalReduction, 0, int.MaxValue);
         var result = cost.WithGeneric(newGeneric);
         if (coloured != null) result = result.WithPlainPips(result.Generic, white, blue, black, redLeft, green);
 

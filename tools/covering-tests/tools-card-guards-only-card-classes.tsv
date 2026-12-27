@@ -1,0 +1,31 @@
+# path	project	kind	target	seconds	evidence
+# Card timings are the larger summed class times from the one-card and two-card Windows probes (rounded to 0.01 s).
+@cards	Majik.Core.Api.Tests	class	Families.ActivatedRestrictionPoolGuardTests	1.64	Project item 358571476: red on #7136
+@cards	Majik.Core.Api.Tests	class	Families.AttachedAttackInAGameTests	0.83	Project item 358571476: red on #7168
+@cards	Majik.Core.Api.Tests	class	Families.CastManaDrawProofTests	8.37	Project item 358571476: changed-card theory or scenario
+@cards	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	1.82	Project item 358571476: red on #7060
+@cards	Majik.Core.Api.Tests	class	Families.CopiedPermanentAbilitiesInAGameTests	1.83	Project item 358571476: red on #7163
+@cards	Majik.Core.Api.Tests	class	Families.SelfCostReductionCardsInAGameTests	2.79	Project item 358571476: red on #7143
+@cards	Majik.Core.Api.Tests	class	Families.SelfEntryPowerDrawInAGameTests	0.29	Project item 358571476: red on #7068
+@cards	Majik.Core.Api.Tests	class	Families.SelfTriggerCreatureTokenInAGameTests	8.17	Project item 358571476: changed-card theory or scenario
+@cards	Majik.Core.Api.Tests	class	Families.StaticFlashbackGrantInAGameTests	9.85	Project item 358571476: changed-card theory or scenario
+@cards	Majik.Core.Api.Tests	class	Families.StaticGoadLinesInAGameTests	0.01	Project item 358571476: changed-card theory or scenario
+@cards	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	20.28	Project item 358571476: red on #7064
+@cards	Majik.Core.Api.Tests	class	Families.TokenCopyOriginalsInAGameTests	1.39	Project item 358571476: red on #7163
+@cards	Majik.Core.Api.Tests	class	Families.TriggerProductClosedTableTests	10.29	Project item 358571476: red on #7110, #7119
+@cards	Majik.Core.Api.Tests	class	Families.UnreadKeywordListGuardTests	7.73	Project item 358571476: red on #7185
+@cards	Majik.Core.Api.Tests	class	Families.WatchedDeathCornersInAGameTests	0.43	Project item 358571476: red on #7126
+@cards	Majik.Core.Api.Tests	class	Families.YourEndStepTokenInAGameTests	5.96	Project item 358571476: red on #7168
+Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	reader edits change the proof inventory
+Majik.Core.Api.Tests/Families/**	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	family proof and game edits change the proof inventory
+Majik.Core/Cards/Permanent.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#7083: copying changes the source used in proof games
+Majik.Core.Api.Tests/Families/SecondEffects/SecondEffectReads.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	#7179: watched-event proof reads second effects
+Majik.Core.Api.Tests/Families/SecondEffects/**	Majik.Core.Api.Tests	class	Families.SecondEffectAuditTests	-	the audit reads each game's declared second effects
+Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	Families.SecondEffectAuditTests	-	definition records supply the audited effects
+Majik.Core/CardText/Families/KeywordActionLineFamily.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	#7079: keyword claim inventory
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.StaticGrantProofTests	-	#7079: shared trigger readings used by granted abilities
+Majik.Core.Api.Tests/Definitions/released-cards/**	Majik.Core.Api.Tests	class	Families.BloodthirstProofTests	-	#7086: a release changes the playable-card inventory
+Majik.Core.Api.Tests/Definitions/released-cards/**	Majik.Core.Api.Tests	class	Families.TargetedDamageProofTests	-	#7086 and #7185: changes to the admitted spell pool
+Majik.Core.Api.Tests/Families/PrintedModeOutcome.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#7106: shared modal spell proof
+Majik.Core.Api.Tests/Families/PrintedModeOutcome.cs	Majik.Core.Api.Tests	class	Families.OrderedStepsSpellInAGameTests	-	#7106 and #7109: shared modal spell proof
+Majik.Core/CardText/Families/InstructionSpellFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersSpellInAGameTests	-	#7109: shared spell instruction reader

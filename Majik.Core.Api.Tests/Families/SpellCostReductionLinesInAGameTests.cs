@@ -117,6 +117,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EitherP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EachP)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = PowerP)]
+    [Trait("ReleaseCohortFiltered", "check")]
     public Task ControlChange_TheControllerAndNotTheOwnerIsYou(string partition) =>
         new SpellCostReductionProof().Sweep(partition, Variant.ControlChange, PlayCard, output);
 

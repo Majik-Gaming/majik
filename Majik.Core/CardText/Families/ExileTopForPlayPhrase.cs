@@ -12,8 +12,24 @@ namespace Majik.Core.CardText.Families;
 internal static class ExileTopForPlayPhrase
 {
     private const string Head = "exile the top ";
+    private const string VariableHead = Head + "X cards of your library";
+    private const string WhereX = ", where X is ";
 
     private static readonly string[] Words = ["two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+    // CR 508.6, 608.2h: this is a count of declarations in the turn's history.
+    private static readonly QuantityDef.OpponentsAttackedThisTurn Attacked = new();
+
+    private static readonly string HistoryHead = VariableHead + WhereX + CountQuantityFamily.CountedWords(Attacked) + ". ";
+
+    internal static EffectDef.ExileTopForPlay? ReadAttackHistory(string phrase) =>
+        phrase.StartsWith(HistoryHead, StringComparison.Ordinal)
+        && Read(VariableHead + ". " + phrase[HistoryHead.Length..]) is { } exile
+            ? exile with { Count = Attacked } : null;
+
+    internal static string? PrintAttackHistory(EffectDef.ExileTopForPlay node) =>
+        node.Count == Attacked && Print(node with { Count = QuantityDef.AnnouncedX }) is { } phrase
+            ? HistoryHead + phrase[(VariableHead.Length + 2)..] : null;
 
     internal static EffectDef.ExileTopForPlay? Read(string phrase)
     {
