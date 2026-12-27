@@ -31,6 +31,17 @@ public sealed partial class DividedSpellStepsInAGameTests
         Assert.Equal(damageFirst ? 1 : 0, Assert.IsType<Affected.Target>(tap.Who).Slot);
     }
 
+    [Theory]
+    [InlineData("Tap up to two target permanents.")]
+    [InlineData("Tap two other target permanents.")]
+    [InlineData("Target opponent gains 5 life.")]
+    public void AChangedSecondClauseStaysUnread(string clause)
+    {
+        var line = $"{Divide} {clause} Draw a card.";
+        var row = new CardEntity { Name = Fixture, Layout = "normal", ManaCost = "{R}", TypeLine = "Instant", OracleText = line };
+        Assert.Null(new OrderedStepsSpellFamily().Read(row, line));
+    }
+
     [Fact]
     public void MoreThanOneDivisionIsRefusedByTheReaderAndTheDefinition()
     {

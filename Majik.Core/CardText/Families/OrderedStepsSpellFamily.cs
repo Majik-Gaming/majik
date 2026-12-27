@@ -50,7 +50,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
                 && steps.Steps.All(step => step == division || OrderedSteps.Independent(step)
                     || step is EffectDef.Tap { Who: Affected.Target { Slot: var slot, Distributive: true } }
                     && slot != division.TargetSlot && (uint)slot < (uint)spell.Targets.Count
-                    && spell.Targets[slot] is { Min: 2, Max: 2 });
+                    && spell.Targets[slot] is { Min: 2, Max: 2, Rules.NotItsSource: false });
         // Listed steps may name a target each; a family's step only the one target of the spell.
         if (steps.Steps.All(OrderedSteps.Independent)) return true;
         return spell.Targets.Count <= 1;
