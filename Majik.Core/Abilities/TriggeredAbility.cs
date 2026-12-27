@@ -166,11 +166,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
         Program is { } program
-        && (program is Simulation.TriggerProgram.DelayedObjectProgram
-            ? GetType() == typeof(DelayedTriggeredAbility)
-            : GetType() == typeof(TriggeredAbility))
+        && (program switch
+        {
+            Simulation.TriggerProgram.TurnScopedProgram => this is RepeatingDelayedTriggeredAbility,
+            Simulation.TriggerProgram.DelayedObjectProgram => GetType() == typeof(DelayedTriggeredAbility),
+            _ => GetType() == typeof(TriggeredAbility),
+        })
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
-        && DamageDivision == (program as Simulation.TriggerProgram.FrameProgram)?.Frame.DamageDivision
+        && DamageDivision == program.FiringFrame?.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && _targets.Count == 0
@@ -462,6 +465,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var supportsCopy = program switch
         {
             Simulation.TriggerProgram.KeywordProgram { Keyword: Keywords.Demonstrate.Keyword } => true,
+            Simulation.TriggerProgram.TurnScopedProgram => true,
             Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SelfCycles } => true,
             Simulation.TriggerProgram.FrameProgram when Source is Permanent =>
                 HasTypedMode || AnnouncedTargetCeilings is not null || CapturesCastTargetCount
@@ -485,12 +489,19 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 throw new InvalidOperationException("The copy needs a controller still in this game.");
 
             // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-            var copy = program is Simulation.TriggerProgram.FrameProgram frame
-                ? frame.Frame.Build(source, controller, restored: null, carriedProgram: frame)
-                : Keywords.Demonstrate.Build(source, controller);
+            var copy = program switch
+            {
+                Simulation.TriggerProgram.FrameProgram frame =>
+                    frame.Frame.Build(source, controller, restored: null, carriedProgram: frame),
+                Simulation.TriggerProgram.TurnScopedProgram delayed =>
+                    delayed.Build(new DelayedObjectOperands(source, ((DelayedTriggeredAbility)this).About,
+                        (stamp.Object, stamp.Transforms), ExpiresAtCleanup: true), controller, identity: null),
+                _ => Keywords.Demonstrate.Build(source, controller),
+            };
             copy.SourceObject = stamp.Object;
             copy.ControllerWhenTriggered = controller;
             copy._sourceHistory = stamp.History;
+            copy._sourceTransformCount = stamp.Transforms;
             copy._sourceTransformCount = stamp.Transforms;
             copy._held = _held;
             copy.AnnouncedTargetCeilings = AnnouncedTargetCeilings;
@@ -533,6 +544,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // CR 707.10b: a copy of the firing retains the original source and exact named objects.
     internal DelayedTriggeredAbility CopyDelayedOnStack(Guid entryId, Player controller)
     {
+        if (Program is Simulation.TriggerProgram.TurnScopedProgram)
+            return (DelayedTriggeredAbility)CopyAnnouncedOnStack(entryId, controller);
         if (this is not DelayedTriggeredAbility delayed || Program is not Simulation.TriggerProgram.DelayedObjectProgram program
             || !CarriesOnlyItsProgram || Source is not ICard source)
             throw new InvalidOperationException("Only a typed delayed object trigger can be copied here.");
@@ -643,14 +656,14 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // the firing record can describe damage or life changes, and zero is a cast value.
     internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
 
-    private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
+    private bool CapturesSpellManaValue => Program?.FiringFrame is
         {
-            Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
+            When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.None }
                 or Definitions.TriggerDef.SpellCastFromHand,
         };
 
-    private bool CapturesCastTargetCount => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
+    private bool CapturesCastTargetCount => Program?.FiringFrame is
+        { When: Definitions.TriggerDef.SpellCast { TargetsAtCast: Definitions.TriggerDef.SpellCast.AnnouncedTargetTest.OneOrMoreWithCount } };
 
     // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
     internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
@@ -658,8 +671,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>The publicly committed mana total, when this firing needs it (CR 601.2h, 603.2).</summary>
     public int? TriggeringCastManaSpent => Firing.CastManaSpent;
 
-    private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
-        { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
+    private bool ReadsTreasureManaSpent => Program?.FiringFrame is
+        { If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
 
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
@@ -1249,6 +1262,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         occurrences = 0;
         if (e is null) return false;
+        if (Program is Simulation.TriggerProgram.TurnScopedProgram delayed && e.Timestamp <= delayed.Created)
+            return false;
         if (source is null)
         {
             if (Source is ICard card && !ActiveZones.Contains(card.Zone) && LookedBackAtDeparture(e, card) is null)
@@ -1298,6 +1313,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             CastX = e switch
             {
+                _ when Program is Simulation.TriggerProgram.TurnScopedProgram registration => registration.X,
                 Domain.DomainEvents.SpellCastEvent cast => cast.Spell.ChosenX,
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
@@ -1305,7 +1321,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             // A cast that counts targets already saved the announced count while matching (CR 601.2c, 603.2).
             Amount = e is Domain.DomainEvents.SpellCastEvent castAmount && CapturesSpellManaValue
                     ? castAmount.AnnouncedManaValue : Firing.Amount,
-            EncodedCastManaSpent = Program is Simulation.TriggerProgram.FrameProgram { Frame.ReadsTriggeringCastManaSpent: true }
+            EncodedCastManaSpent = Program?.FiringFrame is { ReadsTriggeringCastManaSpent: true }
                 && e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell { IsCopy: false } committed }
                 ? ~Definitions.QuantityDef.TriggeringCastManaSpent.Measure(committed.ManaSpent) : 0,
             TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }

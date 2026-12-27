@@ -128,7 +128,12 @@ public static class CastJudge
     // so counting one as the other's would also never end.
     private static bool OnlyPreparesACast(EffectDef? effect) =>
         effect is EffectDef.GrantGraveyardFlashback or EffectDef.CopyNextInstantOrSorcery
+            || OwnCastWatcher(effect) is not null
             || effect is EffectDef.Modal modal && modal.Modes.Any(mode => OnlyPreparesACast(mode.Effect));
+
+    internal static TriggerDef.SpellCast? OwnCastWatcher(EffectDef? effect) =>
+        effect is EffectDef.RepeatThisTurn { Trigger.When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Nth: null } watch }
+            ? watch : null;
 
     /// <summary>CR 601.2b-c: an X-bounded cast needs a worthwhile aim at an X its caster can pay, a copy
     /// instruction a spell worth copying (CR 707.10c), an exile-for-play spell cards to exile (CR 406), and a spell that only
@@ -143,18 +148,24 @@ public static class CastJudge
         bool withoutPayingManaCost) =>
         (definition.Effect is not EffectDef.ExileTopForPlay || game.Self.Zones.Library.Count > 0)
         && (withoutPayingManaCost || !SpellCopyPolicy.WaitsForOwnSetup(game, card))
+        && (OwnCastWatcher(definition.Effect) is not { } watch
+            || CanFollowWithCast(game, card, alternative, withoutPayingManaCost, watch.Spell, copies: false))
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
-            || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
+            || CanFollowWithCast(game, card, alternative, withoutPayingManaCost,
+                EffectDef.CopyNextInstantOrSorcery.CastFilter, copies: true))
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
 
     // CR 603.7b / 514.2. Reserve mana for both spells and inspect the bot's own available cast ways.
-    private static bool CanFollowWithCopyableCast(GameContext game, ICard source, IAlternativeCost? alternative,
-        bool withoutPayingManaCost)
+    private static bool CanFollowWithCast(GameContext game, ICard source, IAlternativeCost? alternative,
+        bool withoutPayingManaCost, CostSpellFilter? filter, bool copies)
     {
         if (game.CurrentPhase == StepStateType.Cleanup) return false;
         var self = game.Self;
+        if (!copies && self.Zones.Library.Count == 0
+            && game.SpellDefinitions?.Invoke(source, self)?.Effect is EffectDef.RepeatThisTurn { Trigger.Effect: EffectDef.Draw })
+            return false;
         var reserved = withoutPayingManaCost ? ManaCost.Zero
             : CostReduction.GetEffectiveCost(source, self, game.AllPlayers, alternative?.AlternativeManaCost,
                 activePlayer: game.ActivePlayer);
@@ -168,10 +179,10 @@ public static class CastJudge
                 || !reserved.IsZero && !CanFundBoth(payment, self, reserved, total.Match))
                 continue;
             if (As(game, way.Card, way.Alternative, way.BackFace == true, way.Additional,
-                view => Triggers.CastMatches(way.Card, EffectDef.CopyNextInstantOrSorcery.CastFilter)
+                view => (filter is null || Triggers.CastMatches(way.Card, filter))
                     && WorthMaking(view, way.Card, way.Alternative, free: false)
                     && (cast.Definition.Effect?.CardsTakenFromLibrary(new LibraryTakeProbe(self, way.Card, cast.X ?? 0, view, [self]), self) ?? 0)
-                        <= self.Zones.Library.Count / 2))
+                        <= (copies ? self.Zones.Library.Count / 2 : self.Zones.Library.Count)))
                 return true;
         }
         return false;

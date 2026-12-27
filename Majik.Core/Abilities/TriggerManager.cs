@@ -188,7 +188,7 @@ public class TriggerManager
                 if (binder.BindDelayedRegistration(delayed) is { } restored) copy.AddAbility(restored);
                 else
                 {
-                    var reason = delayed.Program is TriggerProgram.DelayedObjectProgram && delayed.CarriesOnlyItsProgram
+                    var reason = delayed.Program is TriggerProgram.DelayedProgram && delayed.CarriesOnlyItsProgram
                         ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger;
                     delayedLog.Add(new(TriggerOccurrenceLocation.DelayedRegistration, delayedLog.Ordinal, delayed.Id, null, reason));
                 }
@@ -490,9 +490,8 @@ public class TriggerManager
     /// CR 603.7e / CR 514.2 — remove every turn-scoped repeating delayed
     /// triggered ability ("until end of turn, whenever X happens, do Y").
     /// Called from <see cref="Majik.Core.Game.TurnDriver"/>'s cleanup step so
-    /// these abilities stop firing once the turn that created them ends. Any
-    /// instance the repeating trigger already queued this turn that has not yet
-    /// been put on the stack is also dropped from the pending queue.
+    /// these abilities stop firing once the turn that created them ends. Typed
+    /// firings already waiting are independent and can go on the stack in cleanup (CR 514.3a).
     /// </summary>
     public void ExpireTurnScopedDelayedTriggers()
     {
@@ -505,7 +504,7 @@ public class TriggerManager
         foreach (var ability in _abilities.OfType<TriggeredManaAbility>().Where(a => a.ExpiresAtCleanup).ToList())
             RemoveAbility(ability);
 
-        _pending.RemoveAll(t => t is RepeatingDelayedTriggeredAbility { ExpiresAtCleanup: true });
+        _pending.RemoveAll(t => t is RepeatingDelayedTriggeredAbility { ExpiresAtCleanup: true, Program: null });
     }
 
     /// <summary>
@@ -1154,7 +1153,8 @@ public class TriggerManager
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
-            var trigger = registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
+            var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.TurnScopedProgram }
+                || registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
                 values = values with { TargetingEntry = chosen.TargetingEntry };

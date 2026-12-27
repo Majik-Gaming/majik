@@ -62,8 +62,12 @@ public class DelayedTriggeredAbility : TriggeredAbility
         ITriggerCondition condition,
         About about,
         IEnumerable<IEffect> effects,
-        (ObjectRef? Object, int? Transforms) creationSource)
-        : base(restored, source, controller, condition, effects, activeZones: AllZones)
+        (ObjectRef? Object, int? Transforms) creationSource,
+        IReadOnlyList<TargetRequest>? targets = null,
+        OptionalTriggerPrompt? prompt = null,
+        Func<TriggeredAbility, bool>? interveningIf = null)
+        : base(restored, source, controller, condition, effects, activeZones: AllZones,
+            targetRequests: targets, optionalPrompt: prompt, interveningIfFor: interveningIf)
     {
         About = about;
         (SourceObjectWhenCreated, SourceTransformsWhenCreated) = creationSource;

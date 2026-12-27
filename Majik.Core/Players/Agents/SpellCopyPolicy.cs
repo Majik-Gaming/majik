@@ -121,11 +121,18 @@ public static partial class SpellCopyPolicy
     /// </summary>
     internal static bool WaitsForOwnSetup(GameContext game, ICard card)
     {
-        if (game.Stack.IsEmpty || !Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter)) return false;
+        if (game.Stack.IsEmpty) return false;
+        var copyable = Triggers.CastMatches(card, EffectDef.CopyNextInstantOrSorcery.CastFilter);
         var waiting = game.Stack.GetAll();
         for (var i = waiting.Count - 1; i >= 0 && ReferenceEquals(waiting[i].Controller, game.Self); i--)
-            if (waiting[i] is Spell spell
-                && game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect is EffectDef.CopyNextInstantOrSorcery) return true;
+        {
+            if (waiting[i] is not Spell spell) continue;
+            var effect = spell.Program?.Origin.Face?.Spell?.Effect
+                ?? (copyable ? game.SpellDefinitions?.Invoke(spell.Card, game.Self)?.Effect : null);
+            if (copyable && effect is EffectDef.CopyNextInstantOrSorcery) return true;
+            if (CastJudge.OwnCastWatcher(effect) is { } watch
+                && (watch.Spell is null || Triggers.CastMatches(card, watch.Spell))) return true;
+        }
         return false;
     }
 
