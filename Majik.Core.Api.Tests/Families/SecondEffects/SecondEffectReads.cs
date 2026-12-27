@@ -237,6 +237,11 @@ internal static class SecondEffectReads
                     }
                     if (target.MaximumQuantity is { } ceiling)
                         Visit(ceiling, path + ".MaximumQuantity", "target ceiling", ReadTime.Offer);
+                    if (target.CountIsX)
+                    {
+                        Add("target/exact count", "cost increase", ReadTime.Offer);
+                        Add("target/exact count", "copy", ReadTime.Resolve);
+                    }
                     return;
                 case StackObjectSelector:
                     Add("target/stack entry", "copy", time);

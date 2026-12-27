@@ -50,6 +50,8 @@ public static class TargetFeasibility
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(ctx);
+        if (announcedX is { } x && requests.Any(static request => request.CountIsX && !request.HasBoundCeiling))
+            requests = [.. requests.Select(request => request.CountIsX && !request.HasBoundCeiling ? request.BindExact(x) : request)];
         var who = new TargetChooser(ctx.Self, source, sourceIsSpell, announcedX);
         IReadOnlyList<object> Candidates(TargetRequest r) => TargetEvaluator.Candidates(r.Spec, ctx, who);
         for (var i = 0; i < requests.Count; i++)
