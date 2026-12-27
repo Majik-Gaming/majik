@@ -13,7 +13,8 @@ namespace Majik.Core.Mana;
 /// <item>mana with no rider: restricted mana that may pay this goes before
 /// flexible mana of any colour, and restricted units before plain ones of the
 /// same colour. Unrestricted mana that outlasts the step (Birgi's, firebending)
-/// goes after mana that empties as the step ends (CR 500.5);</item>
+/// goes after mana that empties as the step ends, and mana that stays for the
+/// turn after mana that stays for the combat (CR 500.5);</item>
 /// <item>mana whose rider does nothing here (the exert mana for an instant or
 /// an ability), only when nothing else can pay.</item>
 /// </list>
@@ -39,8 +40,10 @@ internal static class ManaUnitSelection
         Restricted,
         /// <summary>No rider, no restriction, empties with the step.</summary>
         Plain,
-        /// <summary>No rider, no restriction, outlasts the step.</summary>
-        Lasting,
+        /// <summary>No rider, no restriction, stays until end of combat.</summary>
+        LastsCombat,
+        /// <summary>No rider, no restriction, stays until end of turn.</summary>
+        LastsTurn,
         /// <summary>Its rider would be wasted here.</summary>
         Unwanted,
     }
@@ -63,12 +66,13 @@ internal static class ManaUnitSelection
         if (!offered.CanPay(cost)) return null;
 
         // Hold back what the cost does not need, the least wanted first: mana
-        // whose rider would be wasted, then mana that would be kept anyway,
+        // whose rider would be wasted, then mana that would be kept longest,
         // then flexible mana, then restricted mana. Snow mana and other mana
         // of a type are held back apart (CR 107.4h), snow mana first.
         var free = offered;
         foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.Unwanted));
-        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.Lasting));
+        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.LastsTurn));
+        foreach (var (type, snow) in Classes) HoldBack(type, snow, Count(type, snow, Rank.LastsCombat));
         UseFirst((type, snow) => Count(type, snow, Rank.Wanted) + Count(type, snow, Rank.Restricted));
         UseFirst((type, snow) => Count(type, snow, Rank.Wanted));
 
@@ -123,25 +127,44 @@ internal static class ManaUnitSelection
     /// pay <paramref name="cost"/> with different amounts of mana from
     /// Treasures (CR 106.3), so which units pay is a choice that matters.
     /// </summary>
-    internal static bool TreasureSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend)
+    internal static bool TreasureSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend) =>
+        MarkedSpendVaries(pool, cost, spend, static unit => unit.Treasure);
+
+    /// <summary>CR 601.2h. Can the player choose how much mana to keep for the rest of the turn?</summary>
+    internal static bool TurnManaSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend) =>
+        MarkedSpendVaries(pool, cost, spend, static unit => unit.Lasts == ManaDuration.Turn);
+
+    private static bool MarkedSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend, Func<ManaUnit, bool> marked)
     {
-        var made = 0;
-        foreach (var unit in pool.Units) if (unit.Treasure) made++;
-        if (made == 0) return false;
+        if (cost.IsZero) return false;
+        var any = false;
+        foreach (var unit in pool.Units)
+        {
+            if (!marked(unit)) continue;
+            any = true;
+            break;
+        }
+        if (!any) return false;
 
-        var units = pool.Units.Where(unit => unit.CanSpendOn(spend)).ToList();
-        // All Treasure mana can still differ: a two-brid symbol takes one unit or two.
-        if (!units.Any(unit => unit.Treasure)) return false;
-
-        var fewestFirst = units.OrderBy(unit => unit.Treasure).ToList();
-        var mostFirst = units.OrderByDescending(unit => unit.Treasure).ToList();
+        var flagged = new List<ManaUnit>();
+        var others = new List<ManaUnit>();
+        foreach (var unit in pool.Units)
+        {
+            if (unit.CanSpendOn(spend)) (marked(unit) ? flagged : others).Add(unit);
+        }
+        // A two-brid symbol can take one unit or two even when all available mana is marked.
+        if (flagged.Count == 0) return false;
+        var resolutions = cost.HybridResolutions();
+        if (others.Count == 0 && resolutions.Count == 1) return false;
+        var fewestFirst = others.Concat(flagged);
+        var mostFirst = flagged.Concat(others);
         var fewest = int.MaxValue;
         var most = -1;
-        foreach (var plain in cost.HybridResolutions())
+        foreach (var plain in resolutions)
         {
-            if (TreasureUnitsOfPayment(fewestFirst, plain) is not { } low) continue;
+            if (MarkedUnitsOfPayment(fewestFirst, plain, marked) is not { } low) continue;
             fewest = Math.Min(fewest, low);
-            most = Math.Max(most, TreasureUnitsOfPayment(mostFirst, plain)!.Value);
+            most = Math.Max(most, MarkedUnitsOfPayment(mostFirst, plain, marked)!.Value);
         }
         return most > fewest;
     }
@@ -149,13 +172,13 @@ internal static class ManaUnitSelection
     // The units that can each pay their own symbol of a cost form a matroid, so
     // taking them in order while they still can gives a payment with the most
     // of those taken first. Null when the units pay no such cost.
-    private static int? TreasureUnitsOfPayment(List<ManaUnit> ordered, ManaCost plain)
+    private static int? MarkedUnitsOfPayment(IEnumerable<ManaUnit> ordered, ManaCost plain, Func<ManaUnit, bool> marked)
     {
         Span<int> pips = [plain.Colorless, plain.White, plain.Blue, plain.Black, plain.Red, plain.Green];
         Span<int> other = stackalloc int[pips.Length];
         Span<int> snow = stackalloc int[pips.Length];
         var taken = 0;
-        var treasures = 0;
+        var markedTaken = 0;
         foreach (var unit in ordered)
         {
             var type = Array.IndexOf(Types, unit.Color);
@@ -175,9 +198,9 @@ internal static class ManaUnitSelection
                 continue;
             }
             taken++;
-            if (unit.Treasure) treasures++;
+            if (marked(unit)) markedTaken++;
         }
-        return taken == plain.TotalValue ? treasures : null;
+        return taken == plain.TotalValue ? markedTaken : null;
     }
 
     // Try the usual selection first. For activation costs the choice may
@@ -220,6 +243,11 @@ internal static class ManaUnitSelection
     {
         if (unit.Rider is not null) return unit.RiderAppliesTo(spentOn) ? Rank.Wanted : Rank.Unwanted;
         if (unit.Restriction is not null) return Rank.Restricted;
-        return unit.Lasts == ManaDuration.Step ? Rank.Plain : Rank.Lasting;
+        return unit.Lasts switch
+        {
+            ManaDuration.Step => Rank.Plain,
+            ManaDuration.Combat => Rank.LastsCombat,
+            _ => Rank.LastsTurn,
+        };
     }
 }

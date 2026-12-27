@@ -1,0 +1,5 @@
+card	line	proved by	text
+Qo'noS Quartermaster	hash	3e3ebe32b75ec862	
+Qo'noS Quartermaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Klingon Warrior 2/2
+Qo'noS Quartermaster	1	family:combat-keyword(menace)	Menace
+Qo'noS Quartermaster	2	family:triggered(watched-event;Whenever ~ attacks^ add one mana of any color. Until end of turn^ you don't lose this mana as steps and phases end.)	Whenever this creature attacks, add one mana of any color. Until end of turn, you don't lose this mana as steps and phases end.
