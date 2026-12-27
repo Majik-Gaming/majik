@@ -7,6 +7,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 internal sealed class WatchedEntryEventGame : TriggerEventGame
 {
+    internal const string SelfOrAnother = "Whenever this creature or another creature you control enters";
+
     internal override string Id => "entry";
 
     internal override string? CopyEntersAgain(string head) =>
@@ -20,7 +22,7 @@ internal sealed class WatchedEntryEventGame : TriggerEventGame
     internal override IReadOnlyList<string> Heads => [
         "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
         "Whenever another nontoken creature you control enters",
-        "Whenever this creature or another creature you control enters",
+        SelfOrAnother,
     ];
 
     // Two creatures of the side the words name enter, and one of the other side (CR 603.6a).

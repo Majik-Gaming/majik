@@ -145,6 +145,32 @@ public sealed class SelfOrAnotherEntrantInAGameTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ItHoldsEachEntrantAndOnlyHoldsTheSourceWhenItEnters()
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        var frame = TriggerProductGame.Frame(WatchedEntryEventGame.SelfOrAnother, HoldUntapInstructionGame.HoldIt);
+        var definition = CardDefinition.Creature("Fixture Source", "", 2, 4).WithAbility(frame).Build();
+        var source = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(definition, you));
+
+        var first = (Permanent)game.Enter(you, "Grizzly Bears");
+        var second = (Permanent)game.Enter(you, "Hill Giant");
+        var opponent = (Permanent)game.Enter(game.Bob, "Grizzly Bears");
+        await game.ResolveAsync();
+
+        Assert.True(UntapStepRestrictions.ShouldSkipUntap(first, you));
+        Assert.True(UntapStepRestrictions.ShouldSkipUntap(second, you));
+        Assert.False(UntapStepRestrictions.ShouldSkipUntap(opponent, game.Bob));
+        Assert.False(UntapStepRestrictions.ShouldSkipUntap(source, you));
+
+        game.Leave(source, ZoneType.Hand);
+        game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+        await game.ResolveAsync();
+
+        Assert.True(UntapStepRestrictions.ShouldSkipUntap(source, you));
+    }
+
+    [Fact]
     public async Task AFaceDownDoctorDoesNotFireTheTriggerButACopyOfMcCoyDoes()
     {
         using var game = new TestGame(new TestSeat(Deck: ["The Tenth Doctor", "Forest", "Forest"]));
