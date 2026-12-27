@@ -14,11 +14,11 @@
     }
   },
   "other": {
-    "revision": "8c6c732a3cbaaec194e342cbde2fe876d27a0b4f",
-    "measured": "2026-12-27T07:38Z",
+    "revision": "f9745275678fd7d13fe12daca1a2f95b2bc86384",
+    "measured": "2026-12-27T08:09Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":7,"deckProblems":0},"fourSeats":{"refusedCards":7,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":25,"deckProblems":0},"fourSeats":{"refusedCards":25,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":26,"deckProblems":0},"fourSeats":{"refusedCards":26,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
@@ -58,7 +58,7 @@
   "verifiedDecks": [
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"}
   ],
-  "missingCards": 1342,
+  "missingCards": 1341,
   "focus": {"current":{"deck":"Jeskai Striker","started":"2026-12-22"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"8c6c732a3cbaaec194e342cbde2fe876d27a0b4f","measured":"2026-12-27T07:38Z","count":30,"names":["Baral and Kari Zev","Choking Tethers","Curse of Disturbance","Curse of Opulence","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Double Vision","Feral Lightning","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","Magma Opus","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Solar Blast","Stir the Sands","Transcendent Dragon","Transforming Flourish","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":7}
+  "beingChecked": {"revision":"f9745275678fd7d13fe12daca1a2f95b2bc86384","measured":"2026-12-27T08:09Z","count":32,"names":["Adaptive Training Post","Ambassador K'Ehleyr","Baral and Kari Zev","Choking Tethers","Daring Piracy","Death Pulse","Deem Worthy","Dirge of Dread","Dismantling Wave","Double Vision","Feral Lightning","Gempalm Avenger","Gempalm Sorcerer","Gempalm Strider","Howler's Heavy","K'Vort-Class Raider","Magma Opus","Manaform Hellkite","Primal Boost","Quakefoot Cyclops","Rakdos Guildmage","Resounding Roar","Resounding Silence","Resounding Thunder","Resounding Wave","Selvala's Enforcer","Solar Blast","Stir the Sands","Transcendent Dragon","Transforming Flourish","Vizier of Tumbling Sands","Windcaller Aven"],"currentDeckCount":7}
 }
