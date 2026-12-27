@@ -870,7 +870,7 @@ An optional discard followed by “If you do, draw” offers one resolution paym
 An optional sacrifice followed by “If you do” uses the resolving ability's controller and the shared permanent
 picker (CR 109.5, 118.12, 608.2c, 701.21a). “Another” excludes the firing's source incarnation (CR 400.7).
 The completed move records the permanent's last-known characteristics and the exact resulting object for the
-paid instruction (CR 400.7h, 608.2h). A redirect to exile still counts as payment. Sacrifice triggers are collected
+paid instruction (CR 400.7j, 608.2h). A redirect to exile still counts as payment. Sacrifice triggers are collected
 with the move and wait for the enclosing ability to finish (CR 603.2, 603.3).
 
 An optional fixed tap paid during resolution uses the normal payment offer and permanent picker. The resolving ability's controller can tap eligible permanents they control, including creatures that entered this turn (CR 109.5, 118.3, 302.6, 603.3a). The payment receipt determines whether the follow-up instruction happens during that resolution (CR 118.12, 608.2c).

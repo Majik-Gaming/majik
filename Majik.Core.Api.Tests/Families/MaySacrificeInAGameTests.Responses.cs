@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
@@ -237,10 +236,14 @@ public sealed partial class MaySacrificeInAGameTests
             ? new BotPlayerAgent(game.Alice, new BotConfig("Burn", Strategy: "heuristic"))
             : new HeuristicBotAgent();
         game.SetAgent(game.Alice, bot);
-        var hand = game.Alice.Zones.Hand.Count;
+        var log = new DecisionLog();
+        log.Attach(game.Game);
+        var draws = game.Record<CardDrawnEvent>();
         await game.ResolveAsync();
 
-        Assert.Equal(hand + (cheap ? 1 : 0), game.Alice.Zones.Hand.Count);
+        var question = Assert.Single(Offers(log));
+        Assert.Equal(cheap, Assert.IsType<bool>(Assert.Single(log.Entries, entry => entry.Decision == question).Answer));
+        Assert.Equal(cheap ? 1 : 0, draws.Count(draw => draw.Player == game.Alice));
         Assert.Equal(ZoneType.Battlefield, maker.Zone);
         if (cheap)
         {

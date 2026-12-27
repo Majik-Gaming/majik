@@ -142,7 +142,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     // CR 608.2c: the parts of a joined sentence, each a draw, life gained or lost, a discard, a mill, a scry or surveil, or
     // a counter, a keyword grant or tokens.
-    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put ))")]
+    [GeneratedRegex(@"(?:, and |, then |, |\. Then |\. | and )(?=(?i:you |each |draw|discard|mill|gain|lose|scry|surveil|create|investigate|put |~ can't ))")]
     private static partial Regex Joins();
 
     [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?|discard|mill) (?<n>a|two|three) cards?"
@@ -165,6 +165,12 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
                 {
                     Subject = step.Subject, Counter = step.Counter, Counters = step.Counters, Keywords = step.Keywords,
                 };
+                continue;
+            }
+            if (Restricts().IsMatch(lower))
+            {
+                var step = Of($"{trigger}, {lower}.");
+                words = words with { Subject = step.Subject, Restrictions = step.Restrictions };
                 continue;
             }
             if (lower == "investigate")

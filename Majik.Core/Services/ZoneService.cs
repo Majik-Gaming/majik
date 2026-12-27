@@ -107,7 +107,7 @@ public partial class ZoneService
         return true;
     }
 
-    // CR 118.12, 400.7h, 608.2h: the paid instruction may name the resulting object.
+    // CR 118.12, 400.7j, 608.2h: the paid instruction may name the resulting object.
     internal static ValueTask<IReadOnlyList<CommittedZoneMove>> SacrificeForPaymentAsync(SacrificePayment payment,
         ICard card, ObjectRef expected, ResolutionContext ctx) =>
         (payment.Payer.Game?.Services.Zones ?? ZoneServiceRegistry.Get(payment.Payer) ?? Game.GameBuilder.BuildDetached().Services.Zones)

@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Random;
 using Majik.Core.StateMachine;
@@ -119,8 +120,10 @@ public sealed partial class MaySacrificeInAGameTests
         return choice;
     }
 
-    private static async Task<string> AnswerOffer(GameFacade game, Channel<PromptDto> prompts, PromptDto offer, bool pay)
+    private static async Task<(string State, Guid? Sacrificed, Guid? Payer)> AnswerOffer(GameFacade game, Channel<PromptDto> prompts, PromptDto offer, bool pay)
     {
+        var sacrifices = new List<PermanentSacrificedEvent>();
+        game.EventBus.Subscribe<PermanentSacrificedEvent>(sacrifices.Add);
         var next = await Submit(game, prompts, offer, new ChooseYesNoCommand(pay));
         if (pay)
         {
@@ -133,7 +136,11 @@ public sealed partial class MaySacrificeInAGameTests
         Assert.Equal(ZoneType.Battlefield, OnBoard(game, Elf).Zone);
         Assert.Equal(pay ? 5 : 3, OnBoard(game, Ogre).GetEffectivePower());
         Assert.True(game.LiveStack.IsEmpty);
-        return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        game.EventBus.Unsubscribe<PermanentSacrificedEvent>(sacrifices.Add);
+        var sacrifice = pay ? Assert.Single(sacrifices) : null;
+        if (!pay) Assert.Empty(sacrifices);
+        return (StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true),
+            sacrifice?.SacrificedCard.InstanceId, sacrifice?.SacrificingPlayer.Id);
     }
 
     private static async Task<PromptDto> Current(Channel<PromptDto> prompts)

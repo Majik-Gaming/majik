@@ -67,6 +67,31 @@ public sealed partial class MaySacrificeInAGameTests
         }, source.Zone);
     }
 
+    [Fact]
+    public async Task AChoiceAmongOneHundredCreaturesCommitsOnlyTheChosenOne()
+    {
+        using var game = New(4);
+        game.SetTurn(game.Alice);
+        var source = Source(game);
+        var creatures = Enumerable.Range(0, 100)
+            .Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
+        var chosen = creatures[^1];
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueChoice(candidates =>
+        {
+            Assert.Equal(creatures.Length, candidates.Count);
+            Assert.DoesNotContain(source, candidates);
+            Assert.All(creatures, creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
+            return [chosen];
+        });
+
+        await CastShock(game);
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, chosen.Zone);
+        Assert.All(creatures[..^1], creature => Assert.Equal(ZoneType.Battlefield, creature.Zone));
+    }
+
     [Theory]
     [InlineData("you may sacrifice another creature. When you do, draw a card")]
     [InlineData("sacrifice it unless you sacrifice another creature")]
