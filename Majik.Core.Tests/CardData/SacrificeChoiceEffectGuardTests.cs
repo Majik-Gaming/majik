@@ -12,7 +12,7 @@ namespace Majik.Core.Tests.CardData;
 /// Guard for the class "[player] sacrifices a / an / another [kind]" as an
 /// instruction (CR 701.21a; #3873, #3926): the sacrificing player chooses which
 /// permanent of the kind they control, whoever owns it, through the one shared
-/// choice, <c>SacrificeChoice.ChooseAsync</c>.
+/// choice or the shared resolution payment picker.
 /// <list type="bullet">
 /// <item>The inventory is read from the card data: every implemented card whose
 /// text tells a player to sacrifice a permanent of a kind, outside a cost (an
@@ -21,8 +21,8 @@ namespace Majik.Core.Tests.CardData;
 /// you sacrifice …").</item>
 /// <item>The code that implements each card (its factory, and for a spell
 /// bound from its text the template that binds it) calls
-/// <c>SacrificeChoice.ChooseAsync</c>, directly or through the factory or
-/// helper it delegates to; or the card is on the shrink-only
+/// the shared sacrifice choice directly or through the helper it delegates to,
+/// including an optional payment through <c>ResolutionPayment</c>; or the card is on the shrink-only
 /// <see cref="NotThroughTheChoice"/> list with its item.</item>
 /// </list>
 /// </summary>
@@ -111,12 +111,12 @@ public sealed class SacrificeChoiceEffectGuardTests
         if (NotThroughTheChoice.ContainsKey(name))
         {
             (files.Count == 0 || silent.Count > 0).Should().BeTrue(
-                $"{name} now goes through SacrificeChoice.ChooseAsync: remove it from the list");
+                $"{name} now goes through the shared sacrifice choice: remove it from the list");
             return;
         }
         files.Should().NotBeEmpty($"{name}'s instruction '{Instruction(Repo.GetByName(name)!.OracleText)}' is implemented somewhere");
         silent.Select(Path.GetFileName).Should().BeEmpty(
-            $"{name}: '{Instruction(Repo.GetByName(name)!.OracleText)}' is a choice of the sacrificing player made through SacrificeChoice.ChooseAsync (CR 701.21a), or is listed with its item");
+            $"{name}: '{Instruction(Repo.GetByName(name)!.OracleText)}' is a choice of the sacrificing player made through the shared sacrifice choice or resolution payment picker (CR 701.21a), or is listed with its item");
     }
 
     // ----- Where a card is implemented -----
@@ -193,7 +193,8 @@ public sealed class SacrificeChoiceEffectGuardTests
         if (code.Contains("SacrificeChoice.ChooseAsync(", StringComparison.Ordinal)) return true;
         // CR 118.12: sacrificing as an optional payment uses the payment's choice.
         if (code.Contains("PaymentOffer.MayPay(", StringComparison.Ordinal)
-            && code.Contains("ResolutionPayment.TryPayAsync(", StringComparison.Ordinal)) return true;
+            && (code.Contains("ResolutionPayment.TryPayAsync(", StringComparison.Ordinal)
+                || code.Contains("ResolutionPayment.PayWithReceiptAsync(", StringComparison.Ordinal))) return true;
         // The same question as a decision, for several players who choose in
         // APNAP order before any of them sacrifices (CR 101.4, #4780).
         if (code.Contains("SacrificeChoice.Decision(", StringComparison.Ordinal)) return true;
