@@ -63,6 +63,12 @@ result Write "$@"
 EOF
 cat >tools/test-slot.sh <<'EOF'
 #!/usr/bin/env bash
+if [[ $1 == --full ]]; then
+    [[ $2 == 'release-cohort.sh selected writers and guards' && $5 == test ]] || exit 2
+    shift 2
+else
+    [[ $3 == build ]] || exit 2
+fi
 shift 2
 exec bash bin/dotnet "$@"
 EOF

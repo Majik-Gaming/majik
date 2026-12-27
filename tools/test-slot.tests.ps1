@@ -781,6 +781,117 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     $session = "& '$wrapper' --full r -- '$stubDotnet' test '$core' *> `$null; exit `$LASTEXITCODE"
     & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
     Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
+
+    Write-Host 'Only a measured wide filter needs a reason'
+    $countsDir = Join-Path $work 'count-log'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'count-slots'
+    $countStub = Join-Path (New-Item -ItemType Directory (Join-Path $work 'count-stub')).FullName 'dotnet.ps1'
+    $assemblyDir = Join-Path $coreDir 'bin/Debug/net10.0'
+    $null = New-Item -ItemType Directory -Force $assemblyDir
+    $assembly = Join-Path $assemblyDir 'Majik.Core.Tests.dll'
+    Set-Content -LiteralPath $assembly 'fake assembly'
+    Set-Content -LiteralPath $countStub @'
+$filter = $args[[array]::IndexOf($args, '--filter') + 1]
+if ($env:SLOT_COUNT_BARRIER) {
+    Set-Content (Join-Path $env:SLOT_COUNT_BARRIER "$PID.ready") x
+    $end = (Get-Date).AddSeconds(30)
+    while (@(Get-ChildItem $env:SLOT_COUNT_BARRIER -Filter '*.ready').Count -lt 2) {
+        if ((Get-Date) -ge $end) { exit 93 }
+        Start-Sleep -Milliseconds 100
+    }
+}
+$total = @{ wide = 2001; edge = 2000; narrow = 5; race = 2002 }[$filter]
+$logger = $args -like 'trx;LogFileName=*'
+if ($logger) {
+    $report = $logger[0].Substring('trx;LogFileName='.Length)
+    [IO.File]::WriteAllText($report, @"
+<TestRun xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <ResultSummary outcome="Completed"><Counters total="$total" /></ResultSummary>
+</TestRun>
+"@)
+}
+"ran $filter"
+exit 0
+'@
+    function Invoke-CountFixture([string] $Filter, [string[]] $Options = @()) {
+        $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $countStub test $core --no-build --filter $Filter 2>&1
+        @{ Code = $LASTEXITCODE; Said = $out -join "`n" }
+    }
+    $ci = $env:CI
+    $actions = $env:GITHUB_ACTIONS
+    $oldMax = $env:MAJIK_TEST_SLOT_MAX_FILTERED
+    try {
+        $env:CI = $env:GITHUB_ACTIONS = $env:MAJIK_TEST_SLOT_MAX_FILTERED = $null
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $countsDir
+        $countsLog = Join-Path $countsDir 'times.jsonl'
+        $run = Invoke-CountFixture wide
+        $entry = Get-Content -LiteralPath $countsLog -Tail 1 | ConvertFrom-Json
+        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide' -and $entry.count -eq 2001) 'a missing cache runs and learns the real count'
+
+        $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'count-refused'
+        $run = Invoke-CountFixture wide
+        $entry = Get-Content -LiteralPath $countsLog -Tail 1 | ConvertFrom-Json
+        Assert ($run.Code -eq 2 -and $run.Said -match 'selects 2001 tests \(limit 2000\)' -and $run.Said -match 'class' -and
+            $run.Said -match 'focus-build\.sh' -and $run.Said -match 'covering-tests\.sh' -and $run.Said -match '--full' -and
+            $run.Said -notmatch 'ran wide' -and -not (Test-Path -LiteralPath $env:MAJIK_TEST_SLOT_DIR)) 'the known wide filter starts no command and joins no slot'
+        Assert ($entry.status -eq 'refused' -and $entry.count -eq 2001 -and $entry.exit -eq 2 -and
+            $entry.filter -and $null -eq $entry.runMs) 'the timing record identifies the refusal and count'
+
+        foreach ($reason in 'investigating a performance problem', 'full-check.sh selected Api guards',
+                'covering-tests.sh selected covering tests', 'card-guards.sh selected checks',
+                'release-cohort.sh selected writers and guards', 'focus-build.sh selected test classes',
+                'test-slot.sh --guards selection') {
+            $run = Invoke-CountFixture wide @('--full', $reason)
+            Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') "wide run with the reason '$reason' passes"
+        }
+        $env:CI = 'true'
+        $run = Invoke-CountFixture wide
+        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') 'a known wide filter runs in CI'
+        $env:CI = $null
+
+        foreach ($filter in 'edge', 'narrow') {
+            $null = Invoke-CountFixture $filter
+            $run = Invoke-CountFixture $filter
+            Assert ($run.Code -eq 0 -and $run.Said -eq "ran $filter") "a cached filter at or below the limit runs: $filter"
+        }
+        $env:MAJIK_TEST_SLOT_MAX_FILTERED = '1999'
+        $run = Invoke-CountFixture edge
+        Assert ($run.Code -eq 2 -and $run.Said -match 'limit 1999') 'the environment setting changes the limit'
+        $env:MAJIK_TEST_SLOT_MAX_FILTERED = $null
+
+        $wideCache = Get-ChildItem -LiteralPath (Join-Path $countsDir 'filtered-counts') |
+            Where-Object { (Get-Content -LiteralPath $_.FullName -Raw) -like '* 2001' }
+        Set-Content -LiteralPath $wideCache.FullName 'partial cache entry'
+        $run = Invoke-CountFixture wide
+        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') 'a corrupt record runs and is replaced'
+        Assert ((Invoke-CountFixture wide).Code -eq 2) 'the replaced record can refuse again'
+        Add-Content -LiteralPath $assembly 'a new build'
+        $run = Invoke-CountFixture wide
+        Assert ($run.Code -eq 0 -and $run.Said -eq 'ran wide') 'a different build has an unknown count'
+        Assert ((Invoke-CountFixture wide).Code -eq 2) 'the count for the new build can refuse again'
+
+        $env:SLOT_COUNT_BARRIER = (New-Item -ItemType Directory (Join-Path $work 'count-race')).FullName
+        $runs = @(1..2 | ForEach-Object {
+            $process = Start-Process $shell -PassThru -NoNewWindow -ArgumentList @(
+                '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--', "`"$countStub`"",
+                'test', "`"$core`"", '--no-build', '--filter', 'race') `
+                -RedirectStandardOutput (Join-Path $work "count-race-$_.out") -RedirectStandardError (Join-Path $work "count-race-$_.err")
+            $null = $process.Handle
+            $started.Add($process)
+            $process
+        })
+        foreach ($process in $runs) { Assert ($process.WaitForExit(60000) -and $process.ExitCode -eq 0) 'a concurrent cold run finishes' }
+        $env:SLOT_COUNT_BARRIER = $null
+        $entries = @(Get-Content -LiteralPath $countsLog | ConvertFrom-Json | Where-Object { $_.count -eq 2002 })
+        Assert ($entries.Count -eq 2 -and $null -ne $entries[0].runMs -and
+            $null -ne $entries[1].runMs) 'both processes append complete count records to the log'
+        Assert ((Invoke-CountFixture race).Code -eq 2) 'the concurrent writers leave a readable cache entry'
+    } finally {
+        $env:CI = $ci
+        $env:GITHUB_ACTIONS = $actions
+        $env:MAJIK_TEST_SLOT_MAX_FILTERED = $oldMax
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $env:SLOT_COUNT_BARRIER = $null
+    }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 1
 
@@ -1498,8 +1609,11 @@ param($Verb, $Stub, $Hold, $Dir)
             }
             $env:GITHUB_ACTIONS = $null
             $env:OSTYPE = $os
-            $null = & $gitBash $bashWrapper -- $fake.Replace('\', '/') build x 2>&1
-            Assert ($LASTEXITCODE -eq 0 -and (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'and in a build slot here'
+            # PowerShell launches the Windows build. Use the native stand-in
+            # here so Windows does not open its chooser for the shell script.
+            $out = & $gitBash $bashWrapper -- $stubDotnet.Replace('\', '/') build x 2>&1
+            Assert ($LASTEXITCODE -eq 0 -and "$out" -ceq 'build x' -and
+                (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'build-1.lock'))) 'and in a build slot here'
         } finally {
             $env:GITHUB_ACTIONS = $ci
             $env:OSTYPE = $os

@@ -23,6 +23,10 @@ time on a shared slot, so it is refused (exit 2) before it waits. A deliberate
 full run passes --full "<reason>" (or -Full:<reason>) before "--"; the reason is
 printed on stderr. Listing tests needs neither.
 
+A previously measured filter of more than 2,000 cases in Core, Api or Bot
+also needs --full. MAJIK_TEST_SLOT_MAX_FILTERED sets the limit. The first
+run on a build can supply the count without an extra discovery pass.
+
 Normal slots: at most 3. $env:MAJIK_TEST_SLOTS can set a lower ceiling;
 -Slots can lower the count for one call. Light slots use -Slots, else
 $env:MAJIK_TEST_SLOTS_LIGHT, else 4. The command is a program, a .ps1 file, or a .sh file run
@@ -75,7 +79,9 @@ checkout) stays busy while its command runs.
 A call that takes a slot, or is stopped while it waits for one, leaves one line
 in a local record: UTC start, wait and run time in ms, a category from a fixed
 list, whether a filter was given, and the exit code. No paths, arguments or
-names. tools/test-slot-times.ps1 summarizes a date range. The record is in
+names. A newly measured filter adds its count. A wide filter refused before
+queueing records status "refused" and its count.
+tools/test-slot-times.ps1 summarizes a date range. The record is in
 %LOCALAPPDATA%\majik\test-slot-times (times.jsonl and one older file, at most
 2 MiB each). Writing it never changes the run: it gives up after a few seconds
 without a word. A wrapper killed from outside leaves no line.
@@ -205,6 +211,7 @@ public static class MajikTestSlotJob
     const long MaxLog = 2 * 1024 * 1024;
     static string logDirectory, logCategory;
     static bool logFiltered;
+    static string logCount = "";
     static DateTime logStart;
     static Stopwatch logClock;
     static long logWaited = -1;
@@ -224,6 +231,12 @@ public static class MajikTestSlotJob
         if (logClock != null) logWaited = logClock.ElapsedMilliseconds;
     }
 
+    public static void Count(int count, bool refused)
+    {
+        logCount = (refused ? ",\"status\":\"refused\"" : "") +
+            ",\"count\":" + count.ToString(CultureInfo.InvariantCulture);
+    }
+
     // Writes the record, once. On a thread of its own and not waited for long:
     // a locked, full or unreachable folder must not hold up the run.
     public static void Finish(int code)
@@ -235,10 +248,10 @@ public static class MajikTestSlotJob
         {
             long now = logClock.ElapsedMilliseconds;
             string line = String.Format(CultureInfo.InvariantCulture,
-                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}}}\n",
+                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}{6}}}\n",
                 logStart, logWaited < 0 ? now : logWaited,
                 logWaited < 0 ? "null" : (now - logWaited).ToString(CultureInfo.InvariantCulture),
-                logCategory, logFiltered ? "true" : "false", code);
+                logCategory, logFiltered ? "true" : "false", code, logCount);
             var writer = new Thread(() => Append(directory, line));
             writer.IsBackground = true;
             writer.Start();
@@ -985,7 +998,12 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
         Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
     }
 
-    if ($filtered -or $listing) { return }
+    if ($listing) { return }
+    if ($filtered) {
+        return @{ Target = if (-not $solution -and $targets.Count -le 1) {
+            if ($targets) { $targets[0] } else { '.' }
+        } }
+    }
     if (-not $targets) { $targets = @('.') }
     $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
     if (-not $suites) { return }
@@ -995,6 +1013,131 @@ function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
     }
     Stop-Usage ("without --filter this runs the whole of $($suites -join ' and '). Add --filter `"...`", " +
         "or for a deliberate full run put --full `"<reason>`" before --") 2
+}
+
+# Theory rows can come from engine or test-support assemblies, and the xUnit
+# configuration can change without the test assembly being rebuilt.
+function Get-BuildStamp([IO.FileInfo] $Assembly) {
+    try {
+        $Assembly.Refresh()
+        if (-not $Assembly.Exists) { return }
+        $inputs = @($Assembly.Directory.GetFiles('Majik.*.dll')) + @($Assembly.Directory.GetFiles('*xunit*.json'))
+        return ($inputs | Sort-Object Name | ForEach-Object { "$($_.Name):$($_.Length):$($_.LastWriteTimeUtc.Ticks)" }) -join '|'
+    } catch { }
+}
+
+# Recognize the normal single-assembly invocations. If an option could redirect
+# the build output or replace the logger, leave the count unknown.
+function Get-CountContext([string] $Target, [string[]] $Arguments, [string] $Program, [string] $Folder) {
+    if (-not $Target -or -not $Folder -or $env:MAJIK_FOCUS_KEY -or $env:MAJIK_GUARD_CARDS -or
+        $env:MAJIK_RELEASE_COHORT_CHECKS -or $env:MAJIK_RELEASE_COHORT_CARDS) { return }
+    try {
+        $targetPath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Target)
+        if ([IO.Directory]::Exists($targetPath)) {
+            $projects = [IO.Directory]::GetFiles($targetPath, '*.*proj')
+            if ($projects.Count -ne 1) { return }
+            $targetPath = $projects[0]
+        }
+        $suite = [IO.Path]::GetFileNameWithoutExtension($targetPath)
+        if ($suite -notin 'Majik.Core.Tests', 'Majik.Core.Api.Tests', 'Majik.Bot.Tests') { return }
+
+        $configuration = 'Debug'
+        $framework = 'net10.0'
+        $settings = $null
+        $noBuild = $false
+        for ($i = 0; $i -lt $Arguments.Count; $i++) {
+            $arg = $Arguments[$i]
+            if ($arg -ceq $Target -or $arg -in '--no-restore', '--nologo') { continue }
+            if ($arg -eq '--no-build') { $noBuild = $true; continue }
+            if (-not ($arg -match '^(-c|--configuration|-f|--framework|-s|--settings|--filter|--project|-v|--verbosity)(?:[:=](.+))?$')) { return }
+            $option = $Matches[1]
+            $value = $Matches[2]
+            if (-not $value) { $i++; $value = $Arguments[$i] }
+            if (-not $value) { return }
+            switch -Regex ($option) {
+                '^(-c|--configuration)$' { $configuration = $value }
+                '^(-f|--framework)$' { $framework = $value }
+                '^(-s|--settings)$' {
+                    $settings = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($value)
+                }
+            }
+        }
+
+        $assemblyPath = $targetPath
+        if ([IO.Path]::GetExtension($targetPath) -eq '.csproj') {
+            if (-not $noBuild -or $configuration -notmatch '^[\w-]+$' -or $framework -notmatch '^net[\d.]+$') { return }
+            if ($env:Configuration -or $env:TargetFramework -or $env:OutputPath -or $env:BaseOutputPath -or
+                $env:OutDir -or $env:RuntimeIdentifier -or $env:ArtifactsPath -or $env:UseArtifactsOutput) { return }
+            $assemblyPath = [IO.Path]::Combine([IO.Path]::GetDirectoryName($targetPath), "bin/$configuration/$framework/$suite.dll")
+        }
+        $assembly = [IO.FileInfo]::new($assemblyPath)
+        if ($assembly.Extension -ne '.dll') { return }
+        $stamp = Get-BuildStamp $assembly
+        if (-not $stamp) { return }
+        $settingsHash = if ($settings) {
+            [xml]$xmlSettings = [IO.File]::ReadAllText($settings)
+            if ($xmlSettings.SelectSingleNode('/RunSettings/LoggerRunSettings')) { return }
+            (Get-FileHash -LiteralPath $settings -ErrorAction Stop).Hash
+        }
+        $sha = [Security.Cryptography.SHA256]::Create()
+        try {
+            $identity = (@($Program, (Get-Location).ProviderPath, $assembly.FullName, $stamp, $settingsHash) + $Arguments) -join "`0"
+            $key = [BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($identity))).Replace('-', '')
+        } finally { $sha.Dispose() }
+        # Bound the cache to one small record per bucket. A collision is a miss,
+        # since the record includes the entire key.
+        return @{
+            Suite = $suite
+            Assembly = $assembly
+            Stamp = $stamp
+            Settings = $settings
+            SettingsHash = $settingsHash
+            Prefix = "$key "
+            Path = Join-Path $Folder "filtered-counts/$($key.Substring(0, 4)).txt"
+        }
+    } catch { }
+}
+
+function Read-FilteredCount($Context) {
+    try {
+        $file = [IO.FileInfo]::new($Context.Path)
+        if (-not $file.Exists -or $file.Length -gt 128) { return }
+        $line = [IO.File]::ReadAllText($Context.Path)
+        if ($line.StartsWith($Context.Prefix, [StringComparison]::Ordinal) -and
+            $line.Substring($Context.Prefix.Length) -match '^\d{1,9}\z') {
+            return [int]$Matches[0]
+        }
+    } catch { }
+}
+
+# Only a complete report supplies a count. Never learn from a cancelled or
+# failed invocation, or one whose inputs changed while the command was running.
+function Save-FilteredCount($Context, [string] $ReportPath) {
+    if ((Get-BuildStamp $Context.Assembly) -cne $Context.Stamp) { return }
+    if ($Context.Settings -and (Get-FileHash -LiteralPath $Context.Settings -ErrorAction Stop).Hash -ne $Context.SettingsHash) { return }
+
+    $reader = [Xml.XmlReader]::Create($ReportPath)
+    try {
+        if (-not $reader.ReadToFollowing('ResultSummary', 'http://microsoft.com/schemas/VisualStudio/TeamTest/2010') -or
+            $reader.GetAttribute('outcome') -notin 'Completed', 'Passed' -or
+            -not $reader.ReadToDescendant('Counters', $reader.NamespaceURI)) { return }
+        $total = $reader.GetAttribute('total')
+        if ($total -notmatch '^\d{1,9}\z') { return }
+    } finally { $reader.Dispose() }
+
+    # Readers see an old complete entry or a new complete entry. Concurrent
+    # misses can both learn; a losing first writer leaves the winner's entry.
+    $temp = "$($Context.Path).$([Guid]::NewGuid().ToString('N')).tmp"
+    try {
+        [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($Context.Path))
+        [IO.File]::WriteAllText($temp, $Context.Prefix + $total)
+        if ([IO.File]::Exists($Context.Path)) {
+            [IO.File]::Replace($temp, $Context.Path, [NullString]::Value)
+        } else {
+            [IO.File]::Move($temp, $Context.Path)
+        }
+    } catch { } finally { [IO.File]::Delete($temp) }
+    return [int]$total
 }
 
 # A light slot is for runs that start no testhost: refuse one that plainly would.
@@ -1042,10 +1185,14 @@ if ($build) {
 }
 
 $dotnetTest = $false
+$testInput = $null
 if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     $verbAt = Get-DotnetVerbIndex $rest
     $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
-    if ($dotnetTest) { Assert-TestArguments @($rest | Select-Object -Skip ($verbAt + 1)) $fullReason }
+    if ($dotnetTest) {
+        $testArguments = @($rest | Select-Object -Skip ($verbAt + 1))
+        $testInput = Assert-TestArguments $testArguments $fullReason
+    }
 }
 
 # The record's category: a name from this list, never words of the command.
@@ -1081,7 +1228,7 @@ function Get-Category {
 }
 
 function Test-Filtered {
-    if ($rest -contains '--guards-held') { return $true }
+    if ($testInput -or $rest -contains '--guards-held') { return $true }
     foreach ($argument in $rest) {
         if ($argument -eq '--') { break }
         if ($argument -match '^(--|/)(filter|testcasefilter)([:=]|$)') { return $true }
@@ -1089,8 +1236,8 @@ function Test-Filtered {
     return $false
 }
 
-# A record that cannot be set up is left out; the run goes on.
-function Start-Record {
+# A record or count that cannot be set up is left out; the run goes on.
+function Get-RecordFolder {
     try {
         $folder = $env:MAJIK_TEST_SLOT_LOG_DIR
         if (-not $folder -and $env:MAJIK_TEST_SLOT_DIR) { $folder = $env:MAJIK_TEST_SLOT_DIR.TrimEnd('\', '/') + '-times' }
@@ -1099,8 +1246,13 @@ function Start-Record {
             if (-not $local) { return }
             $folder = Join-Path $local 'majik\test-slot-times'
         }
-        $folder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
-        [MajikTestSlotJob]::Record($folder, (Get-Category), (Test-Filtered))
+        return $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
+    } catch { }
+}
+
+function Start-Record {
+    try {
+        if ($recordFolder) { [MajikTestSlotJob]::Record($recordFolder, (Get-Category), (Test-Filtered)) }
     } catch { }
 }
 
@@ -1137,6 +1289,33 @@ $command = Get-Command $name -CommandType Application, ExternalScript -ErrorActi
     Select-Object -First 1
 if (-not $command) { Stop-Usage "command not found: $name" 127 }
 
+$recordFolder = Get-RecordFolder
+$countContext = $null
+$reportPath = $null
+if ($testInput.Target -and -not $fullReason -and -not $env:CI -and $env:GITHUB_ACTIONS -ne 'true') {
+    $countContext = Get-CountContext $testInput.Target $testArguments $command.Source $recordFolder
+    if ($countContext) {
+        $count = Read-FilteredCount $countContext
+        $maxFiltered = 0
+        if (-not [int]::TryParse($env:MAJIK_TEST_SLOT_MAX_FILTERED, [ref]$maxFiltered) -or $maxFiltered -lt 1) {
+            $maxFiltered = 2000
+        }
+        if ($count -gt $maxFiltered -and (Get-BuildStamp $countContext.Assembly) -ceq $countContext.Stamp) {
+            Enter-RunJob
+            Start-Record
+            [MajikTestSlotJob]::Count($count, $true)
+            [MajikTestSlotJob]::Finish(2)
+            [MajikTestSlotJob]::Leave()
+            Stop-Usage ("filter for $($countContext.Suite) selects $count tests (limit $maxFiltered). " +
+                "Narrow it to a class or use tools/focus-build.sh or tools/covering-tests.sh. " +
+                "For a deliberate wide run put --full `"<reason>`" before --") 2
+        }
+        # On a cache miss, collect results from the actual run. The generated
+        # file name is unique and independent of the caller's TestResults folder.
+        if ($null -eq $count) { $reportPath = Join-Path ([IO.Path]::GetTempPath()) "majik-test-slot-$([Guid]::NewGuid().ToString('N')).trx" }
+    }
+}
+
 # Running a .sh as an application can open its Windows file association
 # without waiting. Use Git for Windows' bash.exe; bash on PATH may be WSL's.
 $gitBash = $null
@@ -1165,6 +1344,7 @@ if (-not $gitBash -and $dotnetTest -and -not @($rest -like '--blame-hang*')) {
         @('--blame-hang', '--blame-hang-timeout', "${hang}s", '--blame-hang-dump-type', 'mini') +
         @($rest | Select-Object -Skip $at)
 }
+if ($reportPath) { $passed += @('--logger', "trx;LogFileName=$reportPath") }
 
 $slot = $null
 $inJob = $false
@@ -1244,6 +1424,8 @@ try {
             $global:LASTEXITCODE = 126
             # No quote characters here: Windows PowerShell does not escape them.
             & $gitBash -c 'set -f; IFS=; eval $MAJIK_TEST_SLOT_SH'
+        } elseif ($reportPath) {
+            & $command.Source @passed | Where-Object { -not $_.Contains($reportPath) }
         } else {
             & $command.Source @passed
         }
@@ -1271,6 +1453,15 @@ try {
         $slot.Dispose()
     }
     # After the slot is free. A run stopped by the job itself recorded it there.
+    if ($reportPath) {
+        try {
+            if ($finished -and $code -eq 0 -and [IO.File]::Exists($reportPath)) {
+                $observed = Save-FilteredCount $countContext $reportPath
+                if ($inJob -and $null -ne $observed) { [MajikTestSlotJob]::Count($observed, $false) }
+            }
+        } catch { }
+        try { [IO.File]::Delete($reportPath) } catch { }
+    }
     if ($inJob) { [MajikTestSlotJob]::Finish($(if ($finished) { $code } else { 130 })) }
     # Ctrl+C skips "exit $code" below, and the process would then report success.
     if (-not $finished) { $host.SetShouldExit(130) }
