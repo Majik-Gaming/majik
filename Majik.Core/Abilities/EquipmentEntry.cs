@@ -55,7 +55,7 @@ internal static class EquipmentEntry
         // Rule 113.7a, 603.3a. Creation uses the firing's controller even after the source leaves.
         var entrants = await TokenFactory.CreateEntrantsAsync(token, ctx.You(equipment), ctx).ConfigureAwait(false);
         // Rule 701.3, 701.7. The Equipment's current controller makes the untargeted choice.
-        await AttachToOneOfAsync(ctx, equipment, entrants, equipment.Controller).ConfigureAwait(false);
+        await AttachToOneOfAsync(ctx, equipment, entrants.Entrants, equipment.Controller).ConfigureAwait(false);
     }
 
     /// <summary>

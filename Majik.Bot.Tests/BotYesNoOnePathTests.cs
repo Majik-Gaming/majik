@@ -30,6 +30,7 @@ public sealed class BotYesNoOnePathTests
         foreach (var reason in new[]
         {
             DecisionReason.May, DecisionReason.DeclarationCost, DecisionReason.CastOffer, DecisionReason.AsEnters,
+            DecisionReason.Demonstrate,
         })
         {
             var record = new YesNo(s.Self, new DecisionContext(reason, question)

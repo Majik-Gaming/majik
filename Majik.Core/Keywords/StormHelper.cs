@@ -1,7 +1,5 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
-using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
@@ -47,22 +45,5 @@ public static class StormHelper
         var count = turn.SpellsCastBefore(named.Object);
         for (var i = 0; i < count && ctx.Controller.IsInGame; i++)
             await SpellCopier.PushCopyAsync(ctx, stack, spell, ctx.Controller).ConfigureAwait(false);
-    }
-
-    // CR 702.40a. The trigger condition has no state of its own:
-    // a copy of the game carries the trigger, waiting or on the stack.
-    private sealed class ThisSpellCast : ITriggerCondition
-    {
-        public Type EventType => typeof(SpellCastEvent);
-
-        public bool Matches(GameEvent e, ITriggeredAbility ability)
-        {
-            if (e is not SpellCastEvent cast || !ReferenceEquals(cast.Spell.Card, ability.Source)
-                || ability is not TriggeredAbility trigger || cast.Spell.Card is not Card card)
-                return false;
-            trigger.SetTriggeringObject(card);
-            trigger.SetTriggeringCastSpell(cast.Spell);
-            return true;
-        }
     }
 }

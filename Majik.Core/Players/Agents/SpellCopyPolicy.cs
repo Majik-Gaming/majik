@@ -2,6 +2,8 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -23,7 +25,12 @@ public static class SpellCopyPolicy
     /// <summary>Rank a spell through the same forecast that judged the cast's aim.</summary>
     public static IReadOnlyList<object>? Choose(GameContext game, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || Of(request.Effect, request.RequirementIndex) is not { } operation)
+        if (request.CopyRetarget is { } retarget)
+            // The copy's card may be a bare print. A trigger that copies its own cast still names that cast (CR 608.2h).
+            return game.Stack.CurrentlyResolving is TriggeredAbility { Firing.CastSpell: Spell original }
+                && original.Card.Name == retarget.Card.Name && TokenCopySlot(original, retarget.Slot)
+                    ? NewTokenTarget(request, retarget) : null;
+        if (Of(request.Effect, request.RequirementIndex) is not { } operation)
             return null;
         return request.LegalCandidates.MaxBy(candidate =>
         {
@@ -192,6 +199,70 @@ public static class SpellCopyPolicy
             || card is Permanent creature && creature.IsEffectivelyCreature()
                 && aimed * each >= creature.GetEffectiveToughness() - creature.MarkedDamage);
     }
+
+    // The two demonstrate questions are asked while the same public trigger is resolving. The
+    // original cast named by that firing is also available when it was countered (CR 608.2h).
+    private static Spell? Demonstrating(GameContext? game) =>
+        game?.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Demonstrate.Keyword, Firing.CastSpell: Spell spell }
+            ? spell : null;
+
+    /// <summary>Whether the free copy is worth the best reply of the least advantaged opponent.</summary>
+    public static bool? AcceptDemonstrate(GameContext? game)
+    {
+        if (game is null || Demonstrating(game) is not { } spell) return null;
+        var opponents = game.Opponents;
+        return opponents.Count > 0
+            && BestToken(game, spell, game.Self) > opponents.Min(player => BestToken(game, spell, player));
+    }
+
+    /// <summary>Give the copy to the opponent who can gain least from it.</summary>
+    public static IReadOnlyList<object>? ChooseDemonstrateOpponent(GameContext game, ChoiceRequest request)
+    {
+        if (request is not { Kind: ChoiceKind.PickOne, Candidates: { Count: > 0 } candidates }
+            || Demonstrating(game) is not { } spell)
+            return null;
+
+        Player? recipient = null;
+        var leastBenefit = int.MaxValue;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not Player opponent) return null;
+            var benefit = BestToken(game, spell, opponent);
+            if (recipient is not null && benefit >= leastBenefit) continue;
+            recipient = opponent;
+            leastBenefit = benefit;
+        }
+        return recipient is null ? null : [recipient];
+    }
+
+    // Read the spell instruction, not its name. Only forecast a payoff we can see on the public battlefield.
+    private static bool TokenCopySlot(Spell spell, int slot) =>
+        spell.Card is Card { PrintedDefinition.Faces: [{ Spell.Effect: EffectDef.CreateTokenCopies
+            { Of: CopiedObject.Target target, Except: null } }] } && target.Slot == slot;
+
+    private static int BestToken(GameContext game, Spell spell, Player controller)
+    {
+        if (spell.RetargetRequests is not [{ Spec.Filter: ZoneSelector { Zone: ZoneType.Battlefield } } request]
+            || !TokenCopySlot(spell, 0)) return 0;
+        var chooser = new TargetChooser(controller, spell.Card, SourceIsSpell: true, X: spell.ChosenX)
+            { Self = NotYetMade, SourceObject = spell.SourceObject };
+        var best = 0;
+        foreach (var candidate in TargetEvaluator.Candidates(request.Spec, game, chooser))
+            best = Math.Max(best, TokenValue(candidate));
+        return best;
+    }
+
+    private static IReadOnlyList<object> NewTokenTarget(TargetRequest request, SpellCopyRetarget retarget)
+    {
+        var current = retarget.CurrentTargets.FirstOrDefault();
+        var best = request.LegalCandidates.MaxBy(TokenValue);
+        return best is not null && TokenValue(best) > TokenValue(current) ? [best] : [];
+    }
+
+    private static int TokenValue(object? target) => target is Permanent permanent
+        ? Math.Max(Math.Max(1, CurrentCharacteristics.ManaValue(permanent)),
+            CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() : 0)
+        : 0;
 
     private static bool IsOurs(object target, GameContext game) => target switch
     {

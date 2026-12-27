@@ -192,4 +192,31 @@ public sealed partial class NextCastCopyInAGameTests
         var next = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Contains(next.Card.Name, new[] { shock.Name, "Doublecast" });
     }
+
+    // Demonstrate and the delayed ability both copy the one cast, and each copy takes the better permanent to make a token of.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsAimTheCopiesOfADemonstrateSpell(bool clientBot)
+    {
+        using var game = Table(2);
+        var you = game.Alice;
+        var bear = game.Place(you, "Grizzly Bears");
+        var giant = game.Place(you, "Hill Giant");
+        var thopter = game.Place(game.Bob, "Ornithopter");
+        await ScenarioKit.Cast(game, you, "Doublecast", "RR");
+        await game.ResolveAsync();
+        var copies = game.Record<SpellCopiedEvent>();
+        await ScenarioKit.Cast(game, you, "Replication Technique", "4U", bear);
+        game.SetAgent(you, clientBot
+            ? BotSeat.Create(you, "Default", 1, "heuristic")
+            : new HeuristicBotAgent(new RuntimeExileCastAltCostProbe()));
+        game.Script(game.Bob).QueueTargets([thopter]);
+        await game.ResolveAsync();
+
+        Assert.Equal(3, copies.Count);
+        var own = copies.Where(copy => copy.Spell.Controller == you).ToArray();
+        Assert.Equal(2, own.Length);
+        Assert.All(own, copy => Assert.Same(giant, Assert.Single(((Spell)copy.Spell).ChosenTargets)));
+    }
 }

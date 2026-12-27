@@ -1,0 +1,5 @@
+card	line	proved by	text
+Replication Technique	hash	057d3ae3a6802586	
+Replication Technique	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Sorcery
+Replication Technique	1	family:demonstrate(1)	Demonstrate
+Replication Technique	2	family:spell-instruction(token-copy;create a token that's a copy of target permanent you control)	Create a token that's a copy of target permanent you control.
