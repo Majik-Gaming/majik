@@ -14,6 +14,18 @@ public abstract partial record TriggerDef
         internal override Referent Referent => Referent.Source;
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => new CycleWatch(source);
+
+        /// <summary>What must happen when <paramref name="activation"/>, a cycling ability of a card in a hand, is paid
+        /// for (CR 702.29c). Null when nothing does, or when the player may decline it.</summary>
+        internal static TriggeredAbilityDef? RequiredBy(IActivatedAbility activation)
+        {
+            if (activation is not ActivatedAbility
+                { Definition: CyclingDef, Source: ICard { Zone: Zones.ZoneType.Hand } card }) return null;
+            foreach (var ability in card.Abilities)
+                if (ability is TriggeredAbility { Definition: { When: SelfCycles, Optional: false, If: null } frame })
+                    return frame;
+            return null;
+        }
     }
 
     private sealed class CycleWatch(ICard source) : ICopiableRulesTrigger

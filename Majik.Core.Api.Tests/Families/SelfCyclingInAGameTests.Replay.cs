@@ -126,4 +126,46 @@ public sealed partial class SelfCyclingInAGameTests
         else
             Assert.Equal(PriorityAction.Pass, choice);
     }
+
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task BotsDoNotCycleToReturnOnlyTheirOwnPermanents(string strategy)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 16)]);
+        using var game = new TestGame(deck, deck);
+        var you = game.Alice;
+        var wave = game.Place(you, "Resounding Wave", ZoneType.Hand);
+        foreach (var name in new[] { "Llanowar Elves", "Grizzly Bears", "Short Sword", "Island" })
+            game.Place(you, name);
+        game.AddMana(you, "8WUB");
+        var bot = new BotPlayerAgent(you, new BotConfig("Default", Strategy: strategy, RandomSeed: 19, MaxMctsIterations: 24));
+        using var scope = game.Game.EnterScope();
+
+        var choice = await bot.ChoosePriorityActionAsync(game.Context(you));
+
+        Assert.NotSame(Cycling(wave), (choice as PriorityAction.ActivateAbility)?.Ability);
+    }
+
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    public async Task BotsDeclineDamageThatCouldOnlyHitTheirOwnCreature(string strategy)
+    {
+        var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Forest", 16)]);
+        using var game = new TestGame(deck, deck);
+        var you = game.Alice;
+        var worthy = game.Place(you, "Deem Worthy", ZoneType.Hand);
+        var elves = game.Place(you, "Llanowar Elves");
+        game.SetAgent(you, new BotPlayerAgent(you, new BotConfig("Default", Strategy: strategy, RandomSeed: 19, MaxMctsIterations: 24)));
+        game.AddMana(you, "3R");
+        Assert.True(await game.ActivateAsync(you, Cycling(worthy)));
+        await DefendingPlayerDamageInAGameTests.Announce(game, you);
+        var firing = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+        Assert.Same(elves, Assert.Single(Assert.Single(firing.ChosenTargets)));
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, elves.Zone);
+    }
 }
