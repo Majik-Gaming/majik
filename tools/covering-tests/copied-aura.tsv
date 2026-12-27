@@ -1,0 +1,4 @@
+Majik.Core/CardData/AuraEnchant.cs	Majik.Core.Api.Tests	class	Families.StormAuraCopyInAGameTests	-	CR 608.3c and 707.10f: Aura spells enter attached to their own targets
+Majik.Core/CardData/AuraSpellDefinitionBuilder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AuraSpellsInAGameTests	-	hand-written Aura casts through battlefield entry
+Majik.Core/Services/StackResolver.cs	Majik.Core.Api.Tests	class	Families.StormAuraCopyInAGameTests	-	original and copied Aura spells resolve through their zone entry
+Majik.Core.Api.Tests/Families/StormAuraCopyInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.StormAuraCopyInAGameTests	-	intermediate attachment, target loss and replay
