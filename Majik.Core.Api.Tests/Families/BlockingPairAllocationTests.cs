@@ -49,21 +49,21 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         aura.AttachTo(attacker);
         lockdown.AttachTo(allowed);
         Assert.True(fx.HasRestriction(allowed, CombatRestriction.CannotBlock));
-        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(allowed, CombatRestriction.CannotBlock)));
+        WarmSample(() => fx.HasRestriction(allowed, CombatRestriction.CannotBlock)).AtMost(0);
         lockdown.AttachTo(otherAttacker);
 
         Assert.NotNull(fx.ForbiddenBlock(attacker, refused));
         Assert.Null(fx.ForbiddenBlock(attacker, allowed));
         Assert.Null(fx.ForbiddenBlock(otherAttacker, refused));
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, refused) is not null));
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, allowed) is not null));
-        Assert.Equal(controlAllowed, WarmTotal(() => BlockLegality.CanBlock(allowed, attacker, fx)));
-        Assert.True(WarmTotal(() => BlockLegality.CanBlock(refused, attacker, fx)) <= controlRefused);
+        WarmSample(() => fx.ForbiddenBlock(attacker, refused) is not null).AtMost(0);
+        WarmSample(() => fx.ForbiddenBlock(attacker, allowed) is not null).AtMost(0);
+        Assert.Equal(controlAllowed, WarmSample(() => BlockLegality.CanBlock(allowed, attacker, fx)).AtMost(controlAllowed));
+        WarmSample(() => BlockLegality.CanBlock(refused, attacker, fx)).AtMost(controlRefused);
 
         aura.AttachTo(otherAttacker);
         Assert.Null(fx.ForbiddenBlock(attacker, refused));
         Assert.NotNull(fx.ForbiddenBlock(otherAttacker, refused));
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(otherAttacker, refused) is not null));
+        WarmSample(() => fx.ForbiddenBlock(otherAttacker, refused) is not null).AtMost(0);
     }
 
     [Fact]
@@ -81,16 +81,16 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         Assert.NotNull(effects.ForbiddenBlock(attacker, flying));
         Assert.Null(effects.ForbiddenBlock(otherAttacker, flying));
         Assert.Null(effects.ForbiddenBlock(attacker, ground));
-        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(attacker, flying) is not null));
-        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(otherAttacker, flying) is not null));
-        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(attacker, ground) is not null));
-        Assert.Equal(control, WarmTotal(() => BlockLegality.CanBlock(ground, attacker, effects)));
-        Assert.True(WarmTotal(() => BlockLegality.CanBlock(flying, attacker, effects)) <= controlFlying);
+        WarmSample(() => effects.ForbiddenBlock(attacker, flying) is not null).AtMost(0);
+        WarmSample(() => effects.ForbiddenBlock(otherAttacker, flying) is not null).AtMost(0);
+        WarmSample(() => effects.ForbiddenBlock(attacker, ground) is not null).AtMost(0);
+        Assert.Equal(control, WarmSample(() => BlockLegality.CanBlock(ground, attacker, effects)).AtMost(control));
+        WarmSample(() => BlockLegality.CanBlock(flying, attacker, effects)).AtMost(controlFlying);
 
         effects.Register(ControlEffects.Gain(bower, game.Carol));
         Assert.Null(effects.ForbiddenBlock(attacker, flying));
         Assert.NotNull(effects.ForbiddenBlock(otherAttacker, flying));
-        Assert.Equal(0, WarmTotal(() => effects.ForbiddenBlock(otherAttacker, flying) is not null));
+        WarmSample(() => effects.ForbiddenBlock(otherAttacker, flying) is not null).AtMost(0);
     }
 
     [Theory]
@@ -131,34 +131,35 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var host = shape == "host" ? Selector.AttachedToMatching(filter) : Selector.Permanents(filter);
         var plainHit = WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx));
         var plainMiss = WarmTotal(() => BlockLegality.CanBlock(miss, attacker, fx));
-        var empty = WarmTotal(() => fx.ForbiddenBlock(attacker, hit) is not null);
+        WarmSample(() => fx.ForbiddenBlock(attacker, hit) is not null).AtMost(0);
         RuleEffects.CantBlockCreatures(host, ObjectFilter.Is(ManaColor.Red))
             .Materialize(new FrameBuildContext(source, 0, fx));
         Assert.NotNull(fx.ForbiddenBlock(attacker, hit));
         Assert.Null(fx.ForbiddenBlock(attacker, miss));
-        Assert.Equal(0, empty);
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, hit) is not null));
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(attacker, miss) is not null));
-        Assert.Equal(0, WarmTotal(() => fx.ForbiddenBlock(other, hit) is not null));
-        Assert.True(WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx)) <= plainHit);
-        Assert.Equal(plainMiss, WarmTotal(() => BlockLegality.CanBlock(miss, attacker, fx)));
+        WarmSample(() => fx.ForbiddenBlock(attacker, hit) is not null).AtMost(0);
+        WarmSample(() => fx.ForbiddenBlock(attacker, miss) is not null).AtMost(0);
+        WarmSample(() => fx.ForbiddenBlock(other, hit) is not null).AtMost(0);
+        WarmSample(() => BlockLegality.CanBlock(hit, attacker, fx)).AtMost(plainHit);
+        Assert.Equal(plainMiss, WarmSample(() => BlockLegality.CanBlock(miss, attacker, fx)).AtMost(plainMiss));
 
         RuleEffects.StaticCombatRestrictions(host, CombatRestriction.CannotAttack, CombatRestriction.CannotBlock)
             .Materialize(new FrameBuildContext(source, 0, fx));
         Assert.True(fx.HasRestriction(hit, CombatRestriction.CannotBlock));
         Assert.False(fx.HasRestriction(miss, CombatRestriction.CannotBlock));
-        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(hit, CombatRestriction.CannotBlock)));
-        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)));
-        Assert.True(WarmTotal(() => BlockLegality.CanBlock(hit, attacker, fx)) <= plainHit);
+        WarmSample(() => fx.HasRestriction(hit, CombatRestriction.CannotBlock)).AtMost(0);
+        WarmSample(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)).AtMost(0);
+        WarmSample(() => BlockLegality.CanBlock(hit, attacker, fx)).AtMost(plainHit);
 
         // The first read after invalidation can refresh characteristics. A warm read is still free.
         aura.AttachTo(miss);
-        Assert.Equal(0, WarmTotal(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)));
+        WarmSample(() => fx.HasRestriction(miss, CombatRestriction.CannotBlock)).AtMost(0);
         output.WriteLine($"{shape}, copy={copyActive}: 0 B added by either rule over {Checks} checks; control {plainHit}/{plainMiss} bytes");
     }
 
-    private static long WarmTotal(Func<bool> check) =>
-        AllocationMeasurement.MinimumBytes(() => Repeat(check));
+    private static AllocationMeasurement.Samples WarmSample(Func<bool> check) =>
+        AllocationMeasurement.MeasureBytes(() => Repeat(check));
+
+    private static long WarmTotal(Func<bool> check) => WarmSample(check).RequireClean();
 
     private static void Repeat(Func<bool> check)
     {
@@ -231,7 +232,7 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         public void Dispose() => Game.Dispose();
     }
 
-    private static long BytesPerCall(Func<bool> call) => WarmTotal(call) / Checks;
+    private static long BytesPerCall(Func<bool> call) => WarmSample(call).AtMost(Checks - 1) / Checks;
 
     private static (long With, long Without) BytesPerPair(Func<bool> withRule, Func<bool> plain)
     {

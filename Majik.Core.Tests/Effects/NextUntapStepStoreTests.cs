@@ -189,9 +189,8 @@ public sealed class NextUntapStepStoreTests : IDisposable
         }
 
         var count = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() => count = CountHeld());
+        AllocationMeasurement.MeasureBytes(() => count = CountHeld()).AtMost(0);
         Assert.Equal(0, count);
-        Assert.Equal(0, bytes);
     }
 
     private static UntapStepRestrictions.UntapStep Step(Player player) =>

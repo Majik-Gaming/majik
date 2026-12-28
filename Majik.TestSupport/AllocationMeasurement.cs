@@ -11,6 +11,27 @@ public static class AllocationMeasurement
 
     public sealed class Samples(long? clean, long? disturbed, int attempts)
     {
+        private bool HasCleanSample => clean.HasValue;
+        private int Attempts => attempts;
+
+        /// <summary>The best observation for diagnostics without an assertion.</summary>
+        public long ObservedBytes => clean ?? disturbed ?? throw NotMeasured(attempts, disturbed, null);
+
+        /// <summary>Combine independent batches without losing their clean-sample status.</summary>
+        public static Samples Sum(IEnumerable<Samples> batches)
+        {
+            long total = 0;
+            var allClean = true;
+            var attempts = 0;
+            foreach (var batch in batches)
+            {
+                total += batch.ObservedBytes;
+                allClean &= batch.HasCleanSample;
+                attempts += batch.Attempts;
+            }
+            return allClean ? new Samples(total, null, attempts) : new Samples(null, total, attempts);
+        }
+
         /// <summary>Require a clean result, as for the denominator of a growth check.</summary>
         public long RequireClean(string? context = null) =>
             clean ?? throw NotMeasured(attempts, disturbed, context);
@@ -50,7 +71,8 @@ public static class AllocationMeasurement
     public static Samples MeasureBytes(Action runBatch, Action? beforeEachPass = null)
     {
         RequireSynchronous(runBatch);
-        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes, beforeEachPass);
+        var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes,
+            beforeEachPass, runBatch.Method.Name);
         return new Samples(clean, disturbed, attempts);
     }
 
@@ -63,13 +85,16 @@ public static class AllocationMeasurement
 
     /// <summary>Warm weak caches inside the collection window, then measure the batch.
     /// The warm-up's allocations are excluded, but a collection during it invalidates the pass.</summary>
-    public static long MinimumWarmBytes(Action runBatch, Action warmEachPass)
+    public static long MinimumWarmBytes(Action runBatch, Action warmEachPass) =>
+        MeasureWarmBytes(runBatch, warmEachPass).RequireClean();
+
+    public static Samples MeasureWarmBytes(Action runBatch, Action warmEachPass)
     {
         RequireSynchronous(runBatch);
         RequireSynchronous(warmEachPass);
         var (clean, disturbed, attempts) = Minimum(() => Read(runBatch), static bytes => bytes,
-            beforeEachPass: null, warmEachPass);
-        return clean ?? throw NotMeasured(attempts, disturbed, null);
+            beforeEachPass: null, runBatch.Method.Name, warmEachPass);
+        return new Samples(clean, disturbed, attempts);
     }
 
     /// <summary>Measure a change and its baseline within the same collection-free pass.
@@ -87,7 +112,7 @@ public static class AllocationMeasurement
             var control = Read(baseline);
             beforeCandidate?.Invoke();
             return (control, Read(candidate));
-        }, static pair => pair.Item1 + pair.Item2, beforeEachPass);
+        }, static pair => pair.Item1 + pair.Item2, beforeEachPass, baseline.Method.Name);
         return clean ?? throw NotMeasured(attempts, disturbed?.Item1 + disturbed?.Item2, "Paired baseline and candidate.");
     }
 
@@ -99,7 +124,7 @@ public static class AllocationMeasurement
     }
 
     private static (T? Clean, T? Disturbed, int Attempts) Minimum<T>(
-        Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, Action? warmEachPass = null) where T : struct
+        Func<T> measure, Func<T, long> bytes, Action? beforeEachPass, string label, Action? warmEachPass = null) where T : struct
     {
         if (beforeEachPass is not null)
             RequireSynchronous(beforeEachPass);
@@ -113,6 +138,8 @@ public static class AllocationMeasurement
         T? clean = null;
         T? disturbed = null;
         var exerciseRetry = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
+        var timingPath = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_TIMING_OUT");
+        var fastest = TimeSpan.MaxValue;
         do
         {
             beforeEachPass?.Invoke();
@@ -125,7 +152,14 @@ public static class AllocationMeasurement
             T sample;
             try
             {
+                var elapsed = timingPath is null ? null : Benchmark.StartSampleTimer();
                 sample = measure();
+                if (elapsed is not null)
+                {
+                    var duration = elapsed();
+                    if (duration < fastest)
+                        fastest = duration;
+                }
             }
             finally
             {
@@ -142,6 +176,11 @@ public static class AllocationMeasurement
         }
         while (accepted < WantedPasses && attempts < MaxAttempts && retryBudgetRemains());
 
+        if (timingPath is not null && fastest < TimeSpan.MaxValue)
+        {
+            lock (FallbackLogLock)
+                File.AppendAllText(timingPath, FormattableString.Invariant($"{fastest.TotalMilliseconds:F3}\t{label}{Environment.NewLine}"));
+        }
         return (clean, disturbed, attempts);
     }
 

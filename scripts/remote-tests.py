@@ -320,9 +320,11 @@ def run_selection():
     completed = 0
     repeats = 20 if selection.get("allocation_stress") else 1
     fallback_log = result_dir / "allocation-fallbacks.txt"
+    timing_log = result_dir / "allocation-timing.tsv"
     if repeats > 1:
         os.environ["MAJIK_ALLOCATION_PRESSURE"] = "1"
         os.environ["MAJIK_ALLOCATION_FALLBACK_OUT"] = str(fallback_log)
+        os.environ["MAJIK_ALLOCATION_TIMING_OUT"] = str(timing_log)
     if build == 0:
         command = ["dotnet", "test", csproj, "--no-build", "--nologo", "--configuration", configuration,
                    "--logger", "trx", "--logger", "console;verbosity=normal",
@@ -348,10 +350,17 @@ def run_selection():
         errors = list(dict.fromkeys(l.strip() for l in text if re.search(r": error |^error |Test Run Aborted", l)))[:20]
         errors = errors or text[-30:]
     fallbacks = sorted(set(fallback_log.read_text(encoding="utf-8").splitlines())) if fallback_log.exists() else []
+    timings = {}
+    if timing_log.exists():
+        for row in timing_log.read_text(encoding="utf-8").splitlines():
+            elapsed, label = row.split("\t", 1)
+            timings[label] = max(timings.get(label, 0), float(elapsed))
+    longest = sorted(timings.items(), key=lambda item: item[1], reverse=True)[:10]
     result = {"index": index, "project": project, "code": code, "why": why, **counts,
               "failures": failures[:MAX_FAILURES], "errors": errors,
               "repeats": repeats, "completed": completed,
               "allocation_fallbacks": fallbacks,
+              "allocation_timings": longest,
               "build_seconds": int(built - started), "test_seconds": int(time.time() - built)}
     (result_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
     summary = "\n".join(render(result))
@@ -394,6 +403,8 @@ def render(result):
     if result.get("repeats", 1) > 1:
         lines.append(f"  Green allocation pressure runs: {result['completed']}/{result['repeats']}")
         lines.extend(f"  Disturbed upper bound: {clean(name)}" for name in result.get("allocation_fallbacks", []))
+        lines.extend(f"  Allocation pass: {elapsed:.3f} ms {clean(name)}"
+                     for name, elapsed in result.get("allocation_timings", []))
     if result["code"] and result["why"] != "failed":
         lines.append(f"  {result['why']}")
     return lines

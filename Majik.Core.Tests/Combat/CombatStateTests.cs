@@ -109,14 +109,13 @@ public sealed class CombatStateTests : IDisposable
         combat.DeclareAttackers([new(second, Bob)]);
 
         var matches = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 100; i++)
                 if (combat.WasDeclaredAlone(first)) matches++;
-        });
+        }).AtMost(0);
 
         matches.Should().Be(0);
-        bytes.Should().Be(0);
     }
 
     [Fact]

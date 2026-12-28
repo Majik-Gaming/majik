@@ -219,14 +219,13 @@ public sealed class BlockingCapacityTests : IDisposable
         }
 
         var wrongResults = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 1000; i++)
                 if (effects.BlockingCapacity(guard) != 1L) wrongResults++;
-        });
+        }).AtMost(0);
 
         wrongResults.Should().Be(0);
-        bytes.Should().Be(0);
     }
 
     [Fact]

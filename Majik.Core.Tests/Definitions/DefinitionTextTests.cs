@@ -30,19 +30,16 @@ public sealed class DefinitionTextTests
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
         var first = DefinitionText.Read(bytes, "Fixture", name);
         var second = first;
-        var allocated = AllocationMeasurement.MinimumWarmBytes(
+        var allocated = AllocationMeasurement.MeasureWarmBytes(
             () => second = DefinitionText.Read(bytes, "Fixture", name),
             warmEachPass: () =>
             {
                 // Reflection invokers can allocate their invocation stubs on the second call.
                 _ = DefinitionText.Read(bytes, "Fixture", name);
                 first = DefinitionText.Read(bytes, "Fixture", name);
-            });
+            }).AtMost(Math.Min(budget, baseline * 5 / 4), $"Warm read of {name}.");
 
-        Assert.InRange(allocated, 1, budget);
-        // The absolute budget alone leaves enough headroom to miss a 30% warm-read regression.
-        Assert.True(allocated <= baseline * 5 / 4,
-            $"{name} allocated {allocated} bytes against a warm baseline of {baseline} bytes plus 25%.");
+        Assert.True(allocated > 0);
         Assert.Equal(first, second);
         Assert.NotSame(first, second);
         Assert.NotSame(first.Faces[0], second.Faces[0]);

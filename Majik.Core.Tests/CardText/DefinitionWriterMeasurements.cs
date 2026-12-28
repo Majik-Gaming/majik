@@ -39,7 +39,7 @@ public sealed class DefinitionWriterMeasurements
             var sample = rows.Select(row => DefinitionGenerator.Generate(row).Card).OfType<GeneratedCard>()
                 .Take(sampleSize).ToArray();
             Assert.Equal(sampleSize, sample.Length);
-            AssertWriterGrowth(WriterBytes(sample), WriterBytes([.. sample, .. sample]));
+            AssertWriterGrowth(WriterSamples(sample).RequireClean(), WriterSamples([.. sample, .. sample]));
             return;
         }
 
@@ -53,8 +53,10 @@ public sealed class DefinitionWriterMeasurements
         var samples = Enumerable.Range(0, 5).Select(_ => (Once: WriterTime(written), Twice: WriterTime(doubled))).ToArray();
         var once = samples.Select(s => s.Once).Order().ElementAt(2);
         var twice = samples.Select(s => s.Twice).Order().ElementAt(2);
-        var onceBytes = WriterBytes(written);
-        var twiceBytes = WriterBytes(doubled);
+        var onceSamples = WriterSamples(written);
+        var twiceSamples = WriterSamples(doubled);
+        var onceBytes = Benchmark.Enabled ? onceSamples.RequireClean() : onceSamples.ObservedBytes;
+        var twiceBytes = Benchmark.Enabled ? AssertWriterGrowth(onceBytes, twiceSamples) : twiceSamples.ObservedBytes;
 
         var report = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"rows {rows.Length}, written {first.Written}, refused {first.Refused}, bytes {first.Bytes}, digest {first.Digest}")
@@ -68,21 +70,20 @@ public sealed class DefinitionWriterMeasurements
         // The writer's work grows with what it is given (at fixed number of writers), up to noise.
         if (Benchmark.Enabled)
         {
-            AssertWriterGrowth(onceBytes, twiceBytes);
             Assert.True(twice <= once * 2.2, $"the writer takes {twice} for twice the input, {once} for one");
         }
     }
 
-    private static void AssertWriterGrowth(long bytes, long twiceBytes) =>
-        Assert.True(twiceBytes <= bytes * 2.2, $"the writer allocates {twiceBytes} bytes for twice the input, {bytes} for one");
+    private static long AssertWriterGrowth(long bytes, AllocationMeasurement.Samples twice) =>
+        twice.AtMost(bytes * 22 / 10, $"Writer over twice the input against {bytes:N0} bytes for one.");
 
-    private static long WriterBytes(IReadOnlyList<GeneratedCard> cards)
+    private static AllocationMeasurement.Samples WriterSamples(IReadOnlyList<GeneratedCard> cards)
     {
         // A whole-pool batch always crosses a collection. Measure each small batch on its own.
-        return cards.Chunk(16).Sum(batch => AllocationMeasurement.MinimumBytes(() =>
+        return AllocationMeasurement.Samples.Sum(cards.Chunk(16).Select(batch => AllocationMeasurement.MeasureBytes(() =>
         {
             foreach (var card in batch) GC.KeepAlive(DefinitionSource.WriteBytes(card));
-        }));
+        })));
     }
 
     private static TimeSpan WriterTime(IReadOnlyList<GeneratedCard> cards)

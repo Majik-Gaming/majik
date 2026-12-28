@@ -22,6 +22,12 @@ public static class Benchmark
         return () => Stopwatch.GetElapsedTime(started) < limit;
     }
 
+    internal static Func<TimeSpan> StartSampleTimer()
+    {
+        var started = Stopwatch.GetTimestamp();
+        return () => Stopwatch.GetElapsedTime(started);
+    }
+
     /// <summary>Run <paramref name="work"/> once; when benchmarks are on, run
     /// it three times and fail unless the best run is under
     /// <paramref name="limit"/>.</summary>

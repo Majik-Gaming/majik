@@ -283,16 +283,17 @@ A `DepartureCase.LineRule` contributes the firings of each matching printed line
 
 ### Allocation checks
 
-Use `AllocationMeasurement.MinimumBytes` for repeatable synchronous work. Move setup into
+Use `AllocationMeasurement.MeasureBytes(...).AtMost(limit)` for fixed allocation budgets, including zero. Move setup into
 `beforeEachPass` so its allocations are outside the sample. Use `MinimumWarmBytes` when a
 collection during warm-up invalidates the sample, as with weak caches. Use `MinimumPairedBytes`
 when a change has a baseline that must be sampled in the same pass.
 
-Use `MeasureBytes(...).AtMost(limit)` for an upper bound on a batch where a collection can add
-work by clearing warmed caches. The sampler prefers clean passes. If none is clean, a disturbed
+The sampler prefers clean passes. A collection can add work by clearing warmed caches.
+If no pass is clean, a disturbed
 pass can prove the bound by fitting within it. A growth check must use `RequireClean()` for
 its smaller input, and may use `AtMost` for the larger input. Retries are limited by attempts
-and elapsed time.
+and elapsed time. The guard lists the few remaining direct calls to `MinimumBytes` for clean
+baselines and measurement self-tests.
 
 Tests that still count bytes directly are listed in
 `Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
@@ -302,6 +303,9 @@ For repeatability evidence on GitHub, add `--allocation-stress` to a narrow
 `tools/test-remote.sh -- dotnet test <project> --filter "…"` selection. It builds once and runs
 the selection 20 times. A second thread allocates and collects during the first sample
 window of each measurement.
+The pressure result lists the longest representative batch times. Each time is the shortest
+observed attempt for that invocation, measured without its fixture setup or the collection
+worker's join.
 
 ## A file for each slice
 

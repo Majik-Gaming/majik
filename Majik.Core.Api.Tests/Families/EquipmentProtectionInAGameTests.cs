@@ -118,16 +118,15 @@ public sealed class EquipmentProtectionInAGameTests
             .Select(_ => (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host)).ToArray();
         var source = IntrinsicColorProtectionInAGameTests.Source(game, game.Bob, [ManaColor.White]);
         var protectedCount = 0;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             protectedCount = 0;
             foreach (var creature in creatures)
                 if (Protection.IsProtectedFrom(creature, source)) protectedCount++;
-        });
+        }).AtMost(0);
 
         creatures.Should().OnlyContain(creature => creature.Abilities.Count == 0);
         protectedCount.Should().Be(0);
-        bytes.Should().Be(0);
     }
 
     [Theory]

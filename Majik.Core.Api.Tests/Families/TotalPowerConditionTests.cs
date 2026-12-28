@@ -274,18 +274,16 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
 
         game.AddMana(game.Alice, "1");
         var ctx = game.Context(game.Alice);
-        const int checks = 1024;
-        long Measure(IReadOnlyList<ActivatedAbility> abilities) => AllocationMeasurement.MinimumBytes(() =>
+        var checks = scale ? 8 : 32;
+        long Measure(IReadOnlyList<ActivatedAbility> abilities, int limit) => AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < checks; i++)
                 for (var at = 0; at < abilities.Count; at++) _ = abilities[at].CanActivateNow(game.Alice, ctx);
-        }) / (checks * abilities.Count);
+        }).AtMost(limit * checks * abilities.Count) / (checks * abilities.Count);
 
-        var without = Measure([plain]);
-        var with = Measure(scale ? many : [conditioned]);
+        var without = Measure([plain], limit: 0);
+        var with = Measure(scale ? many : [conditioned], limit: 32);
         output.WriteLine($"{(scale ? "30 on 70 creatures" : "one on 3")}: {without} bytes/check without a condition, {with} with the sum.");
-        Assert.Equal(0, without);
-        Assert.InRange(with, 0, 32);
     }
 
     [Theory]

@@ -412,13 +412,12 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
             ? EffectiveManaAbilities.For(land, game.Services.Effects).First(a => a is ManaAbility { GivenBy: not null })
             : ManaOf(land);
         Assert.True(ManaAbilityActivator.Allows(ability, player));
-        const int checks = 4096;
-        var best = AllocationMeasurement.MinimumBytes(() =>
+        const int checks = 256;
+        var best = AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < checks; i++) _ = ManaAbilityActivator.Allows(ability, player);
-        }) / checks;
+        }).AtMost(0);
         output.WriteLine($"{name}{(borrowed ? " (borrowed)" : "")}: {best} bytes/check");
-        Assert.Equal(0, best);
     }
 
     // CR 605.3a — the refused action is an action that did not happen, and a person is asked again.

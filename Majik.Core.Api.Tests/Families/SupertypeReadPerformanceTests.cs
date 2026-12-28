@@ -22,7 +22,7 @@ public sealed class SupertypeReadPerformanceTests(ITestOutputHelper output)
 {
     private const int Creatures = 100;
 
-    private static (long Bytes, int Types, int Nested) Measure(int statics, ObjectFilter affected)
+    private static (AllocationMeasurement.Samples Bytes, int Types, int Nested) Measure(int statics, ObjectFilter affected)
     {
         using var game = new TestGame();
         var creatures = Enumerable.Range(0, Creatures).Select(i => (Permanent)game.Place(game.Alice,
@@ -36,7 +36,7 @@ public sealed class SupertypeReadPerformanceTests(ITestOutputHelper output)
                 Layer.PT_Modify, source));
         }
 
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
         {
             foreach (var creature in creatures) effects.Compute(creature);
         }, () => effects.BumpGeneration());
@@ -72,11 +72,13 @@ public sealed class SupertypeReadPerformanceTests(ITestOutputHelper output)
         var plain = Measure(statics, creature);
         var legendary = Measure(statics, ObjectFilter.Is(CardSupertype.Legendary) & creature);
         var passes = TypesPassBytes();
-        output.WriteLine($"{statics} statics: creatures {plain.Bytes:N0} bytes, {plain.Types} types passes; legendary "
-            + $"{legendary.Bytes:N0} bytes, {legendary.Types} types passes, {legendary.Nested} nested; {Creatures} types passes {passes:N0} bytes");
+        var baseline = plain.Bytes.RequireClean();
+        var measured = legendary.Bytes.AtMost((long)(baseline * 1.05) + passes,
+            $"{statics} statics with a supertype against {baseline:N0} bytes without it and {passes:N0} bytes for type reads.");
+        output.WriteLine($"{statics} statics: creatures {baseline:N0} bytes, {plain.Types} types passes; legendary "
+            + $"{measured:N0} bytes, {legendary.Types} types passes, {legendary.Nested} nested; {Creatures} types passes {passes:N0} bytes");
 
         legendary.Types.Should().BeLessThanOrEqualTo(Creatures);
         legendary.Nested.Should().Be(0);
-        legendary.Bytes.Should().BeLessThanOrEqualTo((long)(plain.Bytes * 1.05) + passes);
     }
 }

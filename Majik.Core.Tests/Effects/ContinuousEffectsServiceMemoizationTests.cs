@@ -122,24 +122,16 @@ public class ContinuousEffectsServiceMemoizationTests
 
         // Measure a pure cache-hit loop: no generation bump occurs between the
         // warm-up and here, so every GetPower/GetToughness is a scalar hit.
-        var before = GC.GetAllocatedBytesForCurrentThread();
         long total = 0;
-        for (var pass = 0; pass < 500; pass++)
+        const int passes = 100;
+        AllocationMeasurement.MeasureBytes(() =>
         {
-            foreach (var c in board) total += c.GetPower() + c.GetToughness();
-        }
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+            total = 0;
+            for (var pass = 0; pass < passes; pass++)
+                foreach (var c in board) total += c.GetPower() + c.GetToughness();
+        }).AtMost((64 * 1024 * passes - 1) / 500, "Hot P/T cache hits must not clone the layered working set.");
 
         total.Should().BeGreaterThan(0);
-        // 500 passes x 30 creatures x 2 reads = 30,000 hot P/T reads. The old
-        // clone-on-hit path allocated ~5 objects EACH (a CreatureCharacteristics
-        // + four HashSets) ⇒ well over a megabyte here. The scalar cache returns
-        // a value tuple with zero heap traffic. The thread counter also picks up
-        // incidental runtime work (tiered JIT, on-stack replacement), which has
-        // reached ~5.5 KB in CI (#5251); 64 KiB leaves room for that and is still
-        // more than 15 times below the clone path.
-        allocated.Should().BeLessThan(64 * 1024,
-            $"hot P/T cache hits must not clone the layered working set (allocated {allocated} bytes for 30,000 reads)");
     }
 
     /// <summary>CR 704.3: each check of state-based actions asks every permanent whether it is
@@ -155,10 +147,11 @@ public class ContinuousEffectsServiceMemoizationTests
             || Majik.Core.Keywords.DayboundNightbound.HasNightbound(c));
         for (var pass = 0; pass < 50; pass++) Found().Should().Be(0);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var pass = 0; pass < 500; pass++) Found();
-        (GC.GetAllocatedBytesForCurrentThread() - before).Should().BeLessThan(2 * 1024 * 1024,
-            "45,000 reads of a fresh result make no copy of it and run no layer pass (a copy each takes over 20 MB)");
+        const int passes = 64;
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var pass = 0; pass < passes; pass++) Found();
+        }).AtMost((2L * 1024 * 1024 * passes - 1) / 500, "Fresh reads neither make copies nor start layer passes.");
 
         svc.Register(TypeEffects.GrantSupertype(board[0], CardSupertype.Legendary));
         svc.Register(new DefinedStaticEffect(Majik.Core.Layers.ContinuousEffectDef.Of(

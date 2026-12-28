@@ -26,12 +26,11 @@ public sealed partial class ActivatedRestrictionTests
         var ability = Install(source, game.Alice, rider is null ? Pump : Line(rider));
         var ctx = game.Context(game.Alice);
         Assert.True(ActivationLegality.Check(ability, game.Alice, ctx).IsValid);
-        const int checks = 4096;
-        var best = AllocationMeasurement.MinimumBytes(() =>
+        const int checks = 128;
+        var best = AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < checks; i++) _ = ActivationLegality.Check(ability, game.Alice, ctx);
-        }) / checks;
+        }).AtMost(169L * checks - 1) / checks;
         output.WriteLine($"{rider ?? "unrestricted"}: {best} bytes/check");
-        Assert.InRange(best, 0, 168);
     }
 }

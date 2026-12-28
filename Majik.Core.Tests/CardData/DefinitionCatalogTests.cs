@@ -115,13 +115,12 @@ public sealed class DefinitionCatalogTests
         Assert.Single(catalog.ContextNames, name => name == First);
 
         var same = true;
-        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 10_000; i++)
                 same &= ReferenceEquals(results[0].First, catalog.Find(First));
-        });
+        }).AtMost(0);
         Assert.True(same);
-        Assert.Equal(0, allocated);
     }
 
     [Fact]

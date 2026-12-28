@@ -139,6 +139,18 @@ public sealed class AllocationMeasurementTests
     }
 
     [Fact]
+    public void ACombinedBoundPreservesACollectionInOneOfItsBatches()
+    {
+        var sum = AllocationMeasurement.Samples.Sum(
+            [new AllocationMeasurement.Samples(64, null, 5), new AllocationMeasurement.Samples(null, 128, 8)]);
+
+        Assert.Equal(192, sum.AtMost(192));
+        Assert.Throws<InvalidOperationException>(() => sum.RequireClean());
+        Assert.Contains("Allocation not measured",
+            Assert.Throws<InvalidOperationException>(() => sum.AtMost(191)).Message);
+    }
+
+    [Fact]
     public void ACollectionBetweenKnownAllocationsPreservesTheByteCount()
     {
         bool collect = false;
