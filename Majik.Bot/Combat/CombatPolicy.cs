@@ -7,6 +7,7 @@ using BlockLegality = Majik.Core.Combat.BlockLegality;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using CombatAbilities = Majik.Core.Combat.CombatAbilities;
 
 namespace Majik.Bot.Combat;
 
@@ -38,8 +39,7 @@ public sealed class CombatPolicy
     /// <summary>
     /// Greedy blocker selection — for each attacker (highest assignment first),
     /// pick the smallest hard-block from <paramref name="eligible"/>.
-    /// Trade-blocks are NOT taken in v1 (the heuristic above only assigns
-    /// when the blocker survives the attacker's assignment). Alternatives surfaced
+    /// A counted death batch can pay for a trade or make a safe kill costly. Alternatives surfaced
     /// to the sink are constructed by enumerating "what if we'd picked
     /// a different blocker for this attacker" so a human reader can see
     /// the candidate set the bot weighed.
@@ -73,21 +73,55 @@ public sealed class CombatPolicy
         foreach (var att in attackers.OrderByDescending(c => c.CombatDamagePower()))
         {
             // CR 509.1b — only legal (blocker, attacker) pairs may block.
-            var blocker = avail.Where(b => BlockLegality.CanBlock(b, att, null)
-                                        && b.GetEffectiveToughness() > att.CombatDamagePower() + (incoming?.GetValueOrDefault(b) ?? 0))
-                               .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            var blocker = avail.Where(Survives).OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            var attackerPayoff = TokenTriggerValue.DeathBatchPoints(att);
+            if (blocker is not null && attackerPayoff > 0 && att.CombatDamagePower() < defender.LifeTotal
+                && attackerPayoff > PermanentWorth.Points(att) && CanKill(blocker, att))
+                blocker = avail.Where(b => Survives(b) && !CanKill(b, att))
+                    .OrderByDescending(b => b.CombatDamagePower()).FirstOrDefault();
+            blocker ??= CountedDeathTrade(avail, att, attackerPayoff, incoming);
             if (blocker == null) continue;
             blockers.Add(new BlockerDeclaration(blocker, att));
             if (remaining is null || (remaining[blocker] = remaining.GetValueOrDefault(blocker, 1) - 1) == 0)
                 avail.Remove(blocker);
             else
                 incoming![blocker] = incoming.GetValueOrDefault(blocker) + att.CombatDamagePower();
+
+            bool Survives(Permanent candidate) => BlockLegality.CanBlock(candidate, att, null)
+                && candidate.GetEffectiveToughness() > att.CombatDamagePower() + (incoming?.GetValueOrDefault(candidate) ?? 0);
         }
 
         // At a table or with extra capacity, spend spare blocks to survive.
         return new BlockPlan(lifeAttackers is null ? blockers
             : SurvivalBlocks.Complete(defender, lifeAttackers, blockers, avail, new BlockLegalityMemo(), capacity: capacity));
     }
+
+    private static Permanent? CountedDeathTrade(List<Permanent> available, Permanent attacker, double attackerPayoff,
+        Dictionary<Permanent, int>? incoming)
+    {
+        Permanent? best = null;
+        var bestGain = 0.0;
+        foreach (var blocker in available)
+        {
+            var payoff = TokenTriggerValue.DeathBatchPoints(blocker);
+            if (payoff == 0 || incoming?.ContainsKey(blocker) == true || !BlockLegality.CanBlock(blocker, attacker, null)
+                || !CanKill(attacker, blocker) || !CanKill(blocker, attacker)
+                || StrikesFirst(blocker) != StrikesFirst(attacker)) continue;
+
+            var gain = PermanentWorth.Points(attacker) - attackerPayoff + payoff - PermanentWorth.Points(blocker);
+            if (gain <= bestGain) continue;
+            best = blocker;
+            bestGain = gain;
+        }
+        return best;
+    }
+
+    private static bool CanKill(Permanent source, Permanent target) => source.CombatDamagePower() > 0
+        && !CombatAbilities.HasIndestructible(target)
+        && (CombatAbilities.HasDeathtouch(source) || source.CombatDamagePower() >= target.GetEffectiveToughness());
+
+    private static bool StrikesFirst(Permanent creature) => CombatAbilities.HasFirstStrike(creature)
+        || CombatAbilities.HasDoubleStrike(creature);
 
     private void EmitDecision(
         GameContext ctx, Player self,

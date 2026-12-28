@@ -149,19 +149,7 @@ public readonly record struct TargetEffect(
     {
         if (ExchangeToken is not { } token || candidate is not Permanent { Controller: { } creator } creature)
             return null;
-        var count = 1;
-        if (creator.Replacements is { } replacements && replacements.Has<TokenCreationIntent>())
-        {
-            var intent = new TokenCreationIntent(creator, token.TokenSpec(), count);
-            foreach (var effect in replacements.Registered<TokenCreationIntent>())
-            {
-                // A known public doubler can be forecast without applying replacements or asking for a choice.
-                if (effect is TokenDoublerReplacement { Source: Permanent { IsPresentOnBattlefield: true, IsFaceDown: false } source }
-                    && !ReferenceEquals(source, creature) && !replacements.IsGatedByItsSource(effect)
-                    && effect.Applies(intent, []))
-                    count = (int)Math.Min(2L * count, int.MaxValue);
-            }
-        }
+        var count = TokenTriggerValue.ForecastCount(token, creature, creator, 1);
         var tokenValue = (long)token.Power + token.Toughness + 2 * token.Keywords.Count;
         var opposed = !ReferenceEquals(creator, self) && self.Game?.AreOpponents(self.Id, creator.Id) != false;
         // The token stays where the creature was, so an opposing creature that is only its body is worth its body: what

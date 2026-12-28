@@ -1611,23 +1611,23 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    before its damage applies.
             var dtBlocker = able
                 .Where(b => b.CombatDamagePower() > 0 && CombatAbilities.HasDeathtouch(b))
-                .Where(b => !atkFirstStrike
+                .Where(b => WorthKilling(atk) && (!atkFirstStrike
                     || Majik.Core.Combat.CombatAbilities.HasFirstStrike(b)
-                    || b.GetEffectiveToughness() > atk.CombatDamagePower())
-                .OrderBy(b => Cmc(b))            // sacrifice cheapest deathtoucher
+                    || b.GetEffectiveToughness() > atk.CombatDamagePower()))
+                .OrderBy(CombatLoss)            // sacrifice cheapest deathtoucher
                 .FirstOrDefault();
 
             // 2. Safe block that ALSO kills attacker — survives + kills.
             //    First-strike asymmetry: attacker FS without our FS kills
             //    blocker before its damage applies (blocker doesn't kill).
             var safeKill = able
-                .Where(b => CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
+                .Where(b => WorthKilling(atk) && CanSurvive(b, atk, atkFirstStrike) && CanKill(b, atk, atkDeathtouch))
                 .OrderBy(b => b.CombatDamagePower())            // preserve bigger blockers
                 .FirstOrDefault();
 
             // Prefer deathtouch when both options exist and trade-cost is
             // similar (deathtoucher is usually the cheaper sacrifice).
-            var preferDt = dtBlocker != null && (safeKill == null || Cmc(dtBlocker) < Cmc(safeKill));
+            var preferDt = dtBlocker != null && (safeKill == null || CombatLoss(dtBlocker) < CombatLoss(safeKill));
             if (atkMenace) preferDt = false;      // menace requires 2 blockers
 
             if (preferDt)
@@ -1643,11 +1643,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 continue;
             }
 
-            // 3. Profitable trade — both die, attacker's CMC ≥ blocker's.
+            // 3. Profitable trade after the value each creature returns when it dies.
             var trade = able
                 .Where(b => CanKill(b, atk, atkDeathtouch) && !CanSurvive(b, atk, atkFirstStrike))
-                .Where(b => Cmc(atk) >= Cmc(b))
-                .OrderBy(b => Cmc(b))
+                .Where(b => CombatLoss(atk) >= CombatLoss(b))
+                .OrderBy(CombatLoss)
                 .FirstOrDefault();
             if (trade != null && !atkMenace)
             {
@@ -1662,7 +1662,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             //    when attacker has menace (CR 702.110a — needs ≥ 2).
             var gangSize = Math.Max(2, Majik.Core.Combat.CombatDeclarationRules.MinBlockers(atk));
             var gang = PickGangBlock(able, atk, atkFirstStrike, atkDeathtouch, gangSize, ctx.Self.LifeTotal, incomingDamage);
-            if (gang != null && (atkMenace || ShouldGang(atk, gang, atkTrample, lethalIncoming)))
+            if (gang != null && (atkMenace && WorthKilling(atk) || ShouldGang(atk, gang, atkTrample, lethalIncoming)))
             {
                 foreach (var b in gang)
                 {
@@ -1684,7 +1684,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
             // 5. Safe-but-doesn't-kill — smallest tough that survives.
             var safe = able
-                .Where(b => CanSurvive(b, atk, atkFirstStrike))
+                .Where(b => CanSurvive(b, atk, atkFirstStrike) && (WorthKilling(atk) || !CanKill(b, atk, atkDeathtouch)))
                 .OrderBy(b => b.GetEffectiveToughness())
                 .FirstOrDefault();
             if (safe != null && !atkMenace)
@@ -1732,6 +1732,14 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     }
 
     private static int Cmc(Permanent c) => ManaCost.Parse(c.ManaCost ?? "").TotalValue;
+
+    private static double CombatLoss(Permanent creature) => Cmc(creature) - TokenTriggerValue.DeathBatchPoints(creature) / 2;
+
+    private static bool WorthKilling(Permanent creature)
+    {
+        var deathPayoff = TokenTriggerValue.DeathBatchPoints(creature);
+        return deathPayoff == 0 || Cmc(creature) >= deathPayoff / 2;
+    }
 
     /// <summary>True when blocker survives combat damage. Honors first-strike
     /// asymmetry: if attacker first-strikes and blocker doesn't, attacker
@@ -1808,14 +1816,13 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return combinedDamage >= atk.GetEffectiveToughness() && picked.Count >= minSize ? picked : null;
     }
 
-    /// <summary>Gang-block is worth it if the lost blockers' combined CMC is
-    /// less than the attacker's CMC, OR if we'd otherwise die.</summary>
+    /// <summary>Gang-block is worth it if the lost blockers' combined value is
+    /// less than the attacker's, or if we'd otherwise die.</summary>
     private static bool ShouldGang(Permanent atk, List<Permanent> gang, bool atkTrample, bool lethalIncoming)
     {
         if (lethalIncoming) return true;
         if (atkTrample) return false;     // trample punishes gang-blocks
-        var gangCmc = gang.Sum(b => Cmc(b));
-        return gangCmc <= Cmc(atk);
+        return gang.Sum(CombatLoss) <= CombatLoss(atk);
     }
 
     public Task<IReadOnlyList<ICard>> ChooseCardsToBottomAsync(
