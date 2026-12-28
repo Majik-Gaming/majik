@@ -208,12 +208,16 @@ public class Permanent : Card
     /// cost (CR 202.3b). X counts as zero on the battlefield (CR 202.3e).
     /// This reads layer 1 directly so a selector in a later layer can use it.
     /// </summary>
-    public int GetEffectiveManaValue() => CopiableManaCost.TotalValue;
+    public int GetEffectiveManaValue() => AfterCopying(ManaCostValue).TotalValue;
 
-    /// <summary>The mana cost after layer 1, whose symbols devotion counts (CR 613.1a, 700.5, 707.2, 708.2a).</summary>
-    internal ValueObjects.ManaCost CopiableManaCost => IsFaceDown ? ValueObjects.ManaCost.Zero
+    /// <summary>The mana cost after layer 1, whose symbols devotion counts (CR 613.1a, 700.5, 707.2, 708.2a). A back
+    /// face has none, though the front's gives the permanent its mana value (CR 202.3b, 712.6d).</summary>
+    internal ValueObjects.ManaCost CopiableManaCost =>
+        AfterCopying(SelectedPrint is { } print ? ValueObjects.ManaCost.Parse(print.Cost) : ManaCostValue);
+
+    private ValueObjects.ManaCost AfterCopying(ValueObjects.ManaCost own) => IsFaceDown ? ValueObjects.ManaCost.Zero
         : Effects.ContinuousEffectsService.CopyLayerValues(this) is { } copy ? ValueObjects.ManaCost.Parse(copy.ManaCost)
-        : ManaCostValue;
+        : own;
 
     /// <summary>True if this is a token (CR 111). Tokens cease to exist
     /// off battlefield via SBA 704.5d. Set via <see cref="MarkAsToken"/>.</summary>

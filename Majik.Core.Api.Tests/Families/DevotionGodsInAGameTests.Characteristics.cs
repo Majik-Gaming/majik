@@ -33,11 +33,13 @@ public sealed partial class DevotionGodsInAGameTests
         var back = CardDefinition.Creature("Fixture Back", "", 3, 3).Build().Faces[0];
         var transforming = game.Place(you, (Permanent)DefinitionBuild.Build(
             new CardDefinition("Fixture Front // Fixture Back", Layout.Transform, Seq.Of(front, back)), you));
-        var phyrexian = game.Place(you, new Creature("Fixture Phyrexian", "{G/P}", 2, 2));
+        var phyrexian = game.Place(you, new Creature("Fixture Phyrexian", "{G/P}{G/P}", 2, 2));
 
-        Assert.Equal(6, Devotion.To(you, ManaColor.Red, ManaColor.Green));
-        Assert.False(source.IsEffectivelyCreature());
+        Assert.Equal(7, Devotion.To(you, ManaColor.Red, ManaColor.Green));
+        Assert.True(source.IsEffectivelyCreature());
+        // CR 202.3b, 712.6d: the back face keeps the mana value of the front and has no mana symbols.
         Assert.True(Transforming.Transform(ResolutionContext.For(you, null, game.Context(), null), transforming));
+        Assert.Equal(2, transforming.GetEffectiveManaValue());
         Assert.Equal(6, Devotion.To(you, ManaColor.Red, ManaColor.Green));
         Assert.False(source.IsEffectivelyCreature());
 

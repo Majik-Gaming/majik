@@ -15,7 +15,9 @@ public abstract partial record EffectDef
     /// (CR 400.7, 608.2b, 608.2h, 701.13a).</summary>
     internal sealed record ExileTargetThenByType(int Slot, CardType Type, EffectDef IfType, EffectDef Otherwise) : EffectDef
     {
-        internal override BotIntent Intent => BotIntent.Removal | IfType.Intent | Otherwise.Intent;
+        // What it does to its target. The branches are for the controller: their intent would point the target choice at
+        // the bot's own graveyard.
+        internal override BotIntent Intent => BotIntent.Removal;
         internal override TriggerOffer EventAmountNeeds => IfType.EventAmountNeeds | Otherwise.EventAmountNeeds;
         internal override IEnumerable<LinkDef> Links => IfType.Links.Concat(Otherwise.Links);
         internal override string? SelfWords => Otherwise.SelfWords ?? IfType.SelfWords;
