@@ -12,6 +12,7 @@ using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
@@ -339,6 +340,51 @@ public sealed partial class LinkedCreatureReturnInAGameTests
         Assert.True(game.Alice.HasLost);
         Assert.Equal(ZoneType.Battlefield, kept.Zone);
         Assert.Same(game.Bob, kept.Controller);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AHitInAnAdditionalCombatResolvesAndAForkKeepsTheFirstHitsLinks(int seats)
+    {
+        using var game = Table(seats);
+        var ship = (Permanent)game.Place(game.Alice, Ship);
+        var stored = game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        await Store(game, ship, game.Alice, stored);
+        ShipReady(ship);
+        using (game.Game.EnterScope())
+        {
+            EffectDef.GrantKeywords.GrantTo(ship, "Vigilance");
+            game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        }
+
+        SandboxGame? fork = null;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+            fork = SandboxGame.From(game.Players, new GameRandom(113),
+                _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState);
+            Assert.True(fork.State.IsComplete);
+            return PriorityAction.Pass;
+        });
+        var attack = new CombatPlan([new(ship, game.Bob)]);
+        game.Script(game.Alice).QueueAttackers(attack);
+        game.Script(game.Alice).QueueAttackers(attack);
+        var resolved = game.Record<StackObjectResolvedEvent>();
+        var moves = game.Record<CardMovedEvent>();
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(2, resolved.Count(item => item.StackObject is TriggeredAbility trigger && trigger.Source == ship));
+        Assert.Single(moves, move => move.Card == stored && move.ToZone == ZoneType.Battlefield);
+        Assert.Equal(14, game.Bob.LifeTotal);
+
+        Assert.NotNull(fork);
+        var forked = fork.State.CardMap[stored.InstanceId];
+        Assert.Equal(ZoneType.Exile, forked.Zone);
+        using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.PriorityRoundAsync();
+        Assert.Equal(ZoneType.Battlefield, forked.Zone);
+        Assert.Equal(ZoneType.Battlefield, stored.Zone);
+        Assert.NotSame(forked, stored);
     }
 
     private static TestGame Table(int seats) => new(alice: new(Deck: ScenarioKit.Library),
