@@ -19,7 +19,8 @@ internal sealed class HandEntryInstructionGame : TriggerInstructionGame
         "you may put a land card from your hand onto the battlefield",
         "you may put a basic land card from your hand onto the battlefield tapped",
         "you may put an artifact card from your hand onto the battlefield",
-        "you may put a creature card from your hand onto the battlefield. That creature gains haste",
+        // A noncreature fixture cannot retrigger a watched creature entry.
+        "you may put an artifact card from your hand onto the battlefield. That artifact gains haste",
     ];
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
