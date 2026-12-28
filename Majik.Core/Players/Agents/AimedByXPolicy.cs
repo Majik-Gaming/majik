@@ -7,6 +7,7 @@ using Majik.Core.Game.Casting;
 using Majik.Core.Payments;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -123,13 +124,22 @@ public static class AimedByXPolicy
         var dry = new CastDryContext(game, mana, null);
         try
         {
-            var reserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect)
-                ? CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true) : null;
+            var considerReserve = AnnouncedTokenPolicy.MakesTokens(definition.Effect);
+            ManaCost? reserve = null;
 
-            bool Payable(int x) => fits(x) && CostReduction.IsXAllowed(card, caster, x, alternative)
-                && ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)
-                && (reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
-                    DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve));
+            bool Payable(int x)
+            {
+                if (!fits(x) || !CostReduction.IsXAllowed(card, caster, x, alternative)
+                    || !ActivateManaAbilities.CanPayOption(proposal with { X = x }, dry)) return false;
+                if (x == 0) return true;
+                if (considerReserve)
+                {
+                    reserve = CastJudge.SquadFollowUp(proposal, dry, payment, excludeVariableMana: true);
+                    considerReserve = false;
+                }
+                return reserve is null || CastJudge.CanFundBoth(payment.Search, caster,
+                    DetermineTotalCost.Cheapest(proposal with { X = x }, dry).Match, reserve);
+            }
 
             var price = CostReduction.TotalCost(card, caster, game.AllPlayers, alternative, costs, activePlayer: game.ActivePlayer);
             if (!SpellX.IsAnnounced(definition, price))

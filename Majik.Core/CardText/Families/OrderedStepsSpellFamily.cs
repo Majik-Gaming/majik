@@ -29,6 +29,7 @@ public sealed partial class OrderedStepsSpellFamily : SpellLineFamily
 
         // A paragraph a family claims whole is that family's.
         if (SpellStepReader.Claim(words.Text, words.Card) is not null) return null;
+        // A general joined turn change can refer to the previous target, as "each other creature" does.
         var mayMakeBatch = TokenBatchCount.Starts(words.Text) || words.Text.Contains(". Create X ", StringComparison.Ordinal)
             || words.Text.Contains(" create X ", StringComparison.Ordinal);
         var instructions = OrderedSteps.Read(words, grammar,

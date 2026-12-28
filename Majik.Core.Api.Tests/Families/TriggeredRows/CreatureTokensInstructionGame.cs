@@ -63,6 +63,9 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words == DeathTokenBatchInAGameTests.SpiritWords
+            && head is "Whenever you cast a historic spell" or "Whenever you cast a legendary spell")
+            TriggerEventGame.Creature(game, you, ZoneType.Graveyard);
         if (words != DeathTokenBatchInAGameTests.SquidWords) return;
         using var scope = game.Game.EnterScope();
         source.Counters.Add(CounterType.PlusOnePlusOne, 3);

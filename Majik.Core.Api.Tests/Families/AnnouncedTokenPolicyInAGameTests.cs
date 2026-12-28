@@ -16,6 +16,70 @@ public sealed class AnnouncedTokenPolicyInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task AZeroBatchNeedsSomethingForTheRemainingInstruction(bool client)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var front = game.Place(you, "United Front", ZoneType.Hand);
+        var white = new[] { game.Place(you, "Plains"), game.Place(you, "Plains") };
+        game.Place(you, "Plains");
+        game.Place(you, "Plains");
+        game.SetTurn(you);
+        using (game.Game.EnterScope())
+            foreach (var land in white.OfType<Permanent>()) land.Tap();
+        IPlayerAgent agent = client ? new BotPlayerAgent(you, new BotConfig("Midrange")) : new HeuristicBotAgent();
+        var context = game.Context(you);
+        var definition = context.SpellDefinitions!(front, you)!;
+        Assert.False(AnnouncedTokenPolicy.WorthCasting(context, front, definition));
+        Assert.IsNotType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(context));
+
+        game.Place(you, "Grizzly Bears");
+        Assert.True(AnnouncedTokenPolicy.WorthCasting(game.Context(you), front, definition));
+        Assert.Same(front, Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context(you))).Card);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConvokeDoesNotCastASpellThatOnlyCreatesZeroTokens(bool client)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var march = game.Place(you, "March of the Multitudes", ZoneType.Hand);
+        game.Place(you, "Grizzly Bears");
+        game.Place(you, "Plains");
+        game.Place(you, "Plains");
+        game.SetTurn(game.Bob, StepStateType.End);
+        IPlayerAgent agent = client ? new BotPlayerAgent(you, new BotConfig("Midrange")) : new HeuristicBotAgent();
+        var context = game.Context(you);
+        Assert.False(AnnouncedTokenPolicy.WorthCasting(context, march, context.SpellDefinitions!(march, you)!));
+        Assert.IsNotType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(context));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARepeatableManaSourceIsWorthMoreThanOneTreasure(bool client)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var vault = game.Place(you, "Treasure Vault");
+        for (var index = 0; index < 5; index++) game.Place(you, "Island");
+        game.SetTurn(you);
+        using (game.Game.EnterScope())
+            foreach (var land in you.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card != vault)) land.Tap();
+        game.AddMana(you, "CC");
+        var ability = Assert.Single(vault.Abilities.OfType<ActivatedAbility>(), ability => ability is not IManaAbility);
+        IPlayerAgent agent = client ? new BotPlayerAgent(you, new BotConfig("Midrange")) : new HeuristicBotAgent();
+        Assert.False(AnnouncedTokenPolicy.WorthActivating(game.Context(you), ability));
+        Assert.IsNotType<PriorityAction.ActivateAbility>(await agent.ChoosePriorityActionAsync(game.Context(you)));
+        game.AddMana(you, "CC");
+        Assert.True(AnnouncedTokenPolicy.WorthActivating(game.Context(you), ability));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task ATokenOnlyCastUsesTheSpareMana(bool client)
     {
         using var game = new TestGame();

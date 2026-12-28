@@ -8,6 +8,7 @@ using Majik.Core.Game.Activating;
 using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -52,14 +53,33 @@ public static class AnnouncedTokenPolicy
                 && (game.CurrentPhase != StepStateType.End
                     || !ReferenceEquals(Majik.Core.Game.Game.NextInTurnOrder(game.AllPlayers, game.ActivePlayer), game.Self))) return false;
         }
-        if (protection is null && !effect.OnlyMakesAnnouncedTokens) return true;
+        if (protection is null && HasValueWithoutTheBatch(effect, game)) return true;
         return (AimedByXPolicy.Applies(definition)
             ? AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX)
             : ChooseX(game, card, definition, alternative, additional, fixedX)) is > 0;
     }
 
-    public static bool WorthActivating(GameContext game, IActivatedAbility ability) =>
-        ability is not ActivatedAbility activation || ChooseActivationX(game, activation) is not 0;
+    // The rest of a sequence may still be worth casting for zero, if it can reach something already present.
+    private static bool HasValueWithoutTheBatch(EffectDef effect, GameContext game) => effect switch
+    {
+        { OnlyMakesAnnouncedTokens: true } => false,
+        EffectDef.Sequence sequence => sequence.Steps.Any(step => HasValueWithoutTheBatch(step, game)),
+        EffectDef.PutCounters { Who: Affected.Each group } => game.Self.Zones.Battlefield.CardsView
+            .OfType<Permanent>().Any(card => group.Includes(card, game.Self)),
+        _ => true,
+    };
+
+    public static bool WorthActivating(GameContext game, IActivatedAbility ability)
+    {
+        if (ability is not ActivatedAbility activation || ChooseActivationX(game, activation) is not { } x) return true;
+        if (x == 0) return false;
+        // A land that makes mana each turn is worth more than one payment.
+        return x > 1 || activation.Definition is not ActivatedAbilityDef
+            { Effect: EffectDef.CreatePredefinedTokens { Token: var token } } frame || token != PredefinedToken.Treasure
+            || !frame.Costs.OfType<CostDef.SacrificeSelf>().Any()
+            || activation.Source is not ICard land || !CurrentCharacteristics.HasType(land, CardType.Land)
+            || !land.Abilities.OfType<IManaAbility>().Any();
+    }
 
     public static int? ChooseActivationX(GameContext game, ActivatedAbility ability)
     {

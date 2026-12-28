@@ -131,7 +131,8 @@ public static partial class CastJudge
         return false;
     }
 
-    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
+    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free,
+        SpellDefinition? definition = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
@@ -139,7 +140,7 @@ public static partial class CastJudge
         if (WaitsForPhasingEntry(game, card)) return false;
         if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
-        var definition = game.SpellDefinitions?.Invoke(card, self);
+        definition ??= game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
@@ -248,7 +249,7 @@ public static partial class CastJudge
 
     // A spell that only prepares a later cast is no use to another such spell. Each is judged by its follow-up,
     // so counting one as the other's would also never end.
-    private static bool OnlyPreparesACast(EffectDef? effect) =>
+    internal static bool OnlyPreparesACast(EffectDef? effect) =>
         effect is EffectDef.GrantGraveyardFlashback or EffectDef.CopyNextInstantOrSorcery
             || OwnCastWatcher(effect) is not null
             || effect is EffectDef.Modal modal && modal.Modes.Any(mode => OnlyPreparesACast(mode.Effect));

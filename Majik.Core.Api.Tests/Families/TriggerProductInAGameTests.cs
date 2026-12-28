@@ -117,6 +117,18 @@ public sealed class TriggerProductInAGameTests
         await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
     }
 
+    [Theory]
+    [InlineData("Whenever you cast a historic spell")]
+    [InlineData("Whenever you cast a legendary spell")]
+    public async Task HistoricAndLegendaryCastsCountTheControllersGraveyard(string head)
+    {
+        const string on = "your-cast";
+        const string then = "creature-tokens";
+        const string words = DeathTokenBatchInAGameTests.SpiritWords;
+        await EachEventMakesTheInstructionHappenOnce(on, head, then, words);
+        await TheControllerOfAStolenSourceGetsTheInstruction(on, head, then, words);
+    }
+
     [Fact]
     public void EveryRowHasAGameOfItsSide()
     {
