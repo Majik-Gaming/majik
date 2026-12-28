@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
@@ -21,10 +22,12 @@ public static class AttackReselectionPolicy
         ArgumentNullException.ThrowIfNull(request);
         picks = [];
         if (ctx?.Self is not { Game.Combat: { } combat } self || request.Effect is not EffectDef.ReselectAttack) return false;
-        var choices = Combat.AttackReselection.Choices(combat);
+        var choices = AttackReselection.Choices(combat);
+        long? incoming = null;
+        long Incoming() => incoming ??= DamageAimedAt(self, combat);
         picks = request.LegalCandidates
             .Select(c => (Candidate: c, Worth: c is Permanent p && combat.IsAttacking(p)
-                ? Best(self, p, combat.DefenderOf(p), choices)?.Worth ?? 0 : 0))
+                ? Best(self, p, combat.DefenderOf(p), choices, Incoming)?.Worth ?? 0 : 0))
             .OrderByDescending(c => c.Worth)
             .Take(request.MaxTargets)
             .Where((c, index) => index < request.MinTargets || c.Worth > 0)
@@ -37,15 +40,17 @@ public static class AttackReselectionPolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         answer = [];
-        if (request.Reselects is not { } asked || ctx?.Self is not { } self) return false;
-        if (Best(self, asked.Attacker, asked.Current, request.Candidates) is { } best) answer = [best.To];
+        if (request.Reselects is not { } asked || ctx?.Self is not { Game.Combat: { } combat } self) return false;
+        if (Best(self, asked.Attacker, asked.Current, request.Candidates, () => DamageAimedAt(self, combat)) is { } best)
+            answer = [best.To];
         return true;
     }
 
-    private static (object To, double Worth)? Best(Player self, Permanent attacker, object? current, IReadOnlyList<object> choices)
+    private static (object To, double Worth)? Best(Player self, Permanent attacker, object? current,
+        IReadOnlyList<object> choices, Func<long> incoming)
     {
         var damage = attacker.CombatDamagePower();
-        if (damage <= 0 || current is null) return null;
+        if (damage <= 0) return null;
         var defending = CreatureAttacksEvent.DefendingPlayerOf(current);
         if (attacker.Controller != self)
         {
@@ -54,7 +59,7 @@ public static class AttackReselectionPolicy
                 .OrderByDescending(c => c is Player player ? 1 + OpponentThreat.Score(self, player) : 0)
                 .FirstOrDefault();
             if (theirs is not null) return (theirs, SavesTheBot + damage);
-            return Between(self, current, damage, choices);
+            return Between(self, current, damage, choices, incoming());
         }
 
         // Ordered by what the move is worth, never by seat.
@@ -62,8 +67,9 @@ public static class AttackReselectionPolicy
         var open = others.Where(c => damage >= ((Player)c).LifeTotal && Blockers((Player)c) == 0)
             .OrderByDescending(c => OpponentThreat.Score(self, (Player)c)).FirstOrDefault();
         if (open is not null) return (open, SavesTheBot + damage);
-        if (current is not Player attacked) return null;
-        var weaker = others.Where(c => Blockers((Player)c) < Blockers(attacked))
+        if (current is not null and not Player) return null;
+        var blockers = current is Player attacked ? Blockers(attacked) : int.MaxValue;
+        var weaker = others.Where(c => Blockers((Player)c) < blockers)
             .OrderBy(c => Blockers((Player)c)).ThenByDescending(c => OpponentThreat.Score(self, (Player)c))
             .FirstOrDefault();
         return weaker is null ? null : (weaker, damage);
@@ -71,14 +77,27 @@ public static class AttackReselectionPolicy
 
     // No other player to send it to: the bot takes the damage to keep a planeswalker it would lose, or gives up a
     // planeswalker to stay alive.
-    private static (object To, double Worth)? Between(Player self, object current, int damage, IReadOnlyList<object> choices)
+    private static (object To, double Worth)? Between(Player self, object? current, int damage, IReadOnlyList<object> choices,
+        long incoming)
     {
         if (current is Permanent walker)
-            return damage >= walker.GetEffectiveLoyalty() && self.LifeTotal > 2 * damage && choices.Contains(self)
+            return damage >= walker.GetEffectiveLoyalty() && self.LifeTotal > Math.Max(incoming + damage, 2L * damage)
+                && choices.Contains(self)
                 ? (self, damage) : null;
-        if (damage < self.LifeTotal) return null;
-        return choices.OfType<Permanent>().FirstOrDefault(p => p.Controller == self) is { } own
+        if (incoming < self.LifeTotal) return null;
+        return choices.OfType<Permanent>().FirstOrDefault(p => p.Controller == self && p.IsEffectivePlaneswalker()) is { } own
             ? (own, SavesTheBot + damage) : null;
+    }
+
+    // Use the current combat assignments so the next choice accounts for attacks moved by the first.
+    private static long DamageAimedAt(Player self, CombatState combat)
+    {
+        var direct = combat.AttackRecords.Where(attack => attack.Target.IsPlayer && attack.Target.DefendingPlayer == self.Id)
+            .Select(attack => attack.Attacker).ToHashSet();
+        if (direct.Count == 0) return 0;
+        return combat.AttackingPlayer.Zones.Battlefield.CardsView.OfType<Permanent>()
+            .Where(card => card.IsPresentOnBattlefield && direct.Contains(card.Ref))
+            .Sum(card => (long)card.CombatDamagePower());
     }
 
     private static int Blockers(Player player) =>

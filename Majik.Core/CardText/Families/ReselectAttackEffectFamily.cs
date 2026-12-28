@@ -1,4 +1,3 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -17,10 +16,6 @@ public sealed class ReselectAttackEffectFamily : INodeFamily<EffectDef.ReselectA
     private const string Pronoun = Head + "that creature" + Tail;
     private const string All = EachAttacker + Pronoun;
 
-    private static readonly Selector AttackingCreature =
-        Selector.Permanents(ObjectFilter.Attacking & ObjectFilter.Is(CardType.Creature));
-    private static readonly Affected.Each Attackers = new(AttackingCreature, distributive: true);
-
     public string Id => "effect.reselect-attack";
     public NodeKind Kind => NodeKind.Effect;
     public Type NodeType => typeof(EffectDef.ReselectAttack);
@@ -37,19 +32,19 @@ public sealed class ReselectAttackEffectFamily : INodeFamily<EffectDef.ReselectA
             && text.EndsWith(EachTarget + Pronoun, StringComparison.Ordinal);
 
     internal static bool Matches(Affected who, IReadOnlyList<TargetSpec> targets) =>
-        who == Attackers && targets.Count == 0
+        who == EffectDef.ReselectAttack.AllAttackers && targets.Count == 0
         || who is Affected.Target { Slot: 0, JoinedSource: null, NoEach: false } target
             && targets is [var slot] && IsAttackerSlot(slot, target.Distributive);
 
     private static bool IsAttackerSlot(TargetSpec slot, bool each) =>
-        slot.Filter == AttackingCreature && slot.Rules == TargetRules.None
+        slot.Filter == EffectDef.ReselectAttack.AttackingCreature && slot.Rules == TargetRules.None
         && slot is { CountIsX: false, MaximumQuantity: null, SeatBinding: null }
         && (each ? slot is { Min: 0, Max: > 0 and < int.MaxValue } : slot is { Min: 1, Max: 1 });
 
     public EffectDef.ReselectAttack? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (text == All) return new(Attackers);
+        if (text == All) return new(EffectDef.ReselectAttack.AllAttackers);
         if (text == Head + Singular + Tail)
             return ReadTarget(phrase with { Text = Singular }, grammar, each: false);
         const string end = EachTarget + Pronoun;
@@ -64,7 +59,7 @@ public sealed class ReselectAttackEffectFamily : INodeFamily<EffectDef.ReselectA
 
     public string Render(EffectDef.ReselectAttack node, IRenderer renderer)
     {
-        if (node.Who == Attackers) return All;
+        if (node.Who == EffectDef.ReselectAttack.AllAttackers) return All;
         if (node.Who is not Affected.Target target)
             throw new InvalidOperationException("The reselection effect has no proved wording.");
         return target.Distributive
