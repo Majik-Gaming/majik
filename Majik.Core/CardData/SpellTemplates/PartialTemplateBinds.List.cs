@@ -1477,7 +1477,6 @@ public static partial class PartialTemplateBinds
         @"Ruthless Predation",
         @"Sacred Excavation",
         @"Sage's Dousing",
-        @"Salt Road Skirmish",
         @"Sam's Desperate Rescue",
         @"Sanctified Charge",
         @"Sandbenders' Storm",

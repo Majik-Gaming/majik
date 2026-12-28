@@ -17,6 +17,9 @@ public sealed partial class CreatedTokenFateInAGameTests
         using var game = TableWithDeck(2);
         var you = game.Alice;
         game.SetTurn(you);
+        game.Place(you, "Island");
+        game.Place(you, "Mountain");
+        game.Place(you, "Mountain");
         game.Place(you, "Tidal Wave", ZoneType.Hand);
         game.AddMana(you, "4UR");
         IPlayerAgent agent = shipped ? new BotPlayerAgent(you, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))

@@ -44,7 +44,8 @@ public sealed record TokenFate(TokenFateAction Action, TokenFateTiming Timing, T
 
     internal void Schedule(ResolutionContext ctx, ICard source, About about, TriggerManager? triggers = null)
     {
-        if (!ctx.Controller.IsInGame || about.Named.Count == 0) return;
+        // CR 603.7a, 614.6: a replacement can leave the delayed ability with an empty batch.
+        if (!ctx.Controller.IsInGame) return;
         triggers = ResolvingGame.Triggers(ctx, triggers)
             ?? throw new InvalidOperationException("A delayed token instruction requires a resolving game.");
         var created = LogicalClockScope.Current.NextTimestamp();

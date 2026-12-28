@@ -9,6 +9,7 @@ using Majik.Core.Events;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -105,7 +106,9 @@ public sealed partial class CreatedTokenFateInAGameTests
         using var game = TableWithDeck(4);
         var source = (Permanent)game.Place(game.Alice, Geist);
         game.SetTurn(game.Alice);
-        await ScenarioKit.PutReplacement(game, game.Alice, "Divine Visitation");
+        var replacement = new TokenFactory.TokenSpec(4, 4, [CardSubtype.Angel], ["Flying", "Vigilance"], [ManaColor.White]);
+        game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+            (intent, _) => intent.Controller == game.Alice, (intent, _) => intent with { Spec = replacement }));
         AttackWith(game, source);
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
@@ -144,25 +147,31 @@ public sealed partial class CreatedTokenFateInAGameTests
     public async Task ATokenWithoutALegalDefenderStillEntersAndExpires()
     {
         using var game = TableWithDeck(4);
-        var source = (Permanent)game.Place(game.Alice, Geist);
-        game.Place(game.Carol, "Blazing Archon");
-        game.Place(game.Players[3], "Blazing Archon");
+        var source = new Creature("Fixture Attacker", "", 2, 2);
+        var defender = game.Bob;
+        var spec = new TokenFactory.TokenSpec(4, 4, [CardSubtype.Angel], ["Flying"], [ManaColor.White]);
+        var fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.EndOfCombat, TokenFateReference.ThatToken);
+        source.AddAbility(new TriggeredAbility(source, game.Alice,
+            new EventTriggerCondition<CreatureAttacksEvent>((e, _) => e.Attacker == source),
+            effects: [new Effect("Create a token attacking the player who was attacked", async ctx =>
+            {
+                var arrivals = await EntersAttacking.CreateTokenEntrantsAsync(ctx, ctx.Controller, spec, 1, against: defender);
+                fate.Schedule(ctx, source, TokenFactory.AboutEntrants(arrivals));
+            })]));
+        game.Place(game.Alice, source);
         game.SetTurn(game.Alice);
         AttackWith(game, source);
         Task? departure = null;
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
-            departure = game.Game.ConcedeWhenNextChecked(game.Bob);
+            departure = game.Game.ConcedeWhenNextChecked(defender);
             return PriorityAction.Pass;
         });
-        Permanent? token = null;
+        (Permanent Token, bool Departed, bool Tapped, bool Attacking)? arrival = null;
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (move is not { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } entrant }) return;
-            Assert.False(game.Bob.IsInGame);
-            Assert.True(entrant.IsTapped);
-            Assert.Null(game.Game.Combat?.AttackOf(entrant));
-            token = entrant;
+            arrival = (entrant, defender.HasLost, entrant.IsTapped, game.Game.Combat?.AttackOf(entrant) is not null);
         });
         var moves = game.Record<CardMovedEvent>();
 
@@ -170,8 +179,11 @@ public sealed partial class CreatedTokenFateInAGameTests
 
         Assert.NotNull(departure);
         await departure.WaitAsync(HangGuard.Bound);
-        Assert.NotNull(token);
-        Assert.Contains(moves, move => move.Card == token && move.ToZone == ZoneType.Exile);
+        Assert.NotNull(arrival);
+        Assert.True(arrival.Value.Departed);
+        Assert.True(arrival.Value.Tapped);
+        Assert.False(arrival.Value.Attacking);
+        Assert.Contains(moves, move => move.Card == arrival.Value.Token && move.ToZone == ZoneType.Exile);
     }
 
     [Fact]

@@ -183,7 +183,7 @@ public abstract partial record EffectDef
             {
                 var arrived = await EntersAttacking.CreateTokenEntrantsAsync(context.Resolution, context.Controller, spec, count)
                     .ConfigureAwait(false);
-                if (arrived.Count > 0 && (Fate is not null || GrantedHaste is not null)) FinishEntrants(context, arrived);
+                if (Fate is not null || arrived.Count > 0 && GrantedHaste is not null) FinishEntrants(context, arrived);
                 return;
             }
             if (GrantedHaste is not null || Fate is not null)
@@ -193,8 +193,7 @@ public abstract partial record EffectDef
                         .ToDictionary(player => player, _ => count), context.Resolution).ConfigureAwait(false)
                     : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
                         .ConfigureAwait(false);
-                if (batch.Entrants.Count > 0)
-                    FinishEntrants(context, batch.Entrants);
+                FinishEntrants(context, batch.Entrants);
                 return;
             }
 
@@ -211,7 +210,7 @@ public abstract partial record EffectDef
         // CR 400.7, 614.6: both instructions use the exact committed objects, including replacement entrants.
         private void FinishEntrants(EffectContext context, IReadOnlyList<TokenFactory.TokenEntrant> entrants)
         {
-            if (GrantedHaste is { } haste)
+            if (GrantedHaste is { } haste && entrants.Count > 0)
             {
                 using var change = Fx.ChangeTogether(context.Controller);
                 for (var i = 0; i < entrants.Count; i++)

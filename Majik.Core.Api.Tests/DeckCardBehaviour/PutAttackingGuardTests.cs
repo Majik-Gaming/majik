@@ -111,8 +111,11 @@ public sealed class PutAttackingGuardTests
         NamedCardFactory.DefinitionOf(card) is { } definition && HasProvedAttackingBatch(definition);
 
     private static bool HasProvedAttackingBatch(CardDefinition definition) =>
-        definition.Faces.Any(face => face.Abilities.OfType<TriggeredAbilityDef>().Any(frame =>
+        definition.Faces.Any(face => face.Abilities
+            .SelectMany(ability => ability is StationSymbolDef symbol ? symbol.Abilities : Seq.Of(ability))
+            .OfType<TriggeredAbilityDef>().Any(frame =>
             frame.Effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true }
+                or EffectDef.MayPay { Then: EffectDef.CreateCreatureTokens { TappedAndAttacking: true } }
             && TriggeredLineFamily.ProofOf(frame) is not null));
 
     [Fact]

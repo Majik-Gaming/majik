@@ -1,9 +1,11 @@
+# Temporary tokens are exiled or sacrificed when their card says to.
 D-7 Battle Cruiser
 Fire Navy Trebuchet
 Harried Dronesmith
 Hungry for More
 Kavaron Harrier
 L'Rell, Fierce Visionary
+Salt Road Skirmish
 Thatcher Revolt
 Tidal Wave
 U.S.S. Stargazer, Here and There
