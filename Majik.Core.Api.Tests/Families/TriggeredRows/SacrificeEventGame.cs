@@ -1,3 +1,13 @@
+using System.Text.Json;
+using System.Threading.Channels;
+using Majik.Bot;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.Game;
+using Majik.Core.Primitives;
+using Majik.Core.StateMachine;
 using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -61,6 +71,7 @@ public sealed class SacrificeTriggerRulesTests
     [InlineData(2, true)]
     [InlineData(4, false)]
     [InlineData(4, true)]
+    [SecondEffectCase]
     public async Task SacrificesUseTheLastSubtypeAndControllerEvenWithAnExileReplacement(int seats, bool exile)
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library),
@@ -139,6 +150,7 @@ public sealed class SacrificeTriggerRulesTests
         Assert.True(single.IsPresentOnBattlefield);
         Assert.True(grouped.IsPresentOnBattlefield);
     }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -186,6 +198,7 @@ public sealed class SacrificeTriggerRulesTests
         await game.ResolveAsync();
         Assert.True(source.HasEffectiveKeyword("Indestructible"));
     }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -214,6 +227,247 @@ public sealed class SacrificeTriggerRulesTests
         Assert.Equal(war, token.GetEffectiveName());
         Assert.Equal(2, token.SagaState!.LoreCounters);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsSpendAvailableManaToDrawAndGrowTracker(bool desktop)
+    {
+        for (var seed = 1; seed <= 10; seed++)
+        {
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), seed: seed);
+            var you = game.Alice;
+            var tracker = (Permanent)game.Place(you, Tracker);
+            var clue = game.Place(you, TokenFactory.CreateClue(you));
+            // Use the desktop deck profile that values a card draw over holding the Clue.
+            IPlayerAgent bot = desktop ? BotSeat.Create(you, "AzoriusControl", seed: seed) : new HeuristicBotAgent();
+
+            game.SetAgent(you, bot);
+            game.SetTurn(game.Bob, StepStateType.End);
+            await game.ResolveAsync();
+            Assert.True(Assert.IsAssignableFrom<Permanent>(clue).IsPresentOnBattlefield);
+
+            if (desktop)
+            {
+                game.Place(you, "Wastes");
+                game.Place(you, "Wastes");
+            }
+            else game.AddMana(you, "2");
+            await game.ResolveAsync();
+            Assert.False(Assert.IsAssignableFrom<Permanent>(clue).IsPresentOnBattlefield, $"seed {seed}");
+
+            Assert.Equal(1, you.Zones.Hand.Count);
+            Assert.Equal(1, tracker.Counters.Count(CounterType.PlusOnePlusOne));
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CopiedTriggerGrowsTheSameIncarnation(int seats)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var tracker = (Permanent)game.Place(you, Tracker);
+        var fodder = SacrificeEventGame.Fodder(game, you, ObjectFilter.Is(CardSubtype.Clue));
+        await SacrificeEventGame.Pay(game, you, fodder);
+        await CounterAbilityGame.PutPending(game, you);
+        var entry = Assert.IsType<StackEntry>(Assert.Single(game.Services.Stack.TargetableEntries()));
+        using (game.Game.EnterScope())
+            Assert.NotNull(OntoTheStack.TryCopyTrigger(game.Services.Stack, entry, you, game.Services.EventBus));
+
+        await CounterAbilityGame.ResolveTop(game);
+        Assert.Equal(1, tracker.Counters.Count(CounterType.PlusOnePlusOne));
+        var old = tracker.Ref;
+        game.Leave(tracker, ZoneType.Exile);
+        game.Enter(you, tracker);
+        Assert.NotEqual(old, tracker.Ref);
+        if (seats == 4) _ = game.Game.ConcedeWhenNextChecked(game.Bob);
+
+        await game.ResolveAsync();
+        Assert.Equal(0, tracker.Counters.Count(CounterType.PlusOnePlusOne));
+        if (seats == 4) Assert.True(game.Bob.HasLost);
+    }
+
+    [Theory]
+    [InlineData("a creature", 1)]
+    [InlineData("another creature", 0)]
+    [InlineData("this creature", 1)]
+    [InlineData("one or more other creatures", 0)]
+    public async Task TheSourceCanSeeItsOwnSacrificeOnlyWhenTheHeadIncludesIt(string noun, int count)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var definition = CardDefinition.Creature("Sacrifice witness", "{1}", 2, 2)
+            .WithAbility(new TapManaDef(Seq.Of("{C}"), SacrificeSelf: true))
+            .WithAbility(TriggerProductGame.Frame(SacrificeTriggerFamily.Head + noun, "you gain 1 life")).Build();
+        var witness = (Permanent)game.Place(you, DefinitionBuild.Build(definition, you));
+        witness.ClearSummoningSickness();
+        await SacrificeEventGame.Pay(game, you, witness);
+        Assert.Equal(count, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+        Assert.Equal(20 + count, you.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AReplayAtTheBroomsPaymentCanDeclineIndependently(int seats)
+    {
+        const string broom = "Sorcerer's Broom";
+        const int seed = 348769603;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var table = Position();
+        using var live = table.Facade;
+        var inspector = table.In(table.Alice, ZoneType.Hand, "Thraben Inspector");
+        GameSnapshot? saved = null;
+        PromptDto? offer = null;
+        ObjectRef? source = null;
+        string? fingerprint = null;
+        var cast = false;
+        var activated = false;
+        table.Observe = prompt =>
+        {
+            if (prompt.YesNoView?.SourceCardName != broom) return;
+            Assert.Null(saved);
+            var firing = Assert.IsType<TriggeredAbility>(live.LiveStack.CurrentlyResolving);
+            source = firing.SourceObject;
+            fingerprint = Print(live);
+            offer = prompt;
+            saved = live.SaveSnapshot();
+        };
+        await table.RunAsync(prompt =>
+        {
+            if (!cast && prompt.LegalActions?.CastableCardIds.Contains(inspector.InstanceId) == true)
+            {
+                cast = true;
+                return LiveTable.Cast(inspector);
+            }
+            var clue = live.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().FirstOrDefault(card =>
+                card.IsToken && card.GetEffectiveSubtypes().Contains(CardSubtype.Clue));
+            if (activated || clue is null || prompt.LegalActions?.ActivatableAbilities.FirstOrDefault(ability =>
+                    ability.PermanentInstanceId == clue.InstanceId) is not { } activation) return null;
+            activated = true;
+            return new ActivateAbilityCommand(activation.PermanentInstanceId, activation.AbilityId);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(saved);
+        Assert.NotNull(offer);
+        Assert.Single(Copies(live));
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        var serialized = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(saved))!;
+        using var fork = await GameFacade.FromSnapshot(serialized, () => Position().Facade,
+            facade => facade.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var question = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        while (prompts.Reader.TryRead(out var next)) question = next;
+        Assert.Equal(offer.YesNoView, question.YesNoView);
+        Assert.Equal(fork.Alice.Id, question.PlayerId);
+        var replayed = Assert.IsType<TriggeredAbility>(fork.LiveStack.CurrentlyResolving);
+        Assert.Equal(source, replayed.SourceObject);
+        Assert.Same(fork.Alice, replayed.Controller);
+        Assert.Equal(fingerprint, Print(fork));
+
+        await fork.SubmitAsync(new ChooseYesNoCommand(false) { PlayerId = question.PlayerId }).WaitAsync(HangGuard.Bound);
+        var priority = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+        Assert.Contains(nameof(PassPriorityCommand), priority.ExpectedKinds);
+        Assert.Empty(Copies(fork));
+        Assert.Single(Copies(live));
+
+        LiveTable Position()
+        {
+            var alice = new Seat(Hand: ["Thraben Inspector"], Battlefield: [broom, .. Enumerable.Repeat("Plains", 6)],
+                Library: ScenarioKit.Library);
+            var position = seats == 2 ? LiveTable.Create(alice, new()) : LiveTable.Create(alice, new(), new(), new());
+            position.Seed = seed;
+            position.KeepOpeningHands = true;
+            return position;
+        }
+
+        static IEnumerable<Permanent> Copies(GameFacade facade) =>
+            facade.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken && card.Name == broom);
+
+        static string Print(GameFacade facade) =>
+            StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount, includeStackIdentity: true);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACluePaidToCastASpellStillTriggersIfTheSpellIsCountered(int seats)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var tracker = (Permanent)game.Place(you, Tracker);
+        var clue = game.Place(you, TokenFactory.CreateClue(you));
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(you);
+        game.Script(you).QueueChoice(legal => [Assert.Single(legal, candidate => ReferenceEquals(candidate, clue))]);
+
+        await ScenarioKit.Cast(game, you, "Rite of Oblivion", "WB", target);
+        var paidSpell = Assert.Single(game.Services.Stack.TargetableOnStack());
+        await CounterAbilityGame.PutPending(game, you);
+        Assert.Same(tracker, Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).Source);
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", paidSpell);
+        await game.ResolveAsync();
+
+        Assert.Equal(1, tracker.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(Assert.IsAssignableFrom<Permanent>(target).IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(0, ZoneType.Exile)]
+    [InlineData(1, ZoneType.Hand)]
+    public async Task BothReplacementsPreserveTheSamePaidSacrifice(int order, ZoneType destination)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new(), dave: new());
+        var you = game.Alice;
+        var tracker = (Permanent)game.Place(you, Tracker);
+        var clue = game.Place(you, TokenFactory.CreateClue(you));
+        foreach (var zone in new[] { ZoneType.Exile, ZoneType.Hand })
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (move, _) => ReferenceEquals(move.Card, clue) && move.ToZone == ZoneType.Graveyard,
+                (move, _) => move with { ToZone = zone }, tag: "Clue to " + zone));
+
+        game.Script(you).QueueReplacementOrder(order);
+        var sacrifices = game.Record<PermanentSacrificedEvent>();
+        game.AddMana(you, "2");
+        Assert.True(await game.ActivateAsync(you, Assert.Single(clue.Abilities.OfType<IActivatedAbility>())));
+
+        Assert.Single(game.Script(you).ReplacementOrdersAsked);
+        var payment = Assert.Single(sacrifices);
+        Assert.Equal(destination, payment.Move!.ToZone);
+        Assert.True(payment.Cause.IsCost);
+        await game.ResolveAsync();
+        Assert.Equal(1, tracker.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Theory]
+    [InlineData(2, "a token", 0)]
+    [InlineData(4, "a token", 0)]
+    [InlineData(2, "a nontoken permanent", 1)]
+    [InlineData(4, "a nontoken permanent", 1)]
+    public async Task TokensAndNontokensAreDistinguishedAtPayment(int seats, string noun, int afterCard)
+    {
+        using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        var you = game.Alice;
+        var frame = TriggerProductGame.Frame(SacrificeTriggerFamily.Head + noun, "you gain 1 life");
+        game.Place(you, DefinitionBuild.Build(CardDefinition.Enchantment("Sacrifice witness", "{1}").WithAbility(frame).Build(), you));
+        var clue = ObjectFilter.Is(CardSubtype.Clue);
+        var life = you.LifeTotal;
+
+        await SacrificeEventGame.Pay(game, you, SacrificeEventGame.Fodder(game, you, clue));
+        await game.ResolveAsync();
+        Assert.Equal(life + afterCard, you.LifeTotal);
+
+        await SacrificeEventGame.Pay(game, you, SacrificeEventGame.Fodder(game, you, clue & ObjectFilter.Token));
+        await game.ResolveAsync();
+        Assert.Equal(life + 1, you.LifeTotal);
+    }
 }
 
 /// <summary>Real sacrifice payments on either side of the table (CR 701.21a, 603.10a).</summary>
@@ -229,15 +483,26 @@ internal sealed class SacrificeEventGame : TriggerEventGame
         var foe = game.Players.Last(player => player != you);
         var pending = game.Services.Triggers.PendingCount;
 
-        await Pay(game, foe, Fodder(game, foe, when.What!));
-        await Pay(game, you, Fodder(game, you, ObjectFilter.Is(CardType.Creature)));
+        await PayForProduct(game, foe, when.What!);
+        await PayForProduct(game, you, ObjectFilter.Is(CardType.Creature));
         Assert.Equal(pending, game.Services.Triggers.PendingCount);
 
-        await Pay(game, you, Fodder(game, you, when.What!));
+        await PayForProduct(game, you, when.What!);
         Assert.Same(you, Assert.Single(game.Services.Triggers.QueuedSince(pending), ability => ability.Source == source).Controller);
         var check = watch();
         await game.ResolveAsync();
         check(1);
+    }
+
+    private static async Task PayForProduct(TestGame game, Player payer, ObjectFilter filter)
+    {
+        // A sacrificed token ceases to exist before the firing chooses targets (CR 603.3d, 704.5d).
+        var fodder = Fodder(game, payer, filter & ObjectFilter.Token);
+        var startingMana = payer.ManaPool.Units;
+        await Pay(game, payer, fodder);
+        // The instruction's fixture provides its own payment. Keep only the mana that was there before this setup action.
+        using var scope = game.Game.EnterScope();
+        payer.TakeBackMana(payer.ManaPool.Units.Except(startingMana).ToArray());
     }
 
     // A real sacrifice cost without leaving an extra draw or other effect on the stack.

@@ -24,7 +24,7 @@ public abstract partial record TriggerDef
         internal override ITriggerCondition Bind(ICard source, Player builtFor)
         {
             var condition = Triggers.OnSacrifice((e, ability) => Matches(e, ability, builtFor));
-            return OneOrMore ? new BatchedTriggerCondition(condition) : condition;
+            return OneOrMore ? new GroupedSacrificeWatch(condition) : new SacrificeWatch(condition);
         }
 
         private bool Matches(PermanentSacrificedEvent sacrifice, ITriggeredAbility ability, Player builtFor)
@@ -38,6 +38,7 @@ public abstract partial record TriggerDef
             if (What is null || (Another && ReferenceEquals(source, permanent))) return false;
 
             // The sacrifice already has these answers, including those of tokens and simultaneous moves.
+            if (What is ObjectFilter.HasCardType type) return sacrifice.LkiHasType(type.Type);
             if (What is ObjectFilter.HasCardSubtype subtype) return sacrifice.LkiHasSubtype(subtype.Subtype);
             if (What is ObjectFilter.IsAToken) return sacrifice.WasToken;
 
@@ -46,4 +47,17 @@ public abstract partial record TriggerDef
             return LiveDefinition.Matches(What, scope, permanent);
         }
     }
+
+    // The definition rebinds the same look-back watch in a fork (CR 603.10a).
+    private class SacrificeWatch(ITriggerCondition condition) : ICopiableRulesTrigger
+    {
+        public Type EventType => condition.EventType;
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => condition.ZoneTiming;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) => condition.TimingFor(occurrence);
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability) => condition.Matches(occurrence, ability);
+    }
+
+    // CR 603.2c: the trigger manager groups occurrences from the same sacrifice batch.
+    private sealed class GroupedSacrificeWatch(ITriggerCondition condition) : SacrificeWatch(condition), IBatchedTriggerCondition;
 }

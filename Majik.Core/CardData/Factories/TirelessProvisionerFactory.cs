@@ -122,7 +122,6 @@ public static class TirelessProvisionerFactory
         // Landfall trigger — CR 603.1 / 603.6a / CR 614.
         //   "Whenever a land enters under your control, choose one —
         //    Create a Treasure token; Create a Food token."
-        // Predicate identical to TirelessTrackerFactory's landfall gate.
         // ----------------------------------------------------------------
         var condition = Triggers.OnLandEntersUnderControl(owner);
 
