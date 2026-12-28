@@ -179,8 +179,10 @@ internal abstract partial record TriggerProgram
     }
 
     // CR 603.7b: a delayed ability with a duration sees every matching event after its creation.
+    internal abstract record RepeatingProgram(DateTime Created, int X) : DelayedProgram;
+
     internal sealed record TurnScopedProgram(TriggeredAbilityDef Frame, DateTime Created, int X,
-        OptionalTriggerPrompt? Prompt = null) : DelayedProgram
+        OptionalTriggerPrompt? Prompt = null) : RepeatingProgram(Created, X)
     {
         internal override TriggeredAbilityDef FiringFrame => Frame;
         internal override int Targets => Frame.TargetRequestCount;

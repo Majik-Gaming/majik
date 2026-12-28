@@ -1,5 +1,7 @@
 using System.Collections.Immutable;
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players.Agents;
@@ -16,14 +18,42 @@ public abstract partial record EffectDef
         /// <summary>Both targets are mandatory. Their controller decides whether they fight at resolution (CR 608.2d).</summary>
         public bool MayFight { get; init; }
 
+        /// <summary>CR 603.7b. Register this instruction for the objects that actually fought.</summary>
+        public WatchDeathsThisTurn? DeathWatch { get; init; }
+
         internal override BotIntent Intent => BotIntent.Removal;
+        internal override IEnumerable<LinkDef> Links => DeathWatch?.Instruction.Links ?? [];
+        internal override bool ReadsAnnouncedX => DeathWatch?.Instruction.ReadsAnnouncedX == true;
+        // The delayed instruction reads its own event.
+        internal override TriggerOffer EventAmountNeeds => TriggerOffer.None;
 
-        internal override string SourceIn(DefinitionSourceWriter writer) =>
-            $"new EffectDef.Fight({DefinitionLiterals.Number(First)}, {DefinitionLiterals.Number(Second)})"
-            + (MayFight ? " { MayFight = true }" : "");
+        internal int CardsPerDeath => DeathWatch?.Instruction is Draw { Count: QuantityDef.Fixed cards } ? cards.Value : 0;
 
-        internal override async ValueTask Resolve(EffectContext context) =>
-            await FightAsync(context, recordFighters: false).ConfigureAwait(false);
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            var source = $"new EffectDef.Fight({DefinitionLiterals.Number(First)}, {DefinitionLiterals.Number(Second)})";
+            if (DeathWatch is null) return source + (MayFight ? " { MayFight = true }" : "");
+            return DeathWatch.SourceIn(writer) is { } watch
+                ? source + $" {{ {(MayFight ? "MayFight = true, " : "")}DeathWatch = {watch} }}" : null;
+        }
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            if (DeathWatch is not { } watch)
+            {
+                await FightAsync(context, recordFighters: false).ConfigureAwait(false);
+                return;
+            }
+
+            var fighters = await FightersAsync(context).ConfigureAwait(false);
+            if (fighters.IsEmpty) return;
+            // CR 704.3. The next state check has not happened. Keep the refs the fight committed,
+            // including those of creatures whose damage was zero or prevented (CR 701.14).
+            var first = (Card)context.Targets(First)[0];
+            var second = (Card)context.Targets(Second)[0];
+            watch.Register(context, About.Watching(fighters.Select(reference =>
+                new TriggeringObject(reference.CardId == first.InstanceId ? first : second, reference))), "a creature that fought this way");
+        }
 
         /// <summary>The original object references of the creatures that fought, available to a subsequent instruction
         /// before state-based actions (CR 400.7, 701.14, 704.3).</summary>
@@ -51,7 +81,7 @@ public abstract partial record EffectDef
                     DecisionReason.May, $"Have {CardNames.Current(first).Display} fight {CardNames.Current(second).Display}?")
                 {
                     View = resolution.Game,
-                    Intent = FightPolicy.Worth(first, second, you) > 0 ? BotIntent.Removal : BotIntent.BenefitsOpponent,
+                    Intent = FightPolicy.Worth(first, second, you, CardsPerDeath) > 0 ? BotIntent.Removal : BotIntent.BenefitsOpponent,
                     SourceName = context.SourceName,
                 }))
                 {

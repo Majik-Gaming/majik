@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Effects/WatchDeathsThisTurn.cs	Majik.Core.Api.Tests	class	Families.FighterDeathsInAGameTests	-	Each death of a watched object this turn, forks and phasing
+Majik.Core/Simulation/TriggerProgram.WatchedDeaths.cs	Majik.Core.Api.Tests	class	Families.FighterDeathsInAGameTests	-	Each death of a watched object this turn, forks and phasing
+Majik.Core/Definitions/Effects/Fight.cs	Majik.Core.Api.Tests	class	Families.FighterDeathProductGameTests	-	Both spellings of the watch in the trigger product
