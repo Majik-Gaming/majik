@@ -25,6 +25,9 @@ concurrency:
 # 28968594): under a rebase queue HEAD^1 could be the pull request's own earlier
 # commit, and the base would have to be github.event.merge_group.base_sha.
 env:
+  # Let Git fail a stalled HTTP fetch so checkout can retry it.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
   MAJIK_RATCHET_BASE: HEAD^1
 
 jobs:
@@ -55,6 +58,9 @@ jobs:
             tools
             .github/workflows
           persist-credentials: false
+
+      - name: Every checkout ends a fetch that stands still
+        run: python3 tools/check-checkout-timeouts.py
 
       - name: What this run needs
         id: plan
@@ -1039,7 +1045,8 @@ jobs:
       - uses: actions/checkout@v7
         if: failure() || cancelled()
         continue-on-error: true
-        timeout-minutes: 1
+        # Allow the fetch deadline and checkout retry delays to take effect.
+        timeout-minutes: 4
         with:
           sparse-checkout: scripts
           persist-credentials: false
