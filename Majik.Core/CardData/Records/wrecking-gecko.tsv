@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wrecking Gecko	hash	9c383931d6bff83d	
+Wrecking Gecko	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Artifact Creature — Lizard Construct 5/5
+Wrecking Gecko	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Wrecking Gecko	2	family:pump-activation(self;{6}{G}{G}: This creature gets +4/+4 and gains trample until end of turn.)	{6}{G}{G}: This creature gets +4/+4 and gains trample until end of turn.

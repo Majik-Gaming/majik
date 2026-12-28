@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spider-Rex, Daring Dino	hash	94c38107bebcbfc8	
+Spider-Rex, Daring Dino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Spider Dinosaur Hero 6/6
+Spider-Rex, Daring Dino	1	family:combat-keyword(reach;trample)	Reach, trample
+Spider-Rex, Daring Dino	2	family:printed-mana-ward(Ward {2})	Ward {2}

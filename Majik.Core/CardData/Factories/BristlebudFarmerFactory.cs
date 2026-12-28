@@ -25,8 +25,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Bristlebud Farmer is the Food-producing green beater of Bloomburrow: it
 /// makes two Food on entry (same <see cref="TokenFactory.CreateFood"/>
-/// production as <see cref="TirelessProvisionerFactory"/> /
-/// <see cref="SamwiseGamgeeFactory"/>), then on each attack converts a Food
+/// production as <see cref="TirelessProvisionerFactory"/>), then on each attack converts a Food
 /// into card selection — milling three and recurring a permanent from the
 /// mill (the reveal-and-choose half mirrors
 /// <see cref="SatyrWayfinderFactory"/>, filtered to <i>permanent</i> cards
@@ -82,8 +81,7 @@ namespace Majik.Core.CardData.Factories;
 ///   one is present (the upside line — mill + recur a permanent is strictly
 ///   card advantage, so a v1 bot always takes it). The "you may" decline and
 ///   agent-driven Food selection are the shared Food-sacrifice prompt gap
-///   (same posture as <see cref="WickedWolfFactory"/> /
-///   <see cref="SamwiseGamgeeFactory"/>), not specific to this card. With no
+///   (same posture as <see cref="WickedWolfFactory"/>), not specific to this card. With no
 ///   Food in play the trigger is a clean no-op ("if you do" — CR 603.6a).
 /// - <b>"You may put a permanent card" prompt</b>: routed through
 ///   <see cref="RevealAndChoose"/>, which prompts the registered agent and

@@ -181,7 +181,7 @@ def self_test():
         {"id": 3, "name": "api-tests (families)", "conclusion": "failure"},
         {"id": 7, "name": "bot-server-gate (guards-core)", "conclusion": "failure"},
         {"id": 8, "name": "bot-server-gate (guards-other)", "conclusion": "failure"},
-        {"id": 10, "name": "core-tests (engine-mechanics)", "conclusion": "cancelled"},
+        {"id": 10, "name": "core-tests (card-data)", "conclusion": "cancelled"},
         {"id": 4, "name": "core-tests (definitions)", "conclusion": "success"},
         {"id": 5, "name": "build-test", "conclusion": "failure"},
         {"id": 6, "name": "optional-report", "conclusion": "skipped"},
@@ -205,7 +205,7 @@ def self_test():
         ("api-tests (families)", "failed", "failure"),
         ("bot-server-gate (guards-core)", "time-limit", guards),
         ("bot-server-gate (guards-other)", "failed", "test failure recorded before the time limit"),
-        ("core-tests (engine-mechanics)", "failed", "test failure recorded before the time limit"),
+        ("core-tests (card-data)", "failed", "test failure recorded before the time limit"),
     ]
     errors = []
     if verdicts != expected:

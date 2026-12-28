@@ -67,8 +67,13 @@ public sealed class CombatKeywordWriterTests
     [Theory]
     [InlineData("Ward {2}")]
     [InlineData("Flying, ward {2}")]
-    public void AKeywordWithACost_IsNotReadByTheCombatFamily_AndWritesNothing(string line) =>
-        Refused(Row("Zz Fixture Warden", text: line)).Should().ContainSingle().Which.Should().Contain("not read whole");
+    public void WardUsesItsOwnFrameInsteadOfACombatKeywordMarker(string line)
+    {
+        var row = Row("Zz Fixture Warden", text: line);
+        new CombatKeywordFamily().Read(row, line).Should().BeNull();
+        FileOf(row).Should().Contain("new PrintedManaWardDef(new CostDef.Mana(\"{2}\"))")
+            .And.NotContain(".WithKeyword(\"Ward\")");
+    }
 
     [Fact]
     public void AKeywordNameWithAQuote_IsAnEscapedLiteral() =>

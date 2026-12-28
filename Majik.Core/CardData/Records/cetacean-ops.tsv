@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cetacean Ops	hash	d6b121e14a3188f1	
+Cetacean Ops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Whale Officer 3/3
+Cetacean Ops	1	family:printed-mana-ward(Ward {1})	Ward {1}
+Cetacean Ops	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ put a +1/+1 counter on ~.)	Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
