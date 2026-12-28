@@ -817,6 +817,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
+        if (TokenCopyPolicy.Pick(ctx, request) is { } copies) return Task.FromResult(copies);
         if (request.Effect is Definitions.EffectDef.TokensForExiledCreatures
             && TargetEffect.OfRequest(ctx, ctx.Self, request) is { ExchangeToken: not null } exchange)
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates

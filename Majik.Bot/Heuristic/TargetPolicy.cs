@@ -26,6 +26,7 @@ public static class TargetPolicy
         IBotDecisionSink? sink = null)
     {
         if (GraveyardExileTargetPolicy.Pick(self, request) is { } graveyard) return graveyard;
+        if (TokenCopyPolicy.Pick(ctx, request) is { } copies) return copies;
         if (ShuffleTargetPolicy.Pick(ctx, self, request) is { } shuffler) return shuffler;
         if (request.CopyRetarget is { } copy)
             return SpellCopyPolicy.Choose(ctx, request) ?? PickNewTargets(ctx, self, request, copy, sink);

@@ -7,7 +7,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>"create a token that's a copy of ..." (CR 608.2h, 707.2): the source, the permanent that entered or a target.
-/// Every copy is a token of "you" with the original's name, size and abilities, and no other player gets one.</summary>
+/// Each named creator gets a token with the original's name, size and abilities.</summary>
 internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
 {
     // More than any event game triggers.
@@ -31,6 +31,9 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     [
         "create a token that's a copy of this creature", "you may create a token that's a copy of this creature",
         "create two tokens that are copies of it", "create a token that's a copy of that creature",
+        "that creature's controller creates a token that's a copy of that creature",
+        "each opponent creates a token that's a copy of this creature",
+        "target opponent creates a token that's a copy of this creature",
         "create a token that's a copy of target creature you control",
         "create a token that's a copy of target creature you control, except it isn't legendary",
     ];
@@ -38,7 +41,9 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (!words.Contains("target ", StringComparison.Ordinal)) return;
-        for (var i = 0; i < Spares; i++) game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
+        var player = words.StartsWith("target opponent ", StringComparison.Ordinal) ? Opponents(game, you)[^1] : null;
+        for (var i = 0; i < Spares; i++)
+            game.Script(you).QueueTargets(player is null ? [TriggerEventGame.Creature(game, you)] : [player]);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
@@ -51,7 +56,9 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
         return times =>
         {
             var made = game.Players.SelectMany(Tokens).Where(token => !before.Contains(token)).ToArray();
-            Assert.All(made, token => Assert.Same(you, token.Controller));
+            var creators = words.StartsWith("each opponent ", StringComparison.Ordinal) ? Opponents(game, you)
+                : words.StartsWith("target opponent ", StringComparison.Ordinal) ? [Opponents(game, you)[^1]] : [you];
+            Assert.All(made, token => Assert.Contains(token.Controller, creators));
             Assert.All(made, token => Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes));
             if (times == 0) Assert.Empty(made);
             else
@@ -59,8 +66,10 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
                 Assert.NotEmpty(made);
                 Assert.All(made, token => Assert.Contains(token.Name, new[] { original, "Fixture Grunt" }));
                 // A copy of the source has the ability itself (CR 707.2): after it is made, later events trigger it too.
-                Assert.True(made.Length >= times * each, $"{made.Length} tokens for {times} triggers");
-                if (made.All(token => token.Name == "Fixture Grunt")) Assert.Equal(times * each, made.Length);
+                foreach (var creator in creators)
+                    Assert.True(made.Count(token => token.Controller == creator) >= times * each,
+                        $"{made.Length} tokens for {times} triggers");
+                if (made.All(token => token.Name == "Fixture Grunt")) Assert.Equal(times * each * creators.Length, made.Length);
             }
         };
     }
