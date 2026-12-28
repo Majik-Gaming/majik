@@ -117,6 +117,9 @@ public static class TokenFactory
 
     internal readonly record struct TokenEntrant(Permanent Card, ObjectRef Object);
 
+    internal static About AboutEntrants(IReadOnlyList<TokenEntrant> entrants) =>
+        About.Objects(entrants.Select(static entry => new TriggeringObject(entry.Card, entry.Object)));
+
     internal readonly record struct TokenBatchResult(IReadOnlyList<TokenEntrant> Entrants);
 
     internal static ValueTask<TokenBatchResult> CreateEntrantsAsync(

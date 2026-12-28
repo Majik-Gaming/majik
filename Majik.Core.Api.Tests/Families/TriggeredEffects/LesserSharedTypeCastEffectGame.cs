@@ -51,7 +51,7 @@ internal sealed class LesserSharedTypeCastEffectGame : TriggeredEffectGame
             Assert.Equal(token.Subtypes.Order(), card.GetEffectiveSubtypes().Order());
             Assert.Equal(token.ExtraTypes.Append(CardType.Creature).Order(), card.CardTypes.Order());
             Assert.Equal(token.Keywords.Order(), card.Abilities.OfType<KeywordAbility>().Select(ability => ability.Keyword).Order());
-            if (card.Zone == ZoneType.Battlefield && token.HasteUntilEndOfTurn is not null)
+            if (card.Zone == ZoneType.Battlefield && token.GrantedHaste is not null)
                 Assert.True(CombatAbilities.HasHaste(card));
         });
     }

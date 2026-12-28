@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kavaron Harrier	hash	ddceb2b968228dba	
+Kavaron Harrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact Creature — Robot Soldier 2/1
+Kavaron Harrier	1	family:triggered(watched-event;Whenever ~ attacks^ you may pay {2}. If you do^ create a 2/2 colorless Robot artifact creature token that's tapped and attacking. Sacrifice that token at end of combat.)	Whenever this creature attacks, you may pay {2}. If you do, create a 2/2 colorless Robot artifact creature token that's tapped and attacking. Sacrifice that token at end of combat.

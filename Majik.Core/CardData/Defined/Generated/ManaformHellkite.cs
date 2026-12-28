@@ -16,5 +16,5 @@ public static partial class ManaformHellkite
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature))),
             new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 0, 0, ManaColor.Red, Seq.Of(CardSubtype.Dragon, CardSubtype.Illusion), Seq.Of("Flying", "Haste"))
-            { BodySize = new QuantityDef.TriggeringCastManaSpent(), ExileAtNextEndStep = TokenExileReference.ThatToken }));
+            { BodySize = new QuantityDef.TriggeringCastManaSpent(), Fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.NextEndStep, TokenFateReference.ThatToken) }));
 }
