@@ -82,7 +82,7 @@ public static class DefinitionBuild
         ArgumentNullException.ThrowIfNull(context);
         using var origin = BuildOrigin.Begin(context.Services.Replacements, context.Services.EventBus);
 
-        if (isDeclared || ReferenceEquals(NamedCardFactory.DeclaredDefinitionOf(definition.Name), definition))
+        if (isDeclared || NamedCardFactory.IsDeclared(definition))
             // A row with no card type holds no printed card to read (a stand-in repository).
             definition = context.Entity is { HoldsAPrintedCard: true } row
                 ? row.Print : EmbeddedCardRepository.Shared.GetByName(definition.Name)?.Print ?? definition;
