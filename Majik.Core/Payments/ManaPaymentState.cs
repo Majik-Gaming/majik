@@ -431,23 +431,32 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     internal bool HasLife(int total, bool keepLastLife) =>
         total == 0 || !UncertainDamage && (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
 
-    public bool CanFinish(ManaSpendContext? spend, int reservedLife = 0, bool keepLastLife = false)
+    public bool CanFinish(ManaSpendContext? spend, int reservedLife = 0, bool keepLastLife = false, Action? undecided = null)
     {
         if (spend?.ReusesFixedObject == true) return false;
         var life = reservedLife + (spend?.ReservedLife ?? 0);
-        if (!CanPayLife(life, keepLastLife && life > 0)) return false;
+        if (!CanPayLife(life, keepLastLife && life > 0))
+        {
+            if (life > 0 && UncertainDamage && Rules.LifePayment.CanPay(Payer, life)) undecided?.Invoke();
+            return false;
+        }
         return spend?.ObjectCosts is not { Count: > 0 } costs || ObjectPayment.CanFinish(Payer, costs,
             card => IsUnavailable(card) || Reserved(spend?.Taken, card),
             card => IsUnavailable(card) || Tapped.Contains(card) || Reserved(spend?.Tapped, card), spend.Value.ObjectNominations);
     }
 
-    private bool KeepsIntrinsicMana(Permanent land, CardSubtype basic)
+    private bool KeepsIntrinsicMana(Permanent land, CardSubtype basic, Action? undecided)
     {
         var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic);
         if (types is null) return true;
         const CharacteristicSet facts = CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes;
-        if (!types.IsKnown(land.Ref, facts) || !types.View.TryGet(land.Ref, out var row)
-            || row.Controller != Payer.Ref || !row.Types.Contains(CardType.Land)) return false;
+        if (!types.View.TryGet(land.Ref, out var row)) return false;
+        if (!types.IsKnown(land.Ref, facts))
+        {
+            undecided?.Invoke();
+            return false;
+        }
+        if (row.Controller != Payer.Ref || !row.Types.Contains(CardType.Land)) return false;
         if (row.Subtypes.Contains(basic)) return true;
 
         // #4479: the live and projected layers can disagree on an opening subtype.
@@ -478,15 +487,22 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
         ManaPaymentResolver.OpeningReads? openingReads = null, Func<bool>? canContinue = null, Action? undecided = null)
     {
-        if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
+        if (ability.Source is not ICard source || IsUnavailable(source)) yield break; // Refused: source absent.
+        var baseAbility = BaseAbility(ability);
+        if (source is Permanent permanentSource
+            && (permanentSource.IsPhasedOut || !ActivationZone.WorksFrom(baseAbility, source.Zone)))
+            yield break; // Refused: source outside the ability's activation zone.
+        if (ability.TapsAsCost && Tapped.Contains(source)) yield break; // Refused: already tapped.
         var price = ability.ExtraCost;
-        var original = BaseAbility(ability) as ManaAbility;
+        var original = baseAbility as ManaAbility;
         var postCost = original?.PostCostOutput;
         if (original?.GivenBy is { } basic && source is Permanent land && openingReads?.StableLandTypes != true
-            && !KeepsIntrinsicMana(land, basic)) yield break;
+            && !KeepsIntrinsicMana(land, basic, undecided)) yield break; // Judged by KeepsIntrinsicMana.
         if (postCost is not null)
         {
             var controlled = CharacteristicView(Sublayer.Control, needsBoardFacts: false);
+            if (IsUnavailable(postCost.Source) || postCost.Source is { IsPresentOnBattlefield: false })
+                yield break; // Refused: output source absent.
             if (!ReservedByOpaqueCost.IsEmpty || controlled?.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller) == false)
             {
                 undecided?.Invoke();
@@ -494,18 +510,24 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             }
             if (controlled is not null
                 && (!controlled.View.TryGet(postCost.Source.Ref, out var bearer) || bearer.Controller != Payer.Ref))
-                yield break;
+                yield break; // Refused: output source outside payer control.
         }
-        if ((HasPaidResource || HasUnprojectedMana) && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
-            yield break;
-        if (HasUnprojectedMana && (((original?.ConditionRead?.Inputs ?? PaymentReadInputs.None)
-            | (original?.OutputRead?.Inputs ?? PaymentReadInputs.None)) & PaymentReadInputs.UnspentMana) != 0)
-            yield break;
-        if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
-        if (original?.ConditionRead is { } condition && !(openingReads?.Condition(ability) ?? condition.In(this))) yield break;
         var turnLine = original?.OnceEachTurnLine;
-        if (turnLine != null && UsedThisTurn.Contains((source, turnLine))) yield break;
-        if (ability.TapsAsCost && Tapped.Contains(source)) yield break;
+        if (turnLine != null && UsedThisTurn.Contains((source, turnLine))) yield break; // Refused: once per turn.
+        if (((HasPaidResource || HasUnprojectedMana) && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
+            || (HasUnprojectedMana && (((original?.ConditionRead?.Inputs ?? PaymentReadInputs.None)
+                | (original?.OutputRead?.Inputs ?? PaymentReadInputs.None)) & PaymentReadInputs.UnspentMana) != 0))
+        {
+            undecided?.Invoke();
+            yield break;
+        }
+        if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds())
+            yield break; // Refused: live condition false.
+        if (original?.ConditionRead is { } condition && (openingReads?.Condition(ability) ?? condition.Decide(this)) is not true and var holds)
+        {
+            if (holds is null) undecided?.Invoke();
+            yield break; // Refused: projected condition false, when it is known.
+        }
 
         var life = price is { DamageToController: 0 } ? price.Life : 0;
         var energy = price?.Energy ?? 0;
@@ -513,11 +535,19 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var damage = price?.DamageToController ?? 0;
         // #5903 — damage that is dealt later does not stand against this payment.
         var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { DirectDamage = DirectDamage - Owed } : this;
-        if (energy > Energy || !payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
-            yield break;
+        if (energy > Energy) yield break; // Refused: insufficient energy.
+        if (!payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
+        {
+            if (payer.UncertainDamage && Rules.LifePayment.CanPay(Payer, life + reservedLife)) undecided?.Invoke();
+            yield break; // Refused: insufficient known life or payment permission.
+        }
         // A trigger on the tap deals its damage after the payment: it counts only against a last life that is kept.
         var waiting = keepLastLife ? ManaAbilityCosts.TapDamage(ability) : 0;
-        if (keepLastLife && damage + waiting > 0 && !HasLife(damage + waiting + life + reservedLife, keepLastLife: true)) yield break;
+        if (keepLastLife && damage + waiting > 0 && !HasLife(damage + waiting + life + reservedLife, keepLastLife: true))
+        {
+            if (UncertainDamage) undecided?.Invoke();
+            yield break; // Refused: the known life would not last.
+        }
 
         var next = this with
         {
@@ -533,18 +563,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (price?.RemovedCounter is { } kind && source is Permanent permanent)
         {
             var remaining = permanent.Counters.Count(kind) + CounterChanges.GetValueOrDefault((source, kind));
-            if (remaining < 1) yield break;
+            if (remaining < 1) yield break; // Refused: no counter to remove.
             next = next.ChangeCounter(source, kind, -1);
             if (price.SacrificesWhenEmpty && remaining == 1)
             {
-                if (!CanTake(source, spend)) yield break;
+                if (!CanTake(source, spend)) yield break; // Refused: the cost reserves this object.
                 next = next with { Unavailable = next.Unavailable.Add(source) };
             }
         }
         if (price?.PlacedCounter is { } placed) next = next.ChangeCounter(source, placed, 1);
         if (ability.CostSacrificesOnlyItsSource || IsOpaque(ability))
         {
-            if (!CanTake(source, spend)) yield break;
+            if (!CanTake(source, spend)) yield break; // Refused: the cost reserves this object.
             next = ability.CostSacrificesOnlyItsSource
                 ? next with { Unavailable = next.Unavailable.Add(source) }
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
@@ -589,7 +619,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     // must not change the characteristics used by a later cost.
                     if (Payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
                             ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
+                    {
+                        undecided?.Invoke();
                         continue;
+                    }
                     outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, doubled.Single, doubled.Double, spend, demand)
                         .SelectMany(projected => Activate(projected, paid));
                     paid = paid with { HasUnprojectedMana = true };
@@ -602,7 +635,13 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 if (step is ProjectedManaAbility { Bundle.DamageSources: { Count: > 0 } damageSources })
                 {
                     after = after.AfterTriggeredDamage(damageSources);
-                    if (keepLastLife && (after.UncertainDamage || after.Life - after.Damage <= reservedLife)) continue;
+                    if (keepLastLife && after.UncertainDamage)
+                    {
+                        undecided?.Invoke();
+                        continue;
+                    }
+                    if (keepLastLife && after.Life - after.Damage <= reservedLife)
+                        continue; // Refused: known damage uses the reserved life.
                 }
                 yield return (selected.Count == 0 ? step : ProjectedManaAbility.WithCostObjects(step, selected), after);
             }
