@@ -28,6 +28,11 @@ on:
         type: boolean
         default: false
 
+env:
+  # Let Git fail a stalled HTTP fetch so checkout can retry it.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   preview:
     if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.dry_run)

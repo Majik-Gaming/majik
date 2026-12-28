@@ -1,0 +1,6 @@
+card	line	proved by	text
+Worldgorger Dragon	hash	73b8476efbe9dea8	
+Worldgorger Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Creature — Nightmare Dragon 7/7
+Worldgorger Dragon	1	family:combat-keyword(flying;trample)	Flying, trample
+Worldgorger Dragon	2	family:triggered(watched-event;When ~ enters^ exile all other permanents you control.)	When this creature enters, exile all other permanents you control.
+Worldgorger Dragon	3	family:leaves-return-exiled(cards-to-battlefield)	When this creature leaves the battlefield, return the exiled cards to the battlefield under their owners' control.

@@ -1,13 +1,12 @@
 using Majik.Core.Definitions;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>The entry in the declare attackers step with "you may reselect which player or permanent target attacking
-/// creature is attacking" (CR 508.7). It is no pair of the product: every printed line has both halves, and the
-/// instruction has something to do only while a creature attacks, which the games of the other events do not arrange.
-/// The "may" is the instruction's own, asked for each creature it moves.</summary>
+/// <summary>Entry during the declare attackers step, followed by the reselection instruction (CR 603.2, 508.7).
+/// It has its own games because the other trigger events' games do not arrange attackers.</summary>
 internal sealed class ReselectAttackRow : TriggerOwnEventRow
 {
     internal const string Name = "entry-reselect-attack";
@@ -19,15 +18,15 @@ internal sealed class ReselectAttackRow : TriggerOwnEventRow
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.EntersSelfDuringStep { PrintedReference: not null },
-        Effect: EffectDef.ReselectAttack { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
-        FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 1, RequiredAnchor: null,
-    };
+        When: TriggerDef.EntersSelfDuringStep { Step: StepStateType.DeclareAttackers, PrintedReference: not null },
+        Effect: EffectDef.ReselectAttack { Who: var who },
+        FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, RequiredAnchor: null,
+    } && ReselectAttackEffectFamily.Matches(who, frame.Targets);
 
     internal override TriggeredAbilityDef? Read(TriggeredWordsAfter words)
     {
         if (words.Trigger is not TriggerDef.EntersSelfDuringStep
-            || !words.Effect.StartsWith(ReselectAttackEffectFamily.Prefix, StringComparison.Ordinal)) return null;
+            || !ReselectAttackEffectFamily.MayRead(words.Effect)) return null;
         var session = Grammar.Engine.Start(words.Phrase.Card);
         if (session.Read<EffectDef.ReselectAttack>(NodeKind.Effect, new Phrase(words.Effect, words.Phrase.Card))
             is not { } reselect) return null;

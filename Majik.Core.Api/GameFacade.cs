@@ -1311,7 +1311,13 @@ public sealed partial class GameFacade : IDisposable
         var map = new Dictionary<Guid, string>();
         foreach (var card in Seats
                      .SelectMany(player => zoneTypes
-                         .SelectMany(zoneType => player.Zones.GetZone(zoneType).GetCards())))
+                         .SelectMany(zoneType =>
+                         {
+                             var zone = player.Zones.GetZone(zoneType);
+                             // The trusted save records physical identities (CR 702.26d).
+                             return zone is Zone { MayHoldPhasedOutCards: true }
+                                 ? zone.RetainedCardsView : zone.GetCards();
+                         })))
         {
             map[card.InstanceId] = card.Name;
         }
@@ -2049,9 +2055,8 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
-        // Designations, dungeon state and phasing matches are engine events.
-        if (e is PermanentPhasedOutEvent or PermanentPhasedInEvent
-            or MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
+        // Designations and dungeon state are engine events.
+        if (e is MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
             or Majik.Core.Domain.DomainEvents.BecameRenownedEvent or Majik.Core.Domain.DomainEvents.BecameMonstrousEvent) return;
 
         var type = e.GetType().Name;
@@ -2078,6 +2083,12 @@ public sealed partial class GameFacade : IDisposable
             foreach (var seat in _seats)
                 if (!seat.Player.IsInGame) departedViews |= ViewOf(seat);
             PublishOnEngineFlow(allViews: false, viewMask: departedViews);
+        }
+        else if (e is PermanentPhasedOutEvent or PermanentPhasedInEvent)
+        {
+            // CR 702.26d. No move, step or priority change comes with it to refresh the views: one that is
+            // read has the new battlefield by the time its reader gets the event.
+            PublishOnEngineFlow(allViews: false);
         }
 
         // Wire timestamp: stamp wall-clock UTC at the EventDto build seam, NOT

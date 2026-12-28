@@ -57,12 +57,8 @@ public sealed class DiscoverEffectReaderTests
     }
 
     [Theory]
-    [InlineData("Primordial Gnawer")]
-    [InlineData("Etali's Favor")]
-    [InlineData("Trumpeting Carnosaur")]
-    [InlineData("Chimil, the Inner Sun")]
-    [InlineData("U.S.S. Discovery, at Black Alert")]
-    public void TriggerReadersLeaveDiscoverHostsUnclaimed(string name)
+    [InlineData("Franklin Richards, Ascendant")]
+    public void TriggerReadersLeaveTheUnprovedDiscoverCompositionsUnclaimed(string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = Assert.Single(PrintedLines.Of(card), line => line.Text.Contains("discover ", StringComparison.Ordinal));

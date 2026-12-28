@@ -97,6 +97,8 @@ public static class EntryReturnPolicy
     {
         foreach (var ability in card.Abilities)
         {
+            if (card is Permanent entrant && GroupRemovalPolicy.SweepAfterEntry(ability) is { } sweep && Asks(sweep, card, self)
+                && !GroupRemovalPolicy.WorthEntering(sweep, entrant, self, players)) return false;
             if (EntryOf(ability) is not { } frame || frame.Optional || !Asks(frame, card, self)) continue;
             if (frame.Effect.TakesLife() && LifePayment.IsLethal(self,
                     -frame.Effect.LifeChange(new LibraryTakeProbe(self, card, X: 0, Game: null, Targeted: []), self))) return false;

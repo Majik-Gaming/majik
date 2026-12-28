@@ -185,7 +185,7 @@ public static class DalkovanEncampmentFactory
 
                 // CR 603.7 — "Sacrifice them at the beginning of the next end
                 // step." Exactly this batch.
-                MobilizeHelper.SacrificeAtNextEndStep(land, ctrl, minted, ResolvingGame.Triggers(rc, triggers));
+                MobilizeHelper.SacrificeAtNextEndStep(land, ctrl, minted, ResolvingGame.Triggers(rc, triggers), rc);
             });
 
         // CR 603.7a, 603.7c — "this turn" makes it a delayed triggered ability created as the

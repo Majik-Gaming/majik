@@ -31,7 +31,6 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["FetchLandCycleFactory"] = "fetches lands only",
         ["GreenSunsZenithFactory"] = "the fallback with no zone service, outside any game",
         ["MatterReshaperFactory"] = "the fallback with no zone service, outside any game",
-        ["SneakAttackFactory"] = "the fallback with no zone service, outside any game",
         ["VeteranExplorerFactory"] = "moves basic lands only",
         ["WhirOfInventionFactory"] = "the fallback with no zone service, outside any game",
     };
@@ -81,6 +80,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Oblivion Ring"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Leonin Relic-Warder"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Worldgorger Dragon"] = nameof(GroupRemovalTriggerCardsInAGameTests.WorldgorgerAsksTheReturningSagasOwnerForAChapter),
     };
 
     /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>

@@ -75,6 +75,16 @@
     "manaAbilityActivated": {
       "$ref": "#/components/schemas/ManaAbilityActivatedPayload"
     },
+    "permanentPhasing": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/components/schemas/PermanentPhasingPayload"
+        }
+      ]
+    },
     "permanentSacrificed": {
       "$ref": "#/components/schemas/PermanentSacrificedPayload"
     },

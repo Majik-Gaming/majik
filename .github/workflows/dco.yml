@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+env:
+  # Let Git fail a stalled HTTP fetch before the job times out.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   dco:
     name: dco
@@ -34,9 +39,11 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
+          # No checkout step repeats a fetch that stood still and was ended, so this tries three times.
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
           git init --quiet .
           git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
-          git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA" "$HEAD_SHA"
+          retry git fetch --quiet --no-tags --filter=tree:0 origin "$BASE_SHA" "$HEAD_SHA"
           missing=$(git log --no-merges --invert-grep --grep='^Signed-off-by:' --format='%H %an <%ae> %s' "$BASE_SHA..$HEAD_SHA")
           if [ -n "$missing" ]; then
             echo "::error::The following commits are missing a 'Signed-off-by' trailer (DCO):"

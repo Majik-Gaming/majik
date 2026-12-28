@@ -441,11 +441,7 @@ internal sealed class SearchStrategy : IBotStrategy
         var opp = OpponentThreat.Top(ctx, self);
         if (opp is null) return Array.Empty<string>();
 
-        return opp.Zones.Battlefield.GetCards()
-            .Concat(opp.Zones.Graveyard.GetCards())
-            .Concat(opp.Zones.Exile.GetCards())
-            .Select(DeterminizationSampler.DecklistName)
-            .ToList();
+        return SeatLibrary.VisibleDeckNames(self, opp).ToList();
     }
 
     // ── Combat decisions — run the search ─────────────────────────────────────

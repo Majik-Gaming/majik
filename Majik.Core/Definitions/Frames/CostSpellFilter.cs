@@ -49,6 +49,13 @@ public abstract record CostSpellFilter
             && permanent.PowerAsSpell(caster) is { } power && Bound.Includes(power);
     }
 
+    // CR 208.1, 604.3: use the creature card's characteristics in its current zone.
+    internal sealed record CreatureTotalPowerToughnessAtMost(int Maximum) : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
+            TargetCandidateService.PowerAndToughness(spell) is { } size && (long)size.Power + size.Toughness <= Maximum;
+    }
+
     internal sealed record Type(CardType Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>

@@ -100,7 +100,28 @@ public sealed record PlayerDto(
     // GameStateDto.LethalCommanderDamage or more from one commander loses
     // (CR 704.6c), whatever their life total. Empty in a game without
     // commanders; null only from constructions predating this field.
-    IReadOnlyList<CommanderDamageDto>? CommanderDamage = null);
+    IReadOnlyList<CommanderDamageDto>? CommanderDamage = null)
+{
+    /// <summary>CR 702.26b–d. Phased-out objects held on this seat's battlefield. Null when empty.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<PhasedPermanentDto>? PhasedOut { get; init; }
+}
+
+/// <summary>A phased-out object's identity and return information (CR 702.26a,g,n, 708.5).</summary>
+/// <param name="Id">The same viewer-specific ID the object has on the battlefield.</param>
+/// <param name="CardName">The name the object had for this viewer as it phased out (a copy's is the copied one,
+/// CR 707.2), or the face-down placeholder.</param>
+/// <param name="IsFaceDown">Whether the object is face down.</param>
+/// <param name="ReturnSeatId">The recorded seat for its return. A departed seat follows CR 702.26n.</param>
+/// <param name="IsIndirect">Whether the permanent can only return along with its host.</param>
+/// <param name="RootId">ID of the group's root as seen by this viewer, when available.</param>
+public sealed record PhasedPermanentDto(Guid Id, string CardName, bool IsFaceDown, Guid ReturnSeatId,
+    bool IsIndirect, Guid? RootId = null)
+{
+    /// <summary>CR 111.1. Whether the object is a token, face up or down.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsToken { get; init; }
+}
 
 /// <summary>
 /// #4771 — CR 903.3: one commander, on its owner's

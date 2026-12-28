@@ -1,0 +1,39 @@
+{
+  "properties": {
+    "cardName": {
+      "type": "string"
+    },
+    "id": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "isFaceDown": {
+      "type": "boolean"
+    },
+    "isIndirect": {
+      "type": "boolean"
+    },
+    "isToken": {
+      "type": "boolean"
+    },
+    "returnSeatId": {
+      "format": "uuid",
+      "type": "string"
+    },
+    "rootId": {
+      "format": "uuid",
+      "type": [
+        "null",
+        "string"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "cardName",
+    "isFaceDown",
+    "returnSeatId",
+    "isIndirect"
+  ],
+  "type": "object"
+}

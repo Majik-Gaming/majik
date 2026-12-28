@@ -129,10 +129,26 @@ public static class SeatLibrary
         for (var i = 0; i < deck.Count; i++) names.UnionWith(deck[i].Names);
         var zones = viewer.Zones;
         foreach (var zone in new[] { zones.Hand, zones.Battlefield, zones.Graveyard, zones.Exile, zones.Command })
-            foreach (var card in zone.CardsView)
+            foreach (var card in zone.RetainedCardsView)
                 if (SeatCardView.Of(viewer, card).MayKnowFace) names.UnionWith(CardNames.Of(card));
         return names;
     }
+
+    /// <summary>Deck-list names of cards owned by <paramref name="owner"/> that <paramref name="viewer"/>
+    /// can identify on any battlefield, in the graveyard or in exile (CR 108.3, 702.26d, 708.5).</summary>
+    public static IEnumerable<string> VisibleDeckNames(Player viewer, Player owner) =>
+        (owner.Game?.Players ?? [owner])
+        .SelectMany(p =>
+        {
+            var battlefield = p.Zones.Battlefield;
+            return battlefield is Zone { MayHoldPhasedOutCards: true } ? battlefield.RetainedCardsView : battlefield.GetCards();
+        })
+        .Where(card => ReferenceEquals(card.Owner, owner))
+        .Concat(owner.Zones.Graveyard.GetCards())
+        .Concat(owner.Zones.Exile.GetCards())
+        .Select(card => card is not Permanent { IsToken: true } && SeatCardView.Of(viewer, card).TryGetFace(out var face)
+            ? face.Name : null)
+        .OfType<string>();
 
     /// <summary>For a copy of a game in which <paramref name="player"/>'s hidden
     /// cards were replaced by <paramref name="viewer"/>'s guess. The copy still
@@ -145,8 +161,8 @@ public static class SeatLibrary
         ArgumentNullException.ThrowIfNull(player);
         ArgumentNullException.ThrowIfNull(guessed);
         var battlefields = player.Game is { } game
-            ? game.Players.SelectMany(p => p.Zones.Battlefield.CardsView)
-            : player.Zones.Battlefield.CardsView;
+            ? game.Players.SelectMany(p => p.Zones.Battlefield.RetainedCardsView)
+            : player.Zones.Battlefield.RetainedCardsView;
         var seen = battlefields
             .Concat(player.Zones.Graveyard.CardsView)
             .Concat(player.Zones.Exile.CardsView)
@@ -168,14 +184,14 @@ public static class SeatLibrary
             for (var p = 0; p < players.Count; p++)
             {
                 // CR 110.2 — the viewer's permanents may be under another's control.
-                MarkVisible(viewer, deck, seen, players[p].Zones.Battlefield.CardsView);
+                MarkVisible(viewer, deck, seen, players[p].Zones.Battlefield.RetainedCardsView);
             }
             foreach (var entry in game.Services.Stack.ObjectsTopFirst) MarkSpell(viewer, deck, seen, entry);
             MarkSpell(viewer, deck, seen, game.Services.Stack.CurrentlyResolving);
         }
         else
         {
-            MarkVisible(viewer, deck, seen, viewer.Zones.Battlefield.CardsView);
+            MarkVisible(viewer, deck, seen, viewer.Zones.Battlefield.RetainedCardsView);
         }
         MarkVisible(viewer, deck, seen, viewer.Zones.Hand.CardsView);
         MarkVisible(viewer, deck, seen, viewer.Zones.Graveyard.CardsView);

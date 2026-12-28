@@ -32,18 +32,23 @@ public sealed class PhasedBattlefieldGuardTests
             A read of the battlefield asks one of two questions. Which one is yours?
               1. Which permanents are there under the rules? A phased-out one is not (CR 702.26b).
                  Use CardsView, GetCards, Count, ContainsCard or Game.TryGet. Nearly every read is this one.
-              2. Which objects does the zone hold? Only what copies the game, takes an action back (CR 734.1),
-                 cleans up (CR 514.2), begins a turn (CR 302.6), phases objects in (CR 502.1, 702.26n)
-                 or removes or exiles objects on departure (CR 702.26k,n, 800.4a,c) asks this.
+              2. Which objects does the zone hold? This applies to copies of the game, taking actions back
+                 (CR 734.1), cleanup (CR 514.2), the beginning of a turn (CR 302.6), phasing in (CR 502.1,
+                 702.26n), and departures (CR 702.26k,n, 800.4a,c). Views, saves, deck accounting, reveals
+                 and commander identity also use this membership.
                  Use RetainedCardsView or Game.TryGetRetained, cite the rule there and change the count here.
             """,
             [
-                ("Majik.Core/Game/Game.cs", 3),
-                ("Majik.Core/Game/Game.Leaving.cs", 2),
+                ("Majik.Core.Api/GameFacade.cs", 1),
+                ("Majik.Core.Api/StateSnapshotter.cs", 2),
+                ("Majik.Core/Cards/SeatLibrary.cs", 6),
+                ("Majik.Core/Game/Game.cs", 4),
+                ("Majik.Core/Game/Game.Leaving.cs", 3),
                 ("Majik.Core/Game/Proposals/PaidCosts.cs", 3),
                 ("Majik.Core/Game/TurnDriver.cs", 2),
                 ("Majik.Core/Game/UntapPhasing.cs", 1),
                 ("Majik.Core/Simulation/GameStateCloner.cs", 2),
+                ("Majik.Core/Simulation/SeatCanonicalForm.cs", 2),
                 ("Majik.Core/Simulation/StandingRegistrations.cs", 2),
                 ("Majik.Core/Zones/IZone.cs", 1),
                 ("Majik.Core/Zones/Zone.cs", 3),

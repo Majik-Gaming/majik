@@ -634,6 +634,7 @@ public partial class ZoneService
     {
         var announcements = new List<Announcement>();
         List<Primitives.DepartureHold>? silentReturns = null;
+        List<CardRevealedEvent>? phasedReveals = null;
         foreach (var card in objects)
         {
             if (card.HasLeftTheGame) continue;
@@ -643,6 +644,9 @@ public partial class ZoneService
             {
                 if (card.ExistingPermanentState!.ReturnsOnDeparture is { } release)
                     (silentReturns ??= []).AddRange(release);
+                // CR 708.9: the owner still reveals a face-down permanent on leaving.
+                if (FaceDownRevealEvent(card, "PlayerLeft") is { } reveal)
+                    (phasedReveals ??= []).Add(reveal);
                 continue;
             }
             if (card.Zone == ZoneType.Battlefield
@@ -667,6 +671,8 @@ public partial class ZoneService
                     silentReturns.AddRange(release);
 
         AnnounceTogether(announcements);
+        if (phasedReveals is not null)
+            foreach (var reveal in phasedReveals) _eventBus?.Publish(reveal);
         if (silentReturns is not null) Triggers?.QueueReturns(silentReturns);
     }
 
@@ -1386,13 +1392,15 @@ public partial class ZoneService
     internal void RevealFaceDownAtGameEnd(IEnumerable<Card> objects)
     {
         foreach (var card in objects)
-        {
-            if (card.Owner is not { } owner
-                || RevealFaceDown(card, card.Zone, FaceDownBeforeTheMove(card)) is not { } reveal
-                || !FirstReveal(reveal)) continue;
-            _eventBus?.Publish(new CardRevealedEvent(card, owner, card.Zone, "GameEnd") { FaceDownReveal = reveal });
-        }
+            if (FaceDownRevealEvent(card, "GameEnd") is { } reveal) _eventBus?.Publish(reveal);
     }
+
+    private CardRevealedEvent? FaceDownRevealEvent(Card card, string reason) =>
+        card.Owner is { } owner
+        && RevealFaceDown(card, card.Zone, FaceDownBeforeTheMove(card)) is { } reveal
+        && FirstReveal(reveal)
+            ? new CardRevealedEvent(card, owner, card.Zone, reason) { FaceDownReveal = reveal }
+            : null;
 
     // The alias denotes the occurrence, even if a cost journal restores it.
     private bool FirstReveal(FaceDownReveal reveal) => (_announcedFaceDownReveals ??= []).Add(reveal.Object.Id);

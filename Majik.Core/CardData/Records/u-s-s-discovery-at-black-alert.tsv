@@ -1,0 +1,6 @@
+card	line	proved by	text
+U.S.S. Discovery, at Black Alert	hash	e311bb16fd3de461	
+U.S.S. Discovery, at Black Alert	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Artifact — Spacecraft 5/5
+U.S.S. Discovery, at Black Alert	1	family:triggered(watched-event;Whenever ~ enters or attacks^ discover 5.)	Whenever U.S.S. Discovery enters or attacks, discover 5.
+U.S.S. Discovery, at Black Alert	2	family:station()	Station
+U.S.S. Discovery, at Black Alert	3	family:station-symbol(6|5/5|1|family:combat-keyword(flying))	6+ | Flying
