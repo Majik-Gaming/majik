@@ -16,25 +16,19 @@ public abstract partial record EffectDef
     {
         internal override TriggerOffer EventAmountNeeds => Amount.EventAmountOffer;
 
-        internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, amount, new(amount.Value, targetSlot)) { }
+        internal DivideDamage(int targetSlot, QuantityDef.Fixed amount) : this(targetSlot, (QuantityDef)amount) { }
 
-        internal DivideDamage(int targetSlot, QuantityDef.InView amount)
-            : this(targetSlot, amount, new(0, targetSlot) { AnnouncementAmount = amount.Expression }) { }
-
-        private DivideDamage(int targetSlot, QuantityDef amount, DamageDivisionSpec division)
-        {
-            TargetSlot = targetSlot;
-            Amount = amount;
-            Division = division;
-        }
+        internal DivideDamage(int targetSlot, QuantityDef.InView amount) : this(targetSlot, (QuantityDef)amount) { }
 
         [DefinitionConstructor]
-        private static DivideDamage FromDefinition(int targetSlot, QuantityDef amount) => amount switch
+        private DivideDamage(int targetSlot, QuantityDef amount)
         {
-            QuantityDef.Fixed fixedAmount => new(targetSlot, fixedAmount),
-            QuantityDef.InView inView => new(targetSlot, inView),
-            _ => throw new ArgumentException("A division needs a fixed amount or a quantity read from the view.", nameof(amount)),
-        };
+            ArgumentNullException.ThrowIfNull(amount);
+            TargetSlot = targetSlot;
+            Amount = amount;
+            Division = amount.DivideAtAnnouncement(targetSlot)
+                ?? throw new ArgumentException("A division needs a fixed amount or a quantity read from the view.", nameof(amount));
+        }
 
         internal int TargetSlot { get; }
         internal QuantityDef Amount { get; }
