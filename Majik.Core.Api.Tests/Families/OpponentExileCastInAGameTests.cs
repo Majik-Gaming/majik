@@ -87,9 +87,12 @@ public sealed partial class OpponentExileCastInAGameTests
     private static TestGame Table(int seats) =>
         NodePilot.Table.New(atLeast: seats, deck: [.. Enumerable.Repeat("Plains", 12)]);
 
-    private static Card PutOnTop(TestGame game, Player player, string name)
+    private static Card PutOnTop(TestGame game, Player player, string name) =>
+        PutOnTop(game, player, (Card)game.Game.CreateCard(player, name));
+
+    private static Card PutOnTop(TestGame game, Player player, Card card)
     {
-        var card = game.Place(player, name, ZoneType.Library);
+        game.Place(player, card, ZoneType.Library);
         player.Zones.Library.RemoveCard(card);
         player.Zones.Library.InsertCardAt(0, card);
         return card;

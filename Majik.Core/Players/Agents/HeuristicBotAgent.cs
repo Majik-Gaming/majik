@@ -803,7 +803,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
 
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
-        request = AimedByXPolicy.Constrain(ctx, TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation));
+        request = ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
+            TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation)));
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);

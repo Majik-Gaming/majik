@@ -323,12 +323,12 @@ public sealed partial class ResolvingCastFromSetTests
 
     private static string Cost(int cost) => "{" + cost.ToString(CultureInfo.InvariantCulture) + "}";
 
-    private static Card Modal(TestGame game, CardDefinition front, CardDefinition back)
+    internal static Card Modal(TestGame game, CardDefinition front, CardDefinition back, Player? owner = null)
     {
         var frontName = front.Name;
         var backName = back.Name;
         var definition = new CardDefinition(frontName + " // " + backName, Layout.ModalDfc, Seq.Of(front.Faces[0], back.Faces[0]));
-        var card = (Card)DefinitionBuild.Build(definition, game.Alice);
+        var card = (Card)DefinitionBuild.Build(definition, owner ?? game.Alice);
         var printed = back.Faces[0].Printed;
         var choice = back.Faces[0].Spell is { } spell
             ? MdfcFace.Spell(backName, printed.ManaCost, [.. printed.Types], BuildBack,

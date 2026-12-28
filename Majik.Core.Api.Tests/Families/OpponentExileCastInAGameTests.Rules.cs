@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -220,6 +221,68 @@ public sealed partial class OpponentExileCastInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal("Divination", Assert.Single(casts).Spell.Card!.Name);
+    }
+
+    // CR 601.3e, 712.8b. The face proposed as the spell decides, not the front of the exiled card.
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(4, true)]
+    [InlineData(4, false)]
+    public async Task AModalBackFaceIsOfferedOnlyWhenThatSpellIsAnInstantOrSorcery(int seats, bool spellOnTheBack)
+    {
+        using var game = Table(seats);
+        var foe = game.Players[^1];
+        var source = (Permanent)game.Place(game.Alice, Uhura);
+        game.Place(game.Alice, "Forest");
+        var front = CardDefinition.Creature("Fixture Reader", "{1}", 2, 2).Build();
+        var back = spellOnTheBack
+            ? CardDefinition.Sorcery("Fixture Lesson", "{5}").Spell(_ => { }, new EffectDef.GainLife(QuantityDef.Of(3))).Build()
+            : CardDefinition.Creature("Fixture Giant", "{5}", 5, 5).Build();
+        var hit = PutOnTop(game, foe, ResolvingCastFromSetTests.Modal(game, front, back, foe));
+        var casts = game.Record<SpellCastEvent>();
+        var life = game.Alice.LifeTotal;
+        if (spellOnTheBack) game.Script(game.Alice).QueueChoice(options => [Assert.Single(options)]);
+
+        Assert.True(await Activate(game, source, foe));
+        await game.ResolveAsync();
+        await game.ResolveAsync();
+
+        if (spellOnTheBack)
+        {
+            Assert.Equal(5, Assert.Single(casts).AnnouncedManaValue);
+            Assert.Equal(life + 3, game.Alice.LifeTotal);
+            Assert.Same(hit, Assert.Single(foe.Zones.Graveyard.CardsView));
+        }
+        else
+        {
+            Assert.Empty(casts);
+            Assert.Same(hit, foe.Zones.Library.CardsView[^1]);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ABotNamesAnOpponentWhoHasCardsToExile(bool shipped)
+    {
+        using var game = Table(4);
+        var you = game.Alice;
+        game.Place(you, Uhura);
+        game.Place(you, "Forest");
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, "Hill Giant");
+        foreach (var card in game.Bob.Zones.Library.CardsView.ToArray())
+            game.Services.Zones.MoveCard(card, ZoneType.Library, ZoneType.Graveyard);
+        game.SetTurn(game.Bob, StepStateType.End);
+        game.AddMana(you, "4");
+        IPlayerAgent bot = shipped ? BotSeat.Create(you, "Default", 618, "heuristic") : new HeuristicBotAgent();
+        game.SetAgent(you, bot);
+        var exiled = game.Record<CardMovedEvent>();
+
+        var action = Assert.IsType<PriorityAction.ActivateAbility>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        Assert.True(await game.ActAsync(you, action));
+        await game.ResolveAsync();
+
+        Assert.Single(exiled, move => move is { FromZone: ZoneType.Library, ToZone: ZoneType.Exile });
     }
 
     [Theory]
