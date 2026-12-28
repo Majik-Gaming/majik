@@ -14,7 +14,6 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
 {
     private const string Unless = " unless you pay ";
-    private readonly List<string> _questions = [];
     internal override string Id => "sacrifice-unless";
     internal override (string Trigger, string Effect) Example => ("When ~ enters", "sacrifice it unless you pay {1}");
 
@@ -26,7 +25,8 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
         var cut = effect.IndexOf(Unless, StringComparison.Ordinal);
         return cut >= 0 && effect[..cut] is "sacrifice ~" or "sacrifice it"
             && ManaCostFamily.IsFixedCost(effect[(cut + Unless.Length)..].TrimEnd('.'))
-            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = new SacrificeUnlessEffectGame(), OwnWords = effect } : null;
+            ? new(trigger, "~", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect, SacrificePaymentQuestions = [] }
+            : null;
     }
 
     internal override void Arrange(TestGame game, Player you, TriggeredWords words, Func<Permanent?> source)
@@ -40,7 +40,7 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
             for (var i = 0; i < count; i++) game.Place(you, name);
         game.Script(you).OtherDeclarativeYesNoAnswer = question =>
         {
-            _questions.Add(question);
+            words.SacrificePaymentQuestions!.Add(question);
             return false;
         };
     }
@@ -55,10 +55,11 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
-        Assert.Equal(firings, _questions.Count);
+        var questions = words.SacrificePaymentQuestions!;
+        Assert.Equal(firings, questions.Count);
         var price = Price(words).ToBraceString();
-        Assert.All(_questions, question => Assert.Contains($"pay {price} or sacrifice ", question));
-        _questions.Clear();
+        Assert.All(questions, question => Assert.Contains($"pay {price} or sacrifice ", question));
+        questions.Clear();
         foreach (var source in named)
             Assert.Equal(firings == 0 ? ZoneType.Battlefield : ZoneType.Graveyard, source.Zone);
     }
@@ -83,4 +84,9 @@ internal sealed partial class SacrificeUnlessEffectGame : TriggeredEffectGame
         }
         return (power, toughness);
     }
+}
+
+internal sealed partial record TriggeredWords
+{
+    internal List<string>? SacrificePaymentQuestions { get; init; }
 }
