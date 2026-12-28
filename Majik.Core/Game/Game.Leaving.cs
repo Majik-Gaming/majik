@@ -94,14 +94,14 @@ public sealed partial class Game
     /// <para>Otherwise the game goes on and every step of CR 800.4a applies
     /// to all the leaving players together:</para>
     /// <list type="number">
-    /// <item>every object a leaver owns leaves the game
+    /// <item>every object the player owns leaves the game
     /// (<see cref="Services.ZoneService.RemoveFromGame"/>);</item>
-    /// <item>every effect that gives a leaver control of an object or of a
+    /// <item>every effect that gives the player control of an object or of a
     /// player ends;</item>
-    /// <item>every object on the stack a leaver controls that is not
+    /// <item>every object on the stack the player controls that is not
     /// represented by a card (an ability, a copy of a spell) ceases to
     /// exist;</item>
-    /// <item>every object a leaver still controls is exiled;</item>
+    /// <item>every object the player still controls is exiled;</item>
     /// <item>if the player had priority, it passes to the next player in turn
     /// order who is still in the game.</item>
     /// </list>
@@ -137,6 +137,7 @@ public sealed partial class Game
         IReadOnlyDictionary<Player, PlayerLostEvent>? prepared = null)
     {
         if (leaving.Count == 0) return;
+        using var scope = EnterRegistryScope();
 
         // CR 104.1, 104.2a, 104.4a: with fewer than two players the game is over.
         var continues = Players.Count(p => !p.HasLost) >= 2;
@@ -145,7 +146,6 @@ public sealed partial class Game
             : leaving.Select(player => prepared[player]).ToArray();
         if (continues)
         {
-            using var scope = EnterRegistryScope();
             PassDesignationsOnDeparture();
             LeaveWithEverything(leaving);
             Services.Priority.PlayersLeft(leaving);
@@ -259,36 +259,25 @@ public sealed partial class Game
         // battlefield or phased out (CR 702.26k). Sideboards are already outside (400.11a).
         foreach (var spell in stack.GetAll().OfType<Spell>()
                      .Where(s => !s.IsCopy && IsLeaving(s.Card.Owner)).ToList())
+        {
             stack.Remove(spell);
-
+        }
         var owned = new List<Card>();
         foreach (var seat in Players)
+        {
             foreach (var zone in InGameZones)
-                owned.AddRange(seat.Zones.GetZone(zone).RetainedCardsView.OfType<Card>().Where(c => IsLeaving(c.Owner)));
+            {
+                owned.AddRange(seat.Zones.GetZone(zone).RetainedCardsView.OfType<Card>()
+                    .Where(c => IsLeaving(c.Owner)));
+            }
+        }
         foreach (var proposal in stack.BeingCast)
             if (proposal.Card is Card card && IsLeaving(card.Owner) && ZoneService.IsLiftedLibraryCast(card))
                 owned.Add(card);
         // CR 603.6c, 603.10a. Match the leaves-the-battlefield abilities before
         // removing the batch. The leavers' own waiting abilities are dropped in step 3.
-        Services.Zones.RemoveFromGame(owned, stack.BeingCast);
+        Services.Zones.RemoveFromGame(owned, stack.BeingCast, () => RemoveEmblemsAndDungeons(leaving));
         foreach (var card in owned) Services.Triggers.UnbindCard(card);
-        using (Services.Effects.ChangeTogether())
-        {
-            foreach (var player in leaving)
-            {
-                RemoveDungeonOfLeavingPlayer(player);
-                foreach (var emblem in player.RemoveEmblems())
-                {
-                    foreach (var ability in emblem.Abilities.OfType<ITriggeredAbility>())
-                        Services.Triggers.UnregisterTriggeredAbility(ability);
-                    foreach (var effect in emblem.Effects)
-                    {
-                        if (effect is ContinuousEffect continuous) Services.Effects.Unregister(continuous);
-                        else (effect as IDisposable)?.Dispose();
-                    }
-                }
-            }
-        }
 
         // 2. End effects giving a leaver control of objects or players.
         using (Services.Effects.ChangeTogether())
@@ -308,18 +297,37 @@ public sealed partial class Game
         foreach (var player in leaving) Services.Triggers.PlayerLeft(player);
 
         // 4. Exile the objects still controlled by any leaver together.
-        using var together = Services.Zones.Simultaneously();
+        // CR 702.26n. Include phased-out permanents whose control did not revert in step 2.
+        var permanents = leaving.SelectMany(player => player.Zones.Battlefield.RetainedCardsView)
+            .OfType<Permanent>().ToList();
         var spells = stack.GetAll().OfType<Spell>().Where(s => IsLeaving(s.Controller)).ToList();
         foreach (var spell in spells) stack.Remove(spell);
         if (savedSpells is not null)
-            spells.AddRange(savedSpells.Where(s => !s.IsCopy && IsLeaving(s.Controller)));
+            spells.AddRange(savedSpells.Where(s => !s.IsCopy && IsLeaving(s.Controller) && !spells.Contains(s)));
+
+        using var together = Services.Zones.Simultaneously();
         foreach (var spell in spells)
             if (spell.Card.Zone == ZoneType.Stack) Services.Zones.MoveCard(spell.Card, ZoneType.Stack, ZoneType.Exile);
+        foreach (var permanent in permanents)
+            Services.Zones.MoveCard(permanent, ZoneType.Battlefield, ZoneType.Exile);
+    }
+
+    private void RemoveEmblemsAndDungeons(IReadOnlyList<Player> leaving)
+    {
         foreach (var player in leaving)
-            // CR 702.26n, 800.4a. A phased-out permanent whose control did not revert in
-            // step 2 also goes to exile. A permanent restored to a live seat stays phased out.
-            foreach (var permanent in player.Zones.Battlefield.RetainedCardsView.OfType<Permanent>())
-                Services.Zones.MoveCard(permanent, ZoneType.Battlefield, ZoneType.Exile);
+        {
+            RemoveDungeonOfLeavingPlayer(player);
+            foreach (var emblem in player.RemoveEmblems())
+            {
+                foreach (var ability in emblem.Abilities.OfType<ITriggeredAbility>())
+                    Services.Triggers.UnregisterTriggeredAbility(ability);
+                foreach (var effect in emblem.Effects)
+                {
+                    if (effect is ContinuousEffect continuous) Services.Effects.Unregister(continuous);
+                    else (effect as IDisposable)?.Dispose();
+                }
+            }
+        }
     }
 
     private static readonly ZoneType[] InGameZones =

@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
@@ -24,10 +25,16 @@ public sealed class SimultaneousLossesInAGameTests
         var carols = (Permanent)game.Place(game.Carol, "Hill Giant");
         bobs.ChangeController(game.Carol);
         carols.ChangeController(game.Bob);
+        var phasedOwned = (Permanent)game.Place(game.Carol, "Forest");
+        phasedOwned.SetPhasedStatus(new(game.Carol.Id));
         var borrowedByBob = (Permanent)game.Place(game.Alice, "Silvercoat Lion");
         var borrowedByCarol = (Permanent)game.Place(dave, "Centaur Courser");
         borrowedByBob.ChangeController(game.Bob);
         borrowedByCarol.ChangeController(game.Carol);
+        borrowedByCarol.SetPhasedStatus(new(game.Carol.Id));
+        var returns = (Permanent)game.Place(dave, "Mountain");
+        game.Services.Effects.Register(ControlEffects.Gain(returns, game.Carol));
+        returns.SetPhasedStatus(new(game.Carol.Id));
         var dying = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var artist = game.Place(game.Alice, "Blood Artist");
         game.Script(game.Alice).QueueTargets([dave]);
@@ -38,18 +45,19 @@ public sealed class SimultaneousLossesInAGameTests
         var moves = game.Record<CardMovedEvent>();
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         var trace = new List<string>();
+        var completeAtAnnouncement = new List<bool>();
         var bus = game.Services.EventBus;
         bus.Subscribe<CardMovedEvent>(move =>
         {
             if (move.Card == dying)
             {
                 trace.Add("death");
-                AssertBothLost();
+                RecordDepartureView();
             }
             if (move.Card == bobs || move.Card == carols)
             {
                 trace.Add($"owned:{move.ToZone}");
-                AssertBothLost();
+                RecordDepartureView();
             }
             if (move.Card == borrowedByBob || move.Card == borrowedByCarol) trace.Add($"borrowed:{move.ToZone}");
         });
@@ -61,30 +69,32 @@ public sealed class SimultaneousLossesInAGameTests
         bus.Subscribe<PlayerLostEvent>(_ =>
         {
             trace.Add("loss");
-            AssertBothLost();
+            RecordDepartureView();
         });
 
         await game.ResolveAsync();
 
         trace.Should().Equal("death", "owned:None", "owned:None", "borrowed:Exile", "borrowed:Exile",
             "priority", "loss", "loss");
+        completeAtAnnouncement.Should().HaveCount(5).And.OnlyContain(complete => complete);
+        phasedOwned.HasLeftTheGame.Should().BeTrue();
+        moves.Should().NotContain(move => move.Card == phasedOwned || move.Card == returns);
+        returns.IsPhasedOut.Should().BeTrue();
+        returns.Controller.Should().Be(dave);
         var owned = moves.Where(move => move.Card == bobs || move.Card == carols).ToArray();
         owned[0].Simultaneous.Should().NotBeNull();
         owned.Should().OnlyContain(move => move.Simultaneous == owned[0].Simultaneous);
         var exiled = moves.Where(move => move.ToZone == ZoneType.Exile).ToArray();
+        borrowedByCarol.Zone.Should().Be(ZoneType.Exile);
         exiled[0].Simultaneous.Should().NotBeNull();
         exiled.Should().HaveCount(2).And.OnlyContain(move => move.Simultaneous == exiled[0].Simultaneous);
         firings.Should().ContainSingle(e => e.Ability.Source == artist);
         game.Alice.LifeTotal.Should().Be(21);
         dave.LifeTotal.Should().Be(19);
 
-        void AssertBothLost()
-        {
-            game.Bob.HasLost.Should().BeTrue();
-            game.Carol.HasLost.Should().BeTrue();
-            dying.Zone.Should().Be(ZoneType.Graveyard);
-            game.Game.Departures.Select(d => d.Order).Should().Equal(1, 1);
-        }
+        void RecordDepartureView() => completeAtAnnouncement.Add(game.Bob.HasLost && game.Carol.HasLost
+            && dying.Zone == ZoneType.Graveyard
+            && game.Game.Departures.Select(d => d.Order).SequenceEqual([1, 1]));
     }
 
     // CR 603.10f: the observer belongs to Bob, but its controller at the loss is Alice.
@@ -97,12 +107,11 @@ public sealed class SimultaneousLossesInAGameTests
         source.ChangeController(game.Alice);
         var seen = new List<Guid>();
         var resolved = new List<Guid>();
-        var trigger = new TriggeredAbility(source, game.Alice,
+        var trigger = new TriggeredAbility(source, game.Bob,
             new EventTriggerCondition<PlayerLostEvent>((loss, _) =>
             {
                 seen.Add(loss.Player.Id);
-                source.IsPresentOnBattlefield.Should().BeTrue();
-                return true;
+                return source.IsPresentOnBattlefield;
             }),
             effects: [new Effect("Record the controller", rc =>
             {

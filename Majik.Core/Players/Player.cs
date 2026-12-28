@@ -90,7 +90,7 @@ public class Player
                 _ = game.RequestDeparture(this, Majik.Core.Game.LeaveReason.Lost);
             else game.Leave(this, Majik.Core.Game.LeaveReason.Lost);
         }
-        else _hasLost = true;
+        else Majik.Core.Game.Game.LeaveTheirGame([this], Majik.Core.Game.LeaveReason.Lost, null);
     }
 
 

@@ -92,7 +92,7 @@ public class StateBasedActions
             if (game is null) continue;
             played = game;
             await game.TakeUpConcessionsAsync(Game.DepartureBoundary.StateCheck, ct).ConfigureAwait(false);
-            Keywords.DayboundNightbound.Reconcile(game);
+            if (!IsOver(game)) Keywords.DayboundNightbound.Reconcile(game);
         }
 
         if (IsOver(played)) return false;

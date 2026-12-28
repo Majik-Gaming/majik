@@ -822,6 +822,7 @@ public class TriggerManager
         if (!canTrigger) return;
         foreach (var ability in AbilitiesSnapshot())
         {
+            if (ability is not DelayedTriggeredAbility && ability.Source is Permanent { IsPhasedOut: true }) continue;
             foreach (var loss in losses)
             {
                 if (!ability.Condition.EventType.IsInstanceOfType(loss) || Match(ability, loss, null) is not { } match)
@@ -839,16 +840,21 @@ public class TriggerManager
             return;
         }
 
-        if (gameEvent is PlayerLostEvent loss && ReferenceEquals(loss.MatchedBy, this))
+        if (gameEvent is PlayerLostEvent loss)
         {
-            if (loss.Matches is { } matches)
+            if (loss.Reason == LeaveReason.Draw
+                || loss.Player.Game is { } game && game.Players.Count(player => !player.HasLost) < 2) return;
+            if (ReferenceEquals(loss.MatchedBy, this))
             {
-                loss.Matches = null;
-                foreach (var match in matches)
-                    if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
-                        PublishMatch(match);
+                if (loss.Matches is { } matches)
+                {
+                    loss.Matches = null;
+                    foreach (var match in matches)
+                        if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
+                            PublishMatch(match);
+                }
+                return;
             }
-            return;
         }
 
         if (gameEvent is TargetsChosenEvent chosen && ReferenceEquals(chosen.MatchedBy, this))
