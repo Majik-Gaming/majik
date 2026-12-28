@@ -194,5 +194,5 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>The counter placement this is, with or without a follow-up that counts what it placed, or null: for bot
     /// activation choices.</summary>
-    internal virtual PutCounters? CountersPlaced => null;
+    internal virtual PutCounters? CountersPlaced() => null;
 }

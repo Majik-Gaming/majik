@@ -114,7 +114,7 @@ public abstract partial record EffectDef
             }
         }
 
-        internal override PutCounters? CountersPlaced => Steps is
+        internal override PutCounters? CountersPlaced() => Steps is
             [PutCounters put, Conditional { Condition: ConditionDef.CountersPutThisWay count }] && count.Follows(put) ? put : null;
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);

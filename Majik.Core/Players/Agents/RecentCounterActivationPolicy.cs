@@ -16,7 +16,7 @@ internal static class RecentCounterActivationPolicy
     internal static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame } activation
-            || frame.Effect.CountersPlaced is not { Count: > 0 } put || put.Counter != CounterType.PlusOnePlusOne
+            || frame.Effect.CountersPlaced() is not { Count: > 0 } put || put.Counter != CounterType.PlusOnePlusOne
             || !put.Who.ReadsEntryHistory(frame.Targets)) return true;
         if (!game.Stack.IsEmpty) return false;
 
