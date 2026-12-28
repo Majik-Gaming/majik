@@ -65,6 +65,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body) && !DamageRow.MayBindX(body) && !WhereXRow.MayBindX(body)
                 && !MayPayRow.MayBindX(body) && !GroupRemovalRow.MayBindX(body) && !CreatureTokenEffectFamily.MayBindSize(body)
+                && !body.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
                 && !body.Contains(", create X ", StringComparison.Ordinal)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
@@ -84,6 +85,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf } && !DamageRow.ReadsAnnouncedX(read.Node) && !WhereXRow.Binds(read.Node)
                 && !MayPayRow.Binds(read.Node) && !GroupRemovalRow.BindsAnnouncedX(read.Node)
+                && !ReturnFromGraveyardRow.BindsX(read.Node)
                 && !AttackHistoryExileRow.Matches(read.Node)
                 && !CreatureTokensRow.BindsCount(read.Node)
                 && read.Node.Effect is not EffectDef.CreateCreatureTokens { BodySize: QuantityDef.TriggeringCastManaSpent }

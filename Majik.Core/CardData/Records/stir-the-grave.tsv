@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stir the Grave	hash	2a54e337b690afa3	
+Stir the Grave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{B} Sorcery
+Stir the Grave	1	family:graveyard-return-spell(battlefield;target creature card with mana value X or less)	Return target creature card with mana value X or less from your graveyard to the battlefield.
