@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
@@ -183,12 +184,14 @@ public sealed class PhasingViewsTests
                 var saved = Assert.Single(save.State.Players[0].PhasedOut!);
                 Assert.Equal(land.InstanceId, saved.Id);
                 Assert.Equal(saved, Assert.Single(Assert.IsType<GameStateDto>(observed).Players[0].PhasedOut!));
+                Assert.Equal(1, original.Services.Registries.UntapSteps.StepSkips![original.Alice.Id]);
                 var replayPrompts = Channel.CreateUnbounded<PromptDto>();
                 using var replay = await GameFacade.FromSnapshot(save, Position,
                     f => f.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p)), ct: cancellation.Token)
                     .WaitAsync(HangGuard.Bound);
                 var actual = Assert.Single(replay.GetState().Players[0].PhasedOut!);
                 Assert.Equal(saved, actual);
+                Assert.Equal(1, replay.Services.Registries.UntapSteps.StepSkips![replay.Alice.Id]);
                 PromptDto? offer = null;
                 while (replayPrompts.Reader.TryRead(out var next)) offer = next;
                 Assert.NotNull(offer);
@@ -212,7 +215,9 @@ public sealed class PhasingViewsTests
             var forest = (Permanent)Assert.Single(facade.Alice.Zones.Battlefield.CardsView);
             facade.EventBus.Subscribe<TurnStartedEvent>(e =>
             {
-                if (e.TurnNumber == 1) PhaseGroups.Apply([forest], []);
+                if (e.TurnNumber != 1) return;
+                PhaseGroups.Apply([forest], []);
+                UntapStepRestrictions.SkipNextStep(facade.Alice);
             });
             return facade;
         }
@@ -244,5 +249,42 @@ public sealed class PhasingViewsTests
         PhaseGroups.Apply([], [copyOfRoot]);
         Assert.Same(copyOfRoot, copyOfGear.AttachedTo);
         Assert.True(gear.IsPhasedOut);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void FingerprintsAndCanonicalCopiesDistinguishPendingUntapState(bool skip)
+    {
+        using var game = new TestGame(carol: new());
+        var seat = skip ? game.Alice : game.Bob;
+        if (!skip) seat.HasLost = true;
+        var card = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        card.SetPhasedStatus(new(seat.Id));
+        var before = Copy();
+        using (game.Game.EnterScope())
+        {
+            if (skip) UntapStepRestrictions.SkipNextStep(seat);
+            else UntapStepRestrictions.DepartedTurnPassed(seat);
+        }
+        var first = Copy();
+        var second = Copy();
+
+        Assert.NotEqual(Fingerprint(before), Fingerprint(first));
+        Assert.Equal(Fingerprint(game.Game), Fingerprint(first));
+
+        SeatCanonicalForm.Apply(before);
+        var names = SeatCanonicalForm.Apply(first);
+        SeatCanonicalForm.Apply(second);
+        var firstStore = first.Services.Registries.UntapSteps;
+        Assert.NotEqual(Fingerprint(before), Fingerprint(first));
+        Assert.Equal(Fingerprint(first), Fingerprint(second));
+        if (skip) Assert.Equal(new KeyValuePair<Guid, int>(names[seat.Id], 1), Assert.Single(firstStore.StepSkips!));
+        else Assert.Equal(names[seat.Id], Assert.Single(firstStore.DepartedReturnSeats!));
+
+        Majik.Core.Game.Game Copy() => GameBuilder.BuildCopy(game.Players, game.Services.Stack,
+            game.Services.TurnState, game.Services.Cards).Game;
+        static string Fingerprint(Majik.Core.Game.Game copy) =>
+            StateFingerprint.Of(copy.Players, copy.Services.Stack, copy.Services.Triggers.PendingCount);
     }
 }

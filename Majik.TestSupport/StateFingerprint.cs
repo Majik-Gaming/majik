@@ -1,5 +1,6 @@
 using System.Text;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -10,7 +11,8 @@ namespace Majik.TestSupport;
 /// before and after, and readable when it is not. Life and counters, floating
 /// mana, every zone in order (hand and battlefield by card state then identity, CR 402.3),
 /// what each permanent carries, the monarch and the initiative, the stack and
-/// the waiting triggers. A phased-out permanent is listed with the seat it returns for (CR 702.26a).
+/// the waiting triggers. Phased permanents and pending untap work record which objects return and when
+/// (CR 614.10, 702.26a,m,n).
 /// </summary>
 public static class StateFingerprint
 {
@@ -46,6 +48,9 @@ public static class StateFingerprint
                 text.Append("  ").Append(zone).Append(": ").AppendLine(string.Join(", ", cards));
             }
         }
+        if (players.Count > 0 && players[0].Game?.Services.Registries.UntapSteps is { } untap
+            && (untap.StepSkips is { Count: > 0 } || untap.DepartedReturnSeats is { Count: > 0 }))
+            AppendUntapSchedule(text, untap);
         if (stack is not null)
         {
             var entries = stack.GetAll();
@@ -58,6 +63,19 @@ public static class StateFingerprint
             text.Append("stack: ").AppendLine(string.Join(", ", descriptions));
         }
         return text.Append("waiting triggers: ").Append(pendingTriggers).ToString();
+    }
+
+    private static void AppendUntapSchedule(StringBuilder text, UntapStepRestrictions.Store untap)
+    {
+        lock (untap.Gate)
+        {
+            if (untap.StepSkips is { } skips)
+                foreach (var (seat, remaining) in skips.OrderBy(pair => pair.Key))
+                    text.Append("skipped untap steps for ").Append(seat.ToString("N")).Append(": ").Append(remaining).AppendLine();
+            if (untap.DepartedReturnSeats is { } due)
+                foreach (var seat in due.Order())
+                    text.Append("phasing due from departed seat ").AppendLine(seat.ToString("N"));
+        }
     }
 
     private readonly record struct CardDescription(string Name, bool Token, string State, string Id)
