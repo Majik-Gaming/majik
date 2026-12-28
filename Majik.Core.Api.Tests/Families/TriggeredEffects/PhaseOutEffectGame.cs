@@ -18,7 +18,7 @@ internal sealed class PhaseOutEffectGame : TriggeredEffectGame
     {
         var end = effect.EndsWith(" phases out", StringComparison.Ordinal) ? " phases out"
             : effect.EndsWith(" phase out", StringComparison.Ordinal) ? " phase out" : null;
-        if (end is null) return null;
+        if (end is null || effect == GoadThenPhaseOutEffectGame.Words) return null;
         var subject = effect[..^end.Length];
         if (subject is "~" or "this creature") subject = "~";
         else
