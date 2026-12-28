@@ -3,6 +3,10 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Xunit;
@@ -60,6 +64,7 @@ public sealed class AttackTriggerGuardTests(ITestOutputHelper output)
             .Where(c => c.Keywords.Count > 0)
             .OrderBy(c => c.Name, StringComparer.Ordinal)
             .ToList();
+        cards.Should().NotBeEmpty("the printed pool includes implemented attack keywords");
         var noTrigger = cards
             .Where(c => c.Keywords.Any(k => !KeywordTriggers(c.Name).Contains(k, StringComparer.OrdinalIgnoreCase)))
             .Select(c => c.Name).ToList();
@@ -74,8 +79,31 @@ public sealed class AttackTriggerGuardTests(ITestOutputHelper output)
     {
         using var game = new TestGame();
         var owner = game.Alice;
-        return game.Game.CreateCard(owner, name)
-            .Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName).OfType<string>().ToList();
+        return KeywordTriggers(game.Game.CreateCard(owner, name));
+    }
+
+    private static IReadOnlyList<string> KeywordTriggers(ICard card) =>
+        card.Abilities.OfType<TriggeredAbility>().Select(t => t.KeywordName).OfType<string>().ToList();
+
+    [Fact]
+    public void ADecodedDeclarationWithoutItsAttackKeywordLosesTheTrigger()
+    {
+        var row = Repo.GetByName("Noble Hierarch")!;
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var face = generated.Definition.Faces[0];
+        var wrong = new CardDefinition(row.Name, generated.Definition.Layout,
+            Seq.Of(new FaceDef(face.Printed)));
+        using var game = new TestGame();
+
+        IReadOnlyList<string> Triggers(CardDefinition declaration)
+        {
+            var decoded = DefinitionText.Read(DefinitionText.Write(generated.ClassName, declaration),
+                generated.ClassName, row.Name);
+            return KeywordTriggers(DefinitionBuild.Build(decoded, game.Alice));
+        }
+
+        Triggers(generated.Definition).Should().Contain("Exalted");
+        Triggers(wrong).Should().NotContain("Exalted");
     }
 
     private static string RepoRoot([CallerFilePath] string here = "") =>

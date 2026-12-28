@@ -3,8 +3,10 @@ using System.Reflection.Emit;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Tests.Definitions.Cases;
@@ -155,7 +157,9 @@ public sealed class DefinitionFrameCaseTests
     public void ACatalogFrameMarkerIsCheckedOnAHiddenFace()
     {
         var front = CardDefinition.Creature("Fixture Front", "{G}", 1, 1).Build().Faces[0];
-        var definition = new CardDefinition("Fixture Front // Fixture Firebreather", Layout.Transform, Seq.Of(front, Firebreather.Faces[0]));
+        var stored = new CardDefinition("Fixture Front // Fixture Firebreather", Layout.Transform, Seq.Of(front, Firebreather.Faces[0]));
+        var key = DefinitionGenerator.ClassName(stored.Name);
+        var definition = DefinitionText.Read(DefinitionText.Write(key, stored), key, stored.Name);
 
         FrameExpectations.OtherFaceCaseProblems(definition, DefinitionCases.All).Should().BeEmpty();
         FrameExpectations.OtherFaceCaseProblems(definition, With(new UnbuiltActivation())).Should()

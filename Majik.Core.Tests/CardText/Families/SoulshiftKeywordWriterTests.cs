@@ -10,28 +10,25 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class SoulshiftKeywordWriterTests
 {
     [Theory]
-    [InlineData("Kami of Empty Graves", "KamiOfEmptyGraves.cs", 3, 1)]
-    [InlineData("Forked-Branch Garami", "ForkedBranchGarami.cs", 4, 2)]
-    public void ASoulshiftLine_WritesOneAbilityPerOccurrence(string name, string file, int value, int count)
+    [InlineData("Kami of Empty Graves", 3, 1)]
+    [InlineData("Forked-Branch Garami", 4, 2)]
+    public void ASoulshiftLine_WritesOneAbilityPerOccurrence(string name, int value, int count)
     {
         using var folder = new GeneratedFolder();
 
-        var first = folder.Run("--card", name);
+        var first = folder.RunData("--card", name);
         first.Exit.Should().Be(0, first.Output);
         first.Output.Should().Contain("1 written");
-        var abilities = Written(Pool(name)).Definition.Faces[0].Abilities;
+        var abilities = folder.ReadDefinition(name).Faces[0].Abilities;
         abilities.Should().Equal(Enumerable.Repeat<AbilityDef>(new AbilityDef.Keyword("Soulshift") { Value = value }, count));
         foreach (var ability in abilities)
             AbilitySource.Writers.Should().ContainSingle(writer => writer.Writer.TryWriteAbility(ability, name) != null)
                 .Which.Type.Should().Be(typeof(BushidoKeywordFamily));
 
-        var path = Path.Combine(folder.Path, file);
+        var path = Path.Combine(folder.Path, GeneratedFolder.DataFile(name));
         var bytes = File.ReadAllBytes(path);
-        var source = folder.Read(file);
-        source.Split($".WithKeyword(\"Soulshift\", {value})").Should().HaveCount(count + 1);
-        source.Should().NotContain($"Soulshift {value}");
 
-        var again = folder.Run("--card", name);
+        var again = folder.RunData("--card", name);
         again.Exit.Should().Be(0, again.Output);
         again.Output.Should().Contain("1 unchanged");
         File.ReadAllBytes(path).Should().Equal(bytes);
@@ -42,7 +39,7 @@ public sealed class SoulshiftKeywordWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", "Thief of Hope");
+        var run = folder.RunData("--card", "Thief of Hope");
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 refused").And.Contain("line 1 is not read whole by any family")

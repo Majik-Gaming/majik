@@ -17,13 +17,9 @@ public sealed class SelfPtTradeWriterTests : IDisposable
 {
     private readonly GeneratedFolder _generated = new();
 
-    private string _folder => _generated.Path;
-
     public void Dispose() => _generated.Dispose();
 
-    private (int Exit, string Output) Run(params string[] args) => _generated.Run(args);
-
-    private string Read(string file) => _generated.Read(file);
+    private (int Exit, string Output) Run(params string[] args) => _generated.RunData(args);
 
     [Theory]
     [InlineData("Breathstealer", "{B}")]
@@ -33,14 +29,12 @@ public sealed class SelfPtTradeWriterTests : IDisposable
         var run = Run("--card", name);
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        var card = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var plan = GenerateDefinitionsCommand.Generate([card]);
-        var definition = plan.Written.Should().ContainSingle().Subject.Definition;
+        var definition = _generated.ReadDefinition(name);
         var frame = definition.Faces[0].Abilities.Should().ContainSingle().Subject.Should().BeOfType<ActivatedAbilityDef>().Subject;
         frame.Should().Be(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
             new EffectDef.ModifyPt(new Affected.ThisObject("This creature"), new QuantityDef.Fixed(1),
                 new QuantityDef.Fixed(-1), DurationDef.UntilEndOfTurn), TimingDef.AnyTime));
-        Read(Directory.GetFiles(_folder).Select(Path.GetFileName).Single()!).Should()
+        FileOf(Pool(name)).Should()
             .Contain("new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,").And.NotContain("\"This creature\"");
     }
 
