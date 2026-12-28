@@ -8,14 +8,15 @@ trap 'rm -rf "$scratch"' EXIT
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=Tester GIT_AUTHOR_EMAIL=tester@example.invalid
 export GIT_COMMITTER_NAME=Tester GIT_COMMITTER_EMAIL=tester@example.invalid
-cd "$scratch"
+mkdir "$scratch/with a blank"
+cd "$scratch/with a blank"
 git init -q -b before
 folder=Majik.Core/CardData/Defined/Generated
 output=Majik.Core/CardText/DefinitionOutput.cs
 mkdir -p "$folder" "${output%/*}" tools scripts bin
 code() { printf '[CardName("%s")]\n// %s\n' "$2" "${3:-}" >"$folder/$1.cs"; }
 data() {
-    printf '{"version":1,"classKey":"%s","name":"%s","definition":{"faces":[{"printed":{}}]}}\n' "$1" "$2" >"$folder/$1.def.json"
+    printf '{"version":1,"classKey":"%s","name":"%s","definition":{"faces":[{"printed":{}}]}}\n' "$1" "${2//\"/\\\"}" >"$folder/$1.def.json"
 }
 export -f code data
 export folder
@@ -75,6 +76,10 @@ while (($#)); do
                 'A Card with a New Class')
                     data Relocated "$2"
                     rm -f "$folder/Relocate.def.json" ;;
+                "Bat'leth" | "Bat'leth Clash") data "${2//[^A-Za-z]/}" "$2" ;;
+                'Déjà Vu, "Sleeping Dragon"') data DejaVu "$2" ;;
+                'A Card of Many '*) data "Many${2##* }" "$2" ;;
+                'A Card in Conflict') data Clash "$2" ;;
                 'A Card on the Data Branch') code BranchCard "$2" ;;
                 *) exit 8 ;;
             esac
@@ -86,7 +91,7 @@ EOF
 mkdir .git/bin
 mv .git/dotnet .git/bin/
 chmod +x .git/bin/dotnet
-export PATH="$scratch/.git/bin:$PATH"
+export PATH="$PWD/.git/bin:$PATH"
 runit() { git show switch:tools/migrate-definitions.sh | bash -s -- "$@"; }
 
 git switch -q branch
@@ -106,6 +111,25 @@ git add handwritten.cs
 if FAIL_AFTER_NEW_CARD=1 runit --continue; then echo 'accepted a failed generator' >&2; exit 1; fi
 test -f "$folder/New.def.json"
 runit --abort
+test -z "$(git status --porcelain)"
+if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
+git checkout --ours handwritten.cs
+git add handwritten.cs
+# A writer that is killed stages nothing: one new file, and one that Git's own abort will not overwrite.
+if FAIL_AFTER_NEW_CARD=1 runit --continue; then echo 'accepted a failed generator' >&2; exit 1; fi
+git restore --staged "$folder/New.def.json"
+echo half >>"$folder/Main.def.json"
+runit --abort
+test "$(git rev-parse HEAD)" = "$head"
+test -z "$(git status --porcelain)"
+# Killed while Git was writing the merge: Git knows of no merge yet, and the message names both commands.
+if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
+rm .git/MERGE_HEAD
+git rm -rq --cached "$folder"
+if runit --abort >.git/log 2>&1; then echo 'aborted without a merge' >&2; exit 1; fi
+grep -q "git reset --hard $head and then git clean -fd:" .git/log
+git reset -q --hard "$head"
+git clean -fdq
 test -z "$(git status --porcelain)"
 if runit switch; then echo 'accepted a source conflict' >&2; exit 1; fi
 git checkout --ours handwritten.cs
@@ -148,6 +172,42 @@ if runit changed-main >.git/log 2>&1; then echo 'accepted divergent card edits' 
 grep -q 'A Card in Conflict' .git/log
 test -z "$(git status --porcelain)"
 
+# <verdict> <what the branch does to Clash> <what main does before the switch> <and after it>
+both_sides() {
+    local verdict=$1 branch=$2 main=$3 after=$4 status=0
+    git switch -qC sides-main before
+    eval "$main"
+    git add -A && git commit -q --allow-empty -m 'main before the switch'
+    local there=1
+    [[ -f $folder/Clash.cs ]] || there=0
+    git read-tree --reset -u switch
+    ((there)) || git rm -qf "$folder/Clash.def.json"
+    git checkout before -- handwritten.cs
+    git commit -qm switch
+    eval "$after"
+    git add -A && git commit -q --allow-empty -m 'main after the switch'
+    git switch -qC sides-branch before
+    eval "$branch"
+    git add -A && git commit -qm branch
+    runit sides-main >.git/log 2>&1 || status=$?
+    if [[ $verdict == refused ]]; then
+        ((status)) && grep -q 'differently: A Card in Conflict. Nothing was merged' .git/log && [[ -z $(git status --porcelain) ]]
+    else
+        ((status == 0)) || return
+        [[ $verdict == kept && -f $folder/Clash.def.json || $verdict == gone && ! -e $folder/Clash.def.json ]] || return
+        runit --abort >/dev/null 2>&1
+    fi || { echo "both sides changed a card ($*): expected $verdict" >&2; tail -n 5 .git/log >&2; exit 1; }
+}
+edit="code Clash 'A Card in Conflict' alike" other="code Clash 'A Card in Conflict' other" drop="rm $folder/Clash.cs"
+both_sides kept "$edit" "$edit" :
+both_sides refused "$edit" "$other" :
+both_sides refused "$drop" "$edit" :
+both_sides refused "$edit" "$drop" :
+both_sides gone "$drop" "$drop" :
+both_sides refused "$edit" : "echo >>$folder/Clash.def.json"
+both_sides refused "$edit" : "rm $folder/Clash.def.json"
+both_sides gone "$drop" : "rm $folder/Clash.def.json"
+
 git switch -qc only-docs before
 echo docs >doc.md
 commit docs
@@ -159,6 +219,26 @@ runit clean-switch
 test -f "$folder/Main.def.json"
 git commit -qm converted
 runit clean-switch
+
+# More files and names than a Windows command line takes, and names a Windows Bash reads as quotes.
+git switch -qc many before
+code Batleth "Bat'leth"
+code BatlethClash "Bat'leth Clash"
+code DejaVu 'Déjà Vu, \"Sleeping Dragon\"'
+for ((i = 0; i < 2100; i++)); do code "Many$i" "A Card of Many $i"; done
+commit many
+runit clean-switch >.git/log 2>&1 || { tail -n 5 .git/log >&2; exit 1; }
+grep -q "2103 cards are too many" .git/log
+test "$(git ls-files -- "$folder/*.cs" | wc -l)" -eq 0
+test "$(git ls-files -- "$folder/Many*.def.json" | wc -l)" -eq 2100
+test -f "$folder/Batleth.def.json" -a -f "$folder/BatlethClash.def.json" -a -f "$folder/DejaVu.def.json"
+runit --abort
+test -z "$(git status --porcelain)"
+
+# Merged with the switch by hand: the definitions left over are named, never called "nothing to do".
+git merge -q --no-edit clean-switch
+if runit clean-switch >.git/log 2>&1; then echo 'accepted leftover C# definitions' >&2; exit 1; fi
+grep -q "merged with the format change by hand.*$folder/Batleth.cs" .git/log
 
 git switch -qc rollback switch
 data Intervening 'A Card Added Before Rollback'

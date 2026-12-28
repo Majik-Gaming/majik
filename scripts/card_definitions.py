@@ -166,11 +166,14 @@ def active_form(repo, tree):
     return forms[0].decode("ascii")
 
 
-def require_data_paths(repo, tree):
+def outside_data_form(repo, tree):
     files = subprocess.check_output(["git", "-C", repo, "ls-tree", "-r", "-z", "--name-only", tree, "--", GENERATED])
-    for path in files.decode("utf-8").split("\0"):
-        if path and not DATA_PATH.fullmatch(path):
-            raise ValueError(f"{path}: the data revision {tree} still has a file outside the active definition form")
+    return [path for path in files.decode("utf-8").split("\0") if path and not DATA_PATH.fullmatch(path)]
+
+
+def require_data_paths(repo, tree):
+    for path in outside_data_form(repo, tree):
+        raise ValueError(f"{path}: the data revision {tree} still has a file outside the active definition form")
 
 
 def has_definition(repo, tree, name):
@@ -206,8 +209,9 @@ if __name__ == "__main__":
             if actual != active_form(repo, value):
                 sys.exit(1)
             if actual == "Data":
-                require_data_paths(repo, tree)
                 require_data_paths(repo, value)
+                # Merged with the switch by hand: the branch still has definitions to carry over.
+                sys.exit(1 if outside_data_form(repo, tree) else 0)
             sys.exit(0)
         raise ValueError(f"unknown definition query {command}")
     except (OSError, ValueError, subprocess.CalledProcessError) as error:

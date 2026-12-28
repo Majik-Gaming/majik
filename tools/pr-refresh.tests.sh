@@ -54,6 +54,13 @@ definition_forms() (
     prepare_merge branch on
     [[ $MERGE == conflict && $MERGE_WHAT == *migrate-definitions.sh* && -z $PREP_WT ]] || exit 1
 
+    # Merged with the switch by hand: a C# file beside the data is still to be carried over.
+    printf '[CardName("Left Over")]\n' >"$local_folder/LeftOver.cs"
+    git add . && git commit -qm 'merged by hand' || exit 2
+    { definition_query same-form "$REPOSITORY" HEAD "$packed"; [[ $? == 1 ]]; } || exit 1
+    { definition_query same-form "$REPOSITORY" "$packed" HEAD 2>>"$LOG"; [[ $? == 2 ]]; } || exit 1
+    git reset -q --hard "$packed" || exit 2
+
     mv "$local_folder/First.def.json" "$local_folder/Replaced.def.json" || exit 2
     stage_definitions "$ROOT" || exit 2
     staged=$(git diff --cached --name-status --no-renames) || exit 2

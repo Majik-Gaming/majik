@@ -461,7 +461,8 @@ definition_query() {
     "${PYTHON:-$(command -v python || command -v python3)}" -EB "$SCRIPT_DIR/../scripts/card_definitions.py" "$@"
 }
 
-MIGRATION_REQUIRED='definition format changed. Run tools/migrate-definitions.sh from the new main in the branch worktree'
+# Older branches have neither the helper nor its page, so this says the whole command.
+MIGRATION_REQUIRED='main holds the card definitions in another form. In a clean worktree of this branch run: git fetch origin main && git show origin/main:tools/migrate-definitions.sh | bash -s -- origin/main (docs/reference/definition-cutover.md on main)'
 
 # completed_cards <repository> <tree> <head> <main> — the cards, one a line, whose
 # record is complete in the tree and in neither parent, and that have no definition

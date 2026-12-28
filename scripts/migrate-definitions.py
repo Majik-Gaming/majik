@@ -7,7 +7,10 @@ import sys
 from typing import NamedTuple
 
 from card_definitions import (DATA_PATH, FORM_PATH, FORM_PATTERN, GENERATED,
-                              active_form, misplaced, parse, require_data_paths, tree_blobs)
+                              active_form, misplaced, outside_data_form, parse, require_data_paths, tree_blobs)
+
+CARDS_PER_RUN = 200  # Windows takes about 32,000 characters on a command line.
+MAX_LOCAL_CARDS = 2000  # The card guards take no more here (MAX_CARD_CASES of covering-tests.py).
 
 
 class Entry(NamedTuple):
@@ -18,6 +21,14 @@ class Entry(NamedTuple):
 def git(*args, optional=False):
     result = subprocess.run(["git", *args], check=not optional, stdout=subprocess.PIPE)
     return result.stdout.decode("utf-8").rstrip("\r\n") if result.returncode == 0 else ""
+
+
+def remove(files):
+    """Any number of files: the paths go through standard input, not the command line."""
+    if files:
+        subprocess.run(["git", "--literal-pathspecs", "rm", "-qf", "--ignore-unmatch",
+                        "--pathspec-from-file=-", "--pathspec-file-nul"],
+                       input="\0".join(files).encode("utf-8"), check=True)
 
 
 def paths(text):
@@ -96,7 +107,11 @@ def plan(head, target, old_form, new_form):
         name for name in differences(original, prior) & touched if prior.get(name) != branch.get(name)
     }
     if conflicting:
-        raise ValueError("both sides changed generated definitions differently: " + ", ".join(sorted(conflicting)))
+        raise ValueError(
+            "both sides changed generated definitions differently: " + ", ".join(sorted(conflicting))
+            + f". Nothing was merged. On your branch, put the files of these cards back as they are in {base} (remove one that is not there), commit,"
+            " and run this again. Then write them anew from your own change with generate-definitions --card,"
+            " or keep the definitions of main")
     target_cards = inventory(target, new_form)
     legacy_paths = sorted(entry.path for entry in branch.values())
     removed = {name for name in touched if name not in branch}
@@ -140,9 +155,7 @@ def convert(saved, bash, state):
 
     target = saved["target"]
     # Only obsolete generated paths proved to belong to this branch are resolved mechanically.
-    legacy = saved["legacy"]
-    if legacy:
-        git("--literal-pathspecs", "rm", "-qf", "--ignore-unmatch", "--", *legacy)
+    remove(saved["legacy"])
     if git("ls-files", "-u"):
         result = subprocess.run([sys.executable, "-EB", "scripts/merge-rows.py", "--resolve"])
         unresolved = paths(git("diff", "--name-only", "--diff-filter=U", "-z"))
@@ -152,19 +165,27 @@ def convert(saved, bash, state):
 
     if active_form(".", git("write-tree")) != saved["form"]:
         raise ValueError("the merge must use the target's active definition form")
-    if saved["remove"]:
-        git("--literal-pathspecs", "rm", "-qf", "--ignore-unmatch", "--", *saved["remove"])
+    remove(saved["remove"])
     try:
         if saved["write"]:
             shell("tools/test-slot.sh", "--", "dotnet", "build", "Majik.Console", "-m:1", "-nodeReuse:false")
-            args = [arg for name in saved["write"] for arg in ("--card", name)]
-            shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", *args)
+            # Through a file: as arguments of a Windows Bash, a name of one word with an apostrophe
+            # takes the names after it along (its start-up code reads the apostrophe as a quote).
+            cards = state.with_name("cards")
+            cards.write_bytes("".join(f"--card\0{name}\0" for name in saved["write"]).encode("utf-8"))
+            subprocess.run([bash, "-c", 'exec xargs -0 -n "$1" dotnet run --project Majik.Console --no-build -- '
+                            'generate-definitions <"$2"', "migrate-definitions", str(2 * CARDS_PER_RUN),
+                            cards.resolve().as_posix()], check=True)
     finally:
         # A failed writer can leave files it completed before the failure.
         stage_generated()
     check_inventory(saved)
     shell("tools/test-slot.sh", "--", "dotnet", "build", "Majik.Console", "-m:1", "-nodeReuse:false")
-    shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", "--existing", "--check")
+    try:
+        shell("dotnet", "run", "--project", "Majik.Console", "--no-build", "--", "generate-definitions", "--existing", "--check")
+    except subprocess.CalledProcessError:
+        raise ValueError("the merged generator writes the definitions named above differently. Run "
+                         "generate-definitions --existing, review and stage them, then run --continue") from None
 
     # The card tools add these names to their ordinary diff selection, even when a branch edit
     # already matches main byte-for-byte. While merging they compare directly with MERGE_HEAD.
@@ -173,16 +194,21 @@ def convert(saved, bash, state):
     env = {**os.environ, "MAJIK_MIGRATION_CARDS": str(names.resolve())}
     if git("diff", "--name-only"):
         raise ValueError("stage the resolved files before continuing the migration")
-    try:
-        shell("tools/release-cohort.sh", target, env=env)
-    finally:
-        # Keep the proof writers' tracked changes inside the abortable merge.
-        git("add", "-u", "--", ".")
-    shell("tools/card-guards.sh", target, env=env)
+    guarded = len(saved["names"]) <= MAX_LOCAL_CARDS
+    if guarded:
+        try:
+            shell("tools/release-cohort.sh", target, env=env)
+        finally:
+            # Keep the proof writers' tracked changes inside the abortable merge.
+            git("add", "-u", "--", ".")
+        shell("tools/card-guards.sh", target, env=env)
     stage_generated()
     check_inventory(saved)
     saved["checked_tree"] = git("write-tree")
     save_state(state, saved)
+    if not guarded:
+        print(f"{len(saved['names'])} cards are too many for this computer: the release cohort and the card guards "
+              "did not run. Push to a draft pull request, GitHub runs them.")
     print("Migration passed. Review git diff --cached and git diff, then sign off the merge commit.")
 
 
@@ -196,11 +222,19 @@ def main(target, action, bash):
             raise ValueError("a different merge is in progress")
         if action == "--abort":
             if merging:
+                # A writer that was killed leaves files Git's own abort refuses to touch, or leaves behind.
+                stage_generated()
+                git("add", "-u", "--", ".")
                 subprocess.run(["git", "merge", "--abort"], check=True)
             elif git("status", "--porcelain"):
-                raise ValueError("no migration merge is active and the worktree has changes")
+                raise ValueError(
+                    "no migration merge is active and the worktree has changes. If the helper was stopped while Git was "
+                    f"writing the merge, run git reset --hard {head} and then git clean -fd: the branch was clean before, so "
+                    "all of them come from the merge. If Git says that index.lock exists, delete that file first. If the "
+                    "changes are your own, commit them")
+            for name in ("names", "cards"):
+                state.with_name(name).unlink(missing_ok=True)
             state.unlink()
-            state.with_name("names").unlink(missing_ok=True)
             print("Migration aborted. The saved branch head is unchanged.")
             return
         if merging:
@@ -222,8 +256,14 @@ def main(target, action, bash):
     old_form, new_form = active_form(".", head), active_form(".", target)
     if old_form == new_form:
         if old_form == "Data":
-            require_data_paths(".", head)
             require_data_paths(".", target)
+            strays = outside_data_form(".", head)
+            if strays:
+                raise ValueError(
+                    "this branch was merged with the format change by hand and still holds files of the old form: "
+                    + ", ".join(strays) + ". Go back to the commit before that merge and run this again. If you must keep "
+                    "the merge, delete these files, write their cards with generate-definitions --card, and check by hand "
+                    "that every definition your branch deleted is gone")
         print(f"Both revisions use {new_form} definitions. No format migration needed.")
         return
     saved = plan(head, target, old_form, new_form)
