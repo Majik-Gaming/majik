@@ -94,16 +94,17 @@ public abstract partial record EffectDef
         internal override TriggerOffer EventAmountNeeds => Action.EventAmountNeeds
             | (Continuation?.EventAmountNeeds ?? TriggerOffer.None);
 
+        // The later ability may never exist (CR 603.12). A forecast counts what it would take, never what it would give.
         public override int CardsTakenFromLibrary(LibraryTakeProbe probe, Player player) =>
             Action.CardsTakenFromLibrary(probe, player)
             + (Continuation?.CardsTakenFromLibrary(probe, player) ?? 0)
-            + (Then.Targets.Count == 0 ? Then.Effect.CardsTakenFromLibrary(probe, player) : 0);
+            + (Then.Targets.Count == 0 ? Math.Max(0, Then.Effect.CardsTakenFromLibrary(probe, player)) : 0);
 
         public override bool TakesLife() => Action.TakesLife() || Continuation?.TakesLife() == true || Then.Effect.TakesLife();
 
         public override int LifeChange(LibraryTakeProbe probe, Player player) =>
             Action.LifeChange(probe, player) + (Continuation?.LifeChange(probe, player) ?? 0)
-            + (Then.Targets.Count == 0 ? Then.Effect.LifeChange(probe, player) : 0);
+            + (Then.Targets.Count == 0 ? Math.Min(0, Then.Effect.LifeChange(probe, player)) : 0);
 
         internal override async ValueTask Resolve(EffectContext context)
         {

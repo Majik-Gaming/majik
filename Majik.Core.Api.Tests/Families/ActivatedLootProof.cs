@@ -67,6 +67,8 @@ public sealed class ActivatedLootProof : WholeLineProof<ActivatedLootFamily>
         var tail = parts.Length == 5 ? $";{parts[3]};{parts[4]}" : "";
         if (parts.Length == 5)
         {
+            // Without its second sentence the line is another loot.
+            yield return node with { Parameters = string.Join(';', parts[..3]) };
             if (parts[4].Contains("nonland card", StringComparison.Ordinal))
                 yield return node with { Parameters = node.Parameters.Replace("nonland card", "creature card", StringComparison.Ordinal) };
             if (parts[4].Contains("creature card", StringComparison.Ordinal))

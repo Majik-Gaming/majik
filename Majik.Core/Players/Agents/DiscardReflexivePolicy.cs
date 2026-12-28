@@ -13,25 +13,30 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>Value a loot and the later trigger together, from the bot's own hand and the public board (CR 603.12).
-/// The same estimate is used after the draw, when the discard is chosen.</summary>
+/// <summary>Choose the discard and the later trigger together, from the bot's own hand and the public board (CR 603.12).</summary>
 internal static class DiscardReflexivePolicy
 {
-    internal sealed class Choices(IReadOnlyList<ICard> cards, ActionResultCondition condition, int reward) : IReadOnlyList<ICard>
+    /// <summary>What the trigger is worth, and the least mana value of a discarded card that earns it.</summary>
+    internal readonly record struct Gain(int Value, int LeastManaValue = 0);
+
+    internal sealed class Choices(IReadOnlyList<ICard> cards, ActionResultCondition condition, Gain reward) : IReadOnlyList<ICard>
     {
-        internal ActionResultCondition Condition { get; } = condition;
-        internal int Reward { get; } = reward;
+        internal int RewardFor(ICard card, int manaValue, Player player) =>
+            reward.Value > 0 && manaValue >= reward.LeastManaValue && condition.MatchesFromHand(card, player) ? reward.Value : 0;
+
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    /// <summary>Whether to activate a loot whose discard can put named counters on a target; null for every other ability.
+    /// The loot is worth it without the trigger: the least useful of the cards goes, as with a plain loot.</summary>
     internal static bool? Worth(IActivatedAbility ability, GameContext game)
     {
         if (ability is not ActivatedAbility
             {
-                Source: ICard source, Definition: ActivatedAbilityDef
+                Definition: ActivatedAbilityDef
                 {
                     Effect: EffectDef.Sequence
                     {
@@ -39,47 +44,44 @@ internal static class DiscardReflexivePolicy
                     },
                 },
             } || NamedCounterTargetPolicy.MarkerAt(reflexive.Then.Effect, 0) is null) return null;
-        var player = game.Self;
-        if (draw.Value >= player.Zones.Library.Count) return false;
-        var reward = Reward(reflexive, game, player, source);
-        var estimate = Choose(player, new Choices(player.Zones.Hand.CardsView, reflexive.Condition, reward));
-        return estimate.Pick is null || estimate.Cost < 4 || estimate.Reward >= estimate.Cost;
+        return draw.Value < game.Self.Zones.Library.Count;
     }
 
-    internal static int Reward(EffectDef.WhenYouDo reflexive, GameContext game, Player player, ICard source)
+    internal static Gain Reward(EffectDef.WhenYouDo reflexive, GameContext game, Player player, ICard source)
     {
-        if (reflexive.Then.Targets is not [var target]) return 0;
+        if (reflexive.Then.Targets is not [var target]) return default;
         var marker = NamedCounterTargetPolicy.MarkerAt(reflexive.Then.Effect, 0);
-        var best = 0;
+        var best = default(Gain);
         foreach (var candidate in TargetEvaluator.Candidates(target, game, new TargetChooser(player, source)))
         {
             var value = marker is not null
-                ? NamedCounterTargetPolicy.Value(candidate, marker.Count, marker.Counter, player)
+                ? new Gain(NamedCounterTargetPolicy.Value(candidate, marker.Count, marker.Counter, player))
                 : RewardOf(reflexive.Then.Effect, candidate, player);
-            best = Math.Max(best, value);
+            if (value.Value > best.Value || value.Value == best.Value && value.LeastManaValue < best.LeastManaValue) best = value;
         }
         return best;
     }
 
-    private static int RewardOf(EffectDef effect, object candidate, Player player)
+    private static Gain RewardOf(EffectDef effect, object candidate, Player player)
     {
         if (candidate is Permanent permanent && permanent.Controller is { } controller)
         {
             if (controller == player && effect is EffectDef.PutCounters put)
-                return CounterWords.HolderValue(permanent, put.Counter) > 0 ? 2 : 0;
+                return new Gain(CounterWords.HolderValue(permanent, put.Counter) > 0 ? 2 : 0);
             if (!ContextOpponents.AreOpposed(player, controller) || effect is not EffectDef.DealDamage damage)
-                return 0;
+                return default;
 
             var lethal = permanent.IsEffectivelyCreature() && !CombatAbilities.HasIndestructible(permanent)
                 ? permanent.GetEffectiveToughness() - permanent.MarkedDamage : int.MaxValue;
             if (CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))
                 lethal = Math.Min(lethal, permanent.Counters.Count(CounterType.Loyalty));
-            // A variable amount will be set by the discarded card. A fixed hit can be valued now.
-            return damage.Amount is QuantityDef.Fixed amount ? amount.Value >= lethal ? 5 : 0
-                : lethal < int.MaxValue ? 2 : 0;
+            // The discarded card sets a variable amount, so only one of enough mana value kills.
+            if (damage.Amount is QuantityDef.DiscardedCardManaValue)
+                return lethal < int.MaxValue ? new Gain(5, lethal) : default;
+            return new Gain(damage.Amount is QuantityDef.Fixed amount && amount.Value >= lethal ? 5 : 0);
         }
-        return candidate is Player opponent && ContextOpponents.AreOpposed(player, opponent)
-            && effect is EffectDef.MillTarget ? 2 : 0;
+        return new Gain(candidate is Player opponent && ContextOpponents.AreOpposed(player, opponent)
+            && effect is EffectDef.MillTarget ? 2 : 0);
     }
 
     internal static ICard? Pick(Player player, Choices choices, bool optional)
@@ -108,7 +110,7 @@ internal static class DiscardReflexivePolicy
             }
             var manaValue = CurrentCharacteristics.ManaValue(card);
             var cost = manaValue > landInPlay + 2 ? 2 : manaValue >= landInPlay + 1 ? 3 : 4;
-            var reward = choices.Reward > 0 && choices.Condition.MatchesFromHand(card, player) ? choices.Reward : 0;
+            var reward = choices.RewardFor(card, manaValue, player);
             if (bestSpell is not null && cost - reward >= spellCost - spellReward) continue;
             bestSpell = card;
             spellCost = cost;
@@ -117,7 +119,7 @@ internal static class DiscardReflexivePolicy
 
         if (firstLand is null) return (bestSpell, spellCost, spellReward);
         var landCost = landsHeld + landInPlay > 5 ? 1 : 5;
-        var landReward = choices.Reward > 0 && choices.Condition.MatchesFromHand(firstLand, player) ? choices.Reward : 0;
+        var landReward = choices.RewardFor(firstLand, manaValue: 0, player);
         return bestSpell is not null && spellCost - spellReward < landCost - landReward
             ? (bestSpell, spellCost, spellReward) : (firstLand, landCost, landReward);
     }

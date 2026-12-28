@@ -19,7 +19,7 @@ public sealed partial class DiscardReflexiveInAGameTests
         using var game = new TestGame();
         var card = game.Place(game.Alice, "Shock", ZoneType.Hand);
         var candidates = new CountedHand(card, count);
-        var rated = new DiscardReflexivePolicy.Choices(candidates, new ActionResultCondition(), reward: 3);
+        var rated = new DiscardReflexivePolicy.Choices(candidates, new ActionResultCondition(), new DiscardReflexivePolicy.Gain(3));
 
         var selected = DiscardReflexivePolicy.Pick(game.Alice, rated, optional: false);
 

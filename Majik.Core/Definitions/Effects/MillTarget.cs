@@ -8,7 +8,8 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>The named player mills the amount evaluated at resolution (CR 608.2b, 608.2h, 701.17).</summary>
+    /// <summary>The named player mills the amount evaluated at resolution (CR 608.2b, 608.2h, 701.17).
+    /// Apart from <see cref="Mill"/>, which has no target and which the bots judge as a mill of their own library.</summary>
     internal sealed record MillTarget(Affected.Target Who, QuantityDef Count) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Mill;
