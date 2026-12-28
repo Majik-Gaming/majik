@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///      <see cref="Fx.DealDamageAny(object,int)"/> — creature / player /
 ///      planeswalker / battle (CR 306.7 routes a planeswalker to loyalty
 ///      removal).
-///   2. The caster draws a card (CR 120.2) via <see cref="Fx.DrawCards"/>.
+///   2. The caster draws a card (CR 120.2) via <see cref="Fx.DrawCardsAsync"/>.
 /// </summary>
 [CardName("Needle Drop")]
 public static class NeedleDropFactory
@@ -98,7 +98,7 @@ public static class NeedleDropFactory
                 var target = resolver(chosen.Targets[0][0]);
                 return new IEffect[]
                 {
-                    Fx.Inline("Needle Drop: 1 damage to a damaged target, draw a card", _ =>
+                    Fx.Inline("Needle Drop: 1 damage to a damaged target, draw a card", async rc =>
                     {
                         // CR 608.2b — re-check the targeting restriction at
                         // resolution: a target that was NOT dealt damage this
@@ -111,16 +111,14 @@ public static class NeedleDropFactory
                             // is illegal on resolution the spell doesn't resolve
                             // and the draw does NOT happen (the whole spell is
                             // countered by the game rules). Short-circuit.
-                            return System.Threading.Tasks.ValueTask.CompletedTask;
+                            return;
                         }
 
                         // 1. CR 120.3 / CR 306.7 — deal 1 damage to any target.
                         Fx.DealDamageAny(target, Damage);
 
                         // 2. CR 120.2 — draw a card.
-                        Fx.DrawCards(caster, CardsDrawn);
-
-                        return System.Threading.Tasks.ValueTask.CompletedTask;
+                        await Fx.DrawCardsAsync(caster, CardsDrawn, rc).ConfigureAwait(false);
                     }),
                 };
             });

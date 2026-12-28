@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Draw a card</b> — CR 608.2e left-to-right clause ordering: the caster
 ///   draws one card after the destroy + compensation clauses. The draw is
 ///   unconditional (not gated on the target being legal), routed through
-///   <see cref="Fx.DrawCards"/> so replacement effects fire.
+///   <see cref="Fx.DrawCardsAsync"/> so replacement effects fire.
 ///
 /// ## Deferred (matches every tutor factory)
 /// - <b>Reveal event</b>: the tutored basic moves Library → Battlefield

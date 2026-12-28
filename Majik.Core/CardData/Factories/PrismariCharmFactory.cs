@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <c>SurveilSelfSpell</c>); falls back to all-to-graveyard when no agent
 ///   is registered. Uses <see cref="SurveilAction.RunAsync"/> so the surveil publishes
 ///   a <see cref="SurveilEvent"/> (for "whenever you surveil" triggers) and
-///   <see cref="Fx.DrawCards"/> for the draw.
+///   <see cref="Fx.DrawCardsAsync"/> for the draw.
 ///
 /// Mode 1 — "Prismari Charm deals 1 damage to each of one or two targets":
 ///   Variable target slot (<see cref="TargetRequest"/> with MinTargets=0,
@@ -192,7 +192,7 @@ public static class PrismariCharmFactory
             await SurveilAction.RunAsync(caster, SurveilCount, ctx).ConfigureAwait(false);
 
             // CR 121 — then draw a card. Empty-library mid-draw flags loss
-            // via Fx.DrawCards (CR 704.5b).
+            // via Fx.DrawCardsAsync (CR 704.5b).
             await Fx.DrawCardsAsync(caster, 1, ctx).ConfigureAwait(false);
         });
 

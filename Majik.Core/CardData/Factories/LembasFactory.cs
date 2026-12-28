@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="OptFactory"/>'s scry-then-draw sequencing — agent scry
 ///   decision via <see cref="IPlayerAgent.ChooseScryDecisionAsync"/> with the
 ///   pre-agent all-bottom fallback; draw routed through
-///   <see cref="Fx.DrawCards"/> so draw-replacement + empty-library SBA loss
+///   <see cref="Fx.DrawCardsAsync"/> so draw-replacement + empty-library SBA loss
 ///   fire (CR 121.1 / CR 704.5c).</item>
 ///   <item><b>LTB trigger (CR 603.6c)</b>: "When this artifact is put into a
 ///   graveyard from the battlefield, its owner shuffles it into their
@@ -194,13 +194,13 @@ public static class LembasFactory
     /// fallback as <see cref="FaerieSeerFactory"/> / <c>CharmingPrince</c>
     /// mode 0). An empty / short library peeks up to N cards and is a clean
     /// no-op for the scry; the draw then proceeds (and an empty-library draw
-    /// flags the SBA loss via <see cref="Fx.DrawCards"/>, CR 120.3 / 704.5b).
+    /// flags the SBA loss via <see cref="Fx.DrawCardsAsync"/>, CR 120.3 / 704.5b).
     /// </summary>
     private static async ValueTask ExecuteScryThenDrawAsync(Player controller, ResolutionContext ctx)
     {
         await ScryAction.RunAsync(controller, ScryAmount, ctx).ConfigureAwait(false);
 
-        // CR 121.1 — draw AFTER the scry resolves. Routed through Fx.DrawCards
+        // CR 121.1 — draw AFTER the scry resolves. Routed through Fx.DrawCardsAsync
         // so draw-replacement + empty-library SBA loss fire.
         await Fx.DrawCardsAsync(controller, DrawAmount, ctx).ConfigureAwait(false);
     }

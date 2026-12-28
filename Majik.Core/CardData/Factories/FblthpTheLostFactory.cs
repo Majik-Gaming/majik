@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 ///     <see cref="Card.WasPlacedFromLibrary"/> (set by ZoneService on a
 ///     Library → Battlefield move without a cast marker).
 ///   - Draw 1 otherwise (cast from hand, reanimation, blink, token copy, etc.).
-///   Both paths route through <see cref="Fx.DrawCards"/> so the replacement
+///   Both paths route through <see cref="Fx.DrawCardsAsync"/> so the replacement
 ///   bus (Alms Collector, future draw replacements) and empty-library SBA
 ///   flag (CR 704.5b) fire correctly per CR 121.1.
 ///
@@ -143,9 +143,9 @@ public static class FblthpTheLostFactory
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: draw a card (2 if entered/cast from library)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
                 // CR 603.7c — if Fblthp is no longer on the battlefield
@@ -155,7 +155,7 @@ public static class FblthpTheLostFactory
                 // is correct regardless of current zone.
                 var cast = rc.SourceView(abilitySource).Cast;
                 var fromLibrary = cast.WasCastFromLibrary || cast.WasPlacedFromLibrary;
-                Fx.DrawCards(controller, fromLibrary ? 2 : 1);
+                await Fx.DrawCardsAsync(controller, fromLibrary ? 2 : 1, rc).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

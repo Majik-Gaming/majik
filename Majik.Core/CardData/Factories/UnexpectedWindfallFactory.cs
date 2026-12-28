@@ -173,7 +173,7 @@ public static class UnexpectedWindfallFactory
                     // MarkTriedToDrawFromEmptyLibrary and short-circuits the
                     // remaining draws — Big Score parity.
                     // ------------------------------------------------------
-                    Fx.DrawCards(caster, DrawCount);
+                    await Fx.DrawCardsAsync(caster, DrawCount, ctx).ConfigureAwait(false);
 
                     // ------------------------------------------------------
                     // CR 111.10 — "create two Treasure tokens." Each is a

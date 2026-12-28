@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="AdditionalCost.CanPay"/> requires controller life > 7 —
 ///   this is the engine's posture for life costs (strictly greater, same
 ///   as Necropotence / Spellskite). Effect calls
-///   <see cref="Fx.DrawCards"/>(controller, 7) so CR 121.1
+///   <see cref="Fx.DrawCardsAsync"/>(controller, 7) so CR 121.1
 ///   per-draw replacement logic (Dredge, etc.) fires for each of the
 ///   seven draws, and an empty library flags the "tried to draw from
 ///   empty library" SBA (CR 704.5b).
@@ -137,7 +137,7 @@ public static class GriselbrandFactory
             {
                 new Effect(
                     "Griselbrand: draw seven cards",
-                    ctx =>
+                    async ctx =>
                     {
                         var subject = (ctx.Source as Permanent) ?? abilitySource;
 
@@ -145,11 +145,10 @@ public static class GriselbrandFactory
                         // the source is on the battlefield (or where specified
                         // by the ability; Griselbrand specifies no zone override).
                         if (subject.Zone != ZoneType.Battlefield)
-                            return ValueTask.CompletedTask;
+                            return;
 
                         var controller = ctx.You(abilitySource);
-                        Fx.DrawCards(controller, 7);
-                        return ValueTask.CompletedTask;
+                        await Fx.DrawCardsAsync(controller, 7, ctx).ConfigureAwait(false);
                     }),
             },
             rebindSafe: true);

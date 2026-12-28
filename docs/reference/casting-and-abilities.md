@@ -683,6 +683,12 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
+Legacy spell, activated and triggered effects await the same primitive before
+continuing. The draw step supplies its turn context (CR 504.1). The refused
+legacy Chromatic Sphere binding supplies the off-stack activation context
+until its classification is corrected (CR 605.1a, 605.3b, #4695). The draw loop
+stops for a seat that leaves during a choice (CR 800.4a).
+
 A draw by anyone else is `EffectDef.PlayersDraw`: `Drawers.Target` (a chosen player or opponent, `TargetSpec.Player()` or
 `TargetSpec.Opponent()`) or `Drawers.Each` (each player or each opponent). The number is evaluated once for the resolving
 controller, then each named player in turn order makes all their draws before the next starts (CR 109.5, 121.2c, 608.2h).
@@ -970,6 +976,8 @@ receive no damage from this instruction (CR 506.4c, 506.4e, 609.3, 800.4a).
 Frontier Siege uses the linked entry choice for its two branches (CR 607.2m, 614.12c). Khans triggers at the start of each of the controller's main phases, including additional mains (CR 505.1). Dragons captures each creature that enters with flying and announces its target as the trigger goes on the stack. Its controller chooses whether to fight at resolution. The fight uses both original battlefield objects and checks target legality after the choice (CR 400.7, 603.3d, 603.5, 608.2b, 701.14).
 
 A hand-cast library reveal uses the spell mana value fixed when its face and X are announced. The cast event supplies that value after payment, and the firing retains it if the original spell leaves the stack. The controller publicly reveals that many cards from the top of their library, may cast one eligible spell during resolution using a permission restricted to that revealed library object, and puts the remaining original cards on the bottom in seeded random order (CR 202.3e, 601.2i, 608.2g, 701.20a).
+
+A single-card library reveal can use a limit on the proposed spell or test the card in the library before offering any cast (CR 202.3, 601.3e, 608.2g). The resolving cast checks the original revealed object and uses the ordinary casting pipeline. An optional tapped land entry checks its library characteristics and goes through the zone-move pipeline (CR 305.4, 712.8a). A draw conditioned on the card still being on top checks the original incarnation and then uses the ordinary draw (CR 400.7, 608.2c).
 
 An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
 

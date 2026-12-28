@@ -1031,7 +1031,7 @@ internal static partial class TriggeredLineGames
         await Happens(game, you, words, source, board, () =>
         {
             using var scope = game.Game.EnterScope();
-            Majik.Core.Primitives.Fx.DrawCards(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
+            Majik.Core.Primitives.Fx.DrawCardsForTests(drawer, nth).Count.Should().Be(nth, "the cards are drawn");
         }, sourceLeaves);
     }
 

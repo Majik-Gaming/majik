@@ -40,7 +40,7 @@ public sealed class ThreeSeatMayPayTests
         var before = Alice.Zones.Hand.Count;
 
         using (_game.Game.EnterScope())
-            foreach (var player in new[] { Alice, Bob, Carol }) Fx.DrawCards(player, 1);
+            foreach (var player in new[] { Alice, Bob, Carol }) Fx.DrawCardsForTests(player, 1);
         await _game.ResolveAsync();
 
         Alice.Zones.Hand.Count.Should().Be(before + 3, "Alice's own draw and one for each opponent's");

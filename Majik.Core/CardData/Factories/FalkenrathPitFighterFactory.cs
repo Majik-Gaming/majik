@@ -104,13 +104,13 @@ public static class FalkenrathPitFighterFactory
         // ----------------------------------------------------------------
         var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            () =>
+            async rc =>
             {
                 // CR 121.1 — draw one card from the top of the controller's
                 // library. Empty library flags the SBA loss via
                 // MarkTriedToDrawFromEmptyLibrary (CR 704.5b, same handling
                 // as Insolent Neonate / Faithless Looting).
-                Fx.DrawCards(owner, 1);
+                await Fx.DrawCardsAsync(owner, 1, rc).ConfigureAwait(false);
             });
 
         var drawAbility = new ActivatedAbility(

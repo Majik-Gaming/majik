@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Instant shape, mana cost {U}.
 /// - Resolve effect (via <see cref="BuildResolveEffect"/>) inspects the
 ///   provided <see cref="IReadOnlyList{Player}"/> at resolution time and
-///   draws three cards via <see cref="Fx.DrawCards"/> when ANY player's
+///   draws three cards via <see cref="Fx.DrawCardsAsync"/> when ANY player's
 ///   graveyard contains 20 or more cards; otherwise draws a single card.
 ///   "Instead" (CR 614.1a) replaces the entire draw clause — there is no
 ///   stacking of "draw a card" + "draw three cards"; the engine chooses
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - Empty library on the post-replacement draw flags the standard
 ///   draw-from-empty-library SBA via
 ///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/> inside
-///   <see cref="Fx.DrawCards"/>.
+///   <see cref="Fx.DrawCardsAsync"/>.
 ///
 /// ## Deferred (v1 gaps)
 /// - Shape-only callers (no <c>allPlayers</c> supplied) fall back to the
@@ -82,7 +82,7 @@ public static class VisionsOfBeyondFactory
         {
             new Effect(
                 "Visions of Beyond: draw 3 if any graveyard ≥ 20, else draw 1.",
-                () =>
+                async rc =>
                 {
                     // CR 109.4 — "a graveyard" = any graveyard in the game.
                     // Threshold checked at resolution per CR 614.1a so a
@@ -91,10 +91,10 @@ public static class VisionsOfBeyondFactory
                         ? BigDrawCount
                         : SmallDrawCount;
 
-                    // Route through Fx.DrawCards so a ReplacementBus
+                    // Route through Fx.DrawCardsAsync so a ReplacementBus
                     // (Dredge etc.) gets a shot per draw; empty-library
                     // flagging happens inside Fx.
-                    Fx.DrawCards(caster, count);
+                    await Fx.DrawCardsAsync(caster, count, rc).ConfigureAwait(false);
                 }),
         };
     }

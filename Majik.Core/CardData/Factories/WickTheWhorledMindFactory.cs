@@ -68,7 +68,7 @@ namespace Majik.Core.CardData.Factories;
 ///       damage equal to the sacrificed creature's power (CR 119.3 — a
 ///       zero-power sacrifice deals 0, dealing nothing).
 ///     - The controller draws that many cards (CR 120) via
-///       <see cref="Fx.DrawCards"/>.
+///       <see cref="Fx.DrawCardsAsync"/>.
 ///   The sacrificed creature's power is captured at cost-payment time
 ///   (CR 608.2g — last-known information for the sacrificed permanent); a
 ///   vanilla Snail token's <see cref="Creature.Power"/> equals its base power.
@@ -210,7 +210,7 @@ public static class WickTheWhorledMindFactory
 
         var effect = new Effect(
             $"{CardName}: deal sac power to each opponent, then draw that many",
-            rc =>
+            async rc =>
             {
                 var controller = rc.Controller;
 
@@ -236,10 +236,8 @@ public static class WickTheWhorledMindFactory
                 {
                     // CR 120 — "Then draw cards equal to the sacrificed
                     // creature's power."
-                    Fx.DrawCards(controller, power);
+                    await Fx.DrawCardsAsync(controller, power, rc).ConfigureAwait(false);
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         var ability = new ActivatedAbility(

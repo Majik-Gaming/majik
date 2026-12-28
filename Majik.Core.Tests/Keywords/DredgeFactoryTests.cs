@@ -62,10 +62,10 @@ public class DredgeFactoryTests
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Dredge");
-        // No bus -> Fx.DrawCards doesn't route through one; an attempted
+        // No bus -> Fx.DrawCardsAsync doesn't route through one; an attempted
         // draw resolves directly (shape-only path).
         FillLibrary(_alice, 10);
-        Fx.DrawCards(_alice, 1);
+        Fx.DrawCardsForTests(_alice, 1);
         _alice.Zones.Hand.Count.Should().Be(1, "shape-only path: no replacement, draw resolves");
     }
 
@@ -158,7 +158,7 @@ public class DredgeFactoryTests
 
         try
         {
-            var drawn = Fx.DrawCards(_alice, 1);
+            var drawn = Fx.DrawCardsForTests(_alice, 1);
 
             drawn.Should().HaveCount(1, "decline -> straight draw");
             imp.Zone.Should().Be(ZoneType.Graveyard,
@@ -192,7 +192,7 @@ public class DredgeFactoryTests
 
         try
         {
-            var drawn = Fx.DrawCards(_alice, 1);
+            var drawn = Fx.DrawCardsForTests(_alice, 1);
 
             drawn.Should().HaveCount(1,
                 "library < N gates the Dredge offer out, so the underlying draw resolves");
@@ -227,7 +227,7 @@ public class DredgeFactoryTests
 
         try
         {
-            var drawn = Fx.DrawCards(_alice, 1);
+            var drawn = Fx.DrawCardsForTests(_alice, 1);
             drawn.Should().HaveCount(1, "source not in graveyard -> replacement gated out");
         }
         finally
@@ -284,7 +284,7 @@ public class DredgeFactoryTests
 
         // A TestGame registers a script for each seat; this test has none.
         AgentRegistry.Remove(_alice);
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCardsForTests(_alice, 1);
 
         drawn.Should().HaveCount(1, "no agent -> conservative posture: straight draw");
         imp.Zone.Should().Be(ZoneType.Graveyard);

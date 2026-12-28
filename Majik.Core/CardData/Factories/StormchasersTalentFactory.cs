@@ -240,14 +240,14 @@ public static class StormchasersTalentFactory
         // draw a card, then discard a card." Same filter, gated on
         // CurrentLevel >= 3. Loot body mirrors FaithlessLootingFactory.
         // ----------------------------------------------------------------
-        var level3Effect = Effect.WithContext(
+        var level3Effect = new Effect(
             $"{CardName}: Level 3 — draw a card, then discard a card",
-            resolution =>
+            async resolution =>
             {
                 var controller = resolution.You(abilitySource);
 
                 // CR 121.1 — draw one card.
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, resolution).ConfigureAwait(false);
 
                 // CR 701.16 — discard one card. Deterministic v1: last in
                 // hand (matches Faithless Looting's policy).

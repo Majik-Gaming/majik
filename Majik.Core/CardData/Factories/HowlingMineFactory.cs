@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TriggeredAbility.CanBePutOnStack"/>) AND on resolution. A
 ///   tapped Howling Mine grants no additional draw. Same conditional-tap
 ///   posture as <see cref="WinterOrbFactory"/> (<c>!card.IsTapped</c>).
-/// - <b>Draw (CR 120)</b>: <see cref="Fx.DrawCards"/> draws one card for
+/// - <b>Draw (CR 120)</b>: <see cref="Fx.DrawCardsAsync"/> draws one card for
 ///   the triggering player; an empty library is a no-op at the effect
 ///   level (the SBA draw-from-empty loss, CR 704.5c, is handled by the
 ///   engine's state-based-action pass).
@@ -106,11 +106,10 @@ public static class HowlingMineFactory
         // triggering player (context-free fire) is a safe no-op.
         var drawEffect = new Effect(
             $"{CardName}: the active player draws an additional card",
-            (ResolutionContext ctx) =>
+            async (ResolutionContext ctx) =>
             {
                 var drawer = ctx.TriggeringPlayer;
-                if (drawer != null) Fx.DrawCards(drawer, 1);
-                return ValueTask.CompletedTask;
+                if (drawer != null) await Fx.DrawCardsAsync(drawer, 1, ctx).ConfigureAwait(false);
             });
 
         var trigger = new TriggeredAbility(

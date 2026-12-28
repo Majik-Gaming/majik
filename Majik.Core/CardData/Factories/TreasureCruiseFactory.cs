@@ -66,13 +66,13 @@ public static class TreasureCruiseFactory
         ArgumentNullException.ThrowIfNull(caster);
         return new IEffect[]
         {
-            new Effect("Treasure Cruise: draw three cards.", () =>
+            new Effect("Treasure Cruise: draw three cards.", async rc =>
             {
                 // Simple top-of-library draws. Three iterations because
                 // CR 121.1 ("Draw a card") repeats; an empty library mid-
                 // draw flags the player for state-based loss (CR 704.5b)
                 // — handled by other systems, not this effect.
-                Fx.DrawCards(caster, 3);
+                await Fx.DrawCardsAsync(caster, 3, rc).ConfigureAwait(false);
             }),
         };
     }

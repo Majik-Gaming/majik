@@ -1,7 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
-using Majik.Core.Primitives;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -23,17 +22,10 @@ namespace Majik.Core.CardData.Factories;
 ///   2. The Sphere draws a card as part of activating its ability, whereas
 ///      the Star draws on a leaves-the-battlefield trigger.
 ///
-/// <b>Why the draw lives in the activation closure, not on the stack:</b>
-/// CR 605.1a — an activated ability is a mana ability if it could add mana
-/// to a player's mana pool as it resolves, doesn't require a target, and
-/// isn't a loyalty ability. Chromatic Sphere's ability meets all three
-/// (it adds one mana of any colour, has no target, isn't loyalty), so it
-/// IS a mana ability. CR 605.3 — mana abilities resolve immediately and
-/// never use the stack, so the "Draw a card" rider resolves atomically
-/// with the mana production. We therefore fold the draw into the same
-/// activation step as the cost payment + mana generation, exactly the
-/// posture the engine already uses for additional-cost mana abilities
-/// (Horizon Canopy "Pay 1 life", the filter-land "{1}" cost).
+/// CR 605.1a excludes this ability from mana abilities. The card is refused
+/// until its classification is corrected (#4695). The legacy factory uses
+/// the off-stack activation path (CR 605.3b), which awaits draw replacements
+/// when exercised in a test game.
 ///
 /// ## Implemented (v1)
 /// - Card identity (Artifact, mana cost {1}, owner / controller wiring).
@@ -43,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Each uses the (source, controller, manaGenerated, canActivateCheck,
 ///   additionalCostPayer) overload:
 ///     - <see cref="ManaAbility"/> checks and pays the controller's {1}.
-///       The callback sacrifices the artifact and draws for that player (CR 109.5, 605.3).
+///       The callback sacrifices the artifact. The draw is for the activating player (CR 109.5, 605.3).
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Sacrifice payment side effects</b>: mirrors Chromatic Star / Lotus
@@ -87,7 +79,7 @@ public static class ChromaticSphereFactory
         //   (2) Chromatic Sphere is still on the battlefield, AND
         //   (3) the controller can pay {1} from their mana pool.
         // The ability pays the declared {1} (CR 601.2g-h cost payment);
-        // the additionalCostPayer then sacrifices the sphere (CR 701.16), and draws a card — the
+        // the additionalCostPayer then sacrifices the sphere (CR 701.16). The
         // cantrip resolves with the mana ability (CR 605.3, no stack).
         // ----------------------------------------------------------------
         var oneGeneric = ManaCost.Parse("1");
@@ -100,27 +92,14 @@ public static class ChromaticSphereFactory
                 manaGenerated: ManaCost.Parse(color),
                 canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped && abilitySource.Zone == ZoneType.Battlefield),
                 additionalCostPayer: ManaAbilityCosts.Declared(new ManaAbilityCost(Mana: oneGeneric),
-                    controller => SacrificeAndCantrip(abilitySource, controller))) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
+                    _ => ManaAbilityCosts.SacrificeSource(abilitySource)))
+            {
+                CostSacrificesOrDiscards = true,
+                CostSacrificesOnlyItsSource = true,
+                DrawsAfterCosts = 1,
+            });
         }
 
         return sphere;
-    }
-
-    /// <summary>
-    /// The rest of the activation cost once the ability has paid the {1}, and
-    /// the cantrip, atomically with mana generation:
-    /// <list type="number">
-    ///   <item>Sacrifice the sphere — battlefield → owner's graveyard
-    ///     (CR 701.16). Idempotent against double-execution.</item>
-    ///   <item>Draw a card (CR 605.3 — the mana ability's "Draw a card"
-    ///     rider resolves immediately, off-stack).</item>
-    /// </list>
-    /// </summary>
-    private static void SacrificeAndCantrip(Permanent sphere, Player controller)
-    {
-        ManaAbilityCosts.SacrificeSource(sphere);
-
-        // CR 605.3 — the cantrip resolves with the mana ability (no stack).
-        Fx.DrawCards(controller, 1);
     }
 }

@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// every Theros scry-land and the JSON draw effects already use. Agent scry
 /// decision (via <see cref="Majik.Core.Players.Agents.AgentRegistry"/>) and the
 /// empty-library draw-from-empty SBA flag (CR 120.3 / 704.5b, now routed
-/// through <see cref="Majik.Core.Primitives.Fx.DrawCards"/>) come from the
+/// through <see cref="Majik.Core.Primitives.Fx.DrawCardsAsync"/>) come from the
 /// shared verbs, not bespoke code.
 /// </summary>
 [CardName("Opt")]

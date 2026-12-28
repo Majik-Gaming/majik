@@ -186,7 +186,7 @@ public sealed class DepartedRecipientTests
         using var events = await Task.Run(() => table.SubscribeEnvelopes(reconnect.Add));
         table.EventBus.Subscribe<TurnStartedEvent>(turn =>
         {
-            if (turn.TurnNumber == 1) Fx.DrawCards(owner, 1);
+            if (turn.TurnNumber == 1) Fx.DrawCardsForTests(owner, 1);
         });
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
             table.SubmitAsync(new PassPriorityCommand { PlayerId = leaver.Id }));

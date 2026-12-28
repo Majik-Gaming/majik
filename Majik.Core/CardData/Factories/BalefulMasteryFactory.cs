@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 ///   opponent draws a card." The <c>alternativeCostPaid</c> flag passed to
 ///   <see cref="BuildSpellDefinition"/> records which cost the caster paid;
 ///   when set, the resolve body makes an opponent draw a card (CR 121.1) via
-///   <see cref="Fx.DrawCards"/>. The caster chooses which opponent as the
+///   <see cref="Fx.DrawCardsAsync"/>. The caster chooses which opponent as the
 ///   spell resolves (CR 102.3, <see cref="ContextOpponents"/>). The
 ///   draw-clause and the exile-clause are independent printed sentences, so
 ///   the opponent still draws even if the exile half fizzles on an illegal
@@ -157,7 +157,7 @@ public static class BalefulMasteryFactory
                             // illegal target (CR 608.2b).
                             if (opponent != null)
                             {
-                                Fx.DrawCards(opponent, 1);
+                                await Fx.DrawCardsAsync(opponent, 1, ctx).ConfigureAwait(false);
                             }
 
                             // CR 608.2b — resolution-time legality re-check:

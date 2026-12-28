@@ -180,14 +180,14 @@ public static class ArchmagesCharmFactory
     private static IEffect BuildDrawEffect(
         ChosenSpellParams p,
         Func<object, object> resolver) =>
-        new Effect("Archmage's Charm — target player draws two cards", () =>
+        new Effect("Archmage's Charm — target player draws two cards", async rc =>
         {
             if (p.Targets.Count <= ModeDraw) return;
             var slot = p.Targets[ModeDraw];
             if (slot.Count == 0) return;
             var resolved = resolver(slot[0]);
             if (resolved is not Player target) return;
-            Fx.DrawCards(target, 2);
+            await Fx.DrawCardsAsync(target, 2, rc).ConfigureAwait(false);
         });
 
     private static IEffect BuildGainControlEffect(

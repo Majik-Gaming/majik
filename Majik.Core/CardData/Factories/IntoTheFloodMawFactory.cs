@@ -242,7 +242,7 @@ public static class IntoTheFloodMawFactory
     /// performs the create on the owning Player's zone manager only
     /// (matching <see cref="TokenFactory.CreateOnBattlefield"/>'s
     /// raw-zone code path when no ZoneService is supplied). Followup:
-    /// pass ZoneService through <see cref="IGiftClause.DeliverTo"/>
+    /// pass ZoneService through <see cref="IGiftClause.DeliverToAsync"/>
     /// once Bloomburrow gift cycle grows beyond Into the Flood Maw.
     /// </summary>
     public static Creature DeliverFishGift(Player recipient)
@@ -283,10 +283,11 @@ public static class IntoTheFloodMawFactory
         public string Description => GiftDescription;
 
         /// <inheritdoc />
-        public void DeliverTo(Player recipient, Majik.Core.Spells.Spell spell)
+        public ValueTask DeliverToAsync(Player recipient, Majik.Core.Spells.Spell spell, ResolutionContext context)
         {
             ArgumentNullException.ThrowIfNull(recipient);
             DeliverFishGift(recipient);
+            return ValueTask.CompletedTask;
         }
     }
 }

@@ -100,15 +100,14 @@ public static class LunarConvocationFactory
         // ----------------------------------------------------------------
         // "{1}{B}, Pay 2 life: Draw a card." CR 602 activated ability.
         // Costs = ManaCostCost("{1}{B}") + PayLifeCost(2); no target. On
-        // resolve the controller draws one card (CR 120) via Fx.DrawCards so a
+        // resolve the controller draws one card (CR 120) via Fx.DrawCardsAsync so a
         // DrawCardIntent routes through the ReplacementBus.
         // ----------------------------------------------------------------
         var drawEffect = new Effect(
             $"{CardName}: draw a card",
-            ctx =>
+            async ctx =>
             {
-                Fx.DrawCards(ctx.You(abilitySource), 1);
-                return ValueTask.CompletedTask;
+                await Fx.DrawCardsAsync(ctx.You(abilitySource), 1, ctx).ConfigureAwait(false);
             });
 
         card.AddAbility(new ActivatedAbility(

@@ -185,10 +185,10 @@ public static class TamiyoInquisitiveStudentFactory
             });
 
     private static LoyaltyAbility MinusSeven(Creature card) =>
-        new(card, -7, (ResolutionContext rc) =>
+        new(card, -7, async (ResolutionContext rc) =>
         {
             var you = rc.Controller;
-            Fx.DrawCards(you, (you.Zones.Library.GetCards().Count() + 1) / 2);
+            await Fx.DrawCardsAsync(you, (you.Zones.Library.GetCards().Count() + 1) / 2, rc).ConfigureAwait(false);
             // CR 114, 402.2 — the emblem's ability, for the rest of the game.
             you.AddEmblem(new Emblem(you, BackName, Array.Empty<IAbility>()));
             you.RemoveMaximumHandSizeForRestOfGame();

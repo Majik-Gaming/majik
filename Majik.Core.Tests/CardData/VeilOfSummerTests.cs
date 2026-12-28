@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
@@ -10,6 +11,7 @@ using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -79,7 +81,7 @@ public class VeilOfSummerTests : IDisposable
         // record this on SpellCastEvent; here we drive it directly.
         ts.RecordSpellCast(_bob, new HashSet<ManaColor> { ManaColor.Blue });
 
-        VeilOfSummerFactory.Resolve(_alice, ts, continuousEffects: null);
+        VeilOfSummerFactory.ResolveAsync(_alice, ts, continuousEffects: null, ResolutionContext.Legacy).Sync();
 
         _alice.Zones.Hand.GetCards().Should().Contain(top);
         top.Zone.Should().Be(ZoneType.Hand);
@@ -94,7 +96,7 @@ public class VeilOfSummerTests : IDisposable
         var ts = new TurnState();
         ts.RecordSpellCast(_bob, new HashSet<ManaColor> { ManaColor.Black });
 
-        VeilOfSummerFactory.Resolve(_alice, ts, continuousEffects: null);
+        VeilOfSummerFactory.ResolveAsync(_alice, ts, continuousEffects: null, ResolutionContext.Legacy).Sync();
 
         _alice.Zones.Hand.GetCards().Should().Contain(top);
     }
@@ -109,7 +111,7 @@ public class VeilOfSummerTests : IDisposable
         // Bob only cast a red spell — neither blue nor black.
         ts.RecordSpellCast(_bob, new HashSet<ManaColor> { ManaColor.Red });
 
-        VeilOfSummerFactory.Resolve(_alice, ts, continuousEffects: null);
+        VeilOfSummerFactory.ResolveAsync(_alice, ts, continuousEffects: null, ResolutionContext.Legacy).Sync();
 
         _alice.Zones.Hand.GetCards().Should().NotContain(top);
         top.Zone.Should().Be(ZoneType.Library);
@@ -126,7 +128,7 @@ public class VeilOfSummerTests : IDisposable
         var ts = new TurnState();
         ts.RecordSpellCast(_alice, new HashSet<ManaColor> { ManaColor.Blue });
 
-        VeilOfSummerFactory.Resolve(_alice, ts, continuousEffects: null);
+        VeilOfSummerFactory.ResolveAsync(_alice, ts, continuousEffects: null, ResolutionContext.Legacy).Sync();
 
         _alice.Zones.Hand.GetCards().Should().NotContain(top);
     }
@@ -136,7 +138,7 @@ public class VeilOfSummerTests : IDisposable
     {
         CastingRestrictions.SpellsCannotBeCountered(_alice).Should().BeFalse();
 
-        VeilOfSummerFactory.Resolve(_alice, turnState: null, continuousEffects: null);
+        VeilOfSummerFactory.ResolveAsync(_alice, turnState: null, continuousEffects: null, ResolutionContext.Legacy).Sync();
 
         CastingRestrictions.SpellsCannotBeCountered(_alice).Should().BeTrue();
         CastingRestrictions.SpellsCannotBeCountered(_bob).Should().BeFalse(
@@ -151,7 +153,7 @@ public class VeilOfSummerTests : IDisposable
         bear.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(bear);
 
-        VeilOfSummerFactory.Resolve(_alice, turnState: null, continuous);
+        VeilOfSummerFactory.ResolveAsync(_alice, turnState: null, continuous, ResolutionContext.Legacy).Sync();
 
         var chars = continuous.Compute(bear);
         chars.Keywords.Should().Contain("Hexproof from Blue");
@@ -166,7 +168,7 @@ public class VeilOfSummerTests : IDisposable
         enemy.SetZone(ZoneType.Battlefield);
         _bob.Zones.Battlefield.AddCard(enemy);
 
-        VeilOfSummerFactory.Resolve(_alice, turnState: null, continuous);
+        VeilOfSummerFactory.ResolveAsync(_alice, turnState: null, continuous, ResolutionContext.Legacy).Sync();
 
         var chars = continuous.Compute(enemy);
         chars.Keywords.Should().NotContain("Hexproof from Blue");

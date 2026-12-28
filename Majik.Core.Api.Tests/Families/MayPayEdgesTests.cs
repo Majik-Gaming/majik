@@ -56,7 +56,7 @@ public sealed class MayPayEdgesTests
         using (game.Game.EnterScope())
         {
             eye.ChangeController(game.Bob);
-            Fx.DrawCards(game.Alice, 1);
+            Fx.DrawCardsForTests(game.Alice, 1);
             eye.ChangeController(game.Alice);
         }
         game.Script(game.Bob).QueueYesNo(true);
@@ -78,7 +78,7 @@ public sealed class MayPayEdgesTests
         game.SetTurn(game.Alice);
         var kraken = (Permanent)game.Place(game.Alice, "Nadir Kraken");
         var land = (Permanent)game.Place(game.Alice, "Island");
-        using (game.Game.EnterScope()) Fx.DrawCards(game.Alice, 1);
+        using (game.Game.EnterScope()) Fx.DrawCardsForTests(game.Alice, 1);
         game.Leave(kraken, ZoneType.Exile);
         game.MoveOntoBattlefield(game.Alice, kraken);
         game.Script(game.Alice).QueueYesNo(true);
@@ -99,7 +99,7 @@ public sealed class MayPayEdgesTests
         var land = (Permanent)game.Place(game.Alice, "Wastes");
         using (game.Game.EnterScope())
         {
-            Fx.DrawCards(game.Bob, 1);
+            Fx.DrawCardsForTests(game.Bob, 1);
             if (stacked) game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
         }
         var before = game.Alice.Zones.Hand.Count;

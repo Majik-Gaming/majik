@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 ///      the indestructible grant, so a creature is counted at most once
 ///      regardless of how many counters it carries.
 ///   2. Caster draws one card per creature in that set (CR 121.1). Each draw
-///      routes through <see cref="Fx.DrawCards"/> (replacement bus per draw;
+///      routes through <see cref="Fx.DrawCardsAsync"/> (replacement bus per draw;
 ///      empty library stamps the CR 704.5b SBA loss flag without throwing).
 ///      Drawing zero (empty set) is a no-op.
 ///   3. Each creature in that set gains "Indestructible" until end of turn
@@ -96,7 +96,7 @@ public static class InspiringCallFactory
         {
             new Effect(
                 $"{CardName}: draw one card per creature you control with a +1/+1 counter; those creatures gain indestructible until end of turn.",
-                () =>
+                async rc =>
                 {
                     // CR 122 — snapshot the qualifying creatures (≥1 +1/+1
                     // counter). One pass drives both the draw count and the
@@ -109,11 +109,11 @@ public static class InspiringCallFactory
                                     && c.Counters.Count(CounterType.PlusOnePlusOne) > 0)
                         .ToList();
 
-                    // CR 121.1 — draw one per qualifying creature. Fx.DrawCards
+                    // CR 121.1 — draw one per qualifying creature. Fx.DrawCardsAsync
                     // no-ops on count 0 and routes the replacement bus per
                     // draw; an empty library stamps the SBA loss flag
                     // (CR 704.5b) without throwing.
-                    Fx.DrawCards(caster, qualifying.Count);
+                    await Fx.DrawCardsAsync(caster, qualifying.Count, rc).ConfigureAwait(false);
 
                     // CR 702.12 / CR 613.1f Layer 6 — grant indestructible
                     // until end of turn (CR 514.2 cleanup expiry) to exactly

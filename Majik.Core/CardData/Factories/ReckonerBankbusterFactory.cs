@@ -159,11 +159,11 @@ public static class ReckonerBankbusterFactory
         // Bankbuster.
         var activatedEffect = new Effect(
             $"{CardName}: draw a card; if no charge counters remain, create a Treasure",
-            ctx =>
+            async ctx =>
             {
                 var source = (ctx.Source as Permanent) ?? abilitySource;
                 var controller = ctx.You(source); // CR 113.8
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
 
                 // "Then if there are no charge counters on ~, create a
                 // Treasure token." (CR 605 conditional tail-clause —
@@ -173,8 +173,6 @@ public static class ReckonerBankbusterFactory
                 {
                     TokenFactory.CreateTreasure(controller, ResolvingGame.Zones(ctx, zoneService));
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         var activated = new ActivatedAbility(

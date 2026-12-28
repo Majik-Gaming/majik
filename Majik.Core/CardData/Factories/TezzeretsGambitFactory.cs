@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Implemented (v1)
 /// - Sorcery shape, mana cost {3}{U/P}, blue. No modes, no X, no targets.
 /// - <b>Resolve (CR 121.1)</b>: the caster draws two cards via
-///   <see cref="Fx.DrawCards"/> (each draw routes through the replacement bus;
+///   <see cref="Fx.DrawCardsAsync"/> (each draw routes through the replacement bus;
 ///   an empty library stamps the SBA loss flag — CR 704.5b).
 /// - <b>then proliferate (CR 701.34)</b>: after the draw, the engine's one
 ///   proliferate primitive, <see cref="Majik.Core.Primitives.Proliferate"/>:
@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Notes
 /// - <b>Replacement-effect draws</b>: covered to the extent
-///   <see cref="Fx.DrawCards"/> routes through the per-player replacement bus
+///   <see cref="Fx.DrawCardsAsync"/> routes through the per-player replacement bus
 ///   (same posture as Wild Guess / Concentrate).
 ///
 /// ## Rules citations
@@ -106,11 +106,11 @@ public static class TezzeretsGambitFactory
         {
             new Effect(
                 $"{CardName}: draw two cards.",
-                () =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
             new Majik.Core.Primitives.ProliferateEffect(
                 $"{CardName}: proliferate (CR 701.34).",

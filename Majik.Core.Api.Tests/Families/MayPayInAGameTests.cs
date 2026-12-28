@@ -29,7 +29,7 @@ public sealed class MayPayInAGameTests
     private static void Draw(TestGame game, Player player, int count)
     {
         using var scope = game.Game.EnterScope();
-        Fx.DrawCards(player, count);
+        Fx.DrawCardsForTests(player, count);
     }
 
     private static void Answer(TestGame game, Player player, bool answer, int times)

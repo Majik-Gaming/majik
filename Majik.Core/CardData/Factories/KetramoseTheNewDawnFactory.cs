@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   filtered to <c>ToZone == Exile</c> with
 ///   <c>FromZone ∈ {Graveyard, Battlefield}</c>, gated on it being the
 ///   controller's turn (<paramref name="isControllersTurn"/>). On resolution
-///   the controller draws a card (<see cref="Fx.DrawCards"/>) then loses 1
+///   the controller draws a card (<see cref="Fx.DrawCardsAsync"/>) then loses 1
 ///   life (<see cref="Fx.LoseLife"/>). Same event-driven exile trigger shape
 ///   as <see cref="SoulherderFactory"/>'s "creature exiled from the
 ///   battlefield" counter trigger.
@@ -239,12 +239,12 @@ public static class KetramoseTheNewDawnFactory
                 ? ReferenceEquals(active, controller)
                 : continuousEffects is null);
 
-        var drawAndLose = Effect.WithContext(
+        var drawAndLose = new Effect(
             $"{CardName}: draw a card and lose {LifeLossAmount} life",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
-                Fx.DrawCards(controller, DrawAmount);
+                await Fx.DrawCardsAsync(controller, DrawAmount, rc).ConfigureAwait(false);
                 Fx.LoseLife(controller, LifeLossAmount);
             });
 

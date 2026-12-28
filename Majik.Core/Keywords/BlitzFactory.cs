@@ -49,14 +49,14 @@ public static class BlitzFactory
         if (source == null) throw new ArgumentNullException(nameof(source));
 
         // CR 109.5, 603.10a: "you" is the controller the creature had as it died.
-        var diesEffect = Effect.WithContext(
+        var diesEffect = new Effect(
             "Blitz — when this creature dies, draw a card (CR 702.152b)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(source);
-                // CR 121.1 — draw a card. Routes through Fx.DrawCards so any
+                // CR 121.1 — draw a card. Routes through Fx.DrawCardsAsync so any
                 // active draw-replacement (e.g. Dredge) can intercept (CR 614).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
             });
 
         return new TriggeredAbility(

@@ -38,7 +38,7 @@ namespace Majik.Core.CardData.Factories;
 ///   caster controls no creature (CR 601.2g — an additional cost that can't be
 ///   paid makes the cast illegal).
 /// - <b>Resolve</b>: the caster draws two cards (CR 121.1) via
-///   <see cref="Fx.DrawCards"/> (per-draw replacement bus; empty library
+///   <see cref="Fx.DrawCardsAsync"/> (per-draw replacement bus; empty library
 ///   stamps the SBA loss flag — CR 704.5b — without throwing). No targets,
 ///   no token.
 ///
@@ -106,11 +106,11 @@ public static class CorruptedConvictionFactory
         {
             new Effect(
                 $"{CardName}: draw two cards.",
-                () =>
+                async rc =>
                 {
                     // CR 121.1 — draw 2. Replacement bus per-draw; empty
                     // library stamps the SBA loss flag (CR 704.5b).
-                    Fx.DrawCards(caster, DrawAmount);
+                    await Fx.DrawCardsAsync(caster, DrawAmount, rc).ConfigureAwait(false);
                 }),
         };
     }

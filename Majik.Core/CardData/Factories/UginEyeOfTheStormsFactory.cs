@@ -63,7 +63,7 @@ namespace Majik.Core.CardData.Factories;
 ///   the battlefield (<c>activeZones = Battlefield</c>). Shares the same
 ///   coloured-permanent exile body as the cast-this-spell trigger.
 /// - <b>+2: You gain 3 life and draw a card (CR 606 + CR 119.3 + CR 121)</b>:
-///   <see cref="Fx.GainLife"/> then <see cref="Fx.DrawCards"/> for the
+///   <see cref="Fx.GainLife"/> then <see cref="Fx.DrawCardsAsync"/> for the
 ///   controller, ordered (CR 608.2c).
 /// - <b>0: Add {C}{C}{C} (CR 606 + CR 605.1a / mana ability)</b>: adds three
 ///   colourless mana to the controller's pool via
@@ -172,11 +172,11 @@ public static class UginEyeOfTheStormsFactory
         // -- +2: You gain 3 life and draw a card. --------------------------
         // CR 606 (loyalty) + CR 119.3 (life) + CR 121 (draw). Ordered
         // (CR 608.2c).
-        ugin.AddAbility(new LoyaltyAbility(ugin, +2, ctx =>
+        ugin.AddAbility(new LoyaltyAbility(ugin, +2, async ctx =>
         {
             var controller = ctx.You(abilitySource);
             Fx.GainLife(controller, Plus2LifeGain);
-            Fx.DrawCards(controller, Plus2DrawCount);
+            await Fx.DrawCardsAsync(controller, Plus2DrawCount, ctx).ConfigureAwait(false);
         }));
 
         // -- 0: Add {C}{C}{C}. ---------------------------------------------

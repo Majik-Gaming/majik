@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -13,12 +14,14 @@ namespace Majik.Core.Keywords;
 /// A departed object still connives under its last controller (CR 608.2h).</summary>
 public static class ConniveAction
 {
-    public static async ValueTask ApplyNAsync(Permanent target, ObjectRef subject, int n)
+    public static async ValueTask ApplyNAsync(Permanent target, ObjectRef subject, int n, ResolutionContext context)
     {
         ArgumentNullException.ThrowIfNull(target);
         if (n <= 0 || ObjectViews.BattlefieldController(target, subject) is not { HasLost: false } controller) return;
 
-        Fx.DrawCards(controller, n);
+        await Fx.DrawCardsAsync(controller, n, context).ConfigureAwait(false);
+        // CR 800.4a — the controller may have conceded at the draw replacement.
+        if (controller.HasLost) return;
 
         // CR 701.50a, 701.50d. Choose all discards before moving any cards.
         var decisions = PlayerDecisions.Of(controller);

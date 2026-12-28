@@ -139,9 +139,9 @@ public static class HydroidKrasisFactory
         //    cards. Round down each time."
         // floor(X / 2) = X / 2 in integer arithmetic (CR 107.16 — round DOWN).
         // X is the triggering spell's own.
-        var castEffect = Effect.WithContext(
+        var castEffect = new Effect(
             $"{CardName}: gain half X life and draw half X cards, round down (CR 601.2i)",
-            rc =>
+            async rc =>
             {
                 var x = rc.ChosenX ?? 0;
                 var half = x / 2; // floor(X / 2)
@@ -149,7 +149,7 @@ public static class HydroidKrasisFactory
                 if (half > 0)
                 {
                     Fx.GainLife(controller, half);
-                    Fx.DrawCards(controller, half);
+                    await Fx.DrawCardsAsync(controller, half, rc).ConfigureAwait(false);
                 }
             });
 

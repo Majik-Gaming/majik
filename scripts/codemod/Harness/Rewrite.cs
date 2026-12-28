@@ -45,6 +45,7 @@ public enum SiteOutcome
 {
     Rewritten,
     Skipped,
+    Unrecognized,
 }
 
 /// <summary>One site of one file, as the report lists it.</summary>
@@ -115,6 +116,10 @@ public sealed class FileContext
     /// <summary>A site this rewrite recognises and leaves for a person, with the reason.</summary>
     public void Skipped(SyntaxNode site, string reason) =>
         _sites.Add((new SiteRecord(RelativePath, LineOf(site), SiteOutcome.Skipped, reason), []));
+
+    /// <summary>A matching site whose required edit the rewrite could not determine.</summary>
+    public void Unrecognized(SyntaxNode site, string reason) =>
+        _sites.Add((new SiteRecord(RelativePath, LineOf(site), SiteOutcome.Unrecognized, reason), []));
 
     /// <summary>
     /// Turns every site rewritten inside <paramref name="scope"/> into a skipped one: a rewrite that only learns

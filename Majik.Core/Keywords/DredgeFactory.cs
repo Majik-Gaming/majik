@@ -65,7 +65,7 @@ namespace Majik.Core.Keywords;
 /// it does not draw — milling from an empty / partially-empty library
 /// is not a draw from an empty library). However the empty-library
 /// marker DOES fire when the controller subsequently tries to draw with
-/// no cards left, captured by the next <see cref="Fx.DrawCards"/> call.
+/// no cards left, captured by the next <see cref="Fx.DrawCardsAsync"/> call.
 /// </para>
 ///
 /// <para>

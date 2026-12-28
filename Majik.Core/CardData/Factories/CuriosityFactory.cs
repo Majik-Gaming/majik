@@ -93,9 +93,9 @@ public static class CuriosityFactory
 
         // CR 119.1: "deals damage", not "combat damage", so the parent
         // DamageDealtEvent.
-        var drawEffect = Effect.WithContext(
+        var drawEffect = new Effect(
             $"{CardName}: enchanted creature dealt damage to an opponent; you may draw a card",
-            rc => DrawOne(rc.You(abilitySource)));
+            async rc => await DrawOneAsync(rc.You(abilitySource), rc).ConfigureAwait(false));
 
         var damageTrigger = new TriggeredAbility(
             source: card,
@@ -146,8 +146,8 @@ public static class CuriosityFactory
     /// notes the loss condition (CR 704.5b / 120.3). Mirrors
     /// <see cref="CombatResearchFactory"/>'s simple-draw shape.
     /// </summary>
-    private static void DrawOne(Player player)
+    private static async ValueTask DrawOneAsync(Player player, ResolutionContext rc)
     {
-        Fx.DrawCards(player, 1);
+        await Fx.DrawCardsAsync(player, 1, rc).ConfigureAwait(false);
     }
 }

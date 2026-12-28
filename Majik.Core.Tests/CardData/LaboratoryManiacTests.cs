@@ -107,7 +107,7 @@ public class LaboratoryManiacTests
         PutOnBattlefield(_alice, card);
 
         // Library is empty; alice has no replacement bus.
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCardsForTests(_alice, 1);
 
         drawn.Should().BeEmpty("no card to draw");
         _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
@@ -128,7 +128,7 @@ public class LaboratoryManiacTests
         PutOnBattlefield(_alice, card);
 
         // Library is empty.
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCardsForTests(_alice, 1);
 
         drawn.Should().BeEmpty("replacement cancelled the draw");
         _bob.HasLost.Should().BeTrue("opponent loses when Laboratory Maniac fires");
@@ -146,7 +146,7 @@ public class LaboratoryManiacTests
         var card = LaboratoryManiacFactory.Create(_alice, bus, new[] { _bob, _charlie });
         PutOnBattlefield(_alice, card);
 
-        Fx.DrawCards(_alice, 1);
+        Fx.DrawCardsForTests(_alice, 1);
 
         _bob.HasLost.Should().BeTrue();
         _charlie.HasLost.Should().BeTrue();
@@ -164,7 +164,7 @@ public class LaboratoryManiacTests
         var card = LaboratoryManiacFactory.Create(_alice, bus, opponents: null);
         PutOnBattlefield(_alice, card);
 
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCardsForTests(_alice, 1);
 
         drawn.Should().BeEmpty("replacement cancelled the draw");
         _alice.TriedToDrawFromEmptyLibrary.Should().BeFalse(
@@ -186,7 +186,7 @@ public class LaboratoryManiacTests
 
         FillLibrary(_alice, 3);
 
-        var drawn = Fx.DrawCards(_alice, 1);
+        var drawn = Fx.DrawCardsForTests(_alice, 1);
 
         drawn.Should().HaveCount(1, "library non-empty: normal draw path");
         _bob.HasLost.Should().BeFalse("win not triggered on normal draw");
@@ -206,7 +206,7 @@ public class LaboratoryManiacTests
 
         FillLibrary(_alice, 2);
 
-        var drawn = Fx.DrawCards(_alice, 3);
+        var drawn = Fx.DrawCardsForTests(_alice, 3);
 
         drawn.Should().HaveCount(2, "only 2 cards available in library");
         _bob.HasLost.Should().BeTrue(
@@ -232,7 +232,7 @@ public class LaboratoryManiacTests
         card.SetZone(ZoneType.Graveyard);
 
         // Empty library draw. Replacement self-gates on zone check.
-        Fx.DrawCards(_alice, 1);
+        Fx.DrawCardsForTests(_alice, 1);
 
         _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
             "Lab Maniac not on battlefield: normal CR 704.5b loss flag fires");
@@ -251,7 +251,7 @@ public class LaboratoryManiacTests
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 
-        Fx.DrawCards(_alice, 1);
+        Fx.DrawCardsForTests(_alice, 1);
 
         _alice.TriedToDrawFromEmptyLibrary.Should().BeTrue(
             "Lab Maniac in hand (not on battlefield): CR 704.5b fires normally");

@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Mode 1 — "discard up to two cards, then draw that many cards"</b>:
 ///   <see cref="DiscardChoice"/> discards up to two (CR 701.16),
 ///   returning the count actually discarded, then
-///   <see cref="Fx.DrawCards(Player, int)"/> draws exactly that many
+///   <see cref="Fx.DrawCardsAsync"/> draws exactly that many
 ///   (CR 120). An empty hand discards zero → draws zero (the "that many" is
 ///   the actual discard count, not the printed maximum). Empty library
 ///   mid-draw stamps the SBA-loss flag (CR 704.5b) without throwing.
@@ -200,6 +200,6 @@ public static class CatharticPyreFactory
             // CR 120 — "then draw that many cards." Draw exactly the number
             // actually discarded — NOT the printed maximum. Empty library
             // stamps the SBA-loss flag (CR 704.5b) without throwing.
-            Fx.DrawCards(you, discarded);
+            await Fx.DrawCardsAsync(you, discarded, rc).ConfigureAwait(false);
         });
 }

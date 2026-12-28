@@ -105,8 +105,17 @@ public static class OracleLoyaltyAbilityBinder
                 _ => 0,           // bare "0:" abilities
             };
 
-            Action effect = BuildEffect(body, controller, allPlayers);
-            built.Add(new LoyaltyAbility(permanent, loyaltyChange, effect));
+            var draw = DrawCards.Match(body);
+            if (draw.Success)
+            {
+                var count = WordToInt(draw.Groups["n"].Value);
+                built.Add(new LoyaltyAbility(permanent, loyaltyChange, async rc =>
+                    await Fx.DrawCardsAsync(controller, count, rc).ConfigureAwait(false)));
+            }
+            else
+            {
+                built.Add(new LoyaltyAbility(permanent, loyaltyChange, BuildEffect(body, controller, allPlayers)));
+            }
         }
         return built;
     }
@@ -161,14 +170,6 @@ public static class OracleLoyaltyAbilityBinder
     private static Action BuildEffect(string body, Player controller,
         IReadOnlyList<Player>? allPlayers)
     {
-        // "Draw N cards." / "Draw a card."
-        var mDraw = DrawCards.Match(body);
-        if (mDraw.Success)
-        {
-            var n = WordToInt(mDraw.Groups["n"].Value);
-            return () => DrawCards_(controller, n);
-        }
-
         // "Each opponent loses N life." — opponents are not resolvable from
         // a single-controller scope; v1 registers a no-op so the loyalty
         // change still fires. A future slice will thread AllPlayers through.
@@ -246,6 +247,5 @@ public static class OracleLoyaltyAbilityBinder
         return () => { };
     }
 
-    private static void DrawCards_(Player player, int n) => Fx.DrawCards(player, n);
 
 }

@@ -64,7 +64,7 @@ namespace Majik.Core.CardData.Factories;
 ///   controller's own Draw step (<see cref="Triggers.OnStepBegin"/>), gated on
 ///   level &gt;= 3. On resolution it counts opponents (read from the live
 ///   context) with ≤1 card in hand and draws that many additional cards
-///   (<see cref="Fx.DrawCards"/>).
+///   (<see cref="Fx.DrawCardsAsync"/>).
 ///
 /// ## Deferred (v1 gaps — shared with the Class / discard family)
 /// - <b>ETB discard choice</b>: deterministic (discard one nonland if able,
@@ -241,13 +241,13 @@ public static class BanditsTalentFactory
         // ----------------------------------------------------------------
         var drawStepEffect = new Effect(
             $"{CardName}: draw an additional card per opponent with ≤1 card in hand",
-            ctx =>
+            async ctx =>
             {
                 // CR 717.2 — the Level-3 ability is inactive below level 3.
                 // Re-checked in the body (in addition to the trigger's
                 // interveningIf) so a directly-resolved effect still respects
                 // the level gate.
-                if (classState.CurrentLevel < 3) return ValueTask.CompletedTask;
+                if (classState.CurrentLevel < 3) return;
 
                 // CR 603.3a (#4225): "you" is the ability's controller at resolution.
                 var controller = ctx.You(abilitySource);
@@ -256,10 +256,8 @@ public static class BanditsTalentFactory
 
                 if (extra > 0)
                 {
-                    Fx.DrawCards(controller, extra);
+                    await Fx.DrawCardsAsync(controller, extra, ctx).ConfigureAwait(false);
                 }
-
-                return ValueTask.CompletedTask;
             });
 
         var drawStepTrigger = new TriggeredAbility(

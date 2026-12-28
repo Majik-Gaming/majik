@@ -174,7 +174,7 @@ public static class TeferiTimeRavelerFactory
                 // Draw a card (no shuffle/loss-by-empty-library handling here;
                 // the engine's draw pipeline picks that up elsewhere).
                 var drawer = rc.You(abilitySource);
-                Fx.DrawCards(drawer, 1);
+                await Fx.DrawCardsAsync(drawer, 1, rc).ConfigureAwait(false);
             },
             legacyTargets: () => targetResolver?.Invoke()));
         return teferi;

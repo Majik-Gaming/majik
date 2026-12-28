@@ -58,16 +58,16 @@ public static class VaultbornTyrantFactory
             return entering.Power >= PowerThreshold;
         });
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: gain {LifeGain} life and draw a card",
-            ctx =>
+            async ctx =>
             {
                 var controller = ctx.You(abilitySource);
                 // CR 119.3 — gain 3 life.
                 Fx.GainLife(controller, LifeGain);
                 // CR 121.1 — draw a card (routes through the replacement bus +
                 // empty-library SBA flag, CR 120.3 / 704.5b).
-                Fx.DrawCards(controller, 1);
+                await Fx.DrawCardsAsync(controller, 1, ctx).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

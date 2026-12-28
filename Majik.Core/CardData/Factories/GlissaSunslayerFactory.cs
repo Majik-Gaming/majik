@@ -166,7 +166,7 @@ public static class GlissaSunslayerFactory
                 switch (chosenMode)
                 {
                     case ModeDrawLose:
-                        ExecuteDrawLose(controller);
+                        await ExecuteDrawLoseAsync(controller, ctx).ConfigureAwait(false);
                         break;
                     case ModeDestroyEnchantment:
                         await ExecuteDestroyEnchantmentAsync(trigger, ctx).ConfigureAwait(false);
@@ -247,9 +247,9 @@ public static class GlissaSunslayerFactory
     /// empty library flags the player for state-based loss (CR 704.5b) and
     /// the life loss runs regardless of whether the draw succeeded.
     /// </summary>
-    private static void ExecuteDrawLose(Player controller)
+    private static async ValueTask ExecuteDrawLoseAsync(Player controller, ResolutionContext rc)
     {
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
 
         Fx.LoseLife(controller, LifeLoss);
     }

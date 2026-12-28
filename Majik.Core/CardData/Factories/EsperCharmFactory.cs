@@ -208,12 +208,12 @@ public static class EsperCharmFactory
         });
 
     private static IEffect BuildDrawTwoEffect(Player caster) =>
-        new Effect($"{CardName} — draw two cards", () =>
+        new Effect($"{CardName} — draw two cards", async rc =>
         {
             // CR 121.1 — "Draw two cards." Two simple top-of-library draws.
             // Empty library mid-draw flags the player for the loss SBA
             // (CR 704.5c) — same draw body as IzzetCharmFactory's loot mode.
-            Fx.DrawCards(caster, 2);
+            await Fx.DrawCardsAsync(caster, 2, rc).ConfigureAwait(false);
         });
 
     private static IEffect BuildTargetDiscardEffect(

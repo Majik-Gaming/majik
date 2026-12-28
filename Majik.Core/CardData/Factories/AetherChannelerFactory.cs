@@ -153,7 +153,7 @@ public static class AetherChannelerFactory
                         break;
 
                     case ModeDraw:
-                        ExecuteDraw(controller);
+                        await ExecuteDrawAsync(controller, ctx).ConfigureAwait(false);
                         break;
                 }
             });
@@ -261,8 +261,8 @@ public static class AetherChannelerFactory
     /// Mode 2 — Draw a card (CR 121.1). Moves the top card of the controller's
     /// library to hand; empty library flags the SBA loss (CR 704.5b).
     /// </summary>
-    private static void ExecuteDraw(Player controller)
+    private static async ValueTask ExecuteDrawAsync(Player controller, ResolutionContext rc)
     {
-        Fx.DrawCards(controller, 1);
+        await Fx.DrawCardsAsync(controller, 1, rc).ConfigureAwait(false);
     }
 }

@@ -145,7 +145,7 @@ public static class RaffineSchemingSeerFactory
                 // Assault etc.) doesn't over-count X, and never a captured
                 // build-time count. 0 ⇒ Fx.Connive no-ops.
                 var x = rc.Game?.TurnState?.AttackersDeclaredThisCombat ?? 0;
-                await Fx.ConniveAsync(target, target.Ref, x).ConfigureAwait(false);
+                await Fx.ConniveAsync(target, target.Ref, x, rc).ConfigureAwait(false);
             });
 
         trigger = new TriggeredAbility(
