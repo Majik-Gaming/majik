@@ -12,6 +12,7 @@ internal sealed class DefinitionSchema
     private static readonly Lazy<DefinitionSchema> Engine = new(() => new(typeof(CardDefinition).Assembly.GetTypes()));
     private readonly ConcurrentDictionary<Type, Lazy<DefinitionShape>> _shapes = new();
     private readonly ConcurrentDictionary<Type, Lazy<FrozenDictionary<string, Type>>> _tags = new();
+    private readonly ConcurrentDictionary<(Type Slot, Type Wire), Type> _scalarTypes = new();
 
     internal static DefinitionSchema Shared => Engine.Value;
     internal FrozenSet<Type> Types { get; }
@@ -80,18 +81,23 @@ internal sealed class DefinitionSchema
         return tag.StartsWith(prefix, StringComparison.Ordinal) ? tag[prefix.Length..] : tag;
     }
 
-    private readonly ConcurrentDictionary<(Type Slot, Type Wire), Type> _scalarTypes = new();
-
     internal Type? ScalarType(Type slot, Type wire)
     {
         // A string in a polymorphic slot is a tag, and a number can identify one nested scalar.
         if (wire == typeof(string))
             return IsRecord(slot) && Get(slot).Scalar?.Type == wire ? slot : null;
-        var type = _scalarTypes.GetOrAdd((slot, wire), key => Types
-            .Where(candidate => (candidate == key.Slot || candidate.DeclaringType == key.Slot)
+        var type = _scalarTypes.GetOrAdd((slot, wire), key =>
+        {
+            var candidates = Types.Where(candidate => (candidate == key.Slot || candidate.DeclaringType == key.Slot)
                 && IsRecord(candidate) && candidate.IsDefined(typeof(DefinitionScalarAttribute), false)
-                && Get(candidate).Scalar?.Type == key.Wire)
-            .SingleOrDefault() ?? typeof(void));
+                && Get(candidate).Scalar?.Type == key.Wire).ToArray();
+            return candidates.Length switch
+            {
+                0 => typeof(void),
+                1 => candidates[0],
+                _ => throw Error(key.Slot, "more than one record uses the same scalar token here; keep a tag on one of them"),
+            };
+        });
         return type == typeof(void) ? null : type;
     }
 

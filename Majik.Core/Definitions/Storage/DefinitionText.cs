@@ -3,6 +3,7 @@ using System.Text.Json;
 
 namespace Majik.Core.Definitions.Storage;
 
+/// <summary>The versioned definition text read from a bounded UTF-8 span.</summary>
 internal static partial class DefinitionText
 {
     internal static CardDefinition Read(ReadOnlySpan<byte> bytes, string classKey, string name) =>
@@ -141,9 +142,7 @@ internal static partial class DefinitionText
                     throw Problem($"repeated {type.Name} flag '{symbol}'");
                 Pop();
             }
-            if (names.Count == 0)
-                throw Problem($"expected at least one {type.Name} flag");
-            return Enum.Parse(type, string.Join(", ", names));
+            return names.Count == 0 ? Enum.ToObject(type, 0) : Enum.Parse(type, string.Join(", ", names));
         }
 
         private string EnumName(Type type)

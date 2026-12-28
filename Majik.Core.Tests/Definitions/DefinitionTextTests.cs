@@ -3,6 +3,10 @@ using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
+using Majik.Core.Players;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.Core.Layers;
 using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
@@ -67,13 +71,13 @@ public sealed class DefinitionTextTests
     [Fact]
     public void ReadsExplicitDefaultsAndNormalizesConditionFirst()
     {
-        var body = Body.Replace(""" "abilities":[] """.Trim(), """ "abilities":[],"spell":null """.Trim(), StringComparison.Ordinal);
+        var body = Body.Replace("\"abilities\":[]", "\"abilities\":[],\"spell\":null", StringComparison.Ordinal);
         var input = Encoding.UTF8.GetBytes(Header + body + "}");
         var value = DefinitionText.Read(input, "TestCard", "Test Card");
         var rewritten = Encoding.UTF8.GetString(DefinitionText.Write("TestCard", value));
         Assert.DoesNotContain("spell", rewritten, StringComparison.Ordinal);
         var timing = DefinitionText.ReadValue("""{"window":"AnyTime","limit":"None","conditionFirst":true}"""u8, typeof(TimingDef));
-        Assert.Equal(TimingDef.AnyTime, timing);
+        Assert.Same(TimingDef.AnyTime, timing);
         Assert.DoesNotContain("conditionFirst", Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(TimingDef), timing)),
             StringComparison.Ordinal);
     }
@@ -94,14 +98,22 @@ public sealed class DefinitionTextTests
     }
 
     [Fact]
-    public void ReadsTwoCardsConcurrently()
+    public async Task ReadsTwoCardsConcurrently()
     {
-        CardDefinition[] samples = [CardDefinition.Creature("One", "{W}", 1, 2), CardDefinition.Creature("Two", "{R}", 2, 1)];
-        Parallel.ForEach(samples, sample =>
+        CardDefinition first = CardDefinition.Creature("One", "{W}", 1, 2);
+        CardDefinition second = CardDefinition.Creature("Two", "{R}", 2, 1);
+        using var ready = new Barrier(2);
+        await Task.WhenAll(Read(first), Read(second));
+
+        Task Read(CardDefinition card)
         {
-            var key = sample.Name;
-            Assert.Equal(sample, DefinitionText.Read(DefinitionText.Write(key, sample), key, sample.Name));
-        });
+            var text = DefinitionText.Write(card.Name, card);
+            return Task.Run(() =>
+            {
+                ready.SignalAndWait();
+                Assert.Equal(card, DefinitionText.Read(text, card.Name, card.Name));
+            });
+        }
     }
 
     [Fact]
@@ -154,6 +166,72 @@ public sealed class DefinitionTextTests
             Assert.Equal(changed.Joins, copy.Joins);
             Assert.Equal(changed.Subjects, copy.Subjects);
         });
+    }
+
+    [Theory]
+    [InlineData(typeof(ManaCost), "2WU", "brace mana cost")]
+    [InlineData(typeof(PredefinedToken), "Unknown", "predefined token name")]
+    [InlineData(typeof(PlayerRef), "Someone", "symbolic defending player")]
+    public void RefusesBadScalarNames(Type slot, string value, string expected)
+    {
+        var text = Encoding.UTF8.GetBytes($"\"{value}\"");
+        var error = Assert.Throws<FormatException>(() => DefinitionText.ReadValue(text, slot));
+        Assert.Contains(expected, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void KeepsTheFixedCreatureTypePromptAndOtherPrompts()
+    {
+        const string prompt = "Choose a creature type.";
+        var fixedChoice = new AsEntersChoiceDef();
+        var custom = new AsEntersChoiceDef(ChoiceSlot.Creature, ObjectFilter.Any, prompt);
+        Distinct<FrameDef>(fixedChoice, custom, copy => Assert.Equal(prompt, Assert.IsType<AsEntersChoiceDef>(copy).Prompt));
+        Distinct<FrameDef>(custom, new AsEntersChoiceDef(ChoiceSlot.Creature, ObjectFilter.Any, "Choose a creature."),
+            copy => Assert.Equal(prompt, Assert.IsType<AsEntersChoiceDef>(copy).Prompt));
+    }
+
+    [Fact]
+    public void AChosenXUsesNoFixedCount()
+    {
+        var chosen = CostDef.TapPermanents.ChosenX("creatures");
+        var text = Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(CostDef), chosen));
+        Assert.DoesNotContain("count", text, StringComparison.Ordinal);
+        Assert.Equal(chosen, DefinitionText.ReadValue(Encoding.UTF8.GetBytes(text), typeof(CostDef)));
+        var error = Assert.Throws<FormatException>(() =>
+            DefinitionText.ReadValue("""{"noun":"creatures"}"""u8, typeof(CostDef.TapPermanents)));
+        Assert.Contains("count", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NestedWrappersBreakBeforeTheColumnLimit()
+    {
+        QuantityDef quantity = QuantityDef.Of(2);
+        for (var i = 0; i < 14; i++)
+            quantity = new QuantityDef.Negated(quantity);
+        var bytes = DefinitionText.WriteValue(typeof(QuantityDef), quantity);
+        Assert.All(Encoding.UTF8.GetString(bytes).Split('\n'), line => Assert.InRange(line.Length, 0, 110));
+        Assert.Equal(quantity, DefinitionText.ReadValue(bytes, typeof(QuantityDef)));
+    }
+
+    [Fact]
+    public void DiagnosticsCountUtf8Bytes()
+    {
+        var text = Header.Replace("Test Card", "Café", StringComparison.Ordinal) + """{"layout":"Normal","faces":[null]}}""";
+        var offset = Encoding.UTF8.GetByteCount(text.AsSpan(0, text.IndexOf("null", StringComparison.Ordinal)));
+        var error = Assert.Throws<FormatException>(() => DefinitionText.Read(Encoding.UTF8.GetBytes(text), "TestCard", "Café"));
+        Assert.Contains($"faces[0], byte {offset}", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FlagsUseNamesAndRejectUnknownBits()
+    {
+        var slot = typeof(TriggerCountObjects);
+        var flags = TriggerCountObjects.Artifact | TriggerCountObjects.Creature;
+        Assert.Equal("""["Artifact", "Creature"]""" + "\n", Encoding.UTF8.GetString(DefinitionText.WriteValue(slot, flags)));
+        Assert.Equal(flags, DefinitionText.ReadValue("""["Artifact", "Creature"]"""u8, slot));
+        Assert.Equal((TriggerCountObjects)0, DefinitionText.ReadValue("[]"u8, slot));
+        Assert.Throws<FormatException>(() => DefinitionText.ReadValue("""["Artifact", "Unknown"]"""u8, slot));
+        Assert.Throws<InvalidOperationException>(() => DefinitionText.WriteValue(slot, (TriggerCountObjects)256));
     }
 
     private static void Distinct<T>(T original, T different, Action<T> check)

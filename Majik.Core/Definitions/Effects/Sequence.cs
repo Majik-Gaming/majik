@@ -42,6 +42,7 @@ public abstract partial record EffectDef
             Steps = steps;
         }
 
+        [DefinitionDerived("Instructions projects the steps with their joins and subjects.", typeof(Instructions))]
         public Seq<EffectDef> Steps { get; }
 
         public override int? DescribeBorrowedTarget() => Steps[0].DescribeBorrowedTarget();

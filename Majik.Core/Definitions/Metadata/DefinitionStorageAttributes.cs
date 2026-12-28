@@ -12,11 +12,12 @@ internal sealed class DefinitionMemberAttribute(string? name = null) : Attribute
     public string? Name { get; } = name;
 }
 
-/// <summary>Documents stored state that construction recovers from the semantic members.</summary>
+/// <summary>Documents state that construction recovers from the semantic members, optionally for one variant.</summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property)]
-internal sealed class DefinitionDerivedAttribute(string reason) : Attribute
+internal sealed class DefinitionDerivedAttribute(string reason, Type? forVariant = null) : Attribute
 {
     public string Reason { get; } = reason;
+    public Type? ForVariant { get; } = forVariant;
 }
 
 /// <summary>Identifies a runtime-only variant of a type shared with definition data.</summary>

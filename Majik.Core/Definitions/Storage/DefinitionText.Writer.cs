@@ -87,8 +87,11 @@ internal static partial class DefinitionText
     {
         if (Enum.GetName(type, value) is { } name)
             return new Literal(Quote(name));
+        var flags = type.IsDefined(typeof(FlagsAttribute), false);
+        if (flags && value.ToString("D") == "0")
+            return new Group('[', []);
         var parts = Enum.Format(type, value, "F").Split(", ", StringSplitOptions.None);
-        if (!type.IsDefined(typeof(FlagsAttribute), false) || parts.Any(part => !Enum.IsDefined(type, part)))
+        if (!flags || parts.Any(part => !Enum.IsDefined(type, part)))
             throw DefinitionSchema.Error(type, $"'{value}' contains an unnamed enum value");
         return new Group('[', parts.Select(part => new Cell(null, new Literal(Quote(part)))).ToArray());
     }
@@ -162,18 +165,23 @@ internal static partial class DefinitionText
             column++;
 
             // Keep a wrapper beside the collection it names, including the tag of a one-member variant.
-            if (!inline && (Cells is [{ Value: Group }] || Cells is [{ Name: TagMember }, { Value: Group }]))
+            var tagged = Cells is [{ Name: TagMember }, { Value: Group }];
+            var fold = tagged || Cells is [{ Value: Group }];
+            if (!inline && fold)
             {
-                if (Cells.Count == 2)
+                var lead = tagged ? Cells[0].PrefixWidth + Cells[0].Value.Width + 2 : 0;
+                var child = Cells[^1];
+                if (column + lead + child.PrefixWidth + 1 <= Columns)
                 {
-                    var tag = Cells[0];
-                    tag.Render(text, indent, column, 0);
-                    text.Append(", ");
-                    column += tag.PrefixWidth + tag.Value.Width + 2;
+                    if (tagged)
+                    {
+                        Cells[0].Render(text, indent, column, 0);
+                        text.Append(", ");
+                    }
+                    child.Render(text, indent, column + lead, reserve + 1);
+                    text.Append(close);
+                    return;
                 }
-                Cells[^1].Render(text, indent, column, reserve + 1);
-                text.Append(close);
-                return;
             }
 
             // Wrap simple lists across lines. Nesting a list of records still gives each record its own line.
@@ -186,7 +194,9 @@ internal static partial class DefinitionText
                 if (i > 0)
                     text.Append(',');
 
-                if (!inline && (i == 0 || !scalarList || column + 2 + cell.Value.Width + tail > Columns))
+                var tagFits = i == 0 && cell.Name == TagMember
+                    && column + cell.PrefixWidth + cell.Value.Width + tail <= Columns;
+                if (!inline && !tagFits && (i == 0 || !scalarList || column + 2 + cell.Value.Width + tail > Columns))
                     text.Append('\n').Append(' ', column = indent + 2);
                 else if (i > 0)
                 {
