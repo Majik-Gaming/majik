@@ -23,7 +23,10 @@ internal static class EntrantGrowthLineGame
         var you = game.Alice;
         var fixture = CardDefinition.Creature("Fixture Source", "", 3, 3);
         if (frame is not null) fixture.WithAbility(frame);
-        var source = (Permanent)game.Place(you, (Card)DefinitionBuild.Build(fixture.Build(), you));
+        var bearer = (Card)DefinitionBuild.Build(fixture.Build(), you);
+        var source = (Permanent)(printed.When is TriggerDef.WatchedEntersOrDies
+            ? game.Enter(you, bearer)
+            : game.Place(you, bearer));
         return Play(game, you, source, printed, doubled, sourceLeaves);
     }
 

@@ -6,6 +6,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -20,7 +21,10 @@ internal sealed class SelfEvolvesEventGame : TriggerEventGame
     internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
     {
         // An ordinary placement on the source does not evolve it (CR 702.100b).
+        var waiting = game.Services.Triggers.PendingCount;
         CountersService.Add(source, CounterType.PlusOnePlusOne);
+        Assert.Equal(waiting, game.Services.Triggers.PendingCount);
+        CountersService.Remove(source, CounterType.PlusOnePlusOne);
         var evolve = Evolve.Build(source, you);
         source.AddAbility(evolve);
         game.Services.Triggers.RegisterTriggeredAbility(evolve);
@@ -28,6 +32,8 @@ internal sealed class SelfEvolvesEventGame : TriggerEventGame
         game.Enter(you, (Card)DefinitionBuild.Build(entrant, you));
         game.Services.Triggers.PutPendingTriggersOnStack(you);
         await CounterAbilityGame.ResolveTop(game);
+        // Evolve already placed its counter. The instruction's watcher measures only the queued effect.
+        CountersService.Remove(source, CounterType.PlusOnePlusOne);
         var expected = watch();
         await game.ResolveAsync();
         expected(1);

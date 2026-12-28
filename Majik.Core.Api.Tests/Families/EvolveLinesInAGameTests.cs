@@ -17,6 +17,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 [PlaysFamily(EvolveKeywordFamily.FamilyName, GroupEvolveGrantFamily.FamilyName,
     CounterRegenerationFamily.FamilyName)]
 public sealed class EvolveLinesInAGameTests

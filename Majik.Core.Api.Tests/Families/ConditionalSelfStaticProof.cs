@@ -45,12 +45,20 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
 
     protected override CardEntity Host(LineReading node) => new()
     {
-        Name = node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer,
+        Name = HostName(node),
         TypeLine = "Creature — Bird",
         // An animation is read only off a card that says, as reminder text, that it loses its other creature types.
         OracleText = ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
             ? Family.TryRender(node) + " (It loses all other creature types.)" : null,
     };
+
+    private static string HostName(LineReading node)
+    {
+        if (ConditionalSelfStaticFamily.Parse(node.Parameters)?.Condition is { Length: > 0 } condition
+            && char.IsUpper(condition[0]) && condition.IndexOf(" has ", StringComparison.Ordinal) is > 0 and var verb)
+            return condition[..verb];
+        return node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer;
+    }
 
     // "You control your commander" needs a Commander game (CR 903.3).
     public override Scene NewScene() => new([["Isamaru, Hound of Konda"], ["Isamaru, Hound of Konda"]]);
