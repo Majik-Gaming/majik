@@ -188,6 +188,60 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
     }
 
     [Theory]
+    [InlineData(-1)]
+    [InlineData(0)]
+    public async Task InlinePowerComparisonUsesTheNegativeOrZeroLastKnownPower(int power)
+    {
+        using var game = NewGame(false);
+        var you = game.Alice;
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Gurgling Anointer"));
+        source.DefinePowerToughnessModifier(power < 0
+            ? new PowerToughnessModifier(static _ => -2, static _ => 0)
+            : new PowerToughnessModifier(static _ => -1, static _ => 0));
+        var zero = game.Place(you, "Ornithopter", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([zero]);
+
+        DiesDrawProof.Kill(game, source);
+        await game.ResolveAsync();
+
+        Assert.Equal(power < 0 ? ZoneType.Graveyard : ZoneType.Battlefield, zero.Zone);
+        Assert.Equal(power < 0 ? 0 : 1, game.Script(you).TargetRequestsSeen.Count);
+    }
+
+    [Fact]
+    public void TwoAttackersCannotBothSpendTheSameReturn()
+    {
+        using var game = NewGame(false);
+        var you = game.Alice;
+        var first = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Unforgiving One"));
+        var second = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Unforgiving One"));
+        first.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        second.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var only = game.Place(you, "Walking Corpse", ZoneType.Graveyard);
+        var firstOffer = GraveyardReturnPolicy.AttackOffers(first);
+        var secondOffer = GraveyardReturnPolicy.AttackOffers(second);
+        Assert.Same(only, Assert.Single(firstOffer).Card);
+        Assert.Same(only, Assert.Single(secondOffer).Card);
+
+        HashSet<ICard>? reserved = null;
+        Assert.True(GraveyardReturnPolicy.ReserveBest(firstOffer, ref reserved) > 0);
+        Assert.Equal(0, GraveyardReturnPolicy.ReserveBest(secondOffer, ref reserved));
+    }
+
+    [Fact]
+    public void ACombatDamageBoundRequiresItsFiring()
+    {
+        using var game = NewGame(false);
+        var you = game.Alice;
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, Warsinger));
+        var trigger = Assert.Single(source.Abilities.OfType<TriggeredAbility>());
+        var target = Assert.Single(trigger.TargetRequests).Spec;
+        var choiceWithoutFiring = new TargetChooser(you, source);
+
+        Assert.Throws<InvalidOperationException>(() => TargetEvaluator.Pool(target, game.Context(you), choiceWithoutFiring));
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task SeekOutGrowsTheAttackerBeforeTheReturnOffer(bool fourSeats)
@@ -301,14 +355,16 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
         Assert.Equal((count + 1) / 2, offered.Count);
         Assert.Equal(expected.Cast<Card>().Select(card => card.Ref), offered.Cast<Card>().Select(card => card.Ref));
 
-        output.WriteLine($"{count} candidates, {offered.Count} admitted. Fixed {Bytes(fixedBound)}, live {Bytes(live)} allocated bytes per offer.");
+        const int repetitions = 32;
+        var fixedBytes = AllocationMeasurement.MeasureBytes(() => OfferRepeatedly(fixedBound))
+            .ForGrowthBaseline("fixed graveyard offer");
+        var liveBytes = AllocationMeasurement.MeasureBytes(() => OfferRepeatedly(live))
+            .AtMost(fixedBytes + 512 * repetitions, "live bound allocation is independent of graveyard size");
+        output.WriteLine($"{count} candidates, {offered.Count} admitted. Fixed {fixedBytes / repetitions}, live {liveBytes / repetitions} allocated bytes per offer.");
 
-        long Bytes(TargetSpec spec)
+        void OfferRepeatedly(TargetSpec spec)
         {
-            const int repetitions = 32;
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < repetitions; i++) TargetEvaluator.Pool(spec, context, chooser);
-            return (GC.GetAllocatedBytesForCurrentThread() - before) / repetitions;
         }
     }
 

@@ -1488,6 +1488,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         }
 
         var attacks = new List<AttackerDeclaration>();
+        HashSet<ICard>? reservedReturns = null;
         foreach (var atk in eligibleAttackers)
         {
             if (holdBack.Contains(atk)) continue;
@@ -1497,8 +1498,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             // race), skip. Reach (lethal this turn) overrides. Two-ply
             // race-won also overrides — committing to the race is more
             // valuable than the trade we'd avoid.
-            if (pump is null && !reach && !raceWonLookahead && IsSuicidalAttack(atk, defenderCreatures)
-                && !GraveyardReturnPolicy.CoversAttacker(atk)) continue;
+            if (pump is null && !reach && !raceWonLookahead
+                && !GraveyardReturnPolicy.AllowAttack(atk, IsSuicidalAttack(atk, defenderCreatures), ref reservedReturns)) continue;
 
             attacks.Add(new AttackerDeclaration(atk, AimOf(atk)));
         }
@@ -1533,6 +1534,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         do
         {
             var stats = pump.Project([.. attacks.Select(attack => attack.Attacker)]);
+            HashSet<ICard>? reservedReturns = null;
             removed = attacks.RemoveAll(attack =>
             {
                 var defender = Domain.DomainEvents.CreatureAttacksEvent.DefendingPlayerOf(attack.DefendingPlayerOrPlaneswalker);
@@ -1543,10 +1545,11 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 foreach (var blocker in defender.Zones.Battlefield.CardsView.Creatures())
                 {
                     if (!BlockLegality.CanBlock(blocker, attack.Attacker, request.Effects)) continue;
-                    if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness)) return false;
+                    if (!DefenderWinsTrade(attack.Attacker, blocker, damage, toughness))
+                        return !GraveyardReturnPolicy.AllowAttack(attack.Attacker, false, ref reservedReturns);
                     losing = true;
                 }
-                return losing && !GraveyardReturnPolicy.CoversAttacker(attack.Attacker);
+                return !GraveyardReturnPolicy.AllowAttack(attack.Attacker, losing, ref reservedReturns);
             });
         } while (removed != 0 && attacks.Count != 0);
     }

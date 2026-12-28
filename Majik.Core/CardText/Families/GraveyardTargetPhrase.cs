@@ -119,6 +119,8 @@ internal static class GraveyardTargetPhrase
 
         var noun = max > 1 ? "cards" : "card";
         if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
+        // The live comparison needs subtype exclusion. The unbounded form also reads Survivors' Bond,
+        // which needs its own modal proof before that wording is claimed.
         if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)], allowSubtypeExclusion: live is not null) is not { } filter) return null;
         if (definedX is not null && (live is null || inline)) return null;
         var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;

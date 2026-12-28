@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -14,7 +15,7 @@ namespace Majik.Core.Targeting;
 /// whether the source is the card of a spell being cast or resolving (a spell
 /// can't target itself, CR 115.5) and the X announced for it (CR 601.2b).
 /// </summary>
-public record TargetChooser(Player Controller, object? Source = null, bool SourceIsSpell = false, int? X = null)
+public sealed record TargetChooser(Player Controller, object? Source = null, bool SourceIsSpell = false, int? X = null)
 {
     /// <summary>The spell object itself, when it is on the stack (CR 115.5: it
     /// can't target itself). Compared by object, not by card: a copy shares its
@@ -36,23 +37,17 @@ public record TargetChooser(Player Controller, object? Source = null, bool Sourc
     /// <summary>The source object when the ability entered the stack (CR 400.7, 707.10b).</summary>
     internal ObjectRef? SourceObject { get; init; }
 
-    internal int? EventAmount => this is EventAmountChooser eventChooser ? eventChooser.Amount : null;
+    internal int? EventAmount => (Self as TriggeredAbility)?.TriggeringAmount;
 
-    internal TargetChooser WithEventAmount(IReadOnlyList<TargetRequest?> requests, int? amount)
-    {
-        if (amount is { } measured)
-            for (var i = 0; i < requests.Count; i++)
-                if (requests[i]?.Filter is GraveyardManaValueSelector)
-                    return new EventAmountChooser(this, measured);
-        return this;
-    }
-
-    private sealed record EventAmountChooser : TargetChooser
-    {
-        internal EventAmountChooser(TargetChooser chooser, int amount) : base(chooser) => Amount = amount;
-
-        internal int Amount { get; }
-    }
+    internal static TargetChooser ForTrigger(TriggeredAbility trigger) =>
+        new(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
+        {
+            Self = trigger,
+            SourceObject = trigger.SourceObject,
+            ThatPlayer = trigger.TriggeringPlayer,
+            DefendingPlayer = trigger.DefendingPlayer,
+            TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
+        };
 }
 
 /// <summary>
@@ -168,6 +163,7 @@ public static class TargetEvaluator
 
     internal static IReadOnlyList<object> SelectGraveyard(ZoneSelector selector, SelectorView view, int? maximum = null)
     {
+        // The mana value is compared with the signed bound (CR 107.1b).
         if (maximum is < 0) return [];
         List<object>? selected = null;
         if (selector.IsOwnedGraveyard)

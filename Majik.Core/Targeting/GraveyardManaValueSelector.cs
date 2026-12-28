@@ -18,6 +18,9 @@ internal sealed record GraveyardManaValueSelector(ZoneSelector Basis, QuantityDe
     internal int ReadMaximum(GameContext? game, Players.Player controller, Cards.ICard? source, Cards.ObjectRef? sourceRef,
         int? eventAmount = null)
     {
+        if (Maximum is QuantityDef.TriggeringCombatDamage && eventAmount is null)
+            throw new InvalidOperationException("The graveyard target bound requires the firing's combat damage.");
+
         var resolution = new ResolutionContext(controller, null, game, [])
         {
             SourceCard = source,

@@ -46,7 +46,7 @@ public class TriggerManager
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
         ability.Definition is { Optional: false, FunctionsIn: ZoneType.Battlefield } frame
-        && (frame.Targets.Count == 0 || GraveyardReturnPolicy.ForecastsAttack(frame))
+        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
         && ability.OptionalPrompt is null
         && WatchesCombat(ability.Condition.EventType);
 
@@ -1569,10 +1569,8 @@ public class TriggerManager
                     if (requests.Count > 0)
                     {
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
-                            ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
-                            thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, requirementTotal: requirementTotal,
-                            division: ta.DamageDivision, triggeringSpellManaValue: ta.TriggeringSpellManaValue,
-                            defendingPlayer: ta.DefendingPlayer, triggeringAmount: ta.TriggeringAmount)
+                            ctx, agent, ta.Controller, ct, requirementTotal: requirementTotal,
+                            division: ta.DamageDivision, firing: ta)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1653,12 +1651,7 @@ public class TriggerManager
             if (trigger.HasModeTurnHistory) trigger.ApplyModeTurnHistory(reasons, TurnOf(trigger));
             return tagged
                 ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
-                    view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                    {
-                        SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
-                        DefendingPlayer = trigger.DefendingPlayer,
-                        TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
-                    }.WithEventAmount(trigger.TargetRequests, trigger.TriggeringAmount),
+                    view.AsSeenBy(controller), TargetChooser.ForTrigger(trigger),
                     announcement: true, reasons: reasons)
                 : reasons;
         }

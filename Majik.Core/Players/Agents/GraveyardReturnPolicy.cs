@@ -31,34 +31,44 @@ public static class GraveyardReturnPolicy
         return gains - frame.Costs.Sum(cost => cost.PointsGivenUp((Permanent)activation.Source));
     }
 
-    internal static bool ForecastsAttack(TriggeredAbilityDef frame) => frame is
+    /// <summary>The useful public returns this attack currently offers (CR 508.3a, 603.3d).</summary>
+    public static IReadOnlyList<(ICard Card, int Value)> AttackOffers(Permanent attacker)
     {
-        If: null, When: TriggerDef.AttacksSelf { While: null },
-        Effect: EffectDef.ReturnFromGraveyard { Who: Affected.Target, To: ReturnTo.Battlefield },
-        Targets: [{ Filter: GraveyardManaValueSelector
-            { Maximum: QuantityDef.SourcePower or QuantityDef.ModifiedCreatures } }],
-    };
-
-    /// <summary>The best public return an attack by this creature would offer at its current bound (CR 508.3a, 603.3d).</summary>
-    public static int AttackGain(Permanent attacker)
-    {
-        if (attacker.Controller is not { Game: { } game } you) return 0;
+        if (attacker.Controller is not { Game: { } game } you) return [];
         var triggers = game.Services.Triggers.CombatForecastTriggers;
         GameContext? context = null;
-        var best = 0;
+        List<(ICard Card, int Value)>? offers = null;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            if (!ReferenceEquals(trigger.Source, attacker) || trigger.Definition is not { } frame || !ForecastsAttack(frame)
+            if (!ReferenceEquals(trigger.Source, attacker) || trigger.Definition is not { HasLiveAttackReturn: true } frame
                 || !trigger.IsActiveFace() || !attacker.EffectiveAbilities.Contains(trigger)) continue;
             context ??= new GameContext(you, game.Players, you, game.TurnNumber, game.CurrentStep, game.Services.Stack);
             var targets = TargetEvaluator.Candidates(frame.Targets[0], context, new TargetChooser(you, attacker)
                 { SourceObject = attacker.Ref });
             var effect = (EffectDef.ReturnFromGraveyard)frame.Effect;
             foreach (var target in targets)
-                best = Math.Max(best, Value(effect, target, you));
+                if (target is ICard card && Value(effect, card, you) is > 0 and var value)
+                    (offers ??= []).Add((card, value));
         }
-        return best;
+        return offers ?? (IReadOnlyList<(ICard Card, int Value)>)[];
+    }
+
+    /// <summary>Credit the strongest eligible card still available to this attack plan once.</summary>
+    public static int ReserveBest(IReadOnlyList<(ICard Card, int Value)> offers, ref HashSet<ICard>? reserved,
+        int mustBeat = 0)
+    {
+        ICard? card = null;
+        var score = mustBeat;
+        for (var i = 0; i < offers.Count; i++)
+        {
+            var offer = offers[i];
+            if (offer.Value <= score || reserved?.Contains(offer.Card) == true) continue;
+            (card, score) = offer;
+        }
+        if (card is null) return 0;
+        (reserved ??= new HashSet<ICard>(ReferenceEqualityComparer.Instance)).Add(card);
+        return score;
     }
 
     /// <summary>Find the return that acts on this target, including one beside a targetless instruction.</summary>
@@ -72,10 +82,12 @@ public static class GraveyardReturnPolicy
         return null;
     }
 
-    internal static bool CoversAttacker(Permanent attacker)
+    internal static bool AllowAttack(Permanent attacker, bool losing, ref HashSet<ICard>? reserved)
     {
-        var gain = AttackGain(attacker);
-        return gain > 0 && gain > CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(attacker);
+        var offers = AttackOffers(attacker);
+        if (offers.Count == 0) return !losing;
+        var cost = losing ? CreatureSacrificeActivationPolicy.PointsPerCard + SacrificeTradePolicy.CardValue(attacker) : 0;
+        return ReserveBest(offers, ref reserved, cost) > 0 || !losing;
     }
 
     /// <summary>A card is useful even at mana value zero. A second legend on the battlefield will not stay (CR 704.5j), and

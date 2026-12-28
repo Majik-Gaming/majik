@@ -33,7 +33,8 @@ internal static class TableAttacks
 
         var memo = new BlockLegalityMemo();
         var pump = AttackerPumpForecast.For(self);
-        var free = eligible.Where(c => pump is not null || OpponentThreat.AttackDamage(c) > 0).ToList();
+        var free = eligible.Where(c => pump is not null || OpponentThreat.AttackDamage(c) > 0
+            || GraveyardReturnPolicy.AttackOffers(c).Count > 0).ToList();
         var declared = new List<(Permanent Attacker, Player Defender)>();
         var finished = new HashSet<Player>(ReferenceEqualityComparer.Instance);
 
@@ -60,6 +61,9 @@ internal static class TableAttacks
         }
 
         var rewards = AttackRewardPolicy.ByDefender(ctx, self);
+        HashSet<ICard>? committedReturns = null;
+        foreach (var attack in declared)
+            GraveyardReturnPolicy.ReserveBest(GraveyardReturnPolicy.AttackOffers(attack.Attacker), ref committedReturns);
         var top = ranked[0].Score;
         var open = ranked.Where(r => !finished.Contains(r.Opponent)).ToList();
         while (free.Count > 0 && open.Count > 0)
@@ -70,7 +74,7 @@ internal static class TableAttacks
                 var opponent = open[i].Opponent;
                 var (plan, score) = CombatSearch.FindBestAttackPlan(
                     self, opponent, free.Where(a => MayAttack(a, opponent)).ToList(), weights, workBudget,
-                    accompanied: declared.Count > 0);
+                    accompanied: declared.Count > 0, committedReturns: committedReturns);
                 if (plan.Attackers.Count == 0) continue;
                 var reward = rewards?.GetValueOrDefault(opponent) ?? 0;
                 // Combat pressure is relative to the defender. The token's value is to the attacker.
@@ -81,6 +85,8 @@ internal static class TableAttacks
             if (best is not { } chosen) break;
             var defender = open[chosen.Index].Opponent;
             declared.AddRange(chosen.Plan.Attackers.Select(a => (a.Attacker, defender)));
+            foreach (var attack in chosen.Plan.Attackers)
+                GraveyardReturnPolicy.ReserveBest(GraveyardReturnPolicy.AttackOffers(attack.Attacker), ref committedReturns);
             free.RemoveAll(c => chosen.Plan.Attackers.Any(a => ReferenceEquals(a.Attacker, c)));
             open.RemoveAt(chosen.Index);
         }

@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
@@ -138,12 +139,12 @@ public static class TargetCollection
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
         IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null,
-        Player? defendingPlayer = null, TargetCeilings? ceilings = null, int? triggeringAmount = null) =>
+        Player? defendingPlayer = null, TargetCeilings? ceilings = null, TriggeredAbility? firing = null) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
             payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue,
-            defendingPlayer, ceilings, triggeringAmount);
+            defendingPlayer, ceilings, firing);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible, TargetCeilings? Ceilings = null);
@@ -175,7 +176,7 @@ public static class TargetCollection
         int? triggeringSpellManaValue = null,
         Majik.Core.Players.Player? defendingPlayer = null,
         TargetCeilings? ceilings = null,
-        int? triggeringAmount = null)
+        TriggeredAbility? firing = null)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -194,7 +195,7 @@ public static class TargetCollection
         var boundary = throwOnInsufficient ? DepartureBoundary.Action : DepartureBoundary.Trigger;
         var sourceCard = (card ?? labelSource) as Card;
         var proposedSource = sourceCard?.Ref;
-        var who = new TargetChooser(controller, card ?? labelSource,
+        var who = firing is not null ? TargetChooser.ForTrigger(firing) : new TargetChooser(controller, card ?? labelSource,
             SourceIsSpell: throwOnInsufficient && verb == "cast" && card != null, X: announcedX)
         {
             ThatPlayer = thatPlayer,
@@ -203,12 +204,8 @@ public static class TargetCollection
             TriggeringSpellManaValue = triggeringSpellManaValue,
         };
 
-        if (requests is not null)
-        {
-            who = who.WithEventAmount(requests, triggeringAmount);
-            if ((ceilings ??= TargetCeilings.Bind(requests, ctx, who)) is { } boundCeilings)
-                requests = boundCeilings.Apply(requests);
-        }
+        if (requests is not null && (ceilings ??= TargetCeilings.Bind(requests, ctx, who)) is { } boundCeilings)
+            requests = boundCeilings.Apply(requests);
 
         IReadOnlyList<DamageAllocation>? division = null;
         LiveTargets? current = null;
