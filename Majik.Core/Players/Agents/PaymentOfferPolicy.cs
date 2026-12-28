@@ -56,9 +56,7 @@ public static class PaymentOfferPolicy
 
             case UnpaidConsequence.SpellCountered:
                 if (hasOther) return false;
-                if (offer.AtStake is Majik.Core.Spells.ISpell spell)
-                    return mana <= ManaValue(spell.Card) + 2;
-                return mana <= 2;
+                return KeepsFromCounter(mana, (offer.AtStake as Majik.Core.Spells.ISpell)?.Card);
 
             case UnpaidConsequence.SacrificePermanent:
                 // A permanent kept by a discard: keep it while the hand pays.
@@ -130,6 +128,9 @@ public static class PaymentOfferPolicy
                 || sources.CanPayWithAnySource(cost.Combine(price), spend, card) != ManaAffordability.Payable);
         });
     }
+
+    /// <summary>Whether a bot pays this much mana to keep a spell, or an ability when <paramref name="spell"/> is null.</summary>
+    internal static bool KeepsFromCounter(int mana, ICard? spell) => mana <= (spell is null ? 0 : ManaValue(spell)) + 2;
 
     private static int ManaValue(ICard card) => PrintedCost(card).TotalValue;
 

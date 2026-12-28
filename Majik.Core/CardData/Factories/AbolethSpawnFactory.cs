@@ -14,20 +14,10 @@ namespace Majik.Core.CardData.Factories;
 /// Named-card factory for Aboleth Spawn (Commander Legends: Battle for
 /// Baldur's Gate, {3}{U}{U}).
 ///
-/// Creature — Fish Horror 4/3. Oracle text (Scryfall, verified):
-///   "Flash
-///    Ward {1}
-///    When Aboleth Spawn enters, gain control of target creature an
-///    opponent controls until end of turn. Untap that creature. It gains
-///    haste until end of turn."
-///
 /// ## Implemented (v1)
 /// - 4/3 Creature — Fish Horror at {3}{U}{U}.
-/// - <b>Flash (CR 702.8)</b> + <b>Ward {1} (CR 702.21)</b> as
-///   <see cref="KeywordAbility"/> markers. Flash gates instant-speed
-///   casting; Ward is a keyword-surface marker only (same posture as
-///   Kappa Cannoneer / Tolarian Terror — the spell-resolution Ward
-///   consultation is a deferred cross-factory gap).
+/// - <b>Flash (CR 702.8)</b> gates instant-speed casting.
+///   The deck builder reads the printed ward cost and binds its trigger (CR 702.21a).
 /// - <b>ETB triggered ability (CR 603.6a)</b>: declares a 1..1 "target
 ///   creature an opponent controls" <see cref="TargetRequest"/>
 ///   (<see cref="BotIntent.Removal"/> — same intent the bot uses for any
@@ -56,10 +46,6 @@ namespace Majik.Core.CardData.Factories;
 ///   here; the printed "steal + swing" tempo line collapses to "untap +
 ///   haste EOT" until a duration-aware control swap lands (sibling gap
 ///   to Threaten / Act of Treason which currently use the same posture).
-/// - <b>Ward {1} trigger wiring</b>: same posture as Tolarian Terror /
-///   Kappa Cannoneer — keyword marker present; the cost-paying-or-
-///   countering surface lands once the Ward trigger primitive is
-///   plumbed onto spell resolution.
 /// </summary>
 [CardName("Aboleth Spawn")]
 public static class AbolethSpawnFactory
@@ -68,9 +54,6 @@ public static class AbolethSpawnFactory
     public const string PrintedManaCost = "{3}{U}{U}";
     public const int Power = 4;
     public const int Toughness = 3;
-
-    /// <summary>CR 702.21 — printed Ward cost: {1}.</summary>
-    public const string WardCost = "{1}";
 
     /// <summary>Granted keyword. CR 702.10 — Haste.</summary>
     public const string GrantedKeyword = "Haste";
@@ -107,9 +90,7 @@ public static class AbolethSpawnFactory
         // CR 702.8 — Flash. Allows casting at instant speed.
         card.AddAbility(new KeywordAbility("Flash", card, owner));
 
-        // CR 702.21 — Ward {1} keyword marker. Same posture as
-        // Tolarian Terror / Kappa Cannoneer — the spell-resolution Ward
-        // consultation surface is deferred (see class xmldoc).
+        // CR 702.21a. The deck builder supplies the printed price and trigger.
         card.AddAbility(new KeywordAbility("Ward", card, owner));
 
         // ----------------------------------------------------------------

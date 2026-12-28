@@ -1,0 +1,5 @@
+card	line	proved by	text
+Miirym, Sentinel Wyrm	hash	c2c20267f208a0f3	
+Miirym, Sentinel Wyrm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{U}{R} Legendary Creature — Dragon Spirit 6/6
+Miirym, Sentinel Wyrm	1	family:printed-mana-ward(Flying%2C ward {2})	Flying, ward {2}
+Miirym, Sentinel Wyrm	2	family:triggered(watched-event;Whenever another nontoken Dragon you control enters^ create a token that's a copy of it^ except the token isn't legendary.)	Whenever another nontoken Dragon you control enters, create a token that's a copy of it, except the token isn't legendary.

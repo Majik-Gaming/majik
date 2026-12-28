@@ -174,8 +174,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
         => WrapAsync(() =>
         {
-            var asked = ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
-                TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation)));
+            var asked = WardPricePolicy.Constrain(ctx, ExiledCastActivationPolicy.Constrain(AimedByXPolicy.Constrain(ctx,
+                TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation))));
             if (RequiredTargetsPolicy.ChooseForOpponent(ctx, asked) is { } bySeat) return bySeat;
             if (FightPolicy.Pick(ctx.Self, asked) is { } fighters) return fighters;
             if (CastJudge.ChooseSecondRemovalTarget(ctx, asked) is { } second) return second;
