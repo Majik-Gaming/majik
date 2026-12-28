@@ -36,7 +36,6 @@ function firstParents(git, revision, time) {
   const cutoff = new Date(time - 8 * DAY).toISOString();
   const log = read(git('log', '--first-parent', '--since-as-filter=' + cutoff, '--diff-merges=first-parent',
     '--no-renames', '--raw', '--no-abbrev', '-z', '--format=%x1e%H%x00%P%x00%ct%x00%s%x00', revision,
-    // Empty pathspec means all first parents. Record and release patches are kept below.
   ));
   return log.split('\x1e').slice(1).map(chunk => {
     const start = chunk.split('\0', 4);
@@ -138,7 +137,7 @@ function measure({ git, run, bin, revision, currentPool }, edges) {
 }
 
 export function releaseHeading(text) {
-  const heading = /^# ([^\r\n\t\u0000-\u001f]{1,180})(?:\r?\n|$)/.exec(text)?.[1].trim();
+  const heading = /^# ([^\r\n\t\u0000-\u001f]{1,180})(?:\r?\n|$)/.exec(text.replace(/^\uFEFF/, ''))?.[1].trim();
   return heading || null;
 }
 

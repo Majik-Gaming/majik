@@ -124,15 +124,16 @@ sentence describing what a player can do with those cards. Run
 `node tools/status-page/check-release-headings.mjs` to check newly added files against
 `MAJIK_RATCHET_BASE` or `HEAD^1`.
 
-
 The [ability status page](https://majik-gaming.github.io/majik/) and the seven public reports come from a single build of
 `main`. Read `catalog/revision.json` beside the page for the full source SHA, report names and checksums.
 `status-page.yml` deploys on every push to `main`, and on the dispatch that follows a publication of the
 [Commander figures](../docs/reference/proofs.md#the-status-pages-commander-figures); it builds only on branch dispatches.
 
 ```bash
-tools/catalog.sh
-node tools/status-page/build-status.mjs artifacts/index.html artifacts/catalog
+MajikStampCommit=true tools/catalog.sh --out artifacts/catalog
+STATUS_CARD_BIN=Majik.Core.Api.Tests/bin/Debug/net10.0 \
+  COMMANDER_DATA_REF=origin/status-data HISTORY_DATA_REF=origin/metrics \
+  node tools/status-page/build-status.mjs artifacts/index.html artifacts/catalog
 tools/test-slot.sh --light -- node --test tools/status-page/*.test.mjs
 ```
 

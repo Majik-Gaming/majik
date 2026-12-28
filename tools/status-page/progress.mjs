@@ -115,6 +115,7 @@ function cardsPart(readings, openOneOff, completed) {
       readings: readings.map(r => ({ ...r, label: stamp(r.time) })),
       bars: steps.map(s => ({ ...s, label: s.label ?? `${shortDate(s.from)} to ${shortDate(s.to)}` })),
       estimate: result,
+      wholeDays: Boolean(lastDays),
       range: result.state === 'range' ? words.value : '',
     },
   };

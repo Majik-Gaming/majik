@@ -8,7 +8,7 @@ const plain = /^[^\u0000-\u001f\u007f]{1,180}$/;
 const date = /^\d{4}-\d{2}-\d{2}T\d\d:\d\d(?::\d\d)?Z$/;
 
 export function plainSubject(subject) {
-  return String(subject ?? '').replace(/\s*\((?:#\d+|U\d[^)]*|D\d[^)]*)\)/g, '')
+  return String(subject ?? '').replace(/\s*\((?:#\d+|[UD]\d[^)]*|unit \d[^)]*|CR [^)]*)\)/gi, '')
     .replace(/^\s*[\w-]+:\s+/, '').replace(/\s+/g, ' ').trim().slice(0, 180);
 }
 
@@ -22,7 +22,7 @@ function stateOf(pr, approved) {
 }
 
 /** Only same-repository heads whose authors have write access are fetched, and only as Git objects. */
-export function readChecking({ run, fetch, judge, playable, headings = {} }) {
+export function readChecking({ run, fetch, judge, headings = {} }) {
   const read = (description, args) => {
     try {
       const result = run('gh', args);
@@ -51,9 +51,7 @@ export function readChecking({ run, fetch, judge, playable, headings = {} }) {
   const heads = trusted.map(pr => pr.headRefOid);
   if (heads.some(head => !/^[0-9a-f]{40}$/.test(head))) throw new Error('An open change has no head commit.');
   fetch(...new Set(heads));
-  const reading = judge(heads);
-  const edges = reading.edges ?? reading;
-  const current = reading.playable ?? playable;
+  const { edges, playable, pool } = judge(heads);
   if (edges.length !== heads.length) throw new Error('The open changes did not match the requested reading.');
   const approved = pr => {
     if (pr.reviewDecision === 'APPROVED' || pr.autoMergeRequest) return true;
@@ -71,8 +69,7 @@ export function readChecking({ run, fetch, judge, playable, headings = {} }) {
   return trusted.flatMap((pr, index) => {
     const { before, after, heading } = edges[index];
     const previous = new Set(before);
-    const names = [...new Set(after)].filter(name => !current.has(name) && !previous.has(name) &&
-      (!reading.pool || reading.pool.has(name))).sort();
+    const names = [...new Set(after)].filter(name => pool.has(name) && !playable.has(name) && !previous.has(name)).sort();
     return names.length ? [{ number: pr.number, heading: headings[pr.number] || heading ||
       plainSubject(pr.title) || 'Cards with newly proved abilities', state: stateOf(pr, approved), names }] : [];
   }).sort((a, b) => states.indexOf(b.state) - states.indexOf(a.state) || b.number - a.number);
@@ -100,7 +97,7 @@ export function readPublishedWork({ git, ref, legacy, pool, playable }) {
     for (const entry of entries) {
       if (!Number.isSafeInteger(entry.number) || entry.number <= 0 || numbers.has(entry.number) ||
           typeof entry.heading !== 'string' || !plain.test(entry.heading) || !states.includes(entry.state) ||
-          !Array.isArray(entry.names) || !entry.names.length ||
+          !Array.isArray(entry.names) || !entry.names.length || new Set(entry.names).size !== entry.names.length ||
           entry.names.some(name => typeof name !== 'string' || !pool.has(name))) throw new Error();
       numbers.add(entry.number);
     }
