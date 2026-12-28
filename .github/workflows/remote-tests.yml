@@ -75,7 +75,8 @@ jobs:
           BASE: ${{ inputs.base }}
         run: |
           [[ $BASE =~ ^[0-9a-f]{40}$ ]] || { echo "base is not a commit id" >&2; exit 2; }
-          git fetch --no-tags --depth=1 origin "$BASE"
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
+          retry git fetch --no-tags --depth=1 origin "$BASE"
           git update-ref refs/remotes/origin/main "$BASE"
           echo "MAJIK_RATCHET_BASE=$BASE" >> "$GITHUB_ENV"
 

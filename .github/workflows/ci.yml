@@ -59,6 +59,9 @@ jobs:
             .github/workflows
           persist-credentials: false
 
+      - name: Every checkout ends a fetch that stands still
+        run: python3 tools/check-checkout-timeouts.py
+
       - name: What this run needs
         id: plan
         env:

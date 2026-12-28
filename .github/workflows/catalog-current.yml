@@ -27,10 +27,14 @@ jobs:
       # Data only: the figures refresh-commander.mjs publishes. Nothing on that branch is run. No branch yet,
       # or a failed fetch, leaves the checked-in figures.
       - name: Read the published Commander figures
-        run: git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
+        run: |
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
+          retry git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
       # The same history status-page.yml draws its graphs from, or the rebuilt page would differ.
       - name: Read the catalog history
-        run: git fetch --no-tags --refetch --no-filter origin +refs/heads/metrics:refs/remotes/origin/metrics +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::The history for the progress graphs was not fetched."
+        run: |
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
+          retry git fetch --no-tags --refetch --no-filter origin +refs/heads/metrics:refs/remotes/origin/metrics +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::The history for the progress graphs was not fetched."
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -44,6 +48,7 @@ jobs:
           COMMANDER_MAIN_REF: refs/remotes/origin/main
           HISTORY_DATA_REF: refs/remotes/origin/metrics
         run: |
+          retry() { "$@" && return; sleep 5; "$@" && return; sleep 10; "$@"; }
           revision=$(git rev-parse HEAD)
           temp=$(mktemp -d "$RUNNER_TEMP/catalog-current.XXXXXX")
           tools/catalog.sh --out "$temp/built"
@@ -59,7 +64,7 @@ jobs:
             echo "$message" >> "$GITHUB_STEP_SUMMARY"
             status=1
           fi
-          tip=$(git ls-remote origin refs/heads/main | cut -f1) || tip=
+          tip=$(retry git ls-remote origin refs/heads/main | cut -f1) || tip=
           if [[ $tip != "$revision" ]]; then
             message="main moved from $revision to $tip during verification."
             [[ -n $tip ]] || message="Could not confirm main still points to $revision."
