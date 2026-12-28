@@ -5,6 +5,8 @@
          in CI and during local debugging. Files land under
          obj/$(Configuration)/$(TargetFramework)/generated/. -->
     <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
+    <!-- The pack project supplies these files. Leave them out of the SDK's default None glob. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);CardData/Records/**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

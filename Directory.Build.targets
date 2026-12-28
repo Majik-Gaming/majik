@@ -31,7 +31,7 @@
   <Target Name="MajikRecordBuildInputs" AfterTargets="Build" Condition="'$(TargetPath)' != '' And '$(TargetFramework)' != '' And '$(_MajikFocusManifest)' == ''">
     <ItemGroup>
       <_MajikInput Include="$(MSBuildProjectFullPath);$(DirectoryBuildPropsPath);$(MSBuildThisFileFullPath);$(DirectoryPackagesPropsPath)" />
-      <_MajikInput Include="@(Compile->'%(FullPath)');@(EmbeddedResource->'%(FullPath)');@(AdditionalFiles->'%(FullPath)')" />
+      <_MajikInput Include="@(Compile->'%(FullPath)');@(AdditionalFiles->'%(FullPath)')" />
       <_MajikInput Include="@(None->'%(FullPath)')" Condition="'%(None.CopyToOutputDirectory)' != ''" />
       <_MajikInput Include="@(Content->'%(FullPath)')" Condition="'%(Content.CopyToOutputDirectory)' != ''" />
       <!-- The assemblies of the referenced projects and the generator: one built again
@@ -39,7 +39,7 @@
       <_MajikInput Include="@(ReferenceCopyLocalPaths->'%(FullPath)');@(Analyzer->'%(FullPath)')" />
     </ItemGroup>
     <ItemGroup>
-      <_MajikInput Remove="@(MajikTimestampedBuildInput->'%(FullPath)')" />
+      <_MajikInput Include="@(EmbeddedResource->'%(FullPath)')" Condition="'$(_DefinitionPackTracksResources)' != 'true'" />
       <_MajikInput Include="@(MajikExtraBuildInput)" />
       <_MajikPackReference Include="@(ReferenceCopyLocalPaths->WithMetadataValue('Filename', 'Majik.DefinitionPack'))" />
       <_MajikInput Include="$(TargetDir)Majik.DefinitionPack.dll" Condition="'@(_MajikPackReference)' != ''" />

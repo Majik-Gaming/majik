@@ -1,4 +1,5 @@
 """Exercise the definition-pack targets through a real SDK project graph."""
+import base64
 import collections
 import importlib.util
 import json
@@ -139,7 +140,7 @@ def verify(root):
         assert not stale(), stale()
         host = run(out, "Host.dll")
         assert host.splitlines()[0] == str(count), host
-        assert host.splitlines()[-1] == proof, host
+        assert host.splitlines()[2:] == [proof], host
         assert not any(out.glob(f"{TOOL}.*"))
         current = [snapshot(path) for path in stable]
         if state is not None:
@@ -150,6 +151,9 @@ def verify(root):
     leaf = (0, 1, 0, 0)
     noop = (0, 0, 0, 0)
     host = build("clean", (1, 1, 1, 1), pack_runs=True)
+    run(root, "msbuild", LEAF, "-t:PrepareResources", "-p:Configuration=Design",
+        "-p:DesignTimeBuild=true", "-m:1", "-v:q")
+    assert not list((root / LEAF / "obj").glob("Design/**/definitions.*"))
     outputs = (*stable, out / (LEAF + ".dll"), *(obj.glob("definitions.*")), obj / "records.inputs")
     original = [snapshot(path) for path in outputs]
     assert host == build("no-op", noop)
@@ -166,7 +170,8 @@ def verify(root):
     host = build("twenty adds", leaf, count=22, pack_runs=True)
     for number in range(20):
         definition(definitions, f"Extra{number}", "edited")
-    assert host != build("twenty edits", leaf, count=22, pack_runs=True)
+    edited = build("twenty edits", leaf, count=22, pack_runs=True)
+    assert base64.b64decode(edited.splitlines()[1]).count(b'"value":"edited"') == 20
 
     before = snapshot(record)
     write(record, "r1")
@@ -186,21 +191,27 @@ def verify(root):
     definition(definitions, "First", "d3")
     os.utime(first, ns=(before[0], before[0] - 10_000_000_000))
     assert "changed: data/definitions/First.def.json" in stale()
-    host = build("older same-size definition", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    changed = build("older same-size definition", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    assert changed != host
+    host = changed
     first.write_bytes(first.read_bytes() + b"\n")
     assert host == build("same pack bytes", noop, proof="renamed.tsv=r1", pack_runs=True)
     assert host == build("same bytes then no-op", noop, proof="renamed.tsv=r1")
 
     (definitions / "Second.def.json").unlink()
     definition(definitions, "Renamed", "d1")
-    host = build("definition rename", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    renamed = build("definition rename", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    assert renamed != host
+    host = renamed
     build("before broken file", noop, proof="renamed.tsv=r1")
     write(first, '{\n"version": }')
     log = build("broken definition", noop, succeeds=False)
     assert re.search(r'First\.def\.json\(2,\d+\): error MJP001:', log), log[-8000:]
     assert run(out, "Host.dll") == host and stale()
     definition(definitions, "First", "repaired")
-    host = build("repaired definition", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    repaired = build("repaired definition", leaf, proof="renamed.tsv=r1", pack_runs=True)
+    assert repaired != host
+    host = repaired
     (out / (LEAF + ".dll")).unlink()
     assert any(reason.endswith("/" + LEAF + ".dll") for reason in stale())
     assert host == build("missing copy", noop, proof="renamed.tsv=r1")

@@ -47,7 +47,9 @@ add() { # <project folder>: once
 }
 while IFS= read -r path; do
     case $path in
-        Majik.Core/CardData/Records/*.tsv | Majik.Core/CardData/uncalled-overload-losses.tsv | Majik.Core/CardData/three-seat-proofs.tsv | Majik.Core/CardData/unresolved-mana-lines.tsv | Majik.Core/CardData/Defined/Generated/*.def.json | Majik.DefinitionPack/DefinitionPack.targets)
+        Majik.Core/CardData/Records/*.tsv | Majik.Core/CardData/uncalled-overload-losses.tsv | \
+        Majik.Core/CardData/three-seat-proofs.tsv | Majik.Core/CardData/unresolved-mana-lines.tsv | \
+        Majik.Core/CardData/Defined/Generated/*.def.json | Majik.DefinitionPack/DefinitionPack.targets)
             if [[ -f Majik.DefinitionPack/Majik.DefinitionPack.csproj ]]; then
                 add Majik.DefinitionPack
             fi

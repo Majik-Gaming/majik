@@ -8,6 +8,7 @@
   <Target Name="ListDefinitionPackInputs"
           Condition="'$(DesignTimeBuild)' != 'true'">
     <PropertyGroup>
+      <_DefinitionPackTracksResources>true</_DefinitionPackTracksResources>
       <_DefinitionPackFile>$(IntermediateOutputPath)definitions.pack</_DefinitionPackFile>
       <_DefinitionPackStamp>$(IntermediateOutputPath)definitions.built</_DefinitionPackStamp>
       <_DefinitionPackList>$(IntermediateOutputPath)definitions.inputs</_DefinitionPackList>
@@ -16,13 +17,14 @@
       <_DefinitionPackHost Condition="'$(_DefinitionPackHost)' == ''">dotnet</_DefinitionPackHost>
     </PropertyGroup>
     <ItemGroup>
-      <MajikTimestampedBuildInput Include="@(EmbeddedResource);@(DefinitionPackSource)" />
-      <MajikExtraBuildInput Include="$(_DefinitionPackTargets)" />
+      <MajikExtraBuildInput Include="$(_DefinitionPackTargets);$([MSBuild]::NormalizePath('$(MSBuildProjectDirectory)', '$(_DefinitionPackFile)'))" />
       <_DefinitionPackProofTimes Include="@(EmbeddedResource->'%(ModifiedTime)|%(FullPath)')" />
       <_DefinitionPackSourceTimes Include="@(DefinitionPackSource->'%(ModifiedTime)|%(FullPath)')" />
       <MajikBuildInputTimes Include="@(_DefinitionPackProofTimes);@(_DefinitionPackSourceTimes)" />
       <CustomAdditionalCompileInputs Include="$(_DefinitionPackRecords);$(_DefinitionPackFile)" />
-      <EmbeddedResource Include="$(_DefinitionPackFile)" LogicalName="Majik.Core.CardData.definitions.pack" />
+      <EmbeddedResource Include="$(_DefinitionPackFile)" WithCulture="false"
+                        ManifestResourceName="Majik.Core.CardData.definitions.pack"
+                        LogicalName="Majik.Core.CardData.definitions.pack" />
       <FileWrites Include="$(_DefinitionPackFile);$(_DefinitionPackStamp);$(_DefinitionPackList);$(_DefinitionPackRecords)" />
     </ItemGroup>
     <MakeDir Directories="$(IntermediateOutputPath)" />

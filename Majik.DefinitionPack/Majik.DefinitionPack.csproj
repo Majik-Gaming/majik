@@ -1,10 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+  </PropertyGroup>
   <ItemGroup>
-    <EmbeddedResource Include="../Majik.Core/CardData/Records/*.tsv"
+    <EmbeddedResource WithCulture="false" Include="../Majik.Core/CardData/Records/*.tsv"
+                      ManifestResourceName="%(Filename)%(Extension)"
                       LogicalName="Majik.Core.CardData.Records.%(Filename)%(Extension)" />
-    <EmbeddedResource Include="../Majik.Core/CardData/uncalled-overload-losses.tsv;
+    <EmbeddedResource WithCulture="false" Include="../Majik.Core/CardData/uncalled-overload-losses.tsv;
                                ../Majik.Core/CardData/three-seat-proofs.tsv;
                                ../Majik.Core/CardData/unresolved-mana-lines.tsv"
+                      ManifestResourceName="%(Filename)%(Extension)"
                       LogicalName="Majik.Core.CardData.%(Filename)%(Extension)" />
     <DefinitionPackSource Include="../Majik.Core/CardData/Defined/Generated/*.def.json" />
     <ProjectReference Include="../Majik.DefinitionPack.Tool/Majik.DefinitionPack.Tool.csproj"

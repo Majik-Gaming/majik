@@ -2,6 +2,5 @@ Majik.DefinitionPack/**	Majik.Core.Tests	class	CardData.DefinitionPackResourceGu
 Majik.DefinitionPack.Tool/**	Majik.Core.Tests	class	Definitions.DefinitionPackTests	-	The build tool links the pack writer
 Majik.Core/CardData/CardDataResources.cs	Majik.Core.Tests	class	CardData.DefinitionPackResourceGuardTests	-	The shared reader points at the resource leaf
 Majik.Core/CardData/Defined/Generated/*.def.json	Majik.Core.Tests	class	CardData.DefinitionPackResourceGuardTests	-	Definition files are packed by the resource leaf
-Majik.Core/CardData/Records/*.tsv	Majik.Core.Tests	class	CardData.DefinitionPackResourceGuardTests	-	The record folder matches the manifest
 Majik.Core/CardData/uncalled-overload-losses.tsv	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	-	The list is the source of the engine refusal
 Majik.Core/CardData/unresolved-mana-lines.tsv	Majik.Core.Tests	class	CardData.ManaAbilityCostsGuardTests	-	The list is the source of the mana admission rules
