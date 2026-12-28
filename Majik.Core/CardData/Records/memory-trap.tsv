@@ -1,0 +1,4 @@
+card	line	proved by	text
+Memory Trap	hash	b3a01e1903e07a4e	
+Memory Trap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Memory Trap	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

@@ -275,6 +275,14 @@ public sealed class AdditionalCostBindingGuardTests
                 listed.Issue.Should().Be(UnchargedAdditionalCosts.DecisionIssue);
                 continue;
             }
+            if (NamedCardFactory.DeclaredDefinitionOf(e.Name) is { } printed)
+            {
+                var card = DefinitionBuild.Build(printed, caster);
+                var spell = SpellDefinitionResolverFactory.Create(Repo)!(card, caster, null);
+                if ((spell?.AdditionalCostsOrEmpty.Count ?? 0) == 0)
+                    free.Add($"{e.Name} (printed definition)");
+                continue;
+            }
             var (definition, source) = factory.LookupSpellDefinitionWithSource(e.Name, caster, _ => null!, card: factory.Create(e.Name, caster));
             if ((definition?.AdditionalCostsOrEmpty.Count ?? 0) == 0) free.Add($"{e.Name} ({source})");
         }

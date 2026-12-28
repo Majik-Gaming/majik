@@ -64,10 +64,24 @@ public sealed class RemovalChapterInAGameTests
     [Theory]
     [InlineData("I — Destroy up to one target creature.")]
     [InlineData("I — Destroy target tapped creature an opponent controls.")]
-    [InlineData("I — Exile target creature until this Saga leaves the battlefield.")]
+    [InlineData("I — Exile target creature until another enchantment leaves the battlefield.")]
     public void UnprovedTargetedRemovalStillHasNoWholeLineClaim(string line)
     {
         var card = ChapterSagaGame.Row(line);
         new ChapterLineFamily().Read(card, PrintedLines.Of(card)[^1]).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task AFinalChapterHoldsTheCreatureUntilTheSagaLeaves()
+    {
+        using var game = new TestGame();
+        var target = game.Place(game.Bob, "Grizzly Bears");
+        var moves = game.Record<Majik.Core.Events.CardMovedEvent>();
+        game.Script(game.Alice).QueueTargets([target]);
+        var saga = await ChapterSagaGame.Enter(game, game.Alice, "I — Exile target creature until this Saga leaves the battlefield.");
+        await game.ResolveAsync();
+        moves.Where(move => ReferenceEquals(move.Card, target)).Select(move => move.ToZone)
+            .Should().Equal(ZoneType.Exile, ZoneType.Battlefield);
+        saga.Zone.Should().Be(ZoneType.Graveyard);
     }
 }

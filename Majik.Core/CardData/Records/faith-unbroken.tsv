@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faith Unbroken	hash	45b127a8f681b8b9	
+Faith Unbroken	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Faith Unbroken	1	family:enchant-creature(creature you control)	Enchant creature you control
+Faith Unbroken	2	family:triggered(watched-event;When ~ enters^ exile target creature an opponent controls until ~ leaves the battlefield.)	When this Aura enters, exile target creature an opponent controls until this Aura leaves the battlefield.
+Faith Unbroken	3	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.

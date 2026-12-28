@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
 using Majik.Core.Game;
@@ -28,6 +29,13 @@ namespace Majik.Core.Tests.Zones;
 [Trait("Category", "Guard")]
 public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper output)
 {
+    [Fact]
+    public async Task GleancrawlerMayReturnItsNewGraveyardObject()
+    {
+        var scenario = Scenarios.Single(s => s.Name == "end step on the battlefield, put into the graveyard");
+        (await RunAsync("Gleancrawler", scenario, requireResponse: true)).Should().BeNull();
+    }
+
     [Fact]
     public async Task NoAbilityMovesItsCardAfterTheCardHasMovedOn()
     {
@@ -126,7 +134,7 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         }
     }
 
-    private static async Task<string?> RunAsync(string name, Scenario scenario)
+    private static async Task<string?> RunAsync(string name, Scenario scenario, bool requireResponse = false)
     {
         if (scenario.Back && TakesWhateverIsThere.Contains(name)) return null;
         using var game = new TestGame();
@@ -161,10 +169,11 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
         {
             // Before the response, the card cannot be put through this scenario
             // (no such zone for it, a choice this seat cannot make).
-            return responder?.Answered is null ? null : $"{name} [{scenario.Name}]: threw {ex.GetType().Name}";
+            return responder?.Answered is null && !requireResponse ? null : $"{name} [{scenario.Name}]: threw {ex.GetType().Name}";
         }
 
-        if (responder.Answered is not { } left || subject is null) return null;
+        if (responder.Answered is not { } left || subject is null)
+            return requireResponse ? $"{name} [{scenario.Name}]: the response was never made" : null;
         return Judge(game, subject, left, responder.ReentrySweep) is { } failure ? $"{name} [{scenario.Name}]: {failure}" : null;
     }
 
@@ -338,6 +347,17 @@ public sealed class AMoveOfALeftObjectDoesNothingGuardTests(ITestOutputHelper ou
                     game.Place(card.Owner!, card, from);
                     if (game.Services.Stack.Top is TriggeredAbility { Definition: { Optional: false, If: null } frame } sweep)
                         ReentrySweep = SweepDestination(frame.Effect, card, sweep.Controller);
+                }
+                else if (from == ZoneType.Battlefield && card.Zone == ZoneType.Graveyard
+                    && game.Services.Stack.Top is TriggeredAbility
+                    {
+                        Definition: { Optional: false, If: null, Effect: EffectDef.ReturnFromGraveyard
+                            { Who: Affected.YourGraveyardCards { ExceptSacrificed: false } yours, To: ReturnTo.Hand, MayReturn: false } }
+                    } returnGroup && card.Owner == returnGroup.Controller
+                    && yours.Matches(card, new LiveScope(returnGroup.Source as Permanent, returnGroup.Controller, game.Services.Effects)))
+                {
+                    // CR 400.7, 608.2h: this effect selects the new graveyard object at resolution.
+                    ReentrySweep = ZoneType.Hand;
                 }
                 Answered = card.Ref;
             }

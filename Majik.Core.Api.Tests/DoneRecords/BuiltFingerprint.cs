@@ -155,6 +155,9 @@ internal static class BuiltFingerprint
             // A request that is judged by its phrase: TargetCandidateService reads every word of it, which
             // TargetCandidateService.UnreadRestriction's guard holds.
             if (current is TargetRequest { ReadsItsPhrase: true } request) Note($"target: {request.Description}");
+            // The printed reference is spelling data; its presence changes when the exiled cards return (CR 610.3).
+            if (current is Majik.Core.Definitions.EffectDef.Exile { UntilSourceLeaves: not null })
+                Note("exile duration: until the source leaves");
             foreach (var effect in ReadAtResolution(current)) queue.Push(effect);
             if (current is Array array)
             {

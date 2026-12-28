@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="BloodthirstyConquerorFactory"/>'s Flying / Deathtouch.
 /// - <b>Convoke keyword marker</b> (CR 702.51) — the same inline
 ///   <see cref="KeywordAbility"/>("Convoke") marker
-///   <see cref="ConclaveTribunalFactory"/> / <see cref="ChordOfCallingFactory"/>
+///   Conclave Tribunal / <see cref="ChordOfCallingFactory"/>
 ///   attach. The cast-time creature-tap prompt + per-tap pip reduction are
 ///   driven engine-side by <see cref="Majik.Core.Game.SpellCastFlow"/> when the
 ///   marker is present (CR 702.51b) — no per-card cost wiring needed.
