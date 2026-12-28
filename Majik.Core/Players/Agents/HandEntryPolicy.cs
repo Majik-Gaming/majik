@@ -70,7 +70,7 @@ public static class HandEntryPolicy
             if (Score(card, counters) is not { } value) continue;
             if ((untappedHaste || temporary) && card is Permanent permanent && card.Owner is { } owner)
             {
-                // Its owner's lands would cast it to stay: it is not given up for one turn.
+                // The chooser's lands would cast it to stay: it is not given up for one turn.
                 if (sacrificed && optional && LandsCouldCast(permanent, owner)) continue;
                 // A temporary entrant is valued for its entry and what it can do before it leaves.
                 value = temporary ? delayed!.LeavingValue(permanent) : value - SacrificeTradePolicy.CardValue(permanent);
@@ -103,12 +103,12 @@ public static class HandEntryPolicy
     }
 
     // Every land counts, tapped or not, so the answer is the same before and after the activation is paid for.
-    private static bool LandsCouldCast(Permanent card, Player owner)
+    private static bool LandsCouldCast(Permanent card, Player chooser)
     {
         var cost = ManaCost.Parse(card.ManaCost ?? "");
-        return owner.Zones.Battlefield.CardsView.Count(static land => CurrentCharacteristics.HasType(land, CardType.Land)) >= cost.CheapestTotal
+        return chooser.Zones.Battlefield.CardsView.Count(static land => CurrentCharacteristics.HasType(land, CardType.Land)) >= cost.CheapestTotal
             && (ManaCouldProduce.TypesOf(cost) & ManaTypes.Colors
-                & ~ManaCouldProduce.Of(owner, ReflectedLands.YouControl, colorsOnly: true)) == ManaTypes.None;
+                & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true)) == ManaTypes.None;
     }
 
     private static bool HasAnOpenAttack(Player owner) =>
