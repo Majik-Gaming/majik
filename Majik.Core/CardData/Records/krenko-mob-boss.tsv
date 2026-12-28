@@ -1,4 +1,4 @@
 card	line	proved by	text
 Krenko, Mob Boss	hash	91fbe050a4aa71d2	
-Krenko, Mob Boss	0	-	{2}{R}{R} Legendary Creature — Goblin Warrior 3/3
-Krenko, Mob Boss	1	-	{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.
+Krenko, Mob Boss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Goblin Warrior 3/3
+Krenko, Mob Boss	1	family:simple-activation(creature-token;{T}: Create X 1/1 red Goblin creature tokens%2C where X is the number of Goblins you control.)	{T}: Create X 1/1 red Goblin creature tokens, where X is the number of Goblins you control.

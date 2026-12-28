@@ -39,6 +39,16 @@ public abstract partial record EffectDef
 
         internal override bool CanRepeatForAttackers => CreatureTokenEffectFamily.IsFixedSingle(this);
 
+        internal override bool ReadsAnnouncedX => Count is QuantityDef.X || BodySize is QuantityDef.X;
+
+        internal override bool IsVariableTokenBatch => OpponentWording is null && !EachPlayer && !TappedAndAttacking
+            && TokenBatchCount.IsVariable(Count);
+
+        internal override bool OnlyMakesAnnouncedTokens => Count is QuantityDef.X;
+
+        internal override Func<SpellEmptinessProbe, bool>? WouldChangeSpell =>
+            Count is QuantityDef.X ? Count.AboveZero : null;
+
         internal override ValueTask CreateForAttackers(ResolutionContext resolution, IEnumerable<Player> creators) =>
             TokenFactory.CreateForPlayersAsync(TokenSpec(), creators, 1, resolution);
 
@@ -47,7 +57,7 @@ public abstract partial record EffectDef
                 && offer != TriggerOffer.None ? TriggerOffer.NewToken | offer : TriggerOffer.None;
 
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) =>
-            OpponentMultiplier is not null || Count is QuantityDef.OpponentsAttackedThisTurn
+            OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count) : 1;
 
         internal override double OpenHitReward => this is
@@ -175,7 +185,8 @@ public abstract partial record EffectDef
                 var batch = EachPlayer
                     ? await TokenFactory.CreateForPlayersAsync(spec, Primitives.EachPlayer.Of(context.Resolution, [context.Controller])
                         .ToDictionary(player => player, _ => count), context.Resolution).ConfigureAwait(false)
-                    : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
+                    : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
+                        .ConfigureAwait(false);
                 // CR 400.7, 614.6, 704.4: both instructions use the entire replacement-adjusted batch, during resolution.
                 if (HasteUntilEndOfTurn is not null) GrantHaste(batch, context.Controller);
                 if (source is not null) NextEndStep.Exile(context.Resolution, source, context.Controller, batch);

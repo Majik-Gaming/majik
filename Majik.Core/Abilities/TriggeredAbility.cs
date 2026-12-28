@@ -266,8 +266,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         get
         {
             // #4130 — a resolving trigger reads only its own targets (CR 608.2b).
-            if (Resolving.Value is { } r && !ReferenceEquals(r, this) && !ReferenceEquals(r._firingOf, this))
-                CrossTargetReads.Add($"{NameOf(r.Source)} read {NameOf(Source)}'s targets");
+            if (Resolving.Value is { } scope && !ReferenceEquals(scope.Ability, this)
+                && !ReferenceEquals(scope.Ability._firingOf, this) && !scope.SeatIsAnswering)
+                CrossTargetReads.Add($"{NameOf(scope.Ability.Source)} read {NameOf(Source)}'s targets");
             return _held.Chosen;
         }
     }
@@ -276,10 +277,29 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// #4130 — the triggered ability resolving on this async flow, so a read of
     /// another ability's <see cref="ChosenTargets"/> during resolution is seen.
     /// </summary>
-    private static readonly AsyncLocal<TriggeredAbility?> Resolving = new();
+    private static readonly AsyncLocal<TargetReadScope?> Resolving = new();
+
+    // The same scope flows through both sides of the channel's await. A counter
+    // keeps overlapping questions from resuming the probe too early.
+    internal static void SeatStartedAnswering()
+    {
+        if (Resolving.Value is { } scope) Interlocked.Increment(ref scope.AnswersInProgress);
+    }
+
+    internal static void SeatFinishedAnswering()
+    {
+        if (Resolving.Value is { } scope) Interlocked.Decrement(ref scope.AnswersInProgress);
+    }
+
+    private sealed class TargetReadScope(TriggeredAbility ability)
+    {
+        internal int AnswersInProgress;
+        internal TriggeredAbility Ability { get; } = ability;
+        internal bool SeatIsAnswering => Volatile.Read(ref AnswersInProgress) != 0;
+    }
 
     /// <summary>
-    /// #4130 — every read, during a trigger's resolution, of a different
+    /// #4130 — every read by a resolving trigger's effect of a different
     /// ability's chosen targets ("&lt;resolving source&gt; read &lt;source&gt;'s
     /// targets"). A resolve body must use its own targets (its
     /// <see cref="ResolutionContext.ChosenTargets"/>): another ability's are
@@ -1479,7 +1499,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         var lent = _firingOf?.Lend(_held, _chosenModes, _chosenDamageDivision, Firing,
             (SourceObject, ControllerWhenTriggered));
         var outer = Resolving.Value;
-        Resolving.Value = this;
+        Resolving.Value = new TargetReadScope(this);
         try
         {
             foreach (var effect in Controller.Game?.ProofObservers?.Activation?.Resolving(this) ?? _effects)

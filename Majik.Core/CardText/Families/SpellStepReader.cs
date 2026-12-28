@@ -12,7 +12,7 @@ namespace Majik.Core.CardText.Families;
 /// is taken as it is unless the step can declare its own slot in the paragraph (CR 601.2c). A step that reads what an
 /// earlier one did is refused.
 /// </summary>
-internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets) : IStepReader
+internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetSpec> targets, bool mayJoinTurnChanges = false) : IStepReader
 {
     private static GrammarStepReader Listed => new(OrderedSteps.Independent);
 
@@ -34,7 +34,8 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
             && ReturnYouControlWords.Read(words, grammar) is { Count: 1, UpTo: false } chosen) return chosen;
         if (EndCombatStepWords.Read(words.Text) is { } ending) return ending;
         foreach (var row in SpellInstructionRow.All)
-            if (row.JoinsSteps && row.Read(words, grammar) is { } listed) return listed;
+            if ((row.JoinsSteps || mayJoinTurnChanges && row is TurnChangeSpellRow)
+                && row.Read(words, grammar) is { } listed) return listed;
         if (TargetDrawsSpellRow.ReadJoinedX(words.Text, grammar) is { } draw) return draw;
         if (Claim(words.Text, words.Card) is not { } spell) return null;
         if (spell.Targets.Count == 0) return spell.Effect;
@@ -51,6 +52,7 @@ internal sealed partial class SpellStepReader(string face, IReadOnlyList<TargetS
     public string? Render(EffectDef step, IRenderer renderer)
     {
         if (OrderedSteps.Independent(step)) return Listed.Render(step, renderer);
+        if (TokenBatchCount.IsVariableCreation(step)) return renderer.Render(NodeKind.Effect, step);
         if (EndCombatStepWords.Write(step) is { } ending) return ending;
         if (step is EffectDef.ReturnChosenToOwnersHand returned) return ReturnYouControlWords.Write(returned);
         if (step is EffectDef.PlayersDraw { Who: Drawers.Target target, Count: QuantityDef.X, CountedByDrawer: false }

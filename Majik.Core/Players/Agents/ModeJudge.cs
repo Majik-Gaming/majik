@@ -222,7 +222,7 @@ public static class ModeJudge
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
-            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery));
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery), forecastX ?? 0);
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
@@ -260,7 +260,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false)
+        bool trackRemoved, bool sorcery = false, int forecastX = 0)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -278,6 +278,9 @@ public static class ModeJudge
 
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
+
+        internal double AttackProtection(EffectDef.ForbidAttack ban) =>
+            Math.Min(3, AttackProtectionPolicy.Worth(ctx, ban, slot => (uint)slot < pools.Count ? pools[slot] : []) * 0.4);
 
         private static readonly EffectDef.RecipientChange GivenUp = new(new Affected.Target(0), Helps: false, Temporary: false);
 
@@ -330,7 +333,7 @@ public static class ModeJudge
             _ => 0,
         };
 
-        internal int TokenCount(QuantityDef count) => count.For(self);
+        internal int TokenCount(QuantityDef count) => count is QuantityDef.X ? forecastX : count.For(self);
 
         internal double TokenCopies(EffectDef effect) =>
             TokenCopyPolicy.Worth(effect, ctx, slot => (uint)slot < pools.Count ? pools[slot] : []) ?? Unread;

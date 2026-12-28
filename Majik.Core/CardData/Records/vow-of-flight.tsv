@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vow of Flight	hash	beae840e602b3d5d	
+Vow of Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment — Aura
+Vow of Flight	1	family:enchant-creature(creature)	Enchant creature
+Vow of Flight	2	family:static-attack-protection(Enchanted creature gets +2/+2%2C has flying%2C and can't attack you or planeswalkers you control)	Enchanted creature gets +2/+2, has flying, and can't attack you or planeswalkers you control.

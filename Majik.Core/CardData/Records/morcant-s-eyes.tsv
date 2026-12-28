@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morcant's Eyes	hash	759b381833321d45	
+Morcant's Eyes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Kindred Enchantment — Elf
+Morcant's Eyes	1	family:triggered(watched-event;At the beginning of your upkeep^ surveil 1.)	At the beginning of your upkeep, surveil 1.
+Morcant's Eyes	2	family:simple-activation(creature-token;{4}{G}{G}%2C Sacrifice this enchantment: Create X 2/2 black and green Elf creature tokens%2C where X is the number of Elf cards in your graveyard. Activate only as a sorcery.)	{4}{G}{G}, Sacrifice this enchantment: Create X 2/2 black and green Elf creature tokens, where X is the number of Elf cards in your graveyard. Activate only as a sorcery.

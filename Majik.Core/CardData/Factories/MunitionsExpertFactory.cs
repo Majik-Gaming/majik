@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 /// you control" count always includes himself unless he's left the
 /// battlefield between trigger announce and resolution (e.g. blink, kill
 /// spell on the ETB stack). The same self-counting rule applies to
-/// <see cref="KrenkoMobBossFactory"/>'s tap ability — kept symmetric so
+/// Krenko, Mob Boss's tap ability — kept symmetric so
 /// Goblin tribal stacking math is uniform across the engine.
 ///
 /// ## Deferred (v1 gaps)

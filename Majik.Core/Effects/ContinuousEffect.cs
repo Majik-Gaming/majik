@@ -103,6 +103,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>The player a duration given by <see cref="UntilNextTurnOf"/> names, or null.</summary>
     internal Player? NextTurnDuration => _untilNextTurnOf;
 
+    // A duration that covers the next turn stops waiting at this boundary and expires in its cleanup.
+    internal void StartNextTurnDuration() => _untilNextTurnOf = null;
+
     /// <summary>A sim clone made by <see cref="CloneForSim"/> is the same effect: it
     /// keeps the stamps (CR 613.7), the duration and the objects its original
     /// was registered with, so the copy orders and ends it as the live game

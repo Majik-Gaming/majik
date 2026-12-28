@@ -1,11 +1,13 @@
 using FluentAssertions;
 using Majik.Bot.Search;
+using Majik.Core.Abilities;
 using Majik.Core.Api;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.StateMachine;
@@ -32,9 +34,15 @@ public sealed class SuspendBotTests
 
     // Bob plays lands only, so the game lasts until the suspended card is cast.
     private static async Task<(List<(string Name, bool FromSuspend)> Casts, List<string> Drained)> PlayAsync(
-        List<ICard> alice, string archetype, int turns, string? inGraveyard = null)
+        List<ICard> alice, string archetype, int turns, string? inGraveyard = null, int seats = 2)
     {
-        using var facade = GameFacade.Create("Alice", "Bob", alice, Deck(("Forest", 40)), cardRepo: Repo);
+        var setup = new List<SeatSetup> { new("Alice", alice), new("Bob", Deck(("Forest", 40))) };
+        if (seats == 4)
+        {
+            setup.Add(new("Carol", Deck(("Forest", 40))));
+            setup.Add(new("Dave", Deck(("Forest", 40))));
+        }
+        using var facade = GameFacade.Create(new GameSetup(setup, Repo, new()));
         if (inGraveyard is not null)
         {
             var card = facade.Alice.Zones.Library.GetCards().Single(c => c.Name == inGraveyard);
@@ -42,8 +50,12 @@ public sealed class SuspendBotTests
         }
         facade.ReplaceAliceAgent(new BotPlayerAgent(
             facade.Alice, new BotConfig(archetype, Strategy: "heuristic", RandomSeed: 1)));
-        facade.ReplaceBobAgent(new BotPlayerAgent(
-            facade.Bob, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 2)));
+        for (var i = 1; i < seats; i++)
+        {
+            var player = facade.Seats[i];
+            facade.ReplaceAgent(player.Id, new BotPlayerAgent(
+                player, new BotConfig("Default", Strategy: "heuristic", RandomSeed: i + 1)));
+        }
         var casts = new List<(string Name, bool FromSuspend)>();
         var drained = new List<string>();
         facade.EventBus.Subscribe<SpellCastEvent>(e =>
@@ -76,13 +88,17 @@ public sealed class SuspendBotTests
         else casts.Should().NotContain(c => c.Name == "Living End");
     }
 
-    [Fact]
-    public async Task Bot_SuspendsTheDefinedAncestralVisionAndCastsIt()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Bot_SuspendsTheDefinedAncestralVisionAndCastsIt(int seats)
     {
-        var (casts, drained) = await PlayAsync(Deck(("Island", 24), ("Ancestral Vision", 16)), "Default", 14);
+        var (casts, drained) = await PlayAsync(
+            Deck(("Island", 24), ("Ancestral Vision", 16)), "Default", 7 * seats, seats: seats);
 
         drained.Should().Contain("Ancestral Vision");
         casts.Should().Contain(c => c.Name == "Ancestral Vision" && c.FromSuspend);
+        TriggeredAbility.CrossTargetReads.Should().BeEmpty();
     }
 
     [Fact]
