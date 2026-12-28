@@ -40,9 +40,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     /// <param name="committed">The definition installed in the pack.</param>
     /// <param name="file">The bytes of its file.</param>
     /// <param name="claimed">Whether a family claims a rules line of the card.</param>
-    /// <param name="form">The stored file format.</param>
-    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, byte[] file, Func<GeneratedLine, bool> claimed,
-        DefinitionForm form = DefinitionOutput.ActiveForm)
+    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, byte[] file, Func<GeneratedLine, bool> claimed)
     {
         var result = DefinitionGenerator.Generate(row);
         if (result.Card is not { } card)
@@ -53,7 +51,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
 
         if (committed != card.Definition)
             yield return $"check 2: {row.Name}: its definition is not what the generator writes today: {Command}";
-        if (!file.AsSpan().SequenceEqual(DefinitionOutput.Bytes(card, form)))
+        if (!file.AsSpan().SequenceEqual(DataBytes(card)))
             yield return $"check 2: {row.Name}: its file differs from the generator's UTF-8 bytes: {Command}";
 
         // A Class is read by its sections and no family claims a line: its done record holds a game for each (check 6).
@@ -230,6 +228,10 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         return builder.Build();
     }
 
+    private static byte[] DataBytes(GeneratedCard card) => DefinitionOutput.Bytes(card, DefinitionForm.Data);
+
+    private static string DataText(GeneratedCard card) => Encoding.UTF8.GetString(DataBytes(card));
+
     private static IReadOnlyList<string> Check(string printed, CardDefinition committed, string file, params int[] claimed) =>
         [.. Problems(Row(printed), committed, Encoding.UTF8.GetBytes(file), line => claimed.Contains(line.Line))];
 
@@ -238,14 +240,14 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Flying, vigilance");
 
-        Check("Flying, vigilance", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+        Check("Flying, vigilance", card.Definition, DataText(card), 1).Should().BeEmpty();
     }
 
     [Fact]
     public void ADroppedOrChangedSpell_FailsCheck2AndCheck5()
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Brilliant Plan")!;
-        var file = DefinitionSource.WriteBytes(DefinitionGenerator.Generate(row).Card!);
+        var file = DataBytes(DefinitionGenerator.Generate(row).Card!);
         var builder = CardDefinition.Sorcery(row.Name, row.ManaCost!);
         var missing = builder.Build();
         var changed = builder.Spell(static _ => { }, new EffectDef.Draw(new QuantityDef.Fixed(2))).Build();
@@ -264,7 +266,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Explore")!;
         var generated = DefinitionGenerator.Generate(row).Card!;
-        var file = DefinitionSource.WriteBytes(generated);
+        var file = DataBytes(generated);
         var permission = new EffectDef.AdditionalLandPlayThisTurn();
         var draw = new EffectDef.Draw(new QuantityDef.Fixed(1));
         CardDefinition With(params EffectDef[] steps) => CardDefinition.Sorcery(row.Name, row.ManaCost!)
@@ -287,7 +289,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Common Bond")!;
         var generated = DefinitionGenerator.Generate(row).Card!;
-        var file = DefinitionOutput.Bytes(generated, DefinitionForm.Data);
+        var file = DataBytes(generated);
         static EffectDef Counter(int slot, int count = 1) =>
             new EffectDef.PutCounters(new Affected.Target(slot), CounterType.PlusOnePlusOne, count);
         IReadOnlyList<string> With(int targets, params EffectDef[] steps)
@@ -297,7 +299,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
                     new EffectDef.Sequence(Seq.Of(steps))).Build();
             var bytes = DefinitionText.Write(generated.ClassName, mutant);
             var decoded = DefinitionText.Read(bytes, generated.ClassName, row.Name);
-            return [.. Problems(row, decoded, file, _ => true, DefinitionForm.Data)
+            return [.. Problems(row, decoded, file, _ => true)
                 .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
         }
 
@@ -315,7 +317,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Flying");
 
-        var problems = Check("Flying", Definition("Flying", "Haste"), DefinitionSource.Write(card), 1);
+        var problems = Check("Flying", Definition("Flying", "Haste"), DataText(card), 1);
 
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain(Fixture).And.Contain("--existing");
@@ -327,7 +329,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Flying, vigilance");
 
-        var problems = Check("Flying, vigilance", Definition("Flying"), DefinitionSource.Write(card), 1);
+        var problems = Check("Flying, vigilance", Definition("Flying"), DataText(card), 1);
 
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain("its definition");
@@ -340,7 +342,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Prowess, prowess");
 
-        Check("Prowess, prowess", card.Definition, DefinitionSource.Write(card), 1).Should().BeEmpty();
+        Check("Prowess, prowess", card.Definition, DataText(card), 1).Should().BeEmpty();
     }
 
     [Theory]
@@ -351,7 +353,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var card = Generated("Prowess, prowess");
 
         var problems = Check("Prowess, prowess", Definition([.. Enumerable.Repeat("Prowess", instances)]),
-            DefinitionSource.Write(card), 1);
+            DataText(card), 1);
 
         problems.Should().HaveCount(2);
         problems[0].Should().StartWith("check 2").And.Contain("its definition");
@@ -364,11 +366,11 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         const string printed = "{R}, Sacrifice an artifact: Target creature can't block this turn.";
         var card = Generated(printed);
         var wrong = Generated(printed.Replace("an artifact", "a creature", StringComparison.Ordinal));
-        var wrongFile = DefinitionSource.Write(card).Replace("\"an artifact\"", "\"a creature\"", StringComparison.Ordinal);
+        var wrongFile = DataText(card).Replace("\"an artifact\"", "\"a creature\"", StringComparison.Ordinal);
 
         Check(printed, card.Definition, wrongFile, 1)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
-        Check(printed, wrong.Definition, DefinitionSource.Write(card), 1)
+        Check(printed, wrong.Definition, DataText(card), 1)
             .Should().Contain(p => p.StartsWith("check 5", StringComparison.Ordinal) && p.Contains("line 1"));
     }
 
@@ -378,10 +380,10 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         const string printed = "{R}, Sacrifice an artifact: Target creature can't block this turn.";
         var card = Generated(printed);
         var wrong = Generated(printed.Replace("an artifact", "a creature", StringComparison.Ordinal));
-        var file = DefinitionOutput.Bytes(wrong, DefinitionForm.Data);
+        var file = DataBytes(wrong);
         var decoded = DefinitionText.Read(file, card.ClassName, card.Card);
 
-        Problems(Row(printed), decoded, file, _ => true, DefinitionForm.Data)
+        Problems(Row(printed), decoded, file, _ => true)
             .Should().Contain(problem => problem.StartsWith("check 5", StringComparison.Ordinal)
                 && problem.Contains("line 1", StringComparison.Ordinal));
     }
@@ -391,7 +393,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Flying");
 
-        Check("Flying", card.Definition, DefinitionSource.Write(card) + "// by hand\n", 1)
+        Check("Flying", card.Definition, DataText(card) + " ", 1)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
     }
 
@@ -401,7 +403,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     public void AByteOrderMarkOrWindowsLineEndings_FailsCheck2(string prefix, string newLine)
     {
         var card = Generated("Flying");
-        var file = prefix + DefinitionSource.Write(card).ReplaceLineEndings(newLine);
+        var file = prefix + DataText(card).ReplaceLineEndings(newLine);
         Check("Flying", card.Definition, file, 1)
             .Should().ContainSingle().Which.Should().Contain("its file differs from the generator's UTF-8 bytes");
     }
@@ -411,7 +413,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var card = Generated("Flying");
 
-        Check("Flying", card.Definition, DefinitionSource.Write(card))
+        Check("Flying", card.Definition, DataText(card))
             .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain("line 1");
     }
 
@@ -421,7 +423,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var card = Generated("Flying");
         var other = Generated("Haste").Lines.Single();
 
-        Problems(Row("Flying"), card.Definition, DefinitionSource.WriteBytes(card),
+        Problems(Row("Flying"), card.Definition, DataBytes(card),
             line => (line.Line, line.Citation) == (other.Line, other.Citation))
             .Should().ContainSingle().Which.Should().StartWith("check 3").And.Contain(card.Lines.Single().Citation);
     }
@@ -436,14 +438,14 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         CardRecords.Judge(Row("Flying"), proved).Should().BeNull();
 
         // The card data now prints another line: the guard names the card and the command, the record no longer counts.
-        Check("Flying, vigilance", before.Definition, DefinitionSource.Write(before), 1)
+        Check("Flying, vigilance", before.Definition, DataText(before), 1)
             .Should().Contain(p => p.StartsWith("check 2", StringComparison.Ordinal) && p.Contains(Fixture) && p.Contains("--existing"));
         CardRecords.Judge(Row("Flying, vigilance"), proved)!.Why.Should().Contain("printed text changed");
 
         // Regenerated, it has both keywords and nothing is wrong.
         var after = Generated("Flying, vigilance");
         after.Definition.Faces[0].Abilities.Should().Equal(new AbilityDef.Keyword("Flying"), new AbilityDef.Keyword("Vigilance"));
-        Check("Flying, vigilance", after.Definition, DefinitionSource.Write(after), 1).Should().BeEmpty();
+        Check("Flying, vigilance", after.Definition, DataText(after), 1).Should().BeEmpty();
     }
 
     [Fact]
@@ -451,7 +453,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     {
         var before = Generated("Flying");
 
-        Check("Flying, protection from colorless", before.Definition, DefinitionSource.Write(before), 1)
+        Check("Flying, protection from colorless", before.Definition, DataText(before), 1)
             .Should().ContainSingle().Which.Should().StartWith("check 1").And.Contain("not read whole").And.Contain("--existing");
         NewCards.IsNew(Row("Flying, protection from colorless")).Should().BeTrue("so without a definition it stays refused");
     }

@@ -83,21 +83,26 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         Read(DataFile).Should().Be(canonical);
     }
 
-    [Fact]
-    public void ExistingCanRefreshAFileWhoseOldRecordShapeNoLongerReads()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheActiveWriterCanRefreshAFileWhoseOldRecordShapeNoLongerReads(bool existing)
     {
-        RunData("--card", "Balduvian Bears").Exit.Should().Be(0);
+        Run("--card", "Balduvian Bears").Exit.Should().Be(0);
         var canonical = Read(DataFile);
         var edited = canonical.Replace("\"power\":", "\"removedPower\":", StringComparison.Ordinal);
+        edited.Should().NotBe(canonical);
         File.WriteAllText(Path.Combine(_folder, DataFile), edited);
         Assert.Throws<FormatException>(() =>
             DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(edited), "BalduvianBears", "Balduvian Bears"));
 
-        var check = RunData("--existing", "--check");
+        string[] selection = existing ? ["--existing"] : ["--card", "Balduvian Bears"];
+        var check = Run([.. selection, "--check"]);
         check.Exit.Should().Be(1, check.Output);
         check.Output.Should().Contain("differs").And.Contain(DataFile);
         Read(DataFile).Should().Be(edited);
-        RunData("--existing").Exit.Should().Be(0);
+        var write = Run(selection);
+        write.Exit.Should().Be(0, write.Output);
         Read(DataFile).Should().Be(canonical);
     }
 
