@@ -88,16 +88,42 @@ public class TriggerManager
     private bool _abilitiesDirty = true;
     private readonly Majik.Core.Stack.Stack _stack;
     private readonly IEventBus? _eventBus;
-    private readonly Action<GameEvent>? _globalHandler;
 
     /// <summary>
     /// Number of active Torpor Orb-like effects suppressing creature ETB triggers.
     /// CR 603.3 — when &gt; 0, triggered abilities whose trigger event is a
     /// creature entering the battlefield are not added to the pending queue.
-    /// Increment when such a permanent enters the battlefield;
-    /// decrement when it leaves. See <see cref="Effects.TorporOrbStaticEffect"/>.
+    /// See <see cref="Effects.TorporOrbStaticEffect"/>.
     /// </summary>
     public int CreatureEtbTriggerSuppressionCount { get; set; }
+
+    private Dictionary<ICard, (int Count, bool Present)>? _creatureEntrySuppressors;
+
+    internal void RegisterCreatureEntrySuppressor(ICard source)
+    {
+        var sources = _creatureEntrySuppressors ??= new(ReferenceEqualityComparer.Instance);
+        var present = source.IsPresentOnBattlefield;
+        sources[source] = (sources.GetValueOrDefault(source).Count + 1, present);
+        if (present) CreatureEtbTriggerSuppressionCount++;
+    }
+
+    internal void UnregisterCreatureEntrySuppressor(ICard source)
+    {
+        if (_creatureEntrySuppressors is not { } sources || !sources.TryGetValue(source, out var registered)) return;
+        if (registered.Count == 1) sources.Remove(source);
+        else sources[source] = (registered.Count - 1, registered.Present);
+        if (registered.Present) CreatureEtbTriggerSuppressionCount--;
+    }
+
+    // CR 702.26b. Keep the physical registration and update the count at the status transition.
+    internal void CreatureEntrySuppressorPhased(ICard source, bool present)
+    {
+        if (_creatureEntrySuppressors is not { } sources || !sources.TryGetValue(source, out var registered)
+            || registered.Present == present) return;
+        sources[source] = (registered.Count, present);
+        CreatureEtbTriggerSuppressionCount += present ? registered.Count : -registered.Count;
+    }
+
     private readonly List<(object Token, Func<ITriggeredAbility, bool> Suppressed)> _sourceSuppressions = new();
 
     /// <summary>
@@ -135,11 +161,7 @@ public class TriggerManager
         _eventBus = eventBus;
         if (eventBus is EventBus bus) bus.ZoneTriggers = this;
 
-        if (_eventBus != null)
-        {
-            _globalHandler = OnAnyEvent;
-            _eventBus.SubscribeAll(_globalHandler);
-        }
+        _eventBus?.SubscribeAll(OnAnyEvent);
     }
 
     public int PendingCount => _pending.Count;
@@ -163,6 +185,13 @@ public class TriggerManager
         IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring, TriggerBinder binder)
     {
         copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
+        if (_creatureEntrySuppressors is { Count: > 0 } entrySources)
+        {
+            copy._creatureEntrySuppressors = new(entrySources.Count, ReferenceEqualityComparer.Instance);
+            foreach (var (source, registered) in entrySources)
+                if (cards.TryGetValue(source.InstanceId, out var mapped)) copy._creatureEntrySuppressors.Add(mapped, registered);
+                else if (registered.Present) copy.CreatureEtbTriggerSuppressionCount -= registered.Count;
+        }
         foreach (var (token, suppressed) in _sourceSuppressions)
             copy._sourceSuppressions.Add((rebinder.Rebind(token)!,
                 (Func<ITriggeredAbility, bool>)rebinder.Rebind(suppressed)!));

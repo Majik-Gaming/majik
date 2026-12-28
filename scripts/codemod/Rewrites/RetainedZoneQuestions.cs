@@ -75,7 +75,8 @@ internal static class RetainedZoneQuestions
             ("Majik.Core.Effects.CopyGifts", "AwaitsEntry") => "copy waits for physical entry",
             ("Majik.Core.Effects.ControlGrant", "Settle") => "control handback may occur while phased out",
             ("Majik.Core.Effects.DefinedEffect", "StillUnderControl") => "duration expiration on the retained object",
-            ("Majik.Core.Effects.StaticAbilityEffect", "HasEnded" or "NoteRegistered") =>
+            ("Majik.Core.Effects.StaticAbilityEffect", "HasEnded" or "NoteRegistered") or
+                ("Majik.Core.Effects.TorporOrbStaticEffect", "SyncSuppression") =>
                 "registration lifetime survives phasing",
             ("Majik.Core.CardData.Factories.EldraziMimicFactory", _) when receiverSymbol is ILocalSymbol { Name: "src" } =>
                 "named entrant's characteristics need a last known read",

@@ -1227,7 +1227,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return false;
         if (source is null)
         {
-            if (this is not DelayedTriggeredAbility && Source is ICard card && !ActiveInSourceZone(this, card)
+            if (Source is ICard card && !ActiveInSourceZone(this, card) && this is not DelayedTriggeredAbility
                 && (card is Permanent { IsPhasedOut: true } || LookedBackAtDeparture(e, card) is null))
                 return false;
             if (!IsActiveFace()) return false;

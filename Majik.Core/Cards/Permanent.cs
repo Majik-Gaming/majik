@@ -51,7 +51,7 @@ public class Permanent : Card
         {
             if (services is not null)
             {
-                departure = new(this);
+                departure = new PermanentPhasedOutEvent(this);
                 services.Triggers.MatchPhaseOut(departure);
             }
             // CR 506.4, 702.26b. Clear the role while the same combat object still exists.
@@ -60,6 +60,7 @@ public class Permanent : Card
         State.SetPhasing(status, snapshot);
         if (!changedPresence) return;
         held.PhasedStatusChanged(status.HasValue);
+        services?.Triggers.CreatureEntrySuppressorPhased(this, present: !status.HasValue);
         if (ActiveEffects is { } effects)
         {
             effects.BumpGeneration();

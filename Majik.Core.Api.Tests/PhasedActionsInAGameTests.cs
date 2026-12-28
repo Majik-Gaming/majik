@@ -1,3 +1,4 @@
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
@@ -5,10 +6,12 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.Primitives;
+using Majik.Core.Simulation;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -122,6 +125,8 @@ public sealed class PhasedActionsInAGameTests
 
     [Theory]
     [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
     [InlineData(4, true)]
     public async Task LightningHelixChecksTheTargetsPresenceAtResolution(int seats, bool returnBeforeResolution)
     {
@@ -266,6 +271,15 @@ public sealed class PhasedActionsInAGameTests
         var attacker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var walker = (Permanent)game.Enter(game.Bob, "Nahiri, the Harbinger");
         var loyalty = walker.GetEffectiveLoyalty();
+        var readDefender = false;
+        game.Services.Triggers.RegisterTriggeredAbility(new TriggeredAbility(attacker, game.Alice,
+            new EventTriggerCondition<CreatureAttacksEvent>((e, _) => ReferenceEquals(e.Attacker, attacker)),
+            effects: [Fx.Inline("read the current defender", rc =>
+            {
+                readDefender = true;
+                Assert.Null(rc.TriggeringAttack?.Defender);
+                return ValueTask.CompletedTask;
+            })]));
         game.Script(game.Alice).QueueAttackers(new CombatPlan([new(attacker, walker)]));
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
         {
@@ -278,6 +292,7 @@ public sealed class PhasedActionsInAGameTests
         });
 
         await game.RunTurnAsync(game.Alice);
+        Assert.True(readDefender);
         Assert.Equal(loyalty, walker.GetEffectiveLoyalty());
         Assert.Equal(20, game.Bob.LifeTotal);
     }
@@ -316,6 +331,8 @@ public sealed class PhasedActionsInAGameTests
         var cost = TotalCost.ForCast(spell, game.Alice, game.Players);
         var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
         var before = ManaPaymentState.Start(game.Alice);
+        var originalRequest = new PaymentRequest(cost, context, spell);
+        var originalPlan = Assert.IsType<PaymentPlan>(originalRequest.Proposal);
         Assert.NotEmpty(before.Advance(mana, spend: null));
 
         forest.SetPhasedStatus(new(game.Alice.Id));
@@ -326,6 +343,7 @@ public sealed class PhasedActionsInAGameTests
         Assert.Null(request.Proposal);
         Assert.Empty(request.Abilities);
         Assert.NotNull(request.CheckSources([forest]));
+        Assert.NotNull(originalRequest.Check(PaymentAnswer.Of(originalPlan)));
         Assert.False(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(forest, mana)));
         Assert.False(forest.IsTapped);
     }
@@ -350,5 +368,112 @@ public sealed class PhasedActionsInAGameTests
         game.Leave(light, ZoneType.Graveyard);
         await game.ResolveAsync();
         Assert.Equal(ZoneType.Battlefield, bear.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ConfinementOnlyPreventsDamageWhilePresent(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var confinement = (Permanent)game.Enter(game.Bob, "Solitary Confinement");
+        game.SetTurn(game.Alice);
+
+        await Rift();
+        Assert.Equal(20, game.Bob.LifeTotal);
+        confinement.SetPhasedStatus(new(game.Bob.Id));
+        await Rift();
+        Assert.Equal(16, game.Bob.LifeTotal);
+        confinement.SetPhasedStatus(null);
+        await Rift();
+        Assert.Equal(16, game.Bob.LifeTotal);
+
+        async Task Rift()
+        {
+            var spell = game.Place(game.Alice, "Flame Rift", ZoneType.Hand);
+            game.AddMana(game.Alice, "1R");
+            Assert.True(await game.CastAsync(game.Alice, spell));
+            await game.ResolveAsync();
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void StateBasedActionsSkipPhasedOutPermanents(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var injured = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        injured.MarkDamage(2);
+        injured.Counters.Add(CounterType.Charge);
+        injured.SetPhasedStatus(new(game.Alice.Id));
+
+        var first = (Permanent)game.Place(game.Alice, "Tameshi, Reality Architect");
+        first.SetPhasedStatus(new(game.Alice.Id));
+        var second = game.Place(game.Alice, "Tameshi, Reality Architect");
+
+        Assert.False(game.CheckStateBasedActions());
+        Assert.Equal(ZoneType.Battlefield, first.Zone);
+        Assert.Equal(ZoneType.Battlefield, second.Zone);
+        Assert.Equal(ZoneType.Battlefield, injured.Zone);
+        Assert.Equal(2, injured.MarkedDamage);
+        Assert.Equal(1, injured.Counters.Count(CounterType.Charge));
+        injured.SetPhasedStatus(null);
+        Assert.True(game.CheckStateBasedActions());
+        Assert.Equal(ZoneType.Graveyard, injured.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsPassWhenTheirOnlyManaSourceIsPhasedOut(bool desktopBot)
+    {
+        using var game = new TestGame();
+        var forest = (Permanent)game.Place(game.Alice, "Forest");
+        var elves = game.Place(game.Alice, "Llanowar Elves", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        IPlayerAgent agent = desktopBot
+            ? new BotPlayerAgent(game.Alice, new BotConfig("generic", PrioritySearchEnabled: false))
+            : new HeuristicBotAgent();
+
+        forest.SetPhasedStatus(new(game.Alice.Id));
+        Assert.IsType<PriorityAction.PassAction>(await agent.ChoosePriorityActionAsync(game.Context()));
+        Assert.False(forest.IsTapped);
+
+        forest.SetPhasedStatus(null);
+        game.AddMana(game.Alice, "G");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await agent.ChoosePriorityActionAsync(game.Context()));
+        Assert.Same(elves, cast.Card);
+        Assert.True(await game.ActAsync(game.Alice, cast));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, elves.Zone);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheNextEndStepExilesOnlyPresentObjectsAndUsesUpTheTrigger(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Mishra's Bauble");
+        var away = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var present = game.Place(game.Alice, "Centaur Courser");
+        var delayed = new TriggerProgram.NextEndStepExileProgram(LogicalClockScope.Current.NextTimestamp(), "Exile them");
+        var operands = new DelayedObjectOperands(source, About.Objects(away, present), (source.Ref, null), ExpiresAtCleanup: false);
+        game.Services.Triggers.RegisterDelayed(delayed.Build(operands, game.Alice, identity: null));
+
+        source.SetPhasedStatus(new(game.Alice.Id));
+        away.SetPhasedStatus(new(game.Alice.Id));
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(ZoneType.Exile, present.Zone);
+        Assert.Equal(ZoneType.Battlefield, away.Zone);
+
+        source.SetPhasedStatus(null);
+        away.SetPhasedStatus(null);
+        await game.BeginStepAsync(StepStateType.End);
+        Assert.Equal(ZoneType.Battlefield, away.Zone);
     }
 }
