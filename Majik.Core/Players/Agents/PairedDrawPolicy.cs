@@ -42,14 +42,13 @@ public static class PairedDrawPolicy
     {
         // Most requests name no player: no spell is read for them.
         if (request.LegalCandidates is not [Player, ..]) return null;
-        var casting = request.Effect is null
-            ? ctx.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, ctx.Self)) : null;
-        var (effect, slot) = TargetEffect.InstructionOf(
-            request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, ctx.Self)?.Effect),
-            request, request.PrintedSlot ?? request.RequirementIndex);
-        return Count(effect, slot) is { } count && Best(ctx, request.LegalCandidates, count) is { } chosen
-            ? [chosen] : null;
+        var (effect, slot) = TargetEffect.PlayerInstruction(ctx, request);
+        return Pick(ctx, request, effect, slot);
     }
+
+    internal static IReadOnlyList<object>? Pick(GameContext ctx, TargetRequest request, EffectDef? effect, int slot) =>
+        Count(effect, slot) is { } count && Best(ctx, request.LegalCandidates, count) is { } chosen
+            ? [chosen] : null;
 
     private static int? Count(EffectDef? effect, int slot) =>
         effect is EffectDef.PlayersDraw

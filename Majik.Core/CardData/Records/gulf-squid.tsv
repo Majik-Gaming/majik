@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gulf Squid	hash	9c78959c5adc209e	
+Gulf Squid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Squid Beast 2/2
+Gulf Squid	1	family:triggered(watched-event;When ~ enters^ tap all lands target player controls.)	When this creature enters, tap all lands target player controls.

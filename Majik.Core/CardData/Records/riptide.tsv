@@ -1,0 +1,4 @@
+card	line	proved by	text
+Riptide	hash	019a6930ad6824e9	
+Riptide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Riptide	1	family:spell-instruction(tap-group;tap all blue creatures)	Tap all blue creatures.

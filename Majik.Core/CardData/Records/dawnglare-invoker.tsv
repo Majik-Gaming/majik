@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dawnglare Invoker	hash	57cdda08ebd1154e	
+Dawnglare Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kor Wizard 2/1
+Dawnglare Invoker	1	family:combat-keyword(flying)	Flying
+Dawnglare Invoker	2	family:activated-tap-group(group;{8}: Tap all creatures target player controls.)	{8}: Tap all creatures target player controls.

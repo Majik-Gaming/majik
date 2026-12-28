@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curse of Marit Lage	hash	b19eb273fa037e4b	
+Curse of Marit Lage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Curse of Marit Lage	1	family:triggered(watched-event;When ~ enters^ tap all Islands.)	When this enchantment enters, tap all Islands.
+Curse of Marit Lage	2	family:static-does-not-untap(Islands)	Islands don't untap during their controllers' untap steps.

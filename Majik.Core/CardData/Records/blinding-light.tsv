@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blinding Light	hash	1b8e369634b731b2	
+Blinding Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Blinding Light	1	family:spell-instruction(tap-group;tap all nonwhite creatures)	Tap all nonwhite creatures.

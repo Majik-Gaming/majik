@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	tap-group	Baseline	passed	TapGroupSpellProofTests.Baseline	-
+spell-instruction	tap-group	ControlChange	passed	TapGroupSpellProofTests.OtherController	-
+spell-instruction	tap-group	LastKnownInformation	passed	TapGroupSpellProofTests.Countered	-
+spell-instruction	tap-group	ThreeSeats	passed	TapGroupSpellProofTests.ThreeSeats	-
+spell-instruction	tap-group	Replacement	passed	TapGroupSpellProofTests.Replacement	-
+spell-instruction	tap-group	Copy	passed	TapGroupSpellProofTests.Copy	-
