@@ -192,6 +192,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
     private static bool IsFrozenPair(TriggeredAbilityDef frame) =>
         // An event its row reserves has no pairs in the older proof.
         TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
+        // Counters on a group are an instruction row of the product.
+        && frame.Effect is not EffectDef.PutCounters { Who: Affected.Each }
         // The one sequence these games play is a pump then a keyword.
         && (frame.Effect is not EffectDef.Sequence sequence
             || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })

@@ -1,4 +1,3 @@
-using System.Reflection;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -44,12 +43,11 @@ public sealed class SpellParagraphsInAGameTests
     private const string ThreeServos = "Create three 1/1 colorless Servo artifact creature tokens.";
     private const string CastUpToThree = "You may cast a spell with mana value 3 or less from your hand without paying its mana cost.";
 
-    private static readonly IReadOnlyDictionary<string, SpellDef> Spells = typeof(DefinitionGenerator).Assembly.GetTypes()
-        .Select(type => (Name: DefinitionGenerator.CardOfGenerated(type),
-            Definition: type.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as CardDefinition))
-        .Where(card => card.Name is not null && card.Definition?.Faces[0].Spell is { } spell
+    private static readonly IReadOnlyDictionary<string, SpellDef> Spells = GeneratedCardInventory.Entries
+        .Select(entry => (entry.Name, Spell: entry.Declaration.Faces[0].Spell))
+        .Where(card => card.Spell is { } spell
             && (SpellParagraphs.IsComposed(spell) || spell.Effect == new EffectDef.Draw(QuantityDef.AnnouncedX)))
-        .ToDictionary(card => card.Name!, card => card.Definition!.Faces[0].Spell!, StringComparer.Ordinal);
+        .ToDictionary(card => card.Name, card => card.Spell!, StringComparer.Ordinal);
 
     /// <summary>Whether the card's definition makes one spell of several paragraphs, which this class plays whole.</summary>
     internal static bool Composes(string card) => Spells.TryGetValue(card, out var spell) && SpellParagraphs.IsComposed(spell);

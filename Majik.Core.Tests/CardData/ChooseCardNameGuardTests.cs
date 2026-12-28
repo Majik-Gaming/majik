@@ -86,7 +86,7 @@ public sealed class ChooseCardNameGuardTests
     [Fact]
     public void NoFactoryInTheClass_TakesItsNameFromAHook_OnItsPublicPath()
     {
-        var factories = typeof(CardNameChoice).Assembly.GetTypes()
+        var factories = GeneratedCardInventory.HandWrittenTypes
             .Select(t => (Type: t, Names: t.GetCustomAttributes<CardNameAttribute>().Select(a => a.Name).ToList()))
             .Where(x => x.Names.Intersect(TheClass()).Any())
             .ToList();

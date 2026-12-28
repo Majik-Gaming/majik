@@ -19,7 +19,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 
 /// <summary>
-/// #5893 — the per-card check of a generated definition (#4625, line-shape proof design 5.1). For every class under
+/// #5893 — the per-card check of a generated definition (#4625, line-shape proof design 5.1). For every definition under
 /// <c>Majik.Core/CardData/Defined/Generated</c>:
 /// <list type="bullet">
 /// <item>check 1: every rules line of the card is read whole by a family that has a definition form for it;</item>
@@ -37,13 +37,6 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
 
     private static string Folder([CallerFilePath] string path = "") =>
         Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "Majik.Core", "CardData", "Defined", "Generated"));
-
-    private static IReadOnlyList<(string Card, Type Type)> Classes() =>
-        [.. typeof(CardDefinition).Assembly.GetTypes()
-            .Select(type => (Card: DefinitionGenerator.CardOfGenerated(type), Type: type))
-            .Where(c => c.Card is not null)
-            .Select(c => (c.Card!, c.Type))
-            .OrderBy(c => c.Item1, StringComparer.Ordinal)];
 
     /// <summary>What is wrong with one card's committed definition and file.</summary>
     /// <param name="row">The card's row in the card data today.</param>
@@ -123,11 +116,11 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
             return;
         }
 
-        var classes = Classes();
+        var classes = GeneratedCardInventory.Entries;
         classes.Should().NotBeEmpty("a guard over no card proves nothing");
 
         Directory.GetFiles(Folder(), "*.cs").Select(Path.GetFileName).Should()
-            .BeEquivalentTo(classes.Select(c => c.Type.Name + ".cs"), Command);
+            .BeEquivalentTo(classes.Select(c => c.ClassKey + ".cs"), Command);
     }
 
     [Fact]
@@ -138,19 +131,21 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
         var problems = new List<string>();
         var folder = Folder();
-        var selected = CardFilter.ForReleaseChecks().Of(Classes(), card => card.Card);
+        var entries = GeneratedCardInventory.Entries.OrderBy(entry => entry.Name, StringComparer.Ordinal);
+        var selected = CardFilter.ForReleaseChecks().Of(entries, entry => entry.Name);
         if (selected.Count == 0 && CardFilter.IsReleaseCheck)
             output.WriteLine($"{CardFilter.NoMatchingCard} for {nameof(EveryGeneratedDefinition_IsReadWhole_Current_Claimed_AndHidesNothing)}");
-        foreach (var (name, type) in selected)
+        foreach (var entry in selected)
         {
+            var name = entry.Name;
             var row = EmbeddedCardRepository.Shared.GetByName(name);
-            var path = Path.Combine(folder, type.Name + ".cs");
+            var path = Path.Combine(folder, entry.ClassKey + ".cs");
             if (row is null || row.Name != name || !File.Exists(path))
             {
-                problems.Add($"check 2: {name}: no card of the pool, or no file {type.Name}.cs: {Command}");
+                problems.Add($"check 2: {name}: no card of the pool, or no file {entry.ClassKey}.cs: {Command}");
                 continue;
             }
-            var committed = (CardDefinition)type.GetProperty("Definition")!.GetValue(null)!;
+            var committed = entry.Declaration;
             problems.AddRange(Problems(row, committed, File.ReadAllBytes(path),
                 line => claims.Value.Contains(((name, line.Line), line.Citation))));
         }

@@ -626,8 +626,11 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     {
         var i = 0;
         var each = !plural;
+        // Token status qualifies the whole noun, including a noun with its own modifier (CR 111.1, 205.4).
+        var nontoken = words is ["nontoken", ..];
+        if (nontoken) i++;
         if (Member(words, ref i, each, sweep: true) is not { } member) return null;
-        var filter = member.Filter;
+        var filter = nontoken ? member.Filter & !ObjectFilter.Token : member.Filter;
         if (i == words.Length) return filter;
         return Qualifier(string.Join(' ', words[i..]), member, each, phrase, Grammar.Engine.Start(), declaration: false) is { } qualifier
             ? filter & qualifier : null;
@@ -647,7 +650,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static string Phrased(IEnumerable<ObjectFilter> terms, bool each, bool whole = false, bool declaration = false,
         bool sweep = false, string? controllerWords = null)
     {
-        bool other = false, mine = false, token = false, creature = false, permanent = false, artifact = false;
+        bool other = false, mine = false, token = false, nontoken = false, creature = false, permanent = false, artifact = false;
         CardType? cardType = null;
         string? mod = null, qualifier = null, controller = null;
         List<CardSubtype>? types = null;
@@ -671,7 +674,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                 case ObjectFilter.Not { A: ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } } when sweep:
                     Fill(ref qualifier, each ? "with no counters on it" : "with no counters on them"); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithKeyword k } when sweep: Fill(ref qualifier, "without " + k.Keyword); break;
-                case ObjectFilter.Not n when sweep && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
+                case ObjectFilter.Not { A: ObjectFilter.IsAToken } when sweep && !nontoken: nontoken = true; break;
+                case ObjectFilter.Not n when sweep && n.A is not ObjectFilter.IsAToken && DeniedWord(n.A) is { } denied: Fill(ref mod, denied); break;
                 case ObjectFilter.IsTappedNow when sweep: Fill(ref mod, "tapped"); break;
                 case ObjectFilter.Or when sweep && listed is null && Alternatives(term).All(a => a is ObjectFilter.HasCardType):
                     listed = [.. Alternatives(term).Select(a => ((ObjectFilter.HasCardType)a).Type)]; break;
@@ -724,7 +728,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         var byName = types is not null && !creature;
         if (listed is not null)
         {
-            if (creature || permanent || token || artifact || cardType is not null || types is not null || mod is not null)
+            if (creature || permanent || token || nontoken || artifact || cardType is not null || types is not null || mod is not null)
                 throw new InvalidOperationException("A list of types takes no other noun or word before it.");
             var names = listed.Select(t => t.ToString().ToLowerInvariant() + (each ? "" : "s")).ToList();
             noun = names.Count == 2
@@ -753,7 +757,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         // "All" says a group that nothing else says is one: all creatures, or all of a creature type.
         var all = !declaration && !sweep && whole && !each && !mine && mod is null
             && (byName || !other && !token && !permanent && types is null && (qualifier is null || qualifier.StartsWith("with ", StringComparison.Ordinal)));
-        return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, mod, noun, controller, qualifier }
+        return string.Join(' ', new[] { all ? "all" : null, other ? "other" : null, nontoken ? "nontoken" : null, mod, noun, controller, qualifier }
             .Where(w => w is not null));
     }
 

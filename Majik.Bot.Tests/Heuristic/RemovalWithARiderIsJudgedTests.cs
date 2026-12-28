@@ -1,4 +1,3 @@
-using System.Reflection;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -19,10 +18,7 @@ public sealed class RemovalWithARiderIsJudgedTests
     [Fact]
     public void EveryDefinedRemovalWithARider_WithOnlyTheBotsOwnToTake_IsHeld()
     {
-        var spells = typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
-            .OfType<CardDefinition>()
+        var spells = BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions steps }
                 && (steps.Steps.Any(TakesAPermanent) || Targeted(steps).Any(change => !change.Helps)))
             .Select(d => d.Name)
@@ -45,10 +41,7 @@ public sealed class RemovalWithARiderIsJudgedTests
     [Fact]
     public async Task EveryDefinedHarm_WithOnlyTheBotsOwnToTake_IsProposedByNeitherBot()
     {
-        var spells = typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
-            .OfType<CardDefinition>()
+        var spells = BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: { } effect } && HarmsTheFirstTarget(effect))
             .Select(d => d.Name)
             .Order(StringComparer.Ordinal)
@@ -225,10 +218,7 @@ public sealed class RemovalWithARiderIsJudgedTests
     }
 
     private static IEnumerable<(string Name, EffectDef.Instructions Spell)> DefinedSteps() =>
-        typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
-            .OfType<CardDefinition>()
+        BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: EffectDef.Instructions })
             .Select(d => (d.Name, (EffectDef.Instructions)d.Faces[0].Spell!.Effect));
 

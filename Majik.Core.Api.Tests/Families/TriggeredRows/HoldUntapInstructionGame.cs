@@ -14,8 +14,10 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
     private const int Spares = 4;
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
-    // The games whose head watches another object's event, after which "it" is that object (CR 603.2).
-    private readonly HashSet<TestGame> _others = [];
+    // A watched entry names its entrant, even when the entrant is the source itself (CR 603.2, 603.6a).
+    private readonly HashSet<TestGame> _sourcePronouns = [];
+
+    internal const string HoldIt = "it doesn't untap during its controller's next untap step";
 
     internal override string Id => "hold-untap";
 
@@ -35,7 +37,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
         "tap up to two target creatures. Those creatures don't untap during their controller's next untap step",
         "tap target land an opponent controls. That land doesn't untap during its controller's next untap step",
         "target creature an opponent controls doesn't untap during its controller's next untap step",
-        "it doesn't untap during its controller's next untap step",
+        HoldIt,
         "that creature doesn't untap during its controller's next untap step",
     ];
 
@@ -45,9 +47,9 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
         : words.StartsWith("target ", StringComparison.Ordinal)
             ? "tap " + words[..words.IndexOf(" doesn't", StringComparison.Ordinal)] : null;
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    internal override void ArrangeFor(TriggerEventGame at, TestGame game, Player you, Permanent source, string head, string words)
     {
-        if (!head.Contains("this ", StringComparison.Ordinal)) _others.Add(game);
+        if (words == HoldIt && at.ItNamesSource) _sourcePronouns.Add(game);
         if (Chosen(words) is { } chosen) _victims[game] = TapVictims.Arrange(game, you, head, chosen, Spares);
     }
 
@@ -56,7 +58,7 @@ internal sealed class HoldUntapInstructionGame : TriggerInstructionGame
         static bool Held(Permanent permanent) => UntapStepRestrictions.ShouldSkipUntap(permanent, permanent.Controller!);
         IEnumerable<Permanent> Board() => game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>();
 
-        if (words.StartsWith("it ", StringComparison.Ordinal) && !_others.Contains(game))
+        if (_sourcePronouns.Contains(game))
             return times => Assert.Equal(times > 0, Held(source));
         if (Chosen(words) is not { } chosen)
         {

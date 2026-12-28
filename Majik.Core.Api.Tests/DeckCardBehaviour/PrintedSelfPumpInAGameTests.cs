@@ -223,13 +223,11 @@ public sealed class PrintedSelfPumpInAGameTests
         using var g = new TestGame();
         var repo = EmbeddedCardRepository.Shared;
         var textFactory = new ScryfallCardFactory(repo, effects: g.Services.Effects);
-        var generated = typeof(CardNameAttribute).Assembly.GetTypes().Select(DefinitionGenerator.CardOfGenerated)
-            .OfType<string>().ToHashSet(StringComparer.Ordinal);
         var missing = new List<string>();
         var built = 0;
         foreach (var row in repo.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
-            if (row.OracleText is not { } text || (ImplementedCardNames.HasRealFactory(row.Name) && !generated.Contains(row.Name))
+            if (row.OracleText is not { } text || (ImplementedCardNames.HasRealFactory(row.Name) && !GeneratedCardInventory.Contains(row.Name))
                 || text.Contains("LEVEL ", StringComparison.Ordinal)) continue;
             var lines = text.Split('\n')
                 .Select(l => SelfPumpLine.Match(l.Trim()))

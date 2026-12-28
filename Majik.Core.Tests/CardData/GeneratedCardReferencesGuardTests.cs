@@ -1,3 +1,4 @@
+using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
@@ -56,16 +57,21 @@ public sealed class GeneratedCardReferencesGuardTests
                 {
                     var reference = token.ValueText switch
                     {
-                        "CardOfGenerated" or "GeneratedNamespace" when token.IsKind(SyntaxKind.IdentifierToken) => token.ValueText,
+                        "GeneratedNamespace" when token.IsKind(SyntaxKind.IdentifierToken) => token.ValueText,
                         "Generated" when token.Parent is SimpleNameSyntax name
                             && IsGeneratedNamespace(name, model ??= compilation.GetSemanticModel(tree)) => "namespace",
                         var value when !token.IsKind(SyntaxKind.XmlTextLiteralToken)
                             && value.Contains(TargetNamespace, StringComparison.Ordinal) => "namespace literal",
                         "Definition" when IsPropertyLookup(token) => "Definition reflection",
+                        nameof(CardNameAttribute) or "CardName" when IsReadOverEveryType(token) => "CardName reflection",
                         _ => null,
                     };
                     if (reference is null) continue;
                     var key = (tree.FilePath, reference);
+                    // The compiled adapter and the independent test witness are the two intentional readers.
+                    if (key is ("Majik.Core/CardData/GeneratedCardInventory.cs", "GeneratedNamespace" or "CardName reflection")
+                        or ("Majik.Core.Tests/CardData/CompiledDefinitionDump.cs", "namespace literal" or "Definition reflection"))
+                        continue;
                     var count = seen[key] = seen.GetValueOrDefault(key) + 1;
                     if (count > exceptions.GetValueOrDefault(key))
                         errors.Add($"{tree.FilePath}:{token.GetLocation().GetLineSpan().StartLinePosition.Line + 1}: {reference}");
@@ -80,7 +86,8 @@ public sealed class GeneratedCardReferencesGuardTests
         Assert.True(errors.Count == 0,
             "Use the printed card name with RequiredCard.Definition or RequiredCard.Build<T> (tests), "
             + "or NamedCardFactory.RequireDefinition or BuildRequired<T> (engine). "
-            + "To go through every definition, use NamedCardFactory.GeneratedDefinitionNames.\n" + string.Join("\n", errors));
+            + "To go through every definition, use NamedCardFactory.GeneratedDefinitionNames; every generated card, "
+            + "GeneratedCardInventory.Entries; every hand-written factory, GeneratedCardInventory.HandWrittenTypes.\n" + string.Join("\n", errors));
     }
 
     // GetProperty("Definition") over the engine's types finds generated cards without naming one, and finds fewer
@@ -89,6 +96,15 @@ public sealed class GeneratedCardReferencesGuardTests
         token.IsKind(SyntaxKind.StringLiteralToken)
         && token.Parent?.Parent is ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax call }
         && call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: "GetProperty" };
+
+    // A statement or member that lists an assembly's types and reads their card names. It loses the generated
+    // cards the same way.
+    private static bool IsReadOverEveryType(SyntaxToken token) =>
+        token.Parent is SimpleNameSyntax
+        && token.Parent.Ancestors().FirstOrDefault(node => node is MemberDeclarationSyntax
+            || node is StatementSyntax and not BlockSyntax && node.Ancestors().OfType<StatementSyntax>().All(outer => outer is BlockSyntax)) is { } whole
+        && whole.DescendantTokens().Any(other => other.IsKind(SyntaxKind.IdentifierToken)
+            && other.ValueText is "GetTypes" or "GetExportedTypes" or "DefinedTypes" or "ExportedTypes");
 
     private static bool IsGeneratedNamespace(SimpleNameSyntax name, SemanticModel model)
     {

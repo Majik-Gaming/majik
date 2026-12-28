@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -31,8 +32,7 @@ public sealed class PumpUntilEndOfTurnWriterTests
         generated.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(
             new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.ModifyPt(new Affected.Target(0),
                 new QuantityDef.Fixed(1), new QuantityDef.Fixed(1), DurationDef.UntilEndOfTurn), Seq.Of(Creature)));
-        var committed = typeof(CardDefinition).Assembly.GetTypes().Single(t => DefinitionGenerator.CardOfGenerated(t) == row.Name);
-        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        NamedCardFactory.RequireDefinition(row.Name).Should().Be(generated.Definition);
 
         var text = DefinitionSource.Write(generated);
 
@@ -97,9 +97,7 @@ public sealed class PumpUntilEndOfTurnWriterTests
         var pump = frame.Effect.Should().BeOfType<EffectDef.ModifyPt>().Subject;
         pump.Duration.Should().Be(DurationDef.UntilEndOfTurn);
         pump.Who.GetType().Should().Be(limited ? typeof(Affected.ThisObject) : typeof(Affected.Each));
-        var committed = typeof(CardDefinition).Assembly.GetTypes()
-            .Single(t => DefinitionGenerator.CardOfGenerated(t) == name);
-        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        NamedCardFactory.RequireDefinition(name).Should().Be(generated.Definition);
         var text = DefinitionSource.Write(generated);
         text.Should().Contain("using Majik.Core.Layers;\n")
             .And.NotContain("using Majik.Core.Targeting;").And.NotContain(row.OracleText!);
@@ -250,8 +248,7 @@ public sealed class PumpUntilEndOfTurnWriterTests
                 EffectDef.Grant(new Affected.Target(0), keyword))));
         line.Spell.Should().Be(expected);
         generated.Definition.Faces[0].Spell.Should().Be(expected);
-        var committed = typeof(CardDefinition).Assembly.GetTypes().Single(type => DefinitionGenerator.CardOfGenerated(type) == name);
-        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        NamedCardFactory.RequireDefinition(name).Should().Be(generated.Definition);
         DefinitionSource.Write(generated).Should().Contain(".Spell(").And.NotContain(row.OracleText!);
     }
 

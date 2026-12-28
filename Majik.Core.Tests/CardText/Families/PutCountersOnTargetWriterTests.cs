@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -61,8 +62,7 @@ public sealed class PutCountersOnTargetWriterTests
         var row = Pool("Bond Beetle");
         var generated = Written(row);
         generated.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(Put(1));
-        var committed = typeof(CardDefinition).Assembly.GetTypes().Single(t => DefinitionGenerator.CardOfGenerated(t) == row.Name);
-        committed.GetProperty("Definition")!.GetValue(null).Should().Be(generated.Definition);
+        NamedCardFactory.RequireDefinition(row.Name).Should().Be(generated.Definition);
         DefinitionSource.Write(generated).Should().NotContain(row.OracleText!);
     }
 

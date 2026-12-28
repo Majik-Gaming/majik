@@ -1313,6 +1313,7 @@ internal static partial class TriggeredLineGames
     private static void Compare(TestGame game, Player you, TriggeredWords words, Moment moment, Snap snap, int firings = 1)
     {
         var after = snap.States;
+        var counterGrants = words.Counter is { } kind ? CounterGrants(game, after.Keys, kind) : null;
         if (words.TapsToPay is { } tap)
         {
             var paid = snap.Tapped!.Except(moment.Snap.Tapped!).Where(moment.States.ContainsKey).ToArray();
@@ -1463,12 +1464,11 @@ internal static partial class TriggeredLineGames
             now.Power.Should().Be(was.Power + words.Power * firings + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
-            // CR 611.3a. Its own static line gives trample to a creature the counter goes on.
-            var trained = words.Counter == CounterType.PlusOnePlusOne
-                && moment.States.Keys.Any(p => p.Name == "Training Regimen" && p.Controller == permanent.Controller);
+            var gained = counterGrants is not null && counters > 0 && permanent.IsEffectivelyCreature()
+                && permanent.Controller is { } controller ? counterGrants[controller] : [];
             now.Keywords.Should().Be(string.Join(",", Watched(words)
                 .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase)
-                    || trained && string.Equals(k, "Trample", StringComparison.OrdinalIgnoreCase) ? "True" : had[i])), label);
+                    || gained.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
             now.Counters.Should().Be(was.Counters + counters, label);
             now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
             now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);
