@@ -22,19 +22,18 @@ public enum FoundLandsGo
 public abstract partial record EffectDef
 {
     /// <summary>
-    /// "Search your library for a … card, put it …, then shuffle" (CR 701.23, 701.24): the controller searches their own
-    /// library (CR 109.5), may find nothing (CR 701.23b), moves what they found and shuffles once, found or not.
-    /// The search itself is <see cref="LandSearchRider.SearchAsync"/>, the one route of every land search.
+    /// One qualified search and move (CR 701.23, 701.24). The controller chooses which of their zones to search and
+    /// applies the same quality and count across them. <see cref="LandSearchRider.SearchAsync"/> also resolves land
+    /// searches that look only in the library.
     /// </summary>
-    /// <param name="Finds">Which library cards the search can find (CR 205.4c, 305.6).</param>
+    /// <param name="Finds">Which cards the search can find (CR 205.4c, 305.6).</param>
     /// <param name="To">Where they go.</param>
     public sealed record SearchForLands(ObjectFilter Finds, FoundLandsGo To) : EffectDef
     {
         /// <summary>How many cards are looked for.</summary>
         public int Count { get; init; } = 1;
 
-        /// <summary>"Up to two" against "two": printed words only, since a search for a quality may always find fewer
-        /// (CR 701.23b).</summary>
+        /// <summary>"Up to two": the searcher may take fewer even from a public zone (CR 701.23a, 701.23b).</summary>
         public bool UpTo { get; init; }
 
         /// <summary>"That share a land type": each card after the first shares a land type with the first.</summary>
@@ -47,12 +46,31 @@ public abstract partial record EffectDef
         /// <summary>The line says "that card" for what it calls "it" elsewhere.</summary>
         public bool SaysCard { get; init; }
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Ramp;
+        /// <summary>Zones available to the searcher (CR 701.23a).</summary>
+        public SearchZones Zones { get; init; } = SearchZones.Library;
+
+        /// <summary>Whether to reveal before moving. Existing hand searches reveal by default.</summary>
+        public bool? Reveal { get; init; }
+
+        /// <summary>Whether the printed shuffle depends on searching the library (CR 701.24).</summary>
+        public bool ConditionalShuffle { get; init; }
+
+        /// <summary>Printed order for a search that can look in both zones.</summary>
+        public bool GraveyardFirst { get; init; }
+
+        /// <summary>The move to hand follows the reveal with “then” instead of “and”.</summary>
+        public bool ThenPutInHand { get; init; }
+
+        internal override Cards.BotIntent Intent => Zones == SearchZones.Library ? Cards.BotIntent.Ramp : Cards.BotIntent.Tutor;
+
+        internal override string? OptionalQuestion(IReadOnlyList<TargetSpec> targets) =>
+            targets.Count == 0 ? QualifiedSearchWords.Print(this) : null;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (LandSearchSource.Effect(this) is not { } source) return null;
+            if (LandSearchSource.Effect(this, writer) is not { } source) return null;
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Targeting"]);
+            if (Zones != SearchZones.Library) writer.Namespaces.Add("Majik.Core.Zones");
             return source;
         }
 
@@ -62,13 +80,18 @@ public abstract partial record EffectDef
             var scope = context.Scope;
             var filter = Finds;
             var rider = new LandSearchRider(
-                card => card is Card found && LiveDefinition.Matches(filter, scope, found), LandQuality.Words(Finds) ?? "land card")
+                card => card is Card found && LiveDefinition.Matches(filter, scope, found),
+                QualifiedSearchWords.Quality(Finds) ?? LandQuality.Words(Finds) ?? "matching card")
             {
                 EntersTapped = To == FoundLandsGo.OntoTheBattlefieldTapped,
                 IntoHand = To == FoundLandsGo.IntoYourHand,
                 Count = Count,
                 ShareALandType = ShareALandType,
                 Optional = false,
+                Zones = Zones,
+                Reveal = Reveal,
+                ConditionalShuffle = ConditionalShuffle,
+                UpTo = UpTo,
             };
             var found = await rider.SearchAsync(context.Resolution, searcher, context.SourceName).ConfigureAwait(false);
             if (UntapFoundIf is not { } condition) return;

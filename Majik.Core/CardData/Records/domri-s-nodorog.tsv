@@ -1,0 +1,5 @@
+card	line	proved by	text
+Domri's Nodorog	hash	0cf7ebb379a86668	
+Domri's Nodorog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Creature — Beast 5/2
+Domri's Nodorog	1	family:combat-keyword(trample)	Trample
+Domri's Nodorog	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Domri^ City Smasher^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Domri, City Smasher, reveal it, and put it into your hand. If you search your library this way, shuffle.

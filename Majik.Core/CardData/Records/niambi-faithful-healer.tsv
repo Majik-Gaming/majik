@@ -1,0 +1,4 @@
+card	line	proved by	text
+Niambi, Faithful Healer	hash	4f134827dffa3f59	
+Niambi, Faithful Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Legendary Creature — Human Cleric 2/2
+Niambi, Faithful Healer	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Teferi^ Timebender^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When Niambi enters, you may search your library and/or graveyard for a card named Teferi, Timebender, reveal it, and put it into your hand. If you search your library this way, shuffle.

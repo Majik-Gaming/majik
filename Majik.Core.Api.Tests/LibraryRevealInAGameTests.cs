@@ -99,7 +99,8 @@ public sealed class LibraryRevealInAGameTests
         ["Counterbalance"] = new(How.IsCastAt, ["Shock"], ["Shock"], ZoneType.Library),
     };
 
-    internal static bool Proves(string card) => Rows.ContainsKey(card);
+    internal static bool Proves(string card) => Rows.ContainsKey(card)
+        || Families.QualifiedSearchInAGameTests.ProvesLibraryReveal(card);
 
     private static string[] TenForests => Enumerable.Repeat("Forest", 10).ToArray();
 

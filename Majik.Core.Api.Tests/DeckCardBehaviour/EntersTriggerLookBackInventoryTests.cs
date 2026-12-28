@@ -186,7 +186,8 @@ public sealed class EntersTriggerLookBackInventoryTests
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
         var trackGoad = GoadsWhileControlled(name, row.OracleText ?? "");
-        var witness = PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
+        var witness = QualifiedSearchInAGameTests.LibraryWitness(name)
+            ?? PrintedLines.Of(row).Select(line => LookWitness(name, line.RecordText)).FirstOrDefault(match => match is not null);
         var counters = new PutCountersOnTargetFamily();
         var needsExtraTarget = PutCountersOnTargetFamily.MayRead(row.OracleText ?? "") && PrintedLines.Of(row)
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(

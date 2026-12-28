@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goldmane Griffin	hash	3de8ef1ead2c1375	
+Goldmane Griffin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Griffin 3/2
+Goldmane Griffin	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Goldmane Griffin	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Ajani^ Inspiring Leader^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Ajani, Inspiring Leader, reveal it, and put it into your hand. If you search your library this way, shuffle.

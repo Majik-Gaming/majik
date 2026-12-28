@@ -158,6 +158,16 @@ public sealed class GameContext
         return view;
     }
 
+    /// <summary>Whether this card pick is from a qualified search that may include the graveyard.</summary>
+    public bool IsQualifiedSearchPick { get; private set; }
+
+    internal GameContext ForQualifiedSearchPick()
+    {
+        var view = (GameContext)MemberwiseClone();
+        view.IsQualifiedSearchPick = true;
+        return view;
+    }
+
     /// <summary>Marks <paramref name="activator"/> as announcing an activation
     /// until the returned scope is disposed (see <see cref="ActivatingPlayer"/>).</summary>
     /// <summary>CR 508.1 — the attack declaration <see cref="Self"/> is being

@@ -211,9 +211,9 @@ internal static class LandSearchSource
     }
 
     /// <summary>The C# of the effect, or null when a filter or a condition of it has no spelling.</summary>
-    internal static string? Effect(EffectDef.SearchForLands search)
+    internal static string? Effect(EffectDef.SearchForLands search, DefinitionSourceWriter? writer = null)
     {
-        if (TargetSpecSource.WriteFilter(search.Finds) is not { } finds) return null;
+        if ((TargetSpecSource.WriteFilter(search.Finds) ?? writer?.Filter(search.Finds)) is not { } finds) return null;
         var set = new List<string>(5);
         if (search.Count != 1) set.Add($"Count = {DefinitionLiterals.Number(search.Count)}");
         if (search.UpTo) set.Add("UpTo = true");
@@ -225,6 +225,13 @@ internal static class LandSearchSource
             set.Add($"UntapFoundIf = new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(lands.Count)}, {filter})");
         }
         if (search.SaysCard) set.Add("SaysCard = true");
+        if (search.Zones != Zones.SearchZones.Library)
+            set.Add(search.Zones == (Zones.SearchZones.Library | Zones.SearchZones.Graveyard)
+                ? "Zones = SearchZones.Library | SearchZones.Graveyard" : $"Zones = SearchZones.{search.Zones}");
+        if (search.Reveal is { } reveal) set.Add($"Reveal = {(reveal ? "true" : "false")}");
+        if (search.ConditionalShuffle) set.Add("ConditionalShuffle = true");
+        if (search.GraveyardFirst) set.Add("GraveyardFirst = true");
+        if (search.ThenPutInHand) set.Add("ThenPutInHand = true");
         var rest = set.Count == 0 ? "" : $" {{ {string.Join(", ", set)} }}";
         return $"new EffectDef.SearchForLands({finds}, FoundLandsGo.{search.To}){rest}";
     }

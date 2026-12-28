@@ -414,7 +414,8 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
     public Task<ICard?> ChooseLibraryPickAsync(GameContext? ctx, IReadOnlyList<ICard> candidates, string kindLabel, bool optional, CancellationToken ct = default)
         => WrapAsync(
             // A strategy may find nothing only where that is allowed (CR 608.2d).
-            () => _strategy.PickLibraryCard(ctx, _self, candidates, kindLabel)
+            () => (ctx?.IsQualifiedSearchPick == true ? ModeJudge.PickQualifiedSearch(_self, candidates)
+                : _strategy.PickLibraryCard(ctx, _self, candidates, kindLabel))
                 ?? (optional ? null : candidates.FirstOrDefault()),
             ct);
 
