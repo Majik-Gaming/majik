@@ -1453,7 +1453,6 @@ public static partial class PartialTemplateBinds
         @"Rude Awakening",
         @"Ruin in Their Wake",
         @"Ruinous Path",
-        @"Ruinous Rampage",
         @"Ruinous Waterbending",
         @"Run Aground",
         @"Run Ashore",

@@ -1,0 +1,27 @@
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+
+namespace Majik.Core.Players.Agents.BotPolicies;
+
+internal sealed class SharedInstructionTargets() : TargetChoice(85, 65, 65)
+{
+    internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
+        ref object? aim, IEnumerable<object>? ranked)
+    {
+        var (effect, _) = TargetEffect.InstructionOf(request.Effect, request, request.RequirementIndex);
+        if (request.MaxTargets != 1 || effect is not (EffectDef.LoseLife { Who: LifeLosers.Target } or EffectDef.Regenerate))
+            return null;
+
+        object? best = null;
+        var bestValue = int.MinValue;
+        foreach (var candidate in request.LegalCandidates)
+        {
+            if (InstructionWorth.Target(effect, game, candidate) is not { } value) continue;
+            if (!InstructionWorth.Prefers(candidate, value, best, bestValue)) continue;
+            best = candidate;
+            bestValue = value;
+        }
+        if (bestValue <= 0 && request.MinTargets == 0) return [];
+        return best is null || bestValue == 0 && effect is EffectDef.Regenerate ? null : [best];
+    }
+}

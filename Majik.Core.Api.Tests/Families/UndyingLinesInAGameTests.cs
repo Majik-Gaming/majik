@@ -2,6 +2,7 @@ using System.Collections.Frozen;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -29,6 +30,8 @@ public sealed partial class UndyingLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = FrozenDictionary<string, string>.Empty;
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayNamedCard(name, null));
 
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]

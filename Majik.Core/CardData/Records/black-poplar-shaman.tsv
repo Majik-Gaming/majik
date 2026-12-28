@@ -1,0 +1,4 @@
+card	line	proved by	text
+Black Poplar Shaman	hash	9589fbf66fef0d31	
+Black Poplar Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Treefolk Shaman 1/3
+Black Poplar Shaman	1	family:simple-activation(regenerate;{2}{B}: Regenerate target Treefolk.)	{2}{B}: Regenerate target Treefolk.

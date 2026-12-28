@@ -1,0 +1,4 @@
+card	line	proved by	text
+Breath of Malfegor	hash	85c6b86bacbd41c3	
+Breath of Malfegor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R} Instant
+Breath of Malfegor	1	family:spell-instruction(opponent-damage;Breath of Malfegor deals 5 damage to each opponent)	Breath of Malfegor deals 5 damage to each opponent.

@@ -3,6 +3,8 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -146,6 +148,8 @@ internal sealed partial record PrintedActivation(
     /// <summary>The words of a copy the source becomes.</summary>
     internal CopyWords? Copies { get; init; }
 
+    internal InstructionGame? SharedInstruction { get; init; }
+
     internal static PrintedActivation Of(string line)
     {
         var colon = line.IndexOf(": ", StringComparison.Ordinal);
@@ -194,7 +198,8 @@ internal sealed partial record PrintedActivation(
                 or "You may put a commander you own from the command zone onto the battlefield" => ZoneType.Battlefield,
             _ => (ZoneType?)null,
         };
-        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
+        var shared = InstructionGame.Read(instruction);
+        if (draws + life + scry + surveil + mill == 0 && shared is null && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
             && tokens is null && predefined is null && !copiesNextCast && !fights && commanderDestination is null && !phaseOut)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
@@ -248,6 +253,7 @@ internal sealed partial record PrintedActivation(
             TokenCount = tokenCount,
             PredefinedBatch = predefined,
             Reduction = ReadReduction(effect),
+            SharedInstruction = shared,
         };
     }
 }
@@ -310,6 +316,9 @@ internal sealed partial class SimpleActivationGame
     }
 
     internal PrintedActivation Printed => _printed;
+
+    private object? _instructionTarget;
+    private Action<int>? _observeInstruction;
 
     // Read from the board once the costs are paid: nothing a life gain does changes what is counted.
     internal int LifeGained => _printed.Counted is not { } counted ? _printed.Life
@@ -385,6 +394,9 @@ internal sealed partial class SimpleActivationGame
                 && by.Name == _source.Name);
         if (_printed.Copies is { } copy) ArrangeCopied(copy);
         if (_printed.Fights) ArrangeFight();
+        if (_printed.SharedInstruction is { } instruction)
+            _instructionTarget = instruction.PermanentTarget is not null ? instruction.PutTarget(_game, _you, 6)
+                : instruction.TargetsPlayer ? InstructionGame.Opponent(_game, _you) : null;
         if (_printed.Taps is { } words)
             _taps = words.Put(_game, words.SideOf(_game, _you), words.Count + 1);
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) _game.SetTurn(_you);
@@ -503,10 +515,16 @@ internal sealed partial class SimpleActivationGame
                 or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
                 or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
                 or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
-                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
-            && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut
+                or EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.DealDamage } frame
+            && (_printed.SharedInstruction is null || frame.Effect is EffectDef.LoseLife or EffectDef.Regenerate or EffectDef.DealDamage)
+            && Render(frame) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
+
+    private static string Render(ActivatedAbilityDef frame) =>
+        ActivatedFrameFamily.Render(frame with { SourceParagraph = null }, Grammar.Engine.Start(), (effect, renderer) =>
+            InstructionRows.Render(effect, renderer) ?? renderer.Render(NodeKind.Effect, effect));
 
     // Use the same targets and costs in every window. A missing answer could
     // otherwise look like a refusal of an activation with legal targets.
@@ -531,6 +549,7 @@ internal sealed partial class SimpleActivationGame
                 });
         }
         QueueFighters();
+        if (_instructionTarget is not null) _game.Script(_you).QueueTargets([_instructionTarget]);
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         if (_taps.Length > 0) _game.Script(_you).QueueTargets([.. _taps.Take(_printed.Taps!.Count)]);
         if (_picked.Count > 0) _game.Script(_you).QueueTargets([.. _picked]);
@@ -572,10 +591,17 @@ internal sealed partial class SimpleActivationGame
         if (_printed.OnlyYourTurn || _printed.SorcerySpeed) await CheckTimingAsync(ability);
         QueueAnswers();
         if (_printed.Mana.Contains("{X}", StringComparison.Ordinal)) _game.Script(_you).QueueX(3);
+        _observeInstruction = _printed.SharedInstruction?.Watch(_game, _you, _source, _instructionTarget);
         var tapped = _game.Record<PermanentTappedEvent>();
         var before = _printed.Places is { } cost ? _source.Counters.Count(cost.Type) : 0;
         _activated = await _game.ActivateAsync(_you, ability);
         ReadBatchSize();
+        if (_activated && _printed.SharedInstruction is { TargetsPlayer: true } instruction)
+        {
+            var request = _game.Script(_you).TargetRequestsSeen[^1];
+            request.LegalCandidates.Should().BeEquivalentTo(
+                _game.Players.Where(seat => !instruction.TargetsOpponent || seat != _you), _line);
+        }
         if (_printed.Places is { } placement)
             _source.Counters.Count(placement.Type).Should().Be(before + (_activated ? placement.Count : 0), _line);
         if (_picked.Count > 0 && _activated)
@@ -663,7 +689,8 @@ internal sealed partial class SimpleActivationGame
             var (before, after) = (_before[seat], Look(seat));
             var yours = ReferenceEquals(seat, _you);
             var drawn = yours ? draws ?? _printed.Draws : 0;
-            after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
+            if (_observeInstruction is null)
+                after.Life.Should().Be(before.Life + (yours ? life ?? LifeGained : 0), $"the life of {seat.Name}");
             after.Hand.Should().Be(before.Hand + HandFromCosts(seat) + drawn + (returnedTo == ZoneType.Hand ? Returned(seat) : 0)
                     + (yours && !redirected && _printed.Graveyard?.To == "to your hand" ? _picked.Count : 0)
                     + (yours && _commander is not null && _printed.CommanderDestination == ZoneType.Hand && !redirected ? 1 : 0)
@@ -671,6 +698,7 @@ internal sealed partial class SimpleActivationGame
                 $"the hand of {seat.Name}");
         }
 
+        _observeInstruction?.Invoke(1);
         CheckLibraries(draws ?? _printed.Draws, seen, exiled, redirected);
         CheckReturned(returnedTo, sourceLeft: false);
         CheckFromHand(redirected);
@@ -805,8 +833,10 @@ internal sealed partial class SimpleActivationGame
         CheckTaps(sourceLeft);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
-        foreach (var seat in _game.Players)
-            seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
+        if (_observeInstruction is null)
+            foreach (var seat in _game.Players)
+                seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? LifeGained : 0), $"the life of {seat.Name}");
+        else _observeInstruction(1);
         CheckLibraries(_printed.Draws);
         // A source moved by the test itself is not the words' doing.
         _sourceLeaves = false;

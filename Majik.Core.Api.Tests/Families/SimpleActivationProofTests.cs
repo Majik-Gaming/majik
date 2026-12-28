@@ -110,6 +110,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Token)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.NextCastCopy)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SimpleInstructionRows.PhaseOut)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "regenerate")]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -511,6 +514,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = BecomeCopy)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Token)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = SimpleInstructionRows.PhaseOut)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "regenerate")]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -518,6 +524,24 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
     [Fact]
     public Task EveryCardShortOfEachCost() =>
         ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "regenerate")]
+    public Task SharedInstructionUnderAnotherController(string row) => Sweep(row, Variant.ControlChange);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "regenerate")]
+    public Task SharedInstructionAtThreeSeats(string row) => Sweep(row, Variant.ThreeSeats);
+
+    [Theory, InlineData("lose-life"), InlineData("opponent-damage"), InlineData("regenerate")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "lose-life")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "opponent-damage")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "regenerate")]
+    public Task SharedInstructionAsATokenCopy(string row) => Sweep(row, Variant.Copy);
 
     private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
 
@@ -544,7 +568,9 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         return copy;
     }
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        PlayCard(name, Family.LinesOf(name).Any(line => InstructionRows.Partitions(InstructionHost.Activation)
+            .Contains(Family.PartitionOf(line.Reading))) ? Variant.Plain : Variant.ThreeSeats));
 
     private static async Task PlayCard(string name, Variant variant)
     {

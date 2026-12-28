@@ -1,0 +1,7 @@
+card	line	proved by	text
+Dubious Delicacy	hash	0c2077a3a8c693fe	
+Dubious Delicacy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Food
+Dubious Delicacy	1	family:flash(this)	Flash
+Dubious Delicacy	2	family:triggered(enters;When ~ enters^ up to one target creature gets -3/-3 until end of turn.)	When this artifact enters, up to one target creature gets -3/-3 until end of turn.
+Dubious Delicacy	3	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.
+Dubious Delicacy	4	family:simple-activation(lose-life;{2}%2C {T}%2C Sacrifice this artifact: Target opponent loses 3 life.)	{2}, {T}, Sacrifice this artifact: Target opponent loses 3 life.

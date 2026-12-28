@@ -39,6 +39,8 @@ internal sealed partial class PrintedModeOutcome
         ["Glorious Anthem"] = new(["enchantment"], "white", 0, 0, 3),
         ["Jace Beleren"] = new(["planeswalker", "Jace"], "blue", 0, 0, 3),
         ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
+        ["Soul Warden"] = new(["creature", "Human", "Cleric"], "white", 1, 1, 1),
+        ["Dreamstone Hedron"] = new(["artifact"], "", 0, 0, 6),
         ["Drogskol Shieldmate"] = new(["creature", "Spirit", "Soldier"], "white", 2, 3, 3),
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
@@ -239,9 +241,17 @@ internal sealed partial class PrintedModeOutcome
         {
             _rows.Add(new Row("Food Token", new(["artifact", "Food"], "", 0, 0, 0), You, ZoneType.Battlefield, null) { Token = "[artifact Food]" });
         }
-        else if (words == "Each opponent loses 3 life")
+        else if (InstructionGame.Read(words) is { Regenerates: false } instruction)
         {
-            foreach (var player in _game.Players.Where(player => player != You)) _life[player] -= 3;
+            Player? chosen = null;
+            if (instruction.TargetsPlayer)
+            {
+                offered[slot].Should().BeEquivalentTo(_game.Players
+                    .Where(seat => !instruction.TargetsOpponent || seat != You).Cast<object>(),
+                    options => options.ComparingByValue<object>());
+                chosen = (Player)picks[slot++];
+            }
+            foreach (var player in _game.Players) _life[player] += instruction.LifeDelta(You, player, chosen);
         }
         else if (words is "Target creature you control fights target creature you don't control"
             or "Target creature you control fights target creature an opponent controls")
@@ -492,7 +502,7 @@ internal sealed partial class PrintedModeOutcome
         "player" => false,
         var kind when row.Is(kind) || kind.EndsWith('s') && row.Is(kind[..^1]) => true,
         "creature" or "creatures" or "artifact" or "artifacts" or "enchantment" or "enchantments" or "planeswalker"
-            or "planeswalkers" or "instant" or "sorcery" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "land" or "Equipment" => false,
+            or "planeswalkers" or "instant" or "sorcery" or "Vehicle" or "Vampire" or "Dragon" or "Zombie" or "Wall" or "Pirate" or "Human" or "Hero" or "Villain" or "Cleric" or "land" or "Equipment" => false,
         var unknown => throw new InvalidOperationException($"This check does not know the word \"{unknown}\". Teach it that."),
     });
 

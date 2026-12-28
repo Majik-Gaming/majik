@@ -160,14 +160,14 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         ability.Definition is ActivatedAbilityDef frame && TurnChangeRows.Of(frame.Effect) is not null;
 
     // Stalking Assassin also prints a targeted destroy, which is targeted-removal-activation's.
-    private static bool Removes(ActivatedAbility ability) =>
-        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy };
+    private static bool OtherInstruction(ActivatedAbility ability) =>
+        ability.Definition is ActivatedAbilityDef { Effect: EffectDef.Destroy or EffectDef.LoseLife or EffectDef.Regenerate };
 
     internal static ActivatedAbility Ability(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Should()
             // A Battlemage also prints a targeted pump, which is pump-activation's.
             .ContainSingle(ability => ability.TargetRequests.Count == 1
-                    && !IsPump(ability) && !Removes(ability),
+                    && !IsPump(ability) && !OtherInstruction(ability),
                 "the printed line gives the source a targeted ability").Which;
 
     internal static async Task Play(TestGame game, Player player, Permanent source, Permanent target, Permanent bystander, string mana)

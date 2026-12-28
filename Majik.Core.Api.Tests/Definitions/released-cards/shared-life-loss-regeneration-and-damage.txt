@@ -1,0 +1,88 @@
+# Abilities that make players lose life, regenerate permanents, or deal damage to each opponent.
+Accursed Duneyard
+Acolyte of Xathrid
+Archers' Parapet
+Asceticism
+Bhaal's Invoker
+Bile Urchin
+Black Poplar Shaman
+Breath of Malfegor
+Bump in the Night
+Cackling Imp
+Centaur Veteran
+Clockwork Gnomes
+Corrupted Harvester
+Crackling Perimeter
+Dimir House Guard
+Diregraf Captain
+Dubious Delicacy
+Elephant Graveyard
+Embraal Gear-Smasher
+Engine Rat
+Fanatical Devotion
+Feral Thallid
+Fiddlehead Kami
+Gatherer of Graces
+Geralf's Messenger
+Goblin Chirurgeon
+Goblin Turncoat
+Golgari Rotwurm
+Herbal Poultice
+Horizon Seed
+Horror of Horrors
+Infectious Host
+Isao, Enlightened Bushi
+Jhoira's Toolbox
+Jund Battlemage
+Krosan Warchief
+Legion Guildmage
+Loxodon Hierarch
+Loxodon Mender
+Mad Auntie
+Medicine Bag
+Merciless Enforcers
+Metallurgeon
+Misery Charm
+Niall Silvain
+Nim Shambler
+Onyx Goblet
+Panicked Altisaur
+Patchwork Gnomes
+Pierce Strider
+Piranha Marsh
+Pteron Ghost
+Ragnar
+Ramunap Ruins
+Regenerate
+Rhys the Exiled
+Rootwater Alligator
+Ruinous Rampage
+Rushwood Herbalist
+Rusted Slasher
+Savage Thallid
+Shivan Gorge
+Siege Zombie
+Sizzle
+Skeletal Kathari
+Skeletal Vampire
+Smoldering Tar
+Stormscape Apprentice
+Sunshot Militia
+Suture Spirit
+Swarmyard
+Sweettooth Witch
+Tel-Jilad Lifebreather
+Tempting Witch
+Thunderscape Apprentice
+Trolls of Tel-Jilad
+Tunneler Wurm
+Uktabi Wildcats
+Vagrant Plowbeasts
+Vampire Warlord
+Viashino Skeleton
+Village Elder
+Vital Splicer
+Wake of Vultures
+Welder Automaton
+Welding Jar
+Yavimaya Hollow

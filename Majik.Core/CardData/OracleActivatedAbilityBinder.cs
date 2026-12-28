@@ -1544,7 +1544,8 @@ public static class OracleActivatedAbilityBinder
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))
                 ? CardText.Grammar.Engine.ReadLine<Majik.Core.Definitions.ActivatedAbilityDef>(printed, entity, out _)
-                : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line));
+                : CardText.Families.SelfPtTradeFamily.ReadFrame(entity, line))
+                ?? CardText.Families.SimpleActivationFamily.ReadSharedFrame(entity, printed);
             // Restricted timing, additional costs and calculated X may use the older self-pump reading.
             var ability = frame?.Bind(permanent, controller, line)
                 ?? (restricted ? null : TryBuildSelfPump(line, entity.Name, permanent, controller));

@@ -162,6 +162,12 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
+    internal virtual InstructionExposure? Exposure => null;
+    internal virtual bool MatchesExposed(EffectDef effect) => Matches(effect);
+    internal virtual bool AcceptsHost(InstructionHost host, IReadOnlyList<TargetSpec> targets) => true;
+    internal virtual int? TargetSlot(EffectDef effect) => null;
+    internal virtual EffectDef? ReadExposed(Phrase phrase, Grammar.Session session) => Read(phrase, session);
+
     /// <summary>What this effect reads from the event, by its own words (<see cref="Named"/>).</summary>
     internal virtual TriggerOffer Needs(EffectDef effect) => TriggerOffer.None;
 
@@ -170,6 +176,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
+
+    internal virtual bool ReservesLegacyRecords => true;
 
     /// <summary>Whether the effect is one the row's games play. A target's slot is not asked: <see cref="Takes"/> says how
     /// many targets there are.</summary>
@@ -460,10 +468,22 @@ internal static class TriggerProduct
         return found;
     }
 
+    // Keep the legacy reservation and join surfaces: exposing a row does not give it a place in either.
+    internal static TriggerInstructionRow? InstructionFor(TriggeredAbilityDef frame) =>
+        InstructionOf(frame.Effect) ?? (frame.Optional ? null : InstructionRows.Of(frame.Effect, frame.Targets,
+            InstructionHost.Trigger, InstructionOffers(frame.When)));
+
+    internal static EffectDef? ReadExposed(Phrase words, Grammar.Session session, TriggerDef trigger) =>
+        InstructionRows.MayRead(words.Text, InstructionHost.Trigger)
+            ? InstructionRows.Read(words, session, InstructionHost.Trigger, InstructionOffers(trigger)) : null;
+
+    private static TriggerOffer InstructionOffers(TriggerDef trigger) => OffersOf(trigger)
+        | (trigger.Referent is Referent.Source or Referent.DepartedSource ? TriggerOffer.It : TriggerOffer.None);
+
     internal static bool IsRecord(EffectDef effect)
     {
         foreach (var row in Instructions)
-            if (row.Records(effect)) return true;
+            if (row.ReservesLegacyRecords && row.Records(effect)) return true;
         return false;
     }
 

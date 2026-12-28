@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rhys the Exiled	hash	d6713ef4eb4cdfed	
+Rhys the Exiled	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Elf Warrior 3/2
+Rhys the Exiled	1	family:triggered(attacks;Whenever ~ attacks^ you gain 1 life for each Elf you control.)	Whenever Rhys attacks, you gain 1 life for each Elf you control.
+Rhys the Exiled	2	family:simple-activation(regenerate;{B}%2C Sacrifice an Elf: Regenerate Rhys.)	{B}, Sacrifice an Elf: Regenerate Rhys.

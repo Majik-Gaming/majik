@@ -58,7 +58,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 : CardDefinition.Creature(name, "{1}", 2, 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
-            if (line.Contains(word, StringComparison.Ordinal)) builder.WithType(type);
+            if (line.Contains(word, StringComparison.OrdinalIgnoreCase)) builder.WithType(type);
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
 
@@ -213,6 +213,18 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 ? sentence.Replace(" tapped.", ".", StringComparison.Ordinal) : sentence[..^1] + " tapped.";
             yield return With(costs + effect.Replace(sentence, changed, StringComparison.Ordinal));
         }
+        else if (partition is "lose-life" or "opponent-damage")
+        {
+            var changed = Regex.Replace(effect, @"\b([0-9]+) (life|damage)\b",
+                match => $"{int.Parse(match.Groups[1].Value) + 1} {match.Groups[2].Value}");
+            yield return With(costs + changed);
+            if (effect.Contains("Target player", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target player", "Target opponent", StringComparison.Ordinal));
+            if (effect.Contains("Target opponent", StringComparison.Ordinal))
+                yield return With(costs + effect.Replace("Target opponent", "Target player", StringComparison.Ordinal));
+        }
+        else if (partition == "regenerate")
+            yield return With(costs + ": Regenerate all creatures.");
         else if (effect.Contains("Draw a card", StringComparison.Ordinal))
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))

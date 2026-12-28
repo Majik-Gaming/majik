@@ -15,10 +15,12 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 {
     public const string FamilyName = "simple-activation";
 
-    // The other families of an activated draw; SacrificedPowerDraw counts its cards and is no fixed number.
-    private static readonly IAbilitySourceWriter[] Draws =
+    // Earlier fixed draws and the established self-regeneration family keep their printed frames.
+    private static readonly IAbilitySourceWriter[] EarlierWriters =
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
-            new CommanderIdentityLifeDrawFamily()];
+            new CommanderIdentityLifeDrawFamily(), new RegenerateSelfFamily()];
+
+    private static readonly Lazy<SimpleActivationFamily> SharedReader = new(() => new());
 
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
@@ -27,7 +29,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
-        Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition)],
+        Partitions = [.. SimpleInstructionRows.All.Select(row => row.Partition),
+            .. InstructionRows.Partitions(InstructionHost.Activation)],
         // Untapping is replaced by a stun counter (CR 122.1d); nothing replaces tapping.
         Exclusions = [new(Scenario.Replacement, "CR 614.1: no rule or counter replaces becoming tapped", SimpleInstructionRows.TapTarget),
             new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, SimpleInstructionRows.PhaseOut),
@@ -36,7 +39,23 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
                 SimpleInstructionRows.HoldTarget)],
     };
 
-    private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line);
+    private protected override bool Candidate(string line) => SimpleInstructionRows.MayHold(line)
+        || SharedCandidate(line);
+
+    private static bool SharedCandidate(string line)
+    {
+        var colon = line.IndexOf(": ", StringComparison.Ordinal);
+        return colon >= 0 && InstructionRows.MayRead(line.AsSpan(colon + 2), InstructionHost.Activation);
+    }
+
+    // A text-built card can have a proved activation beside a keyword that is not generated yet.
+    internal static ActivatedAbilityDef? ReadSharedFrame(CardEntity card, PrintedLine line)
+    {
+        if (!SharedCandidate(line.Text)) return null;
+        var family = SharedReader.Value;
+        return family.Read(card, line) is { } reading && family.From(reading) is { } frame
+            && Exposed(frame) is not null && SimpleInstructionRows.Of(frame) is null ? frame : null;
+    }
 
     private protected override bool AcceptsCost(CostDef cost) =>
         base.AcceptsCost(cost) || ActivationCostRows.Accepts(ActivationCostRows.Further, cost)
@@ -56,6 +75,8 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar)
     {
         if (BecomeCopyPhrase.Read(phrase, grammar) is { } copy) return copy;
+        if (InstructionRows.Read(phrase, grammar, InstructionHost.Activation,
+                TriggerOffer.Source | TriggerOffer.SourcePermanent) is { } exposed) return exposed;
         var words = SliceInfo.Lower(phrase.Text);
         return (EffectDef?)HandEntryEndStepWords.Read(words)
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with
@@ -64,11 +85,11 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     private protected override string? PrintInstruction(EffectDef effect, IRenderer renderer) =>
         effect is EffectDef.HandEntryWithEndStep delayed ? HandEntryEndStepWords.Words(delayed)
-            : BecomeCopyPhrase.Write(effect, renderer.Target);
+            : BecomeCopyPhrase.Write(effect, renderer.Target) ?? InstructionRows.Render(effect, renderer);
 
     private protected override bool Accepts(ActivatedAbilityDef frame)
     {
-        if (SimpleInstructionRows.Of(frame) is not { } row) return false;
+        if (SimpleInstructionRows.Of(frame) is not { } row) return Exposed(frame) is not null;
         if (frame.Costs.Any(PaysTokenBatchX)
             && (row.Partition != SimpleInstructionRows.CreatureToken || !frame.Effect.ReadsAnnouncedX)) return false;
         if (row.Partition == SimpleInstructionRows.NextCastCopy)
@@ -83,9 +104,21 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     }
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
-        SimpleInstructionRows.Of(frame)!.Partition;
+        SimpleInstructionRows.Of(frame)?.Partition ?? Exposed(frame)!.Id;
 
-    private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Draws;
+    private static TriggerInstructionRow? Exposed(ActivatedAbilityDef frame)
+    {
+        if (frame.CostsLess is not null || frame.Costs.Any(cost => cost is CostDef.PutCounters || PaysTokenBatchX(cost)))
+            return null;
+
+        // A required self-sacrifice removes the original incarnation; a choice of sacrifice does not.
+        // The ability can still use its source as a damage dealer (CR 113.7a, 400.7, 608.2h).
+        var offers = TriggerOffer.Source;
+        if (!frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) offers |= TriggerOffer.SourcePermanent;
+        return InstructionRows.Of(frame.Effect, frame.Targets, InstructionHost.Activation, offers);
+    }
+
+    private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => EarlierWriters;
 
     // A land's "{mana}, {T}: Surveil N" and "{M}, {T}: Tap target creature." are older families' lines.
     private protected override bool Leaves(CardEntity card, string line) =>

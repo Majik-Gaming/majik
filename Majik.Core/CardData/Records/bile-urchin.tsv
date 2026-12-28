@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bile Urchin	hash	7d2528ce676c3492	
+Bile Urchin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Spirit 1/1
+Bile Urchin	1	family:simple-activation(lose-life;Sacrifice this creature: Target player loses 1 life.)	Sacrifice this creature: Target player loses 1 life.

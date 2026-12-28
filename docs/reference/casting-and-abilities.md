@@ -178,6 +178,23 @@ casting and their fork coverage are tracked in #4868 and #4859.
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
 The trigger product reads this condition for the source's own entry when one fixed mana kicker is printed on that face. A token made by the instruction cannot meet that condition (CR 707.2), so the shared copy instruction can run without triggering itself.
 
+### Reading one instruction in several hosts
+
+A shared instruction extends `TriggerInstructionRow` in `CardText/Families/TriggeredRows/`. Give the row an
+`InstructionExposure` with its effect type, supported hosts and printed prefix or suffix. `InstructionRows` indexes the
+discovered rows. Reuse the effect's reader and renderer and describe which records and target layouts the games cover.
+
+The host reads the costs, timing or event and supplies the resulting context. A spell offers its identity as a damage source.
+An activation can offer the original permanent unless its cost necessarily removes it. A trigger offers the facts established
+by its event. A targeted instruction must also match the number and kind of announced targets. An unsupported combination
+leaves the text unclaimed, and the generator names the printed line. The established spell and activation owners keep their
+existing claims.
+
+Use `InstructionGame` for an observation independent of the parser. Supply a `TriggerInstructionGame` and the spell or
+activation proof for each exposed host. Add a game when the frame changes what the instruction can see. For instance, prove
+that a chosen sacrifice can make the regeneration target illegal, and that a source can still deal damage after it leaves
+(CR 113.7a, 400.7, 608.2b, 608.2h). The games exercise the same record independently at two and four seats.
+
 An instant or sorcery that reads differently when kicked holds that reading as a second whole spell, `SpellDef.Kicked`, with its own targets and effect. `SpellDefinition.AsAnnounced` chooses between the two from the announced costs, before modes and targets, and is the only place that does (CR 601.2b, 601.2c, 702.33g): the cast, its dry run, a bound `SpellProgram` (a copy, a fork, a saved game) and the bot's offer ask it, and nothing asks again as the spell resolves. Another choice made at announcement that rewrites the spell (a second kicker, bargain, a promised gift, cleave, overload) extends that one method and replaces `Kicked` with a list of spells keyed by the choice; it does not add a second field beside it. A choice that only counts (multikicker) is a quantity of the effect, and a permanent's kick is a condition on the object it becomes.
 
 A shortened “instead” clause inherits the first instruction's recipient or token description. `KickedAmountForms` checks the expanded wording and target list and supplies the replacing spell to that same announcement path. The bot reads the chosen effect from its target request, including on a copy. For conditions first known during resolution, `EffectDef.InsteadIf` checks the game state when the instruction is reached (CR 608.2c, 608.2h).

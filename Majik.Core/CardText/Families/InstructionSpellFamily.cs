@@ -19,7 +19,7 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581",
         Form = ProofForm.Scenarios,
-        Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
+        Partitions = [.. SpellInstructionRow.All.Select(row => row.Id).Union(InstructionRows.Partitions(InstructionHost.Spell))],
         Exclusions = [new(Scenario.Replacement, PhaseOutEffectFamily.NoReplacement, "phase-out")],
     };
 
@@ -54,14 +54,14 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     {
         foreach (var row in SpellInstructionRow.All)
             if (row.Candidate(paragraph)) return true;
-        return false;
+        return InstructionRows.MayRead(paragraph, InstructionHost.Spell);
     }
 
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
     {
         foreach (var row in SpellInstructionRow.All)
             if (row.Read(words, grammar) is { } effect) return effect;
-        return null;
+        return InstructionRows.Read(words, grammar, InstructionHost.Spell, TriggerOffer.Source);
     }
 
     private protected override (SpellDef Spell, string? Self)? ReadWhole(string words, CardEntity face)
@@ -72,6 +72,10 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     }
 
     // Only a row that takes the dependent clause together with its instruction may read it.
+    private protected override string Words(string paragraph, CardEntity face) =>
+        paragraph.StartsWith("Regenerate ", StringComparison.Ordinal) ? SliceInfo.Lower(paragraph[..^1])
+        : base.Words(paragraph, face);
+
     private protected override bool ReadsLeaning(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)
@@ -79,23 +83,47 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
         return false;
     }
 
-    private static SpellInstructionRow? RowOf(SpellDef spell) =>
-        SpellInstructionRow.All.Where(row => row.ReadsKicked == (spell.Kicked is not null) && row.Accepts(spell))
-            .Take(2).ToArray() is [var one] ? one : null;
+    private static SpellInstructionRow? RowOf(SpellDef spell, out bool ambiguous)
+    {
+        SpellInstructionRow? found = null;
+        ambiguous = false;
+        foreach (var row in SpellInstructionRow.All)
+        {
+            if (row.ReadsKicked != (spell.Kicked is not null) || !row.Accepts(spell)) continue;
+            if (found is not null)
+            {
+                ambiguous = true;
+                return null;
+            }
+            found = row;
+        }
+        return found;
+    }
 
-    private protected override bool Accepts(SpellDef spell) => RowOf(spell) is not null;
+    private static TriggerInstructionRow? Exposed(SpellDef spell) => spell.Kicked is null
+        ? InstructionRows.Of(spell.Effect, spell.Targets, InstructionHost.Spell, TriggerOffer.Source) : null;
 
-    private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell)!.Id;
+    private protected override bool Accepts(SpellDef spell) => RowOf(spell, out var ambiguous) is not null || !ambiguous && Exposed(spell) is not null;
+
+    private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell, out _)?.Id ?? Exposed(spell)!.Id;
 
     private protected override string? SelfIn(SpellDef spell, string words) =>
         spell.Effect is EffectDef.DivideDamage
             ? SpellInstructionRows.FixedDividedDamageSpellRow.SourceName(words) : base.SelfIn(spell, words);
 
     private protected override string? Render(SpellDef spell, string self) =>
-        RowOf(spell) is { } row ? row.Render(spell, self) ?? base.Render(spell, self) : null;
+        RowOf(spell, out var ambiguous) is { } row ? row.Render(spell, self) ?? base.Render(spell, self)
+        : !ambiguous && Exposed(spell) is { } exposed ? RenderExposed(spell, self, exposed) : null;
+
+    private string? RenderExposed(SpellDef spell, string self, TriggerInstructionRow row)
+    {
+        var session = Grammar.Engine.Start();
+        session.UseTargets(spell.Targets);
+        return row.Render(spell.Effect, session) ?? (base.Render(spell, self) is { } words ? SliceInfo.Lower(words) : null);
+    }
 
     private protected override bool Says(SpellDef spell, string self, string words) =>
-        spell.Kicked is not null || base.Says(spell, self, RowOf(spell) is { } row ? row.Canonical(words) : words);
+        spell.Kicked is not null || base.Says(spell, self, RowOf(spell, out _) is { } row ? row.Canonical(words) : words);
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
         // A kicked spell's two halves were read from their own words, which its records do not all hold.

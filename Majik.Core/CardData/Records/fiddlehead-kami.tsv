@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fiddlehead Kami	hash	3a874232c1660d2d	
+Fiddlehead Kami	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spirit 3/3
+Fiddlehead Kami	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ regenerate ~.)	Whenever you cast a Spirit or Arcane spell, regenerate this creature.

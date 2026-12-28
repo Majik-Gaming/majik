@@ -64,8 +64,17 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Graveyard) game.Place(player, name, ZoneType.Graveyard);
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
-        if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("all Spirits", StringComparison.Ordinal))
+        var oracle = EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!;
+        if (oracle.Contains("all Spirits", StringComparison.Ordinal))
             foreach (var player in game.Players) game.Place(player, "Drogskol Shieldmate");
+        if (oracle.Contains("target Cleric", StringComparison.Ordinal))
+            foreach (var player in game.Players)
+            {
+                game.Place(player, "Soul Warden");
+                game.Place(player, "Soul Warden", ZoneType.Graveyard);
+            }
+        if (oracle.Contains("artifacts with mana value", StringComparison.Ordinal))
+            game.Place(game.Bob, "Dreamstone Hedron");
 
         if (several)
         {

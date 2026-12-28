@@ -174,7 +174,7 @@ public sealed class TriggerProductInAGameTests
         var frame = TriggerProductGame.Frame(head, words);
 
         Assert.Equal(on, TriggerProduct.EventOf(frame.When)?.Id);
-        Assert.Equal(then, TriggerProduct.InstructionOf(frame.Effect)?.Id);
+        Assert.Equal(then, TriggerProduct.InstructionFor(frame)?.Id);
         Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
     }
 
