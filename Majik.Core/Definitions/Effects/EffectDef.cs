@@ -120,6 +120,8 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
     internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;
 
+    internal virtual (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => null;
+
     /// <summary>The bot value of a fixed reward for an open combat hit, or zero when the reward is not forecast.</summary>
     internal virtual double OpenHitReward => 0;
 

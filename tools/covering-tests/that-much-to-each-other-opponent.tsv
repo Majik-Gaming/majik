@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/TriggeredRows/DamageRow.cs	Majik.Core.Api.Tests	class	Families.CombatDamageToOtherOpponentsInAGameTests	-	Project item 350978310, actual combat hit and recipient selection
+Majik.Core/CardText/Families/SourceDamagePhrase.cs	Majik.Core.Api.Tests	class	Families.CombatDamageToOtherOpponentsInAGameTests	-	Event-sized source damage in the trigger product
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Tests	class	Definitions.DefinitionPackGuardTests	-	Combat damage amount and named player group round-trip
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	Keep the original hit and recipient through ability copies
+Majik.Core/Players/Agents/CombatHitDamagePolicy.cs	Majik.Core.Api.Tests	class	Families.CombatDamageToOtherOpponentsInAGameTests	-	Both bots account for the extra recipients in combat and while casting

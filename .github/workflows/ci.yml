@@ -51,15 +51,25 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &plan-checkout
           fetch-depth: 2 # HEAD^1, what a pull request changes
           sparse-checkout: |
             scripts
             tools
             .github/workflows
           persist-credentials: false
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *plan-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
-      - name: Every checkout ends a fetch that stands still
+      - name: Check checkout timeouts and retries
         run: python3 tools/check-checkout-timeouts.py
 
       - name: What this run needs
@@ -132,8 +142,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &script-suites-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *script-suites-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: Pull request shepherd script
         if: matrix.leg == 'shepherd'
@@ -291,8 +311,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &windows-slots-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *windows-slots-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       # The Windows host stand-in builds a small project.
       - name: Setup .NET
@@ -342,8 +372,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &core-tests-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *core-tests-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -458,8 +498,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &api-tests-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *api-tests-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -539,8 +589,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &full-game-gate-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *full-game-gate-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6
@@ -684,8 +744,18 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &main-caches-checkout
           persist-credentials: false
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *main-caches-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: NuGet cache
         id: cache
@@ -803,8 +873,18 @@ jobs:
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
-        with:
+        id: checkout
+        timeout-minutes: 1
+        continue-on-error: true
+        with: &bot-server-gate-checkout
           fetch-depth: 2 # HEAD^1, for MAJIK_RATCHET_BASE
+      - name: "Checkout again: first attempt failed or timed out"
+        uses: actions/checkout@v7
+        if: ${{ !cancelled() && steps.checkout.outcome == 'failure' }}
+        with: *bot-server-gate-checkout
+      - name: Remove unused checkout credentials
+        if: steps.checkout.outcome == 'failure'
+        run: python tools/clean-checkout-credentials.py .
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v6

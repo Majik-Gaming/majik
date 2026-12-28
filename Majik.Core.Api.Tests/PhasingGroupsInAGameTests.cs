@@ -361,10 +361,7 @@ public sealed class PhasingGroupsInAGameTests(ITestOutputHelper output)
         Permanent[] none = [];
         Permanent[] outgoing = [attachedTo, host, host];
         Permanent[] incoming = [host, attachedTo];
-        PhaseGroups.Apply(none, none);
-        var emptyBefore = GC.GetAllocatedBytesForCurrentThread();
-        PhaseGroups.Apply(none, none);
-        Assert.Equal(0, GC.GetAllocatedBytesForCurrentThread() - emptyBefore);
+        AllocationMeasurement.MeasureBytes(() => PhaseGroups.Apply(none, none)).AtMost(0);
         Assert.Equal(original, Fingerprint());
 
         var before = GC.GetAllocatedBytesForCurrentThread();

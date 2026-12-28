@@ -165,6 +165,9 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>What this effect reads from the event, by its own words (<see cref="Named"/>).</summary>
     internal virtual TriggerOffer Needs(EffectDef effect) => TriggerOffer.None;
 
+    /// <summary>An instruction proved with the controller alone, including on events with narrower operand proofs.</summary>
+    internal virtual bool UsesOnlyController => false;
+
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
 
@@ -336,7 +339,9 @@ internal static class TriggerProduct
         var offers = OffersOf(trigger);
         return new(words, card, trigger.Referent)
         {
-            EventAmount = words.Contains("that many", StringComparison.Ordinal) ? AmountKind(offers) : TriggerAmountKind.None,
+            EventAmount = words.Contains("that many", StringComparison.Ordinal)
+                || words.Contains("that much damage to " + DamageRow.OtherOpponents, StringComparison.Ordinal)
+                ? AmountKind(offers) : TriggerAmountKind.None,
             HasExactCast = (offers & TriggerOffer.ExactCast) != 0,
             HasAnnouncedCastCharacteristics = trigger is TriggerDef.SpellCast
                 { TargetsAtCast: TriggerDef.SpellCast.AnnouncedTargetTest.None },
@@ -381,20 +386,20 @@ internal static class TriggerProduct
         IReadOnlyList<TargetSpec>? targets = null, ConditionDef? condition = null)
     {
         targets ??= [];
-        if (!on.AcceptsInstruction(effect) || !then.Takes(effect, targets)
+        if ((!then.UsesOnlyController && !on.AcceptsInstruction(effect)) || !then.Takes(effect, targets)
             || !then.AcceptsEvent(trigger, effect, condition) || on.Repeats(trigger, effect)) return false;
         var offers = OffersOf(on, trigger);
         if (condition is not null && Asks(on, trigger, condition))
         {
             var row = ConditionOf(condition)!;
-            if (!row.AcceptsInstruction(effect)) return false;
+            if (!then.UsesOnlyController && !row.AcceptsInstruction(effect)) return false;
             offers |= row.Offers;
         }
         if (trigger.Referent is Referent.Source or Referent.DepartedSource) offers |= TriggerOffer.It;
         if ((offers & TriggerOffer.NewToken) != 0) offers |= TriggerOffer.NoLandToken;
         if ((offers & TriggerOffer.Once) != 0) offers |= TriggerOffer.NoLandCopy;
         var needs = then.Needs(effect);
-        var required = on.RequiredInstructionOffers(effect);
+        var required = then.UsesOnlyController ? TriggerOffer.None : on.RequiredInstructionOffers(effect);
         var amount = AmountNeeds(effect, targets);
         return (amount & ~offers) == 0 && AllowsAmountCondition(amount, condition)
             && (needs & required) == required

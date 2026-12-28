@@ -302,7 +302,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return new PriorityAction.CastSpell(
             best.Card,
             Array.Empty<object>(),
-            AlternativeCost: best.Alt);
+            AlternativeCost: best.Alt,
+            AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,
@@ -429,7 +430,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
-        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card);
+        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card)
+            + CastJudge.ExtraCombatDamageRecipients(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
@@ -823,6 +825,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
+        if (TokenCopyPolicy.Pick(ctx, request) is { } copies) return Task.FromResult(copies);
         if (request.Effect is Definitions.EffectDef.TokensForExiledCreatures
             && TargetEffect.OfRequest(ctx, ctx.Self, request) is { ExchangeToken: not null } exchange)
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
@@ -1521,7 +1524,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         var declaring = ctx.AttackDeclaration is null ? ctx.Declaring(request) : ctx;
         var paidReward = SacrificeAttackPolicy.Improve(declaring, new CombatPlan(attacks));
         return Task.FromResult(AttackingTokenPolicy.Improve(declaring, CountedAttackPumpPolicy.Improve(declaring,
-            TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward)))));
+            UntappedLossPolicy.Improve(declaring, TollJudge.Attacks(declaring, GroupRemovalPolicy.KeepHome(declaring, paidReward))))));
     }
 
     private static void PruneLosingAttacks(List<AttackerDeclaration> attacks, AttackerPumpForecast pump, AttackRequest request)
@@ -2047,7 +2050,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // string through; richer cost-aware logic ships when the cost is
         // threaded into the prompt signature. v1 declines (i.e. doesn't
         // pay) → the active player takes the trigger's stated penalty.
-        if (intent.HasAny(BotIntent.CostToDecline))
+        if (intent.HasAny(BotIntent.CostToDecline | BotIntent.CommanderToHand))
         {
             return Task.FromResult(false);
         }

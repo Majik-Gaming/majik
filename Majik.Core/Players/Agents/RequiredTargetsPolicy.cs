@@ -58,8 +58,11 @@ public static class RequiredTargetsPolicy
     private static bool Worth(EffectDef effect, int slots, Func<int, TargetSpec> spec, int atLeast, TargetChooser chooser,
         GameContext ctx)
     {
+        if (DoubleCountersPolicy.Worth(effect, spec, chooser, ctx) is { } doubled) return doubled;
         // The exact X and the value of each exchange are judged together by AimedByXPolicy.
         if (effect is EffectDef.TokensForExiledCreatures) return true;
+        if (TokenCopyPolicy.Judges(effect) && TokenCopyPolicy.Worth(effect, ctx, slots, spec, chooser) is { } copies)
+            return copies > 0;
         // CR 701.14a: what a fight does to each of its two targets depends on the other.
         if (effect is EffectDef.Fight fight) return FightPolicy.HasGoodPair(fight, spec, chooser, ctx);
         var changes = Changes(effect);

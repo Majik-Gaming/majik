@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -102,7 +103,55 @@ public static class CountersService
                 placements.Add((placed, EventsFor(target), placed.Target.Counters.Count(placed.Type)));
         }
 
-        using (Definitions.Affecting.ChangeTogether(group))
+        CommitTogether(group, placements);
+    }
+
+    /// <summary>CR 701.10e. Snapshot the amounts across the entire group before offering any placements.
+    /// A replacement may change the amount put on, including cancelling it (CR 614.1, 616.1).</summary>
+    internal static void DoubleTogether(IReadOnlyList<object> group, CounterType? kind, Player putBy, bool onlyCreatures)
+    {
+        List<CounterAddIntent>? additions = null;
+        foreach (var affected in group)
+        {
+            if (affected is not Permanent { IsPresentOnBattlefield: true } target
+                || onlyCreatures && !target.IsEffectivelyCreature()) continue;
+
+            if (kind is { } counter)
+            {
+                var count = target.Counters.Count(counter);
+                if (count > 0)
+                    (additions ??= []).Add(new(target, counter, count) { PutBy = putBy, ByEffect = true });
+            }
+            else if (target.Counters.HasAny)
+            {
+                foreach (var (type, amount) in target.Counters.All)
+                    if (amount > 0)
+                        (additions ??= []).Add(new(target, type, amount) { PutBy = putBy, ByEffect = true });
+            }
+        }
+
+        if (additions is null) return;
+        if (additions is [var single])
+        {
+            Add(single, null);
+            return;
+        }
+
+        var placements = new List<(CounterAddIntent Intent, IEventBus? Events, int Before)>(additions.Count);
+        foreach (var addition in additions)
+        {
+            var target = addition.Target;
+            if (Prepare(addition, (target.Controller ?? target.Owner)?.Replacements) is { } placed)
+                placements.Add((placed, EventsFor(placed.Target), placed.Target.Counters.Count(placed.Type)));
+        }
+
+        CommitTogether(group, placements);
+    }
+
+    private static void CommitTogether(IReadOnlyList<object> group,
+        List<(CounterAddIntent Intent, IEventBus? Events, int Before)> placements)
+    {
+        using (Affecting.ChangeTogether(group))
             foreach (var (intent, _, _) in placements)
                 Commit(intent);
 

@@ -41,7 +41,7 @@ public sealed class GreatestPowerQuantityTests
 
         for (var i = 1; i < 100; i++)
             game.Place(game.Alice, "Hill Giant");
-        var hundred = AllocationMeasurement.MinimumBytes(Read);
+        var hundred = AllocationMeasurement.MeasureBytes(Read).AtMost(one);
 
         Assert.Equal(one, hundred);
         Assert.Equal(3, LiveDefinition.Evaluate(GreatestControlledPower, scope));

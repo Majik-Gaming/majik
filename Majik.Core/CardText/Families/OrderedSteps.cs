@@ -34,7 +34,9 @@ internal static partial class OrderedSteps
         or EffectDef.Discard
         or EffectDef.Mill { Count: QuantityDef.Fixed }
         or EffectDef.LibraryLook { Count: QuantityDef.Fixed }
+        or EffectDef.PutOwnedCommander { HasteAndReturn: false }
         or EffectDef.UntapChosen
+        or EffectDef.DoubleCounters
         or EffectDef.CreatePredefinedTokens { Count: QuantityDef.Fixed }
         or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 }
         or EffectDef.MayPutFromHand

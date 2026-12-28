@@ -283,6 +283,43 @@ The build sweep compares the full ability list in order, with intrinsic land man
 
 A `DepartureCase.LineRule` contributes the firings of each matching printed line. Match the line independently of the engine family reader and runtime. The resolver adds contributions in printed order. Duplicate names, two rules on one line, and mixing a named case and a rule on one face fail with the origins. The factory inventory is independent of the cases. A firing or printed self-departure with no declaration fails the sweep. `Cases/EarlierDepartures.cs` holds the migrated names.
 
+### Allocation checks
+
+Use `AllocationMeasurement.MeasureBytes(...).AtMost(limit)` for fixed allocation budgets, including zero. Move setup into
+`beforeEachPass` so its allocations are outside the sample. Use `MinimumWarmBytes` when a
+collection during warm-up invalidates the sample, as with weak caches. Use `MeasurePairedBytes`
+when a change has a baseline to be sampled in the same pass: a pair that never runs without a
+collection is measured one side at a time, so assert it with `ForGrowthBaseline` and `AtMost`.
+
+A growth check cannot see a constant cost for each object. Keep the comparison with the baseline
+of the change, or a bound for each object, beside it, and give the larger input at least four
+times the smaller when the growth is of the cost for each object.
+
+The sampler prefers clean passes. A collection can add work by clearing warmed caches.
+If no pass is clean, a disturbed
+pass can prove the bound by fitting within it. For a growth check, use `ForGrowthBaseline()`
+for the smaller input and `AtMost` for the larger input. The baseline prefers a clean pass.
+It can use the smallest disturbed sample when five disturbed samples are within 2% of it.
+Agreement establishes repeatability and can include a consistently rebuilt weak cache.
+Use a clean window when the assertion needs to exclude that rebuild. Retries are limited
+by attempts and elapsed time, with an initial five attempts to establish agreement.
+The guard lists the remaining direct calls to `MinimumBytes` for comparison baselines and
+measurement self-tests.
+
+Tests that still count bytes directly are listed in
+`Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
+direct counter call is migrated.
+Use `ObserveProcessBytesAsync` when a diagnostic spans asynchronous work and needs a
+process-wide count.
+
+For repeatability evidence on GitHub, add `--allocation-stress` to a narrow
+`tools/test-remote.sh -- dotnet test <project> --filter "…"` selection. It builds once and runs
+the selection 20 times. A second thread allocates and collects during the first sample
+window of each measurement.
+The pressure result lists the longest representative batch times. Each time is the shortest
+observed attempt for that invocation, measured without its fixture setup or the collection
+worker's join.
+
 ## A file for each slice
 
 Slices that append to one shared list or edit one shared reader put each other in conflict on every merge. Add yours in

@@ -80,7 +80,7 @@ public abstract partial record EffectDef
         internal IEnumerable<Card> Eligible(Player you, int? cap) =>
             you.Zones.Hand.CardsView.OfType<Card>().Where(card => IsEligible(card, you, cap));
 
-        private bool IsEligible(Card card, Player you, int? cap)
+        internal bool IsEligible(Card card, Player you, int? cap)
         {
             IReadOnlySet<ManaColor>? colors = null;
             // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.

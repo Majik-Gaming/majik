@@ -1,3 +1,11 @@
+using System.Security.Cryptography;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Game;
+using Majik.Core.Tests.CardText;
+using Xunit.Abstractions;
 using System.IO.MemoryMappedFiles;
 using System.Runtime.InteropServices;
 using Majik.Core.Definitions.Storage;
@@ -10,28 +18,64 @@ using Xunit;
 namespace Majik.Core.Tests.Definitions;
 
 [Trait("Category", "Guard")]
-public sealed class DefinitionPackGuardTests
+public sealed class DefinitionPackGuardTests(ITestOutputHelper output)
 {
     [Fact]
     public void EveryGeneratedDeclarationRoundTripsThroughOnePack()
     {
-        var declarations = CompiledDefinitionDump.CompiledDeclarations().ToArray();
+        var declarations = CompiledDefinitionDump.CompiledDeclarations().OrderBy(row => row.Name, StringComparer.Ordinal).ToArray();
         Assert.NotEmpty(declarations);
-        var bytes = DefinitionPackWriter.Write(declarations.Select(row => new DefinitionPackWriter.Input(
-            row.ClassKey, row.Name, DefinitionText.Write(row.ClassKey, row.Declaration))));
+        var repository = EmbeddedCardRepository.Shared;
+        var export = Environment.GetEnvironmentVariable("MAJIK_EXPORT_DEFINITION_TEXTS");
+        if (export is not null) Directory.CreateDirectory(export);
+        var inputs = new List<DefinitionPackWriter.Input>(declarations.Length);
+        using var digest = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        foreach (var (name, key, declaration) in declarations)
+        {
+            var row = repository.GetByName(name);
+            Assert.Equal(name, row?.Name);
+            var result = DefinitionGenerator.Generate(row!);
+            Assert.True(result.Card is not null, $"{name}: {string.Join("; ", result.Refusals)}");
+            var fresh = result.Card!;
+            Assert.Equal(key, fresh.ClassName);
+            Assert.True(declaration.Equals(fresh.Definition), $"{name}: the compiled and fresh declarations differ");
+            var text = DefinitionOutput.Bytes(fresh, DefinitionForm.Data);
+            Assert.True(text.AsSpan().SequenceEqual(DefinitionText.Write(key, declaration)), $"{name}: the canonical dumps differ");
+            if (export is not null)
+            {
+                var path = Path.Combine(export, key + DefinitionOutput.DataSuffix);
+                File.WriteAllBytes(path, text);
+                text = File.ReadAllBytes(path);
+            }
+            digest.AppendData(text);
+            inputs.Add(new(key, name, text));
+        }
+        var bytes = DefinitionPackWriter.Write(inputs);
+        Assert.True(bytes.AsSpan().SequenceEqual(DefinitionPackWriter.Write(inputs.AsEnumerable().Reverse())),
+            "pack bytes must be independent of the file iteration order");
         // Through a resource's view, the way of the game: each text is copied out of the block by its own offset.
         using var mapping = MemoryMappedFile.CreateNew(null, bytes.Length);
         using (var writer = mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Write))
             writer.Write(bytes);
         var pack = DefinitionPack.Open(() => mapping.CreateViewStream(0, bytes.Length, MemoryMappedFileAccess.Read));
         Assert.Equal(declarations.Length, pack.Count);
-        var order = Enumerable.Range(0, declarations.Length).ToArray();
-        new System.Random(1729).Shuffle(order);
-        foreach (var i in order)
+        var seat = GameBuilder.BuildTemplate(null, "packed definitions proof", new GameOptions()).Seat;
+        var problems = new Dictionary<string, string>(StringComparer.Ordinal);
+        for (var i = 0; i < declarations.Length; i++)
         {
-            var (name, _, original) = declarations[i];
-            Assert.True(original.Equals(pack.Find(name)), $"Packed declaration changed '{name}'.");
+            var (name, key, original) = declarations[i];
+            var decoded = Assert.IsType<CardDefinition>(pack.Find(name));
+            Assert.True(original.Equals(decoded), $"Packed declaration changed '{name}'.");
+            Assert.True(inputs[i].Text.AsSpan().SequenceEqual(DefinitionText.Write(key, decoded)), $"{name}: canonical text drift");
+            var built = (Card)DefinitionBuild.Build(decoded, seat);
+            Assert.Same(seat, built.Owner);
+            Assert.Equal(name, Assert.IsType<CardDefinition>(built.PrintedBuild).Name);
+            foreach (var problem in GeneratedDataReview.Problems(repository.GetByName(name)!, decoded))
+                problems.TryAdd(problem, $"{name}: {problem}");
         }
+        output.WriteLine($"definition texts: {inputs.Count} files, {inputs.Sum(input => input.Text.Length)} bytes, " +
+            $"pack {bytes.Length} bytes, sha256 {Convert.ToHexString(digest.GetHashAndReset()).ToLowerInvariant()}");
+        Assert.True(problems.Count == 0, string.Join("\n", problems.Values.Order(StringComparer.Ordinal).Take(40)));
     }
 
     [Fact]

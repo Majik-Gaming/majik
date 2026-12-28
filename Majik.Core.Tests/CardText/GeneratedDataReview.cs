@@ -1,0 +1,173 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Layers;
+using Majik.Core.Players;
+using Majik.Core.Rules;
+using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using static Majik.Core.Tests.CardText.GeneratedBuilderLiterals;
+
+namespace Majik.Core.Tests.CardText;
+
+/// <summary>Checks the stored definition values after decoding, independently of the C# renderer.</summary>
+internal static class GeneratedDataReview
+{
+    [Flags]
+    private enum ReferenceScope { Card = 0, Token = 1, Attachment = 2, Bearer = 4 }
+
+    internal static IReadOnlyList<string> Problems(CardEntity row, CardDefinition definition)
+    {
+        var problems = new List<string>();
+        var station = PrintedLines.IsStation(row.OracleText);
+        Visit(definition, null, "", ReferenceScope.Card);
+        return problems;
+
+        void Visit(object? value, object? owner, string member, ReferenceScope scope)
+        {
+            switch (value)
+            {
+                case null: return;
+                case string text:
+                    if (!Allows(row, owner!, member, text, scope))
+                        problems.Add($"{owner!.GetType().Name}.{member}: unexpected literal '{text}'");
+                    return;
+                case CounterType counter when counter == CounterType.Charge
+                    && (owner is ObjectFilter.SourceCounters || station && owner is not (EffectDef.PutCounters or EffectDef.PutCountedCounters)):
+                    problems.Add($"{owner!.GetType().Name}.{member}: use StationSymbolDef for a charge threshold (CR 722.2)");
+                    return;
+            }
+
+            var type = value.GetType();
+            if (DefinitionValues.IsScalar(type)) return;
+            if (DefinitionValues.Components(type) is not null)
+            {
+                foreach (var item in DefinitionValues.Items(type, value) ?? [])
+                    Visit(item, owner, member, scope);
+                return;
+            }
+            var shape = DefinitionSchema.Shared.Get(type);
+            var parts = shape.TakeApart(value);
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var name = shape.Members[i].Name;
+                var child = value switch
+                {
+                    EffectDef.CreateCreatureTokens when name == nameof(EffectDef.CreateCreatureTokens.Abilities) =>
+                        scope | ReferenceScope.Token,
+                    ContinuousEffectDef continuous when continuous.Affects == Selector.AttachedTo
+                        && name == nameof(ContinuousEffectDef.Parts) => scope | ReferenceScope.Attachment,
+                    AbilityChange.AddAbilities when scope.HasFlag(ReferenceScope.Attachment) =>
+                        scope | ReferenceScope.Bearer,
+                    _ => scope,
+                };
+                Visit(parts[i], value, name, child);
+            }
+        }
+    }
+
+    private static readonly HashSet<string> Counters = typeof(CounterType).GetFields()
+        .Where(field => field.IsStatic && field.FieldType == typeof(CounterType))
+        .Select(field => ((CounterType)field.GetValue(null)!).Name).ToHashSet(StringComparer.Ordinal);
+
+    private static bool Allows(CardEntity row, object owner, string member, string text, ReferenceScope scope) => (owner, member) switch
+    {
+        (CardDefinition, nameof(CardDefinition.Name)) => text == row.Name,
+        (CardDefinition, nameof(CardDefinition.DefinitionKey)) => text == "definition:" + row.Name,
+        (PrintedFace, nameof(PrintedFace.Name)) => text == row.Name || row.Faces.Any(face => face.Name == text),
+        (PrintedFace, nameof(PrintedFace.ManaCost)) => text.Length == 0 || IsManaCost(text),
+        (PrintedFace, nameof(PrintedFace.PrintedPower)) => row.Power == text || row.Faces.Any(face => face.Power == text),
+        (PrintedFace, nameof(PrintedFace.PrintedToughness)) => row.Toughness == text || row.Faces.Any(face => face.Toughness == text),
+        (CostDef.Mana or EquipDef or HarmonizeDef, "Cost") or (KickerDef, nameof(KickerDef.ManaText)) => IsManaCost(text),
+        (SuspendDef, nameof(SuspendDef.Mana)) => IsManaCost(text) && ManaCostFamily.IsFixedCost(text),
+        (TapManaDef, nameof(TapManaDef.Outputs)) or (EffectDef.AddFixedMana, nameof(EffectDef.AddFixedMana.Mana))
+            or (TappedForManaDef, nameof(TappedForManaDef.Adds)) => IsProducedMana(text),
+        (AbilityDef.Keyword, nameof(AbilityDef.Keyword.Name)) =>
+            IsPlainKeyword(text) || IsProtection(text) || KeywordMarkers.IsIntrinsicCombatMarker(text)
+            || text is KeywordMarkers.Uncounterable or KeywordMarkers.Uncopiable,
+        (GraveyardCreatureKeywordGrantDef, nameof(GraveyardCreatureKeywordGrantDef.KeywordName))
+            or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
+            or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
+            or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
+            or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword)) => IsPlainKeyword(text),
+        (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
+        (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),
+        (ProtectionGrantDef, "Text") => ProtectionGrantDef.Read(text) is not null,
+        (CostDef.Sacrifice, "Noun") => IsSacrificeNoun(text),
+        (CostDef.TapPermanents, "Noun") => PermanentNoun.Parse(text) is not null,
+        (CostDef.ReturnPermanents, "Noun") => new[] { "its", "their" }.Any(whose => Grammar.Engine.Start()
+            .Read<CostDef>(NodeKind.Cost, new Phrase($"Return {text} you control to {whose} owner's hand")) is CostDef.ReturnPermanents),
+        (CounterType, nameof(CounterType.Name)) => Counters.Contains(text),
+        (PredefinedToken, "Name") => owner.Equals(PredefinedToken.Named(text)),
+        (PlayerRef, "Symbol") => text == "DefendingPlayer",
+        (TemporaryCreatureEntryCopyDef or QualifiedCreatureEntryCopyDef or EntersAsCopyDef, "Origin")
+            or (KickedEntryCountersDef or ConditionDef.SourceWasKicked, "LinkedCardName")
+            or (CopyExceptionsDef, nameof(CopyExceptionsDef.Name)) => text == row.Name,
+        (TargetSpec target, nameof(TargetSpec.Description)) => IsTargetLabel(target, text),
+        (ModeDef mode, nameof(ModeDef.Text)) => IsModeLabel(row, mode, text),
+        (DrawReplacementDef, nameof(DrawReplacementDef.May)) => text == DrawReplacementDef.RevealOrDrawQuestion,
+        (AsEntersChoiceDef, nameof(AsEntersChoiceDef.Prompt)) => text == new AsEntersChoiceDef().Prompt,
+        (ActivatedAbilityDef, nameof(ActivatedAbilityDef.FlavorWord)) or (TriggeredAbilityDef, nameof(TriggeredAbilityDef.Word)) =>
+            ActivatedFrameFamily.IsAbilityWord(text) || HasPrintedLabel(row, text),
+        (ObjectFilter.HasName, "Name") => IsPrintedSearchName(row, text),
+        (EffectDef.CreateCreatureTokens, nameof(EffectDef.CreateCreatureTokens.Named)) => IsPrintedTokenName(row, text),
+        (EffectDef.Vote, nameof(EffectDef.Vote.Options)) or (QuantityDef.VotesFor, nameof(QuantityDef.VotesFor.Option)) =>
+            IsPrintedVoteWord(row, text),
+        (Affected.TriggeringPermanent, "PrintedReference") or (CopiedObject.TriggeringPermanent, "Words") => EventNoun(text, "that "),
+        (EffectDef.DoesNotUntapNextStep, nameof(EffectDef.DoesNotUntapNextStep.Subject)) =>
+            text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope),
+        (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
+            text == SelfReference.Mark || Source(row, text, scope),
+        (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
+            or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
+            or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy
+            or EffectDef.BecomeCopyOfTriggeringPermanent or EffectDef.BecomeCreatureForm, "PrintedReference")
+            or (DurationDef.Conditional, "SourceWords") => Source(row, text, scope),
+        _ => false,
+    };
+
+    private static bool Source(CardEntity row, string text, ReferenceScope scope) =>
+        text.ToLowerInvariant() is "it" or "its" or "they" or "their" or "he" or "she"
+        || scope.HasFlag(ReferenceScope.Token) && text is "This token" or "this token"
+        || scope.HasFlag(ReferenceScope.Bearer) && text == "this creature"
+        || text != SelfReference.Mark && (SelfReference.IsWholeReference(text, row)
+            || row.Faces.Any(face => SelfReference.IsWholeReference(text, LineText.IndividualFace(face))));
+
+    private static bool EventNoun(string text, string prefix) =>
+        text == "it" || text.StartsWith(prefix, StringComparison.Ordinal) && PermanentNoun.Parse(text[prefix.Length..]) is not null;
+
+    private static readonly HashSet<TargetSpec> CountIndependentTargets =
+    [
+        TargetSpec.AnyTarget(), TargetSpec.Creature(), TargetSpec.CreaturePermanent, TargetSpec.Permanent(), TargetSpec.NonlandPermanent(),
+        TargetSpec.Player(), TargetSpec.Opponent(), TargetSpec.PlayerOrPlaneswalker(), TargetSpec.OpponentOrPlaneswalker(),
+    ];
+
+    private static readonly HashSet<TargetSpec> FixedTargets =
+    [
+        TargetSpec.CreatureDefendingPlayerControls, TargetSpec.ArtifactThatOpponentControls,
+        TargetSpec.OpposingNonlandPermanentWithinCastManaValue, TargetSpec.PlaneswalkerThatPlayerControls,
+        TargetSpec.CreaturePermanentYouDontControl,
+        TargetSpec.CreatureOrPlaneswalkerYouDontControl, TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl,
+        GraveyardTargetPhrase.AnyGraveyardCard, GraveyardTargetPhrase.UpToOnePermanent,
+    ];
+
+    private static bool IsTargetLabel(TargetSpec target, string text)
+    {
+        // Some fixed prompt labels also carry independent count and division restrictions.
+        if (text.Length == 0 || CountIndependentTargets.Contains(target with { Min = 1, Max = 1 }) || FixedTargets.Contains(target))
+            return true;
+        if (GraveyardTargetPhrase.Print(target) == text || StackTargetPhrase.Print(target) == text
+            || SpellOrPermanentTargetPhrase.Print(target) == text) return true;
+        try { return TargetPhraseFamily.Print(target) == text; }
+        catch (InvalidOperationException) { return false; }
+    }
+
+    private static bool IsModeLabel(CardEntity row, ModeDef mode, string text) =>
+        text == EffectDef.Modal.CreateMode(mode.Targets, mode.Effect, row.Name).Text
+        || text == EffectDef.Modal.CreateMode(mode.Targets, mode.Effect).Text;
+}

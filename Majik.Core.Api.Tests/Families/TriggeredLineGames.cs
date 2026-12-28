@@ -109,8 +109,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>The tokens that are copies the controller creates (CR 707.2): how many of one trigger, and of what: the
     /// source ("~"), the permanent that entered ("it") or the target the subject names.</summary>
     public (int Count, bool Entrant)? Copies { get; init; }
+    public bool CopiesForOriginalController { get; init; }
 
-    [GeneratedRegex(@"^(?<may>you may )?create (?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
+    [GeneratedRegex(@"^(?:(?<may>you may )?create|(?<controller>its controller|that creature's controller) creates) "
+        + @"(?:(?<one>a) token that's a copy|two tokens that are copies) of (?<of>.+?)(?:, except (?:it|the token) isn't legendary)?$")]
     private static partial Regex Copy();
 
     /// <summary>The damage the source deals to one recipient the words name (CR 120.1); an X nothing announced is 0
@@ -256,7 +258,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|" + WatchedCombatDamageEventGame.HitsYou
         + @"|" + WatchedEntersOrAttacksEventGame.Head
         + @"|Whenever one or more creatures attack"
-        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat)), (?<effect>.+)(?:\.|(?<=\.""))$")]
+        + @"|At the beginning of (?:your upkeep|your draw step|your end step|your first main phase|combat on your turn|each upkeep|each combat|each player's (?:draw|end) step)), (?<effect>.+)(?:\.|(?<=\.""))$")]
     private static partial Regex Line();
 
     [GeneratedRegex(@"^put (?<n>a|an|one|two|three|four|five) (?<kind>[^ ]+(?: strike)?) counters? on (?!each of up to X |.+ for each )(?<subject>.+)$")]
@@ -321,7 +323,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             var entrant = of is "that creature" or "that artifact" or "it" && trigger.Contains(" enter", StringComparison.Ordinal)
                 && !trigger.Contains("~ enters", StringComparison.Ordinal);
             return new(trigger, of is "~" or "it" ? "~" : of, 0, 0, [], null, 0, [])
-                { Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success };
+            {
+                Copies = (copy.Groups["one"].Success ? 1 : 2, entrant), Optional = copy.Groups["may"].Success,
+                CopiesForOriginalController = copy.Groups["controller"].Success,
+            };
         }
         if (GrantAfterChange().Match(effect) is { Success: true, Index: > 0 } addsKeyword)
         {
@@ -842,7 +847,8 @@ internal static partial class TriggeredLineGames
     }
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
-    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink, Permanent? Original = null)
+    private sealed record Moment(Snap Snap, IReadOnlyCollection<Permanent> Named, bool Lifelink, Permanent? Original = null,
+        Player? CopyCreator = null)
     {
         public Dictionary<Permanent, State> States => Snap.States;
     }
@@ -860,7 +866,10 @@ internal static partial class TriggeredLineGames
             return new(snap, [], lifelink);
         // What is copied is named as the ability resolves, or as it last was (CR 608.2h).
         if (words.Copies is var (_, ofEntrant))
-            return new(snap, [], lifelink, targets?[0] ?? (ofEntrant ? entrant : permanentSource));
+        {
+            var original = targets?[0] ?? (ofEntrant ? entrant : permanentSource);
+            return new(snap, [], lifelink, original, words.CopiesForOriginalController ? original?.Controller : you);
+        }
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject is "it" or "that creature" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : [], lifelink);
@@ -937,7 +946,7 @@ internal static partial class TriggeredLineGames
         if (words.TapsToPay is { } tap) FundTaps(game, you, tap.Count, tap.Noun);
         if (words.SacrificesToPay is { } sacrifice)
             FundSacrifice(game, you, sacrifice, keepGroupWitnesses: words.Draws > 0 && (words.Power != 0 || words.Toughness != 0));
-        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words);
+        if (words.If is not null) TriggeredIfWitness.Arrange(game, you, words, source);
         words.Own?.Arrange(game, you, words, () => source);
         if (EntryOf(words.Trigger) is { } entry)
         {
@@ -1033,9 +1042,9 @@ internal static partial class TriggeredLineGames
                 var step = words.Trigger switch
                 {
                     "At the beginning of your upkeep" or EachStepEventGame.Upkeep => StepStateType.Upkeep,
-                    "At the beginning of your draw step" => StepStateType.Draw,
+                    "At the beginning of your draw step" or EachPlayerStepEventGame.Draw => StepStateType.Draw,
                     ExileGraveyardCardBranchInstructionGame.Head => StepStateType.PreCombatMain,
-                    "At the beginning of your end step" => StepStateType.End,
+                    "At the beginning of your end step" or EachPlayerStepEventGame.End => StepStateType.End,
                     "At the beginning of combat on your turn" or EachStepEventGame.Combat => StepStateType.BeginningOfCombat,
                     _ => throw new NotSupportedException($"The games cannot fire '{words.Trigger}'."),
                 };
@@ -1094,7 +1103,9 @@ internal static partial class TriggeredLineGames
 
         var card = CastSpells.Hold(game, caster, match);
         if (words.Optional) game.Script(you).QueueYesNo(true);
-        var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
+        var libraryTop = words.Own is ThatPlayerDrawEffectGame
+            ? caster.Zones.Library.GetCards().Take(ThatPlayerDrawEffectGame.Cards(words.OwnWords!)).ToArray()
+            : you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
         var pending = game.Services.Triggers.PendingCount;
         await CastSpells.Cast(game, caster, card);
@@ -1189,6 +1200,7 @@ internal static partial class TriggeredLineGames
         StepStateType step, bool sourceLeaves)
     {
         var active = words.Trigger is EachStepEventGame.Upkeep or EachStepEventGame.Combat
+            or EachPlayerStepEventGame.Draw or EachPlayerStepEventGame.End
             ? game.Players.Last(player => player != you) : you;
         game.SetTurn(active);
         var targets = Chosen(words, board, source, you);
@@ -1397,8 +1409,9 @@ internal static partial class TriggeredLineGames
         if (words.Copies is var (copies, _))
         {
             var made = after.Keys.Where(p => p.IsToken && !moment.States.ContainsKey(p)).ToList();
-            made.Should().HaveCount(copies * firings * (words.Doubler == you ? 2 : 1), $"tokens after '{words.Trigger}'");
-            made.Should().OnlyContain(p => p.Controller == you && p.Name == moment.Original!.Name,
+            made.Should().HaveCount(copies * firings * (words.Doubler is not null && words.Doubler == moment.CopyCreator ? 2 : 1),
+                $"tokens after '{words.Trigger}'");
+            made.Should().OnlyContain(p => p.Controller == moment.CopyCreator && p.Name == moment.Original!.Name,
                 $"copies after '{words.Trigger}'");
         }
         if (words.Token is { } token)

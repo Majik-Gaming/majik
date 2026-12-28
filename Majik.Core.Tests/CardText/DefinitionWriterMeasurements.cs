@@ -15,7 +15,7 @@ namespace Majik.Core.Tests.CardText;
 /// success, and reports the counts, a digest of the names, refusal reasons and bytes (to compare two revisions), the
 /// median wall time, process CPU and allocated bytes of five runs after one warm-up, and the writer alone over the
 /// written cards and over the same cards twice (the writer's work grows with its input, not with its own number of
-/// writers). Without the variable the test does nothing.
+/// writers). Remote allocation stress runs the allocation assertion on a smaller sample of the same input.
 /// </summary>
 [Trait("Category", "Benchmark")]
 [Trait("NotAGuard", "an opt-in measurement of the whole-pool generation; the guard over the generated cards is GeneratedDefinitionGuardTests")]
@@ -28,9 +28,20 @@ public sealed class DefinitionWriterMeasurements
     [Fact]
     public void WholePoolGeneration_IsMeasured_WhenOptedIn()
     {
-        if (Environment.GetEnvironmentVariable(Variable) != "1") return;
+        var pressure = Environment.GetEnvironmentVariable("MAJIK_ALLOCATION_PRESSURE") == "1";
+        if (!pressure && Environment.GetEnvironmentVariable(Variable) != "1") return;
         var rows = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
             .OrderBy(c => c.Name, StringComparer.Ordinal).ToArray();
+
+        if (pressure)
+        {
+            const int sampleSize = 256;
+            var sample = rows.Select(row => DefinitionGenerator.Generate(row).Card).OfType<GeneratedCard>()
+                .Take(sampleSize).ToArray();
+            Assert.Equal(sampleSize, sample.Length);
+            AssertWriterGrowth(WriterSamples(sample).ForGrowthBaseline(), WriterSamples([.. sample, .. sample]));
+            return;
+        }
 
         _ = Once(rows); // the warm-up: the families, the pool and the JIT
         var runs = Enumerable.Range(0, 5).Select(_ => Once(rows)).ToList();
@@ -39,15 +50,19 @@ public sealed class DefinitionWriterMeasurements
 
         var written = rows.Select(r => DefinitionGenerator.Generate(r).Card).OfType<GeneratedCard>().ToArray();
         GeneratedCard[] doubled = [.. written, .. written];
-        var samples = Enumerable.Range(0, 5).Select(_ => (Once: Writer(written), Twice: Writer(doubled))).ToArray();
-        var once = samples.OrderBy(s => s.Once.Time).ElementAt(2).Once;
-        var twice = samples.OrderBy(s => s.Twice.Time).ElementAt(2).Twice;
+        var samples = Enumerable.Range(0, 5).Select(_ => (Once: WriterTime(written), Twice: WriterTime(doubled))).ToArray();
+        var once = samples.Select(s => s.Once).Order().ElementAt(2);
+        var twice = samples.Select(s => s.Twice).Order().ElementAt(2);
+        var onceSamples = WriterSamples(written);
+        var twiceSamples = WriterSamples(doubled);
+        var onceBytes = Benchmark.Enabled ? onceSamples.ForGrowthBaseline() : onceSamples.ObservedBytes;
+        var twiceBytes = Benchmark.Enabled ? AssertWriterGrowth(onceBytes, twiceSamples) : twiceSamples.ObservedBytes;
 
         var report = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"rows {rows.Length}, written {first.Written}, refused {first.Refused}, bytes {first.Bytes}, digest {first.Digest}")
             .AppendLine(CultureInfo.InvariantCulture, $"wall ms {Median(runs, r => r.Wall.TotalMilliseconds):0}; cpu ms {Median(runs, r => r.Cpu.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.Allocated):0}")
             .AppendLine(CultureInfo.InvariantCulture, $"writer alone ms {Median(runs, r => r.Writer.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.WriterAllocated):0}")
-            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.Time.TotalMilliseconds:0.00} ms, {once.Bytes} bytes; over them twice: {twice.Time.TotalMilliseconds:0.00} ms, {twice.Bytes} bytes")
+            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.TotalMilliseconds:0.00} ms, {onceBytes} bytes; over them twice: {twice.TotalMilliseconds:0.00} ms, {twiceBytes} bytes")
             .ToString();
         if (Environment.GetEnvironmentVariable(Variable + "_OUT") is { Length: > 0 } file) File.WriteAllText(file, report);
         else System.Console.Error.Write(report);
@@ -55,24 +70,34 @@ public sealed class DefinitionWriterMeasurements
         // The writer's work grows with what it is given (at fixed number of writers), up to noise.
         if (Benchmark.Enabled)
         {
-            Assert.True(twice.Bytes <= once.Bytes * 2.2, $"the writer allocates {twice.Bytes} bytes for twice the input, {once.Bytes} for one");
-            Assert.True(twice.Time <= once.Time * 2.2, $"the writer takes {twice.Time} for twice the input, {once.Time} for one");
+            Assert.True(twice <= once * 2.2, $"the writer takes {twice} for twice the input, {once} for one");
         }
     }
 
-    private static (TimeSpan Time, long Bytes) Writer(IReadOnlyList<GeneratedCard> cards)
+    private static long AssertWriterGrowth(long bytes, AllocationMeasurement.Samples twice) =>
+        twice.AtMost(bytes * 22 / 10, $"Writer over twice the input against {bytes:N0} bytes for one.");
+
+    private static AllocationMeasurement.Samples WriterSamples(IReadOnlyList<GeneratedCard> cards)
+    {
+        // A whole-pool batch always crosses a collection. Measure each small batch on its own.
+        return AllocationMeasurement.Samples.Sum(cards.Chunk(16).Select(batch => AllocationMeasurement.MeasureBytes(() =>
+        {
+            foreach (var card in batch) GC.KeepAlive(DefinitionSource.WriteBytes(card));
+        })));
+    }
+
+    private static TimeSpan WriterTime(IReadOnlyList<GeneratedCard> cards)
     {
         // A single pass takes only a few milliseconds. Amortize scheduling and GC noise.
         const int passes = 10;
         var total = 0L;
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
         var time = Timed(() =>
         {
             for (var pass = 0; pass < passes; pass++)
                 foreach (var card in cards) total += DefinitionSource.WriteBytes(card).Length;
         });
         GC.KeepAlive(total);
-        return (time / passes, (GC.GetAllocatedBytesForCurrentThread() - allocated) / passes);
+        return time / passes;
     }
 
     private static Run Once(CardEntity[] rows)

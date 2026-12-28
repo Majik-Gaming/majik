@@ -130,6 +130,12 @@ public static class ActivatedAbilityPolicy
             } handEntry)
             return handEntry.WouldChangeAnythingNow(ctx) ? weights.Tempo + CostDelta(ability, self, weights) : 0;
 
+        if (ability is ActivatedAbility
+            {
+                Definition: ActivatedAbilityDef { Effect: EffectDef.PutOwnedCommander { Destination: Majik.Core.Zones.ZoneType.Hand } },
+            } commanderMove)
+            return commanderMove.WouldChangeAnythingNow(ctx) ? weights.HandSize + weights.Tempo : 0;
+
         if (DrawThenHandEntryActivationPolicy.Worth(ability, ctx) is { } drawThenLand)
             return drawThenLand ? weights.HandSize + weights.Tempo : 0;
 

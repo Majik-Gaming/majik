@@ -2,6 +2,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -27,13 +28,12 @@ public sealed class GeneratorReadOnceTests
         EffectDef? Ask() => TriggerProduct.ReadOwnWords(Phrase(card), Grammar.Engine.Start(card), rows);
 
         Assert.Null(Ask());
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (var i = 0; i < 100; i++) Assert.Null(Ask());
-        var perAsk = (GC.GetAllocatedBytesForCurrentThread() - before) / 100;
-
-        Assert.Equal(1, extra.Asked);
         // The session and the closure of the asking, and nothing of the rows.
-        Assert.True(perAsk < 512, $"A repeated refusal allocated {perAsk:N0} bytes.");
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) Assert.Null(Ask());
+        }).AtMost(512 * 100 - 1);
+        Assert.Equal(1, extra.Asked);
     }
 
     [Fact]
