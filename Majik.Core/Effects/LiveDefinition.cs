@@ -383,7 +383,7 @@ internal static class LiveDefinition
     {
         if (you?.Game is not { } game) return 0;
         var greatest = 0;
-        foreach (var commander in game.CommanderCardsOf(you))
+        foreach (var commander in game.CommanderCardsForEffects(you))
             greatest = Math.Max(greatest, Rules.SpellManaValue.CurrentOf(commander, game.Services.Stack));
         return greatest;
     }

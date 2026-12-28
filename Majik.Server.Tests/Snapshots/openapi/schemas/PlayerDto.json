@@ -63,6 +63,15 @@
     },
     "name": {
       "type": "string"
+    },
+    "phasedOut": {
+      "items": {
+        "$ref": "#/components/schemas/PhasedPermanentDto"
+      },
+      "type": [
+        "null",
+        "array"
+      ]
     }
   },
   "required": [
