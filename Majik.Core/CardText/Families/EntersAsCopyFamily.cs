@@ -172,7 +172,9 @@ public sealed class EntersAsCopyFamily() : WholeLineFamily(FamilyName,
 
         var wording = new CopyExceptionWording(His: shape.Pronoun == "he", Her: shape.Pronoun == "she");
         if (except.AddSupertypes.Count > 0)
-            return CopyExceptionPhrase.Write(except with { Name = except.Name is null ? null : self }, self, wording);
+            return CopyExceptionPhrase.Write(new CopyExceptionsDef(except.Name is null ? null : self,
+                except.PowerToughness, except.AddTypes, except.AddSubtypes, except.AddSupertypes,
+                except.RemoveSupertypes, except.AddKeywords, except.CountedSize), self, wording);
 
         var possessive = wording.Possessive;
         var clauses = new List<string>(3);
