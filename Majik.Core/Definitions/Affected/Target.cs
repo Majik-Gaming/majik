@@ -21,7 +21,7 @@ public abstract partial record Affected
         internal override bool OnlyWhileACreature => false;
 
         internal override (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) =>
-            context.Target(Slot) is Permanent { Zone: ZoneType.Battlefield } permanent
+            context.Target(Slot) is Permanent { IsPresentOnBattlefield: true } permanent
                 ? (permanent, permanent.Ref) : default;
 
         internal override string? SourceIn(DefinitionSourceWriter writer) =>

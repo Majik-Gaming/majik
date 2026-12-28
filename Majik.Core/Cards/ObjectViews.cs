@@ -89,9 +89,15 @@ public sealed class ObjectSnapshot : IObjectView
     /// <summary>CR 608.2h. Power as a spell on the stack, captured for a firing that reads it.</summary>
     internal int? CastSpellPower { get; }
 
-    public int Power => Status.Power ?? CurrentObjectView.PowerOf(_card);
+    private bool WasPermanent => Zone == ZoneType.Battlefield;
 
-    public int Toughness => Status.Toughness ?? CurrentObjectView.ToughnessOf(_card);
+    public int Power => Status.Power ?? (WasPermanent ? 0 : CurrentObjectView.PowerOf(_card));
+
+    public int Toughness => Status.Toughness ?? (WasPermanent ? 0 : CurrentObjectView.ToughnessOf(_card));
+
+    internal ObjectSnapshot WithDestination(ZoneType destination) =>
+        new(Ref, _card, Zone, destination, Status, _cast, _choices, Controller, Copiable, Names,
+            DamageKeywords, DamageCharacteristics, CastSpellPower);
 
     CastStamps IObjectView.Cast => _cast;
 
@@ -141,16 +147,18 @@ internal sealed class CurrentObjectView(Card card) : IObjectView
 internal sealed class UnnamedObjectView(Card card) : IObjectView
 {
     private ObjectSnapshot? Permanent =>
-        card.Zone == ZoneType.Battlefield ? null : card.Memory?.LatestPermanent(card.Ref.CardId);
+        (card as Permanent)?.PhaseOutSnapshot
+        ?? (card.IsPresentOnBattlefield ? null : card.Memory?.LatestPermanent(card.Ref.CardId));
 
     public PermanentState Status => Permanent?.Status ?? new CurrentObjectView(card).Status;
 
-    public int Power => Permanent?.Status.Power ?? CurrentObjectView.PowerOf(card);
+    public int Power => Permanent?.Power ?? CurrentObjectView.PowerOf(card);
 
-    public int Toughness => Permanent?.Status.Toughness ?? CurrentObjectView.ToughnessOf(card);
+    public int Toughness => Permanent?.Toughness ?? CurrentObjectView.ToughnessOf(card);
 
     CastStamps IObjectView.Cast =>
-        (card.Zone is ZoneType.Stack or ZoneType.Battlefield
+        ((card as Permanent)?.PhaseOutSnapshot as IObjectView)?.Cast
+        ?? (card.Zone == ZoneType.Stack || card.IsPresentOnBattlefield
             ? null
             : (card.Memory?.LatestCast(card.Ref.CardId) as IObjectView)?.Cast)
         ?? card.CastOfThisObject;
@@ -161,17 +169,21 @@ internal sealed class UnnamedObjectView(Card card) : IObjectView
 
 internal static class ObjectViews
 {
+    // CR 608.2h, 702.26b. Live references use the frozen information only during absence.
+    internal static ObjectSnapshot? LastSeen(Card card, ObjectRef reference) =>
+        reference == card.Ref ? (card as Permanent)?.PhaseOutSnapshot : card.Memory?.Of(reference);
+
     // CR 400.7d, 608.2h. Read only the named object, including after it has left or returned.
     internal static Guid? CasterOf(Card card, ObjectRef? source) =>
         source is not { } named || named.CardId != card.Ref.CardId ? null
-        : named == card.Ref ? card.CasterSeatId
-        : card.Memory?.Of(named) is IObjectView departed ? departed.Cast.CasterSeatId : null;
+        : LastSeen(card, named) is IObjectView departed ? departed.Cast.CasterSeatId
+        : named == card.Ref ? card.CasterSeatId : null;
 
     // CR 701.44c, 701.50b, 608.2h. The permanent acts even after departure. Its ability's
     // controller and the controller of another incarnation are both irrelevant.
     internal static Players.Player? BattlefieldController(Card card, ObjectRef subject) =>
         TrackedObject.OnBattlefield(card, subject) is { } live ? live.Controller
-            : card.Memory?.Of(subject) is { Zone: ZoneType.Battlefield } departed ? departed.Controller : null;
+            : LastSeen(card, subject) is { Zone: ZoneType.Battlefield } departed ? departed.Controller : null;
 
     /// <summary>
     /// CR 608.2h / 113.7a — <paramref name="card"/> as the object
@@ -183,8 +195,7 @@ internal static class ObjectViews
     public static IObjectView Of(Card card, ObjectRef? reference)
     {
         if (reference is not { } named || named.CardId != card.Ref.CardId) return new UnnamedObjectView(card);
-        if (named == card.Ref) return new CurrentObjectView(card);
-        return card.Memory?.Of(named) is { } gone ? gone : new CurrentObjectView(card);
+        return LastSeen(card, named) is { } gone ? gone : new CurrentObjectView(card);
     }
 
     // Rules 208.3, 608.2h. A missing P/T cannot win a comparison, on a
@@ -201,7 +212,7 @@ internal static class ObjectViews
     {
         if (entrant.OnTheBattlefield is { } permanent)
             return permanent.CurrentCreatureBody();
-        return entrant.Card.Memory?.Of(entrant.Object) is { Zone: ZoneType.Battlefield } last
+        return LastSeen(entrant.Card, entrant.Object) is { Zone: ZoneType.Battlefield } last
             ? (last.Status.Power, last.Status.Toughness)
             : default;
     }

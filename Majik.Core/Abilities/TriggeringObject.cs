@@ -11,7 +11,8 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
     /// <remarks>A discarded card with madness that was not cast counts in the graveyard as the card
     /// discarded (CR 400.7k).</remarks>
     public bool HasStayedIn(Zones.ZoneType zone) =>
-        Card.Zone == zone && (Card.Ref == Object || Card.ReachedByMadnessFrom == Object);
+        (zone == Zones.ZoneType.Battlefield ? Card.IsPresentOnBattlefield : Card.Zone == zone)
+        && (Card.Ref == Object || Card.ReachedByMadnessFrom == Object);
 
     /// <summary>The named permanent while it is on the battlefield, else null. A face-down permanent turned face up since
     /// is still that object, under the card it represented (CR 708.8).</summary>
@@ -21,13 +22,13 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
     /// <summary>The names of this battlefield object, as it last existed if it left (CR 201.2, 608.2h).</summary>
     internal Cards.ObjectNames? BattlefieldNames => OnTheBattlefield is { } live
         ? Cards.CardNames.Current(live)
-        : Card.Memory?.Of(Object) is { Zone: Zones.ZoneType.Battlefield } departed ? departed.Names : null;
+        : Cards.ObjectViews.LastSeen(Card, Object) is { Zone: Zones.ZoneType.Battlefield } departed ? departed.Names : null;
 
     /// <summary>The controller of this battlefield object, using its last known information after it leaves.</summary>
     internal Player? BattlefieldControllerIn(Game.Game game) =>
-        game.TryGet(Object) is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } current
+        game.TryGet(Object) is Cards.Permanent { IsPresentOnBattlefield: true } current
             ? current.Controller
-            : game.LastKnown(Object)?.Controller;
+            : Cards.ObjectViews.LastSeen(Card, Object)?.Controller ?? game.LastKnown(Object)?.Controller;
 }
 
 /// <summary>

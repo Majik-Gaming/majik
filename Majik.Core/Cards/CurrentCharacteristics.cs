@@ -15,29 +15,29 @@ public static class CurrentCharacteristics
 {
     public static int ManaValue(ICard card) => card switch
     {
-        Permanent { Zone: ZoneType.Battlefield } permanent => permanent.GetEffectiveManaValue(),
+        Permanent { IsPresentOnBattlefield: true } permanent => permanent.GetEffectiveManaValue(),
         Card { Zone: ZoneType.Stack } concrete when (concrete.Controller ?? concrete.Owner)?.Game is { } game =>
             SpellManaValue.CurrentOf(concrete, game.Services.Stack),
         _ => SpellManaValue.Of(card),
     };
 
     public static IReadOnlySet<ManaColor> Colors(ICard card) =>
-        card is Permanent { Zone: ZoneType.Battlefield } permanent
+        card is Permanent { IsPresentOnBattlefield: true } permanent
             ? permanent.GetEffectiveColors()
             : CardColors.GetColors(card);
 
-    public static int ManaValue(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference)
+    public static int ManaValue(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference) && card is not Permanent { IsPhasedOut: true }
         ? ManaValue(card)
-        : card.Memory?.Of(reference)?.DamageCharacteristics?.ManaValue ?? 0;
+        : ObjectViews.LastSeen(card, reference)?.DamageCharacteristics?.ManaValue ?? 0;
 
-    public static IReadOnlySet<ManaColor> Colors(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference)
+    public static IReadOnlySet<ManaColor> Colors(Card card, ObjectRef reference) => TrackedObject.StillNames(card, reference) && card is not Permanent { IsPhasedOut: true }
         ? Colors(card)
-        : card.Memory?.Of(reference)?.DamageCharacteristics?.Colors ?? ImmutableHashSet<ManaColor>.Empty;
+        : ObjectViews.LastSeen(card, reference)?.DamageCharacteristics?.Colors ?? ImmutableHashSet<ManaColor>.Empty;
 
     /// <summary>CR 205.1b / 613.1d — <paramref name="o"/> is a permanent on the
     /// battlefield whose current card types include Creature.</summary>
     public static bool IsCreatureOnBattlefield(object? o) =>
-        o is Permanent { Zone: ZoneType.Battlefield } p && HasType(p, CardType.Creature);
+        o is Permanent { IsPresentOnBattlefield: true } p && HasType(p, CardType.Creature);
 
     /// <summary>CR 205.1b / 613.1d — <paramref name="o"/> is a permanent whose
     /// current card types include Creature, wherever it is (a resolution
@@ -48,7 +48,7 @@ public static class CurrentCharacteristics
     /// <summary>CR 205.1b / 613.1d — <paramref name="o"/> is a permanent on the
     /// battlefield whose current card types include Planeswalker.</summary>
     public static bool IsPlaneswalkerOnBattlefield(object? o) =>
-        o is Permanent { Zone: ZoneType.Battlefield } p && HasType(p, CardType.Planeswalker);
+        o is Permanent { IsPresentOnBattlefield: true } p && HasType(p, CardType.Planeswalker);
 
     /// <summary>CR 205.1b / 613.1d / 604.3 — <paramref name="card"/> has
     /// <paramref name="type"/> right now: the layer-computed types for a
@@ -59,7 +59,7 @@ public static class CurrentCharacteristics
     /// other zones (CR 611.3, e.g. Conspiracy) belongs here, so every caller
     /// gets it.</summary>
     public static bool HasType(ICard card, CardType type) =>
-        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+        card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
             ? effects.EffectiveTypes(p).Contains(type)
             : card.HasType(type);
 
@@ -81,13 +81,13 @@ public static class CurrentCharacteristics
     /// <summary>CR 205.1b / 613.1d — the subtype counterpart of
     /// <see cref="HasType"/>.</summary>
     public static bool HasSubtype(ICard card, CardSubtype subtype) =>
-        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+        card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
             ? effects.EffectiveSubtypes(p).Contains(subtype)
             : card.HasSubtype(subtype);
 
     /// <summary>CR 205.4 / 613.1d — the supertype counterpart of <see cref="HasType"/>.</summary>
     public static bool HasSupertype(ICard card, CardSupertype supertype) =>
-        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+        card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
             ? effects.ContainsSupertype(p, supertype)
             : card.HasSupertype(supertype);
 
@@ -96,14 +96,14 @@ public static class CurrentCharacteristics
     /// <see cref="HasType"/>, for a caller that compares whole type lines (a
     /// protection quality, a move's last-known information).</summary>
     public static IReadOnlyCollection<CardType> Types(ICard card) =>
-        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+        card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
             ? effects.EffectiveTypes(p)
             : card.CardTypes;
 
     /// <summary>CR 205.1b / 613.1d — the subtype counterpart of
     /// <see cref="Types"/>.</summary>
     public static IReadOnlyCollection<CardSubtype> Subtypes(ICard card) =>
-        card is Permanent { Zone: ZoneType.Battlefield, ActiveEffects: { } effects } p
+        card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } p
             ? effects.EffectiveSubtypes(p)
             : card.Subtypes;
 
