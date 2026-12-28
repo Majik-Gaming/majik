@@ -131,7 +131,8 @@ public sealed class StormKeywordProofTests
         game.SetTurn(alice);
         game.Place(alice, "Hill Giant");
         game.Place(alice, "Grizzly Bears", ZoneType.Graveyard);
-        game.Place(alice, "Forest", ZoneType.Library);
+        // Each of the two copies can draw a card even though the original is countered.
+        for (var i = 0; i < 2; i++) game.Place(alice, "Forest", ZoneType.Library);
         game.Place(bob, "Mountain");
         game.Place(bob, "Hill Giant");
         game.Script(alice).OtherTargets = request => request.CopyRetarget is null
