@@ -133,6 +133,9 @@ public static class SelfReference
         if (before.EndsWith("named ", StringComparison.OrdinalIgnoreCase)) return false;
         if (shortened && NameContinuation.IsMatch(after)) return false;
         if (IsATypeWord(name) && (TypeModifier.IsMatch(before) || TypeNoun.IsMatch(after))) return false;
+        // CR 701.19a: at the start of an instruction, "Regenerate target ..." is a verb.
+        if (name == "Regenerate" && after.StartsWith(" target ", StringComparison.Ordinal)
+            && (before.IsEmpty || before[^1] == '\n')) return false;
 
         // CR 207.2c: an ability word labels the paragraph; it is outside the ability's
         // instruction, even when the label includes the source's name.

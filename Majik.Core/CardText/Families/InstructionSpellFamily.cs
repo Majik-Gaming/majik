@@ -72,10 +72,6 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
     }
 
     // Only a row that takes the dependent clause together with its instruction may read it.
-    private protected override string Words(string paragraph, CardEntity face) =>
-        paragraph.StartsWith("Regenerate ", StringComparison.Ordinal) ? SliceInfo.Lower(paragraph[..^1])
-        : base.Words(paragraph, face);
-
     private protected override bool ReadsLeaning(string paragraph)
     {
         foreach (var row in SpellInstructionRow.All)

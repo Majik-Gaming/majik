@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -7,6 +8,9 @@ namespace Majik.Core.CardText.Families;
 /// <summary>One regeneration shield on a battlefield object or each creature you control (CR 614.8, 701.19a).</summary>
 internal sealed class RegenerationRow : TriggerInstructionRow
 {
+    private static readonly Selector ControlledCreatures =
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl);
+
     internal override string Id => "regenerate";
     internal override InstructionExposure Exposure { get; } = new(typeof(EffectDef.Regenerate),
         InstructionHost.Activation | InstructionHost.Spell | InstructionHost.Trigger, ["regenerate "]);
@@ -18,26 +22,10 @@ internal sealed class RegenerationRow : TriggerInstructionRow
     // This row has no legacy trigger route.
     internal override bool Matches(EffectDef effect) => false;
 
-    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.Regenerate
-    {
-        Who: Affected.Target { Distributive: false, JoinedSource: null }
-            or Affected.ThisObject
-            or Affected.Each
-            {
-                Distributive: true,
-                SourceReference: null,
-                ManaValue: null,
-                Filter: ZoneSelector
-                {
-                    Zone: ZoneType.Battlefield,
-                    Filter: ObjectFilter.And
-                    {
-                        A: ObjectFilter.HasCardType { Type: Cards.Types.CardType.Creature },
-                        B: ObjectFilter.ControlledByYou,
-                    },
-                },
-            },
-    };
+    internal override bool MatchesExposed(EffectDef effect) => effect is EffectDef.Regenerate { Who: var who }
+        && (who is Affected.Target { Distributive: false, JoinedSource: null } or Affected.ThisObject
+            || who is Affected.Each { Distributive: true, SourceReference: null, ManaValue: null } each
+                && each.Filter == ControlledCreatures);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.Regenerate { Who: Affected.Target }
