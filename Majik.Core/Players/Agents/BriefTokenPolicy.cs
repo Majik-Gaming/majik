@@ -1,24 +1,26 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>
-/// When a bot makes creature tokens that are exiled at the beginning of the next end step (CR 513.1, 603.7b): in its own
-/// turn while the attack is ahead, on an opponent's turn to block an attack on it, or in the end step before its own turn,
-/// when they last until that turn's (CR 513.2). At any other time they are gone before they can fight.
-/// Asked through <see cref="TurnChangePolicy"/>, which both bots use for what does not outlast the turn.
-/// </summary>
+/// <summary>Both bots value a temporary token by the combat it can still serve before its delayed instruction.</summary>
 internal static class BriefTokenPolicy
 {
-    internal static bool Judges(EffectDef? effect) => effect is EffectDef.CreateCreatureTokens { ExileAtNextEndStep: not null };
+    internal static bool Judges(EffectDef? effect) => effect is EffectDef.CreateCreatureTokens { Fate: not null };
 
-    internal static bool ServesNow(GameContext game)
+    internal static bool ServesNow(GameContext game, EffectDef? effect)
     {
         if (game.CurrentPhase is not { } step) return true;
+        if (effect is EffectDef.CreateCreatureTokens { Fate.Timing: TokenFateTiming.YourNextEndStep }
+            && game.Self != game.ActivePlayer) return true;
+        if (effect is EffectDef.CreateCreatureTokens { Fate.Timing: TokenFateTiming.EndOfCombat, TappedAndAttacking: true })
+            return game.Combat is { CombatDamageDealt: false, AttackingPlayerId: var attacker } && attacker == game.Self.Id;
         if (game.Self == game.ActivePlayer) return game.CanPrepareForCombat;
         return step switch
         {
@@ -29,4 +31,27 @@ internal static class BriefTokenPolicy
             _ => false,
         };
     }
+
+    internal static double FiringWorth(EffectDef.CreateCreatureTokens tokens, Player controller, int count, int power, int toughness)
+    {
+        if (tokens.Fate is { Timing: TokenFateTiming.EndOfCombat } && tokens.TappedAndAttacking)
+            return CombatStatus.Of(controller) is { CombatDamageDealt: false, AttackingPlayerId: var attacker } && attacker == controller.Id
+                ? count * (double)Math.Max(0, power) : 0;
+        return count * (1 + ((double)power + toughness) / 2) * 0.5;
+    }
+
+    internal static double? ResolutionWorth(EffectDef effect, EffectContext context) =>
+        effect is EffectDef.CreateCreatureTokens { TappedAndAttacking: true, Fate.Timing: TokenFateTiming.EndOfCombat } tokens
+            ? FiringWorth(tokens, context.Controller, tokens.Count.Evaluate(context), tokens.Power, tokens.Toughness)
+            : null;
+
+    internal static bool MustSacrifice(Permanent permanent, Player controller) =>
+        permanent.IsToken && permanent.IsPresentOnBattlefield && controller.Game is { } game
+        && game.Services.Triggers.AnyDelayed((permanent, controller),
+            static (delayed, state) => Sacrifices(delayed, state.permanent, state.controller));
+
+    internal static bool Sacrifices(DelayedTriggeredAbility delayed, Permanent permanent, Player controller) =>
+        permanent.IsToken && delayed.Controller == controller
+        && delayed.Program is TriggerProgram.EndOfCombatSacrificeProgram or TriggerProgram.NextEndStepSacrificeProgram
+        && delayed.About.Names(permanent);
 }

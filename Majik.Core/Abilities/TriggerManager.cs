@@ -630,6 +630,15 @@ public class TriggerManager
     internal IEnumerable<ITriggeredAbility> WaitingOrDelayed =>
         _pending.Concat(_abilities.Where(a => a is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true }));
 
+    internal bool AnyDelayed<T>(T state, Func<DelayedTriggeredAbility, T, bool> matches)
+    {
+        foreach (var trigger in _pending)
+            if (trigger is DelayedTriggeredAbility pending && matches(pending, state)) return true;
+        foreach (var trigger in _abilities)
+            if (trigger is DelayedTriggeredAbility waiting && matches(waiting, state)) return true;
+        return false;
+    }
+
     private readonly Queue<IReadOnlyList<Primitives.DepartureHold>> _returns = new();
     internal Func<Player, GameContext>? ReturnView { get; set; }
 

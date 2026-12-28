@@ -2,10 +2,9 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
-using Majik.Core.Events;
 using Majik.Core.Players;
+using Majik.Core.Definitions;
 using Majik.Core.Primitives;
-using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -70,10 +69,10 @@ public static class MobilizeHelper
         // CR 109.5, 603.3a: the controller of the resolving trigger; the delayed
         // sacrifice it makes takes the same player (CR 603.7e).
         var controller = ctx.You(source);
-        var tokens = await EntersAttacking.CreateTokensAsync(ctx, controller, WarriorTokenSpec, count)
+        var tokens = await EntersAttacking.CreateTokenEntrantsAsync(ctx, controller, WarriorTokenSpec, count)
             .ConfigureAwait(false);
-        if (triggers is not null)
-            SacrificeAtNextEndStep(source, controller, tokens, triggers, ctx);
+        if (triggers is not null && tokens.Count != 0)
+            NextEndStep.Sacrifice(ctx, source, controller, About.Objects(tokens), triggers);
     }
 
     /// <summary>
@@ -102,39 +101,12 @@ public static class MobilizeHelper
         ICard source,
         Player controller,
         IReadOnlyList<Permanent> tokens,
-        TriggerManager triggers) =>
-        AtNextEndStep(source, controller, tokens, triggers, "exile", async (created, rc) =>
-        {
-            var leaving = tokens.Where(token => created.Names(token) && token.IsPresentOnBattlefield)
-                .Cast<ICard>().ToList();
-            await Fx.MoveToExileAsync(leaving, rc).ConfigureAwait(false);
-        });
-
-    // The timestamp check keeps an end step already under way from counting.
-    private static void AtNextEndStep(
-        ICard source,
-        Player controller,
-        IReadOnlyList<Permanent> tokens,
-        TriggerManager triggers,
-        string verb,
-        Func<About, ResolutionContext, ValueTask> instruction)
+        TriggerManager triggers)
     {
         ArgumentNullException.ThrowIfNull(triggers);
         if (tokens.Count == 0) return;
-        var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
-
-        // CR 603.7c / 400.7 — "those tokens" are these objects.
-        var created = About.Objects(tokens);
-        var effect = new Effect(
-            $"{source.Name}: {verb} {tokens.Count} tokens at the next end step",
-            rc => instruction(created, rc));
-
-        triggers.RegisterDelayed(new DelayedTriggeredAbility(
-            source: source,
-            controller: controller,
-            about: created,
-            condition: new EventTriggerCondition<StepStartedEvent>(
-                (e, _) => e.StepType == StepStateType.End && e.Timestamp > resolvedAt),
-            effects: new IEffect[] { effect }));
+        var fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.NextEndStep,
+            tokens.Count == 1 ? TokenFateReference.It : TokenFateReference.Them);
+        fate.Schedule(ResolutionContext.For(controller, null, null, null), source, About.Objects(tokens), triggers);
     }
 }

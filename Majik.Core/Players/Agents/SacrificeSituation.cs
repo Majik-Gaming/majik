@@ -35,6 +35,7 @@ public static class SacrificeSituation
         CombatDeath = 16,
         /// <summary>Control of it ends this turn, and it has done its attacking.</summary>
         GoesBack = 32,
+        DelayedSacrifice = 64,
     }
 
     private static Regex Rx(string pattern) =>
@@ -52,7 +53,7 @@ public static class SacrificeSituation
         var taking = WhatTakes(permanent);
         return taking != Leaving.No && keyword.ToLowerInvariant() switch
         {
-            "indestructible" => (taking & (Leaving.TargetedRemoval | Leaving.SweptIntoExile | Leaving.GoesBack)) == 0,
+            "indestructible" => (taking & (Leaving.TargetedRemoval | Leaving.SweptIntoExile | Leaving.GoesBack | Leaving.DelayedSacrifice)) == 0,
             // CR 608.2b — the target is illegal when it would resolve.
             "hexproof" or "shroud" => (taking & ~(Leaving.TargetedDestruction | Leaving.TargetedRemoval)) == 0,
             _ => false,
@@ -79,7 +80,12 @@ public static class SacrificeSituation
         var taking = Leaving.No;
         if (!game.Services.Stack.IsEmpty)
             foreach (var entry in game.Services.Stack.GetAll())
+            {
+                if (entry is DelayedTriggeredAbility delayed && BriefTokenPolicy.Sacrifices(delayed, permanent, controller))
+                    taking |= Leaving.DelayedSacrifice;
                 if (!ReferenceEquals(entry.Controller, controller)) taking |= TakenBy(entry, permanent);
+            }
+        if (BriefTokenPolicy.MustSacrifice(permanent, controller)) taking |= Leaving.DelayedSacrifice;
         if (DiesInCombatForNothing(permanent, game.Combat)) taking |= Leaving.CombatDeath;
         if (permanent.IsTapped && !ReferenceEquals(permanent.Owner, controller)
             && game.Combat is not { CombatDamageDealt: false }

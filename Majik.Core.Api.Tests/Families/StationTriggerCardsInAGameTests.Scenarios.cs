@@ -26,6 +26,10 @@ public sealed partial class StationTriggerCardsInAGameTests
     internal static Task PlayPrintedTrigger(string name, int seats) => name switch
     {
         LinkedCreatureReturnInAGameTests.Ship => new LinkedCreatureReturnInAGameTests().TheWholeShipStoresAndReturnsItsCreatures(seats),
+        CreatedTokenFateInAGameTests.Cruiser =>
+            new CreatedTokenFateInAGameTests().CruiserCreatesItsWarriorAtThreeAndBecomesAFlyerAtEight(seats),
+        CreatedTokenFateInAGameTests.Stargazer =>
+            new CreatedTokenFateInAGameTests().StargazerAttacksWithItsTokenOnlyWhenStationed(seats, stationed: true),
         Galileo => GalileoAttack(seats, 7),
         Enterprise => new StationTriggerCardsInAGameTests().EnterpriseDrawsOnlyFromItsOwnHitAtSixteen(seats, "prevented"),
         CombatDamageToOtherOpponentsInAGameTests.Prometheus =>

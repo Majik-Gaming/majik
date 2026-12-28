@@ -76,7 +76,7 @@ public sealed class KickedEntryTokenFamily : WholeLineFamily, IAbilitySourceWrit
     {
         Legendary: true, Count: QuantityDef.Fixed { Value: 1 }, Toughness: > 0,
         Colors.Count: 1, Subtypes: [var subtype], Keywords: ["Flying"], ExtraTypes.Count: 0, Abilities.Count: 0,
-        HasteUntilEndOfTurn: null, BodySize: null, ExileAtNextEndStep: null, CannotBlock: false, EachPlayer: false,
+        GrantedHaste: null, BodySize: null, Fate: null, CannotBlock: false, EachPlayer: false,
     } && SubtypeNames.Printed(subtype) == subtype.ToString() && CreatureTokenEffectFamily.CanWrite(token);
 
     private static string Parameters(EffectDef.CreateCreatureTokens token) =>

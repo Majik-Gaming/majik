@@ -51,7 +51,7 @@ public static class TurnChangePolicy
         if (!Judges(ability)) return true;
         var activation = (ActivatedAbility)ability;
         var frame = (ActivatedAbilityDef)activation.Definition!;
-        if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game);
+        if (BriefTokenPolicy.Judges(frame.Effect)) return BriefTokenPolicy.ServesNow(game, frame.Effect);
         if (frame.Effect is EffectDef.Tap tap && GroupTapPolicy.IsGroup(tap))
             return GroupTapPolicy.WorthActivating(game, activation, frame, tap);
         var source = (Permanent)activation.Source;
@@ -83,7 +83,7 @@ public static class TurnChangePolicy
         ArgumentNullException.ThrowIfNull(game);
         if (definition is not { Effect: { } effect } || definition.Modes.Count > 0) return false;
         // A card cast from exile may not be there later.
-        if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game);
+        if (BriefTokenPolicy.Judges(effect)) return card.Zone != Zones.ZoneType.Exile && !BriefTokenPolicy.ServesNow(game, effect);
         if (PhaseOutPolicy.Aims(effect) is { } phasing) return PhaseOutPolicy.HoldsSpell(definition, phasing, card, game);
         if (TurnChangeRows.Of(effect) is not { } change) return false;
         // CR 702.40a, 702.85a: storm and cascade have an effect of their own.

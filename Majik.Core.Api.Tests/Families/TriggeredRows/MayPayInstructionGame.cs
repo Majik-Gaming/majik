@@ -29,6 +29,7 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
         "you may pay {1}{G}. If you do, you gain 3 life",
         "you may pay {2}. If you do, destroy target artifact",
         TapPrice + ". If you do, you gain 3 life",
+        ExileCreatedTokensEffectGame.PaidAttack,
     ];
 
     private readonly Dictionary<TestGame, (Permanent[] Payers, TriggerInstructionGame Instruction)> _scenes = [];
@@ -70,5 +71,6 @@ internal sealed class MayPayInstructionGame : TriggerInstructionGame
     private static TriggerInstructionGame Inner(string words) =>
         words.StartsWith("draw", StringComparison.Ordinal) ? new DrawInstructionGame()
         : words.StartsWith("destroy", StringComparison.Ordinal) ? new DestroyTargetInstructionGame()
+        : words.StartsWith("create", StringComparison.Ordinal) ? new CreatureTokensInstructionGame()
         : new GainLifeInstructionGame();
 }

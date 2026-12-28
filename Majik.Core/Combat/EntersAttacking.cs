@@ -46,6 +46,13 @@ public static class EntersAttacking
         bool tapped = true,
         Player? against = null)
     {
+        var committed = await CreateTokenEntrantsAsync(ctx, controller, spec, count, tapped, against).ConfigureAwait(false);
+        return committed.Count == 0 ? [] : [.. committed.Select(entry => (Creature)entry.Card)];
+    }
+
+    internal static async ValueTask<IReadOnlyList<TriggeringObject>> CreateTokenEntrantsAsync(
+        ResolutionContext ctx, Player controller, TokenFactory.TokenSpec spec, int count, bool tapped = true, Player? against = null)
+    {
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(spec);
@@ -54,8 +61,7 @@ public static class EntersAttacking
         if (entries.Length == 0) return [];
         var zones = ResolvingGame.Zones(ctx, ZoneServiceRegistry.Get(entries[0].Controller))
             ?? Game.GameBuilder.BuildDetached().Services.Zones;
-        var committed = await PutBatchAsync(ctx, zones, entries, tapped, against, originalOpponents: null).ConfigureAwait(false);
-        return [.. committed.Select(entry => (Creature)entry.Card)];
+        return await PutBatchAsync(ctx, zones, entries, tapped, against, originalOpponents: null).ConfigureAwait(false);
     }
 
     /// <summary>CR 702.116a. Each accepted opponent's token creation is replaced for that

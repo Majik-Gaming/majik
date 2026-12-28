@@ -57,6 +57,7 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
     internal override IReadOnlyList<string> Words =>
         [.. Wordings.Keys, AttackingTokenBatchInAGameTests.Words,
             ExileCreatedTokensEffectGame.FixedWords, ExileCreatedTokensEffectGame.VariableWords,
+            ExileCreatedTokensEffectGame.HastySacrifice, CreatedTokenFateInAGameTests.StargazerToken,
             DeathTokenBatchInAGameTests.TribbleWords, DeathTokenBatchInAGameTests.BorgWords,
             DeathTokenBatchInAGameTests.SquirrelWords, DeathTokenBatchInAGameTests.SpiritWords,
             DeathTokenBatchInAGameTests.SquidWords, DeathTokenBatchReleasedCardsInAGameTests.VampireWords];
@@ -124,13 +125,20 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
                 var delayed = ExileCreatedTokensEffectGame.Waiting(game, you).ToArray();
                 Assert.Equal(times, delayed.Length);
                 if (usesPayment) Assert.Equal(times, payments.Length);
-                var actual = delayed.Select(firing => Assert.IsAssignableFrom<Permanent>(Assert.Single(firing.About.StillThere)))
-                    .OrderBy(entrant => entrant.GetEffectivePower()).ToArray();
-                for (var index = 0; index < actual.Length; index++)
+                if (!usesPayment)
                 {
-                    var printed = ExileCreatedTokensEffectGame.TokenOf(words, usesPayment ? payments[index] : 1)!;
-                    printed.Compare(you, [actual[index]], 1);
+                    var printed = ExileCreatedTokensEffectGame.TokenOf(words)!;
+                    var actual = delayed.SelectMany(firing => firing.About.StillThere).Cast<Permanent>().ToArray();
+                    ExileCreatedTokensEffectGame.CheckBatch(you, words, printed, actual, times * printed.Count);
                 }
+                else
+                {
+                    var actual = delayed.Select(firing => Assert.IsAssignableFrom<Permanent>(Assert.Single(firing.About.StillThere)))
+                        .OrderBy(entrant => entrant.GetEffectivePower()).ToArray();
+                    for (var index = 0; index < actual.Length; index++)
+                        ExileCreatedTokensEffectGame.TokenOf(words, payments[index])!.Compare(you, [actual[index]], 1);
+                }
+                ExileCreatedTokensEffectGame.Finish(game, you, words).GetAwaiter().GetResult();
             };
         }
         Permanent[] Tokens() =>
@@ -177,11 +185,4 @@ internal sealed class CreatureTokensInstructionGame : TriggerInstructionGame
         };
     }
 
-    internal override async Task Finish(TestGame game, Player you)
-    {
-        var entrants = ExileCreatedTokensEffectGame.Waiting(game, you).SelectMany(firing => firing.About.StillThere).ToArray();
-        if (entrants.Length == 0) return;
-        await game.BeginStepAsync(StepStateType.End);
-        Assert.All(entrants, entrant => Assert.DoesNotContain(entrant, you.Zones.Battlefield.CardsView));
-    }
 }

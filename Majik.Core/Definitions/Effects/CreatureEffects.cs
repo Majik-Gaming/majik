@@ -5,6 +5,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Players;
@@ -15,11 +16,13 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
-/// <summary>The printed object reference in a token batch's next-end-step exile (CR 603.7c).</summary>
-public enum TokenExileReference { It, ThatToken, TheToken, Them, ThoseTokens, TheTokens }
-
 /// <summary>The printed reference to the entrant of a creation instruction (CR 608.2c).</summary>
-public enum CreatedTokenHasteReference { It, ThatToken }
+public enum CreatedTokenHasteReference { It, ThatToken, They }
+
+public sealed record CreatedTokenHaste(CreatedTokenHasteReference Reference, bool UntilEndOfTurn) : IDefinitionData;
+
+/// <summary>Alternate placements of the instruction to enter attacking (CR 508.4).</summary>
+public enum TokenAttackWording { AfterToken, NamedEntrantSentence }
 
 /// <summary>The position of the counted opponents and the printed subject of the creation (CR 109.5, 608.2h).</summary>
 public enum OpponentTokenWording { BeforeCreation, BeforeYouCreate, AfterCreation, AfterCreationYouHave }
@@ -61,7 +64,7 @@ public abstract partial record EffectDef
                 ? view.TokenCount(Count) : 1;
 
         internal override double OpenHitReward => this is
-            { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, ExileAtNextEndStep: null, Abilities.Count: 0 }
+            { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, Fate: null, Abilities.Count: 0 }
             ? count.Value * (1d + (Power + (double)Toughness) / 2) : 0;
 
         internal int? OpponentMultiplier => Count.OpponentMultiplier;
@@ -78,8 +81,8 @@ public abstract partial record EffectDef
         /// <summary>The common power and toughness determined as the tokens are created (CR 111.3, 608.2h).</summary>
         public QuantityDef? BodySize { get; init; }
 
-        /// <summary>Exile this instruction's entrants at the beginning of the next end step (CR 513.1, 603.7).</summary>
-        public TokenExileReference? ExileAtNextEndStep { get; init; }
+        /// <summary>One delayed instruction for the entire batch as it actually entered (CR 603.7c).</summary>
+        public TokenFate? Fate { get; init; }
 
         /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
         public Seq<CardType> ExtraTypes { get; init; }
@@ -91,13 +94,15 @@ public abstract partial record EffectDef
         public bool Legendary { get; init; }
 
         /// <summary>A subsequent instruction grants haste only to the created objects (CR 611.2c, 702.10).</summary>
-        public CreatedTokenHasteReference? HasteUntilEndOfTurn { get; init; }
+        public CreatedTokenHaste? GrantedHaste { get; init; }
 
         /// <summary>Printed wording when the creator makes tokens for each opponent (CR 111.2, 608.2h).</summary>
         public OpponentTokenWording? OpponentWording { get; init; }
 
         /// <summary>The tokens enter tapped and attacking (CR 110.5b, 508.4).</summary>
         public bool TappedAndAttacking { get; init; }
+
+        public TokenAttackWording? AttackWording { get; init; }
 
         /// <summary>The tokens enter tapped without joining combat (CR 110.5b).</summary>
         public bool EntersTapped { get; init; }
@@ -141,13 +146,14 @@ public abstract partial record EffectDef
                 if (body.SourceIn(writer) is not { } size) return null;
                 properties.Add($"BodySize = {size}");
             }
-            if (ExileAtNextEndStep is { } exile)
-                properties.Add($"ExileAtNextEndStep = TokenExileReference.{exile}");
+            if (Fate is { } fate) properties.Add($"Fate = {fate.Source}");
             if (Named is { } named) properties.Add($"Named = {DefinitionLiterals.Literal(named)}");
             if (Legendary) properties.Add("Legendary = true");
-            if (HasteUntilEndOfTurn is { } haste) properties.Add($"HasteUntilEndOfTurn = CreatedTokenHasteReference.{haste}");
+            if (GrantedHaste is { } haste)
+                properties.Add($"GrantedHaste = new CreatedTokenHaste(CreatedTokenHasteReference.{haste.Reference}, {(haste.UntilEndOfTurn ? "true" : "false")})");
             if (OpponentWording is { } wording) properties.Add($"OpponentWording = OpponentTokenWording.{wording}");
             if (TappedAndAttacking) properties.Add("TappedAndAttacking = true");
+            if (AttackWording is { } attack) properties.Add($"AttackWording = TokenAttackWording.{attack}");
             if (EntersTapped) properties.Add("EntersTapped = true");
             if (EachPlayer) properties.Add("EachPlayer = true");
             if (CannotBlock) properties.Add("CannotBlock = true");
@@ -175,21 +181,20 @@ public abstract partial record EffectDef
             var spec = TokenSpec(BodySize?.Evaluate(context));
             if (TappedAndAttacking)
             {
-                await EntersAttacking.CreateTokensAsync(context.Resolution, context.Controller, spec, count).ConfigureAwait(false);
+                var arrived = await EntersAttacking.CreateTokenEntrantsAsync(context.Resolution, context.Controller, spec, count)
+                    .ConfigureAwait(false);
+                if (arrived.Count > 0 && (Fate is not null || GrantedHaste is not null)) FinishEntrants(context, arrived);
                 return;
             }
-            if (HasteUntilEndOfTurn is not null || ExileAtNextEndStep is not null)
+            if (GrantedHaste is not null || Fate is not null)
             {
-                var source = ExileAtNextEndStep is null ? null : context.SourceCard
-                    ?? throw new InvalidOperationException("A delayed token exile requires the creating spell or ability's source.");
                 var batch = EachPlayer
                     ? await TokenFactory.CreateForPlayersAsync(spec, Primitives.EachPlayer.Of(context.Resolution, [context.Controller])
                         .ToDictionary(player => player, _ => count), context.Resolution).ConfigureAwait(false)
                     : await TokenFactory.CreateEntrantsAsync(spec, context.Controller, count, context.Resolution, EntersTapped)
                         .ConfigureAwait(false);
-                // CR 400.7, 614.6, 704.4: both instructions use the entire replacement-adjusted batch, during resolution.
-                if (HasteUntilEndOfTurn is not null) GrantHaste(batch, context.Controller);
-                if (source is not null) NextEndStep.Exile(context.Resolution, source, context.Controller, batch);
+                if (batch.Entrants.Count > 0)
+                    FinishEntrants(context, batch.Entrants.Select(static entry => new TriggeringObject(entry.Card, entry.Object)));
                 return;
             }
 
@@ -203,13 +208,23 @@ public abstract partial record EffectDef
             await TokenFactory.CreateForPlayersAsync(spec, context.Controller, count, context.Resolution).ConfigureAwait(false);
         }
 
-        private static void GrantHaste(TokenFactory.TokenBatchResult batch, Players.Player controller)
+        // CR 400.7, 614.6: both instructions use the exact committed objects, including replacement entrants.
+        private void FinishEntrants(EffectContext context, IEnumerable<TriggeringObject> entrants)
         {
-            using var change = Fx.ChangeTogether(controller);
-            foreach (var entrant in batch.Entrants)
-                if (entrant.Card is { IsPresentOnBattlefield: true, ActiveEffects: not null } card
-                    && TrackedObject.StillNames(card, entrant.Object))
-                    GrantKeywords.GrantTo(card, "Haste");
+            if (GrantedHaste is { } haste)
+            {
+                using var change = Fx.ChangeTogether(context.Controller);
+                foreach (var entrant in entrants)
+                    if (entrant.Card is Permanent { IsPresentOnBattlefield: true, ActiveEffects: { } effects } card
+                        && TrackedObject.StillNames(card, entrant.Object))
+                        effects.Register(haste.UntilEndOfTurn ? AbilityEffects.GrantUntilEndOfTurn(card, "Haste")
+                            : AbilityEffects.Grant(card, "Haste"));
+            }
+
+            if (Fate is { } fate && context.Controller.IsInGame)
+                fate.Schedule(context.Resolution, context.SourceCard
+                    ?? throw new InvalidOperationException("A delayed token instruction requires its creating source."),
+                    About.Objects(entrants));
         }
 
         internal TokenFactory.TokenSpec TokenSpec(int? size = null)

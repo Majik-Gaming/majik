@@ -1,0 +1,5 @@
+card	line	proved by	text
+L'Rell, Fierce Visionary	hash	07bac9108943447d	
+L'Rell, Fierce Visionary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{R} Legendary Creature — Klingon Warrior 1/4
+L'Rell, Fierce Visionary	1	CreatedTokenFateInAGameTests.VisionaryCanSpendTheWarriorBeforeItWouldBeSacrificed, family:triggered(watched-event;At the beginning of combat on your turn^ create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.)	At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.
+L'Rell, Fierce Visionary	2	CreatedTokenFateInAGameTests.VisionaryCanSpendTheWarriorBeforeItWouldBeSacrificed, family:simple-activation(surveil;{2}%2C Sacrifice another creature or artifact: Surveil 1.)	{2}, Sacrifice another creature or artifact: Surveil 1.

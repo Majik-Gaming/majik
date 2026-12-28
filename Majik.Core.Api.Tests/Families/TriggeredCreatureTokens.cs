@@ -17,6 +17,8 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
     public ManaColor[] Colors { get; init; } = [Color];
     public CardSubtype[] Subtypes { get; init; } = [Subtype];
     public CardType? SecondType { get; init; }
+    public string? PrintedName { get; init; }
+    public bool Legendary { get; init; }
     public string[] Keywords { get; init; } = Flying ? ["Flying"] : [];
 
     // CR 702: the keywords a token is checked for, so that one the line does not print is seen missing.
@@ -72,8 +74,9 @@ internal sealed partial record TriggeredCreatureToken(int Power, int Toughness, 
         foreach (var permanent in created)
         {
             permanent.IsToken.Should().BeTrue();
-            permanent.Name.Should().Be(string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token",
-                "CR 111.4: the line gives subtypes and no explicit name");
+            permanent.Name.Should().Be(PrintedName ?? string.Join(' ', Subtypes.Select(SubtypeNames.Printed)) + " Token",
+                "CR 111.4: the instruction names this token");
+            CurrentCharacteristics.HasSupertype(permanent, CardSupertype.Legendary).Should().Be(Legendary);
             permanent.Controller.Should().BeSameAs(creator);
             permanent.Owner.Should().BeSameAs(creator);
             CurrentCharacteristics.Types(permanent).Should().BeEquivalentTo(new CardType?[] { CardType.Creature, SecondType }.OfType<CardType>());
