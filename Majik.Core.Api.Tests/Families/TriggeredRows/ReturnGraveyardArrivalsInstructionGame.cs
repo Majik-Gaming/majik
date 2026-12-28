@@ -23,6 +23,10 @@ internal sealed class ReturnGraveyardArrivalsInstructionGame : TriggerInstructio
     internal override string Id => "return-graveyard-arrivals";
     internal override IReadOnlyList<string> Words => [Mandatory, Optional];
 
+    // CR 109.5, 603.3a: the return reads its controller's graveyard and turn history. It needs no referent
+    // or amount from the triggering event, so every event fixture can play it.
+    internal override string? ExcludedByEvent(TriggerEventGame at, string head, string words) => null;
+
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         var recent = game.Place(you, "Hill Giant", ZoneType.Graveyard);
