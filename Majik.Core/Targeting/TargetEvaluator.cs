@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -35,6 +36,18 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
 
     /// <summary>The source object when the ability entered the stack (CR 400.7, 707.10b).</summary>
     internal ObjectRef? SourceObject { get; init; }
+
+    internal int? EventAmount => (Self as TriggeredAbility)?.TriggeringAmount;
+
+    internal static TargetChooser ForTrigger(TriggeredAbility trigger) =>
+        new(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
+        {
+            Self = trigger,
+            SourceObject = trigger.SourceObject,
+            ThatPlayer = trigger.TriggeringPlayer,
+            DefendingPlayer = trigger.DefendingPlayer,
+            TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
+        };
 }
 
 /// <summary>
@@ -124,18 +137,13 @@ public static class TargetEvaluator
             DefendingPlayer = chooser.DefendingPlayer,
             TriggeringSpellManaValue = chooser.TriggeringSpellManaValue,
         };
-        return SelectFrom(spec.Filter, view);
+        return spec.Filter is GraveyardManaValueSelector live ? live.Select(view, chooser.EventAmount) : SelectFrom(spec.Filter, view);
     }
 
     internal static IReadOnlyList<object> SelectFrom(Selector filter, SelectorView view)
     {
         if (filter is ZoneSelector { Zone: ZoneType.Graveyard } graveyard)
-        {
-            var cards = graveyard.IsOwnedGraveyard
-                ? view.Viewer.Zones.Graveyard.CardsView
-                : view.Game.AllPlayers.SelectMany(player => player.Zones.Graveyard.CardsView);
-            return [.. cards.Where(card => MatchesGraveyard(graveyard, card, view.Viewer))];
-        }
+            return SelectGraveyard(graveyard, view);
         if (filter is not ZoneSelector { Zone: ZoneType.Battlefield } battlefield) return filter.Select(view);
         var scope = new Effects.LiveScope(view.SourceCard as Permanent, view.Viewer, view.Viewer.Game?.Services.Effects)
             { TargetSource = view.SourceObject };
@@ -153,9 +161,36 @@ public static class TargetEvaluator
         return false;
     }
 
-    private static bool MatchesGraveyard(ZoneSelector selector, object candidate, Player viewer) =>
+    internal static IReadOnlyList<object> SelectGraveyard(ZoneSelector selector, SelectorView view, int? maximum = null)
+    {
+        // The mana value is compared with the signed bound (CR 107.1b).
+        if (maximum is < 0) return [];
+        List<object>? selected = null;
+        if (selector.IsOwnedGraveyard)
+            Scan(view.Viewer);
+        else
+            for (var seat = 0; seat < view.Game.AllPlayers.Count; seat++)
+                Scan(view.Game.AllPlayers[seat]);
+        return selected ?? (IReadOnlyList<object>)[];
+
+        void Scan(Player owner)
+        {
+            var cards = owner.Zones.Graveyard.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (MatchesGraveyard(selector, cards[i], view.Viewer, maximum))
+                    (selected ??= []).Add(cards[i]);
+        }
+    }
+
+    private static bool MatchesGraveyard(ZoneSelector selector, object candidate, Player viewer, int? maximum = null) =>
         candidate is Card { Zone: ZoneType.Graveyard, HasLeftTheGame: false } card && card is not Permanent { IsToken: true }
-        && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, viewer, null), card);
+        && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, viewer, null), card)
+        && (maximum is null || CurrentCharacteristics.ManaValue(card) <= maximum);
+
+    private static bool MatchesBoundGraveyard(GraveyardManaValueSelector bound, object candidate, GameContext? game,
+        TargetChooser chooser) =>
+        MatchesGraveyard(bound.Basis, candidate, chooser.Controller,
+            bound.ReadMaximum(game, chooser.Controller, chooser.Source as ICard, chooser.SourceObject, chooser.EventAmount));
 
     /// <summary>The per-object half of the evaluation: the chooser can target
     /// <paramref name="o"/> (CR 115.4, 702.11, 702.16, 702.18), it is of the kind
@@ -200,7 +235,7 @@ public static class TargetEvaluator
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.
         return spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield or ZoneType.Graveyard }
-            or CustomSelector or ObjectsSelector or DefendingPlayerSelector
+            or GraveyardManaValueSelector or CustomSelector or ObjectsSelector or DefendingPlayerSelector
             || TargetCandidateService.IsLegalChoice(o, spec.Description, chooser.Controller);
     }
 
@@ -231,6 +266,8 @@ public static class TargetEvaluator
     {
         ArgumentNullException.ThrowIfNull(target);
         if (!Admits(spec, target, chooser)) return false;
+        if (spec.Filter is GraveyardManaValueSelector bound)
+            return MatchesBoundGraveyard(bound, target, game, chooser);
         if (spec.OpponentSeat is not null && spec.Filter is ZoneSelector battlefield && target is Permanent permanent)
             return MatchesBattlefield(battlefield, permanent, chooser);
         if (spec.Filter is StackObjectSelector)
@@ -265,6 +302,8 @@ public static class TargetEvaluator
         ArgumentNullException.ThrowIfNull(target);
         if (target is Majik.Core.Spells.IllegalTarget) return false;
         if (game is not null) return IsCandidate(spec, target, game, chooser);
+        if (spec.Filter is GraveyardManaValueSelector live)
+            return Admits(spec, target, chooser) && MatchesBoundGraveyard(live, target, game, chooser);
         var filter = spec.Filter is AnnouncedXSelector bounded ? bounded.Basis : spec.Filter;
         return Admits(spec, target, chooser)
             && (filter is not ZoneSelector { Zone: ZoneType.Graveyard } graveyard || MatchesGraveyard(graveyard, target, chooser.Controller))

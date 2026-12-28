@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venerable Warsinger	hash	00aaff4c06b9144b	
+Venerable Warsinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Spirit Cleric 3/3
+Venerable Warsinger	1	family:combat-keyword(vigilance;trample)	Vigilance, trample
+Venerable Warsinger	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may return target creature card with mana value X or less from your graveyard to the battlefield^ where X is the amount of damage ~ dealt to that player.)	Whenever this creature deals combat damage to a player, you may return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of damage this creature dealt to that player.

@@ -18,6 +18,7 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         AttachedToSelector s => Of(s.Filter),
         ZoneSelector s => Of(s.Filter),
         AnnouncedXSelector s => Of(s.Basis),
+        GraveyardManaValueSelector s => Of(s.Basis),
         CastManaValuePermanentSelector s => Of(s.Filter),
         ObjectFilter.UnspentManaBelow f => Of(f.Amount) + Of(f.Relative) + Number(f.Threshold),
         ObjectFilter.DevotionBelow f => Number(f.Threshold),

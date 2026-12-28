@@ -50,8 +50,9 @@ internal static class TargetSpecSource
                 ? $"SpellOrPermanentTargetPhrase.Describe(new TargetSpec(new SpellOrPermanentSelector({stack}, {board}), 1, 1, TargetRules.None))" : null;
         if (spec.Filter is AnnouncedXSelector bounded)
             return WriteAnnouncedX(spec, bounded, filters);
-        if (spec is not { Filter: ZoneSelector selector,
-                Rules: { ControlledByRequest: null } }
+        var live = spec.Filter as GraveyardManaValueSelector;
+        if ((live?.Basis ?? spec.Filter) is not ZoneSelector selector
+            || spec.Rules.ControlledByRequest is not null
             || (selector.Zone != ZoneType.Battlefield && !selector.IsOwnedGraveyard)
             || (spec.Rules.DistinctFromRequest.HasValue && (selector.Zone != ZoneType.Battlefield || spec.Rules.NotItsSource))
             || (filters is null ? WriteFilter(selector.Filter) : filters.Filter(selector.Filter)) is not { } filter) return null;
@@ -62,9 +63,15 @@ internal static class TargetSpecSource
             if (selector.IsOwnedGraveyard)
             {
                 filters?.Namespaces.Add("Majik.Core.Zones");
-                return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
-                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))"
-                    : null;
+                if (GraveyardTargetPhrase.Print(spec) != spec.Description) return null;
+                var graveyard = $"Selector.CardsIn(ZoneType.Graveyard, {filter})";
+                if (live is not null)
+                {
+                    if (filters is null || live.Maximum.SourceIn(filters) is not { } amount) return null;
+                    var inline = live.Inline ? ", Inline: true" : "";
+                    graveyard = $"new GraveyardManaValueSelector(new ZoneSelector(ZoneType.Graveyard, {filter}), {amount}{inline})";
+                }
+                return $"GraveyardTargetPhrase.Describe(new TargetSpec({graveyard}, {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, {(spec.Rules.NotItsSource ? "new TargetRules(NotItsSource: true)" : "new TargetRules()")}))";
             }
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }

@@ -17,18 +17,23 @@ public abstract partial record EffectDef
         /// to the object the ability is from. False links nothing and costs nothing.</summary>
         public bool ForLinked { get; init; }
 
+        /// <summary>CR 610.3: the printed reference to the source whose departure ends the exile.
+        /// Null denotes exile without a duration.</summary>
+        public string? UntilSourceLeaves { get; init; }
+
         /// <summary>The second of two separately printed targets is exiled only by choice
         /// and only if the controller cast the spell in their main phase (CR 608.2c–d, 707.10).</summary>
         internal bool MayExileSecondInOwnMain { get; init; }
 
         internal override EffectDef WithExileRecorded(bool recorded) => this with { ForLinked = recorded };
         internal override bool RecordsExile => ForLinked;
-        internal override string? SelfWords => Who.SelfWords;
+        internal override string? SelfWords => UntilSourceLeaves ?? Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;
             var fields = ForLinked ? new List<string> { "ForLinked = true" } : [];
             if (MayExileSecondInOwnMain) fields.Add("MayExileSecondInOwnMain = true");
+            if (UntilSourceLeaves is not null) fields.Add($"UntilSourceLeaves = {writer.Self(UntilSourceLeaves)}");
             var suffix = fields.Count == 0 ? "" : $" {{ {string.Join(", ", fields)} }}";
             return $"new EffectDef.Exile({who}){suffix}";
         }
@@ -47,6 +52,8 @@ public abstract partial record EffectDef
 
         private ValueTask ExilePermanents(IReadOnlyList<ICard> permanents, EffectContext context) =>
             permanents.Count == 0 ? ValueTask.CompletedTask
+            : UntilSourceLeaves is not null
+                ? ExileUntilSourceLeaves.ExilePermanentsAsync(context.Resolution, context.Source, permanents, ForLinked)
             : ForLinked && context.Source is Card source
                 ? ExileAndLink(permanents, source, context)
                 : Fx.MoveToExileAsync(permanents, context.Resolution);

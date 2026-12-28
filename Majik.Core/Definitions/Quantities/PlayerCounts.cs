@@ -39,6 +39,10 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context) => For(context.Controller);
 
         internal override int For(Player you) => CombatStatus.Of(you)?.OpponentsAttackedBy(you).Count ?? 0;
+
+        internal override string SourceCountWords => "the number of players you attacked this combat";
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.PlayersAttackedThisCombat()";
     }
 
     /// <summary>"The number of opponents you attacked this turn" (CR 508.6): every combat of the turn, declared

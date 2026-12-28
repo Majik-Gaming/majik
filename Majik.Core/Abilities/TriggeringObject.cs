@@ -5,8 +5,11 @@ namespace Majik.Core.Abilities;
 /// <summary>The object a trigger event named: the card and the object of it that
 /// was meant. Moved since, it is a new object (CR 400.7), and what was meant is
 /// read from its last known information (CR 608.2h).</summary>
-public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
+public record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
 {
+    /// <summary>CR 608.2h. An ordinary card leaving the graveyard need not leave a permanent or spell snapshot.</summary>
+    internal sealed record Discarded(Cards.Card Card, Cards.ObjectRef Object, int ManaValueAtDiscard) : TriggeringObject(Card, Object);
+
     /// <summary>Whether the card is still the named object in this zone (CR 400.7).</summary>
     /// <remarks>A discarded card with madness that was not cast counts in the graveyard as the card
     /// discarded (CR 400.7k).</remarks>

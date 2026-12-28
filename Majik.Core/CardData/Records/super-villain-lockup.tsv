@@ -1,0 +1,5 @@
+card	line	proved by	text
+Super Villain Lockup	hash	52725aaccaddb1fe	
+Super Villain Lockup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Super Villain Lockup	1	family:flash(this)	Flash
+Super Villain Lockup	2	family:triggered(watched-event;When ~ enters^ exile target tapped creature an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.

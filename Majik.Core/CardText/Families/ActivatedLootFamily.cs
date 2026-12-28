@@ -18,23 +18,27 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
     public const string FamilyName = "activated-loot";
     public const string One = "1";
     public const string Two = "2";
+    public const string Reflexive = "reflexive";
+
+    protected override IReadOnlyList<string> RequiredWords { get; } = ["then discard a card."];
 
     public ActivatedLootFamily() : base(FamilyName, "CR 109.5", "CR 121", "CR 302.6", "CR 602.2", "CR 608.2c",
         "CR 614", "CR 616", "CR 701.9") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6108",
         Form = ProofForm.Scenarios,
-        Partitions = [One, Two],
+        Partitions = [One, Two, Reflexive],
     };
 
-    public static string PartitionOf(LineReading reading) => reading.Parameters[^1] == '1' ? One : Two;
+    public static string PartitionOf(LineReading reading) => reading.Parameters.Contains(DiscardReflexiveRow.Start, StringComparison.Ordinal)
+        ? Reflexive : reading.Parameters[^1] == '1' ? One : Two;
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null) return null;
         if (text.EndsWith(')') && text.Contains("then discard a card.", StringComparison.Ordinal))
             text = LineText.Bare(text);
-        if (ActivatedLoot.DrawCount(text) == 0) return null;
+        if (!text.Contains("then discard a card.", StringComparison.Ordinal)) return null;
 
         string? face = null;
         var typeLine = card.TypeLine;
@@ -53,9 +57,9 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
             text = printed.Text;
         }
 
-        return ActivatedLoot.Read(text) is { } loot && IsPermanent(typeLine)
-            ? new LineReading(Name, $"{loot.Mana};{(loot.Tap ? "1" : "0")};{(loot.Draws == 1 ? One : Two)}", Rest: face)
-            : null;
+        if (ActivatedLoot.Read(text) is not { } loot || !IsPermanent(typeLine)) return null;
+        var tail = loot.Reflexive is { } reflexive ? $";{loot.Flavor};{DiscardReflexiveRow.Print(reflexive)}" : "";
+        return new LineReading(Name, $"{loot.Mana};{(loot.Tap ? "1" : "0")};{(loot.Draws == 1 ? One : Two)}{tail}", Rest: face);
     }
 
     private static bool IsPermanent(string typeLine) => typeLine.Split('—')[0].Split(' ').Any(
@@ -65,9 +69,11 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
         ? reading.Rest is { } face ? $"{face}: {loot.Render()}" : loot.Render()
         : null;
 
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
     protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.UnciteCore(citation, card);
+        var reading = base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
         if (reading is null || card is null || card.Faces.Count == 0) return reading;
         var matches = ReadDistinctPrintedLines(card).Where(line => line.Parameters == reading.Parameters).Distinct().ToArray();
         return matches.Length == 1 ? matches[0] : null;
@@ -81,6 +87,15 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
         if (ability is not ActivatedAbilityDef frame || ActivatedLoot.Of(frame) is not { } loot || frame != loot.Definition())
             return null;
 
+        if (loot.Reflexive is not null)
+        {
+            var writer = new DefinitionSourceWriter(cardName);
+            if (frame.Effect.SourceIn(writer) is not { } effect) return null;
+            var costs = frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces));
+            var word = loot.Flavor is null ? "" : $", {DefinitionLiterals.Literal(loot.Flavor)}";
+            return AbilitySourceCall.Needing($"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}), "
+                + $"default, {effect}, TimingDef.AnyTime{word}))", [.. writer.Namespaces]);
+        }
         var cost = loot.Mana is { } mana ? $".Mana({DefinitionLiterals.Literal(mana)})" : "";
         if (loot.Tap) cost += ".Tap()";
         return new AbilitySourceCall($"Activated(static costs => costs{cost}, static _ => {{ }}, "
@@ -94,8 +109,13 @@ public sealed class ActivatedLootFamily : WholeLineFamily, IAbilitySourceWriter
     private ActivatedLoot? ShapeOf(LineReading reading)
     {
         if (reading.Family != Name || reading.Self is not null || reading.Rest is "") return null;
-        return reading.Parameters.Split(';') is [var mana, var tap, var draws] && tap is "0" or "1" && draws is One or Two
-            ? ActivatedLoot.Create(mana.Length == 0 ? null : mana, tap == "1", draws == One ? 1 : 2)
+        var parts = reading.Parameters.Split(';');
+        if (parts is not [var mana, var tap, var draws, ..] || tap is not ("0" or "1") || draws is not (One or Two)
+            || ActivatedLoot.Create(mana.Length == 0 ? null : mana, tap == "1", draws == One ? 1 : 2) is not { } loot)
+            return null;
+        if (parts.Length == 3) return loot;
+        return parts is [_, _, _, var flavor, var reflexive]
+            ? ActivatedLoot.Read((flavor.Length == 0 ? "" : flavor + " — ") + loot.Render() + " " + reflexive)
             : null;
     }
 }

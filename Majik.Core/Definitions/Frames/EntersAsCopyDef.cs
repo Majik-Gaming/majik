@@ -1,4 +1,5 @@
 using Majik.Core.Effects;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -22,12 +23,14 @@ internal sealed record EntersAsCopyDef(
     CopyExceptionsDef? Except = null,
     bool EntersTapped = false) : FrameDef
 {
+    public ObjectFilter? Filter { get; init; }
+
     public Seq<CopyKind> AnyOf { get; } = AnyOf.Count > 0
         ? AnyOf : throw new ArgumentException("A copy line names what it may copy.", nameof(AnyOf));
 
     internal override void Materialize(FrameBuildContext context) =>
         Register(context, new EntersAsCopy(
-            new CopySources(Zone, From, [.. AnyOf]),
+            new CopySources(Zone, From, [.. AnyOf]) { Filter = Filter },
             Except?.ToExceptions() ?? new CopyExceptions(),
             EntersTapped), Origin);
 

@@ -3,4 +3,4 @@ Leyline Binding	hash	0de9e7036a692061
 Leyline Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Enchantment
 Leyline Binding	1	family:flash(this)	Flash
 Leyline Binding	2	FactorySpellsInAGameTests.DomainAmount_CountsDistinctCurrentBasicLandTypes	Domain — This spell costs {1} less to cast for each basic land type among lands you control.
-Leyline Binding	3	-	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Leyline Binding	3	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

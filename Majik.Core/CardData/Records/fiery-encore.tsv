@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fiery Encore	hash	c830e5cc3c309912	
+Fiery Encore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Fiery Encore	1	family:spell-instruction(discard-reflexive;discard a card%2C then draw a card. When you discard a nonland card this way%2C Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker)	Discard a card, then draw a card. When you discard a nonland card this way, Fiery Encore deals damage equal to that card's mana value to target creature or planeswalker.
+Fiery Encore	2	family:storm(1)	Storm

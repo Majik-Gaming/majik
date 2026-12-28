@@ -1,0 +1,4 @@
+card	line	proved by	text
+Constricting Sliver	hash	f20d3a4474ce3e16	
+Constricting Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Sliver 3/3
+Constricting Sliver	1	family:static-grant(Sliver creatures you control;;;When this creature enters%2C you may exile target creature an opponent controls until this creature leaves the battlefield.)	Sliver creatures you control have "When this creature enters, you may exile target creature an opponent controls until this creature leaves the battlefield."

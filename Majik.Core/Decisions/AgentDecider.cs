@@ -155,6 +155,11 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
         if (Agent is ICastJudgingAgent)
         {
+            if (decision is ChooseOne<ICard> { Options: DiscardReflexivePolicy.Choices options } discard)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult(DiscardReflexivePolicy.Pick(discard.For, options, discard.Optional)));
+            }
             if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.EntryChoices one } hand)
             {
                 ct.ThrowIfCancellationRequested();
@@ -169,7 +174,7 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
         }
         if (Agent is ICastJudgingAgent && decision is Decision prompt
-            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CountedChoices candidates } copy)
+            && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.ScoredChoices candidates } copy)
         {
             ct.ThrowIfCancellationRequested();
             return As<TAnswer, ICard?>(Task.FromResult(CopyActivationPolicy.BestEntryCopy(copy, candidates)));
