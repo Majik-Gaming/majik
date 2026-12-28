@@ -145,7 +145,7 @@ public sealed class BotLifeLossGuardTests
     private static readonly HashSet<string> UnreadTaking =
     [
         // Only opponents, and by an amount only the firing knows; at the next end step, and only opponents.
-        "DealThatMuchToEachOtherOpponent", "ExileTopForPlay",
+        "ExileTopForPlay",
     ];
 
     private static IEnumerable<MethodBase> Code(Type type)

@@ -166,10 +166,15 @@ public abstract partial record EffectDef
                 DamagedPlayers.Each => true,
                 DamagedPlayers.You => own,
                 DamagedPlayers.Opponents => ContextOpponents.AreOpposed(probe.Controller, player),
+                DamagedPlayers.OpponentsExceptTriggeringPlayer => probe.TriggeringPlayer is { } hit
+                    && hit.Id != player.Id && ContextOpponents.AreOpposed(probe.Controller, player),
                 _ => false,
             };
             var times = (named ? 1 : 0) + (grouped ? 1 : 0);
-            return times == 0 ? 0 : -times * LifeAmount(probe, Amount);
+            if (times == 0) return 0;
+            var amount = Amount is QuantityDef.TriggeringCombatDamage ? Math.Max(0, probe.TriggeringAmount ?? 0)
+                : LifeAmount(probe, Amount);
+            return -times * amount;
         }
 
         internal override ValueTask Resolve(EffectContext context) => Resolve(context, Amount.Evaluate(context));
@@ -218,12 +223,18 @@ public abstract partial record EffectDef
                 foreach (var player in players)
                 {
                     if (Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
-                        && player == excludedPlayer) continue;
+                        && player.Id == excludedPlayer?.Id) continue;
                     damage.Add(new(player, amount, dealer.Card, dealer.Object));
                 }
             }
             if (damage.Count == 0) return;
-            await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);
+            // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
+            // and keep the other recipients in this simultaneous event.
+            var validity = Amount is QuantityDef.TriggeringCombatDamage
+                && Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
+                ? new DamageValidity(static _ => true, static () => { })
+                : null;
+            await DamageFunnel.DealTogetherAsync(damage, context.Resolution, validity: validity).ConfigureAwait(false);
         }
     }
 }

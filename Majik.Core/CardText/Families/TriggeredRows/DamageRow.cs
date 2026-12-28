@@ -10,12 +10,14 @@ namespace Majik.Core.CardText.Families;
 /// player or planeswalker it is attacking (CR 508.7a, 608.2h). Optional target damage is chosen as the ability resolves
 /// (CR 603.5). X is the one announced for the source's spell, and only its own entry hands it over (CR 107.3m).
 /// Joined triggers can also read the source's current or last known power (CR 608.2h).
-/// A defined X, a second recipient, a division and an amount of "that much" are not read.
+/// "That much" uses the damage actually dealt by the event (CR 120.4b, 510.2). "Each other opponent" excludes the player
+/// the event names, even if that player has since left (CR 109.5, 800.4a). The source deals one noncombat batch.
 /// </summary>
 internal sealed class DamageRow : TriggerInstructionRow
 {
     private const string You = "you";
     private const string ThatPlayer = "that player";
+    internal const string OtherOpponents = "each other opponent";
     private const string DefendingPlayer = "defending player";
     internal const string Attacked = "the player or planeswalker it's attacking";
     private const string Have = "have ";
@@ -28,8 +30,9 @@ internal sealed class DamageRow : TriggerInstructionRow
     internal override TriggerOffer Needs(EffectDef effect)
     {
         var damage = (EffectDef.DealDamage)effect;
-        var needs = Named(damage.PrintedSource, TriggerOffer.Source);
-        if (damage.Recipient is Affected.TriggeringPlayer) needs |= TriggerOffer.Player;
+        var needs = Named(damage.PrintedSource, TriggerOffer.Source) | damage.EventAmountNeeds;
+        if (damage.Recipient is Affected.TriggeringPlayer || damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer)
+            needs |= TriggerOffer.Player;
         if (damage.Recipient is Affected.AttackedByIt) needs |= TriggerOffer.Attack;
         if (damage.Players == DamagedPlayers.DefendingPlayer) needs |= TriggerOffer.DefendingPlayer;
         if (damage.Amount == QuantityDef.AnnouncedX) needs |= TriggerOffer.AnnouncedX;
@@ -42,12 +45,14 @@ internal sealed class DamageRow : TriggerInstructionRow
     {
         Dealer: null, TrampleExcessToController: false, PrintedSource.Length: > 0,
     } damage
-        && SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true)
+        && SourceDamagePhrase.IsRead(damage.Amount, sourcePower: true,
+            combatDamage: damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer)
         && damage is
             { Recipient: Affected.Target { Slot: 0, JoinedSource: null, Distributive: false }, Players: DamagedPlayers.None }
             or { Recipient: Affected.TriggeringPlayer, Players: DamagedPlayers.None, Amount: not QuantityDef.SourcePower }
             or { Recipient: Affected.AttackedByIt, Players: DamagedPlayers.None, Amount: QuantityDef.Fixed }
-            or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer, Amount: not QuantityDef.SourcePower };
+            or { Recipient: null, Players: DamagedPlayers.You or DamagedPlayers.DefendingPlayer, Amount: not QuantityDef.SourcePower }
+            or { Recipient: null, Players: DamagedPlayers.OpponentsExceptTriggeringPlayer, Amount: QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         ((EffectDef.DealDamage)effect).Recipient is Affected.Target
@@ -55,7 +60,8 @@ internal sealed class DamageRow : TriggerInstructionRow
                 ? IsPowerTarget(target) : SourceDamagePhrase.IsDamageable(target, upToOne: true))
             : targets.Count == 0;
 
-    internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage { Amount: QuantityDef.SourcePower };
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.DealDamage
+        { Amount: QuantityDef.SourcePower or QuantityDef.TriggeringCombatDamage };
 
     private static bool IsPowerTarget(TargetSpec target) =>
         target == TargetSpec.AnyTarget() || target == TargetSpec.Player() || target == TargetSpec.Opponent();
@@ -86,7 +92,9 @@ internal sealed class DamageRow : TriggerInstructionRow
         // "have it deal 2" after "you may", "it deals 2" otherwise: the frame prints back which.
         var have = text.StartsWith(Have, StringComparison.Ordinal);
         if (SourceDamagePhrase.Read(have ? text[Have.Length..] : text, have ? Deal : Deals,
-                sourcePower: phrase.AsStep && !have) is not var (source, amount, recipient))
+                sourcePower: phrase.AsStep && !have,
+                combatDamage: !have && phrase.EventAmount == TriggerAmountKind.CombatDamage
+                    && text.EndsWith(SourceDamagePhrase.To + OtherOpponents, StringComparison.Ordinal)) is not var (source, amount, recipient))
             return null;
         // "It" names the source only where the event or preceding instruction established it (CR 603.2, 608.2c).
         var named = source == "it" ? phrase.Referent is Referent.Source or Referent.DepartedSource
@@ -102,6 +110,10 @@ internal sealed class DamageRow : TriggerInstructionRow
         if (recipient == You) return new EffectDef.DealDamage(DamagedPlayers.You, amount) { PrintedSource = source };
         if (recipient == DefendingPlayer)
             return new EffectDef.DealDamage(DamagedPlayers.DefendingPlayer, amount) { PrintedSource = source };
+        if (recipient == OtherOpponents)
+            return !have && amount is QuantityDef.Fixed or QuantityDef.TriggeringCombatDamage
+                ? new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, amount) { PrintedSource = source }
+                : null;
         if (recipient == ThatPlayer)
             return new EffectDef.DealDamage(new Affected.TriggeringPlayer(), amount) { PrintedSource = source };
         return SourceDamagePhrase.TargetOf(recipient, phrase.Card, session, upToOne: true) is { } target
@@ -114,10 +126,12 @@ internal sealed class DamageRow : TriggerInstructionRow
         var damage = (EffectDef.DealDamage)effect;
         var recipient = damage.Players == DamagedPlayers.You ? You
             : damage.Players == DamagedPlayers.DefendingPlayer ? DefendingPlayer
+            : damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer ? OtherOpponents
             : damage.Recipient is Affected.TriggeringPlayer ? ThatPlayer
             : damage.Recipient is Affected.AttackedByIt ? Attacked
             : damage.Recipient is Affected.Target chosen ? renderer.Target(chosen.Slot).Description
             : throw new InvalidOperationException("The damage does not have a supported printed form.");
-        return SourceDamagePhrase.Print(damage.PrintedSource!, damage.Amount, recipient, sourcePower: true);
+        return SourceDamagePhrase.Print(damage.PrintedSource!, damage.Amount, recipient, sourcePower: true,
+            combatDamage: damage.Players == DamagedPlayers.OpponentsExceptTriggeringPlayer);
     }
 }
