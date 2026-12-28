@@ -18,6 +18,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Phasing out as one step of several (CR 608.2c, 702.26b), and when a bot casts a spell that does it.</summary>
+[WholeCards.OwnCardRows("When a bot casts or activates each card: held in quiet steps, used while a creature is threatened.")]
 public sealed class PhaseOutStepsInAGameTests
 {
     private const string Silent = "Renegade Silent";
