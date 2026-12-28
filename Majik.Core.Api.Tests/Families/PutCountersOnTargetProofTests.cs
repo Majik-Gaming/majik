@@ -110,7 +110,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Exemplar of Strength", "Fire Nation Salvagers", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
-        "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
+        "Silver Sable, Mercenary Leader", "Soulstinger", "Sweet-Gum Recluse", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",
     ];
 
@@ -992,17 +992,20 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         // Words that name what you don't control are answered by another player's creatures (CR 115.1).
         var holder = words.EndsWith(" you don't control", StringComparison.Ordinal)
             ? game.Players.First(p => !ReferenceEquals(p, you)) : you;
-        var target = (Permanent)game.Place(holder, "Craw Wurm");
+        var needsEntry = spec.Filter is ZoneSelector { Filter.ReadsEntryHistory: true };
+        Permanent SetUp(string name) => (Permanent)(needsEntry ? game.Enter(holder, name) : game.Place(holder, name));
+
+        var target = SetUp("Craw Wurm");
         if (tapped) target.Tap();
         // An attacker exists only once combat has begun: the creature that is chosen then is a candidate as it attacks.
         var name = attacking || TargetEvaluator.Candidates(spec, game.Context(you), new TargetChooser(you)).Contains(target)
             ? target.Name : "Universal Automaton";
         var targets = new List<Permanent>();
         if (name == target.Name) targets.Add(target);
-        var count = spec.Max == int.MaxValue ? Math.Max(1, spec.Min) : spec.Max;
+        var count = spec.Max == int.MaxValue ? Math.Max(needsEntry ? 2 : 1, spec.Min) : spec.Max;
         while (targets.Count < count)
         {
-            var next = (Permanent)game.Place(holder, name);
+            var next = SetUp(name);
             if (tapped) next.Tap();
             targets.Add(next);
         }
