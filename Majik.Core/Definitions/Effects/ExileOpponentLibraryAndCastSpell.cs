@@ -19,9 +19,6 @@ public abstract partial record EffectDef
     [CastsWhileResolving]
     internal sealed record ExileOpponentLibraryAndCastSpell(int TargetSlot, QuantityDef Count) : EffectDef
     {
-        private static readonly EffectCast FreeSpell =
-            EffectCast.WithoutPaying().OfKinds(ResolvingSpellKinds.Instant | ResolvingSpellKinds.Sorcery);
-
         internal override BotIntent Intent => BotIntent.CardAdvantage;
         internal override TriggerOffer EventAmountNeeds => Count.EventAmountOffer;
 
@@ -45,14 +42,15 @@ public abstract partial record EffectDef
                 if (library[i] is Card card)
                     moves.Add(new ZoneMove(card, ZoneType.Exile) { ExpectedObject = card.Ref });
 
+            var price = EffectCast.WithoutPaying().OfKinds(ResolvingSpellKinds.Instant | ResolvingSpellKinds.Sorcery);
             var offer = resolution.ForObject(new DecisionContext(DecisionReason.CastOffer,
                 "Choose an instant or sorcery spell to cast for free")
             {
                 View = game,
                 Intent = Intent,
-                Casting = FreeSpell,
+                Casting = price,
             });
-            return ExiledCastBatch.ResolveAsync(resolution, zones, caster, moves, FreeSpell, offer,
+            return ExiledCastBatch.ResolveAsync(resolution, zones, caster, moves, price, offer,
                 maximumCasts: 1, bottomFor: opponent);
         }
     }

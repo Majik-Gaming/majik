@@ -321,7 +321,8 @@ public partial class ZoneService
         while (true)
         {
             var batch = new EntryBatch(answers);
-            var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports, randomLibraryOrderFor: randomLibraryOrderFor);
+            var together = new SimultaneousScope(this, beforeCommit, batch, ctx, reports);
+            if (randomLibraryOrderFor is not null) together.OrderLibraryArrivalsRandomlyFor(randomLibraryOrderFor);
             // CR 614.6. A replacement can contribute further moves to this very event.
             // Collect them before asking for the first replacement, just as Simultaneously does.
             _simultaneous = together;
@@ -690,7 +691,7 @@ public partial class ZoneService
 
     /// <summary>The moves of one simultaneous event, made when it is disposed.</summary>
     private sealed class SimultaneousScope(ZoneService zones, Action? beforeCommit = null, EntryBatch? batch = null,
-        ResolutionContext? ctx = null, MoveReports? reports = null, Action<bool>? commitWrites = null, Player? randomLibraryOrderFor = null) : IDisposable
+        ResolutionContext? ctx = null, MoveReports? reports = null, Action<bool>? commitWrites = null) : IDisposable
     {
         // An entry choice can be made in APNAP order while announcements retain the
         // instruction's order. A replacement contributes moves at the same index.
@@ -701,7 +702,8 @@ public partial class ZoneService
         }
         private Entry? _first;
         private List<Entry>? _moves;
-        private IReadOnlyList<ICard>? _libraryOrder;
+        // The one placement order: cards in their owner's chosen order, or the seat whose arrivals are randomized.
+        private object? _libraryOrder;
         private HashSet<ICard>? _moving;
         public int InstructionIndex { get; set; }
 
@@ -1158,6 +1160,8 @@ public partial class ZoneService
                 CopyGifts.AbandonEntry(permanent, retrying);
         }
 
+        public void OrderLibraryArrivalsRandomlyFor(Player owner) => _libraryOrder = owner;
+
         // CR 400.6, 401.4, 614.6. A replacement can divert a card, e.g. a commander
         // (CR 903.9b). Keep the private answer separate from the public event order.
         public async ValueTask ChooseLibraryOrderAsync(ResolutionContext resolution, bool top)
@@ -1299,8 +1303,8 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
-            var notifyAfterPlacement = _libraryOrder is not null || randomLibraryOrderFor is not null
-                || commitWrites is not null || ReportsAfterPlacement;
+            var randomLibraryOrderFor = _libraryOrder as Player;
+            var notifyAfterPlacement = _libraryOrder is not null || commitWrites is not null || ReportsAfterPlacement;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
@@ -1376,7 +1380,7 @@ public partial class ZoneService
                             permanent.ReleaseAsItLeaves();
                     throw;
                 }
-                if (_libraryOrder is { } chosen && chosen[0].Owner?.Zones.Library is Zone library)
+                if (_libraryOrder is IReadOnlyList<ICard> chosen && chosen[0].Owner?.Zones.Library is Zone library)
                     library.OrderArrivals(chosen.Where(prepared.ContainsKey).ToList());
                 if (randomArrivals is { Count: > 1 } && randomLibraryOrderFor is { Zones.Library: Zone bottom })
                 {

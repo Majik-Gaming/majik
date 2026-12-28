@@ -36,7 +36,7 @@ internal static class ExiledCastBatch
                 var selected = await resolution.Decisions.Ask(question, resolution.Ct).ConfigureAwait(false);
                 if (selected is not Card chosen || caster.HasLost || bottomFor is { IsInGame: false }) break;
                 if (exiled.TryGetValue(chosen.InstanceId, out var reference) && attempted.Add(reference)
-                    && StillExiled(chosen, reference)
+                    && IsFaceUpExile(chosen, reference)
                     && await cast(caster, chosen, price.ForExiledObject(reference), resolution.Ct).ConfigureAwait(false))
                     castCount++;
                 // A declined way or an incomplete cast leaves the card for the remainder instruction.
@@ -45,7 +45,7 @@ internal static class ExiledCastBatch
 
             ICard[] Available() => moves.Select(move => (Card)move.Card)
                 .Where(card => exiled.TryGetValue(card.InstanceId, out var reference) && !attempted.Contains(reference)
-                    && StillExiled(card, reference) && whyNot(caster, card, price.ForExiledObject(reference)) is null)
+                    && IsFaceUpExile(card, reference) && whyNot(caster, card, price.ForExiledObject(reference)) is null)
                 .ToArray();
         }
 
@@ -57,6 +57,9 @@ internal static class ExiledCastBatch
         if (rest.Count > 0) await zones.MoveToRandomLibraryBottomAsync(rest, bottomFor, resolution).ConfigureAwait(false);
     }
 
+    private static bool IsFaceUpExile(Card card, ObjectRef reference) =>
+        !card.IsExiledFaceDown && StillExiled(card, reference);
+
     private static bool StillExiled(Card card, ObjectRef reference) =>
-        !card.HasLeftTheGame && card.Zone == ZoneType.Exile && !card.IsExiledFaceDown && card.Ref == reference;
+        !card.HasLeftTheGame && card.Zone == ZoneType.Exile && card.Ref == reference;
 }

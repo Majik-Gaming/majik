@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
@@ -16,8 +17,10 @@ public static class ExiledCastActivationPolicy
             { Effect: EffectDef.ExileOpponentLibraryAndCastSpell effect }, Source: Card source }) return null;
 
         var self = game.Self;
-        var window = game.ActivePlayer == self ? StepStateType.PostCombatMain : StepStateType.End;
-        if (game.CurrentPhase != window || !game.Opponents.Any(opponent => opponent.Zones.Library.Count > 0))
+        var inWindow = game.ActivePlayer == self
+            ? game.CurrentPhase == StepStateType.PostCombatMain
+            : game.CurrentPhase == StepStateType.End && ContextOpponents.AreOpposed(self, game.ActivePlayer);
+        if (!inWindow || !game.Opponents.Any(opponent => opponent.Zones.Library.Count > 0))
             return false;
 
         var resolution = ResolutionContext.For(self, agent: null, game, chosenTargets: null,
