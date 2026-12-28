@@ -56,7 +56,7 @@ public sealed class AnnouncedTokenBatchReplayTests
         using var resigned = await GameFacade.FromSnapshot(saved, Position).WaitAsync(HangGuard.Bound);
         await resigned.ConcedeAsync(resigned.Alice.Id).WaitAsync(HangGuard.Bound);
         Assert.Empty(resigned.LiveStack.BeingCast);
-        Assert.Empty(resigned.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Where(card => card.IsToken));
+        Assert.DoesNotContain(resigned.Alice.Zones.Battlefield.CardsView, card => card is Permanent { IsToken: true });
     }
 
     private static async Task<(string Fingerprint, Guid[] Entries)> Finish(

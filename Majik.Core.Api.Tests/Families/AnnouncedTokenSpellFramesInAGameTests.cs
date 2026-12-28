@@ -60,7 +60,7 @@ public sealed class AnnouncedTokenSpellFramesInAGameTests
     private static Card Place(TestGame game, WholeLineFamily reader, string text, bool kicked = false)
     {
         var row = new CardEntity { Name = "Token spell fixture", TypeLine = "Instant", ManaCost = "{X}{W}", OracleText = text };
-        var line = Assert.Single(PrintedLines.Of(row).Where(line => line.Number > 0));
+        var line = Assert.Single(PrintedLines.Of(row), line => line.Number > 0);
         var reading = reader.Read(row, line);
         Assert.NotNull(reading);
         var spell = reader.DefineSpell(reading);
