@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
@@ -16,6 +17,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// Bob destroys or kills the source while its ability waits on the stack.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("each case removes the ability's source in response and compares the result with an uninterrupted resolution")]
 public sealed class AbilityResolvesWithoutItsSourceInAGameTests
 {
     private static readonly string[] Lands =

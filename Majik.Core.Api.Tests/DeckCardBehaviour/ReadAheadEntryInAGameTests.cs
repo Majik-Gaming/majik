@@ -74,6 +74,33 @@ public sealed class ReadAheadEntryInAGameTests
     private const string Founding = "Founding the Third Path";
     private static readonly string[] Mountains = ["Mountain", "Mountain", "Mountain", "Mountain", "Mountain"];
 
+    [Theory]
+    [InlineData("Malfunctioning Holodeck", War)]
+    [InlineData("Temporary Lockdown", Founding)]
+    public async Task ASourceBoundExileAsksTheReturningSagasOwnerForItsChapter(string route, string saga)
+    {
+        var table = LiveTable.Create(new Seat(Hand: [route, "Disenchant"],
+            Battlefield: Enumerable.Repeat("Plains", 6).ToArray()), new Seat(Battlefield: [saga]));
+        var source = table.In(table.Alice, ZoneType.Hand, route);
+        var held = (Permanent)table.In(table.Bob, ZoneType.Battlefield, saga);
+        table.ModeAnswer = 1;
+        table.PreferTargets.Add(held.InstanceId);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(source), () =>
+        {
+            held.Zone.Should().Be(ZoneType.Exile);
+            table.PreferTargets.Clear();
+            table.PreferTargets.Add(source.InstanceId);
+            return Cast(table, "Disenchant");
+        }));
+
+        table.Problems.Should().BeEmpty();
+        table.Prompts.Where(p => p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true)
+            .Select(p => p.PlayerId).Should().Equal(table.Bob.Id);
+        held.Zone.Should().Be(ZoneType.Battlefield);
+        held.SagaState!.LoreCounters.Should().Be(2);
+    }
+
     /// <summary>CR 702.155a, 715.3b. Each playable route that can bring a printed Saga in asks, and it
     /// enters with that many lore counters.</summary>
     [Theory]
