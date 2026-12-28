@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "6603a23afeab2fb42263947d68d3722e112d3785",
-    "measured": "2026-12-28T07:21Z",
+    "revision": "d2bcf629c3c7489209d453d33aa22309c6516729",
+    "measured": "2026-12-28T07:27Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1267,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"6603a23afeab2fb42263947d68d3722e112d3785","measured":"2026-12-28T07:21Z","count":6,"names":["Heliod, God of the Sun","Nylea, God of the Hunt","Purphoros, God of the Forge","Thassa, Deep-Dwelling","Thassa, God of the Sea","U.S.S. Farragut, Bold Explorer"],"currentDeckCount":1}
+  "beingChecked": {"revision":"d2bcf629c3c7489209d453d33aa22309c6516729","measured":"2026-12-28T07:27Z","count":13,"names":["Arms Race","Commander William Riker","Heliod, God of the Sun","Incandescent Soulstoke","Meek Attack","Nylea, God of the Hunt","Planebound Accomplice","Princess Irulan Corrino","Purphoros, God of the Forge","Sky Crier","Thassa, Deep-Dwelling","Thassa, God of the Sea","U.S.S. Farragut, Bold Explorer"],"currentDeckCount":1}
 }
