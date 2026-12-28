@@ -13,5 +13,5 @@ public static partial class FeralLightning
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{3}{R}{R}{R}")
         .Spell(static _ => { }, new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(3), 3, 1, ManaColor.Red, Seq.Of(CardSubtype.Elemental), Seq.Of("Haste"))
-            { ExileAtNextEndStep = TokenExileReference.Them });
+            { Fate = new TokenFate(TokenFateAction.Exile, TokenFateTiming.NextEndStep, TokenFateReference.Them) });
 }

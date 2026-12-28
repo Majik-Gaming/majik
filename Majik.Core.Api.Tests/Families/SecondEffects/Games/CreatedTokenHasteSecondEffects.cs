@@ -16,7 +16,7 @@ internal sealed class CreatedTokenHasteSecondEffects : ISecondEffectGames
             new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 1, 1, Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Thopter), Seq.Of("Flying"))
             {
                 ExtraTypes = Seq.Of(CardType.Artifact),
-                HasteUntilEndOfTurn = CreatedTokenHasteReference.ThatToken,
+                GrantedHaste = new(CreatedTokenHasteReference.ThatToken, UntilEndOfTurn: true),
             },
             typeof(NamedCreatureTokensInAGameTests),
             nameof(NamedCreatureTokensInAGameTests.LieutenantGrantsTemporaryHasteToBothThoptersAfterTheSourceLeaves),
