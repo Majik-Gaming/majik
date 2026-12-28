@@ -43,6 +43,9 @@ internal static class LineReadingCache
         internal Dictionary<(string Name, string Type, string? Cost, string Words), (WholeLineFamily Family, LineReading Reading, Definitions.SpellDef Spell)?>
             OneLines { get; } = [];
 
+        /// <summary>A modal line's spell after its modes and generated form have been checked.</summary>
+        internal Dictionary<LineReading, Definitions.SpellDef?>? ModalDefinitions { get; set; }
+
         public void Dispose() => _current = outer;
     }
 }

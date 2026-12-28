@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Crier	hash	ee366fc9022b8696	
+Sky Crier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird Citizen 1/1
+Sky Crier	1	PairedDrawInAGameTests.SkyCrierFliesOverGroundBlockersGainsLifeAndCanDrawWhileTapped, family:combat-keyword(flying;lifelink)	Flying, lifelink
+Sky Crier	2	PairedDrawInAGameTests.SkyCrierFliesOverGroundBlockersGainsLifeAndCanDrawWhileTapped, family:activated-paired-draw(;{3}{W}: You and target opponent each draw a card.)	{3}{W}: You and target opponent each draw a card.
