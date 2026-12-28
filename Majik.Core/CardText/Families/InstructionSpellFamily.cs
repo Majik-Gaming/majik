@@ -15,11 +15,12 @@ public sealed class InstructionSpellFamily : SpellLineFamily, IKickedSpellWriter
 
     public InstructionSpellFamily() : base(FamilyName, "CR 107.3a", "CR 113.3a", "CR 121.1", "CR 121.2", "CR 601.2b",
         "CR 608.2c", "CR 608.2d",
-        "CR 701.9a") => Info = Info with
+        "CR 701.9a", "CR 702.26") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581",
         Form = ProofForm.Scenarios,
         Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
+        Exclusions = [new(Scenario.Replacement, "CR 614.1, 702.26: no phasing replacement is implemented", "phase-out")],
     };
 
     // "Draw a card for each creature you control" beside its ferocious gain is that family's, with its own count record. The

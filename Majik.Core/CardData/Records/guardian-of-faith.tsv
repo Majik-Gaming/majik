@@ -1,0 +1,6 @@
+card	line	proved by	text
+Guardian of Faith	hash	6601c145e67a2094	
+Guardian of Faith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Spirit Knight 3/2
+Guardian of Faith	1	family:flash(this)	Flash
+Guardian of Faith	2	family:combat-keyword(vigilance)	Vigilance
+Guardian of Faith	3	family:triggered(watched-event;When ~ enters^ any number of other target creatures you control phase out.)	When this creature enters, any number of other target creatures you control phase out.
