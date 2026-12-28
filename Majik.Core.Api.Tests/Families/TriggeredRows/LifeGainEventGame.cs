@@ -63,7 +63,7 @@ public sealed class LifeGainTriggerRulesTests
     private const string Counters = "put two +1/+1 counters on this creature";
     private const string Chapel = "Christine Chapel, Combat Medic";
 
-    private static TestGame New(int seats) => new(alice: new(Deck: ["Forest", "Forest"]),
+    private static TestGame New(int seats) => new(alice: new(Deck: ["Forest", "Forest", "Forest", "Forest"]),
         carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
 
     private static Permanent Witness(TestGame game, Player player)
