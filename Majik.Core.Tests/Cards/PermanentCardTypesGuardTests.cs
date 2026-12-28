@@ -1,7 +1,14 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
+using Majik.Core.Targeting;
+using Majik.Core.Tests.CardText;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Cards;
@@ -43,6 +50,46 @@ public sealed class PermanentCardTypesGuardTests
         offenders.Should().BeEmpty("use CurrentCharacteristics.IsPermanentCard or IsNonlandPermanentCard (CR 110.4)");
     }
 
+    // The generated definitions are read as declarations, so this holds for C# and for stored text alike.
+    [Fact]
+    public void NoGeneratedDefinitionListsThePermanentTypesWithoutBattle()
+    {
+        var entries = GeneratedCardInventory.Entries;
+        entries.Should().NotBeEmpty();
+        entries.Where(entry => LeavesBattleOut(entry.Declaration)).Select(entry => entry.Name)
+            .Should().BeEmpty("a filter for permanent cards lists every permanent type (CR 110.4)");
+    }
+
+    [Theory]
+    [InlineData(new[] { CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Planeswalker }, true)]
+    [InlineData(new[] { CardType.Land, CardType.Planeswalker, CardType.Enchantment, CardType.Creature, CardType.Artifact }, true)]
+    [InlineData(new[] { CardType.Artifact, CardType.Battle, CardType.Creature, CardType.Enchantment, CardType.Planeswalker }, false)]
+    [InlineData(new[] { CardType.Artifact, CardType.Creature, CardType.Enchantment }, false)]
+    public void TheGuardSeesTheListInADecodedDefinition(CardType[] types, bool leftOut)
+    {
+        LeavesBattleOut(Decoded(new EffectDef.Destroy(new Affected.Each(Selector.Permanents(
+            types.Select(ObjectFilter.Is).Aggregate((left, right) => left | right)))))).Should().Be(leftOut);
+        LeavesBattleOut(Decoded(new EffectDef.RevealTopIf(Seq.Of(types), new EffectDef.Draw(new QuantityDef.Fixed(1))))).Should().Be(leftOut);
+        // One effect for each printed noun is no list.
+        LeavesBattleOut(Decoded(new EffectDef.Sequence(Seq.Of(types.Select(EffectDef (type) =>
+                new EffectDef.Destroy(new Affected.Each(Selector.Permanents(ObjectFilter.Is(type))))).ToArray()))))
+            .Should().BeFalse();
+    }
+
+    private static CardDefinition Decoded(EffectDef effect)
+    {
+        const string name = "Zz Fixture Permanent Types";
+        var key = DefinitionGenerator.ClassName(name);
+        var written = CardDefinition.Sorcery(name, "{B}").Spell(static _ => { }, effect).Build();
+        return DefinitionText.Read(DefinitionText.Write(key, written), key, name);
+    }
+
+    private static bool LeavesBattleOut(CardDefinition definition) =>
+        StoredDefinitionRecords.OfType<ObjectFilter.Or>(definition)
+            .Select(either => StoredDefinitionRecords.OfType<ObjectFilter.HasCardType>(either).Select(one => one.Type).ToArray())
+            .Concat(StoredDefinitionRecords.OfType<Seq<CardType>>(definition).Select(list => list.ToArray()))
+            .Any(types => LeavesBattleOut(types.Select(type => type.ToString()).ToHashSet()));
+
     [Theory]
     [InlineData("c.HasType(CardType.Artifact) || c.HasType(CardType.Creature)\n || c.HasType(CardType.Enchantment) || c.HasType(CardType.Planeswalker)", true)]
     [InlineData("HasType(e.Card, CardType.Creature) || HasType(e.Card, CardType.Artifact) || HasType(e.Card, CardType.Planeswalker) || HasType(e.Card, CardType.Enchantment)", true)]
@@ -55,7 +102,10 @@ public sealed class PermanentCardTypesGuardTests
     private static bool LeavesBattleOut(string source) =>
         Chain.Matches(Regex.Replace(source, @"//[^\n]*", ""))
             .Select(chain => Regex.Matches(chain.Value, @"CardType\.(\w+)").Select(m => m.Groups[1].Value).ToHashSet())
-            .Any(named => OldPermanentTypes.All(named.Contains) && !named.Contains("Battle"));
+            .Any(LeavesBattleOut);
+
+    private static bool LeavesBattleOut(HashSet<string> named) =>
+        OldPermanentTypes.All(named.Contains) && !named.Contains("Battle");
 
     [Theory]
     [InlineData(CardType.Artifact, true)]

@@ -18,7 +18,7 @@ internal sealed class TokenCopyRow : TriggerInstructionRow
 
     // "Up to one" target creature too; several targets have no game.
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.CreateTokenCopies { Of: CopiedObject.Target } ? One(targets, ZoneType.Battlefield) : targets.Count == 0;
+        effect is EffectDef.CreateTokenCopies copy && TokenCopyPhrase.Takes(copy, targets);
 
     // CR 603.5: "you may" is chosen as the ability resolves.
     internal override bool MayBeOptional(EffectDef effect) => true;

@@ -332,6 +332,9 @@ public static class ModeJudge
 
         internal int TokenCount(QuantityDef count) => count.For(self);
 
+        internal double TokenCopies(EffectDef effect) =>
+            TokenCopyPolicy.Worth(effect, ctx, slot => (uint)slot < pools.Count ? pools[slot] : []) ?? Unread;
+
         /// <summary>A countered spell is worth more the more was paid for it (CR 202.3); an ability is worth one.</summary>
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>
@@ -350,16 +353,13 @@ public static class ModeJudge
             IStackObject waiting => ReferenceEquals(waiting.Controller, self),
             _ => false,
         };
-        var worth = 1.0;
-        if (candidate is Permanent permanent)
-        {
-            worth += CurrentCharacteristics.ManaValue(permanent) * 0.2;
-            if (CurrentCharacteristics.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
-            worth *= Extent(permanent, change);
-        }
+        var worth = candidate is Permanent permanent ? BoardWorth(permanent) * Extent(permanent, change) : 1;
 
         return own == change.Helps ? worth : -worth;
     }
+
+    internal static double BoardWorth(Permanent permanent) => 1 + CurrentCharacteristics.ManaValue(permanent) * 0.2
+        + (CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() * 0.2 : 0);
 
     // How much of the permanent the change is worth: a creature that lives through the damage or the shrinking is hardly
     // hurt (CR 704.5f-g), and what ends with the turn is less than what stays.

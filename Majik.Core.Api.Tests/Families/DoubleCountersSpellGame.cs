@@ -9,6 +9,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class DoubleCountersSpellGame : BoardSpellGame
 {
     internal override string Row => "double-counters";
+    internal override bool SharesItsBoardWithMutants => true;
     internal override string Words => "double the number of each kind of counter on target creature";
     internal override IEnumerable<string> OtherWords =>
         [

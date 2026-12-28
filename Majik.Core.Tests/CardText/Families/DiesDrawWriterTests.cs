@@ -56,18 +56,17 @@ public sealed class DiesDrawWriterTests
 
     // #5972 — the same cards through the command, which writes the committed file.
     [Theory]
-    [InlineData("Purple-Crystal Crab", "PurpleCrystalCrab.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
-    [InlineData("Spore Crawler", "SporeCrawler.cs", "new EffectDef.Draw(new QuantityDef.Fixed(1))")]
-    [InlineData("Youthful Scholar", "YouthfulScholar.cs", "new EffectDef.Draw(new QuantityDef.Fixed(2))")]
-    public void ADiesDrawCard_IsWrittenByTheCommandAsTheTypedTrigger(string card, string file, string effect)
+    [InlineData("Purple-Crystal Crab", 1)]
+    [InlineData("Spore Crawler", 1)]
+    [InlineData("Youthful Scholar", 2)]
+    public void ADiesDrawCard_IsWrittenByTheCommandAsTheTypedTrigger(string card, int count)
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", card);
+        var run = folder.RunData("--card", card);
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        folder.Read(file).Should().Contain("new TriggeredAbilityDef(new TriggerDef.DiesSelf(), " + effect + ")")
-            .And.NotContain("When this creature dies");
+        folder.ReadDefinition(card).Faces[0].Abilities.Should().Contain(Draw(count));
     }
 }
