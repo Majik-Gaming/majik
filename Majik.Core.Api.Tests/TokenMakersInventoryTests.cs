@@ -24,6 +24,7 @@ public sealed class TokenMakersInventoryTests(ITestOutputHelper output)
     private static readonly Dictionary<string, string> Paths = new()
     {
         ["TokenFactory.CreateCopiesAsync"] = "awaited copy entry through ZoneService; AuraEntryInAGameTests.CopyingATargetTokenYouControlCanChooseARoleAndGiveItsCopyAnotherHost",
+        ["TokenFactory.CreateCopiesForPlayersAsync"] = "one awaited ZoneService batch; CopiesForOtherPlayersInAGameTests.EachPlayerExceptTheLastControllerCreatesACopy",
         ["TokenFactory.CreateCopiesOfEachAsync"] = "SagaMechanismInAGameTests.DoppelgangsFableCopyEntersWithItsChosenChapter",
         ["TokenFactory.CreateOnBattlefield"] = "same funnel; Grist's Insect (GameMadeTokensInAGameTests.Grist_TheInsectToken_IsPumpedByGiantGrowth)",
         ["TokenFactory.CreateEntrantsAsync"] = "CountedTokenEntryTests records the committed entry identities; EquipmentEntryInAGameTests.CastEquipment_StacksOneTriggerBeforeCreatingAndAttaching",

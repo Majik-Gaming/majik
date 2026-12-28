@@ -427,6 +427,7 @@ public static partial class CastJudge
         if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
             && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
             && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
+        if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)
