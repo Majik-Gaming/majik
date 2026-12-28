@@ -15,7 +15,7 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>CR 122.1. Put counters on the permanent selected by this instruction.</summary>
-    public sealed record PutCounters(Affected Who, CounterType Counter, int Count) : EffectDef
+    public sealed record PutCounters(Affected Who, CounterType Counter, int Count, bool IsSupport = false) : EffectDef
     {
         internal override Referent NextReferent => Who.AsAntecedent;
 
@@ -23,7 +23,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => Who.SourceIn(writer) is { } who
             ? writer.Using("Majik.Core.Counters", $"new EffectDef.PutCounters({who}, "
-                + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)})")
+                + $"{CardText.Families.PutCountersEffectFamily.SourceOf(Counter)}, {DefinitionLiterals.Number(Count)}"
+                + (IsSupport ? ", IsSupport: true)" : ")"))
             : null;
 
         internal override IEnumerable<LinkDef> Links => Who.Links;
@@ -36,6 +37,9 @@ public abstract partial record EffectDef
                 .OfType<Permanent>().Any(card => group.Includes(card, game.Self)));
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
+
+        internal override bool HelpsEachWithCounters(int slot) =>
+            Who is Affected.Target { Distributive: true } target && target.Slot == slot && DescribeRecipientChange() is { Helps: true };
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
             Counter == CounterType.PlusOnePlusOne
@@ -79,6 +83,8 @@ public abstract partial record EffectDef
     private static RecipientChange? CounterChange(Affected who, CounterType counter)
     {
         if (counter == CounterType.MinusOneMinusOne) return new(who, false, false);
+        // CR 122.1d: a stun counter keeps the chosen permanent tapped.
+        if (counter == CounterType.Stun && who is Affected.Target) return new(who, false, false);
         return counter == CounterType.PlusOnePlusOne
             || Layers.CounterRules.Keyword(counter) is { } keyword && GrantKeywords.IsGood(keyword)
                 ? new(who, true, false) : null;

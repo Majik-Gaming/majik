@@ -84,6 +84,7 @@ Barge In
 Barrel Down Sokenzan
 Barrier Breach
 Barter in Blood
+Basri's Aegis
 Bathe in Light
 Battle Hymn
 Batwing Brume
@@ -735,6 +736,7 @@ Nightmare Void
 Nightmare's Thirst
 Nightmarish End
 Nissa's Encouragement
+Nissa's Judgment
 Nissa's Pilgrimage
 Nissa's Triumph
 Noggin Whack
@@ -801,6 +803,7 @@ Predator's Rapport
 Predatory Focus
 Prepare // Fight
 Preposterous Proportions
+Press into Service
 Presumed Dead
 Price of Betrayal
 Primal Surge
@@ -1200,6 +1203,7 @@ Undying Flames
 Unexpected Results
 Unforge
 United Battlefront
+Unity of Purpose
 Unleash Fury
 Unlucky Drop
 Unmarked Grave

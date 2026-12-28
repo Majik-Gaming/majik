@@ -292,7 +292,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
         // The source has what the noun says beside a creature, so "another" has something to leave out.
-        if (words.Trigger.Contains("legendary", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Legendary);
+        if (words.Trigger.Contains("legendary", StringComparison.Ordinal)
+            || words.Subject.Contains("other target legendary creature", StringComparison.Ordinal))
+            definition.WithSupertype(CardSupertype.Legendary);
         if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (words.Subject.Contains("other target enchantment", StringComparison.Ordinal)) definition.WithType(CardType.Enchantment);
         if (frame is not null) definition.WithAbility(frame);

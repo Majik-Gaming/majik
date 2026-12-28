@@ -729,7 +729,8 @@ internal static partial class TriggeredLineGames
     {
         var at = Regex.Match(subject, @"\btargets?\b ?");
         var before = subject[..at.Index];
-        return (Regex.IsMatch(before, @"\bseven\b") ? 7 : Regex.IsMatch(before, @"\bthree\b") ? 3
+        return (Regex.IsMatch(before, @"\bseven\b") ? 7 : Regex.IsMatch(before, @"\bsix\b") ? 6
+                : Regex.IsMatch(before, @"\bfour\b") ? 4 : Regex.IsMatch(before, @"\bthree\b") ? 3
                 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1,
             $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim());
     }
@@ -776,8 +777,9 @@ internal static partial class TriggeredLineGames
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
         var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
+        var boundedCounters = words.Counter is not null && words.Subject.StartsWith("each of up to ", StringComparison.Ordinal);
         if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
-            && !changes)
+            && !changes && !boundedCounters)
         {
             game.Script(you).QueueTargets(targets);
             return;
@@ -856,7 +858,7 @@ internal static partial class TriggeredLineGames
         Put(Creature("Sleeper", "{2}{R}", 3, 3).Build()).Tap();
         Put(Creature("Token", "", 1, 1).Build()).IsToken = true;
         Put(Creature("Golem", "{3}", 3, 3).WithType(CardType.Artifact).Build());
-        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Sliver" })
+        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie", "Wall", "Goblin", "Merfolk", "Sliver" })
             Put(Creature(kind, "{2}{W}", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
         Put(CardDefinition.Artifact("Fixture Trinket", "{1}").Build());
         Put(CardDefinition.Artifact("Fixture Engine", "{6}").Build());
