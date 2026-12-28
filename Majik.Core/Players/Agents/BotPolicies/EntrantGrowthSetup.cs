@@ -1,42 +1,20 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Payments;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 
-namespace Majik.Core.Players.Agents;
+namespace Majik.Core.Players.Agents.BotPolicies;
 
-public static partial class CastJudge
+internal sealed class EntrantGrowthSetup() : CastSetup(10, 10)
 {
-    private static bool SetsUpEntrantGrowth(GameContext game, PriorityAction setup, PriorityAction.CastSpell followUp)
-    {
-        if (setup is not PriorityAction.CastSpell candidate) return false;
-        var self = game.Self;
-        if (!GrowsMoreInThisOrder(game, candidate.Card, followUp.Card)) return false;
-        var first = CostReduction.GetEffectiveCost(candidate.Card, self, game.AllPlayers,
-            candidate.AlternativeCost?.AlternativeManaCost, activePlayer: game.ActivePlayer);
-        var second = CostReduction.GetEffectiveCost(followUp.Card, self, game.AllPlayers,
-            followUp.AlternativeCost?.AlternativeManaCost, activePlayer: game.ActivePlayer);
-        return CanFundBoth(PaymentContext.For(self).Search, self, first, second);
-    }
-
-    internal static (ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority) BeforeGrowthFollowUp(
-        GameContext game, List<(ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority)> bids,
-        (ICard Card, ManaCost Cost, IAlternativeCost? Alt, int Priority) chosen,
-        Func<ICard, IAlternativeCost?, bool> worthwhile)
-    {
-        foreach (var bid in bids)
-            if (GrowsMoreInThisOrder(game, bid.Card, chosen.Card)
-                && CanFundBoth(PaymentContext.For(game.Self).Search, game.Self, bid.Cost, chosen.Cost)
-                && worthwhile(bid.Card, bid.Alt)) return bid;
-        return chosen;
-    }
+    internal override bool Prefers(GameContext game, CastSetupBid first, CastSetupBid next) =>
+        GrowsMoreInThisOrder(game, first.Card, next.Card)
+        && CastJudge.CanFundBoth(PaymentContext.For(game.Self).Search, game.Self, first.CostIn(game), next.CostIn(game));
 
     // CR 603.4, 702.100. Judge the offered cast and the already chosen follow-up. A counter from the first
     // entry can change the next check. Only the bot's own cast candidates and the public battlefield are read.

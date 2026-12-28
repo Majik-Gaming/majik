@@ -20,7 +20,7 @@ public sealed class GroupEvolveGrantFamily : WholeLineFamily, IAbilitySourceWrit
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !LineText.HasOneFace(card) || LineText.IsInstantOrSorcery(card)) return null;
+        if (card is null || !LineText.HasOneFace(card) || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith(Grant, StringComparison.Ordinal)) return null;
         var head = bare[..^Grant.Length];

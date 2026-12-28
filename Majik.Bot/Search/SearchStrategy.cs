@@ -9,6 +9,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Spells;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
@@ -777,7 +778,8 @@ internal sealed class SearchStrategy : IBotStrategy
         var selected = RemapPriorityAction(chosen, ctx, self);
         if (selected is PriorityAction.CastSpell followUp)
             for (var i = 0; i < legal.Count; i++)
-                if (CastJudge.SetsUpTurnWatcher(ctx, legal[i], followUp)) return legal[i];
+                if (CastSetup.Any(ClientBotPolicies.CastSetupList.Client, ctx, legal[i], followUp)
+                    || CastJudge.SetsUpTurnWatcher(ctx, legal[i], followUp)) return legal[i];
         return selected;
     }
 
