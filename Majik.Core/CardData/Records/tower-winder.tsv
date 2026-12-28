@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tower Winder	hash	250164ea2e296f42	
+Tower Winder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake 1/1
+Tower Winder	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Tower Winder	2	family:triggered(watched-event;When ~ enters^ search your library and/or graveyard for a card named Command Tower^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, search your library and/or graveyard for a card named Command Tower, reveal it, and put it into your hand. If you search your library this way, shuffle.

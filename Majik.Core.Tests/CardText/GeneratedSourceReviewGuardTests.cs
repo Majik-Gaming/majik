@@ -218,6 +218,16 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void ASourceReferenceIsCheckedAgainstTheCardsOwnNameAndTypes(string source) =>
         Assert.Contains(UnexpectedText(source, WriterTestKit.Row("Zz Fixture")), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
 
+    [Fact]
+    public void ASearchOperandMustBeTheNameInThePrintedSearch()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Captain Kirk, Boldly Going")!;
+        const string search = """new EffectDef.SearchForLands(ObjectFilter.Named("Starship Enterprise"), FoundLandsGo.IntoYourHand);""";
+        Assert.Empty(UnexpectedText(search, row));
+        Assert.NotEmpty(UnexpectedText(search.Replace("Starship Enterprise", "Command Tower", StringComparison.Ordinal), row));
+        Assert.NotEmpty(UnexpectedText("""ObjectFilter.Named("Starship Enterprise");""", row));
+    }
+
     [Theory]
     [InlineData("new AbilityDef.Keyword(Name: \"Flying\");")]
     [InlineData("new ProtectionGrantDef(text: \"white\");")]

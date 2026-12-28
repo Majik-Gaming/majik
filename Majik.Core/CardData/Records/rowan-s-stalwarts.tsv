@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rowan's Stalwarts	hash	d7a51a1136221c79	
+Rowan's Stalwarts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Human Knight 5/2
+Rowan's Stalwarts	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Rowan^ Fearless Sparkmage^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Rowan, Fearless Sparkmage, reveal it, and put it into your hand. If you search your library this way, shuffle.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sun-Blessed Mount	hash	4a488002903b31ff	
+Sun-Blessed Mount	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{W} Creature — Dinosaur 4/4
+Sun-Blessed Mount	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Huatli^ Dinosaur Knight^ reveal it^ then put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Huatli, Dinosaur Knight, reveal it, then put it into your hand. If you search your library this way, shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teferi's Wavecaster	hash	3eacea02e9bf68cf	
+Teferi's Wavecaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Merfolk Wizard 3/3
+Teferi's Wavecaster	1	family:flash(this)	Flash
+Teferi's Wavecaster	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Teferi^ Timeless Voyager^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Teferi, Timeless Voyager, reveal it, and put it into your hand. If you search your library this way, shuffle.

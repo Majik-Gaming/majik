@@ -1,0 +1,5 @@
+card	line	proved by	text
+Delivery Moogle	hash	bff48fc36b9e90e4	
+Delivery Moogle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Moogle 3/2
+Delivery Moogle	1	family:combat-keyword(flying)	Flying
+Delivery Moogle	2	family:triggered(watched-event;When ~ enters^ search your library and/or graveyard for an artifact card with mana value 2 or less^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, search your library and/or graveyard for an artifact card with mana value 2 or less, reveal it, and put it into your hand. If you search your library this way, shuffle.

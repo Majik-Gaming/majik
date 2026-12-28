@@ -494,6 +494,9 @@ public sealed record LibraryShuffledPayload(
     int CardCount,
     string Reason);
 
+/// <summary>CR 701.23a. Which zones a player searched.</summary>
+public sealed record ZonesSearchedPayload(Guid PlayerId, bool Library, bool Graveyard);
+
 /// <summary>A card identity inside a list payload.</summary>
 public sealed record CardRefPayload(Guid CardId, string CardName);
 

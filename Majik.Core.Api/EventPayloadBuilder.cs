@@ -372,6 +372,8 @@ public static class EventPayloadBuilder
             PlayerId: x.Player.Id,
             CardCount: x.CardCount,
             Reason: x.Reason)),
+        ZonesSearchedEvent x => Serialize(new ZonesSearchedPayload(x.Player.Id,
+            (x.Zones & SearchZones.Library) != 0, (x.Zones & SearchZones.Graveyard) != 0)),
         SurveilEvent x => BuildSurveil(x, viewer),
         CardCycledEvent x => Serialize(new CardCycledPayload(
             PlayerId: x.Player.Id,

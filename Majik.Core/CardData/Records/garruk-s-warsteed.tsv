@@ -1,0 +1,5 @@
+card	line	proved by	text
+Garruk's Warsteed	hash	4c96d9861c19d4ac	
+Garruk's Warsteed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Rhino 3/5
+Garruk's Warsteed	1	family:combat-keyword(vigilance)	Vigilance
+Garruk's Warsteed	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Garruk^ Savage Herald^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Garruk, Savage Herald, reveal it, and put it into your hand. If you search your library this way, shuffle.
