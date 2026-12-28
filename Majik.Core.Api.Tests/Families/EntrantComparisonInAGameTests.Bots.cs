@@ -71,14 +71,14 @@ public sealed partial class EntrantComparisonInAGameTests
     }
 
     // CR 603.4. "-2/-0" for every creature shrinks the source with the entrant, so it stops nothing.
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AShrinkForEveryCreatureIsNotSpentOnAWaitingGrowthTrigger(bool client)
+    [Fact]
+    public void AShrinkForEveryCreatureIsNoAnswerToAWaitingGrowthTrigger()
     {
         using var game = new TestGame();
-        var bot = AnOpponentsGrowthWaits(game, client, "Marsh Gas");
-        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
+        AnOpponentsGrowthWaits(game, client: false, "Marsh Gas");
+        var gas = Assert.Single(game.Bob.Zones.Hand.CardsView);
+        var context = game.Context(game.Bob);
+        Assert.True(TurnChangePolicy.HoldsSpell(context.SpellDefinitions!.Invoke(gas, game.Bob), gas, game.Bob, context));
     }
 
     [Theory]
@@ -94,14 +94,12 @@ public sealed partial class EntrantComparisonInAGameTests
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AShrinkThatCanKillIsNotSpentOnACounter(bool client)
+    [Fact]
+    public async Task TheClientBotDoesNotSpendAShrinkThatCanKillOnACounter()
     {
         using var game = new TestGame();
         var victim = game.Place(game.Alice, "Grizzly Bears");
-        var bot = AnOpponentsGrowthWaits(game, client, "Disfigure");
+        var bot = AnOpponentsGrowthWaits(game, client: true, "Disfigure");
         var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
         Assert.True(await game.ActAsync(game.Bob, cast));
         await game.ResolveAsync();

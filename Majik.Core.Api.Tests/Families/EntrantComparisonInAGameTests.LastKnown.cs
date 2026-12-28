@@ -1,9 +1,10 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -103,7 +104,8 @@ public sealed partial class EntrantComparisonInAGameTests
         Assert.Equal(2, evolved.Count(e => e.Creature == krasis));
     }
 
-    // CR 603.6a: what enters together sees each other, with the abilities the board gives them then.
+    // CR 603.6a: what enters together sees each other, with the abilities the board gives them then. Both are greater
+    // than the 2/2: the giver by its toughness of 4, also after the first counter.
     [Fact]
     public async Task ACreatureIsGivenEvolveInTimeForWhatEntersWithItsGiver()
     {
@@ -114,7 +116,7 @@ public sealed partial class EntrantComparisonInAGameTests
         game.Services.Zones.MoveCardsTo([new ZoneMove(prime, ZoneType.Battlefield, game.Alice),
             new ZoneMove(dreadmaw, ZoneType.Battlefield, game.Alice)]);
         await game.ResolveAsync();
-        Assert.Equal((1, 1, 0), (Counters(bears), Counters(prime), Counters(dreadmaw)));
+        Assert.Equal((2, 1, 0), (Counters(bears), Counters(prime), Counters(dreadmaw)));
     }
 
     // CR 603.2d, 707.2: the copy has the ability, and an additional firing asks for itself.
