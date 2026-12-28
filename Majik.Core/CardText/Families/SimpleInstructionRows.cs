@@ -30,6 +30,7 @@ internal static class SimpleInstructionRows
 
     internal const string CountedGainLife = "counted-gain-life";
     internal const string HandEntry = "hand-entry";
+    internal const string PutOwnedCommander = "put-owned-commander";
     internal const string BecomeCopy = "become-copy";
     internal const string CreatureToken = "creature-token";
     internal const string NextCastCopy = "copy-next-instant-or-sorcery";
@@ -96,6 +97,9 @@ internal static class SimpleInstructionRows
         // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
         Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
         Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
+        // CR 608.2d, 903.3: the controller chooses one commander at resolution.
+        Untargeted(PutOwnedCommander, PutOwnedCommanderEffectFamily.CommandZone, static effect =>
+            effect is EffectDef.PutOwnedCommander { HasteAndReturn: false }),
         // CR 400.2, 608.2d: the controller chooses a card of their own hand as the ability resolves.
         Untargeted(HandEntry, ": You may put ", static effect => HandEntryEndStepWords.Accepts(effect)
             || effect is EffectDef.MayPutFromHand put && HandEntryCounterWords.IsActivatedEntry(put)),

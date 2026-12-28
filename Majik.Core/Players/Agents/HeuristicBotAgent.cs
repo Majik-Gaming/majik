@@ -2055,7 +2055,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // string through; richer cost-aware logic ships when the cost is
         // threaded into the prompt signature. v1 declines (i.e. doesn't
         // pay) → the active player takes the trigger's stated penalty.
-        if (intent.HasAny(BotIntent.CostToDecline))
+        if (intent.HasAny(BotIntent.CostToDecline | BotIntent.CommanderToHand))
         {
             return Task.FromResult(false);
         }

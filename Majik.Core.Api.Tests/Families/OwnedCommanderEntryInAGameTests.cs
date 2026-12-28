@@ -284,7 +284,7 @@ public sealed class OwnedCommanderEntryInAGameTests
 
         internal override async Task PlayCard(TestGame game, Table table, string card)
         {
-            using var commander = CreateTable(2);
+            using var commander = CreateTable(game.Players.Count);
             await EnterAndCheckReturn(commander, () => commander.EnterAsync(commander.Alice, card));
         }
 
@@ -296,7 +296,7 @@ public sealed class OwnedCommanderEntryInAGameTests
         }
     }
 
-    private static TriggeredAbilityDef Frame() => new(new TriggerDef.EntersSelf("this creature"), new EffectDef.MayPutOwnedCommander());
+    private static TriggeredAbilityDef Frame() => new(new TriggerDef.EntersSelf("this creature"), new EffectDef.PutOwnedCommander(ZoneType.Battlefield, Optional: true, HasteAndReturn: true));
 
     private static Card Fixture(TestGame game, TriggeredAbilityDef? frame)
     {
