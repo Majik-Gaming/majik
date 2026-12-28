@@ -50,7 +50,10 @@ public static class StateSnapshotter
         // hand-made players) has no format and no commanders.
         var game = players.Select(p => p.Game).FirstOrDefault(g => g is not null);
         var commanders = game?.Commanders is { Commanders.Count: > 0 } state ? state : null;
-        var playerViews = players.Select(p => SnapshotPlayer(p, seat, viewer, beingCast, players, commanders)).ToList();
+        var playerViews = new List<PlayerDto>(players.Count);
+        Dictionary<ObjectRef, Guid>? groupIds = null;
+        for (var i = 0; i < players.Count; i++)
+            playerViews.Add(SnapshotPlayer(players[i], seat, viewer, beingCast, players, commanders, ref groupIds));
         // CR 603.3, 608.2n. The resolving entry is still on the stack and may be asked for as a target.
         var stackView = stack.OnStack().Zip(stack.OnStackEntryIds(),
             (o, id) => SnapshotStackObject(o, viewer, entryIds) with { Id = id }).ToList();
@@ -80,6 +83,46 @@ public static class StateSnapshotter
             Attackers: game?.Combat is { } combat ? EventPayloadBuilder.Attackers(combat, viewer) : null);
     }
 
+    private static IReadOnlyList<PhasedPermanentDto>? SnapshotPhasedOut(IZone battlefield,
+        IReadOnlyList<Player> players, Player? viewer, ref Dictionary<ObjectRef, Guid>? groupIds)
+    {
+        if (battlefield is Zone { MayHoldPhasedOutCards: false }) return null;
+
+        // CR 702.26d: the seat still holds this object. Use only identity and return data;
+        // the live characteristics and actions belong to SnapshotPlayer's battlefield.
+        List<PhasedPermanentDto>? phased = null;
+        var cards = battlefield.RetainedCardsView;
+        for (var i = 0; i < cards.Count; i++)
+        {
+            if (cards[i] is not Permanent { Phasing: { } status } card) continue;
+            Guid? rootId = null;
+            if (status.IndirectRoot is { } root)
+            {
+                // CR 708.5: an orphan's former root may have been face down. Keep the indirect
+                // status and omit the unavailable link from player and spectator views.
+                if ((groupIds ??= PhasedIds(players, viewer)).TryGetValue(root, out var id)) rootId = id;
+                else if (viewer is null) rootId = root.CardId;
+            }
+            (phased ??= []).Add(new(IdFor(card, viewer), DisplayName(card, viewer), card.IsFaceDown,
+                status.ReturnControllerId, status.IndirectRoot is not null, rootId));
+        }
+        return phased;
+    }
+
+    private static Dictionary<ObjectRef, Guid> PhasedIds(IReadOnlyList<Player> players, Player? viewer)
+    {
+        var ids = new Dictionary<ObjectRef, Guid>();
+        for (var seat = 0; seat < players.Count; seat++)
+        {
+            var battlefield = players[seat].Zones.Battlefield;
+            if (battlefield is Zone { MayHoldPhasedOutCards: false }) continue;
+            var cards = battlefield.RetainedCardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Permanent { IsPhasedOut: true } card) ids[card.Ref] = IdFor(card, viewer);
+        }
+        return ids;
+    }
+
     /// <summary>CR 104.2a, 800.4 — <paramref name="standing"/> for the wire.</summary>
     public static StandingDto SnapshotStanding(Majik.Core.Game.GameStanding standing)
     {
@@ -91,13 +134,14 @@ public static class StateSnapshotter
 
     private static PlayerDto SnapshotPlayer(
         Player p, Player? seat, Player? viewer, IReadOnlyList<Majik.Core.Stack.CastInProgress> beingCast,
-        IReadOnlyList<Player> players, CommanderState? commanders)
+        IReadOnlyList<Player> players, CommanderState? commanders, ref Dictionary<ObjectRef, Guid>? groupIds)
     {
         // CR 601.2a — a card being cast from the graveyard or exile is shown
         // on the stack (BeingCast), not also in the zone it is leaving.
         bool NotBeingCast(ICard card) => !beingCast.Any(c => ReferenceEquals(c.Card, card));
         // CR 402.3, 800.4a — keep the seat's own hand on a final board.
         var hideHidden = seat is not null && !ReferenceEquals(p, seat);
+        var battlefield = p.Zones.Battlefield;
         return new PlayerDto(
             Id: p.Id,
             Name: p.Name,
@@ -105,7 +149,7 @@ public static class StateSnapshotter
             HasLost: p.HasLost,
             Mana: SnapshotMana(p.ManaPool),
             Hand: SnapshotHand(p, viewer, hideHidden),
-            Battlefield: SnapshotZone(p.Zones.Battlefield, viewer),
+            Battlefield: SnapshotZone(battlefield, viewer),
             Graveyard: SnapshotZone(p.Zones.Graveyard, viewer, NotBeingCast),
             Library: SnapshotLibrary(p.Zones.Library, viewer),
             Exile: SnapshotZone(p.Zones.Exile, viewer, NotBeingCast),
@@ -113,7 +157,10 @@ public static class StateSnapshotter
             // from it is shown on the stack (CR 601.2a), not also here.
             Command: SnapshotZone(p.Zones.Command, viewer, NotBeingCast),
             Commanders: commanders is null ? NoCommanders : CommandersOf(p, commanders),
-            CommanderDamage: commanders is null ? NoCommanderDamage : CommanderDamageTo(p, players, commanders));
+            CommanderDamage: commanders is null ? NoCommanderDamage : CommanderDamageTo(p, players, commanders))
+        {
+            PhasedOut = SnapshotPhasedOut(battlefield, players, viewer, ref groupIds),
+        };
     }
 
     private static readonly IReadOnlyList<CommanderDto> NoCommanders = System.Array.Empty<CommanderDto>();

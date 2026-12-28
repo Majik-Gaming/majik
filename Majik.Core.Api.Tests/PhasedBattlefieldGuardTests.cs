@@ -34,16 +34,21 @@ public sealed class PhasedBattlefieldGuardTests
                  Use CardsView, GetCards, Count, ContainsCard or Game.TryGet. Nearly every read is this one.
               2. Which objects does the zone hold? Only what copies the game, takes an action back (CR 734.1),
                  cleans up (CR 514.2), phases objects in (CR 502.1, 702.26n)
-                 or removes or exiles objects on departure (CR 702.26k,n, 800.4a,c) asks this.
+                 removes or exiles objects on departure (CR 702.26k,n, 800.4a,c), or records them for a
+                 visible view, a save, deck accounting, a reveal or commander identity asks this.
                  Use RetainedCardsView or Game.TryGetRetained, cite the rule there and change the count here.
             """,
             [
-                ("Majik.Core/Game/Game.cs", 3),
-                ("Majik.Core/Game/Game.Leaving.cs", 2),
+                ("Majik.Core.Api/GameFacade.cs", 1),
+                ("Majik.Core.Api/StateSnapshotter.cs", 2),
+                ("Majik.Core/Cards/SeatLibrary.cs", 6),
+                ("Majik.Core/Game/Game.cs", 4),
+                ("Majik.Core/Game/Game.Leaving.cs", 3),
                 ("Majik.Core/Game/Proposals/PaidCosts.cs", 3),
                 ("Majik.Core/Game/TurnDriver.cs", 1),
                 ("Majik.Core/Game/UntapPhasing.cs", 1),
                 ("Majik.Core/Simulation/GameStateCloner.cs", 2),
+                ("Majik.Core/Simulation/SeatCanonicalForm.cs", 2),
                 ("Majik.Core/Simulation/StandingRegistrations.cs", 2),
                 ("Majik.Core/Zones/IZone.cs", 1),
                 ("Majik.Core/Zones/Zone.cs", 3),

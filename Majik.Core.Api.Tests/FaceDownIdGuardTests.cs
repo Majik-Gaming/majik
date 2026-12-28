@@ -119,6 +119,8 @@ public class FaceDownIdGuardTests
         {
             new CardMovedEvent(hidden, hidden.Zone, hidden.Zone),
             new PermanentFaceChanged(hidden, Majik.Core.Primitives.FaceChangeKind.Transform, face, face),
+            new PermanentPhasedOutEvent([hidden]),
+            new PermanentPhasedInEvent([hidden]),
             new SpellCastEvent(spell),
             new StackObjectAddedEvent(spell),
             new StackObjectAddedEvent(trigger),

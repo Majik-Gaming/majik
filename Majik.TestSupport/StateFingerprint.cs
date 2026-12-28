@@ -89,10 +89,10 @@ public static class StateFingerprint
         if (goaders != 0) text.Append(" goad ").Append(goaders);
         if (permanent.Phasing is { } phasing)
         {
-            text.Append(" phased out for ").Append(permanent.Owner?.Game?.Players
-                .FirstOrDefault(p => p.Id == phasing.ReturnControllerId)?.Name ?? "nobody");
+            var seat = permanent.Owner?.Game?.Players.FirstOrDefault(p => p.Id == phasing.ReturnControllerId);
+            text.Append(" phased out for ").Append(seat?.Name).Append('#').Append(phasing.ReturnControllerId.ToString("N"));
             if (phasing.IndirectRoot is { } root)
-                text.Append(" with ").Append(permanent.Owner?.Game?.TryGetRetained(root)?.Name ?? "nothing");
+                text.Append(" with #").Append(root.CardId.ToString("N")).Append('/').Append(root.Incarnation);
         }
         return new(card.Name, permanent.IsToken, text.ToString(), id);
     }

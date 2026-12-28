@@ -83,6 +83,9 @@ public sealed record PermanentFaceChangedPayload(Guid PermanentId, string Kind, 
 /// <summary>Both identifiers are public once the permanent has turned face up.</summary>
 public sealed record PermanentTurnedFaceUpPayload(Guid FaceDownId, Guid CardId);
 
+/// <summary>CR 702.26d. The viewer-specific IDs that phased in or out together.</summary>
+public sealed record PermanentPhasingPayload(IReadOnlyList<Guid> PermanentIds);
+
 /// <summary>
 /// CR 120 — a player drawing a card (Library → Hand). Dual-shape: the
 /// owner sees identity (<see cref="CardId"/> etc.); a non-owner viewer
@@ -538,8 +541,7 @@ public sealed record LoopSafetyNetTrippedPayload(string Message, int ActionsThis
 /// cast to. The endpoint exists purely as a schema carrier; the portal
 /// never calls it.
 /// <para>
-/// Every field here MUST be non-nullable so the referenced schema is
-/// reachable from the document root even with
+/// Keep each payload schema reachable from the document root even with
 /// <c>ignoreUnusedModels: true</c> in <c>ng-openapi-gen.json</c>.
 /// </para>
 /// </summary>
@@ -583,4 +585,7 @@ public sealed record EventPayloadCatalog(
     SurveilPayload Surveil,
     CardCycledPayload CardCycled,
     ExtraTurnAddedPayload ExtraTurnAdded,
-    LoopSafetyNetTrippedPayload LoopSafetyNetTripped);
+    LoopSafetyNetTrippedPayload LoopSafetyNetTripped)
+{
+    public PermanentPhasingPayload? PermanentPhasing { get; init; }
+}

@@ -33,6 +33,8 @@ public class EventPayloadCoverageTests
         nameof(CardMovedEvent),
         nameof(PermanentFaceChanged),
         nameof(PermanentTurnedFaceUp),
+        nameof(PermanentPhasedOutEvent),
+        nameof(PermanentPhasedInEvent),
         nameof(CardDrawnEvent),
         "CardRevealedEvent",
         nameof(LifeChangedEvent),
@@ -91,8 +93,6 @@ public class EventPayloadCoverageTests
         // own CardMovedEvent payload already; nothing new to show.
         "CardsMovedTogetherEvent",
         // Internal inputs to card triggers. Public moves and snapshots convey the resulting state.
-        nameof(PermanentPhasedOutEvent),
-        nameof(PermanentPhasedInEvent),
         nameof(RoomDoorUnlocked),
         nameof(CreaturesHitPlayer),
         // CR 726.3, 726.4. The engine uses this event before the monarch has a client projection.

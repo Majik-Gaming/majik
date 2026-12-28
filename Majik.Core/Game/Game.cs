@@ -480,7 +480,7 @@ public sealed partial class Game
                 // CR 903.3. A library cast probe hides its proposed card from library rules.
                 // Commander identity still includes that card during the price calculation.
                 var cards = zone == ZoneType.Library && holderZone is Zone library
-                    ? library.ActualCardsView : holderZone.CardsView;
+                    ? library.ActualCardsView : holderZone.RetainedCardsView;
                 for (var i = 0; i < cards.Count; i++)
                     if (cards[i] is Card card && Commanders.Of(card) == info) return card;
             }

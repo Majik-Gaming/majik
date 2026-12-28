@@ -363,7 +363,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                     {
                         var match = indexed is null ? targetCandidates.FirstOrDefault(c => CandidateMatchesId(c, id))
                             : indexed.GetValueOrDefault(id);
-                        if (match == null)
+                        if (match is null or Permanent { IsPhasedOut: true })
                         {
                             throw new InvalidOperationException(
                                 $"ChooseTargetsCommand selected instance {id}, which is not in the " +
@@ -718,7 +718,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                         {
                             if (ChoiceOptionId(choiceCandidates[i], i) == id) match = choiceCandidates[i];
                         }
-                        if (match == null)
+                        if (match is null or Permanent { IsPhasedOut: true })
                         {
                             throw new InvalidOperationException(
                                 $"ChoiceCommand selected {id}, which is not in the offered candidate set.");
@@ -926,15 +926,15 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 "RemoteAgent has no card lookup; cannot resolve card instance ID.");
         }
 
-        return _cardLookup(id)
-            ?? throw new InvalidOperationException($"No card found for instance {id}.");
+        return _cardLookup(id) is { } card and not Permanent { IsPhasedOut: true }
+            ? card : throw new InvalidOperationException($"No card found for instance {id}.");
     }
 
     /// <summary>Whether a refusal may say which card was named: one of the
     /// player's own cards that they can see. A command can carry any id, so a
     /// card in a library or in another player's hand is never named back.</summary>
     private bool MayName(ICard card) =>
-        card.Zone == Majik.Core.Zones.ZoneType.Battlefield
+        card.IsPresentOnBattlefield
             ? ReferenceEquals(card.Controller, _player)
             : ReferenceEquals(card.Owner, _player)
                 && card.Zone is Majik.Core.Zones.ZoneType.Hand or Majik.Core.Zones.ZoneType.Graveyard
@@ -2032,9 +2032,8 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
 
         // CR 508.1b — resolve the current permanent. AttackRequest checks who
         // may attack it, including the battle's protector under CR 310.9.
-        if (_cardLookup?.Invoke(defenderId) is Permanent permanent &&
-            (permanent.IsEffectivePlaneswalker() ||
-                permanent is { Zone: Majik.Core.Zones.ZoneType.Battlefield, IsBattle: true }))
+        if (_cardLookup?.Invoke(defenderId) is Permanent { IsPhasedOut: false } permanent &&
+            (permanent.IsEffectivePlaneswalker() || permanent is { IsPresentOnBattlefield: true, IsBattle: true }))
         {
             return permanent;
         }
