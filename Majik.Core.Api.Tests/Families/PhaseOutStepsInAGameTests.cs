@@ -42,7 +42,7 @@ public sealed class PhaseOutStepsInAGameTests
         var definition = CardDefinition.Instant(row.Name, row.ManaCost).WithSpell(family.DefineSpell(reading)!).Build();
         var card = game.Place(you, DefinitionBuild.Build(definition, you), ZoneType.Hand);
         var target = (Permanent)game.Place(game.Players[^1], "Grizzly Bears");
-        var drawn = you.Zones.Library.GetCards()[0];
+        var drawn = you.Zones.Library.GetCards().First();
         game.AddMana(you, "U");
         Assert.True(await game.CastAsync(you, card, target));
         if (targetLeaves) game.Leave(target, ZoneType.Hand);
@@ -130,6 +130,38 @@ public sealed class PhaseOutStepsInAGameTests
         await ScenarioKit.Cast(game, game.Bob, "Wrath of God", "2WW");
         var answer = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(you)));
         Assert.Same(spell, answer.Card);
+        Assert.True(await game.ActAsync(you, answer));
+        await game.ResolveAsync();
+        Assert.True(creature.IsPhasedOut);
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+    }
+
+    // The client's bot; the reference bot pays an activation only with mana already in its pool.
+    [Theory]
+    [InlineData("Blink Dog", 2)]
+    [InlineData("Blink Dog", 4)]
+    [InlineData("Rainbow Efreet", 2)]
+    [InlineData("Vodalian Illusionist", 4)]
+    [InlineData("Haystack", 2)]
+    [InlineData("Robe of Stars", 4)]
+    [InlineData("Vanishing", 2)]
+    public async Task ABotKeepsAnActivationUntilItsCreatureIsThreatened(string name, int seats)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library, atLeast: seats);
+        var you = game.Alice;
+        var source = (Permanent)game.Place(you, name);
+        var creature = source.IsEffectivelyCreature() && name != "Vodalian Illusionist" ? source : (Permanent)game.Place(you, "Hill Giant");
+        if (name is "Robe of Stars" or "Vanishing") source.AttachTo(creature);
+        for (var i = 0; i < 4; i++) game.Place(you, i % 2 == 0 ? "Plains" : "Island");
+        IPlayerAgent bot = BotSeat.Create(you, "Midrange", seed: 1);
+        game.SetAgent(you, bot);
+        source.ClearSummoningSickness();
+        game.SetTurn(you, StepStateType.Upkeep);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
+        game.SetTurn(game.Bob, StepStateType.PreCombatMain);
+        await ScenarioKit.Cast(game, game.Bob, "Wrath of God", "2WW");
+        var answer = await bot.ChoosePriorityActionAsync(game.Context(you));
+        Assert.IsType<PriorityAction.ActivateAbility>(answer);
         Assert.True(await game.ActAsync(you, answer));
         await game.ResolveAsync();
         Assert.True(creature.IsPhasedOut);

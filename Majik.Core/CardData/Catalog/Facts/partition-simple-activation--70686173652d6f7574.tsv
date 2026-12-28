@@ -3,5 +3,5 @@ simple-activation	phase-out	Baseline	passed	SimpleActivationProofTests.EveryDist
 simple-activation	phase-out	ControlChange	passed	SimpleActivationProofTests.AnActivationPhasesTheSelectedPermanentUnderAnotherController	-
 simple-activation	phase-out	LastKnownInformation	passed	SimpleActivationProofTests.TheSourceChangesWithTheAbilityOnTheStack	-
 simple-activation	phase-out	ThreeSeats	passed	SimpleActivationProofTests.PhaseOutActivationsAtThreeSeats	-
-simple-activation	phase-out	Replacement	excluded	-	CR 614.1, 702.26: no phasing replacement is implemented
+simple-activation	phase-out	Replacement	excluded	-	CR 614.1: no card replaces phasing out; "can't phase out" (CR 614.17: Spatial Binding, Ertai's Familiar) is not read (project 352985565)
 simple-activation	phase-out	Copy	passed	SimpleActivationProofTests.CopiesHaveTheirOwnPhaseOutActivations	-

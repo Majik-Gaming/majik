@@ -3,5 +3,5 @@ spell-instruction	phase-out	Baseline	passed	PhaseOutSpellProofTests.TheReadingPh
 spell-instruction	phase-out	ControlChange	passed	PhaseOutSpellProofTests.TheSpellPhasesThePermanentUnderItsCurrentController	-
 spell-instruction	phase-out	LastKnownInformation	passed	PhaseOutSpellProofTests.ACounteredSpellDoesNotPhaseItsTarget	-
 spell-instruction	phase-out	ThreeSeats	passed	PhaseOutSpellProofTests.TheSpellCanChooseAcrossTheTable	-
-spell-instruction	phase-out	Replacement	excluded	-	CR 614.1, 702.26: no phasing replacement is implemented
+spell-instruction	phase-out	Replacement	excluded	-	CR 614.1: no card replaces phasing out; "can't phase out" (CR 614.17: Spatial Binding, Ertai's Familiar) is not read (project 352985565)
 spell-instruction	phase-out	Copy	passed	PhaseOutSpellProofTests.TheCopiedSpellPhasesTheSharedTargetBeforeTheOriginal	-

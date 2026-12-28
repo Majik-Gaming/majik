@@ -84,7 +84,14 @@ public static class PhaseOutPolicy
 
     internal static IReadOnlyList<object>? Pick(GameContext game, TargetRequest request)
     {
-        if (request.CopyRetarget is not null || !PhasesSlot(request.Effect, request.RequirementIndex)) return null;
+        if (request.CopyRetarget is not null) return null;
+        // The request of a spell leaves its instruction to the spell being cast (CR 601.2c).
+        var casting = request.Effect is null
+            ? game.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, game.Self)) : null;
+        var (effect, slot) = TargetEffect.InstructionOf(
+            request.Effect ?? (casting is null ? null : game.SpellDefinitions?.Invoke(casting.Card, game.Self)?.Effect),
+            request, request.RequirementIndex);
+        if (effect is null || Aims(effect)?.Slot != slot) return null;
 
         if (request.MaxTargets == 0) return [];
         if (request.MaxTargets == 1)
@@ -121,7 +128,9 @@ public static class PhaseOutPolicy
         return choices;
     }
 
-    private static bool PhasesSlot(EffectDef? effect, int slot) => effect is not null && Aims(effect)?.Slot == slot;
+    /// <summary>Whether <paramref name="ability"/> only phases something out, which <see cref="WorthActivating"/> judges whole.</summary>
+    public static bool Judges(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PhaseOut } };
 
     public static bool WorthActivating(ActivatedAbility ability, GameContext game)
     {
