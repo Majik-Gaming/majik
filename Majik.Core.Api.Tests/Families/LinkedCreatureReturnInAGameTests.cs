@@ -387,6 +387,67 @@ public sealed partial class LinkedCreatureReturnInAGameTests
         Assert.NotSame(forked, stored);
     }
 
+    // CR 506.4, 722.2b: one counter fewer before damage takes the ship out of combat; after damage the hit resolves anyway.
+    [Theory]
+    [InlineData(2, StepStateType.DeclareBlockers)]
+    [InlineData(4, StepStateType.CombatDamage)]
+    public async Task LosingTheEighthCounterStopsTheHitOnlyBeforeDamage(int seats, StepStateType at)
+    {
+        using var game = Table(seats);
+        var ship = (Permanent)game.Place(game.Alice, Ship);
+        var stored = game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+        await Store(game, ship, game.Alice, stored);
+        ShipReady(ship);
+        ship.Untap();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(ship, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(at, _ =>
+        {
+            using (game.Game.EnterScope()) ship.Counters.Remove(CounterType.Charge, 1);
+            Assert.False(ship.IsEffectivelyCreature());
+            Assert.False(ship.HasEffectiveKeyword("Flying"));
+            return PriorityAction.Pass;
+        });
+        await game.RunTurnAsync(game.Alice);
+
+        var hit = at == StepStateType.CombatDamage;
+        Assert.Equal(hit ? 17 : 20, game.Bob.LifeTotal);
+        Assert.Equal(hit ? ZoneType.Battlefield : ZoneType.Exile, stored.Zone);
+    }
+
+    // CR 614.12, 722.2b: a ship that enters with its charge counters flies and hits as one that was stationed.
+    [Theory]
+    [InlineData(2, 7)]
+    [InlineData(2, 8)]
+    [InlineData(4, 8)]
+    public async Task AShipThatEntersChargedHitsOnlyFromEightCounters(int seats, int lands)
+    {
+        using var game = Table(seats);
+        var scott = (Permanent)game.Place(game.Alice, "Chief Montgomery Scott");
+        scott.ClearSummoningSickness();
+        foreach (var land in new[] { "Forest", "Island", "Mountain", "Plains", "Swamp", "Wastes", "Snow-Covered Forest", "Snow-Covered Island" }.Take(lands))
+            game.Place(game.Alice, land);
+        var ship = (Permanent)game.Place(game.Alice, Ship, ZoneType.Hand);
+        game.Script(game.Alice).QueueFromHand(ship);
+        game.AddMana(game.Alice, "6");
+        Assert.True(await game.ActivateAsync(game.Alice, Assert.Single(scott.Abilities.OfType<ActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(lands, ship.Counters.Count(CounterType.Charge));
+        Assert.Equal(0, ship.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Equal(lands == 8, ship.IsEffectivelyCreature());
+        Assert.Equal(lands == 8, ship.HasEffectiveKeyword("Flying"));
+        // CR 302.6: only the ship that is a creature has to wait before it taps for its own ability.
+        Assert.Equal(lands == 7, await game.ActivateAsync(game.Alice, Activation(ship, station: false)));
+        await game.ResolveAsync();
+        if (ship.IsTapped) ship.Untap();
+        ship.ClearSummoningSickness();
+        var stored = game.Place(game.Alice, "Hill Giant", ZoneType.Graveyard);
+        await Store(game, ship, game.Alice, stored);
+        Hit(game, ship, game.Bob);
+        await game.ResolveAsync();
+        Assert.Equal(lands == 8 ? ZoneType.Battlefield : ZoneType.Exile, stored.Zone);
+    }
+
     private static TestGame Table(int seats) => new(alice: new(Deck: ScenarioKit.Library),
         carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
 
