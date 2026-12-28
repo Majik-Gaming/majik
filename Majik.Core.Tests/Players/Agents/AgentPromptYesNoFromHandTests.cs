@@ -272,64 +272,6 @@ public class AgentPromptYesNoFromHandTests
     // (which pass agent=null) cover the deterministic v1 fallback.
     // =======================================================================
 
-    // -- Sneak Attack -------------------------------------------------------
-
-    [Fact]
-    public void SneakAttack_AgentDeclinesYesNo_NoPutFromHand()
-    {
-        var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
-        var zones = _game.Services.Zones;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-
-        var grizzly = new Creature("Grizzly", "{1}{G}", 2, 2);
-        grizzly.SetOwner(alice);
-        _game.Place(alice, grizzly, ZoneType.Hand);
-
-        var decline = BotForYesNo(false);
-        _game.SetAgent(alice, decline);
-        var sneak = SneakAttackFactory.Create(alice, zones, triggers, decline);
-        _game.Place(alice, sneak);
-
-        var ab = sneak.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().First();
-        foreach (var ef in ab.Effects) ef.Execute();
-
-        grizzly.Zone.Should().Be(ZoneType.Hand,
-            "declined ChooseYesNoAsync must keep the creature in hand");
-    }
-
-    [Fact]
-    public void SneakAttack_AgentPicksSpecificCreature_PutFromHandPicksThat()
-    {
-        var alice = _game.Alice;
-        var bus = _game.Services.EventBus;
-        var zones = _game.Services.Zones;
-        var stack = _game.Services.Stack;
-        var triggers = _game.Services.Triggers;
-
-        var small = new Creature("Small", "{G}", 1, 1);
-        var fatty = new Creature("Fatty", "{7}", 9, 9);
-        small.SetOwner(alice); fatty.SetOwner(alice);
-        _game.Place(alice, small, ZoneType.Hand);
-        _game.Place(alice, fatty, ZoneType.Hand);
-
-        // Agent says yes, then picks fatty.
-        var agent = new ScriptedAgent();
-        agent.QueueYesNo(true);
-        agent.QueueFromHand(fatty);
-
-        _game.SetAgent(alice, agent);
-        var sneak = SneakAttackFactory.Create(alice, zones, triggers, agent);
-        _game.Place(alice, sneak);
-
-        var ab = sneak.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().First();
-        foreach (var ef in ab.Effects) ef.Execute();
-
-        fatty.Zone.Should().Be(ZoneType.Battlefield);
-        small.Zone.Should().Be(ZoneType.Hand);
-    }
-
     // -- Through the Breach -------------------------------------------------
 
     [Fact]

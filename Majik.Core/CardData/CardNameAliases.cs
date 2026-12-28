@@ -21,6 +21,8 @@ public static class CardNameAliases
         ["Assaultron Invader"] = "Walking Ballista",
     };
 
+    internal static IEnumerable<string> Names => _map.Keys;
+
     /// <summary>Returns the canonical card name for <paramref name="name"/>,
     /// or <paramref name="name"/> itself if no alias exists.</summary>
     public static string Resolve(string name)

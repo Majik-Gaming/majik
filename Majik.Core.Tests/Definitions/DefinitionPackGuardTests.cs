@@ -39,7 +39,7 @@ public sealed class DefinitionPackGuardTests
     {
         var path = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "Definitions", "Storage", "DefinitionPackWriter.cs");
         var syntax = CSharpSyntaxTree.ParseText("using System; using System.Collections.Generic;\n" + File.ReadAllText(path));
-        string[] framework = ["System.Private.CoreLib", "System.Runtime", "System.Collections", "System.Memory", "System.Text.Json"];
+        string[] framework = ["System.Private.CoreLib", "System.Runtime", "System.Collections", "System.Memory", "System.Security.Cryptography", "System.Text.Json"];
         var references = framework.Select(name =>
             MetadataReference.CreateFromFile(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), name + ".dll")));
         var compile = CSharpCompilation.Create("DefinitionPackWriterProbe", [syntax], references,

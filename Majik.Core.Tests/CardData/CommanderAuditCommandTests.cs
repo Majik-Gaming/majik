@@ -73,7 +73,7 @@ public sealed class CommanderAuditCommandTests
         var fixture = Path.Combine(folder.FullName, "fixture.json");
         var report = Path.Combine(folder.FullName, "report.json");
         const string previous = "previous evidence";
-        var revision = BuildRevision();
+        var revision = BuildRevision() ?? new string('f', 40);
         await File.WriteAllTextAsync(report, previous);
         try
         {
@@ -273,12 +273,13 @@ public sealed class CommanderAuditCommandTests
             await File.WriteAllTextAsync(fixture, "{ malformed JSON");
             await File.WriteAllBytesAsync(aggregate, previousAggregate);
             await File.WriteAllBytesAsync(details, previousDetails);
+            var revision = BuildRevision();
             string[] args = ["run", "--project", project, "--no-build", "--", "commander-audit", "--fixture", fixture,
-                "--expect-revision", BuildRevision(), "--out", aggregate, "--details-out", details];
+                "--expect-revision", revision ?? new string('f', 40), "--out", aggregate, "--details-out", details];
 
             var control = await RunProcess(folder.FullName, "dotnet", args);
             Assert.Equal(2, control.ExitCode);
-            Assert.Contains("The fixture must be a JSON array", control.Error);
+            Assert.Contains(revision is null ? "Build with -p:MajikStampCommit=true" : "The fixture must be a JSON array", control.Error);
 
             var oldProbes = CSharpCompilation.Create("Majik.Bot.Probes",
                 [CSharpSyntaxTree.ParseText("namespace Majik.Bot.Probes; public static class CommanderAdmission { }")],
@@ -381,10 +382,13 @@ public sealed class CommanderAuditCommandTests
         return Path.Combine(tools, "commander-audit.ps1");
     }
 
-    private static string BuildRevision()
+    private static string? BuildRevision()
     {
         var version = typeof(CommanderAuditCommand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
-        return version[(version.IndexOf('+') + 1)..];
+        var separator = version.IndexOf('+');
+        // Only a local build may lack the revision: a hosted build that lost it would otherwise pass.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") Assert.True(separator >= 0, version);
+        return separator < 0 ? null : version[(separator + 1)..];
     }
 
     private static async Task<string> Git(string checkout, params string[] args)

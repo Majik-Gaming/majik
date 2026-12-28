@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chimil, the Inner Sun	hash	a613c8e812914001	
+Chimil, the Inner Sun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Legendary Artifact
+Chimil, the Inner Sun	1	family:spells-cant-be-countered(Spells you control)	Spells you control can't be countered.
+Chimil, the Inner Sun	2	family:triggered(watched-event;At the beginning of your end step^ discover 5.)	At the beginning of your end step, discover 5.

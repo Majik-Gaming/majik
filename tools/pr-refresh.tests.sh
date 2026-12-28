@@ -234,6 +234,27 @@ race_fetch "$race/nowhere.git" >"$race/out"; code=$?
 check "another failure is refused" test "$code" == 1
 check "at once" test "$(grep -c '^fatal:.*does not appear to be a git repository' "$race/log")" == 1
 
+# A transfer that git ended because nothing arrived (the workflows set the limit).
+stalled() ( # stalled fetch|push <failures> — a git that stands still that often; prints the tries
+    source "$here/pr-refresh.sh"
+    ROOT=$T URL=nowhere LOG=$T/stalled.log DRY_RUN=0 REFRESH_SLEEP=: left=$2
+    : >"$LOG"
+    : >"$T/tries"
+    git() {
+        echo >>"$T/tries"
+        (($(wc -l <"$T/tries") > left)) && return 0
+        echo "error: RPC failed; curl 28 Operation too slow. Less than 1 bytes/sec transferred the last 60 seconds"
+        return 128
+    }
+    code=0
+    if [[ $1 == fetch ]]; then fetch_retry nowhere main || code=$?; else push "$T" main HEAD || code=$?; fi
+    echo "$code $(($(wc -l <"$T/tries")))"
+)
+check "a fetch that stood still is tried again" test "$(stalled fetch 2)" == "0 3"
+check "and given up after four tries" test "$(stalled fetch 9)" == "128 4"
+check "so is a push" test "$(stalled push 2)" == "0 3"
+check "which gives up too" test "$(stalled push 9)" == "128 4"
+
 legacy_registry() (
     source "$here/pr-refresh.sh"
     mkdir -p "$T/legacy"

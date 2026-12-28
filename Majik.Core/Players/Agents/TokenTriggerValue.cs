@@ -9,10 +9,11 @@ using Majik.Core.Simulation;
 
 namespace Majik.Core.Players.Agents;
 
-/// <summary>The value of a typed token batch from the firing's public facts.</summary>
+/// <summary>The value of a typed token batch, and of a group a death removes, from the firing's public facts.</summary>
 public static class TokenTriggerValue
 {
-    /// <summary>Board points the visible self-death batches give back if this permanent dies now.</summary>
+    /// <summary>Board points the visible self-death triggers give back if this permanent dies now: below zero when its death
+    /// removes a group worth more to its controller than to the others (<see cref="GroupRemovalPolicy.DeathPoints"/>).</summary>
     public static double DeathBatchPoints(Permanent source)
     {
         if (source.Controller is not { } you || !source.IsPresentOnBattlefield) return 0;
@@ -20,6 +21,8 @@ public static class TokenTriggerValue
         var points = 0.0;
         for (var index = 0; index < abilities.Count; index++)
         {
+            if (abilities[index] is TriggeredAbility { Definition: { When: TriggerDef.DiesSelf } death })
+                points += GroupRemovalPolicy.DeathPoints(death, source, you);
             if (abilities[index] is not TriggeredAbility
                 {
                     Definition: { When: TriggerDef.DiesSelf, If: null, Optional: false, Effect: EffectDef.CreateCreatureTokens tokens },

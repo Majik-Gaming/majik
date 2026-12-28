@@ -4,6 +4,7 @@ using System.Text;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
 using Xunit;
+using static Majik.Core.Definitions.Storage.DefinitionPackWriter;
 
 namespace Majik.Core.Tests.Definitions;
 
@@ -23,6 +24,7 @@ public sealed class DefinitionPackTests
     [InlineData("text truncation", "length")]
     [InlineData("trailing bytes", "length")]
     [InlineData("UTF-8", "UTF-8")]
+    [InlineData("valid changed name", "checksum")]
     public void RefusesMalformedPack(string damage, string path)
     {
         var bytes = Damage(damage);
@@ -35,6 +37,33 @@ public sealed class DefinitionPackTests
         using var mapping = Map(bytes);
         Assert.Equal(error.Message,
             Assert.Throws<FormatException>(() => DefinitionPack.Open(View(mapping, bytes.Length))).Message);
+    }
+
+    /// <summary>Each byte of a pack of two cards, changed in turn. The texts need checksums of their own:
+    /// one with a 1 that became a 0 still reads.</summary>
+    [Fact]
+    public void AChangedByteAnywhereIsFoundWhenThePackIsOpenedOrTheCardIsRead()
+    {
+        var good = Fixture();
+        var firstText = Word(good, HeaderSize + 12);
+        var secondText = Word(good, HeaderSize + RowSize + 12);
+        for (var at = 0; at < good.Length; at++)
+        {
+            var bytes = good.ToArray();
+            bytes[at] ^= 1;
+            if (at < firstText)
+            {
+                Assert.Throws<FormatException>(() => DefinitionPack.Open(bytes));
+                continue;
+            }
+            var pack = DefinitionPack.Open(bytes, "damaged.pack");
+            var (broken, whole) = at < secondText ? ("Ada", "Eve") : ("Eve", "Ada");
+            var error = Assert.Throws<FormatException>(() => pack.Find(broken));
+            Assert.StartsWith(broken, error.Message, StringComparison.Ordinal);
+            Assert.Contains("checksum", error.Message, StringComparison.Ordinal);
+            Assert.Contains("damaged.pack", error.Message, StringComparison.Ordinal);
+            Assert.Equal(whole, pack.Find(whole)!.Name);
+        }
     }
 
     [Theory]
@@ -86,7 +115,7 @@ public sealed class DefinitionPackTests
         const string minified = """{"version":1,"classKey":"Key","name":"A \"quoted\" \\ name","definition":{}}""";
         var text = Encoding.UTF8.GetBytes(minified.Insert(minified.IndexOf(':') + 1, " \t\r\n"));
         var single = DefinitionPackWriter.Write([new("Key", "A \"quoted\" \\ name", text)]);
-        Assert.Equal(minified, Encoding.UTF8.GetString(single.AsSpan(Word(single, 32))));
+        Assert.Equal(minified, Encoding.UTF8.GetString(single.AsSpan(Word(single, HeaderSize + 12))));
     }
 
     [Theory]
@@ -204,29 +233,34 @@ public sealed class DefinitionPackTests
     private static byte[] Damage(string damage)
     {
         var bytes = Fixture();
-        var names = Word(bytes, 20);
-        var firstText = Word(bytes, 32);
+        var names = Word(bytes, HeaderSize);
+        var firstText = Word(bytes, HeaderSize + 12);
         switch (damage)
         {
             case "magic": bytes[0] = 0; break;
-            case "version": Set(4, 2); break;
+            case "version": Set(4, FormatVersion + 1); break;
             case "count": Set(8, int.MaxValue); break;
-            case "negative": Set(36, -1); break;
-            case "overlap": Set(52, firstText); break;
-            case "offset": Set(32, bytes.Length + 1); break;
+            case "negative": Set(HeaderSize + 16, -1); break;
+            case "overlap": Set(HeaderSize + RowSize + 12, firstText); break;
+            case "offset": Set(HeaderSize + 12, bytes.Length + 1); break;
             case "order": "Zed"u8.CopyTo(bytes.AsSpan(names)); break;
             case "duplicate": "Eve"u8.CopyTo(bytes.AsSpan(names)); break;
             case "header truncation": return bytes[..12];
-            case "index truncation": return bytes[..35];
+            case "index truncation": return bytes[..(HeaderSize + 15)];
             case "text truncation": return bytes[..^1];
             case "trailing bytes": return [.. bytes, 0];
+            case "valid changed name": bytes[names + 2] = (byte)'c'; break;
             case "UTF-8": bytes[names] = 0xff; break;
             case "wrong card":
                 var payload = bytes.AsSpan(firstText);
                 "Eve"u8.CopyTo(payload[(payload.IndexOf("\"Ada\""u8) + 1)..]);
+                ComputeTextChecksum(payload[..Word(bytes, HeaderSize + 16)],
+                    bytes.AsSpan(HeaderSize + TextChecksumOffset, TextChecksumSize));
                 break;
             default: throw new ArgumentException(damage);
         }
+        if (damage != "valid changed name")
+            ComputeIndexChecksum(bytes.AsSpan(0, firstText), bytes.AsSpan(ChecksumOffset, ChecksumSize));
         return bytes;
 
         void Set(int offset, int value) => BinaryPrimitives.WriteInt32LittleEndian(bytes.AsSpan(offset), value);

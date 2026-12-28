@@ -10,6 +10,11 @@ permissions:
   contents: read
   issues: read
 
+env:
+  # Let Git fail a stalled HTTP fetch so checkout can retry it.
+  GIT_HTTP_LOW_SPEED_LIMIT: '1'
+  GIT_HTTP_LOW_SPEED_TIME: '60'
+
 jobs:
   gate:
     if: github.repository == 'Majik-Gaming/majik' && github.ref == 'refs/heads/main'

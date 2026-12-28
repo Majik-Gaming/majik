@@ -127,6 +127,8 @@ public static class EventPayloadBuilder
             SerializeCard(new PermanentFaceChangedPayload(after.InstanceId, x.Kind.ToString(), before, after)),
         // Both IDs were frozen at the public reveal. The permanent may since have changed zones.
         PermanentTurnedFaceUp x => Serialize(new PermanentTurnedFaceUpPayload(x.FaceDownId, x.CardId)),
+        PermanentPhasedOutEvent x => Phasing(x.Permanents, viewer),
+        PermanentPhasedInEvent x => Phasing(x.Permanents, viewer),
         CardMovedEvent x => BuildCardMoved(x, viewer, stack),
         CardDrawnEvent x => BuildCardDrawn(x, viewer),
         CardRevealedEvent x => BuildCardRevealed(x, viewer),
@@ -423,6 +425,8 @@ public static class EventPayloadBuilder
     {
         CardMovedEvent x => [x.Card, x.RevealedCard],
         PermanentFaceChanged x => [x.Permanent],
+        PermanentPhasedOutEvent x => x.Permanents,
+        PermanentPhasedInEvent x => x.Permanents,
         SpellCastEvent x => [(x.Spell as ISpell)?.Card],
         StackObjectAddedEvent x => [StackCard(x.StackObject)],
         StackObjectResolvedEvent x => [StackCard(x.StackObject)],
@@ -447,6 +451,9 @@ public static class EventPayloadBuilder
         TargetsChosenEvent x => x.Targets.Select(TargetObject).OfType<ICard>(),
         _ => [],
     };
+
+    private static JsonElement Phasing(IReadOnlyList<Permanent> permanents, Player? viewer) =>
+        Serialize(new PermanentPhasingPayload(permanents.Select(card => StateSnapshotter.IdFor(card, viewer)).ToArray()));
 
     // The card a stack object is shown by: a spell's own, an ability's source.
     private static ICard? StackCard(IStackObject obj) => obj is ISpell spell ? spell.Card : AbilitySource(obj);

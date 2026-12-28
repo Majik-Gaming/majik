@@ -9,8 +9,16 @@ param(
 $ErrorActionPreference = 'Stop'
 try {
     $file = Join-Path $Bin 'Majik.Core.dll'
-    if ((Get-Item -LiteralPath $file).VersionInfo.ProductVersion -notlike "*+$Revision") {
-        throw 'The card judge was built at another revision.'
+    if ($Revision -notmatch '\A[0-9a-fA-F]{40}\z') { throw 'A full Git commit SHA is required.' }
+    $pack = Join-Path $Bin 'Majik.DefinitionPack.dll'
+    $assemblies = @($file)
+    if (Test-Path -LiteralPath $pack) { $assemblies += $pack }
+    foreach ($assembly in $assemblies) {
+        $version = (Get-Item -LiteralPath $assembly).VersionInfo.ProductVersion
+        if (-not $version.EndsWith("+$Revision", [StringComparison]::OrdinalIgnoreCase)) {
+            [Console]::Error.WriteLine('The card judge requires the requested revision. Build with -p:MajikStampCommit=true.')
+            exit 2
+        }
     }
     $core = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $file).Path)
     $pool = [Majik.Core.CardData.EmbeddedCardRepository]::Shared.Search(

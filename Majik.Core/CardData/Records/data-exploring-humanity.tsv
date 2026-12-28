@@ -1,0 +1,4 @@
+card	line	proved by	text
+Data, Exploring Humanity	hash	d372a214b5949149	
+Data, Exploring Humanity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Legendary Artifact Creature — Android Scientist 4/4
+Data, Exploring Humanity	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ discover 4.)	Seek out — Whenever you draw your second card each turn, discover 4.

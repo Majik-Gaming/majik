@@ -58,6 +58,7 @@ public static class HandEntryPolicy
         bool untappedHaste = false, EntrantAtNextEndStep? delayed = null)
     {
         var temporary = delayed?.RemovesEntrant == true;
+        var sacrificed = delayed is EntrantAtNextEndStep.Sacrifice;
         ManaTypes? missing = null;
         bool? attack = null;
         ICard? best = null, bestFixingLand = null;
@@ -69,15 +70,22 @@ public static class HandEntryPolicy
             if (Score(card, counters) is not { } value) continue;
             if ((untappedHaste || temporary) && card is Permanent permanent && card.Owner is { } owner)
             {
+                // The chooser's lands would cast it to stay: it is not given up for one turn.
+                if (sacrificed && optional && LandsCouldCast(permanent, owner)) continue;
                 // A temporary entrant is valued for its entry and what it can do before it leaves.
                 value = temporary ? delayed!.LeavingValue(permanent) : value - SacrificeTradePolicy.CardValue(permanent);
                 value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner, includeDraws: temporary);
-                if (untappedHaste)
+                if (sacrificed && owner.Game is { } game && game.CurrentStep?.IsMain() == true
+                    && ReferenceEquals(game.Services.Effects.ActivePlayer, owner) && permanent.PrintedLoyalty is { } loyalty
+                    && permanent.Abilities.OfType<LoyaltyAbility>().Any(ability => ability.LoyaltyChange >= -loyalty))
+                    value += 2 * loyalty;
+                if (untappedHaste || sacrificed && permanent.HasEffectiveKeyword("Haste"))
                 {
                     attack ??= HasAnOpenAttack(owner);
                     if (permanent.IsEffectivelyCreature() && !permanent.HasEffectiveKeyword("Defender") && attack.Value)
                         value += 3 * Math.Max(0, permanent.GetEffectivePower());
-                    if (permanent.Abilities.OfType<IManaAbility>().Any())
+                    // One use of its mana does not pay for a permanent that is sacrificed.
+                    if (!sacrificed && permanent.Abilities.OfType<IManaAbility>().Any())
                         value += 2;
                 }
             }
@@ -92,6 +100,15 @@ public static class HandEntryPolicy
         if (bestFixingLand is not null && best is not null && CurrentCharacteristics.HasType(best, CardType.Land))
             return bestFixingLand;
         return best ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
+    }
+
+    // Every land counts, tapped or not, so the answer is the same before and after the activation is paid for.
+    private static bool LandsCouldCast(Permanent card, Player chooser)
+    {
+        var cost = ManaCost.Parse(card.ManaCost ?? "");
+        return chooser.Zones.Battlefield.CardsView.Count(static land => CurrentCharacteristics.HasType(land, CardType.Land)) >= cost.CheapestTotal
+            && (ManaCouldProduce.TypesOf(cost) & ManaTypes.Colors
+                & ~ManaCouldProduce.Of(chooser, ReflectedLands.YouControl, colorsOnly: true)) == ManaTypes.None;
     }
 
     private static bool HasAnOpenAttack(Player owner) =>

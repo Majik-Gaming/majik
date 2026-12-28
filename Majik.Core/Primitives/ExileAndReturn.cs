@@ -52,17 +52,26 @@ internal static class ExileAndReturn
 
         var committed = await zones.MoveCardsReportingAsync(moves, ctx).ConfigureAwait(false);
 
-        var exiled = new List<Card>(permanents.Count);
-        foreach (var (was, card, token) in leaving)
+        // Keep input order for linked effects without searching the committed batch once per permanent.
+        if (leaving.Length == 1)
         {
-            if (token || card.Zone != ZoneType.Exile) continue;
-            foreach (var move in committed)
-            {
-                if (move.Original != was || move.To != ZoneType.Exile) continue;
-                exiled.Add(card);
-                break;
-            }
+            var (was, card, token) = leaving[0];
+            var single = new List<Card>(1);
+            if (!token && card.Zone == ZoneType.Exile)
+                foreach (var move in committed)
+                {
+                    if (move.Original != was || move.To != ZoneType.Exile) continue;
+                    single.Add(card);
+                    break;
+                }
+            return single;
         }
+        var reachedExile = new HashSet<ObjectRef>();
+        foreach (var move in committed)
+            if (move.To == ZoneType.Exile) reachedExile.Add(move.Original);
+        var exiled = new List<Card>(reachedExile.Count);
+        foreach (var (was, card, token) in leaving)
+            if (!token && card.Zone == ZoneType.Exile && reachedExile.Contains(was)) exiled.Add(card);
         return exiled;
     }
 

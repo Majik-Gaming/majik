@@ -128,7 +128,7 @@ public sealed partial class Game
     {
         if (_faceDownRevealedAtGameEnd) return;
         _faceDownRevealedAtGameEnd = true;
-        var permanents = Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Card>();
+        var permanents = Players.SelectMany(p => p.Zones.Battlefield.RetainedCardsView).OfType<Card>();
         var spells = Services.Stack.GetAll().OfType<Spell>().Where(s => !s.IsCopy).Select(s => s.Card).OfType<Card>();
         Services.Zones.RevealFaceDownAtGameEnd(permanents.Concat(spells).ToArray());
     }

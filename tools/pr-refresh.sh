@@ -134,6 +134,10 @@ FETCH_WAITS=(1 2 3)  # seconds between the tries of a fetch that another fetch c
 # the same rule.
 FETCH_RACE="cannot lock ref '[^']+': (is at [0-9a-f]+ but expected|reference already exists|Unable to create '.*\.lock': File exists)"
 
+# What git says when a transfer stood still and was ended (GIT_HTTP_LOW_SPEED_*, which the
+# workflows set). No checkout step repeats the fetches and pushes of this script.
+STALLED="Operation too slow"
+
 # The required checks of main, each with the workflow file that reports it.
 REQUIRED_CHECKS=(
     build-test:.github/workflows/ci.yml
@@ -938,18 +942,26 @@ cleanup() {
 
 push() { # push <worktree> <branch> [commit]   (never forced)
     [[ $DRY_RUN == 0 ]] || { say "dry run: not pushed"; return 0; }
-    git -C "$1" push "$URL" "${3:-HEAD}:refs/heads/$2" >>"$LOG" 2>&1
+    local said code try
+    for ((try = 0; ; try++)); do
+        code=0
+        said=$(git -C "$1" push "$URL" "${3:-HEAD}:refs/heads/$2" 2>&1) || code=$?
+        [[ -z $said ]] || printf '%s\n' "$said" >>"$LOG"
+        ((code != 0 && try < ${#FETCH_WAITS[@]})) && [[ $said == *"$STALLED"* ]] || return "$code"
+        $REFRESH_SLEEP "${FETCH_WAITS[try]}"
+    done
 }
 
 # fetch_retry <git fetch arguments> — git fetch in $ROOT, its output in $LOG. Other
-# scripts fetch this clone too: a refused ref lock, and only that, is tried again.
+# scripts fetch this clone too: a refused ref lock is tried again, and so is a
+# transfer that stood still. Nothing else.
 fetch_retry() {
     local said code try
     for ((try = 0; ; try++)); do
         code=0
         said=$(git -C "$ROOT" fetch "$@" 2>&1) || code=$?
         [[ -z $said ]] || printf '%s\n' "$said" >>"$LOG"
-        ((code != 0 && try < ${#FETCH_WAITS[@]})) && [[ $said =~ $FETCH_RACE ]] || return "$code"
+        ((code != 0 && try < ${#FETCH_WAITS[@]})) && [[ $said =~ $FETCH_RACE || $said == *"$STALLED"* ]] || return "$code"
         $REFRESH_SLEEP "${FETCH_WAITS[try]}"
     done
 }
