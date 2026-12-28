@@ -1,3 +1,4 @@
+# Choose whether to reveal the top card of your library, then act on what it is.
 B'Elanna Torres, Scrapper
 Baneful Omen
 Elven Farsight
