@@ -1,5 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Targeting;
@@ -11,6 +14,47 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class HistoricInAGameTests
 {
+    // CR 601.2c, 601.2h, 602.2b: the person names the card first, then sees every Food and picks which three to pay with.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task APersonNamesTheHistoricCardAndThenPicksWhichThreeFoods(int seats)
+    {
+        var alice = new Seat(Battlefield: ["Samwise Gamgee"], Graveyard: ["Mind Stone", "Grizzly Bears", "Isamaru, Hound of Konda"]);
+        var table = seats == 4 ? LiveTable.Create(alice, new Seat(), new Seat(), new Seat()) : LiveTable.Create(alice, new Seat());
+        var you = table.Alice;
+        for (var i = 0; i < 4; i++) TokenFactory.CreateFood(you, table.Facade.Zones);
+        var foods = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken).ToArray();
+        foods.Should().HaveCount(4);
+        var sam = (Permanent)table.In(you, ZoneType.Battlefield, "Samwise Gamgee");
+        var ability = sam.Abilities.OfType<ActivatedAbility>().Single();
+        var legend = table.In(you, ZoneType.Graveyard, "Isamaru, Hound of Konda");
+        var asked = new List<string>();
+        table.TargetAnswer = prompt =>
+        {
+            asked.Add("target");
+            prompt.Candidates!.Select(card => card.Name).Should().BeEquivalentTo(["Mind Stone", "Isamaru, Hound of Konda"]);
+            return new ChooseTargetsCommand([legend.InstanceId]);
+        };
+        table.ChoiceAnswer = prompt =>
+        {
+            asked.Add("Foods");
+            foods.Should().OnlyContain(food => food.Zone == ZoneType.Battlefield, "nothing is paid before the answer");
+            (prompt.ChoiceView!.Min, prompt.ChoiceView.Max).Should().Be((3, 3));
+            prompt.Candidates!.Select(card => card.InstanceId).Should().BeEquivalentTo(foods.Select(food => food.InstanceId));
+            return new ChoiceCommand(prompt.ChoiceView.Kind, [.. foods[1..].Select(food => food.InstanceId)]);
+        };
+
+        await table.RunAsync(table.InMain(() => new ActivateAbilityCommand(sam.InstanceId, ability.Id)));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal("target", "Foods");
+        foods[0].Zone.Should().Be(ZoneType.Battlefield, "the person kept this one");
+        foods[1..].Should().OnlyContain(food => food.Zone != ZoneType.Battlefield);
+        legend.Zone.Should().Be(ZoneType.Hand);
+        table.In(you, ZoneType.Graveyard, "Mind Stone").Should().NotBeNull();
+    }
+
     [Theory]
     [InlineData(2, false)]
     [InlineData(4, false)]

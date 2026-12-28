@@ -253,12 +253,37 @@ public sealed partial class HistoricInAGameTests
             return (visited, matched);
         }
 
-        Visit([artifact, ObjectCharacteristics.Blank]);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var result = Visit(rows);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var result = (Visited: 0, Historic: 0);
+        var bytes = AllocationMeasurement.MinimumBytes(() => result = Visit(rows));
         result.Should().Be((candidates, (candidates + 1) / 2));
         bytes.Should().Be(0);
+    }
+
+    // CR 613.7: what comes last in layer 4 decides, and flying in layer 6 follows it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheLastTypeEffectDecidesWhetherACreatureFlies(bool artifact)
+    {
+        using var game = Seats(2);
+        var effects = game.Services.Effects;
+        game.Place(game.Alice, Giants);
+        var first = Put(game, game.Alice);
+        var second = Put(game, game.Alice);
+        ContinuousEffect Give(Permanent creature) => artifact
+            ? TypeEffects.AddType(creature, CardType.Artifact) : TypeEffects.AddSupertype(creature, CardSupertype.Legendary);
+        ContinuousEffect Take(Permanent creature) => artifact
+            ? new DefinedEffect(ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(TypeChange.Remove(types: [CardType.Artifact]))),
+                Layer.Type, creature)
+            : TypeEffects.RemoveSupertype(creature, CardSupertype.Legendary);
+
+        effects.Register(Take(first));
+        effects.Register(Give(first));
+        effects.Register(Give(second));
+        effects.Register(Take(second));
+
+        first.HasEffectiveKeyword("Flying").Should().BeTrue();
+        second.HasEffectiveKeyword("Flying").Should().BeFalse();
     }
 
     private static TestGame Seats(int seats)

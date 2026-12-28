@@ -57,7 +57,8 @@ public sealed record StaticAdditionalEntryCountersDef(ObjectFilter Recipients, i
             ObjectFilter.And(var left, var right) => Matches(left, entry, entrant, you) && Matches(right, entry, entrant, you),
             ObjectFilter.Or(var left, var right) => Matches(left, entry, entrant, you) || Matches(right, entry, entrant, you),
             ObjectFilter.Not(var term) => !Matches(term, entry, entrant, you),
-            _ => false,
+            // Refused as the ability is made (Supports), so that no game meets a kind this can't read.
+            _ => throw new NotSupportedException($"An entering permanent is not described by {filter}."),
         };
     }
 }
