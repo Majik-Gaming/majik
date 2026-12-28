@@ -204,6 +204,11 @@ public sealed class TriggeredMayInventoryTests
         if (line == "When this creature enters, " + OwnedCommanderEntryPartition.Instruction + ".")
             return Drive.OwnedCommanderOnEntry;
         const string selfEntry = "When this enters, ";
+        const string optionalSearch = " enters, you may ";
+        if (line.StartsWith("When this", StringComparison.Ordinal)
+            && line.IndexOf(optionalSearch, StringComparison.Ordinal) is >= 0 and var search
+            && QualifiedSearchWords.Read(line[(search + optionalSearch.Length)..].TrimEnd('.')) is not null)
+            return Drive.Cast;
         if (line.StartsWith(selfEntry, StringComparison.Ordinal)
             && HandEntryRows.HasCountedEntryWords(line[selfEntry.Length..])) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;

@@ -11,6 +11,9 @@ public abstract partial record QuantityDef
         // The possessive in a source's damage instruction (CR 113.7a, 608.2h).
         internal static SourcePower Its { get; } = new("its");
 
+        internal const string Possessive = "'s power";
+        internal override string SourceCountWords => PrintedReference == "its" ? "its power" : PrintedReference + Possessive;
+
         internal override int Evaluate(EffectContext context)
         {
             if (context.Source is not { } source) return 0;

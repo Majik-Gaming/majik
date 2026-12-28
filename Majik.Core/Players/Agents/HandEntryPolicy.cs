@@ -7,6 +7,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.Services;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -22,33 +23,52 @@ public static class HandEntryPolicy
     /// <summary>Whether a pick of one card of a hand is for putting it in.</summary>
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
-    internal static IReadOnlyList<ICard> WithCounters(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) =>
-        counters is null ? cards : new CounterChoices(cards, counters);
+    internal static IReadOnlyList<ICard> WithEntryPreview(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
+        bool untappedHaste = false) =>
+        untappedHaste ? new HasteChoices(cards, counters)
+        : counters is null ? cards : new EntryChoices(cards, counters);
 
-    // Only this private choice carries the proposed placements. Plain hand prompts keep their ordinary options.
-    internal sealed class CounterChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters counters) : IReadOnlyList<ICard>
+    // Only the private choice carries its proposed benefits. Plain hand prompts keep their ordinary options.
+    internal class EntryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) : IReadOnlyList<ICard>
     {
-        internal EntryCounters.ConditionalEntryCounters Counters { get; } = counters;
+        internal EntryCounters.ConditionalEntryCounters? Counters { get; } = counters;
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
+    internal sealed class HasteChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters)
+        : EntryChoices(cards, counters);
+
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
     /// valuable where one must be chosen (CR 609.3).</summary>
     public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
         Best(candidates, optional, counters: null);
 
-    internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters)
+    internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters,
+        bool untappedHaste = false)
     {
         ManaTypes? missing = null;
+        bool? attack = null;
         ICard? best = null, bestFixingLand = null;
         var bestValue = int.MinValue;
         var bestFixingValue = int.MinValue;
         foreach (var card in candidates)
         {
             if (Score(card, counters) is not { } value) continue;
+            if (untappedHaste && card is Permanent permanent && card.Owner is { } owner)
+            {
+                attack ??= HasAnOpenAttack(owner);
+                // The saved mana already applies to every option. Prefer the body, what it does as it enters and
+                // the attack or tap that haste makes available (CR 702.10b-c).
+                value -= SacrificeTradePolicy.CardValue(permanent);
+                value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner);
+                if (permanent.IsEffectivelyCreature() && !permanent.HasEffectiveKeyword("Defender") && attack.Value)
+                    value += 3 * Math.Max(0, permanent.GetEffectivePower());
+                if (permanent.Abilities.OfType<IManaAbility>().Any())
+                    value += 2;
+            }
             if (value > bestValue) (best, bestValue) = (card, value);
             if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
                 || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
@@ -61,6 +81,13 @@ public static class HandEntryPolicy
             return bestFixingLand;
         return best ?? (optional ? null : candidates.MaxBy(card => SacrificeTradePolicy.Value(card)));
     }
+
+    private static bool HasAnOpenAttack(Player owner) =>
+        owner.Game is { } game && ReferenceEquals(game.Services.Effects.ActivePlayer, owner)
+        && game.CurrentStep is < StepStateType.DeclareAttackers
+        && game.Players.Any(player => !ReferenceEquals(player, owner) && player.IsInGame
+            && !player.Zones.Battlefield.CardsView.Any(card =>
+                card is Permanent { IsPresentOnBattlefield: true, IsTapped: false } blocker && blocker.IsEffectivelyCreature()));
 
     private static bool AddsColor(ICard card, ManaTypes missing)
     {

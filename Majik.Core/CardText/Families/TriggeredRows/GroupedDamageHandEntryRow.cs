@@ -25,7 +25,7 @@ internal sealed class GroupedDamageHandEntryRow : TriggerOwnEventRow
         {
             What: CostSpellFilter.PermanentCard, MaximumManaValue: QuantityDef.TriggeringCombatDamage,
             StampsEntry: false, EntersTapped: false, EntersTappedAndAttacking: false, MaximumCount: null,
-            AdditionalCounters.Count: 0,
+            AdditionalCounters.Count: 0, HasteDuration: null,
         },
         Targets.Count: 0, Word: null, Optional: false, If: null,
         FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,

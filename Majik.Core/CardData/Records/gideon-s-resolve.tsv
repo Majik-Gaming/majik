@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gideon's Resolve	hash	c92ad2b4b4e52039	
+Gideon's Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Gideon's Resolve	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Gideon^ Martial Paragon^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this enchantment enters, you may search your library and/or graveyard for a card named Gideon, Martial Paragon, reveal it, and put it into your hand. If you search your library this way, shuffle.
+Gideon's Resolve	2	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ashiok's Forerunner	hash	f84a325e909d79bb	
+Ashiok's Forerunner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{B} Creature — Human Wizard 3/3
+Ashiok's Forerunner	1	family:flash(this)	Flash
+Ashiok's Forerunner	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Ashiok^ Sculptor of Fears^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Ashiok, Sculptor of Fears, reveal it, and put it into your hand. If you search your library this way, shuffle.

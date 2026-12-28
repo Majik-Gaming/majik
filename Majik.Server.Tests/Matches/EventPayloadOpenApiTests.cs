@@ -54,6 +54,7 @@ public class EventPayloadOpenApiTests : IClassFixture<TestAppFactory>
         "PriorityPlayerPayload",
         "CombatPhasePayload",
         "LibraryShuffledPayload",
+        "ZonesSearchedPayload",
         "SurveilPayload",
         "CardCycledPayload",
         "ExtraTurnAddedPayload",

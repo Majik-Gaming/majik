@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stratagem Emulator	hash	7bd6a8f52becd8b0	
+Stratagem Emulator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Borg 2/1
+Stratagem Emulator	1	family:triggered(watched-event;When ~ dies^ create X 1/1 colorless Borg artifact creature tokens^ where X is its power.)	When this creature dies, create X 1/1 colorless Borg artifact creature tokens, where X is its power.

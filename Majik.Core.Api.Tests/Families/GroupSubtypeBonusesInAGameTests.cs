@@ -31,7 +31,6 @@ public sealed class GroupSubtypeBonusesInAGameTests
         var repository = EmbeddedCardRepository.Shared;
         CardPlayability.RefusedIn([Crucible, "Battle Sliver", "Cleaving Sliver", "Daru Warchief", "Long-Forgotten Gohei",
             "Megantic Sliver", "Predatory Sliver", "Steelform Sliver", "Undead Warchief"], repository, seats).Should().BeEmpty();
-        CardPlayability.RefusedIn(["Captain Kirk, Boldly Going"], repository, seats).Should().ContainSingle();
         CardPlayability.RefusedIn(["Master of Waves"], repository, seats).Should().ContainSingle();
 
         var seat = new TestSeat(Deck: ScenarioKit.Library, Commanders: ["Lathliss, Dragon Queen"]);

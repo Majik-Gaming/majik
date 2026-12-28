@@ -28,7 +28,7 @@ internal static class HandEntryCounterWords
     private static bool IsSingle(EffectDef.MayPutFromHand node) => node is
     {
         EntersTapped: false, EntersTappedAndAttacking: false, StampsEntry: false,
-        MaximumCount: null, MaximumManaValue: null,
+        MaximumCount: null, MaximumManaValue: null, HasteDuration: null,
     };
 
     private static bool OffersEither(CostSpellFilter what) => what is CostSpellFilter.Either

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elspeth's Devotee	hash	0a9bee68fb46e6f6	
+Elspeth's Devotee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Soldier 3/3
+Elspeth's Devotee	1	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Elspeth^ Undaunted Hero^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Elspeth, Undaunted Hero, reveal it, and put it into your hand. If you search your library this way, shuffle.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chandra's Firemaw	hash	e2d99f8eff905c60	
+Chandra's Firemaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Hellion 4/2
+Chandra's Firemaw	1	family:combat-keyword(haste)	Haste
+Chandra's Firemaw	2	family:triggered(watched-event;When ~ enters^ you may search your library and/or graveyard for a card named Chandra^ Flame's Catalyst^ reveal it^ and put it into your hand. If you search your library this way^ shuffle.)	When this creature enters, you may search your library and/or graveyard for a card named Chandra, Flame's Catalyst, reveal it, and put it into your hand. If you search your library this way, shuffle.

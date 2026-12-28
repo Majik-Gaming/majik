@@ -42,6 +42,7 @@ public class FaceDownIdGuardTests
         nameof(LifeChangedEvent), "LifePaidEvent", "CostsPaidEvent", "GameStateChangedEvent",
         "PhaseStateChangedEvent", "StepStartedEvent", nameof(TurnStartedEvent), "TurnEndedEvent",
         "ExtraPhaseAddedEvent", "ExtraTurnAddedEvent", "PlayerLostEvent", "CombatEndedEvent", "LibraryShuffledEvent", "LoopSafetyNetTrippedEvent",
+        nameof(ZonesSearchedEvent),
         "PriorityPassedEvent", "PriorityReceivedEvent",
     };
 

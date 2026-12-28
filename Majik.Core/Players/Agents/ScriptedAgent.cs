@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
@@ -315,7 +316,9 @@ public sealed class ScriptedAgent : IPlayerAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => Task.FromResult(_modes.Count == 0 && OtherMode is { } other ? other : Pop(_modes, "mode"));
+        => Task.FromResult(_modes.Count == 0
+            && (OtherMode ?? (ReferenceEquals(modes, LibrarySearch.ZoneChoices) ? (int?)0 : null)) is { } answer
+                ? answer : Pop(_modes, "mode"));
 
     public Task<IReadOnlyList<int>> ChooseModesAsync(
         GameContext ctx,
