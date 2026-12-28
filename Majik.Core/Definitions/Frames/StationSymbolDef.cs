@@ -19,6 +19,23 @@ public sealed record StationSymbolDef(int Counters, Seq<AbilityDef> Abilities, S
 {
     internal override IEnumerable<LinkDef> Reads => Abilities.OfType<FrameDef>().SelectMany(frame => frame.Reads);
 
+    private ObjectFilter Condition => ObjectFilter.SourceHasCounters(CounterType.Charge, Counters);
+
+    private ContinuousEffectDef CreatureEffect(StationCreature creature) => ContinuousEffectDef.Of(
+        Selector.SourceMatching(Condition),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])),
+        new LayerPart.PtSet(PtFormula.Of(creature.Power, creature.Toughness)));
+
+    internal override IEnumerable<AbilityDef.Static> EntryStatics
+    {
+        get
+        {
+            if (Creature is { } creature) yield return new(CreatureEffect(creature));
+            if (Abilities.Count > 0)
+                yield return EntryStaticAbilities.Conditional(Condition, Abilities, startsInType: Creature is not null);
+        }
+    }
+
     internal override void Materialize(FrameBuildContext context)
     {
         var (definition, printed) = context.Face
@@ -27,12 +44,9 @@ public sealed record StationSymbolDef(int Counters, Seq<AbilityDef> Abilities, S
         // Its ability is asked of the shown face, so it goes on when the ability is removed in layer 6.
         if (Creature is { } creature)
         {
-            var effect = ContinuousEffectDef.Of(
-                Selector.SourceMatching(ObjectFilter.SourceHasCounters(CounterType.Charge, Counters)),
-                new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])),
-                new LayerPart.PtSet(PtFormula.Of(creature.Power, creature.Toughness)));
+            var effect = CreatureEffect(creature);
             context.WhileOnBattlefield(this, source => [new DefinedStaticEffect(effect, Layer.Type, source)],
-                requireAbility: true, marker: new StationCreatureMarker(Counters, creature.Power, effect));
+                requireAbility: true, marker: new StationCreatureMarker(Counters, creature.Power));
         }
 
         context.Under(AbilityCondition.ChargeCounters(Counters, Creature is not null), () =>
@@ -40,11 +54,9 @@ public sealed record StationSymbolDef(int Counters, Seq<AbilityDef> Abilities, S
     }
 }
 
-/// <summary>The static ability of a creature symbol on the permanent that has it, with what a bot reads of it. Its effect is
-/// registered only on the battlefield, so an entry with charge counters reads it here (CR 614.12, 722.2b).</summary>
-internal sealed class StationCreatureMarker(int counters, int power, ContinuousEffectDef effect) : FrameBuildContext.StaticAbility
+/// <summary>The creature symbol's static ability marker, with what a bot reads of it (CR 722.2b).</summary>
+internal sealed class StationCreatureMarker(int counters, int power) : FrameBuildContext.StaticAbility
 {
-    internal ContinuousEffectDef Effect { get; } = effect;
     internal int Counters { get; } = counters;
     internal int Power { get; } = power;
 }

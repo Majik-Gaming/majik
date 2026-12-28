@@ -10,7 +10,10 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// A whole chapter line (<see cref="ChapterFrameFamily"/>) of a one-face Saga that is no creature, whose effect has a game
 /// in a chapter: one or two fixed creature tokens, plain or flying (CR 111.2), or damage from the Saga to each creature
-/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a).
+/// and each opponent (CR 120.1), or the life-loss rider of a graveyard exile (CR 119.3, 701.13a),
+/// or the removal of one required target, or of "up to one other target artifact or enchantment" (CR 115.1d, 603.3d), or
+/// the exile of "up to one other target permanent you control" until the next end step (CR 603.7). An optional chapter
+/// without a target still goes on the stack, and the Saga itself is never the "other" target.
 /// Another effect joins <see cref="IsProved"/> only with such a game. A card the
 /// hand-written chapter bodies drive is not read (<see cref="SagaBinder.LegacyBodyNames"/>): its chapters are not what
 /// this reading says. The parameters are the chapter numbers joined by "+" and the effect, with "; " for each ", "
@@ -63,6 +66,11 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         [var target] when IsProvedRemovalTarget(target) => frame.Effect is
             EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false }
             or EffectDef.Exile { Who: Affected.Target { Slot: 0, JoinedSource: null }, ForLinked: false },
+        [var target] when frame.Effect is EffectDef.ExileThenReturn returns =>
+            ChapterFrameFamily.IsProvedReturn(returns, target),
+        [{ Min: 0, Max: 1, MaximumQuantity: null, Rules.NotItsSource: true } target]
+            when TargetPhraseFamily.Print(target) == "up to one other target artifact or enchantment" =>
+            frame.Effect is EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false },
         _ => false,
     };
 
@@ -79,7 +87,7 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         var renderer = Grammar.Engine.Start();
         renderer.UseTargets([.. frame.Targets]);
         return $"{ChapterDef.LabelOf(frame.Chapters).Replace(", ", "+", StringComparison.Ordinal)};"
-            + renderer.Render(NodeKind.Effect, frame.Effect!).Replace(", ", "; ", StringComparison.Ordinal);
+            + ChapterFrameFamily.RenderEffect(frame.Effect!, renderer).Replace(", ", "; ", StringComparison.Ordinal);
     }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
@@ -89,8 +97,8 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         var parts = reading.Parameters.Split(';', 2);
         var grammar = Grammar.Engine.Start();
         if (parts.Length != 2 || ChapterDef.TryNumbersOf(parts[0].Replace("+", ", ", StringComparison.Ordinal)) is not { } chapters
-            || grammar.Read<EffectDef>(NodeKind.Effect,
-                new Phrase(parts[1].Replace("; ", ", ", StringComparison.Ordinal), null)) is not { } effect) return null;
+            || ChapterFrameFamily.ReadEffect(
+                new Phrase(parts[1].Replace("; ", ", ", StringComparison.Ordinal), null), grammar) is not { } effect) return null;
         var frame = new ChapterDef(chapters, effect, new Seq<TargetSpec>(grammar.Targets)) { PrintedReference = reading.Self };
         if (!IsProved(frame) || Parameters(frame) != reading.Parameters) return null;
         // The line has the self-reference exactly when the reading says what it prints as.
@@ -126,6 +134,8 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         var targetSource = targets.Length == 0 ? "" : $", Seq.Of({string.Join(", ", targets)})";
         var namespaces = writer.Namespaces.Append("Majik.Core.Definitions");
         if (targets.Length != 0) namespaces = namespaces.Append("Majik.Core.Targeting");
+        if (targets.Any(target => target!.StartsWith("TargetPhraseFamily.", StringComparison.Ordinal)))
+            namespaces = namespaces.Append("Majik.Core.CardText.Families");
         return AbilitySourceCall.Needing(
             $"WithAbility(new ChapterDef(Seq.Of({string.Join(", ", frame.Chapters.Select(n => DefinitionLiterals.Number(n)))}), {effect}{targetSource})"
                 + (frame.PrintedReference is { } self ? $" {{ PrintedReference = {writer.Self(self)} }}" : "") + ")",

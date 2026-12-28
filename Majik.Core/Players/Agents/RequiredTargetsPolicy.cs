@@ -93,7 +93,7 @@ public static class RequiredTargetsPolicy
     }
 
     internal static IReadOnlyList<object> BestOpposingPermanent(GameContext game, TargetRequest request,
-        EffectDef.RecipientChange? change)
+        EffectDef.RecipientChange? change, bool skipDoomed = false)
     {
         var self = game.Self;
         Permanent? best = null;
@@ -102,7 +102,8 @@ public static class RequiredTargetsPolicy
         {
             if (candidate is not Permanent permanent || (permanent.Controller ?? permanent.Owner) is not { } controller
                 || self == controller || self.Game?.AreOpponents(self.Id, controller.Id) == false
-                || change is { } applied && !Touches(applied, permanent)) continue;
+                || change is { } applied && !Touches(applied, permanent)
+                || skipDoomed && SacrificeSituation.IsDoomed(permanent)) continue;
             var value = SacrificeTradePolicy.GiveUpValue(permanent);
             if (value <= bestValue) continue;
             best = permanent;

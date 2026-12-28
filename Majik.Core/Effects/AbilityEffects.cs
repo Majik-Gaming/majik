@@ -222,7 +222,10 @@ public static class AbilityEffects
             Layer.Abilities, Required(target), tracking: tracking, grant: grant);
 
     private static DefinedStaticEffect Granting(Permanent source, Selector affects, AbilityGrant grant) =>
-        new(ContinuousEffectDef.Of(affects, Added(grant)), Layer.Abilities, Required(source), grant: grant);
+        new(GrantDefinition(affects, grant.Ability.Def), Layer.Abilities, Required(source), grant: grant);
+
+    internal static ContinuousEffectDef GrantDefinition(Selector affects, AbilityDef ability) =>
+        ContinuousEffectDef.Of(affects, new LayerPart.Abilities(AbilityChange.Add(ability)));
 
     private static LayerPart Added(AbilityGrant grant) =>
         new LayerPart.Abilities(AbilityChange.Add(grant.Ability.Def));

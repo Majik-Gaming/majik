@@ -88,16 +88,42 @@ public class TriggerManager
     private bool _abilitiesDirty = true;
     private readonly Majik.Core.Stack.Stack _stack;
     private readonly IEventBus? _eventBus;
-    private readonly Action<GameEvent>? _globalHandler;
 
     /// <summary>
     /// Number of active Torpor Orb-like effects suppressing creature ETB triggers.
     /// CR 603.3 — when &gt; 0, triggered abilities whose trigger event is a
     /// creature entering the battlefield are not added to the pending queue.
-    /// Increment when such a permanent enters the battlefield;
-    /// decrement when it leaves. See <see cref="Effects.TorporOrbStaticEffect"/>.
+    /// See <see cref="Effects.TorporOrbStaticEffect"/>.
     /// </summary>
     public int CreatureEtbTriggerSuppressionCount { get; set; }
+
+    private Dictionary<ICard, (int Count, bool Present)>? _creatureEntrySuppressors;
+
+    internal void RegisterCreatureEntrySuppressor(ICard source)
+    {
+        var sources = _creatureEntrySuppressors ??= new(ReferenceEqualityComparer.Instance);
+        var present = source.IsPresentOnBattlefield;
+        sources[source] = (sources.GetValueOrDefault(source).Count + 1, present);
+        if (present) CreatureEtbTriggerSuppressionCount++;
+    }
+
+    internal void UnregisterCreatureEntrySuppressor(ICard source)
+    {
+        if (_creatureEntrySuppressors is not { } sources || !sources.TryGetValue(source, out var registered)) return;
+        if (registered.Count == 1) sources.Remove(source);
+        else sources[source] = (registered.Count - 1, registered.Present);
+        if (registered.Present) CreatureEtbTriggerSuppressionCount--;
+    }
+
+    // CR 702.26b. Keep the physical registration and update the count at the status transition.
+    internal void CreatureEntrySuppressorPhased(ICard source, bool present)
+    {
+        if (_creatureEntrySuppressors is not { } sources || !sources.TryGetValue(source, out var registered)
+            || registered.Present == present) return;
+        sources[source] = (registered.Count, present);
+        CreatureEtbTriggerSuppressionCount += present ? registered.Count : -registered.Count;
+    }
+
     private readonly List<(object Token, Func<ITriggeredAbility, bool> Suppressed)> _sourceSuppressions = new();
 
     /// <summary>
@@ -135,11 +161,7 @@ public class TriggerManager
         _eventBus = eventBus;
         if (eventBus is EventBus bus) bus.ZoneTriggers = this;
 
-        if (_eventBus != null)
-        {
-            _globalHandler = OnAnyEvent;
-            _eventBus.SubscribeAll(_globalHandler);
-        }
+        _eventBus?.SubscribeAll(OnAnyEvent);
     }
 
     public int PendingCount => _pending.Count;
@@ -163,6 +185,13 @@ public class TriggerManager
         IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring, TriggerBinder binder)
     {
         copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
+        if (_creatureEntrySuppressors is { Count: > 0 } entrySources)
+        {
+            copy._creatureEntrySuppressors = new(entrySources.Count, ReferenceEqualityComparer.Instance);
+            foreach (var (source, registered) in entrySources)
+                if (cards.TryGetValue(source.InstanceId, out var mapped)) copy._creatureEntrySuppressors.Add(mapped, registered);
+                else if (registered.Present) copy.CreatureEtbTriggerSuppressionCount -= registered.Count;
+        }
         foreach (var (token, suppressed) in _sourceSuppressions)
             copy._sourceSuppressions.Add((rebinder.Rebind(token)!,
                 (Func<ITriggeredAbility, bool>)rebinder.Rebind(suppressed)!));
@@ -869,6 +898,16 @@ public class TriggerManager
             return;
         }
 
+        if (gameEvent is PermanentPhasedOutEvent phased)
+        {
+            if (phased.Matches is { } matches)
+            {
+                phased.Matches = null;
+                foreach (var match in matches) PublishMatch(match);
+            }
+            return;
+        }
+
         // A move already carries its before/after matches from ZoneService.
         var move = gameEvent is PermanentSacrificedEvent sacrifice ? sacrifice.Move : gameEvent as CardMovedEvent;
         if (move is not null && ReferenceEquals(move.MatchedBy, this))
@@ -924,6 +963,23 @@ public class TriggerManager
         }
     }
 
+    // CR 603.10b. Match against the board before phasing changes presence or combat.
+    internal void MatchPhaseOut(PermanentPhasedOutEvent occurrence)
+    {
+        foreach (var ability in AbilitiesSnapshot())
+        {
+            if (!ability.Condition.EventType.IsInstanceOfType(occurrence)) continue;
+            TriggerSourceAtMove? before = null;
+            if (ability is not DelayedTriggeredAbility && ability.Source is ICard card)
+            {
+                if (!TriggeredAbility.ActiveInSourceZone(ability, card)
+                    || ability is TriggeredAbility trigger && !trigger.IsActiveFace()) continue;
+                before = new((card as Card)?.Ref, card.Controller ?? card.Owner, Majik.Core.Layers.DurationHistory.Of(card));
+            }
+            if (Match(ability, occurrence, before) is { } match) (occurrence.Matches ??= []).Add(match);
+        }
+    }
+
     // CR 603.10a. Inspect the indexed listeners once per simultaneous event.
     internal void MatchDepartures(ReadOnlySpan<CardMovedEvent> moves)
     {
@@ -931,7 +987,7 @@ public class TriggerManager
         foreach (var ability in _lookBackSnapshot ??= _lookBack.ToArray())
         {
             if (ability is not DelayedTriggeredAbility && ability.Source is ICard card
-                && !ability.ActiveZones.Contains(card.Zone)) continue;
+                && !TriggeredAbility.ActiveInSourceZone(ability, card)) continue;
             if (ability is TriggeredAbility trigger && ability is not DelayedTriggeredAbility && !trigger.IsActiveFace()) continue;
             var source = ability.Source as ICard;
             var controller = ability is DelayedTriggeredAbility ? ability.Controller : source?.Controller ?? source?.Owner;
@@ -1374,7 +1430,9 @@ public class TriggerManager
             }
 
             // CR 603.8, 400.7: what waits is the firing of one object. A source that left and returned is another.
-            if (!state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
+            // CR 702.26b: a phased-out source triggers on no state. It is asked again once it is back.
+            if (state.Source is ICard card && !TriggeredAbility.ActiveInSourceZone(state, card)
+                || !state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
             {
                 continue;
             }
@@ -1731,6 +1789,7 @@ public class TriggerManager
         {
             if (abilities[i] is not ITriggeredAbility ability) continue;
             hasTrigger = true;
+            // Physical zone controls the registration lifetime. Matching checks rules presence.
             if (ability.ActiveZones.Contains(card.Zone)) AddAbility(ability);
             else RemoveAbility(ability);
         }
