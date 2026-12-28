@@ -140,7 +140,8 @@ internal static class LegalActionEnumerator
                     continue;
                 // Nor a return to hand that could only take back its own permanents for nothing.
                 case PriorityAction.ActivateAbility { Ability: ActivatedAbility returning }
-                    when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx):
+                    when !ReturnToHandActivationPolicy.WorthActivating(returning, self, ctx)
+                        || !PhaseOutPolicy.WorthActivating(returning, ctx):
                     continue;
                 // The trigger on a cycling cost has a visible trade of its own (CR 702.29c).
                 case PriorityAction.ActivateAbility { Ability: var cycling }

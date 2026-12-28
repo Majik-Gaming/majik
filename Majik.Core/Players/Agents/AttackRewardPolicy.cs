@@ -48,6 +48,14 @@ public static class AttackRewardPolicy
                     rewards[defender] = rewards.GetValueOrDefault(defender) + worth;
                 }
             }
+            if (GroupedHitAttackValue.For(attacker) is { } grouped)
+                foreach (var defender in declaration.Defenders.OfType<Player>())
+                {
+                    var worth = grouped.Against(defender, declaration.Eligible, declaration)?.Score(declaration.Eligible) ?? 0;
+                    if (worth == 0) continue;
+                    rewards ??= [];
+                    rewards[defender] = rewards.GetValueOrDefault(defender) + worth;
+                }
         }
         return rewards;
     }
@@ -83,16 +91,25 @@ public static class AttackRewardPolicy
             if (linked is not null) linkedReturn += LinkedGraveyardExilePolicy.HitReward(attacker, trigger, linked);
         }
 
-        if (counters == 0 && linkedReturn == 0) return 0;
-        var damage = attacker.CombatDamagePower();
-        if (damage <= 0 || defender.Replacements?.Lessens(
-                new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) == true) return 0;
+        if ((counters == 0 && linkedReturn == 0) || !CanHitPlayerUnblocked(attacker, defender)) return 0;
+        return linkedReturn + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+    }
+
+    internal static bool CanHitPlayerUnblocked(Permanent attacker, Player defender)
+    {
+        if (!CanDealCombatDamage(attacker, defender)) return false;
 
         var needed = CombatDeclarationRules.MinBlockers(attacker);
         foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
-            if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return 0;
+            if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return false;
+        return true;
+    }
 
-        return linkedReturn + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+    internal static bool CanDealCombatDamage(Permanent attacker, Player defender)
+    {
+        var damage = attacker.CombatDamagePower();
+        return damage > 0 && defender.Replacements?.Lessens(
+            new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) != true;
     }
 
     private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>

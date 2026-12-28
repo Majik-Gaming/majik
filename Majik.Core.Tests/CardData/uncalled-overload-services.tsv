@@ -498,8 +498,6 @@ Overlord of the Mistmoors	TriggerManager	Factory:owner/name/args	-	-
 Painful Quandary	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	TriggerManager	Factory:owner/name/args	-	-
 Pashalik Mons	ZoneService	Factory:owner/name/args	-	-
-Patchwork Automaton	ReplacementBus	Factory:owner/name/args	-	-
-Patchwork Automaton	TriggerManager	Factory:owner/name/args	-	-
 Patient Naturalist	TriggerManager	Factory:owner/name/args	-	-
 Pawpatch Recruit	TriggerManager	Factory:owner/name/args	-	-
 Pelt Collector	ContinuousEffectsService	Factory:owner/name/args	-	effect:PeltCollectorTrampleEffect

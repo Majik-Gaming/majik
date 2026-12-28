@@ -119,6 +119,9 @@ public static partial class CastJudge
         return false;
     }
 
+    /// <summary>Whether a flash entry that phases its source away should wait for protection or an imminent untap.</summary>
+    public static bool WaitsForPhasingEntry(GameContext game, ICard card) => PhaseOutPolicy.WaitsForEntry(game, card);
+
     private static bool HasAttackedOpponentDiscount(IReadOnlyList<IAbility> abilities)
     {
         for (var i = 0; i < abilities.Count; i++)
@@ -133,6 +136,7 @@ public static partial class CastJudge
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
         var self = game.Self;
+        if (WaitsForPhasingEntry(game, card)) return false;
         if (!EntryReturnPolicy.WorthCasting(card, self, game) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
         var definition = game.SpellDefinitions?.Invoke(card, self);
@@ -268,10 +272,33 @@ public static partial class CastJudge
         && TurnWatcherHasAim(game, card, definition.Effect, alternative, withoutPayingManaCost)
         && (definition.Effect is not EffectDef.CopyNextInstantOrSorcery
             || CanFollowWithCopyableCast(game, card, alternative, withoutPayingManaCost))
+        && WardPricePolicy.LeavesWhatIsOwed(game, card, alternative, additional, withoutPayingManaCost)
+        && ReachesPastWard(game, card, definition, alternative, additional, withoutPayingManaCost)
         && BorrowingHasAim(game, card, definition)
         && DividedDamagePolicy.HasAim(game, card, definition)
         && SpellCopyPolicy.HasAim(game, card, definition) && (!AimedByXPolicy.Applies(definition)
             || AimedByXPolicy.ChooseX(game, card, definition, alternative, additional, fixedX) is not null);
+
+    // CR 702.21a: a harm that every target of the others' would have countered waits for the mana, or for another target.
+    private static bool ReachesPastWard(GameContext game, ICard card, SpellDefinition definition, IAlternativeCost? alternative,
+        IReadOnlyList<IAdditionalCost>? additional, bool withoutPayingManaCost)
+    {
+        if (definition.Modes.Count > 0 || definition.TargetRequests.Count == 0 || !WardPricePolicy.IsOnTheTable(game)) return true;
+        var self = game.Self;
+        WardPricePolicy.Toll? toll = null;
+        for (var slot = 0; slot < definition.TargetRequests.Count; slot++)
+        {
+            var request = definition.TargetRequests[slot];
+            if (request.MinTargets <= 0
+                || (Harms(definition.Effect, slot) ?? Read(card, request, slot, definition.TargetRequests.Count)) != true) continue;
+            var others = TargetEvaluator.Candidates(request.Spec, game, new TargetChooser(self, card, SourceIsSpell: true))
+                .Where(candidate => IsOf(candidate, self) == false).ToList();
+            if (others.Count == 0) continue;
+            toll ??= WardPricePolicy.Toll.ForCast(game, card, alternative, additional, withoutPayingManaCost);
+            if (others.TrueForAll(toll.IsOutOfReach)) return false;
+        }
+        return true;
+    }
 
     private static bool WorthSacrificingForReturn(GameContext game, ICard card, EffectDef? effect)
     {

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Marauding Brinefang	hash	246b4e518adffe2f	
-Marauding Brinefang	0	-	{5}{U}{U} Creature — Dinosaur 6/7
-Marauding Brinefang	1	-	Ward {3}
+Marauding Brinefang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Creature — Dinosaur 6/7
+Marauding Brinefang	1	family:printed-mana-ward(Ward {3})	Ward {3}
 Marauding Brinefang	2	family:typecycling(Islandcycling;{2})	Islandcycling {2}

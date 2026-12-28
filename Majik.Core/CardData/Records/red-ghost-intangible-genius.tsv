@@ -1,0 +1,6 @@
+card	line	proved by	text
+Red Ghost, Intangible Genius	hash	8807fe87aa8fc92f	
+Red Ghost, Intangible Genius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Human Scientist Villain 2/3
+Red Ghost, Intangible Genius	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Red Ghost, Intangible Genius	2	family:blocking-restriction(unblockable)	Red Ghost can't be blocked.
+Red Ghost, Intangible Genius	3	family:triggered(watched-event;Whenever you draw your second card each turn^ create a 3/3 red Ape Villain creature token with haste.)	Whenever you draw your second card each turn, create a 3/3 red Ape Villain creature token with haste.
