@@ -1,0 +1,6 @@
+card	line	proved by	text
+Archive Dragon	hash	07b6981e678f144c	
+Archive Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon Wizard 4/6
+Archive Dragon	1	family:combat-keyword(flying)	Flying
+Archive Dragon	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Archive Dragon	3	family:scry(you;2;this enters)	When this creature enters, scry 2.

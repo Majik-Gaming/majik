@@ -15,7 +15,7 @@ namespace Majik.Core.CardText.Families;
 /// with the same name as it", CR 201.2a). "Enchanted creature and other creatures that share a creature type with it" is an
 /// Aura's own group (CR 303.4, 205.3m).
 /// <para>One group is an optional "each" or "all", an optional "other", at most one word before the noun (a colour, "artifact",
-/// "snow", "legendary", "attacking", "blocking", "blocked", "equipped", "enchanted" or a size, "1/1"), the noun ("creature",
+/// "snow", "legendary", "historic", "attacking", "blocking", "blocked", "equipped", "enchanted" or a size, "1/1"), the noun ("creature",
 /// "permanent", "creature token", a type and "creature", or a creature type or two; plural without "each"), an optional "you
 /// control" and an optional qualifier: "with" a keyword, keywords joined by "and/or", counters or a power; "named" the card's
 /// own name; "that's a [type] or a [type]" (CR 205.3m). Two groups share one "you control". "Each" makes the subject singular,
@@ -210,6 +210,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
 
     private const string AndNotEnchanted = "that aren't enchanted";
     private const string NotEnchanted = "that isn't enchanted";
+    private const string NotHistoric = "that's not " + HistoricNoun.Word;
+    private const string NoneHistoric = "that aren't " + HistoricNoun.Word;
 
     private static readonly System.Text.RegularExpressions.Regex ManaValueWords = new(
         @"^(?<group>.+) with mana value (?<n>X|\d+) or (?<way>less|greater)$", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
@@ -320,6 +322,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
     private static ObjectFilter? SweepQualifier(string text, bool each, Phrase phrase)
     {
         if (text == (each ? NotEnchanted : AndNotEnchanted)) return !Enchanted;
+        if (text == (each ? NotHistoric : NoneHistoric)) return !ObjectFilter.Historic;
         if (text == (each ? "with no counters on it" : "with no counters on them")) return !ObjectFilter.HasCounters();
         var grammar = Grammar.Engine.Start();
         if (text.StartsWith("without ", StringComparison.Ordinal))
@@ -530,6 +533,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
         if (word == "artifact") return ObjectFilter.Is(CardType.Artifact);
         if (word == "snow") return ObjectFilter.Is(CardSupertype.Snow);
         if (word == "legendary") return ObjectFilter.Is(CardSupertype.Legendary);
+        if (HistoricNoun.Read(word) is { } historic) return historic;
         if (word == "colorless") return TargetPhraseFamily.Colorless;
         if (Size.Match(word) is { Success: true } size
             && Number(size.Groups[1].Value) is { } power && Number(size.Groups[2].Value) is { } toughness)
@@ -669,6 +673,8 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     Fill(ref controller, ControllerPhrase.OpposingPlural); break;
                 case ObjectFilter.Not { A: ObjectFilter.ControlledByYou } when whole && (declaration || sweep):
                     Fill(ref controller, ControllerPhrase.Different); break;
+                case ObjectFilter.Not { A: ObjectFilter.IsHistoricObject } when sweep:
+                    Fill(ref qualifier, each ? NotHistoric : NoneHistoric); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithAttached a } when sweep && a.Equals(Enchanted):
                     Fill(ref qualifier, each ? NotEnchanted : AndNotEnchanted); break;
                 case ObjectFilter.Not { A: ObjectFilter.WithCounters { Kind: null, AtLeast: 1 } } when sweep:
@@ -690,6 +696,7 @@ public sealed class AffectedGroupFamily : INodeFamily<Affected.Each>
                     break;
                 case ObjectFilter.ExactPt pt: Fill(ref mod, $"{pt.Power}/{pt.Toughness}"); break;
                 case ObjectFilter.HasCardType { Type: CardType.Artifact } when !artifact: artifact = true; break;
+                case ObjectFilter.IsHistoricObject: Fill(ref mod, HistoricNoun.Word); break;
                 case ObjectFilter.HasCardSupertype s: Fill(ref mod, s.Supertype.ToString().ToLowerInvariant()); break;
                 case ObjectFilter.HasColor c: Fill(ref mod, c.Color.ToString().ToLowerInvariant()); break;
                 case ObjectFilter.Not when term.Equals(TargetPhraseFamily.Colorless): Fill(ref mod, "colorless"); break;

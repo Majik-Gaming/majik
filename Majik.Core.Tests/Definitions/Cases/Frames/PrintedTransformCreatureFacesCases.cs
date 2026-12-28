@@ -14,11 +14,6 @@ internal static class PrintedTransformCreatureFacesCases
         protected override PrintedMarker Make() => new PrintedMarker(new PrintedKeyword("Trample", null, null));
     }
 
-    internal sealed class PrintedTransformCreatureFacesManaWardCase : NoGeneratedCardYetFrameCase<ManaWard>
-    {
-        protected override ManaWard Make() => new ManaWard(new PrintedKeyword("Ward", "{3}", 3), new CostDef.Mana("{3}"));
-    }
-
     internal sealed class PrintedTransformCreatureFacesPrintedActivationCase : FrameCase<PrintedActivation>
     {
         protected override PrintedActivation Make() => new PrintedActivation(new ActivatedAbilityDef(

@@ -55,6 +55,9 @@ public abstract record ObjectFilter
     /// <summary>Every object.</summary>
     public static ObjectFilter Any { get; } = new AnyObject();
 
+    /// <summary>An artifact, a legendary object or a Saga (CR 700.6).</summary>
+    public static ObjectFilter Historic { get; } = new IsHistoricObject();
+
     public static ObjectFilter Is(CardType type) => new HasCardType(type);
 
     public static ObjectFilter Is(CardSubtype subtype) => new HasCardSubtype(subtype);
@@ -359,6 +362,14 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.Subtypes.Contains(Subtype);
         internal override CharacteristicSet Reads => CharacteristicSet.Subtypes;
+    }
+
+    internal sealed record IsHistoricObject : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            HistoricCharacteristics.Matches(now);
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Supertypes | CharacteristicSet.Subtypes;
     }
 
     internal sealed record HasCardSupertype(CardSupertype Supertype) : ObjectFilter

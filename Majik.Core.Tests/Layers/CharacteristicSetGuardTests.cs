@@ -208,6 +208,7 @@ public sealed class CharacteristicSetGuardTests
         { "chosen creature type", ObjectFilter.OfChosenCreatureType, (int)CharacteristicSet.Subtypes },
         { "subtype", ObjectFilter.Is(CardSubtype.Elf), (int)(CharacteristicSet.Subtypes) },
         { "supertype", ObjectFilter.Is(CardSupertype.Legendary), (int)(CharacteristicSet.Supertypes) },
+        { "historic", ObjectFilter.Historic, (int)TypeLine },
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
         { "permanent mana value at least", ObjectFilter.PermanentManaValueAtLeast(1), (int)CharacteristicSet.ManaCost },
@@ -275,6 +276,7 @@ public sealed class CharacteristicSetGuardTests
         string Select(EffectScope scope) => string.Join(",", selector.Select(scope));
         var observed = filter is ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             ? Read(Select, probePower: 2, sourcePower: 3) | Read(Select, probePower: 3, sourcePower: 3) | Read(Select, probePower: 4, sourcePower: 3)
+            : filter is ObjectFilter.IsHistoricObject ? Read(Select, probeSubtype: CardSubtype.Saga, probeType: CardType.Artifact)
             : Read(Select, probeIsAttachment: filter is ObjectFilter.WithAttached, probeIsExiled: filter is ObjectFilter.ExiledWithIt);
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
@@ -399,7 +401,8 @@ public sealed class CharacteristicSetGuardTests
     /// </summary>
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
         bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
-        int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false)
+        int probeToughness = 2, ManaColor? probeColor = null, CardSubtype? probeSubtype = null, bool probeIsExiled = false,
+        CardType probeType = CardType.Creature)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -426,11 +429,11 @@ public sealed class CharacteristicSetGuardTests
                 CharacteristicSet.Supertypes, CharacteristicSet.Abilities, CharacteristicSet.Controller, CharacteristicSet.ManaCost,
             };
             for (var t = 0; t < toggles.Length; t++)
-                if ((combination & (1 << t)) != 0) row = Changed(row, toggles[t], b, probeIsAttachment, probeSubtype);
+                if ((combination & (1 << t)) != 0) row = Changed(row, toggles[t], b, probeIsAttachment, probeSubtype, probeType);
 
             var now = Answer(row);
             foreach (var characteristic in Each)
-                if (Answer(Changed(row, characteristic, b, probeIsAttachment, probeSubtype)) != now) found |= characteristic;
+                if (Answer(Changed(row, characteristic, b, probeIsAttachment, probeSubtype, probeType)) != now) found |= characteristic;
         }
         return found;
 
@@ -445,13 +448,13 @@ public sealed class CharacteristicSetGuardTests
     /// <summary><paramref name="row"/> with one characteristic changed and the others as they were.</summary>
     private static ObjectCharacteristics Changed(
         ObjectCharacteristics row, CharacteristicSet characteristic, LayerBoard b, bool probeIsAttachment,
-        CardSubtype? probeSubtype = null) =>
+        CardSubtype? probeSubtype = null, CardType probeType = CardType.Creature) =>
         characteristic switch
         {
             CharacteristicSet.Name => row with { Name = row.Name + "!" },
             CharacteristicSet.ManaCost => row with { ManaCost = row.ManaCost + "{W}" },
             CharacteristicSet.Colors => row with { Colors = Toggled(row.Colors, ManaColor.Red) },
-            CharacteristicSet.Types => row with { Types = Toggled(row.Types, CardType.Creature) },
+            CharacteristicSet.Types => row with { Types = Toggled(row.Types, probeType) },
             CharacteristicSet.Subtypes => row with { Subtypes = Toggled(row.Subtypes, probeSubtype ?? (probeIsAttachment ? CardSubtype.Aura : CardSubtype.Elf)) },
             CharacteristicSet.Supertypes => row with { Supertypes = Toggled(row.Supertypes, CardSupertype.Legendary) },
             CharacteristicSet.Abilities => row with

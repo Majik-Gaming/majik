@@ -90,7 +90,7 @@ internal static partial class TriggeredLineGames
             switch (adjective)
             {
                 case "": break;
-                case "artifact":
+                case "artifact" or "historic":
                     if (counted) definition.WithType(CardType.Artifact);
                     break;
                 case "creature" when noun == "token": break;

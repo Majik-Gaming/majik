@@ -440,6 +440,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (word == "commander") return new ObjectFilter.IsCommander();
         if (word == "token") return ObjectFilter.Token;
         if (word == "permanent") return ObjectFilter.Any;
+        if (HistoricNoun.Read(word) is { } historic) return historic;
         if (word == "colorless") return Colorless;
         if (word == "multicolored") return ObjectFilter.Multicolored;
         if (word == "monocolored") return ObjectFilter.Monocolored;
@@ -502,6 +503,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         {
             ObjectFilter.Or or => WriteUnion(or),
             ObjectFilter.HasCardType type => type.Type.ToString().ToLowerInvariant(),
+            ObjectFilter.IsHistoricObject => HistoricNoun.Word,
             ObjectFilter.HasCardSupertype type => type.Supertype.ToString().ToLowerInvariant(),
             ObjectFilter.HasCardSubtype type => SubtypeWord(type.Subtype),
             ObjectFilter.Not { A: ObjectFilter.HasCardSubtype sub } => "non-" + WriteFilter(sub),

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Blue Marvel, Adam Brashear	hash	b76a533221046575	
+Blue Marvel, Adam Brashear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Human Scientist Hero 3/5
+Blue Marvel, Adam Brashear	1	family:combat-keyword(flying)	Flying
+Blue Marvel, Adam Brashear	2	family:printed-mana-ward(Ward {2})	Ward {2}
+Blue Marvel, Adam Brashear	3	family:triggered(watched-event;Whenever you draw your second card each turn^ put a +1/+1 counter on ~.)	Whenever you draw your second card each turn, put a +1/+1 counter on Blue Marvel.

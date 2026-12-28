@@ -94,6 +94,7 @@ public sealed class CountedAmountsInAGameTests
         ["Wintermoor Commander"] = (2, 1),          // itself
         ["Battle Squadron"] = (8, 8),               // Alice's seven creatures and itself
         ["Braulios of Pheres Band"] = (3, 3),       // Alice's three lands
+        ["Harmonious Grovestrider"] = (3, 3),      // Alice's three lands
         ["Lt. Arex, Ever-Adapting"] = (3, 3),       // Alice's three differently named lands
         ["Cantivore"] = (2, 2),                     // a Pacifism in two graveyards
         ["Cognivore"] = (2, 2),                     // a Shock in two graveyards
