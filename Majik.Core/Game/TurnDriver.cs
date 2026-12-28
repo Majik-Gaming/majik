@@ -549,6 +549,7 @@ public sealed class TurnDriver
         // Beginning phase (CR 501-504: Untap, Upkeep, Draw).
         SetTurnState(PhaseStateType.TurnBeginning);
         var extra = Majik.Core.Effects.UntapStepRestrictions.TakeAdditionalSteps(activePlayer);
+        List<Permanent>? lastUntapPermanents = null;
         for (var step = 0; step <= extra; step++)
         {
             // CR 500.11, 702.26m. A skipped step doesn't begin or consume returns.
@@ -559,14 +560,16 @@ public sealed class TurnDriver
             var mark = Majik.Core.Effects.UntapStepRestrictions.NextUntapMark;
             SetPhase(StepStateType.Untap);
             UntapPhasing.Apply(activePlayer, _players,
-                Majik.Core.Effects.UntapStepRestrictions.TakeDepartedReturnSeats());
+                Majik.Core.Effects.UntapStepRestrictions.TakeDepartedReturnSeats(), _continuousEffects);
             CheckDayNightUntapTransition();
-            await UntapStep(activePlayer, mark, ct).ConfigureAwait(false);
+            lastUntapPermanents = activePlayer.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
+            await UntapStep(activePlayer, lastUntapPermanents, mark, ct).ConfigureAwait(false);
         }
 
         // CR 302.6. Reset for the turn even if the untap step was skipped.
         // Returned permanents have been continuously controlled while phased out.
-        var present = activePlayer.Zones.Battlefield.CardsView;
+        IReadOnlyList<ICard> present = lastUntapPermanents is not null
+            ? lastUntapPermanents : activePlayer.Zones.Battlefield.CardsView;
         for (var i = 0; i < present.Count; i++)
             if (present[i] is Permanent permanent) permanent.ResetTurnState();
 
@@ -912,9 +915,8 @@ public sealed class TurnDriver
         _eventBus?.Publish(new Majik.Core.Events.PhaseStateChangedEvent(previous, turnState));
     }
 
-    private async Task UntapStep(Player active, long mark, CancellationToken ct)
+    private async Task UntapStep(Player active, IReadOnlyList<Permanent> permanents, long mark, CancellationToken ct)
     {
-        var permanents = active.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
         var step = Majik.Core.Effects.UntapStepRestrictions.DetermineUntapStep(active, mark);
 
         // CR 502.3. Determine which of the active player's permanents would untap
@@ -946,7 +948,6 @@ public sealed class TurnDriver
         candidates.AddRange(step.ExtraUntaps());
         Majik.Core.Primitives.Fx.UntapTogether(candidates, _continuousEffects);
         Majik.Core.Effects.UntapStepRestrictions.UntapStepHappened(step);
-
     }
 
     private static void AdvanceSagas(Player active)

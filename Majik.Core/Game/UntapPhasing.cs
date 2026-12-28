@@ -13,9 +13,10 @@ internal static class UntapPhasing
     internal const string Keyword = "Phasing";
 
     // Returns the number of retained entries examined.
-    internal static int Apply(Player active, IReadOnlyList<Player> seats, IReadOnlySet<Guid>? departedReturnSeats)
+    internal static int Apply(Player active, IReadOnlyList<Player> seats, IReadOnlySet<Guid>? departedReturnSeats,
+        ContinuousEffectsService? effects)
     {
-        var addedPhasing = CouldAddPhasing(active.Game?.Services.Effects);
+        var addedPhasing = CouldAddPhasing(effects);
         List<Permanent>? outgoing = null;
         List<Permanent>? incoming = null;
         var inspected = 0;

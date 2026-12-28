@@ -1,4 +1,8 @@
+using System.Threading.Channels;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
@@ -7,13 +11,16 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests;
 
-public sealed class PhasingInTheUntapStepTests
+public sealed class PhasingInTheUntapStepTests(ITestOutputHelper output)
 {
     [Theory]
     [InlineData(2)]
@@ -243,5 +250,203 @@ public sealed class PhasingInTheUntapStepTests
         Assert.Same(expected, Assert.Single(starts, e => e.TurnNumber == returnTurn).Player);
         Assert.Equal(skipFirst ? seats + 1 : seats, returnTurn);
         Assert.True(creature.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PhasingUsesTheCopiedKeywordAndHonorsAbilityRemoval(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var original = (Permanent)game.Place(game.Bob, "Hill Giant");
+        original.AddAbility(new KeywordAbility(UntapPhasing.Keyword, original, game.Bob));
+        var copy = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, original);
+        var stripped = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        stripped.AddAbility(new KeywordAbility(UntapPhasing.Keyword, stripped, game.Alice));
+        game.Services.Effects.Register(AbilityEffects.LoseAll(stripped));
+        var departures = game.Record<PermanentPhasedOutEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(copy, Assert.Single(Assert.Single(departures).Permanents));
+        Assert.True(copy.IsPhasedOut);
+        Assert.True(stripped.IsPresentOnBattlefield);
+        Assert.True(original.IsPresentOnBattlefield);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AReturningLandDoesNotCauseLandfall(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        game.Enter(game.Alice, "Tireless Tracker");
+        PhaseGroups.Apply([land], []);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.True(land.IsPresentOnBattlefield);
+        Assert.DoesNotContain(game.Alice.Zones.Battlefield.CardsView, IsClue);
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView, IsClue);
+
+        static bool IsClue(ICard card) => CurrentCharacteristics.HasSubtype(card, Majik.Core.Cards.Types.CardSubtype.Clue);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AReturningCreatureOnlyJoinsEffectsThatStillSelectNewObjects(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var creature = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        PhaseGroups.Apply([creature], []);
+        game.Services.Effects.Register(PtEffects.PumpUntilEndOfTurn(creature, 5, 5));
+        game.Enter(game.Alice, "Glorious Anthem");
+        var powerAtUpkeep = 0;
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            powerAtUpkeep = creature.Power;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(3, powerAtUpkeep);
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task AReturnDueAfterASkippedUntapStaysDueInAFork(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        var deck = new TestSeat(Deck: ["Plains", "Plains"]);
+        using var game = new TestGame(deck, deck, deck, dave: seats == 4 ? deck : null);
+        var leaving = game.Players[seats - 2];
+        var successor = game.Players[seats - 1];
+        var creature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.GainUntilEndOfTurn(creature, leaving));
+        PhaseGroups.Apply([creature], []);
+        game.Services.Effects.ExpireEndOfTurn();
+        var conceded = game.Game.ConcedeWhenNextChecked(leaving);
+        await game.ResolveAsync();
+        await conceded;
+        UntapStepRestrictions.SkipNextStep(successor);
+        await game.PlayOnAsync(game.Alice, 1, seats - 1);
+        Assert.True(creature.IsPhasedOut);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(70),
+            _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        var clone = Assert.IsAssignableFrom<Permanent>(fork.Game.TryGetRetained(creature.Ref));
+        await fork.ResumeAsync(PhaseStateType.PostCombatMain, fork.State.Players[seats - 1], seats - 1, seats);
+
+        Assert.True(clone.IsPresentOnBattlefield);
+        Assert.True(creature.IsPhasedOut);
+    }
+
+    [Theory]
+    [InlineData(2, 0)]
+    [InlineData(2, 1)]
+    [InlineData(2, 100)]
+    [InlineData(4, 0)]
+    [InlineData(4, 1)]
+    [InlineData(4, 100)]
+    public void AnOrdinaryUntapAddsNoAllocationsToAnEqualPosition(int seats, int permanents)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(seed: 71);
+        for (var i = 0; i < permanents; i++)
+        {
+            var own = (Permanent)game.Place(game.Alice, "Forest");
+            var opponent = (Permanent)game.Place(game.Bob, "Island");
+            if (i == 0) CopyEffects.RegisterCopy(game.Services.Effects, own, opponent);
+        }
+        game.Place(game.Bob, "Glorious Anthem");
+        var before = Fingerprint();
+        UntapPhasing.Apply(game.Alice, game.Players, null, game.Services.Effects);
+
+        var allocatedAt = GC.GetAllocatedBytesForCurrentThread();
+        var inspected = UntapPhasing.Apply(game.Alice, game.Players, null, game.Services.Effects);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - allocatedAt;
+
+        Assert.Equal(before, Fingerprint());
+        Assert.Equal(permanents, inspected);
+        Assert.Equal(0, allocated);
+        output.WriteLine($"{seats} seats, {inspected} retained entries read, {allocated} bytes allocated.");
+
+        string Fingerprint() => StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ReplayRecreatesTheSameGroupBeforeAndAfterItsUntapStep(int seats)
+    {
+        const int seed = 52;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var cancellation = new CancellationTokenSource();
+        using var original = Position();
+        var host = (Permanent)Assert.Single(original.Alice.Zones.Battlefield.CardsView);
+        var equipment = (Permanent)Assert.Single(original.Bob.Zones.Battlefield.CardsView);
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = original.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await original.StartFullGameAsync(firstPlayerSlot: 1, maxTurns: seats, rng: new GameRandom(seed), ct: cancellation.Token);
+
+        var savedWhileAway = false;
+        while (true)
+        {
+            var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+            if (prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) && savedWhileAway != host.IsPhasedOut)
+            {
+                using var replay = await GameFacade.FromSnapshot(original.SaveSnapshot(), Position, ct: cancellation.Token)
+                    .WaitAsync(HangGuard.Bound);
+                var copy = Assert.IsAssignableFrom<Permanent>(replay.Game.TryGetRetained(host.Ref));
+                var gear = Assert.IsAssignableFrom<Permanent>(replay.Game.TryGetRetained(equipment.Ref));
+                Assert.Equal(host.Phasing, copy.Phasing);
+                Assert.Equal(equipment.Phasing, gear.Phasing);
+                Assert.Same(copy, gear.RetainedAttachedTo);
+                Assert.Equal(Fingerprint(original), Fingerprint(replay));
+
+                if (savedWhileAway)
+                {
+                    Assert.Same(copy, gear.AttachedTo);
+                    Assert.False(copy.IsTapped);
+                    Assert.Equal(1, copy.Counters.Count(CounterType.PlusOnePlusOne));
+                    break;
+                }
+                savedWhileAway = true;
+            }
+
+            await original.SubmitAsync(SnapshotReplayTests.NextCommand(original, prompt) with { PlayerId = prompt.PlayerId })
+                .WaitAsync(HangGuard.Bound);
+        }
+        cancellation.Cancel();
+
+        GameFacade Position()
+        {
+            var alice = new Seat(Battlefield: ["Grizzly Bears"]);
+            var bob = new Seat(Battlefield: ["Bonesplitter"]);
+            var table = seats == 2 ? LiveTable.Create(alice, bob) : LiveTable.Create(alice, bob, new Seat(), new Seat());
+            var creature = (Permanent)Assert.Single(table.Alice.Zones.Battlefield.CardsView);
+            var gear = (Permanent)Assert.Single(table.Bob.Zones.Battlefield.CardsView);
+            gear.AttachTo(creature);
+            creature.Tap();
+            creature.Counters.Add(CounterType.PlusOnePlusOne);
+            table.Facade.EventBus.Subscribe<TurnStartedEvent>(e =>
+            {
+                if (e.TurnNumber == 1) PhaseGroups.Apply([creature], []);
+            });
+            return table.Facade;
+        }
+
+        static string Fingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
     }
 }

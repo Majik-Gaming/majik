@@ -166,24 +166,24 @@ public class UntapStaxTests : IDisposable
         SeedLibrary(_alice, 4);
         SeedLibrary(_bob, 4);
         var driver = NewDriver();
-        var turn = 2;
-        await CheckBothUntaps(tapped: true);
+        aliceBear.Tap();
+        bobBear.Tap();
+        await driver.RunTurnAsync(_alice, turnNumber: 2);
+        await driver.RunTurnAsync(_bob, turnNumber: 3);
+        aliceBear.IsTapped.Should().BeTrue();
+        bobBear.IsTapped.Should().BeTrue();
 
-        source.SetPhasedStatus(new(_alice.Id));
-        await CheckBothUntaps(tapped: false);
+        PhaseGroups.Apply([source], []);
+        await driver.RunTurnAsync(_bob, turnNumber: 4);
+        source.IsPhasedOut.Should().BeTrue();
+        bobBear.IsTapped.Should().BeFalse();
 
-        source.SetPhasedStatus(null);
-        await CheckBothUntaps(tapped: true);
-
-        async Task CheckBothUntaps(bool tapped)
-        {
-            if (!aliceBear.IsTapped) aliceBear.Tap();
-            if (!bobBear.IsTapped) bobBear.Tap();
-            await driver.RunTurnAsync(_alice, turn++);
-            aliceBear.IsTapped.Should().Be(tapped);
-            await driver.RunTurnAsync(_bob, turn++);
-            bobBear.IsTapped.Should().Be(tapped);
-        }
+        await driver.RunTurnAsync(_alice, turnNumber: 5);
+        source.IsPhasedOut.Should().BeFalse();
+        aliceBear.IsTapped.Should().BeTrue();
+        bobBear.Tap();
+        await driver.RunTurnAsync(_bob, turnNumber: 6);
+        bobBear.IsTapped.Should().BeTrue();
     }
 
     [Fact]
