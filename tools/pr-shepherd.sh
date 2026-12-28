@@ -408,7 +408,8 @@
 # the wake was given. The wake and held conflict records survive restarts. track:<pr>
 # (seen held), over:<pr> (reported merged or closed), open:<pr> (seen open
 # again), ready:<pr>:<sha>, contract:<pr>:<sha>, draft-red:<pr>:<sha> and draft-conflict:<pr>:<sha>
-# (reported), still-working:<pr>:<sha> (a builder's line left in, said once), watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
+# (reported), still-working:<pr>:<sha> (a builder's line left in, said once),
+# watch:limit-since, watch:limit-until and watch:limit-over (a pause: when it
 # began, when the next read is allowed, when reads worked again), review-started:<pr>
 # (the review comment's creation time), reviewed:<pr> (legacy observation time), enqueued:<pr>:<sha>
 # and approval-note:<reason>:<pr>:<sha> (an approved head enqueued, or said not to be),
