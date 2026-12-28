@@ -9,7 +9,6 @@ namespace Majik.Core.Game.Casting;
 
 /// <summary>CR 400.7, 401.4, 608.2g, 614.6. Offers spells from the actual results of a library exile.
 /// The caller supplies the price and spell constraints, cast limit, and any library that receives the rest.</summary>
-[CastsWhileResolving]
 internal static class ExiledCastBatch
 {
     internal static async ValueTask ResolveAsync(ResolutionContext resolution, ZoneService zones,

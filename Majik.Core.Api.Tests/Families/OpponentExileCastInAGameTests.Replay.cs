@@ -7,7 +7,6 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
-using Majik.Core.Spells;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -117,8 +116,14 @@ public sealed partial class OpponentExileCastInAGameTests
         var target = live.Seats[^1];
         var casts = new List<SpellCastEvent>();
         live.EventBus.Subscribe<SpellCastEvent>(casts.Add);
-        table.ChoiceAnswer = prompt => IsCastChoice(prompt) ? Select(prompt, cast: true) : null;
-        table.CancelAt = prompt => prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand));
+        var castOffered = false;
+        table.ChoiceAnswer = prompt =>
+        {
+            if (!IsCastChoice(prompt)) return null;
+            castOffered = true;
+            return Select(prompt, cast: true);
+        };
+        table.CancelAt = prompt => castOffered && prompt.ExpectedKinds.Contains(nameof(ChooseTargetsCommand));
         var returned = new List<ICard>();
         live.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(move =>
         {
@@ -139,7 +144,13 @@ public sealed partial class OpponentExileCastInAGameTests
         var mine = new Seat(Battlefield: [Uhura, "Forest", "Island", "Mountain", "Plains"]);
         var target = new Seat(Library: [.. Enumerable.Repeat(name, 18)], Wastes: 0);
         var table = seats == 2 ? LiveTable.Create(mine, target) : LiveTable.Create(mine, new Seat(), new Seat(), target);
-        table.PreferTargets.Add(table.Facade.Seats[^1].Id);
+        table.TargetAnswer = prompt =>
+        {
+            if (prompt.PlayerCandidates is not { Count: > 0 } candidates) return null;
+            Assert.DoesNotContain(candidates, candidate => candidate.Id == table.Alice.Id);
+            Assert.Equal(seats - 1, candidates.Count);
+            return new ChooseTargetsCommand([table.Facade.Seats[^1].Id]);
+        };
         table.Seed = Seed;
         table.KeepOpeningHands = true;
         return table;

@@ -37,11 +37,17 @@ public sealed partial class OpponentExileCastInAGameTests
         game.Place(game.Alice, "Forest");
         game.SetTurn(foe, StepStateType.End);
         var casts = game.Record<SpellCastEvent>();
-        game.Script(game.Alice).QueueChoice(options => [Assert.Single(options)]);
-        if (name != "Bala Ged Recovery // Bala Ged Sanctuary")
-            game.Script(game.Alice).QueueTargets([name == "Wear // Tear" ? anthem : foe]);
-        else
-            game.Script(game.Alice).QueueTargets([game.Place(game.Alice, "Forest", ZoneType.Graveyard)]);
+        var target = name switch
+        {
+            "Wear // Tear" => (object)anthem,
+            "Bala Ged Recovery // Bala Ged Sanctuary" => game.Place(game.Alice, "Forest", ZoneType.Graveyard),
+            _ => foe,
+        };
+        game.Script(game.Alice).QueueChoice(options =>
+        {
+            game.Script(game.Alice).QueueTargets([target]);
+            return [Assert.Single(options)];
+        });
 
         Assert.True(await Activate(game, source, foe));
         await game.ResolveAsync();
@@ -114,8 +120,8 @@ public sealed partial class OpponentExileCastInAGameTests
             Assert.All(game.Players, viewer => Assert.True(SeatCardView.Of(viewer, opt).MayKnowFace));
             if (!returned) return [];
             var reference = opt.Ref;
-            game.Leave(opt, ZoneType.Graveyard);
-            game.Leave(opt, ZoneType.Exile);
+            game.Services.Zones.MoveCard(opt, ZoneType.Exile, ZoneType.Graveyard);
+            game.Services.Zones.MoveCard(opt, ZoneType.Graveyard, ZoneType.Exile);
             Assert.NotEqual(reference, opt.Ref);
             return [opt];
         });
@@ -138,7 +144,8 @@ public sealed partial class OpponentExileCastInAGameTests
         using var game = Table(seats);
         var foe = game.Players[^1];
         var source = (Permanent)game.Place(game.Alice, Uhura);
-        foreach (var card in foe.Zones.Library.CardsView.ToArray()) game.Leave(card, ZoneType.Graveyard);
+        foreach (var card in foe.Zones.Library.CardsView.ToArray())
+            game.Services.Zones.MoveCard(card, ZoneType.Library, ZoneType.Graveyard);
         if (cards > 0) PutOnTop(game, foe, "Forest");
         foreach (var name in new[] { "Forest", "Island" }.Take(lands)) game.Place(game.Alice, name);
         var moves = game.Record<CardMovedEvent>();
@@ -244,9 +251,12 @@ public sealed partial class OpponentExileCastInAGameTests
         var vines = PutOnTop(game, foe, "Vines of Vastwood");
         game.Place(game.Alice, "Forest");
         game.AddMana(game.Alice, "G");
-        game.Script(game.Alice).QueueChoice(_ => [vines]);
+        game.Script(game.Alice).QueueChoice(_ =>
+        {
+            game.Script(game.Alice).QueueTargets([bear]);
+            return [vines];
+        });
         game.Script(game.Alice).QueueMode(kick ? 1 : 0);
-        game.Script(game.Alice).QueueTargets([bear]);
 
         Assert.True(await Activate(game, source, foe));
         await game.ResolveAsync();

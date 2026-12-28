@@ -7,7 +7,7 @@ using Majik.Core.StateMachine;
 namespace Majik.Core.Players.Agents;
 
 /// <summary>Spend mana on a resolving exile and cast after combat or at the opponent's end step.
-    /// Only public counts inform the activation (CR 401.2–3).</summary>
+/// Only public counts inform the activation (CR 401.2–3).</summary>
 public static class ExiledCastActivationPolicy
 {
     public static bool? Worth(IActivatedAbility ability, GameContext game)

@@ -2,10 +2,10 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -51,6 +51,8 @@ public sealed partial class OpponentExileCastInAGameTests
         game.Place(you, "Forest");
         var moves = game.Record<CardMovedEvent>();
         var casts = game.Record<SpellCastEvent>();
+        var decisions = new DecisionLog();
+        decisions.Attach(game.Game);
         game.Script(you).QueueChoice(options =>
         {
             Assert.Same(draw, options[0]);
@@ -65,6 +67,7 @@ public sealed partial class OpponentExileCastInAGameTests
         game.Place(you, "Mountain");
         await game.ResolveAsync();
 
+        Assert.Single(decisions.Entries, entry => entry.Decision.Context.Reason == DecisionReason.CastOffer);
         var announcement = Assert.Single(casts);
         Assert.Same(draw, announcement.Spell.Card);
         Assert.Same(you, announcement.Spell.Controller);
