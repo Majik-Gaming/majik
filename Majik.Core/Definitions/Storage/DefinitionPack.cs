@@ -105,6 +105,10 @@ internal sealed class DefinitionPack
     internal CardDefinition DefinitionAt(int slot, string name) =>
         (Volatile.Read(ref _definitions[slot]) ?? Publish(slot, ReadRow(_index.Span, slot), name)).Value;
 
+    /// <summary>Whether this is the pack's own instance. One that nobody has read yet can't be.</summary>
+    internal bool HasPublished(int slot, CardDefinition definition) =>
+        Volatile.Read(ref _definitions[slot]) is { IsValueCreated: true } published && ReferenceEquals(published.Value, definition);
+
     // UTF-8 byte order is Unicode scalar order. Compare without encoding/allocating the lookup string.
     private static int CompareName(ReadOnlySpan<char> name, ReadOnlySpan<byte> utf8)
     {

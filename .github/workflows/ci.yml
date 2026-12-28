@@ -187,7 +187,9 @@ jobs:
         if: matrix.leg == 'other'
         # #4925 — tools/pr-refresh.sh against a throwaway repository, and that
         # it still knows every generated table and generator test.
-        run: tools/pr-refresh.tests.sh
+        run: |
+          tools/pr-refresh.tests.sh
+          tools/migrate-definitions.tests.sh
 
       - name: Remote test client
         if: matrix.leg == 'other'

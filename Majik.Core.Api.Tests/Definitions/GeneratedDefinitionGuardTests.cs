@@ -123,10 +123,15 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var classes = GeneratedCardInventory.Entries;
         classes.Should().NotBeEmpty("a guard over no card proves nothing");
 
-        Directory.EnumerateFiles(folder).Select(Path.GetFileName)
-            .Where(file => file!.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+        var files = Directory.EnumerateFiles(folder).Select(path => Path.GetFileName(path)!)
+            .Where(file => file.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
                 || file.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase))
-            .Order(StringComparer.Ordinal).Should()
+            .Order(StringComparer.Ordinal).ToList();
+        // A branch from before a format switch often merges without a conflict, so this is where it is stopped.
+        var suffix = GeneratedDefinitionTestFiles.FileName("");
+        files.Where(file => !file.EndsWith(suffix, StringComparison.Ordinal)).Should().BeEmpty(
+            $"the generated definitions are {suffix} files; convert the branch as docs/reference/definition-cutover.md says");
+        files.Should()
             .Equal(classes.Select(c => GeneratedDefinitionTestFiles.FileName(c.ClassKey)).Order(StringComparer.Ordinal), Command);
     }
 
