@@ -1,4 +1,4 @@
 card	line	proved by	text
 Borrowed Time	hash	2f3598cf28effff8	
-Borrowed Time	0	-	{2}{W} Enchantment
-Borrowed Time	1	-	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Borrowed Time	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Borrowed Time	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

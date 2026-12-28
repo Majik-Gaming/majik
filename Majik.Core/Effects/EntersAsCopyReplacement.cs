@@ -115,8 +115,9 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
                         ? BotIntent.EntersAsCopy
                         : BotIntent.None,
             },
-            _line.Except.CountedSize is { } size
-                ? new CountedChoices(candidates, (Permanent)_card, size) : candidates,
+            _line.Except.CountedSize is not null || _card is Permanent { PrintedPowerToughness: { Toughness: > 0 } } body
+                && CurrentCharacteristics.HasType(body, CardType.Creature)
+                ? new ScoredChoices(candidates, (Permanent)_card, _line.Except) : candidates,
             Optional: true)
         {
             // A seat that does not answer takes the first one rather than none.
@@ -124,10 +125,10 @@ public sealed class EntersAsCopyReplacement : ICopyEntryReplacement
         };
 
     // The bot needs the proposed size, but a person answers the same optional card prompt.
-    internal sealed class CountedChoices(IReadOnlyList<ICard> cards, Permanent entrant, Quantity size) : IReadOnlyList<ICard>
+    internal sealed class ScoredChoices(IReadOnlyList<ICard> cards, Permanent entrant, CopyExceptions exceptions) : IReadOnlyList<ICard>
     {
         public Permanent Entrant { get; } = entrant;
-        public Quantity Size { get; } = size;
+        public CopyExceptions Exceptions { get; } = exceptions;
 
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];

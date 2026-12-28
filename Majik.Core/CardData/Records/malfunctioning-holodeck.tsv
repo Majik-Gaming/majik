@@ -1,0 +1,5 @@
+card	line	proved by	text
+Malfunctioning Holodeck	hash	1622edfcd854cfcd	
+Malfunctioning Holodeck	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact
+Malfunctioning Holodeck	1	family:printed-mana-ward(Ward {2})	Ward {2}
+Malfunctioning Holodeck	2	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this artifact enters, exile target nonland permanent an opponent controls until this artifact leaves the battlefield.

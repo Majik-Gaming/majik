@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seam Rip	hash	37ad6c7f7ecf46c6	
+Seam Rip	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment
+Seam Rip	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls with mana value 2 or less until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls with mana value 2 or less until this enchantment leaves the battlefield.

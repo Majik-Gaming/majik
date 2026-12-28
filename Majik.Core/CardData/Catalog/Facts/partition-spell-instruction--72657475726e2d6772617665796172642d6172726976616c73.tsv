@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+spell-instruction	return-graveyard-arrivals	Baseline	passed	ReturnGraveyardArrivalsProofTests.Baseline	-
+spell-instruction	return-graveyard-arrivals	ControlChange	passed	ReturnGraveyardArrivalsProofTests.AnotherPlayersSpellCard	-
+spell-instruction	return-graveyard-arrivals	LastKnownInformation	passed	ReturnGraveyardArrivalsProofTests.CounteredAndCastAgain	-
+spell-instruction	return-graveyard-arrivals	ThreeSeats	passed	ReturnGraveyardArrivalsProofTests.ThreeSeats	-
+spell-instruction	return-graveyard-arrivals	Replacement	passed	ReturnGraveyardArrivalsProofTests.ExileInsteadOfGraveyard	-
+spell-instruction	return-graveyard-arrivals	Copy	passed	ReturnGraveyardArrivalsProofTests.EachSpellUsesItsController	-

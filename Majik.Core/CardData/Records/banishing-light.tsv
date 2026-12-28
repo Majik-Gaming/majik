@@ -1,4 +1,4 @@
 card	line	proved by	text
 Banishing Light	hash	cc6e003edc204c58	
-Banishing Light	0	-	{2}{W} Enchantment
-Banishing Light	1	-	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Banishing Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Banishing Light	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.

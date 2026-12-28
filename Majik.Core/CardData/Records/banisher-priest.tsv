@@ -1,0 +1,4 @@
+card	line	proved by	text
+Banisher Priest	hash	223fd2c7723b674f	
+Banisher Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Cleric 2/2
+Banisher Priest	1	family:triggered(watched-event;When ~ enters^ exile target creature an opponent controls until ~ leaves the battlefield.)	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.

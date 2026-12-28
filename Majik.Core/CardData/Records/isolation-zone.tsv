@@ -1,0 +1,4 @@
+card	line	proved by	text
+Isolation Zone	hash	c52d0ea217758da2	
+Isolation Zone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Enchantment
+Isolation Zone	1	family:triggered(watched-event;When ~ enters^ exile target creature or enchantment an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target creature or enchantment an opponent controls until this enchantment leaves the battlefield.

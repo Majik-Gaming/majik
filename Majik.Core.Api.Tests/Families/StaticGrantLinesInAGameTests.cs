@@ -127,9 +127,10 @@ public sealed class StaticGrantLinesInAGameTests
             if (IsAttackFight(quote)) await AttacksAndFights(game, table.You, table.Foe, mine, card, name);
             else if (IsSelfTap(quote))
                 (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
+            else if (IsEntryExile(quote)) await EntersAndExiles(game, table.You, table.Foe, mine, card, name, parts.Subject);
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
 
-            game.Leave(card, ZoneType.Graveyard);
+            if (card.IsPresentOnBattlefield) game.Leave(card, ZoneType.Graveyard);
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
         }
@@ -360,6 +361,34 @@ public sealed class StaticGrantLinesInAGameTests
 
     internal static bool IsSelfTap(string quote) =>
         quote.StartsWith(BecomesTappedEventGame.Self + ", ", StringComparison.Ordinal);
+
+    private static bool IsEntryExile(string quote) =>
+        quote.StartsWith("When this creature enters, you may exile target creature an opponent controls until ", StringComparison.Ordinal)
+        && quote.EndsWith(" leaves the battlefield.", StringComparison.Ordinal);
+
+    // CR 201.5a, 610.3: the grant gives the duration to the entrant. Removing the granter ends the grant,
+    // and the exiled card returns when the entrant itself leaves.
+    private static async Task EntersAndExiles(TestGame game, Player you, Player foe, Permanent oldBearer,
+        Permanent granter, string name, string subject)
+    {
+        var victim = game.Place(foe, "Grizzly Bears");
+        var entrant = GroupBearer(game, you, subject);
+        game.Leave(entrant, ZoneType.Hand);
+        var triggers = game.Services.Triggers;
+        triggers.Withdraw(triggers.QueuedSince(0));
+        game.Script(you).QueueTargets([victim]);
+        game.Script(you).QueueYesNo(true);
+        game.MoveOntoBattlefield(you, entrant);
+        await game.ResolveAsync();
+        victim.Zone.Should().Be(ZoneType.Exile);
+
+        game.Leave(granter, ZoneType.Graveyard);
+        oldBearer.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant has ended");
+        victim.Zone.Should().Be(ZoneType.Exile);
+        game.Leave(entrant, ZoneType.Graveyard);
+        victim.Zone.Should().Be(ZoneType.Battlefield);
+        victim.Controller.Should().BeSameAs(foe);
+    }
 
     // The bearer attacks, its controller takes the offer, and it and the granter deal each other damage (CR 701.14a).
     internal static async Task AttacksAndFights(TestGame game, Core.Players.Player you, Core.Players.Player foe,

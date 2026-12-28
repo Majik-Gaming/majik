@@ -45,6 +45,9 @@ public sealed partial class CostModifierFamily
         return null;
     }
 
+    internal static CostModifierDef? ReadDomainReduction(string line) =>
+        ReadZoneReduction(line) is { Amount: CostAmount.BasicLandTypes } frame ? frame : null;
+
     // The fallback/template route only consumes the two proved draw spells' cost paragraphs.
     private static CostModifierDef? ReadDrawReduction(string line) =>
         line is HumanAndNonHuman or Otter ? ReadZoneReduction(line) : null;

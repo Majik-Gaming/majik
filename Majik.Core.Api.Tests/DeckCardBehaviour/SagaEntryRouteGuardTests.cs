@@ -1,10 +1,16 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -51,6 +57,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Copy Enchantment"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAsItEnters_AsksForItsChapter),
         ["Mirrormade"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAsItEnters_AsksForItsChapter),
         ["Extravagant Replication"] = nameof(ReadAheadEntryInAGameTests.ASagaCopiedAtUpkeep_AsksForItsChapter),
+        ["Faith's Reward"] = nameof(GraveyardReturnReadAheadInAGameTests.AReturningSagaAsksForItsChapter),
         ["Flicker"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Flicker of Fate"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         [CopyTriggeringCastInAGameTests.CardName] = nameof(CopyTriggeringCastInAGameTests.ACopiedBlinkAsksForTheSagasReadAheadChapter),
@@ -74,6 +81,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Obzedat's Aid"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Profound Journey"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Rescue Skiff"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Second Sunrise"] = nameof(GraveyardReturnReadAheadInAGameTests.AReturningSagaAsksForItsChapter),
         ["Selvala's Stampede"] = nameof(VoteSpellInAGameTests.AnEnchantmentPutInFromHandMakesItsEntryChoice),
         ["Sheltered by Ghosts"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
@@ -131,14 +139,35 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     public void EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved()
     {
         var repo = EmbeddedCardRepository.Shared;
-        var names = repo.Search(null, false, int.MaxValue).Where(c => Texts(c).Any(Reaches)).Select(c => c.Name).ToArray();
+        var candidates = repo.Search(null, false, int.MaxValue).Where(c => Texts(c).Any(Reaches)).ToArray();
+        var names = candidates.Select(c => c.Name).ToArray();
         var refused = CardPlayability.RefusedIn(names, repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         var playable = names.Where(n => !refused.Contains(n)).Order(StringComparer.Ordinal).ToArray();
         output.WriteLine(string.Join("; ", playable));
 
-        playable.Should().BeEquivalentTo(AwaitedRoutes.Keys.Concat(HarmlessText.Keys),
+        var recorded = AwaitedRoutes.Keys.Concat(HarmlessText.Keys).ToHashSet(StringComparer.Ordinal);
+        var newRoutes = candidates.Where(row => !refused.Contains(row.Name) && !recorded.Contains(row.Name));
+        NamedDeckBuild.Visit(newRoutes, (row, canonical, card, _) =>
+        {
+            // Both typed exile shapes use the awaited departure batch (CR 610.3, 702.155). Verify every relevant
+            // paragraph against the installed frame before using the shared proof.
+            var frames = card.Abilities.OfType<TriggeredAbility>()
+                .Select(ability => (ability.Program as TriggerProgram.FrameProgram)?.Frame).OfType<TriggeredAbilityDef>();
+            var lines = PrintedLines.Of(canonical).Where(line => Reaches(line.Text)).ToArray();
+            if (lines.Length > 0 && lines.All(line => WithHeldEntry(canonical, line) is { } read && frames.Any(frame =>
+                    frame.When == read.When && frame.Effect == read.Effect && frame.Targets == read.Targets)))
+                recorded.Add(row.Name);
+        });
+        playable.Should().BeEquivalentTo(recorded,
             "a new route needs a real game showing that it asks for the chapter (CR 702.155)");
     }
+
+    private static TriggeredAbilityDef? WithHeldEntry(CardEntity row, PrintedLine line) =>
+        new TriggeredLineFamily().Read(row, line) is { } reading
+        && TriggeredLineFamily.FrameOn(row, reading) is { } frame
+        && frame.Effect is EffectDef.Exile { UntilSourceLeaves: not null }
+            or EffectDef.Sequence { Steps: [EffectDef.Exile { UntilSourceLeaves: not null }, EffectDef.GainLife or EffectDef.GainEnergy] }
+        ? frame : null;
 
     /// <summary>A double-faced card has no text of its own: its text is on its faces.</summary>
     [Fact]

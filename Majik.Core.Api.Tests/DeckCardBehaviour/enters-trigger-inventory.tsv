@@ -4,12 +4,15 @@ Abominable Treefolk	no-effect
 Accelerated Evolution	no-effect
 Acid Web Spider	unmeasured
 Aegis Angel	no-effect
+Alabaster Host Intercessor	duration
+Aligned Hedron Network	duration
 Ampryn Tactician	no-effect
 Ancestor's Chosen	differs
 Angel of Renewal	differs
 Angel of the Dawn	no-effect
 Angelheart Protector	no-effect
 Animate Dead	lost
+Annex Sentry	duration
 Aquitect's Defenses	no-effect
 Arashin Foremost	unmeasured
 Arborea Pegasus	no-effect
@@ -19,6 +22,7 @@ Archway Angel	no-effect
 Asmoranomardicadaistinaculdacar	unmeasured
 Atraxi Warden	no-effect
 Bala Ged Scorpion	unmeasured
+Banisher Priest	duration
 Banishing Light	duration
 Battleflight Eagle	no-effect
 Baxter, Fly in the Ointment	no-effect
@@ -53,6 +57,7 @@ Charmed Sleep	no-effect
 Charming Prince	no-effect
 Chillbringer	no-effect
 Chrome Prowler	no-effect
+Citizen's Arrest	duration
 Civic Stalwart	no-effect
 Claustrophobia	no-effect
 Cloud of Faeries	no-effect
@@ -60,6 +65,7 @@ Cogwork Wrestler	no-effect
 Colossification	no-effect
 Conclave Phalanx	differs
 Conclave Tribunal	duration
+Consulate Crackdown	duration
 Containment Protocol	no-effect
 Corridor Monitor	no-effect
 Cradle of Safety	no-effect
@@ -76,15 +82,18 @@ Deadshot Minotaur	unmeasured
 Deep-Cavern Bat	duration
 Deepglow Skate	no-effect
 Depthshaker Titan	no-effect
+Detention Chariot	duration
 Devout Lightcaster	unmeasured
 Dinotomaton	no-effect
 Dire Fleet Poisoner	unmeasured
 Dominator Drone	unmeasured
 Dragonhawk, Fate's Tempest	lost
 Drogskol Shieldmate	no-effect
+Dusk Rose Reliquary	duration
 Dwarven Priest	differs
 Dwynen's Elite	no-effect
 Eagles of the North	no-effect
+Earth Kingdom Jailer	duration
 Earth-Origin Yak	no-effect
 Earthshaker Dreadmaw	no-effect
 Earthshaker Giant	no-effect
@@ -94,6 +103,8 @@ End-Raze Forerunners	no-effect
 Experimental Synthesizer	differs
 Eyeblight Assassin	no-effect
 Faerie Seer	no-effect
+Fairgrounds Warden	duration
+Faith Unbroken	duration
 Fang Guardian	no-effect
 Fblthp, the Lost	differs
 Felidar Guardian	no-effect
@@ -103,6 +114,7 @@ Filigree Angel	differs
 Finch Formation	no-effect
 Flame-Kin Zealot	no-effect
 Flensing Raptor	unmeasured
+Food Coma	duration
 Fourth Bridge Prowler	no-effect
 Free Borg Revolutionaries	no-effect
 Friendly Ghost	no-effect
@@ -130,8 +142,10 @@ Harrier Strix	no-effect
 Heavy Infantry	no-effect
 Heliod's Pilgrim	no-effect
 Hellkite Courser	no-effect
+Henchbots	duration
 Herald of the Fair	no-effect
 Heron's Grace Champion	no-effect
+Hieromancer's Cage	duration
 High-Speed Hoverbike	no-effect
 Hostile Investigator	differs
 Hyrax Tower Scout	no-effect
@@ -141,6 +155,7 @@ Intrepid Provisioner	unmeasured
 Intrepid Rabbit	no-effect
 Intrusive Packbeast	no-effect
 Invasion Tactics	no-effect
+Isolation Zone	duration
 Jadecraft Artisan	no-effect
 K't'inga-Class Battle Cruiser	unmeasured
 Kang, Suspicious Captain	duration
@@ -163,14 +178,18 @@ Lava Zombie	unmeasured
 Leonin Armorguard	no-effect
 Leonin Snarecaster	no-effect
 Leyline Binding	duration
+Liminal Hold	duration
 Lotusguard Disciple	no-effect
 Loxodon Sergeant	no-effect
 Lys Alana Informant	no-effect
 Magmatic Hellkite	unmeasured
+Makeshift Binding	duration
 Malamet War Scribe	no-effect
 Malfunction	no-effect
+Malfunctioning Holodeck	duration
 Mana Geode	no-effect
 Massacre Wurm	differs
+Memory Trap	duration
 Merfolk Trickster	no-effect
 Minotaur Skullcleaver	no-effect
 Misleading Signpost	unmeasured
@@ -195,6 +214,8 @@ Plague Belcher	differs
 Plumecreed Escort	no-effect
 Portable Hole	duration
 Portal Mage	unmeasured
+Prayer of Binding	duration
+Prison Realm	duration
 Quakefoot Cyclops	no-effect
 Rage-Scarred Berserker	no-effect
 Rampaging Spiketail	no-effect
@@ -213,12 +234,15 @@ Saru, Unthreatened	no-effect
 Scorch Rider	no-effect
 Scourge of the Undercity	no-effect
 Sea Gate Stormcaller	no-effect
-Seal Away	unmeasured
+Seal Away	duration
+Seal from Existence	duration
+Seam Rip	duration
 Sentinel Totem	no-effect
 Setessan Starbreaker	unmeasured
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration
 Shuttle Crew	unmeasured
+Silkwrap	duration
 Silver Drake	unmeasured
 Simulacrum Synthesizer	no-effect
 Slayer of the Wicked	unmeasured
@@ -239,11 +263,14 @@ Spirit of the Hunt	no-effect
 Starlight Snare	no-effect
 Starling, Aerial Ally	no-effect
 Starlit Mantle	no-effect
+Stasis Snare	duration
+Static Net	duration
 Static Prison	duration
 Stensia Innkeeper	no-effect
 Stingerfling Spider	unmeasured
 Stitched Mangler	no-effect
 Stoneforge Mystic	no-effect
+Stormplain Detainment	duration
 Stormwing Entity	no-effect
 Stratosoarer	no-effect
 Subterranean Scout	no-effect
@@ -251,10 +278,13 @@ Summit Intimidator	no-effect
 Suncleanser	no-effect
 Sundering Titan	differs
 Sunspine Lynx	no-effect
+Super Villain Lockup	duration
 Supply Drop	no-effect
+Suspension Field	duration
 Swift Warden	no-effect
 Swordsman's Steel	lost
 Syr Vondam, the Lucent	no-effect
+Temporary Lockdown	duration
 Tenth District Guard	no-effect
 Terror of Mount Velus	no-effect
 Thalia's Lancers	no-effect
@@ -262,6 +292,7 @@ Thalia's Lieutenant	no-effect
 Thawbringer	no-effect
 The Meathook Massacre	no-effect
 The Spirit Oasis	lost
+Thopter Arrest	duration
 Thought-Knot Seer	differs
 Thragtusk	differs
 Thundering Ceratok	no-effect
@@ -272,10 +303,12 @@ Tishana, Voice of Thunder	differs
 Toucan-Puffin	no-effect
 Touch the Spirit Realm	duration
 Toxic Scorpion	no-effect
+Trapped in the Screen	duration
 Trinket Mage	no-effect
 Tuvok, Chief Tactical Officer	unmeasured
 U.S.S. Excelsior, Cutting Edge	unmeasured
 Unstoppable Ogre	no-effect
+Vault Guardsman	duration
 Vengeful Ancestor	no-effect
 Vexing Drone	no-effect
 Viashino Bladescout	no-effect
@@ -291,10 +324,12 @@ Wary Watchdog	no-effect
 Waterknot	no-effect
 Watertrap Weaver	no-effect
 Weakstone's Subjugation	no-effect
+Web Up	duration
 Welkin Guide	no-effect
 Werefox Bodyguard	duration
 Whiptongue Hydra	no-effect
 Whirler Virtuoso	no-effect
+White Auracite	duration
 Wicked Wolf	lost
 Windshaper Planetar	unmeasured
 Wispweaver Angel	no-effect
