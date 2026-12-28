@@ -1,0 +1,232 @@
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+[OwnCardRows("Exercises each newly read condition and the printed action it controls at two and four seats.")]
+[PlaysFamily(ActivatedConditionalStepsFamily.FamilyName)]
+public sealed partial class ConditionalStepInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new ConditionalStepInAGameTests().AnActivationChecksTheBattlefieldAfterItsSourceWasSacrificed(name));
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Ivory Crane Netsuke", 7, 4, 0)]
+    [InlineData("Convalescence", 10, 1, 0)]
+    [InlineData("Convalescent Care", 5, 3, 1)]
+    public async Task UpkeepConditionsAreCheckedAtTheEventAndAgainOnResolution(
+        string name, int threshold, int gain, int draw)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var (before, after) in new[] { (true, true), (true, false), (false, true) })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            game.Place(you, name);
+            var byHand = gain == 4;
+            Set(before);
+            game.SetTurn(you);
+            int life = 0, hand = 0;
+            game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+            {
+                Assert.Equal(before ? 1 : 0, game.Services.Stack.Count);
+                Set(after);
+                life = you.LifeTotal;
+                hand = you.Zones.Hand.Count;
+                return PriorityAction.Pass;
+            });
+            await game.BeginStepAsync(StepStateType.Upkeep);
+            Assert.Equal(life + (before && after ? gain : 0), you.LifeTotal);
+            Assert.Equal(hand + (before && after ? draw : 0), you.Zones.Hand.Count);
+
+            void Set(bool met)
+            {
+                if (!byHand)
+                    you.LifeTotal = met ? threshold : threshold + 1;
+                else if (you.Zones.Hand.Count < threshold && met)
+                    FillHand(game, you, threshold - you.Zones.Hand.Count);
+                else if (you.Zones.Hand.Count >= threshold && !met)
+                {
+                    using var scope = game.Game.EnterScope();
+                    game.Services.Zones.MoveCard(you.Zones.Hand.CardsView[0], ZoneType.Hand, ZoneType.Graveyard, you);
+                }
+            }
+        }
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Imaginary Pet")]
+    [InlineData("Razor Pendulum")]
+    public async Task PublicCountsHaveBothOutcomes(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var met in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var source = game.Place(game.Alice, name);
+            var self = name == "Imaginary Pet";
+            var active = self ? game.Alice : game.Players[^1];
+            active.LifeTotal = met ? 5 : 6;
+            if (met) FillHand(game, active, 1);
+            game.SetTurn(active);
+            await game.BeginStepAsync(self ? StepStateType.Upkeep : StepStateType.End);
+            Assert.Equal(self && met ? ZoneType.Hand : ZoneType.Battlefield, source.Zone);
+            Assert.Equal(self || !met ? (met ? 5 : 6) : 3, active.LifeTotal);
+        }
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Scalding Tongs", 3, 4)]
+    [InlineData("Thumbscrews", 5, 4)]
+    public async Task AnUpkeepHandCountGatesTheTargetedDamage(string name, int eligible, int ineligible)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var met in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            var foe = game.Players[^1];
+            game.Place(you, name);
+            FillHand(game, you, met ? eligible : ineligible);
+            game.SetTurn(you);
+            game.Script(you).QueueTargets([foe]);
+            var before = foe.LifeTotal;
+            await game.BeginStepAsync(StepStateType.Upkeep);
+            Assert.Equal(before - (met ? 1 : 0), foe.LifeTotal);
+        }
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Hero in Training", true, 2)]
+    [InlineData("Oil-Gorger Troll", false, 3)]
+    public async Task AnEntryWithTwoStepsAlwaysExecutesItsFirstStep(string name, bool drawFirst, int gain)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var met in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            if (met && drawFirst) game.Place(you, "Hero in Training");
+            if (met && !drawFirst)
+                ((Permanent)game.Place(you, "Island")).Counters.Add(CounterType.Oil, 1);
+            var before = you.LifeTotal;
+            game.SetTurn(you);
+            await game.EnterAsync(you, name);
+            await game.ResolveAsync();
+            Assert.Equal(drawFirst || met ? 1 : 0, you.Zones.Hand.Count);
+            Assert.Equal(before + (!drawFirst || met ? gain : 0), you.LifeTotal);
+        }
+    }
+
+    [ReleaseCardTheory]
+    [Trait("ReleaseCohortFiltered", "check")]
+    [InlineData("Scroll of Avacyn")]
+    public async Task AnActivationChecksTheBattlefieldAfterItsSourceWasSacrificed(string name)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        foreach (var suppliesAngel in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            var scroll = game.Place(you, name);
+            var before = you.LifeTotal;
+            game.SetTurn(you);
+            game.AddMana(you, "C");
+            Assert.True(await game.ActivateAsync(you, Assert.Single(scroll.Abilities.OfType<IActivatedAbility>())));
+            Assert.Equal(ZoneType.Graveyard, scroll.Zone);
+            if (suppliesAngel) game.Place(you, "Serra Angel");
+            await game.ResolveAsync();
+            Assert.Single(you.Zones.Hand.CardsView);
+            Assert.Equal(before + (suppliesAngel ? 5 : 0), you.LifeTotal);
+        }
+    }
+
+    internal static async Task PlayConditionalSpell(string name, int seats)
+    {
+        foreach (var met in new[] { false, true })
+        {
+            using var game = Board(seats);
+            var you = game.Alice;
+            var foe = game.Bob;
+            var targetCreature = (Permanent)game.Place(foe, "Grizzly Bears");
+            var targetArtifact = game.Place(foe, "Sol Ring");
+            var (kind, target) = name switch
+            {
+                "Calming Verse" => ("Land", null),
+                "Failed Fording" => ("Desert", (object?)targetArtifact),
+                "Giant's Ire" => ("Giant", (object)foe),
+                "Peppersmoke" => ("Faerie", targetCreature),
+                "Rootgrapple" => ("Treefolk", targetArtifact),
+                "Strength of Arms" => ("Equipment", targetCreature),
+                "Surge of Thoughtweft" => ("Kithkin", null),
+                "Taken by Nightmares" => ("Enchantment", targetCreature),
+                "Temporal Machinations" => ("Artifact", targetCreature),
+                _ => throw new InvalidOperationException($"Missing fixture for {name}."),
+            };
+            var ownCreature = game.Place(you, "Grizzly Bears");
+            var ownEnchantment = name == "Calming Verse" ? game.Place(you, "Fevered Visions") : null;
+            var foeEnchantment = name == "Calming Verse" ? game.Place(foe, "Fevered Visions") : null;
+            if (met) game.Place(you, kind switch
+            {
+                "Land" => "Forest",
+                "Desert" => "Desert",
+                "Enchantment" => "Fevered Visions",
+                "Giant" => "Hill Giant",
+                "Faerie" => "Faerie Seer",
+                "Kithkin" => "Goldmeadow Stalwart",
+                "Treefolk" => "Treefolk Harbinger",
+                "Equipment" => "Bonesplitter",
+                _ => "Sol Ring",
+            });
+            var top = you.Zones.Library.CardsView.Take(2).ToArray();
+            var before = foe.LifeTotal;
+            game.SetTurn(you);
+            game.AddMana(you, "WWUUBBRRGGGCCCC");
+            if (met && name == "Failed Fording") game.Script(you).QueueSurveilDecision(new([top[0]], []));
+            if (met && name == "Taken by Nightmares") game.Script(you).QueueScryDecision(new(top, []));
+            var spell = game.Place(you, name, ZoneType.Hand);
+            Assert.True(await game.CastAsync(you, spell, target is null ? [] : [target]));
+            await game.ResolveAsync();
+            Assert.Equal(ZoneType.Graveyard, spell.Zone);
+            var makesToken = name == "Strength of Arms";
+            var draws = name is "Giant's Ire" or "Peppersmoke" or "Rootgrapple" or "Surge of Thoughtweft" or "Temporal Machinations";
+            Assert.Equal(met && draws ? 1 : 0, you.Zones.Hand.Count);
+            Assert.Equal(met && makesToken ? 1 : 0, you.Zones.Battlefield.CardsView.Count(card => card is Permanent { IsToken: true }));
+            switch (name)
+            {
+                case "Calming Verse":
+                    Assert.Equal(ZoneType.Graveyard, foeEnchantment!.Zone);
+                    Assert.Equal(met ? ZoneType.Graveyard : ZoneType.Battlefield, ownEnchantment!.Zone);
+                    break;
+                case "Failed Fording":
+                    Assert.Equal(ZoneType.Hand, targetArtifact.Zone);
+                    Assert.Equal(met ? ZoneType.Graveyard : ZoneType.Library, top[0].Zone);
+                    break;
+                case "Giant's Ire": Assert.Equal(before - 4, foe.LifeTotal); break;
+                case "Peppersmoke": Assert.Equal(1, targetCreature.GetEffectivePower()); break;
+                case "Rootgrapple": Assert.Equal(ZoneType.Graveyard, targetArtifact.Zone); break;
+                case "Strength of Arms": Assert.Equal(4, targetCreature.GetEffectivePower()); break;
+                case "Surge of Thoughtweft": Assert.Equal(3, ((Permanent)ownCreature).GetEffectivePower()); break;
+                case "Taken by Nightmares":
+                    Assert.Equal(ZoneType.Exile, targetCreature.Zone);
+                    Assert.Equal(!met, you.Zones.Library.CardsView[0] == top[0]);
+                    break;
+                case "Temporal Machinations": Assert.Equal(ZoneType.Hand, targetCreature.Zone); break;
+            }
+        }
+    }
+}

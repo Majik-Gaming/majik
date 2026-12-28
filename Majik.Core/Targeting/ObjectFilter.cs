@@ -835,6 +835,7 @@ public abstract record ObjectFilter
     internal sealed record ControlsGreatest(CardType Of, GreatestMeasure By) : LiveOnly;
 
     internal sealed record EachHandIsEmpty : LiveOnly;
+    internal sealed record PlayerCount(ConditionDef.PlayerCount Condition) : LiveOnly;
 
     internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;
 

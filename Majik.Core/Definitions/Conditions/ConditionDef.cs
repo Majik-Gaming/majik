@@ -35,7 +35,7 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>Asked as an effect resolves (CR 608.2c): "you" is the controller of the resolving ability, and the source, as it is or as it
     /// left (CR 400.7), only anchors the read. False with no source.</summary>
     internal virtual bool Holds(EffectContext context) =>
-        context.Source is { } source
+        context.SourceCard is { } source
         && LiveDefinition.Matches(AsFilter(), context.Scope with { SourceHasLeft = context.SourceHasLeft }, source);
 
     internal virtual bool Holds(Permanent source, Player you) =>
@@ -341,6 +341,9 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override bool AsksTheSource => true;
 
         internal abstract bool Meets(int count);
+
+        internal override bool Holds(EffectContext context) => context.Source is not null
+            && Meets(context.SourceView.Status.Counters.Count(Kind));
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
         {

@@ -95,6 +95,10 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.PlayerCount count =>
+                $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
+                + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"
+                + (count.InYourHand ? ", InYourHand: true)" : ")"),
             ConditionDef.YouControlGreatest c => Using("Majik.Core.Cards.Types",
                 $"new ConditionDef.YouControlGreatest(CardType.{c.Of}, GreatestMeasure.{c.By})"),
             ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",

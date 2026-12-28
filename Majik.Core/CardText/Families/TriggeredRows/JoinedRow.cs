@@ -52,7 +52,11 @@ internal sealed class JoinedRow : TriggerInstructionRow
 
     // A joined effect is no step of another.
     private static bool MayJoinIndependently(EffectDef step) => step is not EffectDef.Instructions
-        && (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step));
+        && (step is EffectDef.Conditional conditional
+            ? MayJoinIndependently(conditional.Then)
+            : step is EffectDef.PlayersDraw { Who: Drawers.TriggeringPlayer, Count: QuantityDef.Fixed, CountedByDrawer: false }
+                or EffectDef.DealDamage { Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed, Dealer: null }
+                || (TriggerProduct.InstructionOf(step) is { } row ? row.Joins(step) : JoinsWithoutARow(step)));
 
     // Discard, mill and source markers have other readers for their standalone lines.
     private static bool JoinsWithoutARow(EffectDef step) =>
@@ -84,8 +88,16 @@ internal sealed class JoinedRow : TriggerInstructionRow
         var it = Referent.None;
         foreach (var step in joined.Steps)
         {
-            var asks = TriggerProduct.InstructionOf(step)?.Needs(step)
-                ?? (SourceCountersRow.IsMarkerPlacement(step) ? TriggerOffer.SourcePermanent : TriggerOffer.None);
+            var instruction = step;
+            var asks = TriggerOffer.None;
+            if (step is EffectDef.Conditional conditional)
+            {
+                instruction = conditional.Then;
+                if (conditional.Condition.AsksTheEventObject) asks |= TriggerOffer.Player;
+                if (conditional.Condition is ConditionDef.SelfCounterThreshold) asks |= TriggerOffer.SourcePermanent | TriggerOffer.It;
+            }
+            asks |= TriggerProduct.InstructionOf(instruction)?.Needs(instruction)
+                ?? (SourceCountersRow.IsMarkerPlacement(instruction) ? TriggerOffer.SourcePermanent : TriggerOffer.None);
             // An earlier step said what "it" is, not the event. The source still has to be a permanent (CR 400.7).
             if (it == Referent.Source) asks &= ~TriggerOffer.It;
             needs |= asks;

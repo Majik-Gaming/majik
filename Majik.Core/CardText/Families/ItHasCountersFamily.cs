@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>A lower or upper bound on the source's counters of one kind (CR 122.1, 603.4).</summary>
 public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfCounterThreshold>
 {
-    [GeneratedRegex(@"^It has (?<count>[a-z]+) or more (?<kind>\+1/\+1|-1/-1) counters on it$")]
+    [GeneratedRegex(@"^It has (?<count>[a-z]+) or more (?<kind>\S+) counters on it$")]
     private static partial Regex AtLeast();
 
     [GeneratedRegex(@"^(?<subject>It|This [a-z]+) has fewer than (?<count>[a-z]+) (?<kind>\S+) counters on it$")]
@@ -32,7 +32,9 @@ public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfC
         if (!match.Success) return null;
         var count = Array.IndexOf(KeywordActionLineFamily.Words, match.Groups["count"].Value);
         if (count < 2 || CounterWords.Of(match.Groups["kind"].Value) is not { } kind) return null;
-        if (!below) return new ConditionDef.SelfHasCounters(kind.Counter, count);
+        if (!below)
+            return kind.Kind is CounterWordKind.Marker or CounterWordKind.Size
+                ? new ConditionDef.SelfHasCounters(kind.Counter, count) : null;
         var subject = SliceInfo.Lower(match.Groups["subject"].Value);
         return kind.Kind is CounterWordKind.Marker or CounterWordKind.Size
             && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
@@ -43,7 +45,7 @@ public sealed partial class ItHasCountersFamily : INodeFamily<ConditionDef.SelfC
     public string Render(ConditionDef.SelfCounterThreshold node, IRenderer renderer) => node switch
     {
         ConditionDef.SelfHasCounters atLeast =>
-            $"It has {KeywordActionLineFamily.Words[atLeast.AtLeast]} or more {atLeast.Kind.Name} counters on it",
+            $"It has {KeywordActionLineFamily.Words[atLeast.AtLeast]} or more {CounterWords.Of(atLeast.Kind)!.Word} counters on it",
         ConditionDef.SelfHasFewerCounters fewer =>
             $"{SliceInfo.Sentence(fewer.PrintedReference)} has fewer than {KeywordActionLineFamily.Words[fewer.Below]} "
             + $"{CounterWords.Of(fewer.Kind)!.Word} counters on it",

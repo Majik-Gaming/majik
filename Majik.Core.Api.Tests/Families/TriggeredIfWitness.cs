@@ -45,7 +45,7 @@ internal static partial class TriggeredIfWitness
         condition is "you're the monarch" or "you control your commander" or "you have max speed" or Entries or Greatest
         || condition.StartsWith("~ has fewer than ", StringComparison.Ordinal) || TapStatus(condition) is not null
         || DeclaredAttackersAgainstYouConditionGame.Minimum(condition) > 0
-        || TotalPower().IsMatch(condition) || Read(condition) is not null;
+        || TotalPower().IsMatch(condition) || Read(condition) is not null || PlayerCountConditionGame.Expect(condition) is not null;
 
     [GeneratedRegex(@"^creatures you control have total power (?<n>\d+) or greater$")]
     private static partial Regex TotalPower();
@@ -113,7 +113,10 @@ internal static partial class TriggeredIfWitness
             return;
         }
 
-        if (TapStatus(condition) is { } tapped)
+        if (PlayerCountConditionGame.Expect(condition) is { } expected)
+            PlayerCountConditionGame.PutAtThreshold(game,
+                expected.Who == ConditionDef.CountSubject.ThatPlayer ? game.Players.Last(p => p != you) : you, expected);
+        else if (TapStatus(condition) is { } tapped)
         {
             if (tapped && !source!.IsTapped) source.Tap();
             if (!tapped && source!.IsTapped) source.Untap();
@@ -131,6 +134,11 @@ internal static partial class TriggeredIfWitness
     /// them, for a source that would count if "another" were not said.</summary>
     public static void Check(TriggeredAbilityDef frame, string condition)
     {
+        if (PlayerCountConditionGame.Expect(condition) is { } expected)
+        {
+            Assert.Equal(expected, frame.If);
+            return;
+        }
         if (TapStatus(condition) is { } tapped)
         {
             Assert.Equal(tapped, Assert.IsType<ConditionDef.SourceTapState>(frame.If).Tapped);

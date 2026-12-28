@@ -50,7 +50,7 @@ public sealed class TargetPowerAndGreatestTieInAGameTests
         end.Targets.Should().BeEmpty();
         end.If.Should().BeNull();
         Assert.Equal(new ConditionDef.YouControlGreatest(CardType.Creature, GreatestMeasure.Power),
-            Assert.IsType<EffectDef.ConditionalDraw>(end.Effect).Condition);
+            Assert.IsType<EffectDef.Conditional>(end.Effect).Condition);
 
         TriggeredAbilityDef Read(WholeLineFamily family, string text)
         {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scroll of Avacyn	hash	266c390fdc3da2f5	
+Scroll of Avacyn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Scroll of Avacyn	1	family:activated-conditional-steps(draw-then-life;{1}%2C Sacrifice this artifact: Draw a card. If you control an Angel%2C you gain 5 life.)	{1}, Sacrifice this artifact: Draw a card. If you control an Angel, you gain 5 life.
