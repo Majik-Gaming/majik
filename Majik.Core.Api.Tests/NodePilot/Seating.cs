@@ -160,6 +160,7 @@ internal sealed class Table
         ["Cognivore"] = ("Shock", ZoneType.Graveyard),
         ["Drift of the Dead"] = ("Snow-Covered Swamp", ZoneType.Battlefield),
         ["Flora Colossus"] = ("Forest", ZoneType.Battlefield),
+        ["Golgari Raiders"] = ("Grizzly Bears", ZoneType.Graveyard),
         ["Magnivore"] = ("Divination", ZoneType.Graveyard),
         ["Nightmare"] = ("Swamp", ZoneType.Battlefield),
         ["Revenant"] = ("Grizzly Bears", ZoneType.Graveyard),

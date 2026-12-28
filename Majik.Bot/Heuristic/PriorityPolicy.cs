@@ -416,8 +416,7 @@ public class PriorityPolicy
         var futureValue = _weights.HandSize * (CastJudge.ReboundValue(ctx, card)
             + CastJudge.ExtraLandfallFirings(ctx, card) * 0.5
             + CastJudge.ExtraCombatDamageRecipients(ctx, card));
-        if (!Majik.Bot.Search.XCastRule.HasX(card))
-            return current + ProjectCastDelta(card, self) + BodyFromEntryCounters(card, self, x: 0) + futureValue;
+        if (!Majik.Bot.Search.XCastRule.HasX(card)) return current + ProjectCastDelta(card, self) + futureValue;
         // #3961 — the X this cast would have is the X the bot chooses
         // (XCastRule), the same rule as its X prompt and its cast offers.
         // Whether casting it now wastes the card (a permanent that does nothing
@@ -426,7 +425,7 @@ public class PriorityPolicy
         if (Majik.Bot.Search.XCastRule.WastesTheCard(ctx, self, card, alternative))
             return current - (Math.Abs(ProjectCastDelta(card, self)) + 1);
         var x = Majik.Bot.Search.XCastRule.ChooseX(ctx, self, card, alternative);
-        return current + ProjectCastDelta(card, self) + BodyFromEntryCounters(card, self, x) + futureValue;
+        return current + ProjectCastDelta(card, self, x) + futureValue;
     }
 
     /// <summary>The change in board value from counters added as the creature enters (CR 614.1c).
@@ -469,7 +468,7 @@ public class PriorityPolicy
     /// component weights used by BoardEval so the deltas commute with
     /// the global eval.
     /// </summary>
-    protected double ProjectCastDelta(ICard card, Player self)
+    protected double ProjectCastDelta(ICard card, Player self, int x = 0)
     {
         // A cast leaves hand → -1 HandSize. A commander cast from the command
         // zone (CR 903.8) does not.
@@ -521,7 +520,7 @@ public class PriorityPolicy
                 break;
         }
 
-        return delta;
+        return delta + BodyFromEntryCounters(card, self, x);
     }
 
     /// <summary>

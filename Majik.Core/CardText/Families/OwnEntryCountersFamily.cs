@@ -37,8 +37,6 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
     [GeneratedRegex(@"\Ayou've cast another (?<color>white|blue|black|red|green) spell this turn\z", RegexOptions.CultureInvariant)]
     private static partial Regex AnotherColoredSpell();
 
-    private static readonly OwnEntryCountersFamily Reader = new();
-
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is not null && (!LineText.HasOneFace(card) || card.Faces.Count != 0
@@ -65,6 +63,11 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
 
     protected override string? PrintLine(LineReading reading) =>
         Parse(reading, null) is not null ? RenderParts(reading) : null;
+
+    public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace("%2C", ",", StringComparison.Ordinal), card);
 
     private static OwnEntryCountersDef? Parse(LineReading reading, CardEntity? card)
     {
@@ -109,6 +112,7 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
                 _ => null,
             };
             if (cast is not null) return new QuantityDef.Scaled(cast, n);
+            if (CountedTurn(noun, plural: false) is { } turn) return new QuantityDef.Scaled(turn, n);
             if (CountNoun.ReadEntryCounterBearers(noun) is { } bearers)
                 return new QuantityDef.Scaled(new QuantityDef.InView(bearers), n);
             return Counted(DefinitionLiterals.Number(n) + tail, card);
@@ -122,8 +126,19 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
             "the amount of life you gained this turn" or "the amount of life you've gained this turn" =>
                 new QuantityDef.TurnCount(QuantityDef.TurnFact.LifeGained),
             "the amount of mana spent to cast it" => new QuantityDef.CastCount(QuantityDef.CastFact.ManaSpent),
-            _ => Counted(words, card),
+            _ => words.StartsWith("the number of ", StringComparison.Ordinal)
+                && CountedTurn(words["the number of ".Length..], plural: true) is { } turn
+                    ? turn : Counted(words, card),
         };
+    }
+
+    private static QuantityDef.TurnCount? CountedTurn(string noun, bool plural)
+    {
+        if (noun == (plural ? "creatures that died this turn" : "creature that died this turn"))
+            return new QuantityDef.TurnCount(QuantityDef.TurnFact.CreatureDeaths);
+        if (noun == (plural ? "other spells cast this turn" : "other spell cast this turn"))
+            return new QuantityDef.TurnCount(QuantityDef.TurnFact.OtherSpellsCast);
+        return null;
     }
 
     private static QuantityDef? Counted(string words, CardEntity? card) =>
@@ -168,7 +183,7 @@ public sealed partial class OwnEntryCountersFamily : WholeLineFamily, IAbilitySo
     }
 
     internal static OwnEntryCountersDef? ReadFrame(CardEntity card, string line) =>
-        Reader.Read(card, line) is { } reading ? Parse(reading, card) : null;
+        new OwnEntryCountersFamily().Read(card, line) is { } reading ? Parse(reading, card) : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) => Abilities(reading, null);
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Abilities(reading, card);
