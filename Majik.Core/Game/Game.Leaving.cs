@@ -139,7 +139,7 @@ public sealed partial class Game
         if (leaving.Count == 0) return;
         using var scope = EnterRegistryScope();
 
-        // CR 104.2a — the last player in the game wins at once, and with
+        // CR 104.2a â€” the last player in the game wins at once, and with
         // nobody left it is a draw (CR 104.4a): the game has ended (CR 104.1).
         var continues = Players.Count(p => !p.HasLost) >= 2;
         var losses = prepared is null
@@ -241,7 +241,7 @@ public sealed partial class Game
         }
     }
 
-    /// <summary>CR 734.1, 800.4a — apply a recorded departure to the position restored
+    /// <summary>CR 734.1, 800.4a â€” apply a recorded departure to the position restored
     /// after a payment. Its loss announcements and passing of priority already happened.
     /// <paramref name="spells"/> include the cast objects from before that payment.</summary>
     internal void LeaveAsItWas(IReadOnlyList<Player> leaving, IReadOnlyList<Spell> spells)
@@ -315,6 +315,7 @@ public sealed partial class Game
 
     private void RemoveEmblemsAndDungeons(IReadOnlyList<Player> leaving)
     {
+        using var change = Services.Effects.ChangeTogether();
         foreach (var player in leaving)
         {
             RemoveDungeonOfLeavingPlayer(player);

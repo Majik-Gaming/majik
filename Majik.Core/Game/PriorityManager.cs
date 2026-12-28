@@ -174,7 +174,7 @@ public class PriorityManager
     }
 
     /// <summary>
-    /// CR 800.4a, 117.4 — remove the simultaneous leavers from the round.
+    /// CR 800.4a, 117.4 â€” remove the simultaneous leavers from the round.
     /// Only passes by players still in the game count. If the holder left,
     /// pass priority once to the next player still in the game.
     /// </summary>
