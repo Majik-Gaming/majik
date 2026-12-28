@@ -1,6 +1,5 @@
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
-using Majik.Core.Layers;
 
 namespace Majik.Core.CardText.Families;
 
@@ -8,14 +7,58 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourceCountersRow : TriggerInstructionRow
 {
     internal override string Id => "source-counters";
-    internal override bool Joins(EffectDef effect) => Matches(effect) || IsMarkerPlacement(effect);
+    internal override bool Joins(EffectDef effect) => effect is EffectDef.PutCounters && (Matches(effect) || IsMarkerPlacement(effect));
 
     internal static bool IsMarkerPlacement(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not (null or "it") }, Count: 1 } put
         && CounterWords.Of(put.Counter) is { Kind: CounterWordKind.Marker };
-    internal override TriggerOffer Needs(EffectDef effect) => Changes((effect as EffectDef.PutCounters)?.Who);
-    internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters;
+    internal override TriggerOffer Needs(EffectDef effect) => effect is EffectDef.PutCountedCounters
+        { Who: Affected.ThisObject self, Count: QuantityDef.ControlledByNamedPlayer count }
+        ? Changes(self) | (count.Who switch
+        {
+            QuantityDef.CountedPlayer.AttackedPlayer => TriggerOffer.Attack,
+            QuantityDef.CountedPlayer.TurnPlayer => TriggerOffer.TurnPlayer,
+            _ => TriggerOffer.Player,
+        })
+        : Changes((effect as EffectDef.PutCounters)?.Who);
+
+    internal override bool Records(EffectDef effect) => effect is EffectDef.PutCounters
+        or EffectDef.PutCountedCounters { Who: Affected.ThisObject, Count: QuantityDef.ControlledByNamedPlayer };
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.PutCounters { Who: Affected.ThisObject, Count: > 0 } put
-        && put.Counter == CounterType.PlusOnePlusOne;
+            && put.Counter == CounterType.PlusOnePlusOne
+        || effect is EffectDef.PutCountedCounters
+        {
+            Who: Affected.ThisObject { PrintedReference: { Length: > 0 } },
+            Count: QuantityDef.ControlledByNamedPlayer,
+        };
+
+    internal override bool AcceptsEvent(TriggerDef trigger, EffectDef effect, ConditionDef? condition) =>
+        effect is not EffectDef.PutCountedCounters || condition is null;
+
+    private const string Put = "put ";
+    private const string On = " on ";
+    private const string ForEach = " for each ";
+
+    internal override EffectDef? Read(Phrase phrase, Grammar.Session session)
+    {
+        var text = phrase.Text;
+        if (!text.StartsWith(Put, StringComparison.Ordinal)) return null;
+        var each = text.IndexOf(ForEach, StringComparison.Ordinal);
+        if (each < 0) return null;
+        var on = text.IndexOf(On, StringComparison.Ordinal);
+        if (on <= Put.Length || on + On.Length >= each
+            || NamedPlayerCountWords.Read(text[(each + ForEach.Length)..], plural: false) is not { } count
+            || PutCountersEffectFamily.ReadCounter(text[Put.Length..on], onSource: true) is not { Count: 1 } counter
+            || EffectPhrases.Subject(session, phrase, text[(on + On.Length)..each]) is not Affected.ThisObject self)
+            return null;
+        return new EffectDef.PutCountedCounters(self, counter.Counter, count);
+    }
+
+    internal override string? Render(EffectDef effect, IRenderer renderer) =>
+        effect is EffectDef.PutCountedCounters
+        { Who: Affected.ThisObject self, Count: QuantityDef.ControlledByNamedPlayer count } put
+        && PutCountersEffectFamily.PrintCounter(put.Counter, 1, onSource: true) is { } counters
+        && count.CountedNoun(plural: false) is { } noun
+        ? $"{Put}{counters}{On}{renderer.Render(NodeKind.Filter, self)}{ForEach}{noun}" : null;
 }

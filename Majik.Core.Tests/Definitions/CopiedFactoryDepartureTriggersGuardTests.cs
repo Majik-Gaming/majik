@@ -62,9 +62,8 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
     [Trait("ReleaseCohortFiltered", "check")]
     public async Task AFactoryTokenCopyFiresTheExpectedTriggersForItsDeparture(ZoneType destination, bool sacrifice)
     {
-        var rows = typeof(NamedCardFactory).Assembly.GetTypes()
-            .SelectMany(type => type.GetCustomAttributes<CardNameAttribute>())
-            .Select(attribute => EmbeddedCardRepository.Shared.GetByName(attribute.Name))
+        var rows = GeneratedCardInventory.RegisteredNames()
+            .Select(EmbeddedCardRepository.Shared.GetByName)
             .OfType<CardEntity>().DistinctBy(row => row.Name).OrderBy(row => row.Name);
 
         var cases = DepartureCases.All;

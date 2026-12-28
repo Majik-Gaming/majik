@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spot, Felis catus	hash	8f4fbbdce33ef2de	
+Spot, Felis catus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Cat 1/1
+Spot, Felis catus	1	family:triggered(watched-event;Whenever ~ or another nontoken legendary permanent you control enters^ create a Food token.)	Whenever Spot or another nontoken legendary permanent you control enters, create a Food token.
+Spot, Felis catus	2	family:targeted-removal-activation(destroy;{4}%2C Sacrifice a Food: Destroy target artifact.)	{4}, Sacrifice a Food: Destroy target artifact.

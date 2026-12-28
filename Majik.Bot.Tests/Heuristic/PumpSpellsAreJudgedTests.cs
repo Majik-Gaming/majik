@@ -1,4 +1,3 @@
-using System.Reflection;
 using Majik.Bot.Heuristic;
 using Majik.Bot.Search;
 using Majik.Core.Cards;
@@ -24,10 +23,7 @@ public sealed class PumpSpellsAreJudgedTests
     [Fact]
     public void EveryDefinedPumpSpell_WithOnlyOpposingCreatures_IsHeld()
     {
-        var pumps = typeof(CardDefinition).Assembly.GetTypes()
-            .Where(t => t.Namespace?.StartsWith("Majik.Core.CardData.Defined", StringComparison.Ordinal) == true)
-            .Select(t => t.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null))
-            .OfType<CardDefinition>()
+        var pumps = BotDefinitionCards.InDefinedNamespace()
             .Where(d => d.Faces.Count == 1 && d.Faces[0].Spell is { Effect: var effect } && OnlyBoosts(effect))
             .Select(d => d.Name)
             .ToList();

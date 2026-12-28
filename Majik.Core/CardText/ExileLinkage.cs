@@ -12,7 +12,7 @@ internal interface IReadsExiled;
 
 /// <summary>
 /// CR 607.2a — the link between the lines of one face. A card with a line a <see cref="IReadsExiled"/> family reads has
-/// its triggered "exile ..." record what it takes (<see cref="EffectDef.Exile.ForLinked"/>); a card with no such line
+/// its triggered and activated writers record what they take (<see cref="EffectDef.Exile.ForLinked"/>); a card with no such line
 /// records nothing. Hideaway records its own card (CR 702.75a).
 /// </summary>
 internal static class ExileLinkage
@@ -32,18 +32,48 @@ internal static class ExileLinkage
         return false;
     }
 
-    /// <summary>The abilities with every exile they make recorded.</summary>
-    internal static Seq<AbilityDef> Link(Seq<AbilityDef> abilities) =>
-        new(abilities.Select(ability => ability is TriggeredAbilityDef trigger ? Mark(trigger, linked: true) : ability));
+    /// <summary>The abilities with every supported exile recorded.</summary>
+    internal static Seq<AbilityDef> Link(Seq<AbilityDef> abilities) => new(abilities.Select(static ability => ability switch
+    {
+        TriggeredAbilityDef trigger when trigger.Effect.WithExileRecorded(true) is { } effect => trigger with { Effect = effect },
+        ActivatedAbilityDef activation when activation.Effect.WithExileRecorded(true) is { } effect => activation with { Effect = effect },
+        _ => ability,
+    }));
 
-    /// <summary>The frame as its line alone reads it: a family that writes a definition asks whether the line reads back to
-    /// the frame, and the link is the face's, not the line's.</summary>
-    internal static TriggeredAbilityDef Unlinked(TriggeredAbilityDef frame) => (TriggeredAbilityDef)Mark(frame, linked: false);
+    /// <summary>The frame as its line alone reads it: the link is the face's, not the line's.</summary>
+    internal static TriggeredAbilityDef Unlinked(TriggeredAbilityDef frame) =>
+        frame.Effect.WithExileRecorded(false) is { } effect ? frame with { Effect = effect } : frame;
 
-    /// <summary>Whether one of <paramref name="abilities"/> records what it exiles.</summary>
-    internal static bool Records(IEnumerable<AbilityDef> abilities) => abilities.Any(ability =>
-        ability is AbilityDef.Keyword { Name: Hideaway.Keyword } || ability is TriggeredAbilityDef { Effect.RecordsExile: true });
+    internal static string? Problem(CardEntity card, IReadOnlyList<GeneratedLine> lines)
+    {
+        if (!lines.SelectMany(line => line.Abilities).Any(ability => RecordedExiles(ability) > 0))
+            return "a line reads the exiled card, and no line of it records one";
 
-    private static AbilityDef Mark(TriggeredAbilityDef trigger, bool linked) =>
-        trigger.Effect.WithExileRecorded(linked) is { } effect ? trigger with { Effect = effect } : trigger;
+        // CR 607.2a–b: a reading line means every card its face exiles. A printed exile that no effect records is refused:
+        // another sentence of a recording line, a cost, a replacement. The words only refuse; they say nothing about effects.
+        foreach (var printed in PrintedLines.Of(card))
+        {
+            if (printed.Number == 0 || lines.FirstOrDefault(line => line.Line == printed.Number) is not { } line) continue;
+            if (PrintedExiles(LineText.Bare(printed.Text)) > line.Abilities.Sum(RecordedExiles))
+                return $"line {printed.Number} can exile cards without recording them for its linked ability";
+        }
+        return null;
+    }
+
+    private static int PrintedExiles(string text) =>
+        text.Split(NotLetters, StringSplitOptions.RemoveEmptyEntries).Count(static word =>
+            word.Equals("exile", StringComparison.OrdinalIgnoreCase) || word.Equals("exiles", StringComparison.OrdinalIgnoreCase));
+
+    private static readonly char[] NotLetters = [' ', ',', '.', ':', ';', '"', '\n', '—'];
+
+    private static int RecordedExiles(AbilityDef ability) => ability switch
+    {
+        AbilityDef.Keyword { Name: Hideaway.Keyword } => 1,
+        TriggeredAbilityDef trigger => RecordedExiles(trigger.Effect),
+        ActivatedAbilityDef activation => RecordedExiles(activation.Effect),
+        _ => 0,
+    };
+
+    private static int RecordedExiles(EffectDef effect) =>
+        effect is EffectDef.Sequence sequence ? sequence.Steps.Sum(RecordedExiles) : effect.RecordsExile ? 1 : 0;
 }

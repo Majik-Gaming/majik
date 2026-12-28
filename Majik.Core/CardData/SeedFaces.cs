@@ -9,9 +9,10 @@ namespace Majik.Core.CardData;
 /// A legacy card carries its print without gaining executable frames.</summary>
 internal static class SeedFaces
 {
-    public static CardDefinition Read(CardEntity row)
+    public static CardDefinition Read(CardEntity row) => Read(row, NamedCardFactory.DeclaredDefinitionOf(row.Name));
+
+    internal static CardDefinition Read(CardEntity row, CardDefinition? authored)
     {
-        var authored = NamedCardFactory.DeclaredDefinitionOf(row.Name);
         IReadOnlyList<CardEntityFace> source = row.Faces.Count > 0 ? row.Faces :
             [RowFace(row)];
         if (authored is not null && source.Count != authored.Faces.Count)

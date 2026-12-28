@@ -91,7 +91,12 @@ public static class GraveyardHateActivationPolicy
 
     /// <summary>Whether <paramref name="card"/> has an ability that works from
     /// the graveyard, or is a creature worth reanimating.</summary>
-    public static bool UsableFromGraveyard(ICard card)
+    public static bool UsableFromGraveyard(ICard card) => HasGraveyardAbility(card)
+        || CurrentCharacteristics.HasType(card, Cards.Types.CardType.Creature)
+            && (Rules.SpellManaValue.Of(card) >= ReanimationTargetSize
+                || (card is Permanent printed && printed.CardPowerAndToughness()?.Power >= ReanimationTargetSize));
+
+    internal static bool HasGraveyardAbility(ICard card)
     {
         if (card is Card c)
         {
@@ -104,10 +109,6 @@ public static class GraveyardHateActivationPolicy
                 if (ability is TriggeredAbility triggered && triggered.ActiveZones.Contains(ZoneType.Graveyard)) return true;
             }
         }
-        if (Majik.Core.Cards.CurrentCharacteristics.HasType(card, Majik.Core.Cards.Types.CardType.Creature)
-            && (Majik.Core.Rules.SpellManaValue.Of(card) >= ReanimationTargetSize
-                || (card is Permanent printed && printed.CardPowerAndToughness()?.Power >= ReanimationTargetSize)))
-            return true;
         return false;
     }
 }
