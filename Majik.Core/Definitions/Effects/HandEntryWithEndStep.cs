@@ -3,6 +3,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Simulation;
 
@@ -35,7 +36,7 @@ public abstract partial record EffectDef
         {
             if (context.SourceCard is not { } source) return;
             var resolution = context.Resolution;
-            if (await Entry.ResolveWithEntrant(context, temporary: Delayed.RemovesEntrant).ConfigureAwait(false) is { } entrant)
+            if (await Entry.ResolveWithEntrant(context, Delayed).ConfigureAwait(false) is { } entrant)
                 NextEndStep.ForEntrant(resolution, source, entrant, Delayed);
         }
     }
@@ -47,6 +48,11 @@ public abstract record EntrantAtNextEndStep : IDefinitionData
     private protected EntrantAtNextEndStep() { }
 
     internal virtual bool RemovesEntrant => false;
+
+    /// <summary>What a bot counts for losing <paramref name="card"/> this way: what the rider gives for it, less what the card
+    /// was worth in its owner's hand. The choice counts what the entrant does before then.</summary>
+    internal virtual int LeavingValue(ICard card) => 0;
+
     internal abstract string Rider { get; }
     internal abstract string Source { get; }
     internal abstract TriggerProgram.NextEndStepProgram Program(DateTime created);
@@ -55,10 +61,14 @@ public abstract record EntrantAtNextEndStep : IDefinitionData
     /// (CR 400.3, 603.12, 614.6).</summary>
     public sealed record BottomThenDraw : EntrantAtNextEndStep
     {
-        internal const string Instruction = "put it on the bottom of your library. When you do, draw a card";
-        internal const string Sentence = ". At the beginning of the next end step, " + Instruction;
+        internal const string Instruction =
+            "At the beginning of the next end step, put it on the bottom of your library. When you do, draw a card";
+        internal const string Sentence = ". " + Instruction;
 
         internal override bool RemovesEntrant => true;
+        internal override int LeavingValue(ICard card) =>
+            CreatureSacrificeActivationPolicy.PointsPerCard - SacrificeTradePolicy.CardValue(card);
+
         internal override string Rider => Sentence;
         internal override string Source => "new EntrantAtNextEndStep.BottomThenDraw()";
 

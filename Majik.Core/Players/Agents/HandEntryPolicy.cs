@@ -24,8 +24,8 @@ public static class HandEntryPolicy
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
     internal static IReadOnlyList<ICard> WithEntryPreview(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false, bool temporary = false) =>
-        temporary ? new TemporaryChoices(cards, counters, untappedHaste)
+        bool untappedHaste = false, EntrantAtNextEndStep? delayed = null) =>
+        delayed?.RemovesEntrant == true ? new TemporaryChoices(cards, counters, untappedHaste, delayed)
         : untappedHaste ? new HasteChoices(cards, counters)
         : counters is null ? cards : new EntryChoices(cards, counters);
 
@@ -43,9 +43,10 @@ public static class HandEntryPolicy
         : EntryChoices(cards, counters);
 
     internal sealed class TemporaryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste) : EntryChoices(cards, counters)
+        bool untappedHaste, EntrantAtNextEndStep delayed) : EntryChoices(cards, counters)
     {
         internal bool UntappedHaste { get; } = untappedHaste;
+        internal EntrantAtNextEndStep Delayed { get; } = delayed;
     }
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
@@ -54,12 +55,14 @@ public static class HandEntryPolicy
         Best(candidates, optional, counters: null);
 
     internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste = false, bool temporary = false)
+        bool untappedHaste = false, EntrantAtNextEndStep? delayed = null)
     {
+        var temporary = delayed?.RemovesEntrant == true;
         ManaTypes? missing = null;
         bool? attack = null;
         ICard? best = null, bestFixingLand = null;
-        var bestValue = int.MinValue;
+        // One that leaves again and gives less than it costs stays in the hand.
+        var bestValue = temporary && optional ? -1 : int.MinValue;
         var bestFixingValue = int.MinValue;
         foreach (var card in candidates)
         {
@@ -67,7 +70,7 @@ public static class HandEntryPolicy
             if ((untappedHaste || temporary) && card is Permanent permanent && card.Owner is { } owner)
             {
                 // A temporary entrant is valued for its entry and what it can do before it leaves.
-                value = temporary ? 0 : value - SacrificeTradePolicy.CardValue(permanent);
+                value = temporary ? delayed!.LeavingValue(permanent) : value - SacrificeTradePolicy.CardValue(permanent);
                 value += EntryReturnPolicy.ImmediateEntryValue(permanent, owner, includeDraws: temporary);
                 if (untappedHaste)
                 {
