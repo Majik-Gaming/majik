@@ -9,6 +9,14 @@ public static class AllocationMeasurement
     private static readonly TimeSpan TimeBudget = TimeSpan.FromSeconds(2);
     private static readonly object FallbackLogLock = new();
 
+    /// <summary>Observe process-wide allocations for a diagnostic that can cross threads.</summary>
+    public static async Task<long> ObserveProcessBytesAsync(Func<Task> runBatch)
+    {
+        var before = GC.GetTotalAllocatedBytes(precise: true);
+        await runBatch();
+        return GC.GetTotalAllocatedBytes(precise: true) - before;
+    }
+
     public sealed class Samples(long? clean, long? disturbed, int attempts, bool disturbedAgrees = false)
     {
         private bool HasCleanSample => clean.HasValue;

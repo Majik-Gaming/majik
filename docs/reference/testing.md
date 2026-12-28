@@ -302,6 +302,8 @@ measurement self-tests.
 Tests that still count bytes directly are listed in
 `Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
 direct counter call is migrated.
+Use `ObserveProcessBytesAsync` when a diagnostic spans asynchronous work and needs a
+process-wide count.
 
 For repeatability evidence on GitHub, add `--allocation-stress` to a narrow
 `tools/test-remote.sh -- dotnet test <project> --filter "…"` selection. It builds once and runs
