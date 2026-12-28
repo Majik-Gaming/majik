@@ -40,12 +40,16 @@ public static class RuleEffects
 
     internal sealed record GoadDesignation(ContinuousEffectDef Definition, (int Power, int Toughness)? Bonus) : FrameDef
     {
+        private ContinuousEffectDef? BonusEffect => Bonus is { } bonus
+            ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
+            : null;
+
+        internal override IEnumerable<AbilityDef.Static> EntryStatics => BonusEffect is { } bonus ? [new(bonus)] : [];
+
         internal override void Materialize(FrameBuildContext context)
         {
             // CR 613.4c, 613.11. One removable static ability owns the layer part and the independent rules effect.
-            var pt = Bonus is { } bonus
-                ? ContinuousEffectDef.Of(Definition.Affects, new LayerPart.PtModify(PtFormula.Of(bonus.Power, bonus.Toughness)))
-                : null;
+            var pt = BonusEffect;
             context.WhileOnBattlefield(this, source => pt is null
                 ? [CreateSelectedRule(Definition, source)]
                 : [CreateSelectedRule(Definition, source), new DefinedStaticEffect(pt, Layer.PT_Modify, source)],

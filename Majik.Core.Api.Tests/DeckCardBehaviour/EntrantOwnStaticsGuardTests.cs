@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
@@ -20,17 +21,26 @@ public sealed class EntrantOwnStaticsGuardTests(Xunit.Abstractions.ITestOutputHe
         var discrepancies = new List<string>();
         foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
         {
-            if (row.IsAnotherPrinting || NamedCardFactory.DefinitionOf(row.Name)?.Faces[0].EntryStatics.Writes
-                is not { } writes || writes == CharacteristicSet.None
+            if (row.IsAnotherPrinting || NamedCardFactory.DefinitionOf(row.Name)?.Faces[0].EntryStatics.Writes is not { } writes
                 || row.Print.Faces[0].Printed.HasSubtype(CardSubtype.Aura)) continue; // CR 303.4f: no legal host on an empty battlefield.
             using var game = new TestGame(playersGame: true);
             if (game.Game.CreateCard(game.Alice, row.Name) is not Permanent entrant) continue;
             game.Place(game.Alice, entrant, ZoneType.Hand);
+            game.AnswerReadAhead(game.Alice, entrant);
+            game.Script(game.Alice).QueueYesNo(false); // Riot and unleash.
             using var scope = game.Game.EnterScope();
             var move = new ZoneMoveIntent(entrant, ZoneType.Hand, ZoneType.Battlefield, game.Alice);
             var before = LegacyBoard.EntryCharacteristics(move, writes);
             await game.Services.Zones.MoveCardAsync(entrant, ZoneType.Hand, ZoneType.Battlefield,
                 Majik.Core.Abilities.ResolutionContext.For(game.Alice, null, game.Context(game.Alice), null), game.Alice);
+            // A frame that changes its own permanent and does not say so in EntryStatics is not read on entry.
+            foreach (var effect in game.Services.Effects.RegisteredEffects)
+                if (effect.ChangesCharacteristics && ReferenceEquals(effect.StaticAbilityOf, entrant)
+                    && effect is IDefinedEffect { Def: var def } && EntryStaticAbilities.CanReachSource(def.Affects) && effect.IsLive()
+                    && def.Parts.Aggregate(CharacteristicSet.None, (all, part) => all | part.Changes) is var written
+                    && (written & ~writes) != 0)
+                    discrepancies.Add($"{row.Name}: a static that writes {written} is missing from the entry's {writes}");
+            if (writes == CharacteristicSet.None) continue;
             checkedCards++;
 
             if (!entrant.IsPresentOnBattlefield || before is null)

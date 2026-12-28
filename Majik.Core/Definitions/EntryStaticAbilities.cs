@@ -64,7 +64,7 @@ internal sealed record EntryStaticAbilities(ImmutableArray<AbilityDef.Static> Ab
     }
 
     // Groups can include their source. A selector saying "other", or selecting a different zone, cannot.
-    private static bool CanReachSource(Selector selector) => selector switch
+    internal static bool CanReachSource(Selector selector) => selector switch
     {
         ZoneSelector { Zone: ZoneType.Battlefield } group => CanIncludeSource(group.Filter),
         ZoneSelector => false,
