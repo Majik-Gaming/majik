@@ -1819,12 +1819,38 @@ param($Verb, $Stub, $Hold, $Dir)
 
     # The stand-in reports the count from inside the runtime that receives the request.
     $collectionCount = Join-Path $work 'collections.count'
-    $collectorArgs = @('15000', '--count', ('"{0}"' -f $collectionCount))
+    $collectorArgs = @('60000', '--count', ('"{0}"' -f $collectionCount))
     $collector = Start-Process (Join-Path $managedOutput 'SlotProbe.exe') -PassThru -WindowStyle Hidden -ArgumentList $collectorArgs
     $started.Add($collector)
     Assert (Wait-Until { (Get-Content -LiteralPath $collectionCount -ErrorAction SilentlyContinue) -ceq '0' } 5) 'the managed stand-in starts with no full collections'
     Invoke-CompilerCollection $collector.Id
     Assert (Wait-Until { [int](Get-Content -LiteralPath $collectionCount -ErrorAction SilentlyContinue) -gt 0 } 5) 'the runtime request triggers a full collection'
+
+    # A busy compiler answers seconds later, after its collection: not a failure.
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+using System.Threading;
+
+public static class MajikTestSlotPause
+{
+    [DllImport("ntdll.dll")] static extern int NtSuspendProcess(IntPtr process);
+    [DllImport("ntdll.dll")] static extern int NtResumeProcess(IntPtr process);
+
+    public static void For(IntPtr process, int milliseconds)
+    {
+        NtSuspendProcess(process);
+        var thread = new Thread(() => { Thread.Sleep(milliseconds); NtResumeProcess(process); });
+        thread.IsBackground = true;
+        thread.Start();
+    }
+}
+'@
+    [MajikTestSlotPause]::For($collector.Handle, 3000)
+    $clock = [Diagnostics.Stopwatch]::StartNew()
+    $failed = $null
+    try { Invoke-CompilerCollection $collector.Id } catch { $failed = $_.Exception.GetBaseException().Message }
+    Assert (-not $failed -and $clock.ElapsedMilliseconds -ge 2500) "a server that answers after three seconds is waited for: $failed"
     if (-not $collector.HasExited) { $collector.Kill() }
 
     # Observe both entry points without contacting a real compiler server.

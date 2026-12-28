@@ -1,7 +1,9 @@
 # EventPipe diagnostics from the .NET runtime IPC protocol. Each request has
 # one deadline covering both connections, both replies and the trace drain.
+# The first reply comes only after the collection, which took a 0.6 GB compiler
+# 1.2 to 3.7 s on a busy PC: the deadline is for a server that does not answer.
 function Get-CompilerDiagnosticsTime($Clock) {
-    $remaining = 2000 - [int]$Clock.ElapsedMilliseconds
+    $remaining = 10000 - [int]$Clock.ElapsedMilliseconds
     if ($remaining -le 0) { throw 'Compiler diagnostics timed out.' }
     $remaining
 }
