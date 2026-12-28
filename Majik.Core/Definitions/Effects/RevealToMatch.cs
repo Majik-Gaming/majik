@@ -12,6 +12,10 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => Hit is RevealHitDestination.Battlefield or RevealHitDestination.BattlefieldTapped
             ? BotIntent.Ramp : BotIntent.CardAdvantage;
 
+        // Choosing the kind can get a more useful card without looking at the library first (CR 401.2).
+        internal override double DrawReplacementValue => Match == RevealMatch.ChosenKind && Hit == RevealHitDestination.Hand
+            ? 1.25 : base.DrawReplacementValue;
+
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             writer.Using("Majik.Core.Zones", $"new EffectDef.RevealToMatch(RevealMatch.{Match}, RevealHitDestination.{Hit}, RevealRemainderDestination.{Remainder})");
 

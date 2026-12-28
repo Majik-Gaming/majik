@@ -2,6 +2,14 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
 
+/// <summary>A replacement that can save a player from a draw from an empty library (CR 614.11, 704.5b).</summary>
+public interface ISavesFromEmptyLibrary
+{
+    /// <summary>Forecast with an empty library even if cards remain now. Check the source and other
+    /// conditions in the current position.</summary>
+    bool Saves(Player player);
+}
+
 /// <summary>
 /// CR 614 / CR 121 — "would draw a card" intent. <see cref="Primitives.Fx.DrawCardsAsync"/>
 /// builds one of these per individual draw and routes it through the
@@ -20,12 +28,6 @@ namespace Majik.Core.Effects;
 /// unchanged in the unwired posture (the intent is only constructed when
 /// <see cref="Player.Replacements"/> is non-null).
 /// </summary>
-/// <summary>A draw replacement under which an empty library does not lose its player the game.</summary>
-public interface ISavesFromEmptyLibrary
-{
-    bool Saves(Player player);
-}
-
 public sealed record DrawCardIntent(Player Player) : IReplaceableEvent
 {
     /// <summary>How many draws of the same instruction come before this one. Only a question asked before anything is

@@ -1,10 +1,13 @@
 using FluentAssertions;
+using Majik.Bot.Search;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -43,6 +46,23 @@ public sealed class BotKeepsItsLibraryInAGameTests
     }
 
     private static int Library(Player player) => player.Zones.Library.CardsView.Count;
+
+    [Fact]
+    public void AnOptionalDrawReplacementLiftsTheLibraryBoundWhileItsConditionHolds()
+    {
+        var (game, _) = NewGame(library: 1);
+        using var open = game;
+        var frame = new DrawReplacementDef(TriggerPlayer.You, new EffectDef.GainLife(QuantityDef.Of(4)),
+            May: "Gain life instead of drawing?", While: new ConditionDef.EachPlayerHasNoCardsInHand());
+        var rule = CardDefinition.Enchantment("Draw replacement fixture", "{0}").WithAbility(frame).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(rule, game.Alice));
+
+        DrawRule.Spare(game.Context(game.Alice), game.Alice).Should().Be(int.MaxValue);
+
+        game.Place(game.Bob, "Island", ZoneType.Hand);
+        DrawRule.Spare(game.Context(game.Alice), game.Alice).Should().Be(0);
+        Library(game.Alice).Should().Be(1);
+    }
 
     [Theory]
     [InlineData("heuristic", 1, 1)]
@@ -172,6 +192,29 @@ public sealed class BotKeepsItsLibraryInAGameTests
         (await BotCasts(game, bot, spell)).Should().BeTrue();
 
         game.Bob.HasLost.Should().BeTrue();
+    }
+
+    // CR 121.2b, 614.17, 704.5b: a draw that can't be made is not an attempt to draw from an empty library.
+    [Theory]
+    [InlineData("heuristic", 1, false)]
+    [InlineData("heuristic", 1, true)]
+    [InlineData("heuristic", 3, false)]
+    [InlineData("mcts", 1, false)]
+    public async Task AncestralRecall_IsTheBotsOwn_WhenADrawLimitKeepsTheOpponentFromAnEmptyLibrary(
+        string strategy, int opponents, bool savedAnyway)
+    {
+        var (game, bot) = NewGame(20, opponents, bobLibrary: 3, strategy: strategy);
+        using var open = game;
+        game.Place(game.Alice, "Narset, Parter of Veils");
+        // Bob is at the limit already, so a Laboratory Maniac would save nobody this turn (CR 614.17c).
+        await Fx.DrawCardsAsync(game.Bob, 1, ResolutionContext.For(game.Bob, null, game.Context(game.Bob), null));
+        if (savedAnyway) game.Place(game.Bob, "Laboratory Maniac");
+        var spell = game.Place(game.Alice, "Ancestral Recall", ZoneType.Hand);
+
+        (await BotCasts(game, bot, spell)).Should().BeTrue();
+
+        Library(game.Alice).Should().Be(17);
+        Library(game.Bob).Should().Be(2);
     }
 
     [Theory]
