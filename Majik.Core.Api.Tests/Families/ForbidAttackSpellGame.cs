@@ -8,6 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 internal sealed class ForbidAttackSpellGame : BoardSpellGame
 {
     internal override string Row => ForbidAttackSpellRowName;
+    internal override bool SharesItsBoardWithMutants => true;
     internal const string ForbidAttackSpellRowName = "forbid-attack";
     internal override string Words => "until your next turn, creatures can't attack you";
 
