@@ -19,6 +19,7 @@ public abstract partial record EffectDef
                 ? new Sequence(new Seq<EffectDef>(Steps.Select(step => step.WithExileRecorded(recorded) ?? step))) : null;
         internal override bool RecordsExile => Steps.Any(step => step.RecordsExile);
         internal override double ModeWorth(Players.Agents.ModeJudge.View view) => Steps.Sum(step => step.ModeWorth(view));
+        internal override double DrawReplacementValue => Steps.Sum(step => step.DrawReplacementValue);
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder)
         {
