@@ -46,7 +46,7 @@ public sealed class DefinitionSchemaTests
     public async Task APrivatePositionalRecordGetsOnePlanEvenWhenFirstUsedConcurrently()
     {
         var schema = new DefinitionSchema([typeof(Ordinary)]);
-        Assert.True(schema.Types.Contains(typeof(Ordinary)));
+        Assert.Contains(typeof(Ordinary), (IReadOnlySet<Type>)schema.Types);
         var plans = await Task.WhenAll(Task.Run(() => schema.Get(typeof(Ordinary))), Task.Run(() => schema.Get(typeof(Ordinary))));
         Assert.Same(plans[0], plans[1]);
         var value = new Ordinary(2);
