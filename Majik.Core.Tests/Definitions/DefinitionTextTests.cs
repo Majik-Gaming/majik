@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Layers;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
@@ -27,32 +28,24 @@ public sealed class DefinitionTextTests
     public void WarmReadsHaveAnAllocationBudget(string name, int budget, int baseline)
     {
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
-        const int maxAttempts = 128;
-        for (var attempt = 0; attempt < maxAttempts; attempt++)
-        {
-            // The reader holds its constructor and setter calls weakly. A collection can clear
-            // calls already warmed during a read, so include both warm-up reads in the check.
-            var collections = GC.CollectionCount(0);
-            _ = DefinitionText.Read(bytes, "Fixture", name);
-            // Reflection invokers can allocate their invocation stubs on the second call.
-            var first = DefinitionText.Read(bytes, "Fixture", name);
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            var second = DefinitionText.Read(bytes, "Fixture", name);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            if (GC.CollectionCount(0) != collections)
-                continue;
+        var first = DefinitionText.Read(bytes, "Fixture", name);
+        var second = first;
+        var allocated = AllocationMeasurement.MinimumBytes(
+            () => second = DefinitionText.Read(bytes, "Fixture", name),
+            beforeEachPass: () =>
+            {
+                // Reflection invokers can allocate their invocation stubs on the second call.
+                _ = DefinitionText.Read(bytes, "Fixture", name);
+                first = DefinitionText.Read(bytes, "Fixture", name);
+            });
 
-            Assert.InRange(allocated, 1, budget);
-            // The absolute budget alone leaves enough headroom to miss a 30% warm-read regression.
-            Assert.True(allocated <= baseline * 5 / 4,
-                $"{name} allocated {allocated} bytes against a warm baseline of {baseline} bytes plus 25%.");
-            Assert.Equal(first, second);
-            Assert.NotSame(first, second);
-            Assert.NotSame(first.Faces[0], second.Faces[0]);
-            return;
-        }
-
-        Assert.Fail($"Could not measure a warm read of {name}: a garbage collection occurred in all {maxAttempts} attempts.");
+        Assert.InRange(allocated, 1, budget);
+        // The absolute budget alone leaves enough headroom to miss a 30% warm-read regression.
+        Assert.True(allocated <= baseline * 5 / 4,
+            $"{name} allocated {allocated} bytes against a warm baseline of {baseline} bytes plus 25%.");
+        Assert.Equal(first, second);
+        Assert.NotSame(first, second);
+        Assert.NotSame(first.Faces[0], second.Faces[0]);
     }
 
     [Theory]

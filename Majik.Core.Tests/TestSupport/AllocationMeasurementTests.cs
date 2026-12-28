@@ -47,4 +47,46 @@ public sealed class AllocationMeasurementTests
         GC.KeepAlive(allocation);
         Assert.True(bytes > 0);
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ACollectionDuringSetupOrMeasurementDiscardsThePass(bool collectInSetup)
+    {
+        var pass = 0;
+        byte[]? allocation = null;
+        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        {
+            if (pass == 2)
+            {
+                if (!collectInSetup) GC.Collect(0);
+                return;
+            }
+            allocation = new byte[1];
+        }, beforeEachPass: () =>
+        {
+            if (++pass == 2 && collectInSetup) GC.Collect(0);
+        });
+
+        GC.KeepAlive(allocation);
+        Assert.True(bytes > 0);
+        Assert.True(pass >= 7, $"Expected a retry after a collection, ran {pass} passes.");
+    }
+
+    [Fact]
+    public void IfEveryPassCollectsTheMeasurementReportsTheAttemptCount()
+    {
+        var error = Assert.Throws<InvalidOperationException>(
+            () => AllocationMeasurement.MinimumBytes(() => GC.Collect(0)));
+
+        Assert.Contains("Allocation not measured: 0 of 5 clean passes after 128 attempts", error.Message);
+    }
+
+    [Fact]
+    public void AnAsyncVoidBatchIsRefusedBeforeItStarts()
+    {
+        Action run = static async () => await Task.Yield();
+        Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(run));
+        Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(static () => { }, run));
+    }
 }

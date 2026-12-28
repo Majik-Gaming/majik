@@ -1,0 +1,2 @@
+Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv	Majik.Core.Tests	class	TestSupportGuards.AllocationCounterGuardTests	-	Allocation counter allowlist
+Majik.Core.Api.Tests/Families/StaticGoadInAGameTests.Scale.cs	Majik.Core.Api.Tests	method	Families.StaticGoadInAGameTests.CachedGroupGoadScalesWhenAttackersDouble	-	Static goad scaling
