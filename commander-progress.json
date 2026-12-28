@@ -14,16 +14,16 @@
     }
   },
   "other": {
-    "revision": "5f109beba0649e4878669feeb317987c154790d5",
-    "measured": "2026-12-28T07:05Z",
+    "revision": "6603a23afeab2fb42263947d68d3722e112d3785",
+    "measured": "2026-12-28T07:21Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
-      {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":36,"deckProblems":0},"fourSeats":{"refusedCards":36,"deckProblems":0}},
+      {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":37,"deckProblems":0},"fourSeats":{"refusedCards":37,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":39,"deckProblems":0},"fourSeats":{"refusedCards":39,"deckProblems":0}},
@@ -49,7 +49,7 @@
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
-      {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
+      {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":59,"deckProblems":0},"fourSeats":{"refusedCards":59,"deckProblems":0}}
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1270,
+  "missingCards": 1267,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"5f109beba0649e4878669feeb317987c154790d5","measured":"2026-12-28T07:05Z","count":13,"names":["Chasm Skulker","Elenda's Hierophant","Elenda, the Dusk Rose","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Nylea, God of the Hunt","Purphoros, God of the Forge","Stratagem Emulator","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tribble Cluster","U.S.S. Farragut, Bold Explorer"],"currentDeckCount":2}
+  "beingChecked": {"revision":"6603a23afeab2fb42263947d68d3722e112d3785","measured":"2026-12-28T07:21Z","count":6,"names":["Heliod, God of the Sun","Nylea, God of the Hunt","Purphoros, God of the Forge","Thassa, Deep-Dwelling","Thassa, God of the Sea","U.S.S. Farragut, Bold Explorer"],"currentDeckCount":1}
 }
