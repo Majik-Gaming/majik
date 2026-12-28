@@ -106,6 +106,7 @@ public sealed record SpellDef : IDefinitionData
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
                     : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue || effect is EffectDef.Fight
+                        || TokenCopyPolicy.Judges(effect)
                         || SpellCopyPolicy.Of(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
@@ -121,7 +122,7 @@ public sealed record SpellDef : IDefinitionData
             foreach (var spec in modal.Modes[mode].Targets)
                 requests.Add(TargetRequest.For(
                     spec with { Min = 0}, modal.Modes[mode].Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode)
-                    with { Effect = modal.Modes[mode].Effect as EffectDef.Fight });
+                    with { Effect = PromptEffect(modal.Modes[mode].Effect) });
         return new SpellDefinition(
             Modes: [.. modal.Modes.Select(mode => mode.Text)],
             HasVariableX: hasX,
@@ -132,6 +133,9 @@ public sealed record SpellDef : IDefinitionData
             MaxModes: modal.Max)
             { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
     }
+
+    private static EffectDef? PromptEffect(EffectDef effect) =>
+        effect is EffectDef.Fight || TokenCopyPolicy.Judges(effect) ? effect : null;
 }
 
 /// <summary>The printed form of a spell's kicked part.</summary>

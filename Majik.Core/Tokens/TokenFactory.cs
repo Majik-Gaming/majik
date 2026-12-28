@@ -395,6 +395,27 @@ public static class TokenFactory
         return created;
     }
 
+    // CR 101.4, 111.2, 614.16. The creators are in turn order; each has their own replacement intent.
+    internal static async ValueTask CreateCopiesForPlayersAsync(CopyEffects.Snapshot copied,
+        IEnumerable<Player> creators, int count, ResolutionContext ctx)
+    {
+        if (count <= 0) return;
+        var copies = new List<PreparedCopy>();
+        try
+        {
+            foreach (var player in creators)
+                if (player.IsInGame)
+                    copies.AddRange(await PrepareCopiesAsync(copied, player, count,
+                        ResolvingGame.Zones(ctx, player.Game?.Services.Zones), ctx).ConfigureAwait(false));
+        }
+        catch
+        {
+            foreach (var copy in copies) copy.Dispose();
+            throw;
+        }
+        await PlaceCopiesAsync(copies, ctx, tapped: false, attachment: null, created: null).ConfigureAwait(false);
+    }
+
     internal static async ValueTask<IReadOnlyList<Permanent>> CreateCopiesOfEachAsync(
         IEnumerable<Permanent> sources, Player controller, int count, ResolutionContext ctx, ZoneService? zones = null)
     {
@@ -411,14 +432,14 @@ public static class TokenFactory
 
     // Rule 101.4, 614.12. The copies one instruction creates are one event, prepared together.
     private static async ValueTask PlaceCopiesAsync(IReadOnlyList<PreparedCopy> copies, ResolutionContext ctx, bool tapped,
-        AuraEntry? attachment, List<Permanent> created)
+        AuraEntry? attachment, List<Permanent>? created)
     {
         try
         {
             foreach (var game in copies.GroupBy(copy => copy.Zones)) // one, except for copies made outside a game
                 await game.Key.PutNewObjectsOntoBattlefieldAsync(
                     game.Select(copy => new ZoneService.NewEntry(copy.Token, copy.Controller)).ToArray(),
-                    ctx, tapped, attachment, created.Add).ConfigureAwait(false);
+                    ctx, tapped, attachment, created is null ? null : created.Add).ConfigureAwait(false);
         }
         finally
         {
