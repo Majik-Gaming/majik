@@ -38,8 +38,8 @@ public abstract partial record EffectDef
 
         public override RecipientChange? DescribeRecipientChange() => Count > 0 ? CounterChange(Who, Counter) : null;
 
-        internal override bool HelpsEachTargetWithCounters =>
-            Who is Affected.Target { Distributive: true } && DescribeRecipientChange() is { Helps: true };
+        internal override bool HelpsEachWithCounters(int slot) =>
+            Who is Affected.Target { Distributive: true } target && target.Slot == slot && DescribeRecipientChange() is { Helps: true };
 
         internal override int? ResolutionSacrificeValue(EffectContext context, Permanent fodder) =>
             Counter == CounterType.PlusOnePlusOne

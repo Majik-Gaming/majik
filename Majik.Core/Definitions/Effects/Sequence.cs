@@ -139,7 +139,7 @@ public abstract partial record EffectDef
 
         internal override bool ContainsModalChoice => Steps.Any(step => step.ContainsModalChoice);
 
-        internal override bool HelpsEachTargetWithCounters => Steps.Any(step => step.HelpsEachTargetWithCounters);
+        internal override bool HelpsEachWithCounters(int slot) => Steps.Any(step => step.HelpsEachWithCounters(slot));
 
         internal override IEnumerable<LinkDef> Links => Steps.SelectMany(step => step.Links);
 

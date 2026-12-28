@@ -161,7 +161,9 @@ public static class TurnChangePolicy
             effect = spell.Effect is EffectDef.Modal modal
                 ? request.ModeIndex is { } mode && (uint)mode < (uint)modal.Modes.Count ? modal.Modes[mode].Effect : null
                 : spell.Effect;
-        if (effect is { HelpsEachTargetWithCounters: true }) return CountersServeNow(permanent, game);
+        // A mode's request doesn't say which of the mode's targets it asks for.
+        if (request.ModeIndex is null && effect?.HelpsEachWithCounters(request.PrintedSlot ?? request.RequirementIndex) == true)
+            return CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
             && Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game);
     }
