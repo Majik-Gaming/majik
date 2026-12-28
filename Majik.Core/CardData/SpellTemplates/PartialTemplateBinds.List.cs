@@ -356,7 +356,6 @@ public static partial class PartialTemplateBinds
         @"Covetous Urge",
         @"Cowabunga!",
         @"Crackling Doom",
-        @"Cradle to Grave",
         @"Cram Session",
         @"Crashing Tide",
         @"Crashing Wave",

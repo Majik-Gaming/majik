@@ -5,6 +5,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -31,6 +32,8 @@ public sealed partial class EnteredThisTurnInAGameTests
             PhaseGroups.Apply([older, entrant], []);
             PhaseGroups.Apply([], [older, entrant]);
             delver.MdfcState!.Transform();
+            older.MarkFaceDown();
+            older.TurnFaceUp();
         }
         Assert.Equal(oldRef, older.Ref);
         Assert.False(ledger.DidEnterThisTurn(older));
@@ -59,5 +62,32 @@ public sealed partial class EnteredThisTurnInAGameTests
         Assert.True(ledger.DidEnterThisTurn(older));
 
         static ScriptedAgent Agent(Player _) => new() { PlainAnswers = true };
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnExtraTurnStartsWithItsOwnBattlefieldEntries(int seats)
+    {
+        using var game = NewGame(seats);
+        var you = game.Alice;
+        game.SetTurn(you);
+        game.Place(you, "Forest", ZoneType.Library);
+        var first = (Permanent)await game.EnterAsync(you, "Grizzly Bears");
+        var second = (Permanent)game.Place(you, "Hill Giant", ZoneType.Hand);
+        var ledger = game.Services.TurnState;
+        Assert.True(ledger.DidEnterThisTurn(first));
+        using (game.Game.EnterScope()) game.Services.ExtraTurns.EnqueueExtraTurn(you);
+        game.Script(you).QueuePriorityAt(StepStateType.Upkeep, _ =>
+        {
+            Assert.False(ledger.DidEnterThisTurn(first));
+            game.MoveOntoBattlefield(you, second);
+            return PriorityAction.Pass;
+        });
+
+        await game.PlayOnAsync(you, 1, 2);
+
+        Assert.False(ledger.DidEnterThisTurn(first));
+        Assert.True(ledger.DidEnterThisTurn(second));
     }
 }

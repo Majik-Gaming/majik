@@ -1,0 +1,13 @@
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.EnteredThisTurnInAGameTests	-	Recent targets and groups use the current permanent
+Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.EnteredThisTurnInAGameTests	-	Entry incarnations across phasing, turn boundaries, copies and reversal
+Majik.Core/CardText/Families/RecentEntrantDrawActivationFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantDrawInAGameTests	-	Draw for the current nontoken entrants
+Majik.Core/CardText/Families/RecentEntryManaFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntryManaInAGameTests	-	Entry and control as alternatives to activate mana
+Majik.Core/CardText/Families/RecentEntrantPowerManaFamily.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantPowerManaInAGameTests	-	Mana from the greatest current power of recent entrants
+Majik.Core/Players/Agents/RecentEntryActivationPolicy.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantDrawInAGameTests	-	Stock and client bots use public recent entry facts
+Majik.Core/CardText/Families/RecentSourceKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.RecentSourceKeywordsInAGameTests	-	Entry-conditioned keywords for a group or an attachment
+Majik.Core.Api.Tests/Families/EnteredThisTurnInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EnteredThisTurnInAGameTests	-	Recent entry games
+Majik.Core.Api.Tests/Families/EntryHistoryAllocationTests.cs	Majik.Core.Api.Tests	class	Families.EntryHistoryAllocationTests	-	Recent count allocation at equal fingerprints
+Majik.Core.Api.Tests/Families/RecentEntrantDrawInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantDrawInAGameTests	-	Draw for the current nontoken entrants
+Majik.Core.Api.Tests/Families/RecentEntryManaInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntryManaInAGameTests	-	Entry and control as alternatives to activate mana
+Majik.Core.Api.Tests/Families/RecentSourceKeywordsInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentSourceKeywordsInAGameTests	-	Entry-conditioned keywords for a group or an attachment
+Majik.Core.Api.Tests/Families/RecentEntrantPowerManaInAGameTests.cs	Majik.Core.Api.Tests	class	Families.RecentEntrantPowerManaInAGameTests	-	Mana production from the current power of recent entrants

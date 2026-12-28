@@ -12,6 +12,11 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(RecentEntryManaFamily.FamilyName)]
 public sealed class RecentEntryManaInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>
+    {
+        ["Mirrex"] = "#350972447: Its legacy factory tests summoning sickness. The token's toxic and blocking rules still need a complete definition.",
+    };
+
     public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
     {
         await Play(name, 2);
@@ -38,12 +43,12 @@ public sealed class RecentEntryManaInAGameTests
         game.MoveOntoBattlefield(you, land);
         Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(land, mana)));
         Assert.True(land.IsTapped);
+        Assert.Equal(1, you.ManaPool.Total);
 
         game.Place(you, "Forest", ZoneType.Library);
         await game.RunTurnAsync(you);
         Assert.False(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(land, mana)));
         game.Place(you, "Forest");
-        var hasAlternative = name != "Mirrex";
-        Assert.Equal(hasAlternative, await game.ActAsync(you, new PriorityAction.ActivateManaAbility(land, mana)));
+        Assert.True(await game.ActAsync(you, new PriorityAction.ActivateManaAbility(land, mana)));
     }
 }

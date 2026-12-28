@@ -474,10 +474,10 @@ public sealed class TurnState
 
     /// <summary>
     /// Called when a permanent enters the battlefield. Records the specific
-    /// <see cref="Permanent"/> reference in the per-turn ETB set so
+    /// <see cref="Permanent"/> incarnation in the per-turn ledger so
     /// resolution-time scans ("creatures that entered the battlefield this
     /// turn" — Force of Despair) can filter precisely. Idempotent: adding
-    /// the same reference twice is a no-op (HashSet semantics).
+    /// the same incarnation twice is a no-op.
     /// </summary>
     public void RecordPermanentEnteredBattlefield(Permanent permanent)
     {
@@ -504,8 +504,7 @@ public sealed class TurnState
 
     /// <summary>
     /// Convenience predicate: did <paramref name="permanent"/> enter the
-    /// battlefield this turn? Reference-equality check against the per-turn
-    /// ETB set.
+    /// battlefield this turn? Checks its current incarnation against the ledger.
     /// </summary>
     public bool DidEnterThisTurn(Permanent permanent) =>
         permanent != null && DidEnterThisTurn(permanent.Ref);
@@ -737,7 +736,9 @@ public sealed class TurnState
     /// Reset all counters at the start of each turn (called by
     /// <see cref="TurnDriver"/> before the untap step).
     /// </summary>
-    public void Reset()
+    public void Reset() => Reset(clearEntryHistory: true);
+
+    internal void Reset(bool clearEntryHistory)
     {
         CreaturesDiedThisTurn = 0;
         NontokenCreaturesDiedThisTurn = 0;
@@ -755,7 +756,7 @@ public sealed class TurnState
         _spellsCast.Clear();
         _spellTallies.Clear();
         _landsEnteredByController.Clear();
-        _permanentsEnteredThisTurn.Clear();
+        if (clearEntryHistory) ClearEntryHistory();
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
         _graveyardArrivals.Clear();

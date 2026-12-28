@@ -5,7 +5,6 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Definitions;
 using Majik.TestSupport;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
@@ -16,6 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(RecentSourceKeywordFamily.FamilyName)]
 public sealed class RecentSourceKeywordsInAGameTests
 {
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
     public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
     {
         await Play(name, 2);
@@ -37,10 +38,7 @@ public sealed class RecentSourceKeywordsInAGameTests
         var extra = seats == 4 ? new TestSeat() : null;
         var generated = DefinitionGenerator.Generate(EmbeddedCardRepository.Shared.GetByName(name)!);
         Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
-        using var game = new TestGame(carol: extra, dave: extra, definitions: new Dictionary<string, CardDefinition>
-        {
-            [name] = generated.Card!.Definition,
-        });
+        using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
         var you = game.Alice;
         var foe = game.Players[^1];
         var host = (Permanent)game.Place(you, "Grizzly Bears");
@@ -52,7 +50,7 @@ public sealed class RecentSourceKeywordsInAGameTests
         if (attached)
         {
             game.AddMana(you, "W");
-            Assert.True(await game.CastAsync(you, source, host));
+            Assert.True(await game.CastAsync(you, source, host), string.Join(". ", game.Script(you).ActionsReversed));
         }
         else
         {

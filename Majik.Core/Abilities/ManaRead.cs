@@ -290,13 +290,14 @@ internal static class ManaRead
 
     internal static void ValidateTapCount(QuantityDef amount)
     {
-        if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null)
+        if (amount is not QuantityDef.OpponentsAttackedThisTurn && GreatestControlledCommanderValue(amount) is null
+            && GreatestEntrantPower(amount) is null)
             throw new InvalidOperationException("Counted tap mana requires a supported quantity that is stable during payment or has a projected read.");
     }
 
     internal static CountedTapAmount CountedTapOutput(QuantityDef amount, ManaColor type)
     {
-        if (GreatestControlledCommanderValue(amount) is { } greatest)
+        if (((Quantity?)GreatestControlledCommanderValue(amount) ?? GreatestEntrantPower(amount)) is { } greatest)
             return new(null, greatest, type);
 
         // CR 508.6, 800.4i, 605.3b. Payment neither declares attackers nor erases earlier attacks.
@@ -318,6 +319,14 @@ internal static class ManaRead
         && filter is (ObjectFilter.And(ObjectFilter.IsCommander, ObjectFilter.ControlledByYou)
             or ObjectFilter.And(ObjectFilter.ControlledByYou, ObjectFilter.IsCommander))
         && zone == Selector.Permanents(filter) ? greatest : null;
+
+    internal static Quantity.GreatestPowerOf? GreatestEntrantPower(QuantityDef amount) => amount is QuantityDef.InView
+    {
+        Expression: Quantity.GreatestPowerOf
+        {
+            Selector: ZoneSelector { Filter: ObjectFilter.And(_, ObjectFilter.EnteredThisTurn) } zone,
+        } power,
+    } && zone == Selector.Permanents(zone.Filter) ? power : null;
 
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
@@ -360,7 +369,7 @@ internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter,
 }
 
 internal readonly record struct CountedTapAmount(Func<Player, ManaCost>? Fixed,
-    Quantity.GreatestManaValueOf? Greatest, ManaColor Type);
+    Quantity? Greatest, ManaColor Type);
 
 /// <summary>CR 202.3, 605.3b, 608.2h, 903.3. Read the current mana value of each
 /// selected commander permanent. Its designation survives a copy or face-down effect.</summary>

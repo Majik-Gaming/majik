@@ -643,7 +643,7 @@ internal static class LiveDefinition
     }
 
     // CR 107.1b, 107.2, 208.3: compare signed effective powers and distinguish a zero-power creature from an empty group.
-    private static int? GreatestPower(ZoneSelector selector, in LiveScope scope)
+    internal static int? GreatestPower(ZoneSelector selector, in LiveScope scope, IReadOnlySet<ICard>? unavailable = null)
     {
         int? greatest = null;
         foreach (var player in scope.Players)
@@ -651,7 +651,8 @@ internal static class LiveDefinition
             var cards = player.Zones.Battlefield.CardsView;
             for (var i = 0; i < cards.Count; i++)
             {
-                if (cards[i] is not Permanent card || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
+                if (cards[i] is not Permanent card || unavailable?.Contains(card) == true
+                    || !card.IsEffectivelyCreature() || !Picks(selector, scope, card))
                     continue;
                 var power = card.GetEffectivePower();
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;

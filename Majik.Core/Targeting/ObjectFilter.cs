@@ -44,6 +44,11 @@ public abstract record ObjectFilter
         And(var left, var right) => left.ReadsEntryHistory || right.ReadsEntryHistory,
         Or(var left, var right) => left.ReadsEntryHistory || right.ReadsEntryHistory,
         Not(var inner) => inner.ReadsEntryHistory,
+        WithAttached(var filter) => filter.ReadsEntryHistory,
+        ReadAs(_, var filter) => filter.ReadsEntryHistory,
+        YouControlOne(var filter) => filter.ReadsEntryHistory,
+        YouControlSeveral(_, var filter) => filter.ReadsEntryHistory,
+        AnyOnTheBattlefield(var filter) => filter.ReadsEntryHistory,
         _ => false,
     };
 

@@ -1,6 +1,5 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
-using Majik.Core.Definitions;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,10 +17,7 @@ public sealed partial class EnteredThisTurnInAGameTests
         var row = EmbeddedCardRepository.Shared.GetByName("Cradle to Grave")!;
         var generated = DefinitionGenerator.Generate(row);
         Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
-        using var game = new TestGame(carol: extra, dave: extra, definitions: new Dictionary<string, CardDefinition>
-        {
-            [row.Name] = generated.Card!.Definition,
-        });
+        using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
         var opponent = game.Players[^1];
         var older = game.Place(opponent, "Hill Giant");
         var recent = await game.EnterAsync(opponent, "Grizzly Bears");
@@ -30,7 +26,8 @@ public sealed partial class EnteredThisTurnInAGameTests
         Assert.False(game.Services.TurnState.DidEnterThisTurn((Majik.Core.Cards.Permanent)older));
         Assert.True(game.Services.TurnState.DidEnterThisTurn((Majik.Core.Cards.Permanent)recent));
 
-        Assert.True(await game.CastAsync(game.Alice, spell, recent));
+        var offered = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, spell, recent));
+        Assert.Same(recent, Assert.Single(offered));
         await game.ResolveAsync();
 
         Assert.Equal(ZoneType.Graveyard, recent.Zone);

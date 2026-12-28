@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hidden Lair	hash	d2d26a9c10aa5895	
+Hidden Lair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Hidden Lair	1	family:tap-for-mana(C)	{T}: Add {C}.
+Hidden Lair	2	family:recent-entry-mana({T}: Add {U} or {B}. Activate only if this land entered this turn or if you control a basic land.)	{T}: Add {U} or {B}. Activate only if this land entered this turn or if you control a basic land.

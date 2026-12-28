@@ -117,7 +117,7 @@ internal static partial class CountNoun
         ObjectFilter.Not(var inner) => CanCount(inner),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.IsAToken
-            or ObjectFilter.IsTappedNow or ObjectFilter.EnteredThisTurn => true,
+            or ObjectFilter.IsTappedNow => true,
         _ => false,
     };
 

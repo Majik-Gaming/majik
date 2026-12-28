@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drannith Ruins	hash	5870d9740092238b	
+Drannith Ruins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Drannith Ruins	1	family:tap-for-mana(C)	{T}: Add {C}.
+Drannith Ruins	2	family:put-counters-activation({2}%2C {T};2;target non-Human creature that entered this turn)	{2}, {T}: Put two +1/+1 counters on target non-Human creature that entered this turn.

@@ -22,7 +22,7 @@ public sealed class RecentEntryManaFamily : WholeLineFamily, IAbilitySourceWrite
             Form = ProofForm.PerCardGames,
         };
 
-    protected override IReadOnlyList<string> RequiredWords { get; } = [Prefix, " entered this turn", Restriction];
+    protected override IReadOnlyList<string> RequiredWords { get; } = [Prefix, " entered ", Restriction];
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         (card is null || LineText.IsA(card, "Land")) && ReadFrame(text) is not null

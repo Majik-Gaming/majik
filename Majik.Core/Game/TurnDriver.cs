@@ -405,7 +405,7 @@ public sealed class TurnDriver
             : 0;
 
         // Reset per-turn event tally (revolt, connive X, draw watchers).
-        TurnState.Reset();
+        TurnState.Reset(clearEntryHistory: false);
 
         // CR 500.1 — fresh turn restarts the turn-state sequence. Clear the
         // tracked state so the TurnBeginning transition below always fires,
