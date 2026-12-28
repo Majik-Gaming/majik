@@ -29,7 +29,9 @@ try {
     foreach ($name in $assemblies) {
         $file = Join-Path $Bin "$name.dll"
         $version = (Get-Item -LiteralPath $file).VersionInfo.ProductVersion
-        if (-not $version.EndsWith("+$Revision", [StringComparison]::OrdinalIgnoreCase)) {
+        # --acceptance may name a revision whose pack project never stamped; the assemblies beside it did.
+        $unstampedPack = $name -eq 'Majik.DefinitionPack' -and -not $version.Contains('+')
+        if (-not $unstampedPack -and -not $version.EndsWith("+$Revision", [StringComparison]::OrdinalIgnoreCase)) {
             [Console]::Error.WriteLine("$name requires the requested revision. Build with -p:MajikStampCommit=true.")
             exit 2
         }

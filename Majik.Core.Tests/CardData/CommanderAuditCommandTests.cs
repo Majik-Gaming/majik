@@ -386,6 +386,8 @@ public sealed class CommanderAuditCommandTests
     {
         var version = typeof(CommanderAuditCommand).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion;
         var separator = version.IndexOf('+');
+        // Only a local build may lack the revision: a hosted build that lost it would otherwise pass.
+        if (Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true") Assert.True(separator >= 0, version);
         return separator < 0 ? null : version[(separator + 1)..];
     }
 
