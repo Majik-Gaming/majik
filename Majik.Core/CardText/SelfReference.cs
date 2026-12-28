@@ -89,7 +89,13 @@ public static class SelfReference
 
     /// <summary>Mark with <paramref name="mark"/> only the references by the card's full or short name (CR 201.5c), not
     /// "this creature". In a quoted ability the name is the granter and "this creature" the bearer (CR 201.5a).</summary>
-    internal static string MarkNames(string line, CardEntity card, string mark)
+    internal static string MarkNames(string line, CardEntity card, string mark) => MarkNames(line, card, mark, null);
+
+    // A new printing retains the distinction between each full and shortened name.
+    internal static string MarkNames(string line, CardEntity card, Func<string, bool, string> replace) =>
+        MarkNames(line, card, Mark, replace);
+
+    private static string MarkNames(string line, CardEntity card, string mark, Func<string, bool, string>? replace)
     {
         var references = NamesOf(card);
         StringBuilder? marked = null;
@@ -105,7 +111,7 @@ public static class SelfReference
                 if (IsSourceRole(line, start, after, name, shortened))
                 {
                     marked ??= new StringBuilder(line.Length);
-                    marked.Append(line, end, start - end).Append(mark);
+                    marked.Append(line, end, start - end).Append(replace is null ? mark : replace(name, shortened));
                     end = after;
                 }
 
@@ -160,7 +166,7 @@ public static class SelfReference
     /// (CR 205.3). A first name with no title after it ("Zurgo Helmsmasher") is not read:
     /// nothing in the name tells it from a rank or a type. A rank and surname can omit the intervening given name.
     /// </summary>
-    private static IEnumerable<(string Name, bool Shortened)> ShortForms(string name, string typeLine)
+    internal static IEnumerable<(string Name, bool Shortened)> ShortForms(string name, string typeLine)
     {
         yield return (name, false);
         var comma = name.IndexOf(", ", StringComparison.Ordinal);
