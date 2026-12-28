@@ -62,6 +62,11 @@ public sealed partial class NewCardDefinitionGuardTests
         Assert.Equal(["Choose one —"], Assert.Single(CardReadingVariants.In(modes, 0)).Alternatives);
         Assert.Empty(CardReadingVariants.In(modes, 1));
         Assert.Empty(CardReadingVariants.In(modes, 2));
+
+        var color = Assert.Single(LineSplitter.Lines("Green creatures you control have flying."));
+        Assert.Contains("Blue creatures you control have flying.", Assert.Single(CardReadingVariants.In(color, 0)).Alternatives);
+        var count = Assert.Single(LineSplitter.Lines("Two target creatures gain flying."));
+        Assert.Contains("Three target creatures gain flying.", Assert.Single(CardReadingVariants.In(count, 0)).Alternatives);
     }
 
     private static HashSet<string> TableKeys(string? table) => Ratchet.Rows(table)

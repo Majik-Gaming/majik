@@ -17,6 +17,7 @@ internal sealed class RenamedCard
     {
         _className = DefinitionGenerator.ClassName(original.Name);
         var names = new Dictionary<(string, bool), string>();
+        var shortNames = new Dictionary<int, (string Original, string Fresh)>();
         string Rename(string full, string types, int index)
         {
             // Distinct prefixes and lengths distinguish the faces, even in a writer that uses CardName[..n].
@@ -31,6 +32,7 @@ internal sealed class RenamedCard
             {
                 var freshShort = SelfReference.ShortForms(renamed, types).Single(name => name.Shortened).Name;
                 names.TryAdd((shortName, true), freshShort);
+                shortNames.Add(index, (shortName, freshShort));
                 _names.Add((freshShort, shortName));
                 if (renamed.StartsWith(freshShort, StringComparison.Ordinal))
                     _prefixes.Add((freshShort.Length, shortName.Length));
@@ -46,13 +48,22 @@ internal sealed class RenamedCard
             _names.Add((freshName, original.Name));
         }
 
-        string? RenameText(string? printed) => printed is null ? null
-            : SelfReference.MarkNames(printed, original, (name, shortened) => names.GetValueOrDefault((name, shortened), name));
+        string? RenameText(string? printed, int? faceIndex = null)
+        {
+            if (printed is null) return null;
+            string Reference(string name, bool shortened) =>
+                shortened && faceIndex is { } i && shortNames.TryGetValue(i, out var own) && own.Original == name
+                    ? own.Fresh : names.GetValueOrDefault((name, shortened), name);
+            // A face resolves its own short name before an identically spelled name of another face.
+            if (faceIndex is { } index)
+                printed = SelfReference.MarkNames(printed, LineText.IndividualFace(original.Faces[index]), Reference);
+            return SelfReference.MarkNames(printed, original, Reference);
+        }
 
         Row = CopyPrint(original);
         Row.Name = freshName;
         Row.OracleText = RenameText(original.OracleText);
-        Row.Faces = [.. original.Faces.Select((face, i) => face with { Name = freshFaces[i], OracleText = RenameText(face.OracleText) })];
+        Row.Faces = [.. original.Faces.Select((face, i) => face with { Name = freshFaces[i], OracleText = RenameText(face.OracleText, i) })];
     }
 
     internal CardEntity Row { get; }

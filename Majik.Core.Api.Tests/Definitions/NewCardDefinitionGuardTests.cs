@@ -48,6 +48,25 @@ public sealed partial class NewCardDefinitionGuardTests(ITestOutputHelper output
         Assert.True(problems.Count == 0, string.Join('\n', problems.Take(40)));
     }
 
+    [Theory]
+    [InlineData("Jana, Explorer")]
+    [InlineData("Jana")]
+    public void FacesWithOverlappingNamesKeepTheirOwnReferences(string frontName)
+    {
+        var row = new CardEntity
+        {
+            Name = $"{frontName} // Jana, Adventurer", Layout = "adventure", TypeLine = "Legendary Creature — Human // Sorcery — Adventure",
+            Faces = [new(frontName, TypeLine: "Legendary Creature — Human", OracleText: "Whenever Jana attacks, draw a card."),
+                new("Jana, Adventurer", TypeLine: "Sorcery — Adventure", OracleText: "Jana deals 1 damage to any target.")],
+        };
+        var faces = new RenamedCard(row).Row.Faces;
+        var front = frontName == "Jana" ? faces[0].Name
+            : SelfReference.ShortForms(faces[0].Name, faces[0].TypeLine!).Single(name => name.Shortened).Name;
+        var inset = SelfReference.ShortForms(faces[1].Name, faces[1].TypeLine!).Single(name => name.Shortened).Name;
+        Assert.Equal($"Whenever {front} attacks, draw a card.", faces[0].OracleText);
+        Assert.Equal($"{inset} deals 1 damage to any target.", faces[1].OracleText);
+    }
+
     [Fact]
     public void ReaderThatRequiresTheOriginalNameFailsTheCheck()
     {
@@ -102,7 +121,9 @@ public sealed class NewCardDefinitionFixture
         var pool = EmbeddedCardRepository.Shared;
         return [.. GeneratedCardInventory.Entries.OrderBy(entry => entry.Name, StringComparer.Ordinal).Select(entry =>
         {
-            var renamed = new RenamedCard(pool.GetByName(entry.Name)!);
+            var original = pool.GetByName(entry.Name);
+            if (original is null || original.Name != entry.Name) throw new InvalidOperationException($"No card data row for {entry.Name}.");
+            var renamed = new RenamedCard(original);
             return new RenamedDefinition(entry, renamed, DefinitionGenerator.Generate(renamed.Row));
         })];
     });

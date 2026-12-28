@@ -16,12 +16,13 @@ internal static class CardReadingVariants
     private static readonly CardSubtype[] CreatureTypes = [.. SubtypeClasses.Creatures.OrderBy(SubtypeNames.Printed, StringComparer.Ordinal)];
 
     private static readonly Regex Numbers = new(
-        @"(?<stats>[+-]?\d+/[+-]?\d+)(?<counter> counters?\b)?|\b(?<number>\d+)\b|\b(?<count>one|two|three|four|five|six|seven|eight|nine|ten)\b",
+        @"(?<stats>[+-]?\d+/[+-]?\d+)(?<counter> counters?\b)?|\b(?<number>\d+)\b|\b(?<count>(?i:one|two|three|four|five|six|seven|eight|nine|ten))\b",
         RegexOptions.CultureInvariant);
     private static readonly Regex Discover = new(@"\b[Dd]iscover (?<amount>\d+)\..*?mana value is less than (?<limit>\k<amount>)\b",
         RegexOptions.CultureInvariant);
     private static readonly Regex Choice = new(@"\b[Cc]hoose (?<count>one|two|three|four|five)\b", RegexOptions.CultureInvariant);
-    private static readonly Regex Color = new(@"\b(white|blue|black|red|green)\b", RegexOptions.CultureInvariant);
+    private static readonly Regex Color = new(@"\b(white|blue|black|red|green)\b",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
     private static readonly Regex TypeWord = new(@"\b\p{Lu}[\p{L}-]*(?: (?:Worker|Lord))?\b", RegexOptions.CultureInvariant);
 
     internal static IEnumerable<Slot> In(PrintedLine line, int part)
@@ -59,9 +60,9 @@ internal static class CardReadingVariants
                 // The remaining modes must still be legal choices (CR 700.2).
                 if (!after.StartsWith(" —", StringComparison.Ordinal)) continue;
                 var maximum = line.Parts.Count - 1;
-                yield return new("number", count.Value, CountWords(text, count, Counts.Take(maximum)));
+                yield return new("number", count.Value.ToLowerInvariant(), CountWords(text, count, Counts.Take(maximum)));
             }
-            else if (count.Value != "one" || after.StartsWith(" mana", StringComparison.Ordinal))
+            else if (!count.Value.Equals("one", StringComparison.OrdinalIgnoreCase) || after.StartsWith(" mana", StringComparison.Ordinal))
             {
                 if (after.StartsWith(" another", StringComparison.Ordinal) || after.StartsWith(" of ", StringComparison.Ordinal)
                     || after.StartsWith(" and ", StringComparison.Ordinal)
@@ -70,14 +71,15 @@ internal static class CardReadingVariants
                         && !after.StartsWith(" or fewer", StringComparison.Ordinal)
                         && !after.StartsWith(" or less", StringComparison.Ordinal)) continue;
                 // Two and higher use the same plural, and mana is uncountable even after "one".
-                yield return new("number", count.Value, CountWords(text, count, Counts.Skip(1)));
+                yield return new("number", count.Value.ToLowerInvariant(), CountWords(text, count, Counts.Skip(1)));
             }
         }
 
         var colors = Color.Matches(text, start);
         foreach (Match color in colors)
-            yield return new("color", color.Value, Colors.Where(other => !colors.Any(match => match.Value == other))
-                .Select(other => Replace(text, color, other)));
+            yield return new("color", color.Value.ToLowerInvariant(), Colors.Where(other =>
+                    !colors.Any(match => match.Value.Equals(other, StringComparison.OrdinalIgnoreCase)))
+                .Select(other => Replace(text, color, MatchInitialCase(color.Value, other))));
 
         var types = TypeWord.Matches(text, start).Select(match => (Match: match, Type: CreatureType(match.Value)))
             .Where(term => term.Type is not null && !text.AsSpan(0, term.Match.Index).EndsWith("named ", StringComparison.Ordinal)).ToArray();
@@ -109,7 +111,7 @@ internal static class CardReadingVariants
                 changed = Replace(changed, occurrence, word);
                 if (!singular) continue;
                 var before = text.AsSpan(0, occurrence.Index);
-                var article = "AEIOU".Contains(word[0]) ? "an " : "a ";
+                var article = LineText.Article(word) + " ";
                 if (before.EndsWith(" an ", StringComparison.Ordinal)) changed = changed[..(occurrence.Index - 3)] + article + changed[occurrence.Index..];
                 else if (before.EndsWith(" a ", StringComparison.Ordinal)) changed = changed[..(occurrence.Index - 2)] + article + changed[occurrence.Index..];
             }
@@ -118,7 +120,11 @@ internal static class CardReadingVariants
     }
 
     private static IEnumerable<string> CountWords(string text, Group match, IEnumerable<string> candidates) =>
-        candidates.Where(word => word != match.Value).Select(word => Replace(text, match, word));
+        candidates.Where(word => !word.Equals(match.Value, StringComparison.OrdinalIgnoreCase))
+            .Select(word => Replace(text, match, MatchInitialCase(match.Value, word)));
+
+    private static string MatchInitialCase(string original, string word) =>
+        char.IsUpper(original[0]) ? char.ToUpperInvariant(word[0]) + word[1..] : word;
 
     private static IEnumerable<string> Digits(string text, Group match, Match discover)
     {
