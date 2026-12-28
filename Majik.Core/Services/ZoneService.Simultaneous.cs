@@ -242,20 +242,40 @@ public partial class ZoneService
 
     /// <summary>CR 704.3, 704.8: prepare destruction and moves in the same event;
     /// the pass owns rediscovery and the non-move writes.</summary>
-    internal ValueTask MoveForStateCheckAsync(IReadOnlyList<SbaPass.Move> moves, ResolutionContext ctx, SbaPass pass)
+    internal ValueTask MoveForStateCheckAsync(IReadOnlyList<SbaPass.Move> moves, SbaPass pass, CancellationToken ct)
     {
         RequireReportableMove();
         var plan = new List<PlannedMove>(moves.Count);
+        var replaced = false;
         foreach (var move in moves)
         {
             var card = Revealed(move.Source.Card);
             if (!move.Source.IsCurrent) continue;
             var named = new ZoneMove(card, move.To) { Sacrificed = move.Sacrificed, ExpectedObject = move.Source.Reference };
-            if (IntentFor(named, move.Source.Zone) is { } intent)
-                plan.Add(new(intent) { StateCheckMove = move });
+            if (IntentFor(named, move.Source.Zone) is not { } intent) continue;
+            plan.Add(new(intent) { StateCheckMove = move });
+            replaced |= move.Destroy && pass.ReplacesDestruction(move.Source) || _replacements?.AppliesTo(intent) == true;
         }
         var reports = new MoveReports(StampsOf(plan), new List<CommittedZoneMove>(plan.Count));
-        return MoveTogetherAsync(plan, ctx, reports: reports, stateCheck: pass);
+        if (replaced) return MoveTogetherAsync(plan, pass.ReplacementContext(moves, ct), reports: reports, stateCheck: pass);
+        CommitUnreplaced(plan, reports, pass);
+        return ValueTask.CompletedTask;
+    }
+
+    // CR 614.1. Most deaths have no replacement: nobody is asked and nothing joins the event, so the
+    // moves commit as found. The same scope matches, writes and announces them.
+    private void CommitUnreplaced(List<PlannedMove> plan, MoveReports reports, SbaPass pass)
+    {
+        pass.CaptureLosses();
+        using (var together = new SimultaneousScope(this, reports: reports, commitWrites: pass.CommitWrites))
+            for (var i = 0; i < plan.Count; i++)
+            {
+                var intent = plan[i].Intent;
+                pass.PrepareReport(plan[i].StateCheckMove!.Value);
+                together.InstructionIndex = i;
+                together.Add(new PendingMove(intent.Card, intent.FromZone, intent, null, null, null, null, reports.Originals[i]));
+            }
+        pass.Finish(reports.Committed);
     }
 
     /// <summary>The returns of one departure event, made by the boundary that is already running.</summary>

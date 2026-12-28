@@ -339,7 +339,7 @@ public partial class ZoneService
                 ReleaseReplacedEntry(original, null);
                 return null;
             }
-            var move = new PendingMove(card, original.FromZone, intent, null, direct, onEntered, null, expected)
+            var move = new PendingMove(card, original.FromZone, intent, ctx.EntryBatch?.FaceDownLookers, direct, onEntered, null, expected)
             {
                 OnCommittedEntry = planned.OnCommittedEntry,
                 OnSettledEntry = planned.OnSettledEntry,

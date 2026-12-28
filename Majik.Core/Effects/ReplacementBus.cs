@@ -94,6 +94,10 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
+    /// <summary>Whether an effect replaces <paramref name="intent"/> as the game stands (CR 614.1). Allocates
+    /// nothing when none does.</summary>
+    internal bool AppliesTo<TIntent>(TIntent intent) where TIntent : class => ApplicableNow(intent, []) is not null;
+
     internal IEnumerable<IReplacementEffect<ZoneMoveIntent>>? StateCheckOneShots(
         ZoneMoveIntent intent, Services.EntryBatch batch) =>
         _effects.Exists(static effect => effect is IReplacementEffect<ZoneMoveIntent> { OneShot: true })

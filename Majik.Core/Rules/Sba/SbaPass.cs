@@ -92,14 +92,9 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         var moves = PlanMoves();
         if (context.Zones is { } zones && moves.Count != 0)
         {
-            var seat = ApnapOrdering.ActiveAmong(context.Players) ?? moves[0].Source.Controller ?? moves[0].Source.Owner;
-            var replacements = context.Replacements;
-            var needsView = replacements?.Has<ZoneMoveIntent>() == true || replacements?.Has<DestroyIntent>() == true;
-            var resolution = seat is null ? ResolutionContext.Legacy with { Ct = ct }
-                : ResolutionContext.For(seat, null, needsView ? seat.Game?.Services.Triggers.ReturnView?.Invoke(seat) : null, null, ct);
             try
             {
-                await zones.MoveForStateCheckAsync(moves, resolution, this).ConfigureAwait(false);
+                await zones.MoveForStateCheckAsync(moves, this, ct).ConfigureAwait(false);
             }
             catch (EntryBoardChanged) { return Result.Rediscover; }
         }
@@ -121,6 +116,19 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         }
         return _performed ? Result.Performed : Result.Quiet;
     }
+
+    // The questions of the replacements read the game as the active player sees it (CR 101.4).
+    internal ResolutionContext ReplacementContext(IReadOnlyList<Move> moves, CancellationToken ct)
+    {
+        var seat = ApnapOrdering.ActiveAmong(context.Players) ?? moves[0].Source.Controller ?? moves[0].Source.Owner;
+        return seat is null ? ResolutionContext.Legacy with { Ct = ct }
+            : ResolutionContext.For(seat, null, seat.Game?.Services.Triggers.ReturnView?.Invoke(seat), null, ct);
+    }
+
+    // CR 614.1, 701.19a. Whether anything can replace this destruction as the check finds it.
+    internal bool ReplacesDestruction(SbaObject target) => target.Permanent.HasRegenerationShield
+        || context.Replacements is { } replacements && replacements.Has<DestroyIntent>()
+            && replacements.AppliesTo(new DestroyIntent(target.Permanent));
 
     internal void CaptureLosses()
     {
@@ -222,6 +230,8 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     internal async Task<T> AnswerReplacement<T>(ICard card, Decision<T> question, Decision<T> presented, object? occurrence,
         IDecisions decisions, CancellationToken ct)
     {
+        // CR 104.1: nobody answers once the losses of this check end the game.
+        if (EndsGame(question.For)) return question.Fallback;
         var offer = new ReplaceStateCheckMove(new(card), question, occurrence);
         var (current, answer) = await Ask(offer, question.For,
             async () => await decisions.Ask(presented, ct).ConfigureAwait(false), ct, question).ConfigureAwait(false);

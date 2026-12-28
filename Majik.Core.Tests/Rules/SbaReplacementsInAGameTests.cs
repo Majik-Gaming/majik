@@ -244,6 +244,147 @@ public sealed class SbaReplacementsInAGameTests
         held.Zone.Should().Be(destination);
     }
 
+    // CR 614.1. The view is only for questions. Every Commander game has a zone replacement registered.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ADeathNothingReplacesPreparesNoQuestions(int seats)
+    {
+        using var game = Table(seats);
+        var view = game.Services.Triggers.ReturnView!;
+        var built = 0;
+        game.Services.Triggers.ReturnView = player => { built++; return view(player); };
+        var plain = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Fx.DealDamage(plain, 2);
+
+        await game.ResolveAsync();
+
+        plain.Zone.Should().Be(ZoneType.Graveyard);
+        built.Should().Be(0);
+
+        Redirect(game, ZoneType.Exile);
+        var replaced = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        Fx.DealDamage(replaced, 2);
+        await game.ResolveAsync();
+
+        replaced.Zone.Should().Be(ZoneType.Exile);
+        built.Should().Be(1);
+    }
+
+    // CR 104.1, 104.2a. The other player has won: there is nothing left to choose.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NobodyIsAskedOnceTheLossesEndTheGame(bool order)
+    {
+        using var game = Table(2);
+        var dying = order ? (Permanent)game.Place(game.Alice, "Grizzly Bears")
+            : (Permanent)await game.EnterAsync(game.Alice, game.CommandersOf(game.Alice).Single());
+        Redirect(game, ZoneType.Hand);
+        if (order) Redirect(game, ZoneType.Exile);
+        Fx.DealDamage(dying, 2);
+        Fx.LoseLife(game.Alice, game.Alice.LifeTotal);
+        var asked = 0;
+        game.Services.Decisions.Decided += _ => asked++;
+
+        await game.ResolveAsync();
+
+        game.Alice.HasLost.Should().BeTrue();
+        asked.Should().Be(0);
+    }
+
+    // CR 616.1. An answer stands for the same choice only: what Dave's effect offered went with him.
+    [Fact]
+    public async Task AConcessionThatChangesTheReplacementsAsksAgain()
+    {
+        using var game = Table(4);
+        var bobs = (Permanent)game.Place(game.Bob, "Runeclaw Bear");
+        var alices = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var daves = new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard,
+            (move, _) => move with { ToZone = ZoneType.Exile });
+        game.Services.Replacements.Register(daves);
+        Redirect(game, ZoneType.Hand);
+        Redirect(game, ZoneType.Library);
+        game.Services.EventBus.Subscribe<PlayerLostEvent>(_ => game.Services.Replacements.Unregister(daves));
+        Fx.DealDamage(alices, 2);
+        Fx.DealDamage(bobs, 2);
+        game.Script(game.Bob).QueueReplacementOrder(0);
+        game.Script(game.Bob).QueueReplacementOrder(1);
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        var asked = new List<string>();
+        Task? departure = null;
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision.Context.Reason != DecisionReason.ReplacementOrder) return;
+            asked.Add(answer.Decision.For.Name);
+            if (answer.Decision.For == game.Alice) departure ??= game.Game.ConcedeWhenNextChecked(game.Players[3]);
+        };
+
+        await game.ResolveAsync();
+
+        await departure!;
+        asked.Should().Equal(game.Bob.Name, game.Alice.Name, game.Bob.Name, game.Alice.Name);
+        bobs.Zone.Should().Be(ZoneType.Library);
+        alices.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    // CR 603.10a,f, 800.4a. The listener leaves in the check in which its owner loses, after a question about its own
+    // move. It is matched on the board before the check and belongs to the player who controlled it there.
+    [Fact]
+    public async Task ALossListenerThatLeavesInTheSameCheckTriggersForItsController()
+    {
+        using var game = Table(4);
+        var listener = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        listener.ChangeController(game.Alice);
+        var resolved = new List<Guid>();
+        var trigger = new TriggeredAbility(listener, game.Bob,
+            new EventTriggerCondition<PlayerLostEvent>((_, _) => listener.IsPresentOnBattlefield),
+            effects: [new Effect("Record the controller", context =>
+            {
+                resolved.Add(context.Controller.Id);
+                return ValueTask.CompletedTask;
+            })]);
+        listener.AddAbility(trigger);
+        game.Services.Triggers.RegisterTriggeredAbility(trigger);
+        Redirect(game, ZoneType.Exile);
+        Redirect(game, ZoneType.Hand);
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        var moves = game.Record<CardMovedEvent>();
+        Fx.DealDamage(listener, 2);
+        Fx.LoseLife(game.Bob, game.Bob.LifeTotal);
+
+        await game.ResolveAsync();
+
+        moves.First(move => move.Card == listener).ToZone.Should().Be(ZoneType.Exile);
+        listener.HasLeftTheGame.Should().BeTrue();
+        resolved.Should().Equal(game.Alice.Id);
+    }
+
+    // CR 406.3, 614.6. A card a replacement adds to the event face down keeps the players who may look at it.
+    [Fact]
+    public async Task AContributedFaceDownExileKeepsItsViewer()
+    {
+        using var game = Table(2);
+        var dying = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var hidden = (Card)game.Place(game.Bob, "Runeclaw Bear");
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.Card == dying && move.ToZone == ZoneType.Graveyard,
+            (move, _) =>
+            {
+                game.Services.Zones.ExileFaceDown(hidden, ZoneType.Battlefield, [game.Alice]);
+                return move with { ToZone = ZoneType.Exile };
+            }));
+        Fx.DealDamage(dying, 2);
+
+        await game.ResolveAsync();
+
+        dying.Zone.Should().Be(ZoneType.Exile);
+        hidden.IsExiledFaceDown.Should().BeTrue();
+        hidden.FaceDownExileLookers.Should().Equal(game.Alice);
+    }
+
     private static void Redirect(TestGame game, ZoneType to, bool oneShot = false) =>
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => move.FromZone == ZoneType.Battlefield && move.ToZone == ZoneType.Graveyard,
