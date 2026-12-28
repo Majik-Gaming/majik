@@ -48,6 +48,7 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         await game.ResolveAsync();
         // One entry per lore count: what the chapter of that count did.
         var made = new List<int> { effect.Done() };
+        await effect.FinishChapter();
         var final = omitLine ? 1 : frame.Chapters.Max();
         for (var lore = 2; lore <= final && saga.Zone == ZoneType.Battlefield; lore++)
         {
