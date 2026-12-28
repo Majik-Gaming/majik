@@ -109,7 +109,7 @@ public static class GroupRemovalPolicy
 
     private static bool EndsTheGame(AttackerDeclaration attack, GameContext game) =>
         attack.DefendingPlayerOrPlaneswalker is Player defender
-        && attack.Attacker.CombatDamagePower() >= defender.LifeTotal
+        && OpponentThreat.HarmOf(attack.Attacker, attack.Attacker.CombatDamagePower()).Kills(defender)
         && game.AllPlayers.All(player => player.HasLost || player == game.Self || player == defender);
 
     // The source is left out: it is asked for separately where it can be in its own group.
