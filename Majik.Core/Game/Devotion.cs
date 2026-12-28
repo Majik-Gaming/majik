@@ -2,7 +2,6 @@ using Majik.Core.Cards;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
 
@@ -30,7 +29,7 @@ public static class Devotion
     }
 
     // The same count can read the live battlefield or the characteristics view under construction (CR 700.5a).
-    // The latter has already applied copy and control changes for the layer being decided.
+    // The latter has applied copy and control changes and excludes a prospective entrant (CR 614.12).
     private readonly ref struct BattlefieldCosts
     {
         private readonly IReadOnlyList<ICard>? _live;
@@ -42,7 +41,7 @@ public static class Devotion
         internal BattlefieldCosts(EffectScope scope)
         {
             _scope = scope;
-            _indexes = scope.View.Board.IndexesIn(ZoneType.Battlefield);
+            _indexes = scope.View.Board.ExistingBattlefield();
         }
 
         internal int Count => _live?.Count ?? _indexes.Length;

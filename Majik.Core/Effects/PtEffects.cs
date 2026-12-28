@@ -205,7 +205,10 @@ public static class PtEffects
 
     /// <summary>A leveler's printed bands (CR 711.2): base power and toughness
     /// by the number of level counters, nothing outside every band (7b).</summary>
-    public static DefinedStaticEffect LevelBands(Permanent source, IReadOnlyList<Band> bands)
+    public static DefinedStaticEffect LevelBands(Permanent source, IReadOnlyList<Band> bands) =>
+        new(LevelBandDefinition(bands), Layer.PT_SetBase, Required(source));
+
+    internal static ContinuousEffectDef LevelBandDefinition(IReadOnlyList<Band> bands)
     {
         ArgumentNullException.ThrowIfNull(bands);
         if (bands.Count == 0) throw new ArgumentException("A leveler has at least one band.", nameof(bands));
@@ -215,9 +218,7 @@ public static class PtEffects
         var formula = new PtFormula(
             Quantity.ByCountersOnSource(CounterType.Level, bands.Select(b => (b.MinLevel, b.MaxLevel, b.Power))),
             Quantity.ByCountersOnSource(CounterType.Level, bands.Select(b => (b.MinLevel, b.MaxLevel, b.Toughness))));
-        return new(
-            ContinuousEffectDef.Of(Selector.SourceMatching(inABand), new LayerPart.PtSet(formula)),
-            Layer.PT_SetBase, Required(source));
+        return ContinuousEffectDef.Of(Selector.SourceMatching(inABand), new LayerPart.PtSet(formula));
     }
 
     /// <summary>"Gets +p/+t as long as it's attacking" (7c).</summary>

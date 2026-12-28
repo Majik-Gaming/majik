@@ -54,9 +54,8 @@ public enum ManaPaymentProblemKind
 public sealed record ManaPaymentProblem(ManaPaymentProblemKind Kind, IReadOnlyList<ICard> Sources, string Text);
 
 /// <summary>
-/// A permanent the player may name to pay this cost (#3916): naming it with
-/// enough other listed sources is accepted, and it makes mana the cost still
-/// needs.
+/// A permanent the player may name to pay this cost (#3916). The list can
+/// include an unverified source when the search stops.
 /// </summary>
 /// <param name="Source">The permanent.</param>
 /// <param name="Produces">What each of its mana abilities that can help makes,
@@ -77,6 +76,12 @@ public sealed record ManaPaymentOptions(IReadOnlyList<ManaSourceOption> Sources,
 
 public sealed partial class ManaPaymentResolver
 {
+    internal static readonly ManaPaymentProblem SearchStopped = new(ManaPaymentProblemKind.NeedsChoice, [],
+        "Automatic mana search reached its limit. The list may include unverified sources. Choose mana abilities to pay by hand.");
+
+    internal static readonly ManaPaymentProblem ListIncomplete = new(ManaPaymentProblemKind.NeedsChoice, [],
+        "The mana search stopped before checking every source. The list includes sources that may help.");
+
     /// <summary>
     /// CR 601.2g-h, 106.4 — the permanents <paramref name="payer"/> may name to
     /// pay <paramref name="cost"/> under <paramref name="spend"/>, and the
@@ -124,11 +129,13 @@ public sealed partial class ManaPaymentResolver
         // would need life, the player must name the pips. Auto-pay is then
         // unavailable, so it announces no cost (#4075: the two agree).
         if (autoAvailable && !AutoPaysWithoutLife(payer, cost, exclude, spend))
-            return new ManaPaymentOptions(listed, PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>()));
-        var unavailable = autoAvailable ? null : searchLimitReached
-            ? new ManaPaymentProblem(ManaPaymentProblemKind.NeedsChoice, [],
-                "Automatic mana search reached its limit. Choose mana abilities to pay by hand.")
-            : WhyNoAutoPay(payer, cost, spend, exclude);
+        {
+            var lifeChoice = PhyrexianChoiceNeeded(cost, Array.Empty<ManaColor>());
+            return new ManaPaymentOptions(listed, searchLimitReached
+                ? lifeChoice with { Text = $"{lifeChoice.Text} {ListIncomplete.Text}" } : lifeChoice);
+        }
+        var unavailable = searchLimitReached ? autoAvailable ? ListIncomplete : SearchStopped
+            : autoAvailable ? null : WhyNoAutoPay(payer, cost, spend, exclude);
         return new ManaPaymentOptions(listed, unavailable,
             autoAvailable ? AutoPayCosts(payer, cost, spend, exclude) : null);
     }
@@ -174,12 +181,14 @@ public sealed partial class ManaPaymentResolver
             .SelectMany(a => ProjectedManaAbility.For(a, spend, includeFeeders: true, demand: cost.MaximumManaPayment)).ToList();
 
     private static List<IManaAbility>? ManualPlan(Player payer, ManaCost cost, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
-        ManaSpendContext? spend, bool everySource, int required = -1)
+        ManaSpendContext? spend, bool everySource, SearchLimitStatus? limit = null, int reservedLife = 0)
     {
         foreach (var split in cost.PhyrexianSplits())
         {
-            if (!Rules.LifePayment.CanPay(payer, split.Count * 2)) continue;
-            if (FindPayment(payer.ManaPool, options, cost.PayPhyrexian(split), spend, everySource, required, manual: true, reservedLife: split.Count * 2) is { } found)
+            var life = reservedLife + 2 * split.Count;
+            if (!Rules.LifePayment.CanPay(payer, life)) continue;
+            if (FindPayment(payer.ManaPool, options, cost.PayPhyrexian(split), spend, everySource, out _,
+                    manual: true, reservedLife: life, limitStatus: limit, namedSources: limit is not null) is { } found)
                 return found;
         }
         return null;
@@ -193,8 +202,12 @@ public sealed partial class ManaPaymentResolver
     /// <see cref="OptionsFor"/> lists the sources accepted by this rule.
     /// </summary>
     public ManaPaymentProblem? ProblemWith(Player payer, ManaCost cost, IReadOnlyList<ICard> named, ManaSpendContext? spend,
-        ICard? exclude, string what)
+        ICard? exclude, string what) => ProblemWith(payer, cost, named, spend, exclude, what, reservedLife: 0, out _);
+
+    internal ManaPaymentProblem? ProblemWith(Player payer, ManaCost cost, IReadOnlyList<ICard> named, ManaSpendContext? spend,
+        ICard? exclude, string what, int reservedLife, out List<IManaAbility>? witness)
     {
+        witness = null;
         ArgumentNullException.ThrowIfNull(payer);
         ArgumentNullException.ThrowIfNull(cost);
         ArgumentNullException.ThrowIfNull(named);
@@ -206,8 +219,14 @@ public sealed partial class ManaPaymentResolver
         if (named.All(controlled.Contains))
         {
             var options = named.Select(p => ManualAbilities(payer, p, spend, cost)).ToList();
-            if (options.All(o => o.Count > 0) && !OneCannotHelp(payer, cost, named, options, spend, pool)
-                && ManualPlan(payer, cost, options, spend, everySource: true) != null) return null;
+            if (options.All(o => o.Count > 0) && !OneCannotHelp(payer, cost, named, options, spend, pool))
+            {
+                var limit = new SearchLimitStatus();
+                witness = ManualPlan(payer, cost, options, spend, everySource: true, limit, reservedLife);
+                if (witness is not null) return null;
+                if (limit.Reached) return new(ManaPaymentProblemKind.NeedsChoice, named,
+                    "The search could not verify those sources. Choose mana abilities and outputs, or change the sources.");
+            }
         }
         foreach (var source in named)
         {

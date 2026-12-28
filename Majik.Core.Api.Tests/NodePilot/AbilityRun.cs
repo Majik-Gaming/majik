@@ -622,6 +622,7 @@ public sealed partial class AbilityRun
                 Source.Abilities.Should().Contain(inactive.Single(), "CR 702.178a–b: max speed gives the ability in its working zone");
         }
         Ability = AbilityOf(Source);
+        OtherLines.SilenceSacrificeSiblings(game, this, Source, tree.Costs);
         // A phrase that does not say "another" may name the source itself (CR 115.1): it is the target where it matches.
         for (var slot = 0; slot < _tree.Targets.Count; slot++)
             if (_tree.Targets[slot].Max == 1 && Variant != Variant.TargetLeaves && !_tree.Costs.Any(c => c is CostDef.SacrificeSelf)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Body Dropper	hash	3b0bebab59332197	
+Body Dropper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Devil Warrior 2/2
+Body Dropper	1	family:triggered(watched-event;Whenever you sacrifice another creature^ put a +1/+1 counter on ~.)	Whenever you sacrifice another creature, put a +1/+1 counter on this creature.
+Body Dropper	2	family:pump-activation(self;{B}{R}%2C Sacrifice another creature: This creature gains menace until end of turn.)	{B}{R}, Sacrifice another creature: This creature gains menace until end of turn.

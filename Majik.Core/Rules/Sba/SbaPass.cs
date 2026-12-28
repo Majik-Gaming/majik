@@ -60,6 +60,7 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
     private readonly List<Action> _finish = [];
     private readonly List<Action> _notify = [];
     private bool _performed;
+    private IReadOnlyDictionary<Player, PlayerLostEvent>? _lossEvents;
 
     public async ValueTask<Result> ResolveAsync(CancellationToken ct)
     {
@@ -82,7 +83,7 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
         foreach (var action in context.Actions!)
             if (action is SendToGraveyard graveyard) AddMove(graveyard);
         ct.ThrowIfCancellationRequested();
-        if (_losses.Count != 0) Game.Game.RememberBattlefieldsBefore(_losses.Keys);
+        if (_losses.Count != 0) _lossEvents = Game.Game.CaptureStateBasedLosses(_losses.Keys);
         if (context.Zones is { } zones)
         {
             using (zones.SimultaneouslyWith(CommitWrites)) SubmitMoves();
@@ -325,7 +326,7 @@ internal sealed class SbaPass(SbaContext context, List<SbaPass.Answer>? earlierA
 
         if (_losses.Count == 0) return;
         // CR 104.4a, 704.3: one loss cohort. Leave cleanup follows announcement of the captured moves.
-        Game.Game.LeaveTheirGame(_losses.Keys.ToArray(), LeaveReason.Lost, context.EventBus, _finish);
+        Game.Game.LeaveTheirGame(_losses.Keys.ToArray(), LeaveReason.Lost, context.EventBus, _finish, _lossEvents);
         _performed = true;
     }
 

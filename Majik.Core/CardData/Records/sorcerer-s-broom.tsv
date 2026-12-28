@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sorcerer's Broom	hash	0aff0e2fb4925e65	
+Sorcerer's Broom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Spirit 2/1
+Sorcerer's Broom	1	family:triggered(watched-event;Whenever you sacrifice another permanent^ you may pay {3}. If you do^ create a token that's a copy of ~.)	Whenever you sacrifice another permanent, you may pay {3}. If you do, create a token that's a copy of this creature.

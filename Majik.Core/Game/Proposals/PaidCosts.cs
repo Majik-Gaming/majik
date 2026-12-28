@@ -109,8 +109,16 @@ internal sealed class PaidCosts
         foreach (var restore in _restore) restore();
         _triggers(moved.Select(was => (ICard)was.Card));
         foreach (var was in moved) _game.Services.Zones.NoteMoveTakenBack(was.Card);
-        foreach (var player in _inGame)
-            if (player.HasLost) _game.LeaveAsItWas(player, _spells);
+        if (_inGame.Any(player => player.HasLost))
+        {
+            var survivors = _inGame.Count;
+            foreach (var group in _game.Departures.Where(d => _inGame.Contains(d.Player)).GroupBy(d => d.Order))
+            {
+                var leaving = group.Select(d => d.Player).ToArray();
+                survivors -= leaving.Length;
+                if (survivors >= 2) _game.LeaveAsItWas(leaving, _spells);
+            }
+        }
         _game.EndGoadReversal(_objects.Values);
     }
 
