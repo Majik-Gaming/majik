@@ -125,7 +125,7 @@ Every local build goes through the wrapper: `tools/test-slot.sh -- dotnet build 
 - **A build with nothing to do still waits for a slot**: the wrapper cannot tell without building. When three long builds run, a 6 second one waits until the first of them ends: a minute or two at the measured times, at most the 30 minute limit, and waiters are not served in order. Build once after a change, then use `--no-build`.
 - `dotnet run` and a `dotnet test` without `--no-build` build too, and take no build slot. Build first, then run with `--no-build`.
 
-Local Windows builds apply `DOTNET_GCConserveMemory=5` to the shared Roslyn server and standalone C# compiler so the GC reclaims memory from finished compiles sooner. The setting leaves larger compiles room to allocate, and older shared servers finish their work on their original pipe. Local Windows slot jobs run below normal priority, including compiler servers that keep running after a build.
+After a local Windows build, the wrapper asks the current user's SDK compiler servers above 8 GiB of private memory for a full garbage collection so finished compiles release memory during a busy day. A request takes no build slot and has a two-second deadline. Local Windows slot jobs run below normal priority, including compiler servers that keep running after a build.
 
 The smallest build for each purpose (a project builds everything it references):
 
