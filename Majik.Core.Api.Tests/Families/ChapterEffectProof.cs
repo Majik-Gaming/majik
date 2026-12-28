@@ -16,6 +16,8 @@ internal abstract partial class ChapterEffectProof
 {
     internal virtual void BeforeChapter() { }
 
+    internal virtual Task FinishChapter() => Task.CompletedTask;
+
     /// <summary>What <see cref="Done"/> rises by when a chapter of <paramref name="expected"/> resolves.</summary>
     internal abstract int EachTime(EffectDef expected);
 
@@ -30,6 +32,7 @@ internal abstract partial class ChapterEffectProof
     {
         EffectDef.ExileGraveyard => new GraveyardExile(scene),
         EffectDef.Destroy or EffectDef.Exile => new Removal(frame, scene),
+        EffectDef.ExileThenReturn => new DelayedReturn(scene),
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
@@ -52,6 +55,12 @@ internal abstract partial class ChapterEffectProof
                 ? words.Replace("destroy ", "exile ", StringComparison.Ordinal)
                 : words.Replace("exile ", "destroy ", StringComparison.Ordinal);
             yield return words.Replace("target ", "up to one target ", StringComparison.Ordinal);
+        }
+        else if (effect is EffectDef.ExileThenReturn)
+        {
+            yield return words.Replace("one other target", "one target", StringComparison.Ordinal);
+            yield return words.Replace("its owner's control", "your control", StringComparison.Ordinal);
+            yield return words.Replace(" at the beginning of the next end step", "", StringComparison.Ordinal);
         }
         else if (effect is EffectDef.CreateCreatureTokens token)
         {

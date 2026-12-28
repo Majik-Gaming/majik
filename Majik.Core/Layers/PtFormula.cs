@@ -132,6 +132,7 @@ public abstract record Quantity
         return selector;
     }
 
+    [Definitions.Metadata.DefinitionScalar]
     internal sealed record Constant(int Value) : Quantity
     {
         public override int Evaluate(EffectScope scope, ObjectRef affected) => Value;

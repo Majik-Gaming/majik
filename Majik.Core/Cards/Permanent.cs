@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Counters;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -43,12 +44,32 @@ public class Permanent : Card
         var before = Phasing;
         if (before == status) return;
         var snapshot = status is null ? null : PhaseOutSnapshot ?? CapturePhaseOut();
+        var changedPresence = before.HasValue != status.HasValue;
+        var services = changedPresence ? (Controller ?? Owner)?.Game?.Services : null;
+        PermanentPhasedOutEvent? departure = null;
+        if (changedPresence && status.HasValue && services is not null)
+        {
+            departure = new PermanentPhasedOutEvent(this);
+            services.Triggers.MatchPhaseOut(departure);
+        }
+        // CR 506.4, 702.26b. While it is away every combat read leaves it out, as it does a permanent that left the
+        // battlefield, and its record still tells a pending ability what it was attacking (CR 608.2h). The same object
+        // comes back, so its record ends here: it is neither attacking, blocking nor attacked.
+        if (changedPresence && status is null) Majik.Core.Combat.CombatStatus.RemoveFromCombat(this);
         State.SetPhasing(status, snapshot);
-        if (before.HasValue == status.HasValue) return;
+        if (!changedPresence) return;
         held.PhasedStatusChanged(status.HasValue);
-        if (ActiveEffects is not { } effects) return;
-        effects.BumpGeneration();
-        effects.EndFailedDurations();
+        services?.Triggers.CreatureEntrySuppressorPhased(this, present: !status.HasValue);
+        if (ActiveEffects is { } effects)
+        {
+            effects.BumpGeneration();
+            effects.EndFailedDurations();
+        }
+        if (services is not null)
+        {
+            if (departure is not null) services.EventBus.Publish(departure);
+            else services.EventBus.Publish(new PermanentPhasedInEvent(this));
+        }
     }
 
     /// <summary>CR 110.5, 710.4. The status belongs to this battlefield object.</summary>

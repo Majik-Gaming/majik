@@ -17,13 +17,18 @@ internal sealed class InstructionsCase : RecordCase<EffectDef.Instructions>
         Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Shared) },
     ];
 
+    private const string First = """{"effect":{"$type":"Draw","count":2}""";
+
     internal override IEnumerable<RefusedDefinition> Refused() =>
     [
-        Refuse(() => new EffectDef.Instructions(Make().Steps) { Joins = Seq.Of(EffectDef.StepJoin.And, EffectDef.StepJoin.And) }),
-        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Shared)),
-        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Usual)),
+        new(() => new EffectDef.Instructions(Make().Steps) { Joins = Seq.Of(EffectDef.StepJoin.And, EffectDef.StepJoin.And) },
+            """{"steps":[""" + First + ""","join":"And"},{"effect":{"$type":"Draw","count":1},"join":"And"}]}"""),
+        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Shared),
+            """{"steps":[""" + First + ""","subject":"Shared"}]}"""),
+        RefuseSubjects(Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Usual),
+            """{"steps":[""" + First + """},{"effect":{"$type":"Draw","count":1}}]}"""),
     ];
 
-    private RefusedDefinition RefuseSubjects(Seq<EffectDef.StepSubject> subjects) =>
-        Refuse(() => new EffectDef.Instructions(Make().Steps) { Joins = Make().Joins, Subjects = subjects });
+    private RefusedDefinition RefuseSubjects(Seq<EffectDef.StepSubject> subjects, string text) =>
+        new(() => new EffectDef.Instructions(Make().Steps) { Joins = Make().Joins, Subjects = subjects }, text);
 }

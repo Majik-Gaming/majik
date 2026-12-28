@@ -47,7 +47,7 @@ internal sealed class BloodthirstReplacement(Permanent card, int amount, object 
     private readonly record struct Occurrence(ObjectRef Entrant, Timestamp Since, bool Granted, int Ordinal);
 
     internal static bool MayApply(ZoneMoveIntent move, Permanent card) =>
-        !card.HasLeftTheGame && (card.HasBloodthirstMarker
+        !card.HasLeftTheGame && (card.HasBloodthirstMarker || LegacyBoard.EntryStaticsGrantKeyword(move, card, Keyword)
             || EntryCounters.EnteringController(move, card)?.Game?.Services.Effects is { } effects
             && (effects.HasRegisteredBloodthirstGrant || CopyGifts.Latest(effects, card, asEntering: true) is not null));
 
@@ -101,7 +101,7 @@ internal sealed class BloodthirstReplacement(Permanent card, int amount, object 
                         entrant = LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Abilities, bus);
                         readEntrant = true;
                     }
-                    _counterSensitive = entrant is not null && effects.EntryAbilitiesReadCounters();
+                    _counterSensitive = entrant is not null && LegacyBoard.EntryAbilitiesReadCounters(move, card, effects);
                     Read(move, card, history, entrant);
                 }
             }

@@ -2049,8 +2049,9 @@ public sealed partial class GameFacade : IDisposable
 
     private void BridgeEvent(GameEvent e)
     {
-        // These designations and dungeon state have no wire events.
-        if (e is MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
+        // Designations, dungeon state and phasing matches are engine events.
+        if (e is PermanentPhasedOutEvent or PermanentPhasedInEvent
+            or MonarchChangedEvent or InitiativeTakenEvent or VentureMarkerMovedEvent or DungeonCompletedEvent
             or Majik.Core.Domain.DomainEvents.BecameRenownedEvent or Majik.Core.Domain.DomainEvents.BecameMonstrousEvent) return;
 
         var type = e.GetType().Name;

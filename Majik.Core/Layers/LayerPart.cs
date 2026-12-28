@@ -511,8 +511,26 @@ public abstract record TypeChange
     }
 
     internal sealed record RemoveTypes(
-        ImmutableArray<CardType> Types, ImmutableArray<CardSubtype> Subtypes, ImmutableArray<CardSupertype> Supertypes) : TypeChange
+        ImmutableArray<CardType> Types,
+        [property: DefinitionDerived("Omitted when AllCreatureTypes names the whole list.")] ImmutableArray<CardSubtype> Subtypes,
+        ImmutableArray<CardSupertype> Supertypes) : TypeChange
     {
+        [DefinitionConstructor]
+        private static RemoveTypes FromDefinition(ImmutableArray<CardType> types, ImmutableArray<CardSupertype> supertypes,
+            ImmutableArray<CardSubtype>? subtypes = null, bool allCreatureTypes = false) => (subtypes, allCreatureTypes) switch
+            {
+                (null, true) => new(types, SubtypeClasses.CreaturesByName, supertypes),
+                ({ } listed, false) => new(types, listed, supertypes),
+                _ => throw new ArgumentException("Name either the subtypes or all creature types.", nameof(subtypes)),
+            };
+
+        // The whole list in its own order is the flag. Any other list, another order included, is written out.
+        [DefinitionMember]
+        private bool AllCreatureTypes => !Subtypes.IsDefault && Subtypes.SequenceEqual(SubtypeClasses.CreaturesByName);
+
+        [DefinitionMember(nameof(Subtypes))]
+        private ImmutableArray<CardSubtype>? TextSubtypes => AllCreatureTypes ? null : Subtypes;
+
         public bool Equals(RemoveTypes? other) => other is not null
             && Types.SequenceEqual(other.Types)
             && Subtypes.SequenceEqual(other.Subtypes)

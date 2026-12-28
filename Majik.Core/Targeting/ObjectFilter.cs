@@ -9,6 +9,8 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
+using Majik.Core.Definitions.Metadata;
+
 namespace Majik.Core.Targeting;
 
 /// <summary>
@@ -65,7 +67,7 @@ public abstract record ObjectFilter
     public static ObjectFilter HasKeyword(string keyword) => new WithKeyword(keyword);
 
     /// <summary>A battlefield permanent with mana value at least <paramref name="value"/> (CR 202.3).</summary>
-    public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value);
+    public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value, AtLeast: true);
 
     /// <summary>A battlefield permanent with mana value at most <paramref name="value"/> (CR 202.3).</summary>
     public static ObjectFilter PermanentManaValueAtMost(int value) => new PermanentManaValue(value, AtLeast: false);
@@ -379,7 +381,7 @@ public abstract record ObjectFilter
 
     /// <param name="Value">The number compared with.</param>
     /// <param name="AtLeast">True for "or greater", false for "or less", null for exactly the number.</param>
-    internal sealed record PermanentManaValue(int Value, bool? AtLeast = true) : ObjectFilter
+    internal sealed record PermanentManaValue(int Value, bool? AtLeast) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             obj.Zone == ZoneType.Battlefield && Includes(now.ManaValue);
@@ -394,10 +396,9 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }
 
-    /// <param name="Value">The most the mana value may be.</param>
-    internal sealed record CardManaValue(int Value) : ObjectFilter
+    internal sealed record CardManaValue(int AtMost) : ObjectFilter
     {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.ManaValue <= Value;
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.ManaValue <= AtMost;
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }
@@ -495,15 +496,54 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }
 
-    internal sealed record And(ObjectFilter A, ObjectFilter B) : ObjectFilter
+    private static Seq<ObjectFilter> Flatten(ObjectFilter value, Func<ObjectFilter, (ObjectFilter Left, ObjectFilter Right)?> split)
     {
+        var operands = new List<ObjectFilter>();
+        while (split(value) is { } pair)
+        {
+            operands.Add(pair.Right);
+            value = pair.Left;
+        }
+        operands.Add(value);
+        operands.Reverse();
+        return new(operands);
+    }
+
+    internal sealed record And(
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter A,
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter B) : ObjectFilter
+    {
+        // A same-kind right operand stays nested, so different associations retain different text.
+        [DefinitionMember]
+        private Seq<ObjectFilter> Operands => Flatten(this, static item => item is And pair ? (pair.A, pair.B) : null);
+
+        [DefinitionConstructor]
+        private static And FromDefinition(Seq<ObjectFilter> operands) =>
+            operands.Count >= 2
+                ? (And)operands.Aggregate((left, right) => new And(left, right))
+                : throw new ArgumentException("A filter needs at least two operands.", nameof(operands));
+
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) && B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
     }
 
-    internal sealed record Or(ObjectFilter A, ObjectFilter B) : ObjectFilter
+    internal sealed record Or(
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter A,
+        [property: DefinitionDerived("Recovered by folding the left spine.")] ObjectFilter B) : ObjectFilter
     {
+        // A same-kind right operand stays nested, so different associations retain different text.
+        [DefinitionMember]
+        private Seq<ObjectFilter> Operands => Flatten(this, static item => item is Or pair ? (pair.A, pair.B) : null);
+
+        [DefinitionConstructor]
+        private static Or FromDefinition(Seq<ObjectFilter> operands) =>
+            operands.Count >= 2
+                ? (Or)operands.Aggregate((left, right) => new Or(left, right))
+                : throw new ArgumentException("A filter needs at least two operands.", nameof(operands));
+
+
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             A.Matches(scope, obj, now) || B.Matches(scope, obj, now);
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
@@ -597,7 +637,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var attached = scope.View.Board.Objects[index];
                 if (attached.AttachedTo == obj.Ref && Attachment.Matches(scope, attached, scope.View.Row(index))) return true;
@@ -702,7 +742,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && Matching.Matches(scope, scope.View.Board.Objects[index], row)) return true;
@@ -718,7 +758,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             var found = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && Matching.Matches(scope, scope.View.Board.Objects[index], row) && ++found >= Count)
@@ -735,7 +775,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             long total = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller == scope.You && row.Types.Contains(CardType.Creature) && row.Power is { } power) total += power;
@@ -795,7 +835,7 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
                 if (Matching.Matches(scope, scope.View.Board.Objects[index], scope.View.Row(index))) return true;
             return false;
         }
@@ -840,7 +880,7 @@ public abstract record ObjectFilter
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
         {
             var devotion = 0;
-            foreach (var index in scope.View.Board.IndexesIn(ZoneType.Battlefield))
+            foreach (var index in scope.View.Board.ExistingBattlefield())
             {
                 var row = scope.View.Row(index);
                 if (row.Controller != scope.You || string.IsNullOrEmpty(row.ManaCost)) continue;

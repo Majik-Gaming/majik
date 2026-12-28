@@ -13,9 +13,9 @@ namespace Majik.Core.Primitives;
 /// Maggot, Kitesail Freebooter, …; #4120). One instance per source card; the
 /// card's ability exiles through it and schedules the return on the source object.
 /// <list type="bullet">
-///   <item><b>The exile (CR 610.3c, 400.7).</b> As the ability resolves, the
+///   <item><b>The exile (CR 610.3b, 400.7).</b> As the ability resolves, the
 ///   card is exiled only if its source is still the object the ability
-///   triggered for: on the battlefield and not moved since. A source that has
+///   triggered for: held on the battlefield without a departure. A source that has
 ///   left (destroyed, bounced) or was flickered in response (back as a new
 ///   object) exiles nothing, so nothing is exiled for good.</item>
 ///   <item><b>The return (CR 610.3).</b> When the source leaves the
@@ -51,21 +51,21 @@ public sealed class ExileUntilSourceLeaves
     public IReadOnlyList<ICard> Exiled => (_source as Permanent)?.LiveState.ReturnsOnDeparture?
         .Select(h => h.Card).ToList() ?? [];
 
-    /// <summary>CR 610.3c — whether the resolving ability may exile: its
-    /// source is still the object it triggered for
-    /// (<see cref="ResolutionContext.SourceIsStillThatPermanent"/>).</summary>
+    /// <summary>CR 610.3b — the resolving ability may exile if its
+    /// source has yet to leave the battlefield (CR 702.26d). A phased-out source
+    /// has not caused the event that ends the exile.</summary>
     public bool CanExile(ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
-        return ctx.SourceIsStillThatPermanent(_source);
+        return ResolutionContext.IsRetainedPermanent(_source, ctx.SourceObject);
     }
 
-    /// <summary>CR 610.3c — as <see cref="CanExile(ResolutionContext)"/>, for
+    /// <summary>CR 610.3b — as <see cref="CanExile(ResolutionContext)"/>, for
     /// an effect that reads its triggered ability rather than a context.</summary>
     public bool CanExile(TriggeredAbility trigger)
     {
         ArgumentNullException.ThrowIfNull(trigger);
-        return ResolutionContext.IsStillThatPermanent(_source, trigger.SourceObject);
+        return ResolutionContext.IsRetainedPermanent(_source, trigger.SourceObject);
     }
 
     /// <summary>Exile <paramref name="card"/> until the source leaves, if the

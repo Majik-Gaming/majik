@@ -170,7 +170,7 @@ internal static class TargetSpecSource
         },
         ObjectFilter.ToughnessCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.ToughnessAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
-        ObjectFilter.CardManaValue { Value: var value } =>
+        ObjectFilter.CardManaValue { AtMost: var value } =>
             $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(value)})",
         ObjectFilter.ColorsCounted { Several: var several } => several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
         ObjectFilter.Not { A: ObjectFilter.HasCardType type } => $"!{WriteFilter(type)}",

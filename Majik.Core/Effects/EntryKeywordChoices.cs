@@ -54,7 +54,7 @@ internal sealed class EntryKeywordChoices<T>(string keyword, Func<Permanent, str
                 entrant = LegacyBoard.EntryCharacteristics(move, CharacteristicSet.Abilities, bus);
                 readEntrant = true;
             }
-            _readsCounters = entrant is not null && effects.EntryAbilitiesReadCounters();
+            _readsCounters = entrant is not null && LegacyBoard.EntryAbilitiesReadCounters(move, card, effects);
             Read(move, card, entrant, history);
         }
 

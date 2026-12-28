@@ -178,10 +178,16 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         _game.SetTurn(Alice);
         using var copy = new GameCopy(_game);
         var hand = copy.Of(Alice).Zones.Hand.Count;
+        var copiedOrb = (Permanent)copy.Of((Card)orb);
+        copiedOrb.SetPhasedStatus(new(copy.Of(Alice).Id));
+        copy.Services.Triggers.CreatureEtbTriggerSuppressionCount.Should().Be(0);
+        _game.Services.Triggers.CreatureEtbTriggerSuppressionCount.Should().Be(1);
+        copiedOrb.SetPhasedStatus(null);
+        copy.Services.Triggers.CreatureEtbTriggerSuppressionCount.Should().Be(1);
 
         await EnterAsync(copy, Alice, copy.Of(first));
         copy.Of(Alice).Zones.Hand.Count.Should().Be(hand - 1, "no draw under the Orb");
-        await copy.MoveAsync((Card)copy.Of((Card)orb), ZoneType.Graveyard);
+        await copy.MoveAsync(copiedOrb, ZoneType.Graveyard);
         copy.Services.Triggers.CreatureEtbTriggerSuppressionCount.Should().Be(0);
         await EnterAsync(copy, Alice, copy.Of(second));
 

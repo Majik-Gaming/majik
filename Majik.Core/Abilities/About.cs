@@ -73,8 +73,9 @@ public sealed class About
     /// <summary>The objects named, each by its <see cref="ObjectRef"/>.</summary>
     public IReadOnlyList<TrackedObject> Named => _objects;
 
-    /// <summary>The cards that are still the objects named.</summary>
-    public IEnumerable<Card> StillThere => _objects.Select(o => o.Current).OfType<Card>();
+    /// <summary>The objects still available for the delayed instruction (CR 603.7c, 702.26b).</summary>
+    public IEnumerable<Card> StillThere =>
+        _objects.Select(static o => o.Current is { } card && card is not Permanent { IsPhasedOut: true } ? card : null).OfType<Card>();
 
     /// <summary><paramref name="card"/> is one of the objects named, and still is.</summary>
     public bool Names(ICard? card) => _objects.Any(o => o.Is(card));

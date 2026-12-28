@@ -52,6 +52,7 @@ public sealed record AsEntersChoiceDef : FrameDef
         Prompt = prompt;
     }
 
+    // The creature-type slot recovers its one fixed prompt. Other slots carry their own prompt.
     [DefinitionConstructor]
     private static AsEntersChoiceDef FromDefinition(ChoiceSlot slot, string? prompt = null, ObjectFilter? among = null,
         Seq<CardType> cardTypes = default, Seq<EntryAnchor> anchorWords = default) => slot switch
