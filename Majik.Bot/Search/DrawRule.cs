@@ -257,6 +257,7 @@ internal static partial class DrawRule
         var (effect, slot) = TargetEffect.InstructionOf(
             request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, self)?.Effect),
             request, request.RequirementIndex);
+        if (PairedDrawPolicy.Pick(ctx, request, effect, slot) is { } paired) return paired;
         var source = casting?.Card ?? self.Zones.Battlefield.GetCards().FirstOrDefault();
         if (effect is null || source is null) return null;
         var action = new Action(self, source, [effect], []);

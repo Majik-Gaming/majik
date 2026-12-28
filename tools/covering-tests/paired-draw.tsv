@@ -3,3 +3,8 @@ Majik.Core/CardText/Families/PairedDrawPhrase.cs	Majik.Core.Api.Tests	class	Fami
 Majik.Core/CardText/Families/SpellInstructionRows/YouAndOpponentDrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.PlayersDrawRowProofTests	-	Project 348967017: spell adapter and draw count round trip
 Majik.Core.Api.Tests/Families/PairedDrawInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: paired draws in games
 Majik.Core.Tests/Multiplayer/PairedDrawThreeSeatTests.cs	Majik.Core.Tests	class	Multiplayer.PairedDrawThreeSeatTests	-	Project 348967017: two legal opponent targets at three seats
+Majik.Core/Players/Agents/PairedDrawPolicy.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: both bots price and target the paired draw
+Majik.Core/Players/Agents/RequiredTargetsPolicy.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: shared activation judgment
+Majik.Bot/Search/DrawRule.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Project 348967017: the client bot chooses a legal draw recipient
+Majik.Core/CardText/Families/ModalSpellFamily.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	Reuse a validated modal definition in the same generation
+Majik.Core/CardText/LineReadingCache.cs	Majik.Core.Api.Tests	class	Families.PairedDrawInAGameTests	-	Preserve the paired draw mode through the generator cache

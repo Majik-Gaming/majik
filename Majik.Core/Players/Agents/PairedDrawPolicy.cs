@@ -1,0 +1,117 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Game;
+using Majik.Core.Targeting;
+using Spell = Majik.Core.Spells.Spell;
+
+namespace Majik.Core.Players.Agents;
+
+/// <summary>Both bots price a paired draw using public hand and library sizes and mana sources (CR 401.3, 402.3).
+/// A deck-out is worth more than cards when the bot can survive (CR 704.5b).</summary>
+public static class PairedDrawPolicy
+{
+    internal static bool? Worth(IActivatedAbility ability, GameContext ctx)
+    {
+        if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: ICard source }
+            || frame.Targets is not [var spec] || Count(frame.Effect, slot: 0) is not { } count) return null;
+
+        var self = ctx.Self;
+        var mine = Expected(self, count);
+        if (Decks(self, mine)) return false;
+
+        var options = TargetEvaluator.Candidates(spec, ctx, new TargetChooser(self, source));
+        var target = Best(ctx, options, count);
+        if (target is null) return false;
+        var theirs = Expected(target, count);
+        var table = ctx.AllPlayers.Count(player => !player.HasLost) > 2;
+        var decksTarget = Decks(target, theirs);
+        if (decksTarget && !table) return true;
+        var spare = self.Zones.Library.Count - CommittedTakes(ctx, self);
+        if (mine >= spare && self.Replacements?.SavesFromEmptyLibrary(self) != true)
+            return false;
+        return decksTarget || mine > 0 && (table || mine * CardValue(self) > theirs * CardValue(target));
+    }
+
+    /// <summary>The best legal opponent for this paired draw, or null when another policy should pick.</summary>
+    public static IReadOnlyList<object>? Pick(GameContext ctx, TargetRequest request, EffectDef? effect, int slot) =>
+        Count(effect, slot) is { } count && Best(ctx, request.LegalCandidates, count) is { } chosen
+            ? [chosen] : null;
+
+    private static int? Count(EffectDef? effect, int slot) =>
+        effect is EffectDef.PlayersDraw
+        {
+            Count: QuantityDef.Fixed { Value: > 0 } amount,
+            Who: Drawers.YouAnd { Others: Drawers.Target target },
+            CountedByDrawer: false,
+        } && target.Slot == slot ? amount.Value : null;
+
+    private static Player? Best(GameContext ctx, IReadOnlyList<object> candidates, int count)
+    {
+        var self = ctx.Self;
+        if (candidates is [Player { HasLost: false } only] && !ReferenceEquals(only, self)) return only;
+        Player? best = null;
+        var bestValue = double.PositiveInfinity;
+        foreach (var candidate in candidates)
+        {
+            if (candidate is not Player { HasLost: false } opponent || ReferenceEquals(opponent, self)) continue;
+            var draws = Expected(opponent, count);
+            var threat = OpponentThreat.Score(self, opponent);
+            var value = Decks(opponent, draws) ? -1 - threat : draws * CardValue(opponent) * (1 + threat / 20);
+            if (value >= bestValue) continue;
+            bestValue = value;
+            best = opponent;
+        }
+        return best;
+    }
+
+    // Reserve library cards already committed by the defined objects on the stack.
+    private static int CommittedTakes(GameContext ctx, Player self)
+    {
+        if (ctx.Stack.IsEmpty) return 0;
+        var taken = 0;
+        foreach (var waiting in ctx.Stack.GetAll())
+        {
+            (EffectDef? Effect, ICard? Source, IEnumerable<object>? Targets, int X) committed = waiting switch
+            {
+                ActivatedAbility { Source: ICard card, Definition: ActivatedAbilityDef frame } activation =>
+                    (frame.Effect, card, activation.ChosenTargets.SelectMany(slot => slot), activation.AnnouncedX ?? 0),
+                Spell spell => (CastManaDrawForecast.OnStack(ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller), spell)?.Effect,
+                    spell.Card, spell.ChosenTargets, spell.ChosenX ?? 0),
+                TriggeredAbility { Source: ICard card, OptionalPrompt: null } trigger =>
+                    (trigger.DefinedEffect, card, trigger.ChosenTargets.SelectMany(slot => slot), 0),
+                _ => default,
+            };
+            if (committed is not { Effect: { } effect, Source: { } source, Targets: { } targets }) continue;
+            var firing = waiting as TriggeredAbility;
+            var probe = new LibraryTakeProbe(waiting.Controller, source, committed.X, ctx, [.. targets.OfType<Player>()])
+            {
+                TriggeringAmount = firing?.TriggeringAmount,
+                TriggeringPlayer = firing?.TriggeringPlayer,
+                TriggeringCastManaSpent = firing?.TriggeringCastManaSpent,
+            };
+            taken += effect.CardsTakenFromLibrary(probe, self);
+        }
+        return taken;
+    }
+
+    private static double CardValue(Player player)
+    {
+        var lands = player.Zones.Battlefield.GetCards().Count(card => CurrentCharacteristics.HasType(card, CardType.Land));
+        return (1.0 + lands) / (2 + player.Zones.Hand.Count);
+    }
+
+    private static int Expected(Player player, int count)
+    {
+        var replacements = player.Replacements;
+        if (replacements is null) return count;
+        for (var draws = 0; draws < count; draws++)
+            if (replacements.Prohibits(new DrawCardIntent(player) { Ahead = draws })) return draws;
+        return count;
+    }
+
+    private static bool Decks(Player player, int draws) =>
+        draws > player.Zones.Library.Count && player.Replacements?.SavesFromEmptyLibrary(player) != true;
+}
