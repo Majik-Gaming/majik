@@ -6,8 +6,10 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -100,6 +102,43 @@ public sealed partial class CountedDrawThenHandEntryInAGameTests
 
         Assert.Equal(new[] { 2, 1 }, limits);
         Assert.Single(game.Alice.Zones.Library.CardsView);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfTheFiringCountsForItsOwnController(int seats)
+    {
+        using var game = NewGame(seats);
+        var host = Ready(game, game.Alice);
+        var equipment = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(Read(Communicator), game.Alice));
+        equipment.AttachTo(host);
+        Attach(game, game.Bob, Ready(game, game.Alice));
+        Attach(game, game.Alice, Ready(game, game.Bob));
+        Attach(game, game.Alice, Ready(game, game.Bob));
+        foreach (var seat in new[] { game.Alice, game.Bob })
+        {
+            for (var i = 0; i < 3; i++) game.Place(seat, "Island", ZoneType.Library);
+            game.Script(seat).QueueChoice(_ => []);
+        }
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(host, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var stack = game.Services.Stack;
+            var entry = Assert.Single(stack.TargetableEntries().OfType<StackEntry>(), target => target.Object is TriggeredAbility);
+            var copy = OntoTheStack.TryCopyTrigger(stack, entry, game.Bob, game.Services.EventBus);
+            Assert.NotNull(copy);
+            Assert.Same(host, copy.Source);
+            Assert.Same(game.Bob, copy.Controller);
+            return PriorityAction.Pass;
+        });
+
+        await game.PlayOnAsync(game.Alice, 2, 2);
+
+        Assert.Equal(new[] { game.Bob, game.Bob, game.Alice }, draws.Select(draw => draw.Player));
+        Assert.Single(game.Bob.Zones.Library.CardsView);
+        Assert.Equal(2, game.Alice.Zones.Library.Count);
     }
 
     [Theory]
