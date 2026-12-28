@@ -115,7 +115,7 @@ internal static partial class CountNoun
         ObjectFilter.Or(var a, var b) => CanCount(a) && CanCount(b),
         ObjectFilter.Not(var inner) => CanCount(inner),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.IsAToken
+            or ObjectFilter.IsHistoricObject or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.IsAToken
             or ObjectFilter.IsTappedNow => true,
         _ => false,
     };
@@ -233,6 +233,7 @@ internal static partial class CountNoun
 
     private static ObjectFilter? CardNoun(string words)
     {
+        if (HistoricNoun.Read(words) is { } historic) return historic;
         if (words == "instant and sorcery") return ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery);
         if (CardTypeWords.TryParse(words, out var type)) return ObjectFilter.Is(type);
         return char.IsUpper(words[0]) && Enum.TryParse<CardSubtype>(words, out var subtype) && subtype.ToString() == words
@@ -243,6 +244,7 @@ internal static partial class CountNoun
     {
         ObjectFilter.Or(ObjectFilter.HasCardType { Type: CardType.Instant }, ObjectFilter.HasCardType { Type: CardType.Sorcery }) =>
             "instant and sorcery",
+        ObjectFilter.IsHistoricObject => HistoricNoun.Word,
         ObjectFilter.HasCardType t => t.Type.ToString().ToLowerInvariant(),
         ObjectFilter.HasCardSubtype s => s.Subtype.ToString(),
         _ => null,

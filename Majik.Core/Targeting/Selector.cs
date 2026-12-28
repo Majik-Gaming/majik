@@ -254,7 +254,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
 
     internal static bool IsCardNoun(ObjectFilter filter) => filter switch
     {
-        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype => true,
+        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsHistoricObject => true,
         ObjectFilter.And(var a, var b) => IsCardNoun(a) && IsCardNoun(b),
         ObjectFilter.Or(var a, var b) => IsCardNoun(a) && IsCardNoun(b),
         _ => false,

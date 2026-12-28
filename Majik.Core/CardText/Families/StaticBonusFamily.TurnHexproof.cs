@@ -84,13 +84,16 @@ public sealed partial class StaticBonusFamily
 
     private static string? TurnGroupWords(ObjectFilter filter) =>
         filter is ObjectFilter.And(var noun, ObjectFilter.ControlledByYou) && IsTurnGroupNoun(noun)
+        || filter is ObjectFilter.And(ObjectFilter.And(var other, ObjectFilter.ControlledByYou), ObjectFilter.NotTheSource)
+            && IsTurnGroupNoun(other)
             ? AffectedGroupFamily.PrintDeclarationGroup(filter)
             : null;
 
     private static bool IsTurnGroupNoun(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: CardType.Creature } or ObjectFilter.HasCardSubtype => true,
-        ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.HasCardSubtype) => true,
+        ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Creature },
+            ObjectFilter.HasCardSubtype or ObjectFilter.IsHistoricObject) => true,
         ObjectFilter.Or(var left, var right) => IsTurnGroupNoun(left) && IsTurnGroupNoun(right),
         _ => false,
     };

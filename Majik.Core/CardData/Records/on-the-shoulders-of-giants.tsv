@@ -1,0 +1,4 @@
+card	line	proved by	text
+On the Shoulders of Giants	hash	9875172e4630adfc	
+On the Shoulders of Giants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+On the Shoulders of Giants	1	family:static-bonus(of historic_creatures_you_control flying)	Historic creatures you control have flying.

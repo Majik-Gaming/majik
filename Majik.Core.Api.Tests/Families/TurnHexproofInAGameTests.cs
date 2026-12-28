@@ -71,6 +71,31 @@ public sealed partial class TurnHexproofInAGameTests
     }
 
     [Fact]
+    public void AGrantOnYourTurnReadsTheOtherHistoricCreatures()
+    {
+        using var game = NewGame(2);
+        const string line = "During your turn, other historic creatures you control have hexproof.";
+        var row = new CardEntity { Name = "Historic protector", TypeLine = "Creature", Layout = "normal", OracleText = line };
+        var source = BuildSource(game, game.Alice, row, line);
+        var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
+        var ordinary = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var theirArtifact = (Permanent)game.Place(game.Bob, "Ornithopter");
+        var artifact = TypeEffects.AddType(ordinary, CardType.Artifact);
+
+        game.SetTurn(game.Alice);
+        HasHexproof(legend, true);
+        HasHexproof(ordinary, false);
+        HasHexproof(theirArtifact, false);
+        game.Services.Effects.Register(artifact);
+        HasHexproof(ordinary, true);
+        game.Services.Effects.Register(TypeEffects.AddType(source, CardType.Artifact));
+        HasHexproof(source, false);
+        game.SetTurn(game.Bob);
+        HasHexproof(legend, false);
+        HasHexproof(ordinary, false);
+    }
+
+    [Fact]
     public void AControlledCreatureGroupAndAControlledSpacecraftGroupPickDifferentPermanents()
     {
         using var game = NewGame(2);
@@ -320,15 +345,17 @@ public sealed partial class TurnHexproofInAGameTests
         carol: seats >= 3 ? new(Deck: ScenarioKit.Library) : null,
         dave: seats >= 4 ? new(Deck: ScenarioKit.Library) : null);
 
-    private static Permanent BuildSource(TestGame game, Player player, string name, string line)
+    private static Permanent BuildSource(TestGame game, Player player, string name, string line) =>
+        BuildSource(game, player, EmbeddedCardRepository.Shared.GetByName(name)!, line);
+
+    private static Permanent BuildSource(TestGame game, Player player, CardEntity row, string line)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var family = new StaticBonusFamily();
         var reading = family.Read(row, line);
         reading.Should().NotBeNull();
         var definition = LineText.IsA(row, "Creature")
-            ? CardDefinition.Creature(name, "{1}", 3, 5)
-            : CardDefinition.Artifact(name, "{1}").WithSubtypes(CardSubtype.Spacecraft);
+            ? CardDefinition.Creature(row.Name, "{1}", 3, 5)
+            : CardDefinition.Artifact(row.Name, "{1}").WithSubtypes(CardSubtype.Spacecraft);
         foreach (var ability in family.Define(reading!)!) definition.WithAbility(ability);
         return game.Place(player, (Permanent)DefinitionBuild.Build(definition.Build(), player));
     }
