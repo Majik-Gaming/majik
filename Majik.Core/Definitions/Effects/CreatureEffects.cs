@@ -60,6 +60,10 @@ public abstract partial record EffectDef
             OpponentMultiplier is not null || Count is QuantityDef.X or QuantityDef.OpponentsAttackedThisTurn
                 ? view.TokenCount(Count) : 1;
 
+        internal override double OpenHitReward => this is
+            { Count: QuantityDef.Fixed count, BodySize: null, EachPlayer: false, ExileAtNextEndStep: null, Abilities.Count: 0 }
+            ? count.Value * (1d + (Power + (double)Toughness) / 2) : 0;
+
         internal int? OpponentMultiplier => Count.OpponentMultiplier;
 
         private readonly Seq<FrameDef> _abilities;

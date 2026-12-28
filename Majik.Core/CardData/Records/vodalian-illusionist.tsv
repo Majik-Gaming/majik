@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vodalian Illusionist	hash	163cb8c6f08b5dab	
+Vodalian Illusionist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Wizard 2/2
+Vodalian Illusionist	1	family:simple-activation(phase-out;{U}{U}%2C {T}: Target creature phases out.)	{U}{U}, {T}: Target creature phases out.

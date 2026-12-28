@@ -24,6 +24,7 @@ internal static class SimpleInstructionRows
     internal const string ReturnTarget = "return-target";
     internal const string TapTarget = "tap-target";
     internal const string UntapTarget = "untap-target";
+    internal const string PhaseOut = "phase-out";
     internal const string HoldTarget = "hold-untap-target";
     internal const string Fight = "targeted-fight";
 
@@ -74,6 +75,9 @@ internal static class SimpleInstructionRows
         {
             Targets: [var target], Effect: EffectDef.Untap { Who: Affected.Target { Slot: 0, JoinedSource: null } },
         } && TapWords.Proved(target)),
+        // CR 602.2b, 608.2b, 702.26: phase the source or the announced permanent targets as one group.
+        new(PhaseOut, " phase", static frame => frame.Effect is EffectDef.PhaseOut phase
+            && PhaseOutEffectFamily.Accepts(phase, frame.Targets)),
         // CR 115.1, 502.3, 608.2b: the chosen permanent is held in its controller's next untap step.
         // Found by its last words: ": Target " begins too many other lines, each read in full to be turned down.
         new(HoldTarget, " doesn't untap during its controller's next untap step", static frame => frame is

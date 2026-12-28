@@ -54,12 +54,15 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     private readonly Dictionary<TestGame, Permanent[]> _victims = [];
     private readonly TurnChangeGroupInstructionGame _group = new();
+    private readonly PhaseOutInstructionGame _phasing = new();
+    private readonly UpToGoadInstructionGame _goading = new();
 
     internal override string Id => "joined";
 
     internal override string? Excludes(TriggerEventGame at, string head, string words)
     {
-        if (words is Unblockable or LifeGain or SourcePowerDamage) return at.CannotChangeSource;
+        if (words is DrawThenPhase && at is PlayerDrawsEventGame && PlayerDrawsEventGame.DrawAgain(head) is { } again) return again;
+        if (words is Unblockable or LifeGain or SourcePowerDamage or DrawThenPhase or GoadThenPhase) return at.CannotChangeSource;
         if (words == LifeThenReturn && head != AttachedCombatDamageEventGame.Equipped)
             return "CR 301.5f, 608.2b–d: this joined choice is proved for an equipped creature's hit.";
         if (words == ThatPlayerAndYou) return at.NoNamedPlayer(head);
@@ -81,12 +84,24 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
     private const string ThatPlayerAndYou = "that player loses 1 life and you gain 2 life";
     private const string TapAndCrown = "tap enchanted creature and you become the monarch";
 
-    internal override IReadOnlyList<string> Words => [.. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
+    // CR 608.2c, 702.26b: the source is there for every step before it phases out, and for none after.
+    private const string DrawThenPhase = "draw a card. This creature phases out";
+    private const string LifeAndPhase = "you gain 1 life and " + PhaseOutInstructionGame.Optional;
+    private const string GoadOne = "goad up to one target creature you don't control";
+    private const string GoadThenPhase = GoadOne + " and " + Counter + ". This creature phases out";
+
+    internal override IReadOnlyList<string> Words => [DrawThenPhase, LifeAndPhase, GoadThenPhase, .. Wordings.Keys, .. Steps.Keys, Unblockable, LifeGain, LifeThenReturn, TapAndCrown, ThatPlayerAndYou, SourcePowerDamage];
 
     internal override bool Hosted(string words) => words == TapAndCrown;
 
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
+        if (words is DrawThenPhase or LifeAndPhase or GoadThenPhase)
+        {
+            _phasing.Arrange(game, you, source, head, words == LifeAndPhase ? PhaseOutInstructionGame.Optional : PhaseOutInstructionGame.Self);
+            if (words == GoadThenPhase) _goading.Arrange(game, you, source, head, GoadOne);
+            return;
+        }
         if (words == SourcePowerDamage)
         {
             var foe = game.Players.Last(seat => seat != you);
@@ -114,6 +129,23 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
+        if (words is DrawThenPhase or LifeAndPhase or GoadThenPhase)
+        {
+            var phased = _phasing.Watch(game, you, source, words == LifeAndPhase ? PhaseOutInstructionGame.Optional : PhaseOutInstructionGame.Self);
+            var first = words == DrawThenPhase ? WatchSteps(game, you, new(Draws: 1))
+                : words == LifeAndPhase ? WatchSteps(game, you, new(Gains: 1)) : _goading.Watch(game, you, source, GoadOne);
+            // CR 702.26b: a source that is away does not trigger again, so only what had triggered before it left resolves.
+            var before = game.Services.Stack.GetAll().Concat(game.Services.Triggers.WaitingOrDelayed)
+                .OfType<Abilities.TriggeredAbility>().Count(firing => firing.Source == source);
+            return times =>
+            {
+                first(words == DrawThenPhase ? Math.Clamp(before, Math.Min(times, 1), times) : times);
+                phased(times);
+                if (words == GoadThenPhase)
+                    Assert.Equal(Math.Min(times, 1), source.Counters.Count(Core.Counters.CounterType.PlusOnePlusOne));
+            };
+        }
+
         if (words == TapAndCrown)
         {
             var tapped = TapHostInstructionGame.Tapped(game, source);

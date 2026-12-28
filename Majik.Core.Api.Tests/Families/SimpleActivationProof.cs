@@ -49,7 +49,13 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         var original = (LineReading)scene.Facts[Original]!;
         var line = Line(original);
         // The source is every kind of permanent the line may call itself.
-        var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 2);
+        var name = Host(original).Name;
+        var builder = line.Contains("Equipped creature phases out", StringComparison.Ordinal)
+            ? CardDefinition.Artifact(name, "{1}").WithSubtype(CardSubtype.Equipment)
+            : line.Contains("Enchanted creature phases out", StringComparison.Ordinal)
+                ? CardDefinition.Enchantment(name, "{1}").WithSubtype(CardSubtype.Aura)
+                    .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef())
+                : CardDefinition.Creature(name, "{1}", 2, 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
             ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.Ordinal)) builder.WithType(type);
@@ -188,6 +194,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         {
             var target = effect[": Target ".Length..effect.IndexOf(" doesn't", StringComparison.Ordinal)];
             yield return With(costs + $": Tap target {target}.", SimpleInstructionRows.TapTarget);
+        }
+        else if (partition == SimpleInstructionRows.PhaseOut)
+        {
+            var subject = effect.StartsWith(": This ", StringComparison.Ordinal) ? "Enchanted creature" : "This permanent";
+            yield return With(costs + $": {subject} phases out.");
         }
         else if (effect.StartsWith(": You may put ", StringComparison.Ordinal))
         {

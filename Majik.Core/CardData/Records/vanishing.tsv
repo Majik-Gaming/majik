@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vanishing	hash	68d8f2807a7a1118	
+Vanishing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Vanishing	1	family:enchant-creature(creature)	Enchant creature
+Vanishing	2	family:simple-activation(phase-out;{U}{U}: Enchanted creature phases out.)	{U}{U}: Enchanted creature phases out.

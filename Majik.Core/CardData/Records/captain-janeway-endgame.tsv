@@ -1,0 +1,5 @@
+card	line	proved by	text
+Captain Janeway, Endgame	hash	ebaac6fd1d7ad70e	
+Captain Janeway, Endgame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Human Officer 3/3
+Captain Janeway, Endgame	1	family:triggered(watched-event;Whenever one or more Officers you control deal combat damage to a player^ you draw a card and create a 1/1 red Officer creature token.)	Whenever one or more Officers you control deal combat damage to a player, you draw a card and create a 1/1 red Officer creature token.
+Captain Janeway, Endgame	2	family:combat-restriction-this-turn(activated;{2}+ Tap an untapped creature you control;this;can't be blocked)	{2}, Tap an untapped creature you control: Captain Janeway can't be blocked this turn.

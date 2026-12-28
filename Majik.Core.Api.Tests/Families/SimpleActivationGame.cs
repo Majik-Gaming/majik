@@ -138,6 +138,10 @@ internal sealed partial record PrintedActivation(
     internal CountedWords? TokenCount { get; init; }
     internal string? PredefinedBatch { get; init; }
 
+    internal bool PhasesOut { get; init; }
+
+    internal bool PhasesAttachment { get; init; }
+
     /// <summary>The words of a copy the source becomes.</summary>
     internal CopyWords? Copies { get; init; }
 
@@ -166,6 +170,13 @@ internal sealed partial record PrintedActivation(
         var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
         var taps = instruction.StartsWith("Tap ", StringComparison.Ordinal) || instruction.StartsWith("Untap ", StringComparison.Ordinal)
             ? TapWordsRead.Of(instruction) : null;
+        var phaseOut = instruction.EndsWith(" phases out", StringComparison.Ordinal)
+            || instruction.EndsWith(" phase out", StringComparison.Ordinal);
+        if (phaseOut && instruction.Contains("target ", StringComparison.OrdinalIgnoreCase))
+        {
+            var verb = instruction.LastIndexOf(" phase", StringComparison.Ordinal);
+            taps = TapWordsRead.Of("Tap " + instruction[..verb]);
+        }
         var holds = instruction.StartsWith("Target ", StringComparison.Ordinal) && instruction.EndsWith(Held, StringComparison.Ordinal);
         if (holds) taps = TapWordsRead.Of("Tap t" + instruction[1..^Held.Length]);
         var fights = IsFight(instruction);
@@ -176,7 +187,7 @@ internal sealed partial record PrintedActivation(
             ? (putting.Groups["noun"].Value + putting.Groups["size"].Value, putting.Groups["tapped"].Success) : null;
         if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null && taps is null
             && fromHand is null && amount is null && !graveyard.Success && CopyWords.Of(instruction) is null
-            && tokens is null && predefined is null && !copiesNextCast && !fights)
+            && tokens is null && predefined is null && !copiesNextCast && !fights && !phaseOut)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -212,6 +223,9 @@ internal sealed partial record PrintedActivation(
             Chosen = chosen,
             CopiesNextCast = copiesNextCast,
             Fights = fights,
+            PhasesOut = phaseOut,
+            PhasesAttachment = phaseOut && (instruction.StartsWith("Equipped creature ", StringComparison.Ordinal)
+                || instruction.StartsWith("Enchanted creature ", StringComparison.Ordinal)),
             Removes = removes,
             Places = places,
             Taps = taps,
@@ -271,6 +285,7 @@ internal sealed partial class SimpleActivationGame
     private Permanent? _chosen;
     private Permanent? _decoy;
     private Permanent[] _taps = [];
+    private Permanent? _phasingHost;
     private ZoneType? _sourceZone;
     private bool _sourceWasToken;
     private Dictionary<Player, ICard[]> _libraries = [];
@@ -326,6 +341,11 @@ internal sealed partial class SimpleActivationGame
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
         if (_source.HasSubtype(CardSubtype.Aura) && _source.AttachedTo is null)
             _source.AttachTo((Permanent)_game.Place(_you, "Grizzly Bears"));
+        if (_printed.PhasesAttachment)
+        {
+            _phasingHost = _source.AttachedTo ?? (Permanent)_game.Place(_you, "Grizzly Bears");
+            if (_source.AttachedTo is null) _source.AttachTo(_phasingHost);
+        }
         if (_printed.Returns is { } returned) ArrangeTarget(returned);
         if (_printed.Graveyard is { } graveyard)
         {
@@ -465,7 +485,9 @@ internal sealed partial class SimpleActivationGame
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
                 or EffectDef.CreateCreatureTokens or EffectDef.CreatePredefinedTokens { Creator: null, Count: not QuantityDef.Fixed }
-                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand or EffectDef.Fight } frame
+                or EffectDef.ReturnFromGraveyard or EffectDef.MayPutFromHand or EffectDef.Tap or EffectDef.Untap
+                or EffectDef.DoesNotUntapNextStep or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand
+                or EffectDef.ReturnToOwnersHand or EffectDef.Fight or EffectDef.PhaseOut } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -642,8 +664,21 @@ internal sealed partial class SimpleActivationGame
     }
 
     // CR 701.26a, 502.3: the chosen permanents are tapped or untapped, or held for their controller's next untap step.
-    private void CheckTaps()
+    private void CheckTaps(bool sourceLeft = false)
     {
+        if (_printed.PhasesOut)
+        {
+            if (_phasingHost is { } host)
+            {
+                host.IsPhasedOut.Should().BeTrue(_line);
+                _source.IsPhasedOut.Should().Be(!sourceLeft, _line);
+            }
+            else if (_printed.Taps is not { } picks)
+                _source.IsPhasedOut.Should().Be(!sourceLeft, _line);
+            else
+                for (var i = 0; i < _taps.Length; i++) _taps[i].IsPhasedOut.Should().Be(i < picks.Count, _line);
+            return;
+        }
         if (_printed.Taps is not { } words) return;
         if (!_printed.Holds)
         {
@@ -748,7 +783,7 @@ internal sealed partial class SimpleActivationGame
         CheckTokens();
         CheckNextCastRegistration();
         CheckFighters();
-        CheckTaps();
+        CheckTaps(sourceLeft);
         if (_printed.ReturnsSelf && sourceLeft && _sourceZone == ZoneType.Battlefield)
             _source.Zone.Should().Be(ZoneType.Graveyard, _line);
         foreach (var seat in _game.Players)
