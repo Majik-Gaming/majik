@@ -1,0 +1,5 @@
+card	line	proved by	text
+Static Net	hash	4b03f2c6499715f2	
+Static Net	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Static Net	1	family:triggered(watched-event;When ~ enters^ exile target nonland permanent an opponent controls until ~ leaves the battlefield.)	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
+Static Net	2	family:triggered(watched-event;When ~ enters^ you gain 2 life and create a tapped Powerstone token.)	When this enchantment enters, you gain 2 life and create a tapped Powerstone token.

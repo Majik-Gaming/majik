@@ -924,8 +924,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                     .OrderByDescending(c => c.Value).Take(request.MaxTargets)
                     .Where((c, i) => i < request.MinTargets || c.Value > 0).Select(c => c.Card).ToList());
             var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent, request.Effect, request);
-            return Task.FromResult<IReadOnlyList<object>>(SeveralTargets(ordered, request, ctx)
-                ?? ordered.Take(request.MinTargets).ToList());
+            return Task.FromResult<IReadOnlyList<object>>(SourceBoundExileTargetPolicy.TakeOptionalOpponents(ctx, request, ordered)
+                ?? SeveralTargets(ordered, request, ctx) ?? ordered.Take(request.MinTargets).ToList());
         }
 
         // Empty candidate list — fall back to engine-side picks. Card
@@ -1183,6 +1183,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || CastJudge.OnlyReachesTheWrongSide(definition, card, ctx)
                 || !ModeJudge.Worthwhile(ctx, ctx.Self, card, definition, alternative: alternative)
                 || CastJudge.WaitsToTapAGroup(ctx, card, definition)
+                || GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)
                 || CastJudge.WaitsForAttackProtection(ctx, card, definition)
                 || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)

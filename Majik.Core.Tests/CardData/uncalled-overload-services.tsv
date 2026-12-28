@@ -45,7 +45,6 @@ Ball Lightning	TriggerManager	Factory:effects	-	-
 Ball Lightning	ZoneService	Factory:effects	-	-
 Bandit's Talent	TriggerManager	Factory:owner/name/args	-	-
 Bane of Bala Ged	TriggerManager	Factory:owner/name/args	-	-
-Banishing Light	TriggerManager	Factory:owner/name/args	-	-
 Beastbond Outcaster	TriggerManager	Factory:owner/name/args	-	-
 Bedlam Reveler	ContinuousEffectsService	Factory:owner/name/args	-	-
 Bedlam Reveler	TriggerManager	Factory:owner/name/args	-	-
@@ -82,7 +81,6 @@ Boromir, Warden of the Tower	Players	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	Stack	Factory:owner/name/args	BorosEnergy	-
 Boromir, Warden of the Tower	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Boros Reckoner	TriggerManager	Factory:owner/name/args	-	-
-Borrowed Time	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	TriggerManager	Factory:owner/name/args	-	-
 Brago, King Eternal	ZoneService	Factory:owner/name/args	-	-
 Brain Maggot	TriggerManager	Factory:owner/name/args	-	-
@@ -107,7 +105,6 @@ Caretaker's Talent	TriggerManager	Factory:owner/name/args	-	-
 Caretaker's Talent	ZoneService	Factory:owner/name/args	-	-
 Carrot Cake	TriggerManager	Factory:owner/name/args	-	-
 Carrot Cake	ZoneService	Factory:owner/name/args	-	-
-Cast Out	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	TriggerManager	Factory:owner/name/args	-	-
 Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
 Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
@@ -120,7 +117,6 @@ Civic Wayfinder	TriggerManager	Factory:owner/name/args	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
-Conclave Tribunal	TriggerManager	Factory:owner/name/args	-	-
 Conduit of Ruin	TriggerManager	Factory:owner/name/args	-	-
 Conspiracy Theorist	TriggerManager	Factory:owner/name/args	-	-
 Containment Construct	TriggerManager	Factory:owner/name/args	-	-
@@ -250,7 +246,6 @@ Gilded Goose	TriggerManager	Factory:owner/name/args	-	-
 Gilded Goose	ZoneService	Factory:owner/name/args	-	-
 Glaring Fleshraker	TriggerManager	Factory:owner/name/args	-	-
 Glaring Fleshraker	ZoneService	Factory:owner/name/args	-	-
-Glass Casket	TriggerManager	Factory:owner/name/args	-	-
 Glen Elendra Archmage	Stack	Factory:effects	-	-
 Glint Hawk	TriggerManager	Factory:owner/name/args	-	-
 Glint Hawk	ZoneService	Factory:owner/name/args	-	-
@@ -366,7 +361,6 @@ Legion Warboss	ZoneService	Factory:owner/name/args	-	-
 Lembas	TriggerManager	Factory:owner/name/args	-	-
 Lembas	ZoneService	Factory:owner/name/args	-	-
 Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Leyline Binding	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-
@@ -509,7 +503,6 @@ Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
 Pinnacle Emissary	ZoneService	Factory:owner/name/args	Affinity	-
 Plaguecrafter	TriggerManager	Factory:owner/name/args	-	-
-Portable Hole	TriggerManager	Factory:owner/name/args	-	-
 Power Conduit	ReplacementBus	Factory:owner/name/args	-	-
 Preacher of the Schism	TriggerManager	Factory:owner/name/args	-	-
 Preacher of the Schism	ZoneService	Factory:owner/name/args	-	-
@@ -586,7 +579,6 @@ Screaming Nemesis	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Oracle	TriggerManager	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	Stack	Factory:owner/name/args	-	-
 Sea Gate Stormcaller	TriggerManager	Factory:owner/name/args	-	-
-Seal Away	TriggerManager	Factory:owner/name/args	-	-
 Seasoned Pyromancer	TriggerManager	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
 Seasoned Pyromancer	ZoneService	Factory:owner/name/args	BorosEnergy | BorosLandDestruction	-
 Sedgemoor Witch	TriggerManager	Factory:owner/name/args	-	-

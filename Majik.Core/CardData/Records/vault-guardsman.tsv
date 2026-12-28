@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vault Guardsman	hash	125640f77608874e	
+Vault Guardsman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Artifact Creature — Human Advisor 3/4
+Vault Guardsman	1	family:convoke(convoke)	Convoke
+Vault Guardsman	2	family:triggered(watched-event;When ~ enters^ exile target artifact or creature an opponent controls until ~ leaves the battlefield.)	When this creature enters, exile target artifact or creature an opponent controls until this creature leaves the battlefield.

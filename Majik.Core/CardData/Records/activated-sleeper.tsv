@@ -1,0 +1,5 @@
+card	line	proved by	text
+Activated Sleeper	hash	771d1d2cace3b490	
+Activated Sleeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Shapeshifter 0/0
+Activated Sleeper	1	family:flash(this)	Flash
+Activated Sleeper	2	family:enters-as-copy(;this creature;;any;Graveyard/Anyone/Battlefield;:Creature:;it;sub=Phyrexian)	You may have this creature enter as a copy of any creature card in a graveyard that was put there from the battlefield this turn, except it's a Phyrexian in addition to its other types.

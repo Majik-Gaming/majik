@@ -172,12 +172,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var excludedSelf = words.Optional && TriggeredLineGames.EntryOf(words.Trigger) is
             { Another: true, Controller: "you" } entry ? entry : null;
         var power = excludedSelf is null ? 3 : TriggeredLineGames.EntryPower(excludedSelf);
+        // The bounded sweep witness needs a source outside its group. Self-exile has a separate duration game.
+        var mana = words is { WhileSource: true, Own: GroupRemovalEffectGame } ? "{6}" : "";
         // CR 303.4m, 301.5f: "enchanted" and "equipped creature" are what the source is attached to, whatever its subtype.
         var definition = words.UpkeepIf is not null || words.SelfEntryMinimumPower is not null
             ? CardDefinition.Enchantment("Fixture Source", "")
             : words.Subject is "equipped creature" or "enchanted creature"
             ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
-            : CardDefinition.Creature("Fixture Source", "", power, 8);
+            : CardDefinition.Creature("Fixture Source", mana, power, 8);
         if (ability is not null) definition.WithAbility(ability);
         var card = (Card)DefinitionBuild.Build(definition.Build(), you);
         if (words.EntersItself || excludedSelf is not null)
@@ -740,6 +742,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     // Isolate the printed line before entry or copying: its event can itself fire a sibling's ability (CR 603.2).
     internal static void IsolatePrintedTrigger(TestGame game, FoundLine line, IReadOnlyList<FoundLine> lines)
     {
+        // A generated card can have a sibling entry trigger proved by another family, such as scry.
+        var printed = EmbeddedCardRepository.Shared.GetByName(line.Card);
+        if (printed is not null && TriggeredLineFamily.FrameOn(printed, line.Reading) is { } selected
+            && NamedCardFactory.DeclaredDefinitionOf(line.Card)?.Faces is [var face]
+            && face.Abilities.OfType<TriggeredAbilityDef>().Contains(selected))
+        {
+            game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
+                { Program: TriggerProgram.FrameProgram program, Source: ICard source } && source.Name == line.Card
+                && program.Frame != selected);
+            return;
+        }
         var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
         if (siblings.Length > 0)
             game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility

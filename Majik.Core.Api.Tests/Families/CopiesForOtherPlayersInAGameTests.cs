@@ -1,7 +1,10 @@
 using Majik.Bot;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Api.Tests.Families.SecondEffects;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.CardText.Families.SpellInstructionRows;
 using Majik.Core.Cards.Types;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
@@ -25,6 +28,23 @@ public sealed partial class CopiesForOtherPlayersInAGameTests
     private const string SpellName = "Fractured Identity";
     private const string Family = "line.spell-instruction";
     private const string Row = ExileThenCopySpellGame.Partition;
+
+    [Fact]
+    public void TheSpellRowDoesNotReadExileWithASourceDuration()
+    {
+        var spell = EmbeddedCardRepository.Shared.GetByName(SpellName)!;
+        var text = SliceInfo.Lower(spell.OracleText!);
+        var phrase = new Phrase(text.Insert(text.IndexOf('.'), " until this artifact leaves the battlefield"))
+        {
+            Card = new CardEntity { Name = "Fixture", TypeLine = "Artifact" },
+        };
+        var session = Grammar.Engine.Start(phrase.Card);
+
+        var exile = phrase with { Text = phrase.Text[..phrase.Text.IndexOf('.')] };
+        Assert.NotNull(new ExileEffectFamily().Read(exile, Grammar.Engine.Start(phrase.Card))?.UntilSourceLeaves);
+        Assert.Null(new ExileThenCopySpellRow().Read(phrase, session));
+        Assert.Empty(session.Targets);
+    }
 
     [Fact]
     public async Task CopiesUseXZeroOnEntryAndInTheBotsForecast()

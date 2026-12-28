@@ -1,0 +1,4 @@
+card	line	proved by	text
+Earth Kingdom Jailer	hash	0139574c342c42e9	
+Earth Kingdom Jailer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Soldier Ally 3/3
+Earth Kingdom Jailer	1	family:triggered(watched-event;When ~ enters^ exile up to one target artifact^ creature^ or enchantment an opponent controls with mana value 3 or greater until ~ leaves the battlefield.)	When this creature enters, exile up to one target artifact, creature, or enchantment an opponent controls with mana value 3 or greater until this creature leaves the battlefield.

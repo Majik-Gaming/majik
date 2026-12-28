@@ -98,6 +98,11 @@ public sealed class CharacteristicContext
         new(source, caster, caster.Game?.Players ?? [caster],
             caster.Game?.Services.Effects ?? source.ActiveEffects, proposedSpell: true);
 
+    // CR 109.5, 604.3, 707.2: what the ability of a copied object would read once "you" controls the copy. The copied
+    // object stays where it is, so a card in a graveyard still counts itself.
+    internal static CharacteristicContext ForCopy(Permanent copied, Player you) =>
+        new(copied, you, you.Game?.Players ?? [you], you.Game?.Services.Effects ?? copied.ActiveEffects);
+
     public IEnumerable<ICard> YourGraveyard => CardsOutsideTheStack(You.Zones.Graveyard.GetCards());
 
     public IEnumerable<ICard> AllGraveyards =>

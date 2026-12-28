@@ -13,6 +13,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -35,6 +36,9 @@ public sealed class BuildContextWardAndMenaceAurasInAGameTests
     private static async Task<Permanent> Cast(TestGame game, Permanent host, Permanent? exile = null)
     {
         var aura = (Permanent)game.Place(game.Alice, Sheltered, ZoneType.Hand);
+        aura.GetEffectiveColors().Should().Equal(ManaColor.White);
+        aura.HasType(CardType.Enchantment).Should().BeTrue();
+        aura.GetEffectiveSubtypes().Should().Contain(CardSubtype.Aura);
         game.AddMana(game.Alice, "WW");
         (await game.CastAsync(game.Alice, aura, host)).Should().BeTrue($"{Sheltered} is cast");
         if (exile is not null) game.Script(game.Alice).QueueTargets([exile]);
