@@ -100,6 +100,8 @@ public static class RequiredTargetsPolicy
             if (GroupTapPolicy.ChooseTarget(game, request, instruction, slot) is { } group) return group;
         }
         if (LifeGainRiderPolicy.Pick(game, request) is { } life) return life;
+        if (request.LegalCandidates is [Permanent, ..] && AttackProtectionPolicy.ChooseTarget(game, request) is { } protectedAim)
+            return protectedAim;
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);

@@ -6,6 +6,7 @@ using Majik.Core.Counters;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Definitions.Storage;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Rules;
@@ -94,6 +95,7 @@ internal static class GeneratedDataReview
             or (KickedEntryCountersDef, nameof(KickedEntryCountersDef.GrantedKeyword))
             or (EffectDef.CreateCreatureTokens or EffectDef.AnimateSelf, "Keywords")
             or (CopyExceptionsDef, nameof(CopyExceptionsDef.AddKeywords))
+            or (RuleEffects.StaticAttackRule, nameof(RuleEffects.StaticAttackRule.GrantedKeywordName))
             or (EffectDef.BecomeCreatureForm, nameof(EffectDef.BecomeCreatureForm.Keyword)) => IsPlainKeyword(text),
         (EffectDef.ShareKeywords, nameof(EffectDef.ShareKeywords.Families)) => EffectDef.ShareKeywords.SupportedFamily(text),
         (ObjectFilter.WithKeyword, "Keyword") => KeywordNames.All.Contains(text, StringComparer.OrdinalIgnoreCase),

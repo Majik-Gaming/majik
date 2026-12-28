@@ -347,8 +347,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     public override Permanent? Source => _fromItself ? _anchor : null;
     internal override Permanent? SimAnchorPermanent => _anchor;
     public override bool ExpiresAtEndOfTurn =>
-        (_def.Duration == DurationDef.UntilEndOfTurn || _def.Duration == DurationDef.UntilEndOfCombat)
-        && NextTurnDuration is null;
+        NextTurnDuration is null && (_def.Duration == DurationDef.UntilEndOfTurn
+            || _def.Duration == DurationDef.UntilEndOfCombat || _def.Duration == DurationDef.DuringTheirNextTurn);
 
     public override bool IsActive() =>
         EndsOnLossOfControl
