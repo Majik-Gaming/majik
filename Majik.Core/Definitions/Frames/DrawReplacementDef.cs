@@ -6,6 +6,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -19,10 +20,18 @@ namespace Majik.Core.Definitions;
 public sealed record DrawReplacementDef(TriggerPlayer Whose, EffectDef Instead, string? May = null, ConditionDef? While = null)
     : FrameDef
 {
+    /// <summary>The shared prompt when an optional replacement offers a choice of what to reveal.</summary>
+    public const string RevealOrDrawQuestion = "Draw a card or reveal until a card of the chosen kind?";
+
     internal override string? SourceIn(DefinitionSourceWriter writer)
     {
         if (Instead.SourceIn(writer) is not { } instruction) return null;
-        var args = May is { } question ? ", May: " + DefinitionLiterals.Literal(question) : "";
+        var args = May switch
+        {
+            null => "",
+            RevealOrDrawQuestion => ", May: DrawReplacementDef.RevealOrDrawQuestion",
+            _ => ", May: " + DefinitionLiterals.Literal(May),
+        };
         if (While is { } condition)
         {
             if (writer.Condition(condition) is not { } written) return null;
@@ -78,13 +87,25 @@ public sealed record DrawReplacementDef(TriggerPlayer Whose, EffectDef Instead, 
                 if (context.DecisionsOf(drawer) is not { } decisions) return intent;
                 var sourceObject = source.Ref;
                 bool StillApplies() => source.Ref == sourceObject && source.Controller == controller && AppliesTo(drawer);
-                var prompt = new YesNo(drawer, new DecisionContext(DecisionReason.May, question)
+                var offer = new DecisionContext(DecisionReason.May, question)
                 {
                     View = context.Game?.AsSeenBy(drawer),
                     SourceName = source.Name,
                     Origin = ChoiceOrigin.Rule,
                     Intent = DrawReplacementJudge.Intent(definition.Instead, source, controller, drawer),
-                })
+                };
+                // CR 121.6b, 614.6: decide whether to replace and what to reveal before seeing any card.
+                if (definition.Instead is EffectDef.RevealToMatch { Match: RevealMatch.ChosenKind } reveal)
+                {
+                    var selected = await LibraryRevealUntil.ChooseInsteadOfDrawAsync(drawer, decisions,
+                        offer, StillApplies, context.Ct).ConfigureAwait(false);
+                    if (drawer.HasLost) return null;
+                    if (selected is not { } kind || !StillApplies()) return intent;
+                    var revealing = new EffectContext(context.ForDrawReplacement(controller, source, drawer), source);
+                    await reveal.ResolveChosenKind(revealing, kind).ConfigureAwait(false);
+                    return null;
+                }
+                var prompt = new YesNo(drawer, offer)
                 {
                     RebuildAfterDeparture = original => StillApplies() ? original : null,
                 };

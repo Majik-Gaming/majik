@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Events;
@@ -24,7 +25,7 @@ public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";
 
-    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks }
+    public enum How { Enters, Cast, CommanderCast, Activates, Cycles, Dies, SecondChapter, CastsBig, IsCastAt, Attacks, ReplacesDraw }
 
     // How the card is used, the cards put on top of its player's library, the cards it must reveal and where they go.
     public sealed record Row(How How, string[] Top, string[] Reveals, ZoneType To, string[]? Moved = null);
@@ -79,7 +80,9 @@ public sealed class LibraryRevealInAGameTests
         ["Pieces of the Puzzle"] = new(How.Cast, ["Lightning Bolt", "Shock", "Forest", "Island", "Swamp"],
             ["Lightning Bolt", "Shock", "Forest", "Island", "Swamp"], ZoneType.Graveyard, ["Forest", "Island", "Swamp"]),
         ["Atraxa, Grand Unifier"] = new(How.Enters, TenForests, TenForests, ZoneType.Hand, ["Forest"]),
+        ["Abundance"] = new(How.ReplacesDraw, ["Grizzly Bears", "Forest"], ["Grizzly Bears", "Forest"], ZoneType.Hand, ["Forest"]),
         ["Abundant Harvest"] = new(How.Cast, ["Grizzly Bears", "Forest"], ["Grizzly Bears", "Forest"], ZoneType.Hand, ["Forest"]),
+        ["Pavel Chekov, First Posting"] = new(How.ReplacesDraw, ["Grizzly Bears", "Forest"], ["Grizzly Bears", "Forest"], ZoneType.Hand, ["Forest"]),
         ["Wrenn and Seven"] = new(How.Activates, ["Forest", "Shock", "Island", "Swamp"], ["Forest", "Shock", "Island", "Swamp"],
             ZoneType.Hand, ["Forest", "Island", "Swamp"]),
         ["Goblin Charbelcher"] = new(How.Activates, ["Shock", "Forest"], ["Shock", "Forest"], ZoneType.Library, []),
@@ -250,6 +253,9 @@ public sealed class LibraryRevealInAGameTests
                 script.QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Bob)]));
                 await game.RunTurnAsync(alice);
                 break;
+            case How.ReplacesDraw:
+                await DrawReplacementInAGameTests.CastThenRevealForDraw(game, name);
+                return;
         }
         await game.ResolveAsync();
     }

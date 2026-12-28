@@ -198,7 +198,7 @@ public sealed class BotPlayerAgent : ICastJudgingAgent, IEntryDecisionAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => WrapAsync(() => ModeJudge.ChooseLibraryKind(_self, modes)
+        => WrapAsync(() => ModeJudge.ChooseLibraryKind(_self, modes, modeIntents)
             ?? (JudgedModes(ctx, modes, [.. Enumerable.Range(0, modes.Count)], 1) is [var mode, ..]
                 ? mode : _strategy.PickMode(ctx, _self, modes)), ct);
 

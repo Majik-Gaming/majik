@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Primitives;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
@@ -20,14 +21,37 @@ public static class ModeJudge
 {
     /// <summary>"Choose land or nonland" as a spell resolves: a land while the player is short of them. The player's hand is
     /// visible to that player. The library is still hidden when the decision is made (CR 401.2, 608.2c).</summary>
-    public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options)
+    public static int? ChooseLibraryKind(Player? player, IReadOnlyList<string> options,
+        IReadOnlyList<BotIntent>? intents = null)
     {
         if (player is null) return null;
         if (options.SequenceEqual(Zones.LibrarySearch.ZoneChoices)) return 0;
-        if (!options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
+        var replacement = ReferenceEquals(options, Zones.LibraryRevealUntil.DrawOrReveal);
+        if (!replacement && !options.SequenceEqual(Zones.LibraryRevealUntil.Kinds)) return null;
+        if (replacement && intents is [_, BotIntent.BenefitsOpponent, _]) return 0;
         var hasLandInHand = player.Zones.Hand.CardsView.Any(static card => CurrentCharacteristics.HasType(card, CardType.Land));
         var lands = player.Zones.Battlefield.CardsView.Count(static card => CurrentCharacteristics.HasType(card, CardType.Land));
-        return !hasLandInHand && lands < 4 ? 0 : 1;
+        var needsLand = !hasLandInHand && lands < 4;
+        if (replacement) return needsLand || WantsMissingColor(player) ? 1 : 2;
+        return needsLand ? 0 : 1;
+    }
+
+    private static bool WantsMissingColor(Player player)
+    {
+        var heldLandColors = ManaTypes.None;
+        var wanted = ManaTypes.None;
+        foreach (var card in player.Zones.Hand.CardsView)
+        {
+            if (!CurrentCharacteristics.HasType(card, CardType.Land))
+            {
+                wanted |= ManaCouldProduce.TypesOf(ManaCost.Parse(card.ManaCost ?? "")) & ManaTypes.Colors;
+                continue;
+            }
+            foreach (var ability in card.Abilities.OfType<Abilities.IManaAbility>())
+                heldLandColors |= ManaCouldProduce.TypesOf(ability.ManaGenerated);
+        }
+        return wanted != ManaTypes.None
+            && (wanted & ~(heldLandColors | ManaCouldProduce.Of(player, ReflectedLands.YouControl, colorsOnly: true))) != 0;
     }
 
     /// <summary>Prefer a needed land drop or a spell within reach. Only offered cards and the player's resources matter.</summary>

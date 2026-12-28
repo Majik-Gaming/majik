@@ -1250,7 +1250,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         CancellationToken ct = default)
     {
         if (modes.Count == 0) return Task.FromResult(0);
-        if (ModeJudge.ChooseLibraryKind(ctx.Self, modes) is { } kind) return Task.FromResult(kind);
+        if (ModeJudge.ChooseLibraryKind(ctx.Self, modes, modeIntents) is { } kind) return Task.FromResult(kind);
 
         // Intent-aware path: when the bound SpellDefinition carried a
         // ModeIntents list parallel to modes, score by intent flags

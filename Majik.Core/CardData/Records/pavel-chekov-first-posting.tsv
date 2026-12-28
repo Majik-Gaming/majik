@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pavel Chekov, First Posting	hash	770c48c2b3189721	
+Pavel Chekov, First Posting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{U} Legendary Creature — Human Pilot 1/4
+Pavel Chekov, First Posting	1	family:draw-replacement(random-bottom)	If you would draw a card, you may instead choose land or nonland and reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and put all other cards revealed this way on the bottom of your library in a random order.

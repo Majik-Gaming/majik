@@ -124,7 +124,7 @@ internal static class QualifiedSearchWords
         ObjectFilter.HasName named => CardNamedPrefix + named.Name,
         ObjectFilter.Or(var basic, ObjectFilter.HasName named) when basic == BasicLand => BasicOrNamed + CardNamedPrefix + named.Name,
         ObjectFilter.And(ObjectFilter.HasCardType { Type: CardType.Artifact }, ObjectFilter.CardManaValue value) =>
-            $"artifact card with mana value {value.Value} or less",
+            $"artifact card with mana value {value.AtMost} or less",
         ObjectFilter.And(ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Ally }, ObjectFilter.HasCardType { Type: CardType.Creature }) =>
             "Ally creature card",
         ObjectFilter.HasCardSubtype subtype => $"{subtype.Subtype} card",
