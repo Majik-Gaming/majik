@@ -38,7 +38,9 @@ public sealed class FighterDeathsInAGameTests
         var draws = game.Record<CardDrawnEvent>();
         var firings = game.Record<TriggeredAbilityTriggeredEvent>();
         QueueFight(game, mine, theirs);
-        var source = (Permanent)await ScenarioKit.Cast(game, game.Alice, CardName, "3GU");
+        var source = (Permanent)game.Place(game.Alice, CardName, ZoneType.Hand);
+        game.AddMana(game.Alice, "3GU");
+        Assert.True(await game.CastAsync(game.Alice, source), string.Join("; ", game.Script(game.Alice).ActionsReversed));
         await game.ResolveAsync();
 
         Assert.True(source.IsPresentOnBattlefield);
