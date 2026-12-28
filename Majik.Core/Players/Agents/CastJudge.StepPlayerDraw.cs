@@ -23,11 +23,14 @@ public static partial class CastJudge
         if (card is not Permanent permanent) return true;
         var self = game.Self;
         var (ours, theirs) = (0, 0);
+        var atEndStep = false;
         var abilities = card.Abilities;
         for (var i = 0; i < abilities.Count; i++)
         {
             if (abilities[i] is not TriggeredAbility { Definition: { } frame }) continue;
-            var step = StepDraw(frame) + ConditionalEndStepDrawPolicy.Read(frame).Draws;
+            var endStep = ConditionalEndStepDrawPolicy.Read(frame).Draws;
+            atEndStep |= endStep > 0;
+            var step = StepDraw(frame) + endStep;
             var (own, opposing) = CastDraw(frame);
             ours += step + CastsAhead * own;
             theirs += step + CastsAhead * opposing;
@@ -61,7 +64,8 @@ public static partial class CastJudge
         if (opponents > 0) value -= given / opponents;
 
         // A flash permanent can give us the first extra card by waiting until the turn before ours ends.
-        var first = NextTurnIsOurs(game);
+        // One that gives cards in the end step gives the first to us when we play it in our own turn (CR 513.1).
+        var first = atEndStep ? game.ActivePlayer == self && game.CurrentPhase != StepStateType.End : NextTurnIsOurs(game);
         if (!free && abilities.Any(static ability => ability is KeywordAbility { Keyword: "Flash" })
             && (game.CurrentPhase != StepStateType.End || !first)) return false;
         return value > Even || value >= -Even && (free || first);
