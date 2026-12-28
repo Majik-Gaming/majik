@@ -81,15 +81,14 @@ internal static class QualifiedSearchWords
                 Zones: Both, To: FoundLandsGo.IntoYourHand, Reveal: not false, ShareALandType: false,
                 UntapFoundIf: null, SaysCard: false,
             } || Quality(search.Finds) is not { } quality) return null;
-        var several = search.Count != 1;
-        var sought = search switch
-        {
-            { Count: 1, UpTo: false } => $"{LineText.Article(quality)} {quality}",
-            { Count: > 1, UpTo: true, Finds: ObjectFilter.HasCardSubtype }
-                when LineText.NumberWord(search.Count) is { } word => $"up to {word} {quality}s",
-            _ => null,
-        };
-        if (sought is null) return null;
+        var several = search.Count > 1;
+        string sought;
+        if (search.Count == 1 && !search.UpTo)
+            sought = $"{LineText.Article(quality)} {quality}";
+        else if (several && search.UpTo && search.Finds is ObjectFilter.HasCardSubtype
+            && LineText.NumberWord(search.Count) is { } word)
+            sought = $"up to {word} {quality}s";
+        else return null;
         var pronoun = several ? "them" : "it";
         return "s" + (search.GraveyardFirst ? GraveyardFirst : LibraryFirst) + sought
             + $", reveal {pronoun}, {(search.ThenPutInHand ? "then" : "and")} put {pronoun} into your hand"
