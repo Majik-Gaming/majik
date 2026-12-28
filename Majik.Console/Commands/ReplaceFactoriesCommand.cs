@@ -8,7 +8,7 @@ namespace Majik.Console.Commands;
 /// <summary>
 /// <c>replace-factories</c>: which hand-written card factories the definition generator can replace, and the
 /// replacement, one card (or one factory file that registers several) as a unit. It has no generator of its own:
-/// <see cref="DefinitionGenerator"/> decides and <see cref="DefinitionSource"/> writes, as for
+/// <see cref="DefinitionGenerator"/> decides and the shared output contract writes, as for
 /// <c>generate-definitions</c>. The claims of the families live in the test assembly, so a test writes them to the
 /// file <c>--claims</c> reads (<c>ReplaceFactoriesClaimsTests</c>).
 /// </summary>
@@ -189,11 +189,11 @@ public static partial class ReplaceFactoriesCommand
     /// <summary>Replaces the admitted cards; the others are left alone. A factory file's cards change together or
     /// not at all. Returns the names replaced.</summary>
     internal static IReadOnlyList<string> Apply(string root, IReadOnlyList<Assessment> cohort,
-        DefinitionForm form = DefinitionFiles.ActiveForm)
+        DefinitionForm form = DefinitionOutput.ActiveForm)
     {
         var replacements = cohort.Where(c => c.Admitted).ToArray();
         if (replacements.Length == 0) return [];
-        var files = new DefinitionFiles(Path.Combine(root, DefinitionFiles.DirectoryPath), form);
+        var files = new DefinitionFiles(Path.Combine(root, DefinitionOutput.DirectoryPath), form);
         var inventory = files.Scan();
         files.ValidateTargets(replacements.Select(c => c.Generated!), inventory);
         foreach (var card in replacements)
@@ -321,7 +321,7 @@ public static partial class ReplaceFactoriesCommand
             if (reader is null) return Usage(output, $"no whole-line family '{family}'");
         }
 
-        var root = Root();
+        var root = DefinitionFiles.RepositoryRoot();
         if (root is null) return Usage(output, "Majik.sln not found above the working folder");
 
         var claims = claimsFile is null ? null : System.IO.File.ReadAllLines(claimsFile)
@@ -380,15 +380,6 @@ public static partial class ReplaceFactoriesCommand
         output.WriteLine($"error: {problem}");
         output.WriteLine(HelpText);
         return 2;
-    }
-
-    private static string? Root()
-    {
-        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-            for (var folder = new DirectoryInfo(start); folder is not null; folder = folder.Parent)
-                if (System.IO.File.Exists(Path.Combine(folder.FullName, "Majik.sln")))
-                    return folder.FullName;
-        return null;
     }
 
     // Which .cs file uses which word, comments left out. Read once for a run.

@@ -1,5 +1,8 @@
 using FluentAssertions;
 using Majik.Console.Commands;
+using Majik.Core.CardText;
+using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -65,6 +68,7 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
             _ => canonical.Replace("\n", "\r\n", StringComparison.Ordinal),
         };
         changed.Should().NotBe(canonical);
+        _ = DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(changed), "BalduvianBears", "Balduvian Bears");
         File.WriteAllText(path, changed);
 
         var check = RunData("--existing", "--check");
@@ -72,6 +76,24 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         check.Exit.Should().Be(1);
         check.Output.Should().Contain("differs").And.Contain("Balduvian Bears");
         Read(DataFile).Should().Be(changed);
+        RunData("--existing").Exit.Should().Be(0);
+        Read(DataFile).Should().Be(canonical);
+    }
+
+    [Fact]
+    public void ExistingCanRefreshAFileWhoseOldRecordShapeNoLongerReads()
+    {
+        RunData("--card", "Balduvian Bears").Exit.Should().Be(0);
+        var canonical = Read(DataFile);
+        var edited = canonical.Replace("\"power\":", "\"removedPower\":", StringComparison.Ordinal);
+        File.WriteAllText(Path.Combine(_folder, DataFile), edited);
+        Assert.Throws<FormatException>(() =>
+            DefinitionText.Read(System.Text.Encoding.UTF8.GetBytes(edited), "BalduvianBears", "Balduvian Bears"));
+
+        var check = RunData("--existing", "--check");
+        check.Exit.Should().Be(1, check.Output);
+        check.Output.Should().Contain("differs").And.Contain(DataFile);
+        Read(DataFile).Should().Be(edited);
         RunData("--existing").Exit.Should().Be(0);
         Read(DataFile).Should().Be(canonical);
     }
@@ -120,6 +142,48 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
         var run = RunData("--existing");
         run.Exit.Should().Be(1);
         run.Output.Should().Contain("Wind Drake").And.Contain(DataFile);
+    }
+
+    [Fact]
+    public void TheAlternateFormRequiresAnOutputOutsideTheRepository()
+    {
+        using var output = new StringWriter();
+        var request = new[] { "--card", "Balduvian Bears", "--form", "data" };
+        GenerateDefinitionsCommand.Run(request, output).Should().Be(2);
+        GenerateDefinitionsCommand.Run([.. request, "--out", Majik.TestSupport.Ratchet.RepoRoot()], output).Should().Be(2);
+        output.ToString().Should().Contain("--out outside the repository");
+    }
+
+    [Fact]
+    public void TheDataReportMatchesStdoutAndCheckWritesNothing()
+    {
+        var file = Path.Combine(_folder, "report.txt");
+        var check = RunData("--card", "Balduvian Bears", "--check", "--report", file);
+        check.Exit.Should().Be(1);
+        check.Output.Should().Contain("Balduvian Bears");
+        Directory.GetFiles(_folder).Should().BeEmpty();
+
+        var run = RunData("--card", "Balduvian Bears", "--report", file);
+        run.Exit.Should().Be(0, run.Output);
+        File.ReadAllText(file).Should().Be(run.Output);
+    }
+
+    [Fact]
+    public void ExistingRemovesADataFileOfACardThatNoLongerGenerates()
+    {
+        const string name = "Polluted Delta";
+        const string key = "PollutedDelta";
+        var path = Path.Combine(_folder, key + DefinitionOutput.DataSuffix);
+        File.WriteAllBytes(path, DefinitionText.Write(key, CardDefinition.Land(name).Build()));
+
+        var check = RunData("--existing", "--check");
+        check.Exit.Should().Be(1, check.Output);
+        check.Output.Should().Contain("to delete").And.Contain(name);
+        File.Exists(path).Should().BeTrue();
+
+        var run = RunData("--existing");
+        run.Exit.Should().Be(0, run.Output);
+        File.Exists(path).Should().BeFalse();
     }
 
     [Fact]
@@ -172,7 +236,8 @@ public sealed class GenerateDefinitionsCommandTests : IDisposable
     public void AFileOfACardThatNoLongerGenerates_IsDeletedByExisting()
     {
         var path = Path.Combine(_folder, "PollutedDelta.cs");
-        File.WriteAllText(path, "public const string CardName = \"Polluted Delta\";\n");
+        var declaration = CardDefinition.Land("Polluted Delta").Build();
+        File.WriteAllBytes(path, DefinitionSource.WriteBytes(new("Polluted Delta", "PollutedDelta", declaration, [])));
 
         var check = Run("--existing", "--check");
         check.Exit.Should().Be(1);

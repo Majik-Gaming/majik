@@ -224,23 +224,21 @@ public sealed class DrawCardsWriterTests
     // ── the two cards the family generates first ────────────────────────
 
     [Theory]
-    [InlineData("Brilliant Plan", 3, "BrilliantPlan.cs", "{4}{U}")]
-    [InlineData("Touch of Brilliance", 2, "TouchOfBrilliance.cs", "{3}{U}")]
-    public void ThePoolStandalones_AreWrittenByTheCommand_AndTheCommittedFileIsWhatItWrites(string name, int count, string file, string cost)
+    [InlineData("Brilliant Plan", 3, "{4}{U}")]
+    [InlineData("Touch of Brilliance", 2, "{3}{U}")]
+    public void ThePoolStandalonesAreWrittenWithTheirOwnCostAndDraw(string name, int count, string cost)
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", name);
+        var run = folder.RunData("--card", name);
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        var written = folder.Read(file);
-        written.Should().Contain($"CardDefinition.Sorcery(CardName, \"{cost}\")")
-            .And.Contain($".Spell(static _ => {{ }}, new EffectDef.Draw(new QuantityDef.Fixed({count})));")
-            .And.NotContain("Draw ", "the file holds no rules text");
-        written.Should().Be(FileOf(Pool(name)));
-        written.Should().Be(File.ReadAllText(Path.Combine(Majik.TestSupport.Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file)).Replace("\r\n", "\n", StringComparison.Ordinal),
-            "the committed file is the generator's output");
+        var definition = folder.ReadDefinition(name);
+        definition.Should().Be(RequiredCard.Definition(name));
+        var face = definition.Faces[0];
+        face.Printed.ManaCost.Should().Be(cost);
+        face.Spell!.Effect.Should().Be(new EffectDef.Draw(new QuantityDef.Fixed(count)));
     }
 
     [Fact]

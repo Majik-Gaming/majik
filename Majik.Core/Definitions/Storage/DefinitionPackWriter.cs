@@ -93,7 +93,7 @@ internal static class DefinitionPackWriter
     private static FormatException Duplicate(string part, Input input, Input other) =>
         new($"Definition pack: duplicate {part} for '{input.Name}' ({input.ClassKey}) and '{other.Name}' ({other.ClassKey}).");
 
-    private static void CheckText(Input input)
+    internal static void CheckText(Input input)
     {
         var json = new Utf8JsonReader(input.Text);
         try

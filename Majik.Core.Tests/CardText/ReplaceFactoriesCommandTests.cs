@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Console.Commands;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Definitions.Storage;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -95,6 +97,37 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
             Majik.Core.CardText.DefinitionGenerator.GenerateReplacing(
                 EmbeddedCardRepository.Shared.GetByName("Balduvian Bears")!, typeof(ReplaceFactoriesCommandTests)).Card!));
         ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: [])).Should().BeEmpty();
+    }
+
+    [Fact]
+    public void ApplyingARealFactoryInEitherFormWritesTheSameDeclaration()
+    {
+        const string name = "Novice Inspector";
+        var factory = ReplaceFactoriesCommand.HandWritten().Single(card => card.Card == name);
+        var relative = $"Majik.Core/CardData/Factories/{factory.TypeName}.cs";
+        var source = File.ReadAllText(Path.Combine(RepositoryRoot(), relative));
+
+        using var output = new GeneratedFolder();
+        var cs = ApplyInto(_root, DefinitionForm.CSharp);
+        var data = ApplyInto(output.Path, DefinitionForm.Data);
+        Assert.Equal(cs.Definition, data.Definition);
+
+        GeneratedCard ApplyInto(string root, DefinitionForm form)
+        {
+            var file = Path.Combine(root, relative);
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, source);
+            var assessments = ReplaceFactoriesCommand.Assess([factory with { File = file }], root, claims: null);
+            ReplaceFactoriesCommand.Apply(root, assessments, form).Should().Equal(name);
+            File.Exists(file).Should().BeFalse();
+            var card = Assert.IsType<GeneratedCard>(Assert.Single(assessments).Generated);
+            var bytes = File.ReadAllBytes(Path.Combine(root, DefinitionOutput.DirectoryPath, card.ClassName + DefinitionOutput.Suffix(form)));
+            if (form == DefinitionForm.Data)
+                DefinitionText.Read(bytes, card.ClassName, name).Should().Be(card.Definition);
+            else
+                bytes.Should().Equal(DefinitionSource.WriteBytes(card));
+            return card;
+        }
     }
 
     [Fact]

@@ -58,7 +58,7 @@ public static partial class GenerateDefinitionsCommand
     {
         var cards = new List<string>();
         string? family = null, folder = null, reportFile = null;
-        var form = DefinitionFiles.ActiveForm;
+        var form = DefinitionOutput.ActiveForm;
         bool awaiting = false, line0 = false, existing = false, check = false;
         for (var i = 0; i < args.Length; i++)
         {
@@ -95,9 +95,10 @@ public static partial class GenerateDefinitionsCommand
             if (reader is null) return Usage(output, $"no whole-line family '{family}'");
         }
 
-        if (form != DefinitionFiles.ActiveForm && (folder is null || !DefinitionFiles.IsOutsideRepository(folder)))
+        if (form != DefinitionOutput.ActiveForm && (folder is null || !DefinitionFiles.IsOutsideRepository(folder)))
             return Usage(output, "an alternate form needs --out outside the repository");
-        folder ??= DefaultFolder();
+        if (folder is null && DefinitionFiles.RepositoryRoot() is { } root)
+            folder = Path.Combine(root, DefinitionOutput.DirectoryPath);
         if (folder is null) return Usage(output, "Majik.sln not found above the working folder: pass --out");
 
         using var report = new StringWriter();
@@ -125,15 +126,6 @@ public static partial class GenerateDefinitionsCommand
         output.WriteLine($"error: {problem}");
         output.WriteLine(HelpText);
         return 2;
-    }
-
-    private static string? DefaultFolder()
-    {
-        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
-            for (var folder = new DirectoryInfo(start); folder is not null; folder = folder.Parent)
-                if (File.Exists(Path.Combine(folder.FullName, "Majik.sln")))
-                    return Path.Combine(folder.FullName, DefinitionFiles.DirectoryPath);
-        return null;
     }
 
     private static int Write(DefinitionFiles files, IReadOnlyDictionary<string, DefinitionFiles.Existing> inventory,
@@ -192,15 +184,7 @@ public static partial class GenerateDefinitionsCommand
             var renamed = old.Path is not null && old.Path != target;
             var bytes = files.Write(card);
             if (!renamed && old.Bytes is not null && old.Bytes.AsSpan().SequenceEqual(bytes)) continue;
-            if (!check)
-            {
-                Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                var caseOnly = renamed && OperatingSystem.IsWindows()
-                    && string.Equals(old.Path, target, StringComparison.OrdinalIgnoreCase);
-                if (caseOnly) File.Move(old.Path!, target);
-                File.WriteAllBytes(target, bytes);
-                if (renamed && !caseOnly) File.Delete(old.Path!);
-            }
+            if (!check) DefinitionFiles.Store(target, bytes, renamed ? old.Path : null);
             if (renamed) Removed(card.Card, old.Path!);
             report.WriteLine($"{(check ? "differs" : "written")}\t{card.Card}\t{Path.GetFileName(target)}");
             written++;
