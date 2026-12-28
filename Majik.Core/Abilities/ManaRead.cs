@@ -44,6 +44,7 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     internal bool IsNever => isNever;
     internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal int ControlledMinimum => controlledMinimum;
+    internal bool ReadsRecentEntry { get; init; }
     internal PaymentReadInputs Inputs => inputs;
     internal ViewSelector? BoardSelection => boardSelection;
     internal CharacteristicSet Characteristics => characteristics;
@@ -149,12 +150,13 @@ internal static class ManaRead
         ConditionDef.YouControl? control = null)
     {
         if (control is null)
-            return new ManaRead<bool>(ManaReadFrom.FixedChoice, state => Entered(state)).Live;
+            return new ManaRead<bool>(ManaReadFrom.FixedChoice, state => Entered(state)) { ReadsRecentEntry = true }.Live;
 
         var other = (ManaRead<bool>)Controls(source, control.Filter).Target!;
         return new ManaRead<bool>(ManaReadFrom.Battlefield, state => Either(state) == true,
             other.Through, controlledPermanent: other.ControlledPermanent, inputs: other.Inputs,
-            boardSelection: other.BoardSelection, characteristics: other.Characteristics, decide: Either).Live;
+            boardSelection: other.BoardSelection, characteristics: other.Characteristics, decide: Either)
+        { ReadsRecentEntry = true }.Live;
 
         bool Entered(ManaPaymentState? state) => state?.IsUnavailable(source) != true
             && (source.Controller ?? source.Owner) is { } controller && entry.Holds(source, controller);

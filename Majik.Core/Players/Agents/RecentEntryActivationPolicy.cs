@@ -13,7 +13,8 @@ internal static class RecentEntryActivationPolicy
         if (!game.Stack.IsEmpty || !Primitives.Fx.MayChooseToDraw(game.Self, 1)) return false;
         var scope = new LiveScope(source as Permanent, game.Self, game.Self.Game?.Services.Effects);
         var cards = (long)LiveDefinition.Evaluate(count, scope) * multiplier;
-        return cards > 0 && (cards <= game.Self.Zones.Library.Count
+        // Leave a card for the next mandatory draw (CR 504.1, 704.5b).
+        return cards > 0 && (cards < game.Self.Zones.Library.Count
             || game.Self.Replacements?.SavesFromEmptyLibrary(game.Self) == true);
     }
 }

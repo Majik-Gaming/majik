@@ -47,6 +47,8 @@ internal sealed class StaticBonusGroupWorld
 
     private bool Has(ObjectFilter term) => _lines.Any(l => StaticBonusFamily.GroupTerms.Has(l.Group.Filter, term));
 
+    internal bool ReadsEntryHistory => _lines.Any(line => line.Group.Filter.ReadsEntryHistory);
+
     // What a member of those terms gets from the source's lines together.
     private ((int Power, int Toughness) Change, string[] Keywords) Given(Dictionary<ObjectFilter, bool> terms)
     {
@@ -131,6 +133,7 @@ internal sealed class StaticBonusGroupWorld
             effects.Register(TypeEffects.AddType(permanent, CardType.Kindred));
         foreach (var (term, on) in terms)
         {
+            if (term is ObjectFilter.EnteredThisTurn) continue;
             if (term is ObjectFilter.HasCardType { Type: CardType.Creature })
             {
                 if (!on) effects.Register(TypeEffects.NotACreature(permanent));

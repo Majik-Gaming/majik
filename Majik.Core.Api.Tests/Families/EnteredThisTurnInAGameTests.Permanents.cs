@@ -119,15 +119,15 @@ public sealed partial class EnteredThisTurnInAGameTests
     internal static TestGame NewGame(int seats)
     {
         var extra = seats == 4 ? new TestSeat() : null;
+        NodePilot.Table.Count();
         return new TestGame(carol: extra, dave: extra);
     }
 
     internal static Permanent Build(TestGame game, string name)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var generated = DefinitionGenerator.Generate(row);
-        Assert.True(generated.Card is not null, string.Join("; ", generated.Refusals));
-        return Assert.IsAssignableFrom<Permanent>(DefinitionBuild.Build(generated.Card!.Definition, game.Alice));
+        var card = Assert.IsAssignableFrom<Permanent>(game.Game.CreateCard(game.Alice, name));
+        Assert.NotNull(card.Definition);
+        return card;
     }
 
     private static int CountersOn(Permanent permanent) => permanent.Counters.Count(CounterType.PlusOnePlusOne);

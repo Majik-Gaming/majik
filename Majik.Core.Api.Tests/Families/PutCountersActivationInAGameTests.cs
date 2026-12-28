@@ -150,8 +150,9 @@ public sealed class PutCountersActivationInAGameTests
         foreach (var (permanent, had) in before)
         {
             if (permanent.Zone != ZoneType.Battlefield) continue;
-            // Hardened Scales adds to a creature's counters only (CR 614.16).
-            var gets = size && rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
+            // Both replacements look at what their controller controls. Hardened Scales also requires a creature (CR 614.16).
+            var outsideReplacement = rule == Rule.Doubled && (permanent.Controller != game.Alice || size && permanent is not Creature);
+            var gets = outsideReplacement ? put.Count : each;
             (permanent.Counters.Count(put.Counter) - had).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
         }
 

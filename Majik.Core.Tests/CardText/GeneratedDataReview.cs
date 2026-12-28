@@ -127,6 +127,7 @@ internal static class GeneratedDataReview
             text is "it" or "they" || EventNoun(text, "that ") || EventNoun(text, "those ") || Source(row, text, scope),
         (EffectDef.DealDamage, nameof(EffectDef.DealDamage.PrintedSource)) =>
             text == SelfReference.Mark || Source(row, text, scope),
+        (ConditionDef.SourceEnteredThisTurn, nameof(ConditionDef.SourceEnteredThisTurn.Subject)) => Source(row, text, scope),
         (TriggerDef or Affected.ThisObject or CopiedObject.ThisObject or ConditionDef.SelfHasFewerCounters
             or QuantityDef.SourcePower or QuantityDef.SourceCounters or ChapterDef or CostDef.PutCounters or CostDef.RemoveCounters
             or CostDef.SacrificeSelf or EffectDef.ReturnSelfToOwnersHand or EffectDef.BecomeCopy

@@ -41,6 +41,7 @@ public sealed class RecentEntrantDrawInAGameTests
         IPlayerAgent bot = clientBot ? BotSeat.Create(you, "Midrange", seed: 1) : new HeuristicBotAgent();
         game.SetTurn(you);
         game.Place(you, "Plains", ZoneType.Library);
+        game.Place(you, "Island", ZoneType.Library);
         game.AddMana(you, "2");
         await game.EnterAsync(game.Players[^1], "Grizzly Bears");
         Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(you)));
