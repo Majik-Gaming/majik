@@ -21,6 +21,30 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class CopiesForOtherPlayersInAGameTests
 {
     [Fact]
+    public async Task EachSagaCopyAsksItsCreatorForAChapter()
+    {
+        const string saga = "The Elder Dragon War";
+        var table = LiveTable.Create(
+            new Seat(Hand: [SpellName], Battlefield: ["Plains", "Island", "Wastes", "Wastes", "Wastes"]),
+            new Seat(Battlefield: [saga]), new Seat(), new Seat());
+        using var game = table.Facade;
+        table.TargetOrder.Enqueue(table.In(table.Bob, ZoneType.Battlefield, saga).InstanceId);
+        table.Observe = prompt =>
+        {
+            if (prompt.Label?.Contains("Read ahead", StringComparison.Ordinal) == true)
+                table.ModeAnswer = prompt.PlayerId == game.Seats[2].Id ? 1 : 0;
+        };
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(table.In(table.Alice, ZoneType.Hand, SpellName))));
+
+        Assert.Empty(table.Problems);
+        var choices = table.Prompts.Where(prompt => prompt.Label?.Contains("Read ahead", StringComparison.Ordinal) == true);
+        Assert.Equal(game.Seats.Where(player => player != table.Bob).Select(player => player.Id),
+            choices.Select(prompt => prompt.PlayerId));
+        Assert.Equal(new[] { 1, 2, 1 }, game.Seats.SelectMany(Tokens).Select(token => token.SagaState!.LoreCounters));
+    }
+
+    [Fact]
     public async Task ACreatorCanLeaveDuringTheirChoice()
     {
         using var game = Table(4);
