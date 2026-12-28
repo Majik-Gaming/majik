@@ -42,7 +42,7 @@ public static class ModeJudge
         foreach (var card in offered)
         {
             var land = CurrentCharacteristics.HasType(card, CardType.Land);
-            var cost = ManaCost.Parse(card.ManaCost ?? "").TotalValue;
+            var cost = ManaCost.Parse(card.ManaCost ?? "").CheapestTotal;
             var score = land ? (landInHand ? 0 : 2) : cost <= canUse ? 3 : 1;
             if (score > bestScore || score == bestScore && string.CompareOrdinal(card.Name, best!.Name) < 0)
             {

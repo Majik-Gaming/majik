@@ -16,6 +16,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("which library card is revealed to everyone before its object changes zones")]
 public sealed class QualifiedSearchInAGameTests
 {
     private const string Kirk = "Captain Kirk, Boldly Going";
