@@ -62,7 +62,10 @@ public static class DefinitionBuild
         Build(definition, ContextFor(owner));
 
     internal static ICard BuildDeclared(CardDefinition definition, string registeredName, Player owner) =>
-        Build(definition, ContextFor(owner), isDeclared: registeredName == definition.Name);
+        BuildDeclared(definition, registeredName, ContextFor(owner));
+
+    internal static ICard BuildDeclared(CardDefinition definition, string registeredName, CardBuildContext context) =>
+        Build(definition, context, isDeclared: registeredName == definition.Name);
 
     private static CardBuildContext ContextFor(Player owner)
     {

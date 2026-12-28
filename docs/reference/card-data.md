@@ -192,10 +192,22 @@ which grants read ahead to Saga creatures too, stays refused (#4801). Replay req
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.
 
-## Definition text used by the schema guard
+## Compiled and packed declarations
 
-The guard writes a compiled declaration to UTF-8 JSON and reads it back through the same
-typed reader intended for the definition pack. Version 1 has a `version`, `classKey`, `name`
+The named card catalog serves compiled declarations and the indexed definitions in
+`Majik.Core.CardData.definitions.pack` from the card data assembly. The pack currently
+ships with zero declarations. The catalog checks the index checksum and rejects names or
+class keys that overlap a compiled registration before serving cards. Names and class keys
+come from the index, which also holds a checksum of each text. A first lookup checks and
+decodes its declaration and caches either the definition or the error. A damaged index
+stops every card, a damaged text only its own. Builds use that shared declaration with the game's card build context.
+
+To exercise the packed route, set `MAJIK_TEST_PACKED_DEFINITIONS=1` in a fresh Core or API
+test process. Its initializer packs the generated declarations and installs a catalog that
+reads those cards from the pack.
+
+The schema guard also writes a compiled declaration to UTF-8 JSON and reads it back through
+the game's typed reader. Version 1 has a `version`, `classKey`, `name`
 and `definition` envelope. Object variants put `$type` first and use a slot-relative tag.
 A record's constructor or factory orders its members, followed by its init members.
 Members at their schema defaults are omitted. A line has up to 110 columns: scalars and lists of

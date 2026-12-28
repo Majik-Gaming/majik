@@ -402,7 +402,7 @@ function measureAndPublish({ options, fixtures, env, stateDir, log, run, now, re
     const inTree = { cwd: tree, log };
     // On a Windows PC the build takes a build slot (tools/test-slot.ps1).
     const build = ['build', 'Majik.Console/Majik.Console.csproj', '-c', 'Release', '-m:2', '--nologo',
-      '-nodeReuse:false', '-p:UseSharedCompilation=false'];
+      '-nodeReuse:false', '-p:UseSharedCompilation=false', '-p:MajikStampCommit=true'];
     if (platform === 'win32' && !env.GITHUB_ACTIONS)
       must('The Release build', 'pwsh', ['-NoProfile', '-File', fileURLToPath(new URL('../test-slot.ps1', import.meta.url)), '--', 'dotnet', ...build], inTree);
     else must('The Release build', 'dotnet', build, inTree);
