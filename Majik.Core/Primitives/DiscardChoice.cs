@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -16,7 +17,7 @@ namespace Majik.Core.Primitives;
 /// another kind instead.
 /// </summary>
 /// <param name="Count">How many cards ("discards two cards").</param>
-public sealed record DiscardRule(int Count)
+public record DiscardRule(int Count)
 {
     /// <summary>"Discards up to <see cref="Count"/> cards": the player may
     /// choose fewer, or none.</summary>
@@ -45,6 +46,8 @@ public sealed record DiscardRule(int Count)
 
     /// <summary>The wording a person sees.</summary>
     public string? Prompt { get; init; }
+
+    internal sealed record ForReflexive(int Count, EffectDef.WhenYouDo Frame, ICard Source) : DiscardRule(Count);
 
     /// <summary>The wording of the question of <see cref="InsteadKind"/>.</summary>
     public string? InsteadPrompt { get; init; }
@@ -199,8 +202,12 @@ public static class DiscardChoice
                     var remaining = Eligible(player, rule).Where(c => !picked[player].Contains(c)).ToList();
                     // Nothing to choose when the rest must go anyway (CR 609.3).
                     if (remaining.Count == 0) return null;
+                    IReadOnlyList<ICard> options = remaining;
+                    if (rule is DiscardRule.ForReflexive(var _, var reflexive, var source) && rc.Game is { } game)
+                        options = new DiscardReflexivePolicy.Choices(remaining, reflexive.Condition,
+                            DiscardReflexivePolicy.Reward(reflexive, game, player, source));
                     return Decision(
-                        rc, player, rule.Prompt ?? PromptFor(rule.Count - round), remaining, optional: rule.UpTo,
+                        rc, player, rule.Prompt ?? PromptFor(rule.Count - round), options, optional: rule.UpTo,
                         intent: rule.Redraws ? BotIntent.Discard | BotIntent.Draw : BotIntent.Discard);
                 },
                 through).ConfigureAwait(false);

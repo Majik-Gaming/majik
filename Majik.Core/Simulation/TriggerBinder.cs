@@ -364,5 +364,5 @@ internal struct TriggerBinder(
     }
 
     private TriggeringObject? Named(TriggeringObject original) =>
-        CopyCard(original.Card) is Card card ? new TriggeringObject(card, original.Object) : null;
+        CopyCard(original.Card) is Card card ? original with { Card = card } : null;
 }

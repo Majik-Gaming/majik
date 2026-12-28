@@ -3,6 +3,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -152,7 +153,10 @@ public sealed class PutCountersSpellInAGameTests
     {
         // A card that prints the paragraph twice chooses a creature for each (CR 601.2c).
         var lines = Family.LinesOf(name).Select(l => l.Parameters).ToList();
-        var line = lines.Distinct().Should().ContainSingle().Subject.Split(';');
+        var words = lines.Distinct().Should().ContainSingle().Subject;
+        if (words.StartsWith(SupportCounters.Prefix, StringComparison.Ordinal))
+            return new(1, $"each of up to {TargetPhraseFamily.NumberWord(int.Parse(words[SupportCounters.Prefix.Length..]))} target creatures", lines.Count);
+        var line = words.Split(';');
         return new(int.Parse(line[0]), line[1], lines.Count);
     }
 

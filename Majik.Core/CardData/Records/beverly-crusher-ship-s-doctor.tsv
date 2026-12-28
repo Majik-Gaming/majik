@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beverly Crusher, Ship's Doctor	hash	9561f33c25113a6a	
+Beverly Crusher, Ship's Doctor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Doctor 2/2
+Beverly Crusher, Ship's Doctor	1	family:triggered(watched-event;Seek out — Whenever you draw your second card each turn^ put a +1/+1 counter on each of up to three target creatures.)	Seek out — Whenever you draw your second card each turn, put a +1/+1 counter on each of up to three target creatures.
