@@ -1,7 +1,10 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -24,6 +27,28 @@ public sealed class DayNightStateCheckTests
         game.Services.Zones.MoveCard(wolf, ZoneType.Battlefield, ZoneType.Graveyard);
         await game.ResolveAsync();
         Assert.True(game.Game.DayNight.IsDay);
+    }
+
+    // CR 702.145d,g. It becomes night only when no player has a daybound permanent, wherever the nightbound one sits.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ADayboundPermanentComesBeforeANightboundOneOfAnEarlierSeat(bool withDaybound)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        PlaceWith(game.Alice, DayboundNightbound.NightboundKeyword);
+        if (withDaybound) PlaceWith(game.Carol, DayboundNightbound.DayboundKeyword);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(withDaybound ? DayNightDesignation.Day : DayNightDesignation.Night, game.Game.DayNight.Designation);
+
+        void PlaceWith(Player player, string keyword)
+        {
+            var creature = new Creature("Werewolf", "{1}{G}", 2, 2);
+            creature.AddAbility(new KeywordAbility(keyword, creature, player));
+            game.Place(player, creature);
+        }
     }
 
     [Fact]
