@@ -12,8 +12,13 @@ public sealed record LifeGainIntent(Player Target, int Amount) : IReplaceableEve
 {
     Player? IReplaceableEvent.AffectedPlayer => Target;
 
-    string IReplaceableEvent.Outcome =>
-        Amount > 0 ? $"{Target.Name} gains {Amount} life" : $"{Target.Name} gains no life";
+    // A negative amount is the loss that replaces the gain (CR 614.6).
+    string IReplaceableEvent.Outcome => Amount switch
+    {
+        > 0 => $"{Target.Name} gains {Amount} life",
+        < 0 => $"{Target.Name} loses {-Amount} life",
+        _ => $"{Target.Name} gains no life",
+    };
 
     string IReplaceableEvent.CancelledOutcome => $"{Target.Name} gains no life";
 

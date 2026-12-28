@@ -69,8 +69,11 @@ internal static class EntryDecisionPolicy
     }
 
     private static IReadOnlyList<int> OrderReplacements(ChooseOption order) =>
-        Enumerable.Range(0, order.Options.Count)
-            .OrderBy(i => order.Options[i], StringComparer.Ordinal).Take(order.Min).ToArray();
+        // The bus ranks the life outcomes for the affected player (CR 616.1).
+        order.Min == 1 && order.Options.Count > 0 && order.Options[0].StartsWith("Life gain — ", StringComparison.Ordinal)
+            ? [0]
+            : Enumerable.Range(0, order.Options.Count)
+                .OrderBy(i => order.Options[i], StringComparer.Ordinal).Take(order.Min).ToArray();
 
     // A bot never stops a game over a question it has no policy for: it takes the decision's own
     // legal default and says so.

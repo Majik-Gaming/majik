@@ -117,6 +117,11 @@ A library snapshot contains hidden placeholders and the top card when a standing
 
 `IEventBus` / `EventBus` in `Majik.Core/Events/`. Public `GameEvent` subclasses (`CardDrawnEvent`, `LifeChangedEvent`, `TurnStartedEvent`, `StepStartedEvent`, `PhaseStateChangedEvent`). `GameStateChangedEvent` (Initializing/Mulligan/Playing/GameOver) is defined and mapped for the wire, but nothing publishes it; the phase/step channel is `PhaseStateChangedEvent` / `StepStartedEvent`. Domain-internal events under `Majik.Core/Domain/DomainEvents/` (`SpellCastEvent`, `PriorityPassedEvent`, `StackObjectResolvedEvent`). Engine is UI-agnostic — clients subscribe.
 
+Life changes pass through the recipient's replacement bus before the total changes (CR 119.3, 614.6, 616.1).
+A replaced gain publishes one `LifeChangedEvent` for its final amount. If it becomes a loss, the life-loss rules apply.
+Lifelink sends one gain per source in each simultaneous damage event (CR 119.9, 120.3f).
+Setting a total or exchanging totals submits the required gains and losses through the same path (CR 119.5, 119.7–8, 701.12c).
+
 **DEBUG fail-fast:** `GameFacade` wires `EventBus.OnHandlerError` to `GameFacade.HandleBusHandlerError`, which hands the exception to the host's sink (`GameFacade.OnEventHandlerError`; the server wires a logger). With no sink wired, DEBUG builds rethrow on a background thread, so the bug crashes the process immediately during development / tests. Release builds with no sink keep delivering to the other handlers (live-game isolation). If you add a handler that can throw under ordinary conditions you will see an unhandled-exception crash in tests before it reaches production.
 
 ## Stack, priority and state-based actions

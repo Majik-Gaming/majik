@@ -5,9 +5,8 @@ using Majik.Core.Zones;
 namespace Majik.Core.Effects;
 
 /// <summary>
-/// CR 119.6 / 614.1 — "players can't gain life", "your opponents can't gain
-/// life this turn": a replacement of <see cref="LifeGainIntent"/> that gains
-/// nothing for the players it covers. Every way of gaining life (a spell, a
+/// CR 119.7, 614.17 — "players can't gain life", "your opponents can't gain
+/// life this turn": a prohibition on <see cref="LifeGainIntent"/> for the players it covers. Every way of gaining life (a spell, a
 /// trigger, lifelink) reaches <see cref="Player.GainLife"/>, which applies the
 /// game's replacement bus.
 /// </summary>
