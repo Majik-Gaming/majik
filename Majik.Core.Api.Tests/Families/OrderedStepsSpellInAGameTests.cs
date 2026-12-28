@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -68,7 +69,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Poison Arrow", "Pore Over the Pages", "Preordain", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
             "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
-            "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
+            "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
@@ -179,13 +180,32 @@ public sealed partial class OrderedStepsSpellInAGameTests
             await game.ResolveAsync();
 
             var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text;
-            events.Should().Equal(Expected(text, game), "{0}: {1}", name, text);
+            var delayed = DelayedTokenStep(text);
+            events.Should().Equal(Expected(delayed?.Immediate ?? text, game), "{0}: {1}", name, text);
+            if (delayed is { } creation)
+            {
+                var firing = Assert.Single(ExileCreatedTokensEffectGame.Waiting(game, game.Alice));
+                ExileCreatedTokensEffectGame.CheckTiming(firing, creation.Words);
+                var entrants = firing.About.StillThere.Cast<Permanent>().ToArray();
+                ExileCreatedTokensEffectGame.CheckBatch(game.Alice, creation.Words, creation.Token, entrants, creation.Token.Count);
+                await ExileCreatedTokensEffectGame.Finish(game, game.Alice, creation.Words);
+            }
             if (!text.Contains(" damage ", StringComparison.Ordinal))
                 damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
             card.Zone.Should().Be(ReboundKeywordProofTests.HandCastDestination(EmbeddedCardRepository.Shared.GetByName(name)!));
             countered.Should().HaveCount(text.StartsWith("Counter target ", StringComparison.Ordinal) ? 1 : 0, text);
             AssertChanges(game, text);
         }
+    }
+
+    private static (string Immediate, string Words, TriggeredCreatureToken Token)? DelayedTokenStep(string printed)
+    {
+        var join = printed.IndexOf(". Create ", StringComparison.Ordinal);
+        if (join < 0) return null;
+        var start = join + 2;
+        var words = SliceInfo.Lower(printed.TrimEnd('.')[start..]);
+        if (ExileCreatedTokensEffectGame.TokenOf(words) is not { } token) return null;
+        return (printed[..(start + words.IndexOf(". ", StringComparison.Ordinal))], words, token);
     }
 
     private static bool ContainsConditionalStep(string text) => text.Contains(". If you control ", StringComparison.Ordinal)

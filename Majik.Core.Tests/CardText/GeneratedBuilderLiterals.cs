@@ -45,6 +45,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.PutCounters), nameof(CostDef.PutCounters.PrintedReference), Rule.Source),
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
+        Constructor(typeof(LifeGainReplacementDef), nameof(LifeGainReplacementDef.AbilityWord), Rule.FlavorWord),
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
         Constructor(typeof(CopiedObject.ThisObject), nameof(CopiedObject.ThisObject.PrintedReference), Rule.ThisObject),
         Constructor(typeof(CopiedObject.TriggeringPermanent), nameof(CopiedObject.TriggeringPermanent.Words), Rule.EventPermanent),
@@ -372,8 +373,11 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         if (card is null || !CreatureTokenEffectFamily.IsStatedName(value)) return false;
         var creation = $"{value}, a legendary ";
+        var attackingName = $" named {value} that's tapped and attacking.";
         return PrintedLines.Of(card).Any(line => line.RecordText.Contains(" create " + creation, StringComparison.Ordinal)
-            || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal));
+            || line.RecordText.Contains("Create " + creation, StringComparison.Ordinal)
+            || (line.RecordText.Contains("creature token", StringComparison.Ordinal)
+                && line.RecordText.Contains(attackingName, StringComparison.Ordinal)));
     }
 
     // A search operand comes from the same active reader as the definition. Only the exact printed name is data.

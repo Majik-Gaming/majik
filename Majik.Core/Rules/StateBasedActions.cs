@@ -24,7 +24,8 @@ public class StateBasedActions
     private readonly ZoneService? _zoneService;
     private readonly TriggerManager? _triggerManager;
     private readonly ReplacementBus? _replacements;
-    private readonly IReadOnlyList<IStateBasedActionCheck> _checks;
+    private readonly List<IStateBasedActionCheck> _checks;
+    private CheckBuffers? _availableBuffers;
 
     /// <summary>The check list active for this coordinator (read-only).</summary>
     public IReadOnlyList<IStateBasedActionCheck> Checks => _checks;
@@ -81,15 +82,33 @@ public class StateBasedActions
     {
         if (players == null) return false;
 
+        // The lease covers every await, including questions and nested checks. A fork
+        // builds its own coordinator. An overlapping call here rents different lists.
+        var buffers = Interlocked.Exchange(ref _availableBuffers, null) ?? new CheckBuffers();
+        try
+        {
+            return await CheckAsync(players, buffers, ct).ConfigureAwait(false);
+        }
+        finally
+        {
+            buffers.Clear();
+            Interlocked.CompareExchange(ref _availableBuffers, buffers, null);
+        }
+    }
+
+    private async ValueTask<bool> CheckAsync(IEnumerable<Player> players, CheckBuffers buffers, CancellationToken ct)
+    {
         // CR 104.3a — a player may concede at any time; one who did since the
         // last check leaves the game now, before anything is checked. Not a
         // state-based action (CR 800.4a): it is only taken up here, between
         // two game actions.
-        var seated = players.ToList();
+        var seated = buffers.Seated;
+        seated.AddRange(players);
         Game.Game? played = null;
-        foreach (var game in seated.Select(p => p.Game).Distinct())
+        foreach (var seat in seated)
         {
-            if (game is null) continue;
+            if (seat.Game is not { } game || buffers.SeenGames.Contains(game)) continue;
+            buffers.SeenGames.Add(game);
             played = game;
             await game.TakeUpConcessionsAsync(Game.DepartureBoundary.StateCheck, ct).ConfigureAwait(false);
             if (!IsOver(game)) Keywords.DayboundNightbound.Reconcile(game);
@@ -107,13 +126,22 @@ public class StateBasedActions
             // CR 506.4: reconcile combat before discovering actions in the new position.
             played?.Combat?.ReconcileCombatants();
             var active = ApnapOrdering.ActiveAmong(seated);
-            var playerList = ApnapOrdering.Players(seated, active);
-            var cards = new List<ICard>();
-            foreach (var player in seated) cards.AddRange(player.Zones.Battlefield.CardsView);
-            var ordered = ReferenceEquals(playerList, seated)
-                ? cards : ApnapOrdering.By(cards, static c => c.Controller, seated, active);
+            var playerList = ApnapOrdering.Players(seated, active, buffers.OrderedPlayers);
+            var cards = buffers.Cards;
+            cards.Clear();
+            foreach (var seat in seated)
+            {
+                var battlefield = seat.Zones.Battlefield.CardsView;
+                for (var i = 0; i < battlefield.Count; i++) cards.Add(battlefield[i]);
+            }
+
+            var ordered = ReferenceEquals(playerList, seated) || cards.Count < 2 ? cards
+                : ApnapOrdering.OrderInto(cards, static c => c.Controller, playerList, buffers.Ranked, buffers.OrderedCards);
             if (ctx is null)
-                ctx = new SbaContext(playerList, ordered, _eventBus, _zoneService, _triggerManager, _replacements);
+                ctx = new SbaContext(playerList, ordered, _eventBus, _zoneService, _triggerManager, _replacements)
+                {
+                    PermanentBuffer = buffers.Permanents,
+                };
             else ctx.Reset(playerList, ordered);
 
             foreach (var check in _checks) check.Find(ctx);
@@ -133,6 +161,28 @@ public class StateBasedActions
 
         _triggerManager?.EvaluateStateChangeTriggers();
         return performed;
+    }
+
+    private sealed class CheckBuffers
+    {
+        internal readonly List<Player> Seated = [];
+        internal readonly List<Game.Game> SeenGames = [];
+        internal readonly List<Player> OrderedPlayers = [];
+        internal readonly List<ICard> Cards = [];
+        internal readonly List<(int Rank, int Index, ICard Item)> Ranked = [];
+        internal readonly List<ICard> OrderedCards = [];
+        internal readonly List<Permanent> Permanents = [];
+
+        internal void Clear()
+        {
+            Seated.Clear();
+            SeenGames.Clear();
+            OrderedPlayers.Clear();
+            Cards.Clear();
+            Ranked.Clear();
+            OrderedCards.Clear();
+            Permanents.Clear();
+        }
     }
 
     private static bool IsOver(Game.Game? game)

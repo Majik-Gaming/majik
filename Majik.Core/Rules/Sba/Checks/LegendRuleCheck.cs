@@ -37,8 +37,18 @@ public sealed class LegendRuleCheck : IStateBasedActionCheck
 
     public void Find(SbaContext ctx)
     {
-        var byController = ctx.Permanents.Where(p => p.IsPresentOnBattlefield
-            && p.HasEffectiveSupertype(CardSupertype.Legendary)).ToLookup(p => p.Controller);
+        List<Permanent>? found = null;
+        var permanents = ctx.Permanents;
+        for (var i = 0; i < permanents.Count; i++)
+        {
+            var permanent = permanents[i];
+            if (!permanent.IsPresentOnBattlefield || !permanent.HasEffectiveSupertype(CardSupertype.Legendary)) continue;
+            found ??= [];
+            found.Add(permanent);
+        }
+        if (found is not { Count: > 1 }) return;
+
+        var byController = found.ToLookup(static permanent => permanent.Controller);
         var controllers = Services.ApnapOrdering.PlayersThisTurn(ctx.Players).Cast<Player?>()
             .Concat(byController.Select(g => g.Key)).Distinct();
         foreach (var controller in controllers)

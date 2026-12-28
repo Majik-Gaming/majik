@@ -117,6 +117,11 @@ A library snapshot contains hidden placeholders and the top card when a standing
 
 `IEventBus` / `EventBus` in `Majik.Core/Events/`. Public `GameEvent` subclasses (`CardDrawnEvent`, `LifeChangedEvent`, `TurnStartedEvent`, `StepStartedEvent`, `PhaseStateChangedEvent`). `GameStateChangedEvent` (Initializing/Mulligan/Playing/GameOver) is defined and mapped for the wire, but nothing publishes it; the phase/step channel is `PhaseStateChangedEvent` / `StepStartedEvent`. Domain-internal events under `Majik.Core/Domain/DomainEvents/` (`SpellCastEvent`, `PriorityPassedEvent`, `StackObjectResolvedEvent`). Engine is UI-agnostic — clients subscribe.
 
+Life changes pass through the recipient's replacement bus before the total changes (CR 119.3, 614.6, 616.1).
+A replaced gain publishes one `LifeChangedEvent` for its final amount. If it becomes a loss, the life-loss rules apply.
+Lifelink sends one gain per source in each simultaneous damage event (CR 119.9, 120.3f).
+Setting a total or exchanging totals submits the required gains and losses through the same path (CR 119.5, 119.7–8, 701.12c).
+
 **DEBUG fail-fast:** `GameFacade` wires `EventBus.OnHandlerError` to `GameFacade.HandleBusHandlerError`, which hands the exception to the host's sink (`GameFacade.OnEventHandlerError`; the server wires a logger). With no sink wired, DEBUG builds rethrow on a background thread, so the bug crashes the process immediately during development / tests. Release builds with no sink keep delivering to the other handlers (live-game isolation). If you add a handler that can throw under ordinary conditions you will see an unhandled-exception crash in tests before it reaches production.
 
 ## Stack, priority and state-based actions
@@ -129,6 +134,8 @@ A library snapshot contains hidden placeholders and the top card when a standing
 - `Majik.Core/Rules/StateBasedActions.cs` — SBAs (Rule 704), run before any player gets priority.
 - Before a player gets priority, `PriorityLoop.SettleAsync` checks state-based actions and puts the waiting triggers on the stack, and repeats both until neither has anything to do (CR 117.5, 704.3, 603.3b; #5300). Do not add a second check or drain before a priority prompt.
 - `Majik.Core/Rules/ActionValidator.cs` + `RulesEngine.cs` — action validation.
+
+Each state check refills temporary player, card and permanent lists from the current board (CR 704.3). The coordinator lends one set of lists to a check until it returns, including while it awaits a choice. An overlapping check gets its own lists, and a fork has its own coordinator. Day and night scan the battlefield in place before building the ordered group for a face change (CR 702.145, 732).
 
 Every spell or ability goes on the stack through `Majik.Core/Stack/OntoTheStack.cs`, which announces its targets once as it goes on (`TargetsChosenEvent`, CR 601.2c, 603.3d, 707.10); a target changed on the stack is announced by `OntoTheStack.TargetsChanged` (CR 115.7). Ward and every "becomes the target of" trigger read that one event, whichever way the object got its targets; `BecomesTargetedGuardTests` fails on a second maker of the event or a new writer of a stack object's targets (#5300).
 

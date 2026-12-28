@@ -1,0 +1,6 @@
+Majik.Core/Effects/ReplacementBus.LifeGain.cs	Majik.Core.Api.Tests	class	Families.LifeGainReplacementInAGameTests	-	CR 119.10 and 616.1: live gains, previews, choices, and event identity
+Majik.Core/Effects/ReplacementBus.LifeGain.cs	Majik.Core.Tests	class	Effects.ReplacementOrderingTests	-	legacy replacement ordering remains available when an effect is not standing arithmetic
+Majik.Core/Definitions/Frames/CantGainLifeDef.cs	Majik.Core.Api.Tests	class	Families.CantGainLifeInAGameTests	-	CR 119.7: prohibitions apply to the printed players
+Majik.Core/Definitions/Frames/LifeGainReplacementDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	CR 707.2: the frame builds and copies its own replacement
+Majik.Core/Definitions/Frames/LifeGainReplacementDef.cs	Majik.Core.Tests	class	Definitions.DefinitionTextTests	-	new life frames round-trip as definition data
+Majik.Core/Primitives/Fx.cs	Majik.Core.Api.Tests	class	Families.LifeGainReplacementInAGameTests	-	CR 119.5 and 701.12c: set and exchanged totals use the same gain and loss rules

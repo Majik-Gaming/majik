@@ -220,10 +220,21 @@ internal sealed class ReaderValueInventory(IReadOnlyList<WholeLineFamily> reader
 
     private static CardEntity ChangePart(CardEntity row, IReadOnlyList<PrintedLine> lines, PrintedLine line, int at, string text)
     {
+        var changed = RenamedCard.CopyPrint(row);
+        // The station reminder specifies which of the printed symbols makes the card a creature (CR 722.2b).
+        // Keep it on the test card when changing only an ability earned at a symbol.
+        if (line.Face is null && (line.Context & PrintedParagraphContext.Station) != 0 && row.OracleText is { } original
+            && original.IndexOf(line.Parts[at].Text, StringComparison.Ordinal) is >= 0 and var start
+            && original.LastIndexOf(line.Parts[at].Text, StringComparison.Ordinal) == start)
+        {
+            changed.OracleText = string.Concat(original.AsSpan(0, start), text,
+                original.AsSpan(start + line.Parts[at].Text.Length));
+            return changed;
+        }
+
         // PrintedLines already owns the grouping, reminder text and face boundaries. Rebuild only the affected face.
         var oracle = string.Join('\n', lines.Skip(1).Where(other => other.Face == line.Face)
             .SelectMany(other => other.Parts.Select((part, i) => other == line && i == at ? text : part.Text)));
-        var changed = RenamedCard.CopyPrint(row);
         if (line.Face is null) changed.OracleText = oracle;
         else changed.Faces = [.. row.Faces.Select(face => face.Name == line.Face ? face with { OracleText = oracle } : face)];
         return changed;

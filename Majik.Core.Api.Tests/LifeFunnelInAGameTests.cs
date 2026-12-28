@@ -228,8 +228,7 @@ public sealed class LifeFunnelInAGameTests
     public async Task SulfuricVortex_DamagesAtUpkeep_AndStopsTheGain()
     {
         var game = new TestGame(bob: new(Deck: ["Swamp"]));
-        game.Place(game.Alice, SulfuricVortexFactory.Create(
-            game.Alice, game.Services.Triggers, game.Services.Replacements));
+        game.Place(game.Alice, "Sulfuric Vortex");
         var changes = game.Record<LifeChangedEvent>();
 
         await game.RunTurnAsync(game.Bob);

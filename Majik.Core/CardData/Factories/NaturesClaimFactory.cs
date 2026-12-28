@@ -3,6 +3,9 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
+using Affected = Majik.Core.Definitions.Affected;
+using EffectDef = Majik.Core.Definitions.EffectDef;
+using QuantityDef = Majik.Core.Definitions.QuantityDef;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -154,6 +157,10 @@ public static class NaturesClaimFactory
                             if (controller is not null) Fx.GainLife(controller, LifeGain);
                         }),
                 };
-            });
+            })
+        {
+            Effect = new EffectDef.ThenForTargetController(0,
+                new EffectDef.Destroy(new Affected.Target(0)), new EffectDef.GainLife(QuantityDef.Of(LifeGain))),
+        };
     }
 }

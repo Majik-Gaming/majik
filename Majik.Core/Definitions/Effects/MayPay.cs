@@ -150,7 +150,9 @@ public abstract partial record EffectDef
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer))))
                 return BotIntent.None;
-            if (Players.Agents.TokenCopyPolicy.ResolutionWorth(Then, context) is <= 0)
+            if (Players.Agents.LifeLossRule.OnlyGainsInVain(Then, payer)) return BotIntent.None;
+            if (Players.Agents.TokenCopyPolicy.ResolutionWorth(Then, context) is <= 0
+                || Players.Agents.BriefTokenPolicy.ResolutionWorth(Then, context) is <= 0)
                 return BotIntent.None;
             if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {

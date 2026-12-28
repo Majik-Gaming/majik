@@ -1,0 +1,6 @@
+card	line	proved by	text
+D-7 Battle Cruiser	hash	1843b4cc1019c9bf	
+D-7 Battle Cruiser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact — Spacecraft 3/3
+D-7 Battle Cruiser	1	family:station()	Station
+D-7 Battle Cruiser	2	CreatedTokenFateInAGameTests.CruiserCreatesItsWarriorAtThreeAndBecomesAFlyerAtEight, family:station-symbol(3|-|1|family:triggered(watched-event;At the beginning of combat on your turn^ create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.))	3+ | At the beginning of combat on your turn, create a 2/1 red Klingon Warrior creature token with haste. Sacrifice it at the beginning of the next end step.
+D-7 Battle Cruiser	3	family:station-symbol(8|3/3|1|family:combat-keyword(flying))	8+ | Flying
