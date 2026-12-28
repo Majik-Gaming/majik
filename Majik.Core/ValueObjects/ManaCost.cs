@@ -330,12 +330,7 @@ public class ManaCost : IEquatable<ManaCost>
     [DefinitionConstructor]
     private static ManaCost FromDefinition(string braceText)
     {
-        ManaCost cost;
-        try { cost = Parse(braceText); }
-        catch (IndexOutOfRangeException error)
-        {
-            throw new ArgumentException("Expected a brace mana cost.", nameof(braceText), error);
-        }
+        var cost = Parse(braceText);
         return braceText == cost.BraceText ? cost
             : throw new ArgumentException("Expected a brace mana cost such as {2}{W/U}.", nameof(braceText));
     }
@@ -355,6 +350,8 @@ public class ManaCost : IEquatable<ManaCost>
             if (inner.Contains('/'))
             {
                 var parts = inner.Split('/');
+                if (parts.Contains(""))
+                    throw new FormatException($"The mana symbol {m.Value} lacks a half.");
                 if (parts.Length is 2 or 3 && parts[^1] == "P")
                 {
                     phyrexian.Add(ParseColor(parts[0][0]));

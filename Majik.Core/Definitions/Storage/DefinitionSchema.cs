@@ -105,9 +105,39 @@ internal sealed class DefinitionSchema
     {
         if (!Types.Contains(slot))
             throw Error(slot, "this slot is outside the definition type set");
-        if (!_tags.GetOrAdd(slot, t => new(() => FindTags(t))).Value.TryGetValue(tag, out var type))
-            throw Error(slot, $"no definition type has the tag '{tag}' in this slot; regenerate the card definitions if a record was renamed");
-        return type;
+        var tags = _tags.GetOrAdd(slot, t => new(() => FindTags(t))).Value;
+        if (tags.TryGetValue(tag, out var type))
+            return type;
+        var elsewhere = Types.Where(t => IsRecord(t) && (t.Name == tag || Tag(t) == tag)).Select(Tag).Order(StringComparer.Ordinal).ToArray();
+        throw Error(slot, $"no definition type has the tag '{tag}' in this slot"
+            + (elsewhere.Length > 0 ? $" ('{tag}' is {string.Join(" or ", elsewhere)})" : DidYouMean(tag, tags.Keys))
+            + "; regenerate the card definitions if a record was renamed");
+    }
+
+    /// <summary>The known name closest to a mistyped one, as the end of a message, or nothing when none is close.</summary>
+    internal static string DidYouMean(string given, IEnumerable<string> names)
+    {
+        var (name, distance) = names.Order(StringComparer.Ordinal).Select(known => (known, Distance(given, known)))
+            .DefaultIfEmpty((given, int.MaxValue)).MinBy(pair => pair.Item2);
+        return distance <= Math.Max(1, given.Length / 3) ? $" (did you mean '{name}'?)" : "";
+
+        // Letters to insert, delete or replace, without regard to case.
+        static int Distance(string a, string b)
+        {
+            var row = Enumerable.Range(0, b.Length + 1).ToArray();
+            for (var i = 1; i <= a.Length; i++)
+            {
+                var diagonal = row[0];
+                row[0] = i;
+                for (var j = 1; j <= b.Length; j++)
+                {
+                    var replace = diagonal + (char.ToUpperInvariant(a[i - 1]) == char.ToUpperInvariant(b[j - 1]) ? 0 : 1);
+                    diagonal = row[j];
+                    row[j] = Math.Min(replace, Math.Min(row[j], row[j - 1]) + 1);
+                }
+            }
+            return row[^1];
+        }
     }
 
     private FrozenDictionary<string, Type> FindTags(Type slot)

@@ -132,11 +132,14 @@ internal static partial class DefinitionText
 
     private abstract record Node(int Width)
     {
+        /// <summary>A value without a record in it: several of these share a line.</summary>
+        internal abstract bool IsFlat { get; }
         internal abstract void Render(StringBuilder text, int indent, int column, int reserve);
     }
 
     private sealed record Literal(string Text) : Node(Text.Length)
     {
+        internal override bool IsFlat => true;
         internal override void Render(StringBuilder text, int indent, int column, int reserve) => text.Append(Text);
     }
 
@@ -156,6 +159,8 @@ internal static partial class DefinitionText
         : Node(2 + Cells.Sum(cell => cell.PrefixWidth + cell.Value.Width) + Math.Max(0, Cells.Count - 1) * 2)
     {
         private const int Columns = 110;
+
+        internal override bool IsFlat => Open == '[' && Cells.All(cell => cell.Value is Literal);
 
         internal override void Render(StringBuilder text, int indent, int column, int reserve)
         {
@@ -184,19 +189,19 @@ internal static partial class DefinitionText
                 }
             }
 
-            // Wrap simple lists across lines. Nesting a list of records still gives each record its own line.
-            var scalarList = Open == '[' && Cells.All(cell => cell.Value is Literal);
+            // Flat neighbours fill a line. Each record has lines of its own.
             for (var i = 0; i < Cells.Count; i++)
             {
                 var cell = Cells[i];
                 var last = i == Cells.Count - 1;
                 var tail = last ? inline ? 1 + reserve : 0 : 1;
+                var fills = i > 0 && cell.Value.IsFlat && Cells[i - 1].Value.IsFlat;
                 if (i > 0)
                     text.Append(',');
 
                 var tagFits = i == 0 && cell.Name == TagMember
                     && column + cell.PrefixWidth + cell.Value.Width + tail <= Columns;
-                if (!inline && !tagFits && (i == 0 || !scalarList || column + 2 + cell.Value.Width + tail > Columns))
+                if (!inline && !tagFits && (!fills || column + 2 + cell.PrefixWidth + cell.Value.Width + tail > Columns))
                     text.Append('\n').Append(' ', column = indent + 2);
                 else if (i > 0)
                 {

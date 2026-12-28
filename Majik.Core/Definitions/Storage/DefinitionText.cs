@@ -91,7 +91,7 @@ internal static partial class DefinitionText
         private object? Value(Type slot, bool allowsNull)
         {
             if (_json.TokenType == JsonTokenType.Null)
-                return allowsNull ? null : throw Problem($"expected a {slot.Name} value");
+                return allowsNull ? null : throw Problem($"expected {Expected(slot)}");
             slot = Nullable.GetUnderlyingType(slot) ?? slot;
             if (slot == typeof(string))
                 return String();
@@ -109,7 +109,7 @@ internal static partial class DefinitionText
             if (slot.IsEnum)
                 return ReadEnum(slot);
             if (DefinitionValues.IsScalar(slot))
-                throw Problem($"expected a {slot.Name} value");
+                throw Problem($"expected {Expected(slot)}, got {_json.TokenType}");
 
             if (DefinitionValues.Components(slot) is { } components)
                 return Collection(slot, components);
@@ -128,6 +128,14 @@ internal static partial class DefinitionText
             }
             return ReadRecord(slot);
         }
+
+        private static string Expected(Type slot) => (Nullable.GetUnderlyingType(slot) ?? slot) switch
+        {
+            var type when type == typeof(int) || type == typeof(long) => $"a whole number that fits {type.Name}",
+            var type when type == typeof(bool) => "true or false",
+            var type when type == typeof(string) => "a string",
+            var type => $"a {type.Name} value",
+        };
 
         private object ReadEnum(Type type)
         {
@@ -150,7 +158,8 @@ internal static partial class DefinitionText
             Require(JsonTokenType.String, $"a named {type.Name} value");
             var symbol = String();
             return Enum.IsDefined(type, symbol) ? symbol
-                : throw Problem($"expected a named {type.Name} value, got '{symbol}'");
+                : throw Problem($"expected a named {type.Name} value, got '{symbol}'"
+                    + DefinitionSchema.DidYouMean(symbol, Enum.GetNames(type)));
         }
 
         private object Collection(Type type, Type[] components)
@@ -231,11 +240,12 @@ internal static partial class DefinitionText
             }
 
             try { return shape.Construct(parts); }
-            catch (Exception error) when (error is ArgumentException or InvalidOperationException or FormatException or OverflowException)
+            catch (Exception error)
             {
+                // Any record's constructor runs here. Whatever it throws, the message names the card and the member.
                 var index = error is ArgumentException argument ? shape.TextMemberIndex(argument.ParamName) : -1;
                 throw Problem(error.Message, index >= 0 && offsets?[index] is > 0 ? offsets[index] : offset,
-                    index >= 0 ? shape.Members[index].TextName : null);
+                    index >= 0 ? shape.Members[index].TextName : null, error);
             }
         }
 
@@ -269,7 +279,7 @@ internal static partial class DefinitionText
 
         private void Pop() => _path.RemoveAt(_path.Count - 1);
 
-        internal FormatException Problem(string message, long? offset = null, string? member = null)
+        internal FormatException Problem(string message, long? offset = null, string? member = null, Exception? cause = null)
         {
             var path = new StringBuilder();
             foreach (var (key, index) in _path)
@@ -279,7 +289,7 @@ internal static partial class DefinitionText
                     Append(key);
             if (member is not null)
                 Append(member);
-            return new($"{name}: {(path.Length == 0 ? "definition" : path)}, byte {offset ?? _json.TokenStartIndex}: {message}");
+            return new($"{name}: {(path.Length == 0 ? "definition" : path)}, byte {offset ?? _json.TokenStartIndex}: {message}", cause);
 
             void Append(string segment)
             {

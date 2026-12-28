@@ -67,7 +67,7 @@ public abstract record ObjectFilter
     public static ObjectFilter HasKeyword(string keyword) => new WithKeyword(keyword);
 
     /// <summary>A battlefield permanent with mana value at least <paramref name="value"/> (CR 202.3).</summary>
-    public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value);
+    public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value, AtLeast: true);
 
     /// <summary>A battlefield permanent with mana value at most <paramref name="value"/> (CR 202.3).</summary>
     public static ObjectFilter PermanentManaValueAtMost(int value) => new PermanentManaValue(value, AtLeast: false);
@@ -381,7 +381,7 @@ public abstract record ObjectFilter
 
     /// <param name="Value">The number compared with.</param>
     /// <param name="AtLeast">True for "or greater", false for "or less", null for exactly the number.</param>
-    internal sealed record PermanentManaValue(int Value, bool? AtLeast = true) : ObjectFilter
+    internal sealed record PermanentManaValue(int Value, bool? AtLeast) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             obj.Zone == ZoneType.Battlefield && Includes(now.ManaValue);
@@ -396,10 +396,9 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }
 
-    /// <param name="Value">The most the mana value may be.</param>
-    internal sealed record CardManaValue(int Value) : ObjectFilter
+    internal sealed record CardManaValue(int AtMost) : ObjectFilter
     {
-        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.ManaValue <= Value;
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.ManaValue <= AtMost;
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }

@@ -189,7 +189,8 @@ The guard writes a compiled declaration to UTF-8 JSON and reads it back through 
 typed reader intended for the definition pack. Version 1 has a `version`, `classKey`, `name`
 and `definition` envelope. Object variants put `$type` first and use a slot-relative tag.
 A record's constructor or factory orders its members, followed by its init members.
-Members at their schema defaults are omitted. The guard checks that the read value has
+Members at their schema defaults are omitted. A line has up to 110 columns: scalars and lists of
+scalars fill it, and each nested record has lines of its own. The guard checks that the read value has
 the same parts and rewrites to the same bytes.
 
 A normal positional record needs its existing record case. An irregular shape declares

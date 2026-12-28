@@ -191,6 +191,70 @@ public sealed class DefinitionTextTests
             copy => Assert.Equal(prompt, Assert.IsType<AsEntersChoiceDef>(copy).Prompt));
     }
 
+    // A reviewer has to see which way a bound goes.
+    [Fact]
+    public void AManaValueBoundSaysItsDirection()
+    {
+        Written(ObjectFilter.PermanentManaValueAtLeast(4), """{"$type": "PermanentManaValue", "value": 4, "atLeast": true}""");
+        Written(ObjectFilter.PermanentManaValueAtMost(4), """{"$type": "PermanentManaValue", "value": 4, "atLeast": false}""");
+        Written(ObjectFilter.CardManaValueAtMost(3), """{"$type": "CardManaValue", "atMost": 3}""");
+
+        static void Written(ObjectFilter filter, string text) =>
+            Assert.Equal(text + "\n", Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(ObjectFilter), filter)));
+    }
+
+    [Fact]
+    public void EveryCreatureTypeIsWrittenAsAFlag()
+    {
+        var all = TypeChange.Remove(subtypes: Majik.Core.Effects.CreatureTypes.AllSubtypes);
+        Assert.Equal("""{"$type": "RemoveTypes", "types": [], "supertypes": [], "allCreatureTypes": true}""" + "\n",
+            Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(TypeChange), all)));
+        foreach (var other in new[]
+        {
+            TypeChange.Remove(subtypes: Majik.Core.Effects.CreatureTypes.AllSubtypes.Skip(1)),
+            TypeChange.Remove(subtypes: Majik.Core.Effects.CreatureTypes.AllSubtypes.Reverse()),
+            TypeChange.Remove(types: [CardType.Artifact]),
+        })
+        {
+            Distinct(all, other, copy => Assert.Equal(all, copy));
+            Distinct(other, all, copy => Assert.Equal(other, copy));
+        }
+        foreach (var members in new[] { "", ""","subtypes":["Elf"],"allCreatureTypes":true""" })
+            Assert.Contains("subtypes", Assert.Throws<FormatException>(() => DefinitionText.ReadValue(
+                Encoding.UTF8.GetBytes("""{"$type":"RemoveTypes","types":[],"supertypes":[]""" + members + "}"), typeof(TypeChange))).Message,
+                StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(typeof(EffectDef), """{"$type":"Drow","count":1}""", "did you mean 'Draw'?")]
+    [InlineData(typeof(EffectDef), """{"$type":"destroy"}""", "did you mean 'Destroy'?")]
+    [InlineData(typeof(EffectDef), "\"SacrificeSelf\"", "'SacrificeSelf' is CostDef.SacrificeSelf")]
+    [InlineData(typeof(CardSubtype), "\"Humen\"", "did you mean 'Human'?")]
+    [InlineData(typeof(QuantityDef), "1.5", "a whole number")]
+    [InlineData(typeof(CostDef), """{"$type":"Mana","cost":"{2/}{U}"}""", "{2/} lacks a half")]
+    public void AMessageSaysHowToMendTheSlip(Type slot, string text, string help)
+    {
+        var error = Assert.Throws<FormatException>(() => DefinitionText.ReadValue(Encoding.UTF8.GetBytes(text), slot));
+        Assert.Contains(help, error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FlatMembersShareALineAndRecordsDoNot()
+    {
+        EffectDef pump = new EffectDef.ModifyPt(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
+            QuantityDef.Of(1), QuantityDef.Of(2), DurationDef.UntilEndOfTurn);
+        Assert.Equal("""
+            {"$type": "ModifyPt",
+              "who": {"$type": "Each", "filter": {"$type": "ZoneSelector", "filter": {"$type": "And", "operands": [
+                {"$type": "HasCardType", "type": "Creature"},
+                "ControlledByYou"
+              ]}}},
+              "power": 1, "toughness": 2, "duration": "UntilEndOfTurnDuration"
+            }
+
+            """.ReplaceLineEndings("\n"), Encoding.UTF8.GetString(DefinitionText.WriteValue(typeof(EffectDef), pump)));
+    }
+
     [Fact]
     public void AChosenXUsesNoFixedCount()
     {

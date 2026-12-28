@@ -214,7 +214,7 @@ internal static class LiveDefinition
             && f.Includes(permanent.GetEffectiveManaValue()),
         // CR 202.3, 202.3e: a card that is no permanent on the battlefield has its printed cost, with X as 0.
         ObjectFilter.CardManaValue f => (obj is Permanent { IsPresentOnBattlefield: true } onBattlefield
-            ? onBattlefield.GetEffectiveManaValue() : obj.ManaValueForPrintInspection) <= f.Value,
+            ? onBattlefield.GetEffectiveManaValue() : obj.ManaValueForPrintInspection) <= f.AtMost,
         ObjectFilter.ColorsCounted f => f.Includes(CountColors(obj, scope.AtDeclaration)),
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
