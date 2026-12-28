@@ -302,7 +302,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         return new PriorityAction.CastSpell(
             best.Card,
             Array.Empty<object>(),
-            AlternativeCost: best.Alt);
+            AlternativeCost: best.Alt,
+            AdditionalCosts: DoubleCountersPolicy.PayableKicker(best.Card, best.Alt, ctx));
     }
 
     /// <summary>Enumerate printed- and alt-cost bids for a single card,
@@ -429,7 +430,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // Skipped when this bid IS the reactive card (we're casting it).
         var reserve = sorceryWindow && !IsInstantSpeed(card)
             ? ManaHoldReserve(ctx) : 0;
-        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card);
+        var futureValue = CastJudge.ReboundValue(ctx, card) + CastJudge.ExtraLandfallFirings(ctx, card)
+            + CastJudge.ExtraCombatDamageRecipients(ctx, card);
         if (CanAffordWithReserve(ctx.Self, printedCost, reserve, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, ctx.Self)))
         {
             var intent = _cardRepository?.IntentFor(card.Name) ?? BotIntent.None;
@@ -615,6 +617,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            .Where(a => AnnouncedTokenPolicy.WorthActivating(ctx, a))
             // Nor one that throws away a hand better than what it draws.
             .Where(a => HandRedrawPolicy.WorthActivating(a, ctx))
             // Nor a copy until cleanup that would not fight better.
@@ -823,6 +826,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         if (request.CountIsX && request.LegalCandidates.Count < request.MinTargets)
             return Task.FromResult<IReadOnlyList<object>>([]);
         if (GoadTargetPolicy.Pick(ctx, ctx.Self, request) is { } goaded) return Task.FromResult(goaded);
+        if (TokenCopyPolicy.Pick(ctx, request) is { } copies) return Task.FromResult(copies);
         if (request.Effect is Definitions.EffectDef.TokensForExiledCreatures
             && TargetEffect.OfRequest(ctx, ctx.Self, request) is { ExchangeToken: not null } exchange)
             return Task.FromResult<IReadOnlyList<object>>(request.LegalCandidates
@@ -1114,9 +1118,15 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
     /// total when that's >= 1 and we can pay it.</summary>
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
     {
+        if (ctx.SuggestedActivationX is not null && source is Permanent { IsPresentOnBattlefield: true } permanent)
+            foreach (var ability in permanent.Abilities)
+                if (ability is ActivatedAbility activation && AnnouncedTokenPolicy.ChooseActivationX(ctx, activation) is { } batch)
+                    return Task.FromResult(batch);
         var definition = ctx.SpellDefinitions?.Invoke(source, ctx.Self);
         if (definition is not null && AimedByXPolicy.Applies(definition))
             return Task.FromResult(AimedByXPolicy.ChooseX(ctx, source, definition) ?? 0);
+        if (definition is not null && AnnouncedTokenPolicy.ChooseX(ctx, source, definition) is { } tokens)
+            return Task.FromResult(tokens);
         if (ctx.SuggestedActivationX is { } x) return Task.FromResult(x);
         var alternative = _lastProposed == source.InstanceId ? _lastProposedAlternative : null;
         // A spell whose definition reads no X (#4000) gains nothing from X.
@@ -1172,6 +1182,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 || CastJudge.WaitsToTapAGroup(ctx, card, definition)
                 || AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)
                 || TurnChangePolicy.HoldsSpell(definition, card, ctx.Self, ctx)
+                || !AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative)
                 || (definition.Effect is Definitions.EffectDef.GrantGraveyardFlashback
                     && !CastJudge.OpensOwnManaFlashback(ctx, card, alternative)))
         || LifeLossRule.Refuses(ctx, ctx.Self, new PriorityAction.CastSpell(card, [], AlternativeCost: alternative))

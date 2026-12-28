@@ -193,12 +193,19 @@ public sealed class PredefinedTokensEffectFamilyTests
         render.Should().Throw<InvalidOperationException>();
     }
 
-    [Fact]
-    public void ACountOfXOrOfWhatTheGameCounts_CannotBeRendered()
+    [Theory]
+    [InlineData("create X Treasure tokens", false)]
+    [InlineData("create X tapped Treasure tokens, where X is the number of creature cards in your graveyard", true)]
+    public void AnnouncedAndCountedAmountsRoundTripInTokenBatches(string words, bool counted)
     {
-        var render = () => Render(new EffectDef.CreatePredefinedTokens(QuantityDef.AnnouncedX, PredefinedToken.Treasure));
-
-        render.Should().Throw<InvalidOperationException>();
+        var frame = Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(words) { ReadsTokenBatchAmount = true });
+        var node = Assert.IsType<EffectDef.CreatePredefinedTokens>(frame);
+        Assert.Equal(PredefinedToken.Treasure, node.Token);
+        Assert.Equal(counted, node.Tapped);
+        if (counted) Assert.IsType<QuantityDef.InView>(node.Count);
+        else Assert.Equal(QuantityDef.AnnouncedX, node.Count);
+        Assert.Equal(words, Render(node));
+        Assert.Null(Read(words));
     }
 
     [Theory]

@@ -8,8 +8,8 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "Create a Treasure token", "create two tapped Powerstone tokens", "investigate" (CR 111.10, 701.7a, 701.16a): the
 /// instruction of any ability that makes predefined tokens for its controller, as one effect a frame reads (an activated
-/// ability's, a triggered ability's, a Saga chapter's, a Class level's). The count is a fixed number, "a" to "ten", or
-/// "that many" when the triggering event supplies the actual damage of one combat hit (CR 120.4b, 510.2). A Role is
+/// ability's, a triggered ability's, a Saga chapter's, a Class level's). The count can be fixed, announced
+/// (CR 107.3), counted at resolution (CR 608.2h), or "that many" from one combat hit (CR 120.4b, 510.2). A Role is
 /// created attached to a creature and stays with <see cref="PredefinedTokenFamily"/>, which also keeps every whole line it
 /// reads today: a line is read whole by one family only, so the triggered frame leaves those lines to it.
 /// </summary>
@@ -28,7 +28,7 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
     private static readonly IReadOnlyList<PredefinedToken> Tokens = [.. PredefinedToken.All.Where(t => !t.IsAura)];
 
     private static readonly Regex Create = new(
-        @"^create (?<n>an?|two|three|four|five|six|seven|eight|nine|ten|that many) (?<tapped>tapped )?(?<token>"
+        @"^create (?<n>an?|two|three|four|five|six|seven|eight|nine|ten|that many|X) (?<tapped>tapped )?(?<token>"
         + string.Join("|", Tokens.Select(t => Regex.Escape(t.Name))) + @") (?<noun>tokens?)$",
         RegexOptions.CultureInvariant);
 
@@ -51,11 +51,14 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
     {
         var text = SliceInfo.Lower(phrase.Text);
         if (text == Investigate) return new(QuantityDef.Of(1), PredefinedToken.Clue, Investigate: true);
+        var batchCount = TokenBatchCount.Read(ref text, phrase, grammar);
         if (Create.Match(text) is not { Success: true } m) return null;
 
         var token = PredefinedToken.Named(m.Groups["token"].Value);
         var tapped = m.Groups["tapped"].Success;
         var number = m.Groups["n"].Value;
+        if (number == "X")
+            return batchCount is not null && m.Groups["noun"].Value == "tokens" ? new(batchCount, token, tapped) : null;
         if (number == "that many")
             return phrase.EventAmount == TriggerAmountKind.CombatDamage && m.Groups["noun"].Value == "tokens"
                 && SupportsCombatDamage(token) ? new(new QuantityDef.TriggeringCombatDamage(), token, tapped) : null;
@@ -77,14 +80,17 @@ public sealed class PredefinedTokensEffectFamily : INodeFamily<EffectDef.CreateP
 
         var singular = node.Count is QuantityDef.Fixed { Value: 1 };
         string number;
-        if (node.Count is QuantityDef.TriggeringCombatDamage && SupportsCombatDamage(node.Token))
+        if (TokenBatchCount.IsVariableCreation(node))
+            number = "X";
+        else if (node.Count is QuantityDef.TriggeringCombatDamage && SupportsCombatDamage(node.Token))
             number = "that many";
         else if (node.Count is QuantityDef.Fixed { Value: >= 1 and <= 10 } fixedCount)
             number = singular ? Article(node.Token, node.Tapped) : Numbers[fixedCount.Value - 1];
         else
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var verb = node.Creator is not null ? "target player creates" : node.ExplicitYou ? "you create" : "create";
-        return $"{verb} {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}";
+        var suffix = number == "X" && TokenBatchCount.CountedWords(node.Count) is { } words ? TokenBatchCount.WhereX + words : "";
+        return $"{verb} {number} {(node.Tapped ? "tapped " : "")}{node.Token.Name} token{(singular ? "" : "s")}{suffix}";
     }
 
     internal static bool SupportsCombatDamage(PredefinedToken token) =>

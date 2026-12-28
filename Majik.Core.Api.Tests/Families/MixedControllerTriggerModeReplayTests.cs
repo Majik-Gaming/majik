@@ -194,7 +194,8 @@ public sealed class MixedControllerTriggerModeReplayTests
     {
         var game = LiveTable.Create(new Seat(), new Seat(), new Seat()).Facade;
         var modes = new EffectDef.Modal(1, 1, Seq.Of(
-            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealThatMuchToEachOtherOpponent()),
+            new ModeDef("Deal that much damage to each other opponent.", default, new EffectDef.DealDamage(
+                DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.TriggeringCombatDamage())),
             new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3)))));
         var definition = CardDefinition.Creature("Fixture Combat Source", "{1}", 1, 1)
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes)).Build();

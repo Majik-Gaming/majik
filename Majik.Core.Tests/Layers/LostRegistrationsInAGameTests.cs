@@ -359,14 +359,13 @@ public sealed partial class LostRegistrationsInAGameTests
         }
         Assert.True(Ask());
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var same = true;
-        for (var i = 0; i < 100; i++) same &= Ask();
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        Assert.True(same);
         // 5,000 reads of one generation: a removal-order pass per read would allocate far more.
-        Assert.True(allocated < 1024, $"{allocated} bytes");
+        var same = true;
+        AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 100; i++) same &= Ask();
+        }).AtMost(1023);
+        Assert.True(same);
     }
 
 }

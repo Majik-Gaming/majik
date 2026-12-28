@@ -1,4 +1,4 @@
 card	line	proved by	text
 Secure the Wastes	hash	0dd2d7dd0c8a3d2a	
-Secure the Wastes	0	-	{X}{W} Instant
-Secure the Wastes	1	-	Create X 1/1 white Warrior creature tokens.
+Secure the Wastes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W} Instant
+Secure the Wastes	1	family:spell-instruction(variable-token-batch;create X 1/1 white Warrior creature tokens)	Create X 1/1 white Warrior creature tokens.

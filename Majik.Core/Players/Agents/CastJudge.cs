@@ -131,7 +131,8 @@ public static partial class CastJudge
         return false;
     }
 
-    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free)
+    internal static bool WorthMaking(GameContext game, ICard card, IAlternativeCost? alternative, bool free,
+        SpellDefinition? definition = null)
     {
         ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(card);
@@ -139,13 +140,14 @@ public static partial class CastJudge
         if (WaitsForPhasingEntry(game, card)) return false;
         if (!EntryReturnPolicy.WorthCasting(card, self, game, free) || (free && WastedAtZero(card))) return false;
         if (CreatureSacrificeActivationPolicy.NetCast(card, alternative, offered: null, game) <= 0) return false;
-        var definition = game.SpellDefinitions?.Invoke(card, self);
+        definition ??= game.SpellDefinitions?.Invoke(card, self);
         if (LifeLossRule.RefusesCast(game, self, card, definition, free, alternative: alternative)) return false;
         if (definition is null)
             return !CurrentCharacteristics.HasType(card, CardType.Instant) && !CurrentCharacteristics.HasType(card, CardType.Sorcery);
         if (AttackerUntapPhasePairPolicy.HoldsSpell(game, definition)) return false;
         if (GroupTapPolicy.HoldsSpell(game, card, definition)) return false;
         if (TurnChangePolicy.HoldsSpell(definition, card, self, game)) return false;
+        if (!AnnouncedTokenPolicy.WorthCasting(game, card, definition, alternative, fixedX: free ? 0 : null)) return false;
         if (definition.Effect is EffectDef.GrantGraveyardFlashback
             && !OpensOwnManaFlashback(game, card, alternative, free)) return false;
         if (!HasPayableAim(game, card, definition, alternative, additional: null,
@@ -153,7 +155,7 @@ public static partial class CastJudge
             return false;
         // CR 107.3b: a free cast's X is 0.
         if (free && definition.HasVariableX && ManaCost.Parse(card.ManaCost ?? "").HasX
-            && !AimedByXPolicy.Applies(definition)
+            && !AimedByXPolicy.Applies(definition) && !AnnouncedTokenPolicy.MakesTokens(definition.Effect)
             && (CurrentCharacteristics.HasType(card, CardType.Instant) || CurrentCharacteristics.HasType(card, CardType.Sorcery))) return false;
         // Before the target checks, which skip a spell whose modes are not chosen yet (CR 601.2b).
         if (definition.Effect is EffectDef.Modal) return ModeJudge.Worthwhile(game, self, card, definition, alternative: alternative,
@@ -172,6 +174,27 @@ public static partial class CastJudge
     /// The offer itself is judged again in the upkeep position.</summary>
     public static int ReboundValue(GameContext game, ICard card) =>
         card.Zone == ZoneType.Hand && Keywords.Rebound.Has(card) && WouldCast(game, card) ? 1 : 0;
+
+    /// <summary>Credit a permanent's printed damage trigger for the extra opponents it can reach (CR 510.2, 722.2).</summary>
+    public static int ExtraCombatDamageRecipients(GameContext game, ICard card)
+    {
+        if (card is not Permanent { IsFaceDown: false, Definition.Faces: [var face] }) return 0;
+        var extra = 0;
+        for (var index = 0; index < face.Abilities.Count; index++)
+        {
+            var ability = face.Abilities[index];
+            if (ability is StationSymbolDef station)
+            {
+                for (var line = 0; line < station.Abilities.Count; line++)
+                    extra = Math.Max(extra, Extra(station.Abilities[line] as TriggeredAbilityDef));
+            }
+            else extra = Math.Max(extra, Extra(ability as TriggeredAbilityDef));
+        }
+        return extra;
+
+        int Extra(TriggeredAbilityDef? trigger) => CombatHitDamagePolicy.Instruction(trigger) is null
+            ? 0 : Math.Max(0, game.Opponents.Count - 1);
+    }
 
     /// <summary>Extra priority for a permanent whose recurring group grant can improve the current team.</summary>
     internal static int SharedKeywordValue(ICard card, Player controller)
@@ -247,7 +270,7 @@ public static partial class CastJudge
 
     // A spell that only prepares a later cast is no use to another such spell. Each is judged by its follow-up,
     // so counting one as the other's would also never end.
-    private static bool OnlyPreparesACast(EffectDef? effect) =>
+    internal static bool OnlyPreparesACast(EffectDef? effect) =>
         effect is EffectDef.GrantGraveyardFlashback or EffectDef.CopyNextInstantOrSorcery
             || OwnCastWatcher(effect) is not null
             || effect is EffectDef.Modal modal && modal.Modes.Any(mode => OnlyPreparesACast(mode.Effect));
@@ -422,6 +445,13 @@ public static partial class CastJudge
     public static bool WorthKicking(GameContext game, ICard card, IReadOnlyList<IAdditionalCost>? additional)
     {
         if (additional?.Any(cost => cost is KickerAdditionalCost) != true) return true;
+        if (card.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true
+            && game.SpellDefinitions?.Invoke(card, game.Self) is { HasVariableX: true } spell
+            && !AnnouncedTokenPolicy.WorthCasting(game, card, spell.AsAnnounced(additional), additional: additional)) return false;
+        if (TokenCopyPolicy.WorthKicking(game, card) is { } copies) return copies;
+
+        if (game.SpellDefinitions?.Invoke(card, game.Self) is { Kicked: not null } printed
+            && DoubleCountersPolicy.WorthKicker(printed, card, game) is { } doubling) return doubling;
 
         var hasKickedEntry = false;
         foreach (var ability in card.Abilities)
@@ -443,8 +473,9 @@ public static partial class CastJudge
         if (frame.Effect.CardsTakenFromLibrary(probe, game.Self) > game.Self.Zones.Library.Count) return false;
 
         if (!HandRedrawPolicy.WorthDoing(game, card, frame.Effect, frame.Targets, entering: true)) return false;
-        if (frame.Targets.Count == 0) return true;
         var chooser = new TargetChooser(game.Self, card);
+        if (DoubleCountersPolicy.Worth(frame.Effect, slot => frame.Targets[slot], chooser, game) is { } doubled) return doubled;
+        if (frame.Targets.Count == 0) return true;
         foreach (var spec in frame.Targets)
             if (spec.Min > 0 && spec.Filter is ZoneSelector { Zone: not ZoneType.Battlefield }
                 && TargetEvaluator.Candidates(spec, game, chooser).Take(spec.Min).Count() < spec.Min)

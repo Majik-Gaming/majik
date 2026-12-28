@@ -106,7 +106,8 @@ public sealed record SpellDef : IDefinitionData
                 TargetRequests: [.. Targets.Select((spec, slot) => divided?.TargetSlot == slot
                     ? TargetRequest.For(spec, divided)
                     : announcedVariant || spec.EachOpponent || spec.Rules.DistinctFromRequest.HasValue || effect is EffectDef.Fight
-                        || SpellCopyPolicy.Of(effect, slot) is not null
+                        || TokenCopyPolicy.Judges(effect)
+                        || SpellCopyPolicy.Of(effect, slot) is not null || DoubleCountersPolicy.At(effect, slot) is not null
                         ? TargetRequest.For(spec, effect) : TargetRequest.For(spec, effect.Intent))],
                 EffectFactory: Effects,
                 DamageDivision: divided is { Amount: QuantityDef.Fixed }
@@ -118,10 +119,16 @@ public sealed record SpellDef : IDefinitionData
         // A request is optional until its mode is chosen, then it has its printed minimum.
         var requests = new List<TargetRequest>();
         for (var mode = 0; mode < modal.Modes.Count; mode++)
-            foreach (var spec in modal.Modes[mode].Targets)
+        {
+            var option = modal.Modes[mode];
+            for (var slot = 0; slot < option.Targets.Count; slot++)
+            {
+                var spec = option.Targets[slot];
                 requests.Add(TargetRequest.For(
-                    spec with { Min = 0}, modal.Modes[mode].Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode)
-                    with { Effect = modal.Modes[mode].Effect as EffectDef.Fight });
+                    spec with { Min = 0}, option.Effect.Intent, printedMinTargets: spec.Min, modeIndex: mode)
+                    with { Effect = PromptEffect(option.Effect) ?? DoubleCountersPolicy.At(option.Effect, slot) });
+            }
+        }
         return new SpellDefinition(
             Modes: [.. modal.Modes.Select(mode => mode.Text)],
             HasVariableX: hasX,
@@ -132,6 +139,9 @@ public sealed record SpellDef : IDefinitionData
             MaxModes: modal.Max)
             { ModeLimit = modal.Limit, Effect = modal, WouldChangeSomething = modal.WouldChangeSpell };
     }
+
+    private static EffectDef? PromptEffect(EffectDef effect) =>
+        effect is EffectDef.Fight || TokenCopyPolicy.Judges(effect) ? effect : null;
 }
 
 /// <summary>The printed form of a spell's kicked part.</summary>

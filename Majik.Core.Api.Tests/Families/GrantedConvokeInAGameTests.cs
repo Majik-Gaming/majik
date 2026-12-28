@@ -195,11 +195,11 @@ public sealed class GrantedConvokeInAGameTests
     [Fact]
     public async Task ReadingTheGrantDoesNotReadTheLibraries()
     {
-        var small = await Allocated(library: 10);
-        var large = await Allocated(library: 400);
-        large.Should().BeLessThan(small * 3 / 2);
+        var small = (await Allocated(library: 10)).ForGrowthBaseline("Convoke with 10 cards in the library.");
+        (await Allocated(library: 400)).AtMost(small * 3 / 2 - 1,
+            $"Convoke with 400 cards in the library against {small:N0} bytes for 10.");
 
-        static async Task<long> Allocated(int library)
+        static async Task<AllocationMeasurement.Samples> Allocated(int library)
         {
             using var game = new TestGame();
             await game.EnterAsync(game.Alice, "Chief Engineer");
@@ -207,9 +207,10 @@ public sealed class GrantedConvokeInAGameTests
             foreach (var _ in Enumerable.Range(0, library)) game.Place(game.Alice, "Forest", ZoneType.Library);
             using var scope = game.Game.EnterScope();
             for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice).Should().BeTrue();
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice);
-            return GC.GetAllocatedBytesForCurrentThread() - before;
+            return AllocationMeasurement.MeasureBytes(() =>
+            {
+                for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice);
+            });
         }
     }
 

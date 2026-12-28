@@ -148,6 +148,8 @@ public abstract partial record EffectDef
                     && payer.Replacements?.SavesFromEmptyLibrary(payer) != true)
                 || Then.TakesLife() && LifePayment.IsLethal(payer, -Then.LifeChange(probe, payer))))
                 return BotIntent.None;
+            if (Players.Agents.TokenCopyPolicy.ResolutionWorth(Then, context) is <= 0)
+                return BotIntent.None;
             if (DescribeRecipientChange() is { Who: Affected.Target or Affected.ThisObject or Affected.TriggeringPermanent } change)
             {
                 // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).

@@ -78,6 +78,13 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether the instruction reads the announced X (CR 107.3a), so the cast of its spell must announce one.</summary>
     internal virtual bool ReadsAnnouncedX => Removes?.ManaValue?.Value == QuantityDef.AnnouncedX;
 
+    /// <summary>A single token batch with an announced or resolution-counted amount (CR 107.3, 608.2h).</summary>
+    internal virtual bool IsVariableTokenBatch => false;
+
+    internal virtual bool OnlyMakesAnnouncedTokens => false;
+    internal virtual bool MakesAnnouncedTokens => OnlyMakesAnnouncedTokens;
+    internal virtual bool HasValueWithoutAnnouncedTokens(Game.GameContext game) => !OnlyMakesAnnouncedTokens;
+
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
@@ -119,6 +126,8 @@ public abstract partial record EffectDef : IDefinitionData
 
     /// <summary>What doing this is worth to a bot choosing a mode (<see cref="Players.Agents.ModeJudge"/>).</summary>
     internal virtual double ModeWorth(Players.Agents.ModeJudge.View view) => view.Recipients(this) ?? view.Unread;
+
+    internal virtual (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => null;
 
     /// <summary>The bot value of a fixed reward for an open combat hit, or zero when the reward is not forecast.</summary>
     internal virtual double OpenHitReward => 0;

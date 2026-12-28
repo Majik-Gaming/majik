@@ -228,15 +228,14 @@ public sealed class AdditionalEntryCountersInAGameTests
         ];
         var matched = false;
 
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        AllocationMeasurement.MeasureBytes(() =>
         {
             for (var i = 0; i < 1000; i++)
             foreach (var miss in misses)
                 matched |= replacement.Applies(miss, []);
-        });
+        }).AtMost(0);
 
         matched.Should().BeFalse();
-        bytes.Should().Be(0);
     }
 
     [Theory]

@@ -9,7 +9,7 @@ internal sealed class TokenCopySpellRow : SpellInstructionRow
     internal override string Id => "token-copy";
 
     internal override bool Candidate(string paragraph) =>
-        paragraph.StartsWith("Create a token that's a copy of target ", StringComparison.Ordinal);
+        !paragraph.StartsWith("Exile ", StringComparison.Ordinal) && TokenCopyPhrase.Candidate(paragraph);
 
     internal override EffectDef? Read(Phrase words, IGrammar grammar) => TokenCopyPhrase.Read(words.Text, grammar);
 

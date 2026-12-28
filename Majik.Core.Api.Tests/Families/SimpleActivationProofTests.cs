@@ -583,7 +583,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0 || printed.Counted is not null)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
-            else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null) { }
+            else if (printed.ReturnsSelf || printed.Returns is not null || printed.Tokens is not null
+                || printed.PredefinedBatch is not null) { }
             else if (printed.Graveyard is not null)
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Graveyard,
@@ -620,7 +621,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             // CR 614.16: twice as many tokens. Placed after the costs, so that only the instruction meets it.
-            if (printed.Tokens is not null) game.Place(table.You, "Parallel Lives");
+            if (printed.Tokens is not null || printed.PredefinedBatch is not null) game.Place(table.You, "Doubling Season");
             if (mills) game.Place(table.You, "Rest in Peace");
             // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
             if (printed.Removal is { } removal)
@@ -633,7 +634,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
             await game.ResolveAsync();
             var returns = printed.ReturnsSelf || printed.Returns is not null;
             var fromHand = printed.FromHand is not null;
-            if (printed.Tokens is not null)
+            if (printed.Tokens is not null || printed.PredefinedBatch is not null)
             {
                 run.Check(tokens: 2);
                 continue;
@@ -692,6 +693,7 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
                 if (change == "return") game.Place(table.You, name);
             }
 
+            run.ReadBatchSize();
             await game.ResolveAsync();
             foreach (var seat in game.Players)
                 seat.HasLost.Should().BeFalse();
@@ -705,8 +707,8 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         {
             var printed = PrintedActivation.Of(line);
             var shorts = new List<string>();
-            // A {0} cost is never short.
-            if (printed.Mana is not ("" or "{0}")) shorts.Add("mana");
+            // An activation that can pay zero is never short of mana (CR 107.3a).
+            if (printed.Mana.Replace("{X}", "", StringComparison.Ordinal) is not ("" or "{0}")) shorts.Add("mana");
             if (printed.Noun is not null) shorts.Add("sacrifice");
             if (printed.TapsSource) shorts.Add("tapped");
             if (printed.Chosen is not null) shorts.Add("objects");

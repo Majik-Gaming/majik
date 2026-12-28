@@ -222,7 +222,7 @@ public static class ModeJudge
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
-            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery));
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery), forecastX ?? 0);
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
@@ -260,7 +260,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false)
+        bool trackRemoved, bool sorcery = false, int forecastX = 0)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -269,6 +269,12 @@ public static class ModeJudge
 
         /// <summary>A card drawn or a token made is worth one each; life only when it is short.</summary>
         public double GainedLife => self.LifeTotal <= 8 ? 1 : 0.3;
+
+        internal double DoubleCounters(EffectDef.DoubleCounters effect) =>
+            DoubleCountersPolicy.Forecast(effect, ctx, self, null, target => (uint)target.Slot < pools.Count
+                ? DoubleCountersPolicy.WorthCandidates(pools[target.Slot], specs[target.Slot].Min, specs[target.Slot].Max,
+                    self, effect.Counter)
+                : 0) ?? 0;
 
         internal double GroupTap(EffectDef.Tap tap) =>
             Math.Min(2, GroupTapPolicy.Worth(ctx, tap, sorcery, slot => (uint)slot < pools.Count ? pools[slot] : []));
@@ -324,7 +330,10 @@ public static class ModeJudge
             _ => 0,
         };
 
-        internal int TokenCount(QuantityDef count) => count.For(self);
+        internal int TokenCount(QuantityDef count) => count is QuantityDef.X ? forecastX : count.For(self);
+
+        internal double TokenCopies(EffectDef effect) =>
+            TokenCopyPolicy.Worth(effect, ctx, slot => (uint)slot < pools.Count ? pools[slot] : []) ?? Unread;
 
         /// <summary>A countered spell is worth more the more was paid for it (CR 202.3); an ability is worth one.</summary>
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
@@ -344,16 +353,13 @@ public static class ModeJudge
             IStackObject waiting => ReferenceEquals(waiting.Controller, self),
             _ => false,
         };
-        var worth = 1.0;
-        if (candidate is Permanent permanent)
-        {
-            worth += CurrentCharacteristics.ManaValue(permanent) * 0.2;
-            if (CurrentCharacteristics.IsCreature(permanent)) worth += permanent.GetEffectivePower() * 0.2;
-            worth *= Extent(permanent, change);
-        }
+        var worth = candidate is Permanent permanent ? BoardWorth(permanent) * Extent(permanent, change) : 1;
 
         return own == change.Helps ? worth : -worth;
     }
+
+    internal static double BoardWorth(Permanent permanent) => 1 + CurrentCharacteristics.ManaValue(permanent) * 0.2
+        + (CurrentCharacteristics.IsCreature(permanent) ? permanent.GetEffectivePower() * 0.2 : 0);
 
     // How much of the permanent the change is worth: a creature that lives through the damage or the shrinking is hardly
     // hurt (CR 704.5f-g), and what ends with the turn is less than what stays.

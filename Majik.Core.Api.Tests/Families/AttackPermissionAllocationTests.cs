@@ -25,34 +25,34 @@ public sealed class AttackPermissionAllocationTests(ITestOutputHelper output)
             _ = effects.Compute(wall);
         }
 
-        long WarmBytes(Func<Permanent, bool> read, int expected)
+        Func<Permanent, bool> readKeyword = CombatAbilities.HasDefender;
+        Func<Permanent, bool> readDeclaration = wall => BlockLegality.DefenderStopsAttack(wall, effects);
+        Func<Permanent, bool> readPermission = effects.CanIgnoreDefender;
+        var keywordCount = 0;
+        var declarationCount = 0;
+        var (keywordSamples, declarationSamples) = AllocationMeasurement.MeasurePairedBytes(
+            () => keywordCount = Count(readKeyword),
+            () => declarationCount = Count(readDeclaration));
+        var keyword = keywordSamples.ForGrowthBaseline("Reading the keyword.");
+        var declaration = declarationSamples.AtMost(keyword, "Reading the declaration against reading the keyword.");
+        var permittedCount = 0;
+        var permission = AllocationMeasurement.MeasureBytes(() => permittedCount = Count(readPermission)).AtMost(0);
+
+        Assert.Equal(64, keywordCount);
+        Assert.Equal(64 - permissions, declarationCount);
+        Assert.Equal(permissions, permittedCount);
+        output.WriteLine($"{permissions} permissions, 4,096 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
+
+        int Count(Func<Permanent, bool> read)
         {
-            int Count()
+            var count = 0;
+            for (var pass = 0; pass < 64; pass++)
             {
-                var count = 0;
+                count = 0;
                 foreach (var wall in walls)
                     if (read(wall)) count++;
-                return count;
             }
-
-            for (var i = 0; i < 512; i++) _ = Count();
-            var least = long.MaxValue;
-            var result = 0;
-            for (var pass = 0; pass < 5; pass++)
-            {
-                var before = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < 512; i++) result = Count();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-            Assert.Equal(expected, result);
-            return least;
+            return count;
         }
-
-        var keyword = WarmBytes(CombatAbilities.HasDefender, 64);
-        var permission = WarmBytes(effects.CanIgnoreDefender, permissions);
-        var declaration = WarmBytes(wall => BlockLegality.DefenderStopsAttack(wall, effects), 64 - permissions);
-        output.WriteLine($"{permissions} permissions, 32,768 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
-        Assert.Equal(0, permission);
-        Assert.Equal(keyword, declaration);
     }
 }

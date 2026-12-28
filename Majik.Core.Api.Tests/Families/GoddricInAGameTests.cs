@@ -602,12 +602,13 @@ public sealed class GoddricInAGameTests
     [Fact]
     public void ALayerPassGrowsNoFasterThanTheAnimations()
     {
-        var bytes = new[] { 0, 1, 10, 40 }.ToDictionary(count => count, Measure);
+        var baseline = Measure(0).ForGrowthBaseline();
+        _ = Measure(1);
+        var small = Measure(10).ForGrowthBaseline();
+        Measure(40).AtMost(baseline + (small - baseline) * 4 * 11 / 10,
+            $"40 animations against {small} bytes for 10 and {baseline} bytes without any.");
 
-        (bytes[40] - bytes[0]).Should().BeLessThanOrEqualTo((bytes[10] - bytes[0]) * 4 * 11 / 10,
-            string.Join("; ", bytes.Select(pair => $"{pair.Key}: {pair.Value} bytes")));
-
-        static long Measure(int count)
+        static AllocationMeasurement.Samples Measure(int count)
         {
             using var game = new TestGame();
             var cards = Enumerable.Range(0, count).Select(_ => Goddric(game, game.Alice)).ToArray();
@@ -615,8 +616,8 @@ public sealed class GoddricInAGameTests
             Celebrate(game, game.Alice);
             foreach (var card in cards) ExpectDragon(card, true);
             using var scope = game.Game.EnterScope();
-            AllocationMeasurement.MinimumBytes(() => { for (var i = 0; i < 100; i++) Read(); }).Should().Be(0);
-            return AllocationMeasurement.MinimumBytes(() =>
+            AllocationMeasurement.MeasureBytes(() => { for (var i = 0; i < 100; i++) Read(); }).AtMost(0);
+            return AllocationMeasurement.MeasureBytes(() =>
             {
                 bears.Counters.Add(CounterType.PlusOnePlusOne, 1);
                 Read();

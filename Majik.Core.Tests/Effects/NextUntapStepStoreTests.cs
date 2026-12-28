@@ -188,12 +188,9 @@ public sealed class NextUntapStepStoreTests : IDisposable
             return held;
         }
 
-        CountHeld();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var count = CountHeld();
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var count = 0;
+        AllocationMeasurement.MeasureBytes(() => count = CountHeld()).AtMost(0);
         Assert.Equal(0, count);
-        Assert.Equal(0, bytes);
     }
 
     private static UntapStepRestrictions.UntapStep Step(Player player) =>

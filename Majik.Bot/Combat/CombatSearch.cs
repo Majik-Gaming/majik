@@ -57,6 +57,12 @@ internal static class CombatSearch
     public static (CombatPlan plan, double score) FindBestAttackPlan(
         Player self, Player opp, IReadOnlyList<Permanent> eligible,
         ArchetypeWeights weights, int workBudget,
+        IBotDecisionSink? sink = null, bool accompanied = false) =>
+        FindBestAttackPlan(self, opp, eligible, weights, workBudget, out _, sink, accompanied);
+
+    internal static (CombatPlan plan, double score) FindBestAttackPlan(
+        Player self, Player opp, IReadOnlyList<Permanent> eligible,
+        ArchetypeWeights weights, int workBudget, out int damageWorth,
         IBotDecisionSink? sink = null, bool accompanied = false)
     {
         sink ??= NullBotDecisionSink.Instance;
@@ -73,10 +79,12 @@ internal static class CombatSearch
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
         Dictionary<Permanent, double>? hitRewards = null;
+        Dictionary<Permanent, int>? damageRewards = null;
         foreach (var attacker in usable)
         {
-            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
+            var worth = AttackRewardPolicy.OnOpenHit(attacker, opp, out var damage);
             if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+            if (damage > 0) (damageRewards ??= []).Add(attacker, damage);
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
 
@@ -120,6 +128,10 @@ internal static class CombatSearch
             usedDeep = true;
         }
 
+        damageWorth = 0;
+        if (damageRewards is not null)
+            foreach (var declaration in best.Attackers)
+                damageWorth += damageRewards.GetValueOrDefault(declaration.Attacker);
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
