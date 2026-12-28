@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fleshtaker	hash	9f596887695a873e	
+Fleshtaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Human Assassin 2/2
+Fleshtaker	1	family:triggered(watched-event;Whenever you sacrifice another creature^ you gain 1 life and scry 1.)	Whenever you sacrifice another creature, you gain 1 life and scry 1.
+Fleshtaker	2	family:pump-activation(self;{1}%2C Sacrifice another creature: This creature gets +2/+2 until end of turn.)	{1}, Sacrifice another creature: This creature gets +2/+2 until end of turn.

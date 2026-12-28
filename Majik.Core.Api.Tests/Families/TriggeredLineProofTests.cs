@@ -490,7 +490,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         ["Puresteel Paladin"] = OwnerAsYou,
         ["Thalia's Lieutenant"] = OwnerAsYou,
-        ["Tireless Tracker"] = OwnerAsYou,
     };
 
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);

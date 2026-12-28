@@ -4,7 +4,6 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Mana;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
@@ -34,7 +33,6 @@ public sealed class StackProducerTests
         { typeof(PrimeSpeakerVannifarAbility), "Prime Speaker Vannifar", "" },
         { typeof(ShacklegeistTapAbility), "Shacklegeist", "" },
         { typeof(SlingGangLieutenantAbility), "Sling-Gang Lieutenant", "" },
-        { typeof(TirelessTrackerActivatedAbility), "Tireless Tracker", "2" },
     };
 
     [Fact]
@@ -70,8 +68,6 @@ public sealed class StackProducerTests
         }
         if (type == typeof(ShacklegeistTapAbility)) game.Place(alice, "Shacklegeist");
         if (type == typeof(SlingGangLieutenantAbility)) game.Place(alice, "Goblin Guide");
-        if (type == typeof(TirelessTrackerActivatedAbility))
-            game.Place(alice, new Artifact("Clue", "")).AddSubtype(CardSubtype.Clue);
         game.Script(alice).QueueChoice(candidates =>
             candidates.Contains(bear) ? [bear] : candidates.ToArray());
         if (type == typeof(ActivatedAbility)) game.Script(alice).QueueX(2);

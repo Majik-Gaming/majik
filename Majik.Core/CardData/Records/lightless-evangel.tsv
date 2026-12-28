@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lightless Evangel	hash	359ae016490cf6ef	
+Lightless Evangel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Cleric 2/2
+Lightless Evangel	1	family:triggered(watched-event;Whenever you sacrifice another creature or artifact^ put a +1/+1 counter on ~.)	Whenever you sacrifice another creature or artifact, put a +1/+1 counter on this creature.

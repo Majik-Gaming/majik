@@ -239,6 +239,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|When you cycle this card"
         + @"|Whenever you expend \d+"
         + @"|" + LifeGainEventGame.Head
+        + @"|" + TriggeredLineGames.SacrificeHead + @"[^,]+"
         + @"|Whenever (?:you cast|(?:an opponent|a player) casts) [^.]+? spell(?: each turn| with one or more targets)?"
         + @"|Whenever (?:you draw|an opponent draws|a player draws) (?:a card|(?:your|their) (?:second|third|fourth|fifth) card each turn)"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
@@ -996,6 +997,9 @@ internal static partial class TriggeredLineGames
                 return;
             case LifeGainEventGame.Head:
                 await Happens(game, you, words, bearer, board, () => LifeGainEventGame.Gain(game, you, 5), sourceLeaves);
+                return;
+            case var sacrificeHead when sacrificeHead.StartsWith(SacrificeHead, StringComparison.Ordinal):
+                await PlaySacrifice(game, you, words, bearer, board, sourceLeaves);
                 return;
             case var drawn when DrawHeads().Match(drawn) is { Success: true } head:
                 await Draw(game, head.Groups["who"].Value == "you draw" ? you : foe, you, words, bearer, board, sourceLeaves,
