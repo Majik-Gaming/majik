@@ -26,6 +26,7 @@ public static class PairedDrawPolicy
         var target = Best(ctx, options, count);
         if (target is null) return false;
         var theirs = Expected(target, count);
+        if (MayWinBy(target, theirs)) return false;
         var table = ctx.AllPlayers.Count(player => !player.HasLost) > 2;
         var decksTarget = Decks(target, theirs);
         if (decksTarget && !table) return true;
@@ -35,10 +36,20 @@ public static class PairedDrawPolicy
         return decksTarget || mine > 0 && (table || mine * CardValue(self) > theirs * CardValue(target));
     }
 
-    /// <summary>The best legal opponent for this paired draw, or null when another policy should pick.</summary>
-    public static IReadOnlyList<object>? Pick(GameContext ctx, TargetRequest request, EffectDef? effect, int slot) =>
-        Count(effect, slot) is { } count && Best(ctx, request.LegalCandidates, count) is { } chosen
+    /// <summary>The best legal opponent for a paired draw, or null when another policy should pick. The instruction is the
+    /// request's own (an activation), else the one of the spell being cast, read in its chosen mode (CR 700.2c).</summary>
+    public static IReadOnlyList<object>? Pick(GameContext ctx, TargetRequest request)
+    {
+        // Most requests name no player: no spell is read for them.
+        if (request.LegalCandidates is not [Player, ..]) return null;
+        var casting = request.Effect is null
+            ? ctx.Stack.BeingCast.LastOrDefault(cast => ReferenceEquals(cast.Caster, ctx.Self)) : null;
+        var (effect, slot) = TargetEffect.InstructionOf(
+            request.Effect ?? (casting is null ? null : ctx.SpellDefinitions?.Invoke(casting.Card, ctx.Self)?.Effect),
+            request, request.PrintedSlot ?? request.RequirementIndex);
+        return Count(effect, slot) is { } count && Best(ctx, request.LegalCandidates, count) is { } chosen
             ? [chosen] : null;
+    }
 
     private static int? Count(EffectDef? effect, int slot) =>
         effect is EffectDef.PlayersDraw
@@ -58,6 +69,7 @@ public static class PairedDrawPolicy
         {
             if (candidate is not Player { HasLost: false } opponent || ReferenceEquals(opponent, self)) continue;
             var draws = Expected(opponent, count);
+            if (MayWinBy(opponent, draws)) continue;
             var threat = OpponentThreat.Score(self, opponent);
             var value = Decks(opponent, draws) ? -1 - threat : draws * CardValue(opponent) * (1 + threat / 20);
             if (value >= bestValue) continue;
@@ -111,6 +123,10 @@ public static class PairedDrawPolicy
             if (replacements.Prohibits(new DrawCardIntent(player) { Ahead = draws })) return draws;
         return count;
     }
+
+    // A replacement takes over the draw from the empty library, and it may win the game (CR 104.2b, 614.11).
+    private static bool MayWinBy(Player player, int draws) =>
+        draws > player.Zones.Library.Count && player.Replacements?.SavesFromEmptyLibrary(player) == true;
 
     private static bool Decks(Player player, int draws) =>
         draws > player.Zones.Library.Count && player.Replacements?.SavesFromEmptyLibrary(player) != true;

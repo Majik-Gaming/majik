@@ -88,8 +88,7 @@ public static class RequiredTargetsPolicy
     /// (CR 601.2c). Both use the visible, legal pool.</summary>
     public static IReadOnlyList<object>? ChooseForOpponent(GameContext game, TargetRequest request)
     {
-        if (PairedDrawPolicy.Pick(game, request, request.Effect, request.PrintedSlot ?? request.RequirementIndex)
-            is { } drawers) return drawers;
+        if (PairedDrawPolicy.Pick(game, request) is { } drawer) return drawer;
         if (request.OpponentSeat is null) return null;
         var change = request.Effect is { } effect ? ChangeTo(effect, request.PrintedSlot ?? 0) : null;
         return BestOpposingPermanent(game, request, change);
