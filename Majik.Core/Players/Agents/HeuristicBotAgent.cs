@@ -1059,7 +1059,8 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
                 if (intent.HasAny(BotIntent.Bounce | BotIntent.Discard | BotIntent.Mill))
                 {
                     var oppOwned = ReferenceEquals(card.Controller, self) ? -1 : 1;
-                    return cmc * oppOwned * 5;
+                    // A land has mana value 0 (CR 202.3a): the side still decides.
+                    return (cmc * 5 + 1) * oppOwned;
                 }
                 var own = ReferenceEquals(card.Controller, self) ? 1 : -1;
                 return preferSelf ? cmc * own : cmc * -own;

@@ -15,7 +15,21 @@ internal static class GroupTapPolicy
     internal static bool IsGroup(EffectDef? effect) =>
         effect is EffectDef.Tap { Who: Affected.Each or Affected.ControlledByTarget };
 
-    internal static bool HasGroup(EffectDef.Modal modal)
+    // What a spell waits for: a group tap that is its whole effect, or stands beside untaps of a group only.
+    private static EffectDef.Tap? WaitsFor(EffectDef? effect)
+    {
+        if (IsGroup(effect)) return (EffectDef.Tap)effect!;
+        if (effect is not EffectDef.Instructions { Steps: var steps }) return null;
+        EffectDef.Tap? tap = null;
+        for (var i = 0; i < steps.Count; i++)
+        {
+            if (IsGroup(steps[i])) tap ??= (EffectDef.Tap)steps[i];
+            else if (steps[i] is not EffectDef.Untap { Who: Affected.Each }) return null;
+        }
+        return tap;
+    }
+
+    private static bool HasGroup(EffectDef.Modal modal)
     {
         for (var i = 0; i < modal.Modes.Count; i++)
             if (IsGroup(modal.Modes[i].Effect)) return true;
@@ -29,7 +43,7 @@ internal static class GroupTapPolicy
         {
             if (hand[i] is not Card { Definition.Faces: [var face] }) continue;
             var effect = face.Spell?.Effect;
-            if (IsGroup(effect) || effect is EffectDef.Modal modes && HasGroup(modes)) return true;
+            if (WaitsFor(effect) is not null || effect is EffectDef.Modal modes && HasGroup(modes)) return true;
         }
 
         var board = game.Self.Zones.Battlefield.CardsView;
@@ -46,7 +60,7 @@ internal static class GroupTapPolicy
     {
         definition ??= game.SpellDefinitions?.Invoke(card, game.Self);
         if (definition is null) return false;
-        if (IsGroup(definition.Effect)) return !HoldsSpell(game, card, definition);
+        if (WaitsFor(definition.Effect) is not null) return !HoldsSpell(game, card, definition);
         if (definition.Effect is not EffectDef.Modal modal) return false;
         for (var i = 0; i < modal.Modes.Count; i++)
             if (IsGroup(modal.Modes[i].Effect) && !HoldsSpell(game, card, definition.OfMode(i))) return true;
@@ -54,7 +68,7 @@ internal static class GroupTapPolicy
     }
 
     internal static bool HoldsSpell(GameContext game, ICard card, SpellDefinition definition) =>
-        definition.Effect is EffectDef.Tap tap && IsGroup(tap)
+        WaitsFor(definition.Effect) is { } tap
         && Worth(game, tap, CurrentCharacteristics.HasType(card, CardType.Sorcery), slot =>
             TargetEvaluator.Candidates(definition.TargetRequests[slot].Spec, game, new TargetChooser(game.Self, card, SourceIsSpell: true))) <= 0;
 

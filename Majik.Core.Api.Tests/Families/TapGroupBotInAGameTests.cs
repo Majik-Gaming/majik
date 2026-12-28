@@ -89,6 +89,49 @@ public sealed class TapGroupBotInAGameTests
         Assert.False(inactive.IsTapped);
     }
 
+    [Theory]
+    [InlineData(false, StepStateType.PreCombatMain, false)]
+    [InlineData(true, StepStateType.PreCombatMain, false)]
+    [InlineData(false, StepStateType.BeginningOfCombat, true)]
+    [InlineData(true, StepStateType.BeginningOfCombat, true)]
+    public async Task BotsHoldATapBesideAnUntapForCombatToo(bool clientBot, StepStateType step, bool cast)
+    {
+        using var game = new TestGame();
+        var attackers = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Bob, "Grizzly Bears")).ToArray();
+        foreach (var attacker in attackers) attacker.ClearSummoningSickness();
+        var own = (Permanent)game.Place(game.Alice, "Hill Giant");
+        own.Tap();
+        var spell = game.Place(game.Alice, "Thoughtweft Gambit", ZoneType.Hand);
+        // In its own main phase it has no creature that could attack past the tapped ones.
+        game.SetTurn(cast ? game.Bob : game.Alice, step);
+        for (var i = 0; i < 6; i++) game.Place(game.Alice, "Island");
+        game.SetAgent(game.Alice, Bot(game, clientBot));
+        await game.ResolveAsync();
+
+        Assert.Equal(cast ? ZoneType.Graveyard : ZoneType.Hand, spell.Zone);
+        Assert.All(attackers, attacker => Assert.Equal(cast, attacker.IsTapped));
+        Assert.Equal(!cast, own.IsTapped);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BotsAimAReturnModeAtAnOpponentsLandBeforeTheirOwn(bool clientBot)
+    {
+        using var game = new TestGame();
+        var own = Enumerable.Range(0, 4).Select(_ => game.Place(game.Alice, "Island")).ToArray();
+        var land = game.Place(game.Bob, "Forest");
+        game.Place(game.Alice, "Plains", ZoneType.Library);
+        var command = game.Place(game.Alice, "Cryptic Command", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.SetAgent(game.Alice, Bot(game, clientBot));
+        Assert.True(await game.CastAsync(game.Alice, command));
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Hand, land.Zone);
+        Assert.All(own, island => Assert.Equal(ZoneType.Battlefield, island.Zone));
+    }
+
     private static IPlayerAgent Bot(TestGame game, bool clientBot) => clientBot
         ? new BotPlayerAgent(game.Alice, new BotConfig("Default", Strategy: "heuristic", RandomSeed: 1))
         : new HeuristicBotAgent();

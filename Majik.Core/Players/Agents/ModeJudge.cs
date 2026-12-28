@@ -217,8 +217,7 @@ public static class ModeJudge
         // A forced sweep still contributes its losses to the full choice. An empty mode can fill a required slot.
         var pricedSweep = canChooseSeveral && mode.Effect is not EffectDef.Sequence && mode.Effect.Removes is not null;
         var view = new View(ctx, self, mode.Targets, pools, pricedSweep,
-            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery),
-            mode.Effect is EffectDef.CounterSpell && GroupTapPolicy.HasGroup(modal));
+            GroupTapPolicy.IsGroup(mode.Effect) && CurrentCharacteristics.HasType(card, CardType.Sorcery));
         if (mode.Effect is EffectDef.OptionalHandRedraw redraw)
             return new(index, WantsRedraw(self, card, redraw) ? 1 : 0);
         // The stand-alone cast check cannot see the graveyard that an earlier chosen mode will stock.
@@ -256,7 +255,7 @@ public static class ModeJudge
 
     /// <summary>What an effect's worth is read from (<see cref="EffectDef.ModeWorth"/>).</summary>
     internal sealed class View(GameContext ctx, Player self, Seq<TargetSpec> specs, List<IReadOnlyList<object>> pools,
-        bool trackRemoved, bool sorcery = false, bool comparesAgainstTap = false)
+        bool trackRemoved, bool sorcery = false)
     {
         internal List<(Permanent Card, double Worth)>? Removed { get; private set; }
 
@@ -322,12 +321,12 @@ public static class ModeJudge
 
         internal int TokenCount(QuantityDef count) => count.For(self);
 
+        /// <summary>A countered spell is worth more the more was paid for it (CR 202.3); an ability is worth one.</summary>
         internal double Counter(int slot) => (uint)slot >= pools.Count ? 0
             : pools[slot].OfType<IStackObject>().Select(target =>
                 ctx.Stack.IsResolving(target) || !TargetPoolDefaults.IsCounterable(target) ? 0
                     : ReferenceEquals(target.Controller, self) ? -1
-                    : comparesAgainstTap && target is Spells.Spell spell && CurrentCharacteristics.ManaValue(spell.Card) >= 3 ? 2.5
-                    : 1).DefaultIfEmpty(0).Max();
+                    : target is Spells.Spell spell ? 1 + Rules.SpellManaValue.Of(spell) * 0.5 : 1).DefaultIfEmpty(0).Max();
     }
 
     // Good when an effect that helps reaches the bot's own, or one that harms reaches another's.
