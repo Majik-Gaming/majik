@@ -187,7 +187,3 @@ catalogTable({
       <td>${item(row.owner)}</td><td>${esc(row.blocks || '—')}</td></tr>`;
   },
 });
-
-$('#next tbody').innerHTML = D.next.map(row => `<tr><th scope="row">
-  ${esc(row.kind === 'definition' ? 'Add missing card definitions' : row.text)}</th><td>${esc(row.kind)}</td>
-  <td class="numeric"><strong>${fmt(row.unlocks)}</strong></td><td>${item(row.owner)}</td></tr>`).join('') || empty(4);
