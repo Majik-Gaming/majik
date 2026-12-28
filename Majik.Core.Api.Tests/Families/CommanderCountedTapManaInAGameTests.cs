@@ -63,7 +63,7 @@ public sealed partial class CommanderCountedTapManaInAGameTests
         var you = game.Alice;
         var source = (Permanent)game.Place(you, Chair, ZoneType.Hand);
         Assert.Equal("{6}", ManaCost.Parse(source.ManaCost).ToBraceString());
-        Assert.True(source.CardTypes.Contains(CardType.Artifact));
+        Assert.Contains(CardType.Artifact, source.CardTypes);
         game.AddMana(you, "6");
         Assert.True(await game.CastAsync(you, source));
         await game.ResolveAsync();
