@@ -58,6 +58,7 @@ if ($Server) { & $shell -NoProfile -ExecutionPolicy Bypass -File $middle (Join-P
 Set-Content (Join-Path $work 'middle.ps1') @'
 param($PidFile, $Code)
 $child = Start-Process (Get-Process -Id $PID).Path -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -Command `"$Code`""
+$child.PriorityClass = 'Normal'
 Set-Content $PidFile $child.Id
 '@
 
@@ -193,14 +194,25 @@ if ($Part -ne '2') {   # part 1: CI leg windows-slots-1
         'the others finish with exit code 0'
 
     Write-Host 'A run that finishes, or whose command is killed'
-    $u = Start-Holder 'u' @('-Slots', '1') $treeScript @('-Server')
+    $ci = $env:CI
+    $actions = $env:GITHUB_ACTIONS
+    try {
+        $env:CI = $env:GITHUB_ACTIONS = $null
+        $u = Start-Holder 'u' @('-Slots', '1') $treeScript @('-Server')
+    } finally {
+        $env:CI = $ci
+        $env:GITHUB_ACTIONS = $actions
+    }
     Assert (Wait-Until { Test-Running 'u' }) 'it runs'
     $grandchild = Get-Id 'u.grandchild'
     $server = Get-Id 'u.server'
+    Assert ((Get-Process -Id (Get-CommandId 'u')).PriorityClass -eq 'BelowNormal') 'a local command runs below normal priority'
+    Assert ((Get-Process -Id $grandchild).PriorityClass -eq 'BelowNormal') 'a grandchild that requested normal priority runs below normal'
     Release 'u'
     Assert ($u.WaitForExit(30000) -and $u.ExitCode -eq 0) 'it finishes with exit code 0'
     Assert (-not (Test-Alive $grandchild)) 'the grandchild it left is gone'
     Assert (Test-Alive $server) 'the compiler server is left running'
+    Assert ((Get-Process -Id $server).PriorityClass -eq 'BelowNormal') 'the surviving compiler server stays below normal priority'
     $v = Start-Holder 'v' @('-Slots', '1') $treeScript
     Assert (Wait-Until { Test-Running 'v' } 15) 'and does not hold the slot'
     $grandchild = Get-Id 'v.grandchild'
@@ -1750,6 +1762,79 @@ param($Verb, $Stub, $Hold, $Dir)
             $env:GITHUB_ACTIONS = $ci
             $env:OSTYPE = $os
         }
+    }
+    Write-Host 'Local compiler memory policy'
+    $compilerTool = Join-Path $PSScriptRoot 'test-slot-compiler.ps1'
+    Assert (Test-Path -LiteralPath $compilerTool) 'the compiler memory helper exists'
+    if (Test-Path -LiteralPath $compilerTool) {
+        & {
+            . $compilerTool
+            function Get-SdkCompiler { 'C:\fixture\sdk\10.0.104\Roslyn\bincore\VBCSCompiler.exe' }
+            function Start-ScopedCompiler {}
+            $before = $env:DOTNET_GCConserveMemory
+            $heldBefore = $env:MAJIK_TEST_SLOT_HELD
+            $flags = @('build', '-p:SharedCompilationId=legacy,CscEnvironment=EXISTING=value')
+            try {
+                $env:MAJIK_TEST_SLOT_HELD = $null
+                $argsForBuild = Get-CompilerMemoryArguments 'dotnet.exe' $flags
+                $shared = $argsForBuild[-1]
+                Assert ($shared -like '-p:SharedCompilationId=legacy-gc5-*') 'uses a compiler pipe separate from the legacy server'
+                Assert ($argsForBuild -contains '-p:CscEnvironment=EXISTING=value%3BDOTNET_GCConserveMemory=5') 'keeps existing compiler environment when adding the setting'
+                $env:MAJIK_TEST_SLOT_HELD = '321'
+                $argsForBuild = Get-CompilerMemoryArguments 'dotnet.exe' $flags
+                Assert ($argsForBuild[-1] -like '-p:SharedCompilationId=legacy-gc5-*' -and $argsForBuild[-1] -cne $shared) 'keeps a test job compiler separate from other builds'
+                function Get-SdkCompiler { throw 'Standalone compilation must not start a server.' }
+                $argsForBuild = Get-CompilerMemoryArguments 'dotnet.exe' @('build', '-p:UseSharedCompilation=false', '-p:CscEnvironment=')
+                Assert ($argsForBuild -contains '-p:CscEnvironment=DOTNET_GCConserveMemory=5' -and $env:DOTNET_GCConserveMemory -ceq $before) 'configures standalone csc without changing the caller environment'
+            } finally { $env:MAJIK_TEST_SLOT_HELD = $heldBefore }
+        }
+    }
+
+    # Observe both entry points without starting a real compiler server.
+    $compilerFixture = Join-Path $work 'compiler wrapper'
+    [void][IO.Directory]::CreateDirectory($compilerFixture)
+    Copy-Item -LiteralPath $wrapper, $bashWrapper -Destination $compilerFixture
+    $fixtureWrapper = Join-Path $compilerFixture 'test-slot.ps1'
+    $fixtureBash = (Join-Path $compilerFixture 'test-slot.sh').Replace('\', '/')
+    Set-Content (Join-Path $compilerFixture 'test-slot-compiler.ps1') @'
+function Get-CompilerMemoryArguments([string] $Dotnet, [string[]] $Arguments) {
+    if (Test-Path (Join-Path $PSScriptRoot 'fail')) { throw 'compiler unavailable' }
+    Set-Content (Join-Path $PSScriptRoot 'configured') $Arguments[0]
+    $Arguments
+}
+'@
+    $configured = Join-Path $compilerFixture 'configured'
+    $ci = $env:CI
+    $actions = $env:GITHUB_ACTIONS
+    $env:CI = $env:GITHUB_ACTIONS = $null
+    try {
+        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $configured)) 'PowerShell configures a local build'
+        Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
+        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $configured)) 'Git Bash configures a local build'
+        Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
+        $null = & $fixtureWrapper -- $shell -NoProfile -File $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $configured)) 'a build inside a normal slot is configured'
+        Remove-Item -LiteralPath $configured -ErrorAction SilentlyContinue
+
+        $null = & $fixtureWrapper -- dotnet run --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'a game run skips compiler configuration'
+
+        Set-Content (Join-Path $compilerFixture 'fail') x
+        $said = & $fixtureWrapper -- dotnet build --help 2>&1
+        $warnings = @($said | Where-Object { $_ -match 'compiler memory policy unavailable' })
+        Assert ($LASTEXITCODE -eq 0 -and $warnings.Count -eq 1) 'a compiler startup failure warns once and runs the original command'
+        Remove-Item -LiteralPath (Join-Path $compilerFixture 'fail')
+
+        $env:GITHUB_ACTIONS = 'true'
+        $null = & $fixtureWrapper -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'the PowerShell entry point skips the policy in GitHub Actions'
+        $null = & $gitBash $fixtureBash -- dotnet build --help 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $configured)) 'the Git Bash entry point skips the policy in GitHub Actions'
+    } finally {
+        $env:CI = $ci
+        $env:GITHUB_ACTIONS = $actions
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 }   # end of part 2
