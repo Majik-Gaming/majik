@@ -1393,7 +1393,9 @@ public class TriggerManager
             }
 
             // CR 603.8, 400.7: what waits is the firing of one object. A source that left and returned is another.
-            if (!state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
+            // CR 702.26b: a phased-out source triggers on no state. It is asked again once it is back.
+            if (state.Source is ICard card && !TriggeredAbility.ActiveInSourceZone(state, card)
+                || !state.IsActiveFace() || !sc.Holds() || IsUnresolvedFor(state, (state.Source as Card)?.Ref))
             {
                 continue;
             }

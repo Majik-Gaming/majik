@@ -476,4 +476,83 @@ public sealed class PhasedActionsInAGameTests
         await game.BeginStepAsync(StepStateType.End);
         Assert.Equal(ZoneType.Battlefield, away.Zone);
     }
+
+    [Theory]
+    [InlineData(2, false, false)]
+    [InlineData(2, false, true)]
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(4, false, false)]
+    [InlineData(4, false, true)]
+    [InlineData(4, true, false)]
+    [InlineData(4, true, true)]
+    public async Task APendingAttackAbilityKnowsWhatItsAbsentCreatureWasAttacking(int seats, bool atWalker, bool returns)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var spitter = (Permanent)game.Place(game.Alice, "Scorch Spitter");
+        var walker = (Permanent)game.Enter(game.Bob, "Nahiri, the Harbinger");
+        var loyalty = walker.GetEffectiveLoyalty();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(spitter, atWalker ? walker : game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.Single(game.Services.Stack.GetAll());
+            spitter.SetPhasedStatus(new(game.Alice.Id));
+            Assert.Empty(game.Game.Combat!.AttackingCreatures());
+            Assert.False(game.Game.Combat.IsBeingAttacked(walker));
+            if (returns) spitter.SetPhasedStatus(null);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        // CR 608.2h. An absent source is read as it last existed. A present one is attacking nothing (CR 506.4).
+        var damage = returns ? 0 : 1;
+        Assert.Equal(atWalker ? 20 : 20 - damage, game.Bob.LifeTotal);
+        Assert.Equal(atWalker ? loyalty - damage : loyalty, walker.GetEffectiveLoyalty());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AStateTriggerWaitsUntilItsSourceIsBack(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+        var tome = (Permanent)game.Place(game.Alice, "Mazemind Tome");
+        tome.Counters.Add(CounterType.Page, 4);
+        tome.SetPhasedStatus(new(game.Alice.Id));
+
+        game.CheckStateBasedActions();
+        Assert.Equal(0, game.Services.Triggers.PendingCount);
+        await game.ResolveAsync();
+        Assert.Equal(20, game.Alice.LifeTotal);
+
+        tome.SetPhasedStatus(null);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Exile, tome.Zone);
+        Assert.Equal(24, game.Alice.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnAbsentPermanentGetsNoCounterFromItsOwnAttackAbility(int seats)
+    {
+        using var size = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame(alice: new(Deck: ["Plains"]));
+        var krenko = (Permanent)game.Place(game.Alice, "Krenko, Tin Street Kingpin");
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(krenko, game.Bob)]));
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            krenko.SetPhasedStatus(new(game.Alice.Id));
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(0, krenko.Counters.Count(CounterType.PlusOnePlusOne));
+        // CR 608.2h. The Goblins count the power it phased out with.
+        Assert.Single(game.Alice.Zones.Battlefield.CardsView);
+    }
 }
