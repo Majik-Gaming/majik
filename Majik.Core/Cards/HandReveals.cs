@@ -158,6 +158,13 @@ internal static class HiddenZoneReveals
         return false;
     }
 
+    internal static bool SeenByAnother(ICard card)
+    {
+        if (Read(card) is not { } grants) return false;
+        lock (grants)
+            return grants.Any(g => g.Live(card) && (g.Viewers is null || g.Viewers.Any(v => v.IsInGame && v != card.Owner)));
+    }
+
     internal static bool WasShownForDraw(ICard card)
     {
         if (Read(card) is not { Count: > 0 } grants) return false;
@@ -165,12 +172,5 @@ internal static class HiddenZoneReveals
             foreach (var grant in grants)
                 if (grant.KnownAfterDraw && grant.Live(card)) return true;
         return false;
-    }
-
-    internal static bool SeenByAnother(ICard card)
-    {
-        if (Read(card) is not { } grants) return false;
-        lock (grants)
-            return grants.Any(g => g.Live(card) && (g.Viewers is null || g.Viewers.Any(v => v.IsInGame && v != card.Owner)));
     }
 }

@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.Api.Tests.Families.SecondEffects;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -55,6 +56,7 @@ public sealed partial class OptionalTopRevealInAGameTests
 
         Assert.True(await game.ActivateAsync(player, Ability(source)));
         Assert.True(source.IsTapped);
+        Assert.True(player.ManaPool.IsEmpty);
         Assert.Empty(revealed);
         await game.ResolveAsync();
 
@@ -108,7 +110,7 @@ public sealed partial class OptionalTopRevealInAGameTests
         if (nonempty && !publicTop) Assert.False(SeatCardView.Of(game.Bob, deck[0]).MayKnowFace);
     }
 
-    [Theory]
+    [Theory, SecondEffectCase]
     [InlineData(2, "prohibited", 0, 0)]
     [InlineData(4, "prohibited", 0, 0)]
     [InlineData(2, "hand", 0, 0)]
