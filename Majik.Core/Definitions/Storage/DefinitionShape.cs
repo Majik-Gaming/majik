@@ -82,7 +82,7 @@ internal sealed partial class DefinitionShape
         if (routes.Length == 0)
         {
             var missing = string.Join(", ", members.Where(m => !m.CanInitialize).Select(m => m.Name));
-            throw DefinitionSchema.Error(type, $"no construction covers the stored members ({missing}); bind them to constructor parameters or init properties, or mark a factory with DefinitionConstructor");
+            throw DefinitionSchema.Error(type, $"no construction covers the stored members ({missing}); give each a constructor parameter of its name and type or an init accessor, mark one the constructor computes from the others with DefinitionDerived and the reason, or mark a factory with DefinitionConstructor");
         }
         return new(schema, type, InOrder(members, routes[0]), routes[0] with
         {
