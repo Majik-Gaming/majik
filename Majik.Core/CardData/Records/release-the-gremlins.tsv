@@ -1,0 +1,4 @@
+card	line	proved by	text
+Release the Gremlins	hash	da1ac37c5acf42a6	
+Release the Gremlins	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X}{R} Sorcery
+Release the Gremlins	1	family:ordered-steps-spell(destroy X target artifacts. Create X 2/2 red Gremlin creature tokens)	Destroy X target artifacts. Create X 2/2 red Gremlin creature tokens.

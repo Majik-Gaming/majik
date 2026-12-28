@@ -1,0 +1,5 @@
+card	line	proved by	text
+Excalbian Gamemaster	hash	80b7cae8d18847fd	
+Excalbian Gamemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Excalbian 6/6
+Excalbian Gamemaster	1	AnnouncedTokenBatchesInAGameTests.CountsDistinctLandNamesAndCountersOnEitherCreatureDeath, family:triggered(watched-event;Strange new worlds — When ~ enters^ create X 1/1 red Officer creature tokens^ where X is the number of differently named lands you control.)	Strange new worlds — When this creature enters, create X 1/1 red Officer creature tokens, where X is the number of differently named lands you control.
+Excalbian Gamemaster	2	AnnouncedTokenBatchesInAGameTests.CountsDistinctLandNamesAndCountersOnEitherCreatureDeath, family:triggered(watched-event;Whenever ~ or another creature you control dies^ put a +1/+1 counter on target creature you control.)	Whenever this creature or another creature you control dies, put a +1/+1 counter on target creature you control.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Offensive	hash	d56091bb9ca2a745	
+Goblin Offensive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{1}{R}{R} Sorcery
+Goblin Offensive	1	family:spell-instruction(variable-token-batch;create X 1/1 red Goblin creature tokens)	Create X 1/1 red Goblin creature tokens.

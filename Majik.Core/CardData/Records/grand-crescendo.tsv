@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grand Crescendo	hash	447c8224562c853d	
+Grand Crescendo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{W}{W} Instant
+Grand Crescendo	1	family:ordered-steps-spell(create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn)	Create X 1/1 green and white Citizen creature tokens. Creatures you control gain indestructible until end of turn.

@@ -24,17 +24,18 @@ public sealed class DeathTokenBatchInAGameTests
     internal const string SquidWords = "create X 1/1 blue Squid creature tokens with islandwalk, where X is the number of +1/+1 counters on this creature";
 
     [Theory]
-    [InlineData(TribbleWords)]
-    [InlineData(BorgWords)]
-    [InlineData(SquirrelWords)]
-    [InlineData(SpiritWords)]
-    [InlineData(SquidWords)]
-    public void TheCountAndTokenBodyHaveOneInstruction(string words)
+    [InlineData(TribbleWords, false)]
+    [InlineData(BorgWords, false)]
+    [InlineData(SquirrelWords, false)]
+    [InlineData(SpiritWords, true)]
+    [InlineData(SquidWords, false)]
+    public void TheCountAndTokenBodyHaveOneInstruction(string words, bool readsOnEntry)
     {
         var frame = TriggerProductGame.Frame(DeathHead, words);
         Assert.Equal("creature-tokens", TriggerProduct.InstructionOf(frame.Effect)?.Id);
         Assert.Equal(words, Grammar.Engine.Start().Render(NodeKind.Effect, frame.Effect));
-        Assert.Null(TriggerProductGame.TryFrame("When this creature enters", words));
+        var onEntry = TriggerProductGame.TryFrame("When this creature enters", words);
+        Assert.Equal(readsOnEntry ? frame.Effect : null, onEntry?.Effect);
         Assert.Null(TriggerProductGame.TryFrame(DeathHead, words.Replace("where X is ", "where Y is ", StringComparison.Ordinal)));
     }
 
