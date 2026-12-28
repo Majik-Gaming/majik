@@ -69,6 +69,12 @@ internal sealed class DefinitionCatalog
     internal string[] DefinitionNames { get; }
     internal string[] ContextNames { get; }
 
+    /// <summary>Whether this is the registered instance itself, answered without reading a packed text.</summary>
+    internal bool IsRegistered(CardDefinition definition) =>
+        _packedSlots?.TryGetValue(definition.Name, out var slot) == true
+            ? _pack.HasPublished(slot, definition)
+            : ReferenceEquals(_compiled(definition.Name), definition);
+
     internal CardDefinition? Find(string name) =>
         name is not null && _packedSlots?.TryGetValue(name, out var slot) == true
             ? _pack.DefinitionAt(slot, name)

@@ -47,6 +47,8 @@ public abstract partial record EffectDef
                 ReturnTo.LibraryTop => "new ReturnTo.LibraryTop()",
                 _ => "new ReturnTo.Hand()",
             };
+            if (To is ReturnTo.Battlefield { UnderOwnersControl: true })
+                to += " { UnderOwnersControl = true }";
             var choice = MayReturn ? " { MayReturn = true }" : "";
             return $"new EffectDef.ReturnFromGraveyard({who}, {to}){choice}";
         }
@@ -62,7 +64,8 @@ public abstract partial record EffectDef
                 }
                 : Who is Affected.YourGraveyardCards && To is ReturnTo.Battlefield
                     ? "return cards from your graveyard to the battlefield"
-                    : null;
+                    : Who is Affected.YourGraveyardCards && To is ReturnTo.Hand
+                        ? "return cards from your graveyard to your hand" : null;
 
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -94,7 +97,8 @@ public abstract partial record EffectDef
             if (pick is not ICard { Zone: ZoneType.Graveyard, Owner: { } owner } card) continue;
             (moves ??= new(picks.Count)).Add(to switch
             {
-                ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield, you, battlefield.Tapped),
+                ReturnTo.Battlefield battlefield => new ZoneMove(card, ZoneType.Battlefield,
+                    battlefield.UnderOwnersControl ? owner : you, battlefield.Tapped),
                 // CR 401.7: 0 is the top, the default is the bottom.
                 ReturnTo.LibraryBottom => new ZoneMove(card, ZoneType.Library, owner),
                 ReturnTo.LibraryTop => new ZoneMove(card, ZoneType.Library, owner) { LibraryIndex = 0 },

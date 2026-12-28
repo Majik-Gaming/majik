@@ -272,10 +272,6 @@ public abstract record ObjectFilter
     /// whatever object is asked about, read from the live game only.</summary>
     internal static ObjectFilter YouControlTheGreatest(CardType of, GreatestMeasure by) => new ControlsGreatest(of, by);
 
-    /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand. A condition on the game,
-    /// whatever object is asked about, read from the live game only.</summary>
-    public static ObjectFilter EachPlayerHasNoCardsInHand { get; } = new EachHandIsEmpty();
-
     /// <summary>"A library has twenty or fewer cards in it" (CR 401.1): some player still in the game, you or not, has a library of
     /// <paramref name="atMost"/> cards or fewer. A condition on the game, read from the live game only.</summary>
     public static ObjectFilter ALibraryHasAtMost(int atMost)
@@ -834,7 +830,12 @@ public abstract record ObjectFilter
 
     internal sealed record ControlsGreatest(CardType Of, GreatestMeasure By) : LiveOnly;
 
-    internal sealed record EachHandIsEmpty : LiveOnly;
+    /// <summary>The object currently in a graveyard arrived from this zone during the current turn (CR 400.7).</summary>
+    internal sealed record GraveyardArrival(ZoneType Origin) : LiveOnly;
+
+    /// <summary>A bound on a player's hand or life (CR 402.3, 119.1). A condition on the game, whatever object is asked about,
+    /// read from the live game only.</summary>
+    internal sealed record PlayerCount(ConditionDef.PlayerCount Condition) : LiveOnly;
 
     internal sealed record ALibraryIsAtMost(int AtMost) : LiveOnly;
 

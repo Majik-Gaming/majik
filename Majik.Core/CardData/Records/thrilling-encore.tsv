@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thrilling Encore	hash	d4cf2705be15b831	
+Thrilling Encore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Thrilling Encore	1	family:spell-instruction(return-graveyard-arrivals;put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn)	Put onto the battlefield under your control all creature cards in all graveyards that were put there from the battlefield this turn.

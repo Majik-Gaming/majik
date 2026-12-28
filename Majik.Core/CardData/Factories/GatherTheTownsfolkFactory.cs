@@ -9,6 +9,7 @@ using Majik.Core.Services;
 using Majik.Core.Spells;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
+using ConditionDef = Majik.Core.Definitions.ConditionDef;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -77,6 +78,9 @@ public static class GatherTheTownsfolkFactory
     /// <summary>CR 119.4 — fateful hour fires at "5 or less life".</summary>
     public const int FatefulHourLifeThreshold = 5;
 
+    private static readonly ConditionDef.PlayerCount FatefulHour = new(ConditionDef.CountSubject.You,
+        ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtMost, FatefulHourLifeThreshold);
+
     public const int TokenPower = 1;
     public const int TokenToughness = 1;
 
@@ -95,7 +99,7 @@ public static class GatherTheTownsfolkFactory
     public static bool IsFatefulHour(Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        return caster.LifeTotal <= FatefulHourLifeThreshold;
+        return FatefulHour.Matches(caster.LifeTotal);
     }
 
     /// <summary>

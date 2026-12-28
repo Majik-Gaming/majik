@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prayer of Binding	hash	0d2d63443d7de423	
+Prayer of Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Prayer of Binding	1	family:flash(this)	Flash
+Prayer of Binding	2	family:triggered(watched-event;When ~ enters^ exile up to one target nonland permanent an opponent controls until ~ leaves the battlefield. You gain 2 life.)	When this enchantment enters, exile up to one target nonland permanent an opponent controls until this enchantment leaves the battlefield. You gain 2 life.

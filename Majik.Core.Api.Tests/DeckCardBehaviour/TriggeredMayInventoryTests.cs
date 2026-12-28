@@ -242,6 +242,8 @@ public sealed class TriggeredMayInventoryTests
         if (line.EndsWith(", " + GroupedDamageHandEntryRow.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line.StartsWith("At the beginning of combat on your turn, you may sacrifice ", StringComparison.Ordinal))
             return Drive.Battlefield;
+        if (line.StartsWith("At the beginning of combat on your turn, you may pay ", StringComparison.Ordinal)
+            && line.Contains(". If you do, support ", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
         if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
             return Drive.DragonEntersWithBattlefieldSource;
@@ -297,7 +299,10 @@ public sealed class TriggeredMayInventoryTests
                 Graveyard: inGraveyard ? [.. Graveyard, name] : EntersTriggerLookBackInventoryTests.GraveyardFor(name, Graveyard),
                 Library: library);
         // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
-        var bob = new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
+        var guardedExile = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains(
+            "exile target creature with toughness ", StringComparison.Ordinal) == true;
+        var bob = new Seat(Hand: bobHand, Battlefield: guardedExile
+                ? ["Plains", "Island", "Ornithopter", "Craw Wurm"] : ["Plains", "Island", "Ornithopter"],
             Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);
         var t = drive == Drive.OwnedCommanderOnEntry
             ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")

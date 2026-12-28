@@ -68,6 +68,8 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
             or EffectDef.Exile { Who: Affected.Target { Slot: 0, JoinedSource: null }, ForLinked: false },
         [var target] when frame.Effect is EffectDef.ExileThenReturn returns =>
             ChapterFrameFamily.IsProvedReturn(returns, target),
+        [_] when frame.Effect is EffectDef.PutCounters put =>
+            CountedTargetCountersRow.FixedBound(put, frame.Targets),
         [{ Min: 0, Max: 1, MaximumQuantity: null, Rules.NotItsSource: true } target]
             when TargetPhraseFamily.Print(target) == "up to one other target artifact or enchantment" =>
             frame.Effect is EffectDef.Destroy { Who: Affected.Target { Slot: 0, JoinedSource: null }, CantBeRegenerated: false },

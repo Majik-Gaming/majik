@@ -36,9 +36,7 @@ public static partial class TargetCandidateService
         {
             if (words.Contains("snow") && !p.GetEffectiveSupertypes().Contains(CardSupertype.Snow)) return false;
             if (words.Contains("noncommander") && p.Owner?.Game?.Commanders.IsCommander(p) == true) return false;
-            if (words.Contains("modified") && !p.Counters.HasAny && !p.Attachments.Any(a =>
-                CurrentCharacteristics.HasSubtype(a, CardSubtype.Equipment) || (CurrentCharacteristics.HasSubtype(a, CardSubtype.Aura)
-                    && ReferenceEquals(a.Controller, p.Controller)))) return false;
+            if (words.Contains("modified") && !CurrentCharacteristics.IsModified(p)) return false;
             if (description?.Contains("with another Aura attached to it", StringComparison.OrdinalIgnoreCase) == true
                 && !p.Attachments.Any(a => CurrentCharacteristics.HasSubtype(a, CardSubtype.Aura))) return false;
             if (words.Contains("tapped") && !p.IsTapped) return false;

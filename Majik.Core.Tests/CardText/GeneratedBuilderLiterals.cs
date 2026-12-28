@@ -25,7 +25,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, ProtectionQualityText, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, KeywordFamilySequence, KeywordFamily, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, FixedManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord, EventPermanent, ReturnNoun, PrintedPower, PrintedToughness,
-        HeldSubject, PrintedSearchName,
+        HeldSubject, PrintedSearchName, ExileDurationSource,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -150,6 +150,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             // "It" names the source after a cost or an event that named it ("Sacrifice this creature: It deals", CR 201.5).
             Rule.MarkedSource => value is SelfReference.Mark or "It" or "it" || SourceReference(literal, value)
                 || TokenSelfReference(literal, value),
+            Rule.ExileDurationSource => value is SelfReference.Mark or "it"
+                || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             Rule.ThisObject => value is "it" or "he" or "she" or "they" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             // "It" or "that [permanent type]": the words that name the permanent the event is about.
             Rule.EventPermanent => value == "it" || value.StartsWith("that ", StringComparison.Ordinal)
@@ -289,6 +291,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             nameof(TriggeredAbilityDef.Word) when NamesType(owner.Type, typeof(TriggeredAbilityDef)) => Rule.FlavorWord,
             // A group-damage instruction read from marked words keeps the mark, which is no printed text.
             nameof(EffectDef.DealDamage.PrintedSource) when NamesType(owner.Type, typeof(EffectDef.DealDamage)) => Rule.MarkedSource,
+            nameof(EffectDef.Exile.UntilSourceLeaves) when NamesType(owner.Type, typeof(EffectDef.Exile)) =>
+                Rule.ExileDurationSource,
             nameof(EffectDef.DoesNotUntapNextStep.Subject) when NamesType(owner.Type, typeof(EffectDef.DoesNotUntapNextStep)) =>
                 Rule.HeldSubject,
             nameof(ChapterDef.PrintedReference) when NamesType(owner.Type, typeof(ChapterDef)) => Rule.Source,

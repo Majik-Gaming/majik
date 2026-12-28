@@ -1,0 +1,4 @@
+card	line	proved by	text
+Suspension Field	hash	20a961ffa9a4ac5a	
+Suspension Field	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Suspension Field	1	family:triggered(watched-event;When ~ enters^ you may exile target creature with toughness 3 or greater until ~ leaves the battlefield.)	When this enchantment enters, you may exile target creature with toughness 3 or greater until this enchantment leaves the battlefield.

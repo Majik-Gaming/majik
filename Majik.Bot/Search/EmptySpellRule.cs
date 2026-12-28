@@ -82,7 +82,9 @@ internal static class EmptySpellRule
         if (!AnnouncedTokenPolicy.WorthCasting(ctx, card, definition, alternative, additional,
                 freeX ?? (free && alternative is null ? 0 : null))) return true;
         if (AttackerUntapPhasePairPolicy.HoldsSpell(ctx, definition)) return true;
+        if (GroupRemovalPolicy.HoldsConditionalSpell(ctx, card, definition)) return true;
         if (CastJudge.WaitsForAttackProtection(ctx, card, definition)) return true;
+        if (GraveyardReturnPolicy.HoldsSpell(definition, card, ctx)) return true;
         // A change that ends in cleanup waits for its moment, by the rule both bots share. A cast trigger may still pay for it,
         // unless what is judged below holds it.
         if (TurnChangePolicy.HoldsSpell(definition, card, self, ctx) && !HasProwess(self) && !HasCastTrigger(self)) return true;

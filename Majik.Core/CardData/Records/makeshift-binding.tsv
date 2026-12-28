@@ -1,0 +1,4 @@
+card	line	proved by	text
+Makeshift Binding	hash	7822a35577735167	
+Makeshift Binding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Makeshift Binding	1	family:triggered(watched-event;When ~ enters^ exile target creature an opponent controls until ~ leaves the battlefield. You gain 2 life.)	When this enchantment enters, exile target creature an opponent controls until this enchantment leaves the battlefield. You gain 2 life.

@@ -46,7 +46,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb", "Absorb Vis", "Aerial Predation", "Agonizing Syphon", "Ambition's Cost", "Ancient Craving",
             "Anguished Unmaking", "Appetite for the Unnatural", "Artisan's Sorrow", "Auspicious Arrival",
             "Bake into a Pie", "Banishing Betrayal", "Battlewise Valor", "Big Score", "Bolt of Keranos",
-            "Break Down", "Broadside Barrage", "Broken Bond", "Calamitous Tide", "Coming In Hot",
+            "Break Down", "Broadside Barrage", "Broken Bond", "Calming Verse", "Calamitous Tide", "Coming In Hot",
             "Contract Killing", "Covenant of Blood", "Crack Open", "Cruel Finality", "Cruel Truths",
             "Cursebreak", "Daring Escape", "Dark Nourishment", "Dark Offering", "Deadly Derision",
             "Deadly Dispute", "Deduce", "Deliberate", "Demon's Due", "Deny Entry", "Depths of Desire",
@@ -54,10 +54,10 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Dramatic Rescue", "Dreams of Laguna", "Eat to Extinction", "Electrodominance", "Embrace the Paradox",
             "Eriette's Lullaby", "Essence Drain", "Essence Extraction", "Eureka Moment",
             "Excavation Explosion", "Expansion // Explosion", "Expose to Daylight", "Failed Inspection", "Faithful Mending",
-            "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
+            "Failed Fording", "Faithless Salvaging", "Fall of the Gavel", "Fallaji Excavation", "Fanatical Offering", "Fateful End",
             "Fell the Pheasant", "Ferocious Charge", "Foresee", "Foul Play", "Frantic Search",
             "Funeral Rites", "Fungal Infection", "Furious Bellow", "Geist Snatch", "Get the Point", "Gild",
-            "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
+            "Giant's Ire", "Glimmerburst", "Grand Crescendo", "Grapple with Death", "Grim Bounty", "Grisly Ritual", "Growth Spiral",
             "Hamato Guardian Stance", "He's Dead, Jim", "Hire a Crew", "Hour of Defeat", "Imperial Oath",
             "Improvised Weaponry", "Infernal Grasp", "Inordinate Rage", "Integrity // Intervention", "Introduction to Prophecy",
             "Invoke the Divine", "Jaya's Firenado", "Jaya's Greeting", "Joust Through", "Kindled Heroism",
@@ -65,18 +65,18 @@ public sealed partial class OrderedStepsSpellInAGameTests
             "Lightning Helix", "Lightning Javelin", "Lose Hope", "Lucky Offering", "Magma Jet", "Magma Opus",
             "Maw of the Mire", "Memory Drain", "Merciful Mandate", "Moment of Craving", "Moment of Triumph", "Morbid Hunger",
             "Narrow Escape", "Natural End", "Night's Whisper", "On the Job", "Pharika's Cure",
-            "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
-            "Poison Arrow", "Pore Over the Pages", "Preordain", "Ray of Dissolution", "Read the Bones",
+            "Peppersmoke", "Piercing Light", "Pile On", "Pirate's Prize", "Plunge into Winter", "Pointed Discussion",
+            "Poison Arrow", "Pore Over the Pages", "Preordain", "Rabbit Response", "Ray of Dissolution", "Read the Bones",
             "Reckless Ransacking", "Reckless Spite", "Refute", "Release the Gremlins", "Rewind", "Rise of Eagles",
-            "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rubble Reading", "Sacred Fire",
+            "Rise of the Ants", "Risky Research", "Romantic Rendezvous", "Rootgrapple", "Rubble Reading", "Sacred Fire",
             "Salt Road Skirmish", "Sami's Curiosity", "Samut's Sprint", "Sanctify", "Savor", "Scour All Possibilities",
             "Seize the Spoils", "Select for Inspection", "Sephiroth's Intervention", "Serum Visions",
             "Shelob's Ambush", "Silverstrike", "Skywhaler's Shot", "Smiting Helix", "Solemn Offering",
             "Sorin's Thirst", "Sorin's Vengeance", "Soul Feast", "Sovereign's Bite", "Spark Jolt",
-            "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain",
-            "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Swell of Growth",
-            "Syphon Essence", "Syphon Fuel", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
-            "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
+            "Spectral Reserves", "Springsage Ritual", "Stand Firm", "Stern Lesson", "Stolen Grain", "Strength of Arms",
+            "Storm Strike", "Succumb to Temptation", "Summoner's Bane", "Survey the Wreckage", "Surge of Thoughtweft", "Swell of Growth",
+            "Syphon Essence", "Syphon Fuel", "Taken by Nightmares", "Tamiyo's Epiphany", "Taste of Blood", "Tel-Jilad Justice",
+            "Temporal Machinations", "Tendrils of Agony", "The Art of Tea", "The Chase Is On", "The Crystal's Chosen", "Thoughtweft Gambit", "Time Wipe",
             "Titan's Strength", "Triumphant Surge", "Ulcerate", "Unauthorized Exit", "Unexpected Windfall", "United Front",
             "Unsubtle Mockery", "Unwind", "Vampire's Kiss", "Vampiric Feast", "Vampiric Touch",
             "Vanquish the Foul", "Vicious Hunger", "Violet Pall", "Void Helix", "Voyage Home",
@@ -139,6 +139,11 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [MemberData(nameof(Cards))]
     public async Task EveryCard_DoesItsInstructionsInThePrintedOrder(string name)
     {
+        if (ContainsConditionalStep(Family.LinesOf(name)[0].Text))
+        {
+            foreach (var seats in new[] { 2, 4 }) await ConditionalStepInAGameTests.PlayConditionalSpell(name, seats);
+            return;
+        }
         if (Family.LinesOf(name)[0].Reading.Rest is { } half)
         {
             foreach (var seats in new[] { 2, 4 })
@@ -203,6 +208,9 @@ public sealed partial class OrderedStepsSpellInAGameTests
         return (printed[..(start + words.IndexOf(". ", StringComparison.Ordinal))], words, token);
     }
 
+    private static bool ContainsConditionalStep(string text) => text.Contains(". If you control ", StringComparison.Ordinal)
+        || text.Contains(". Then if you control ", StringComparison.Ordinal);
+
     // Every such line of the pool, those of cards that are not playable yet for another line included.
     [Fact]
     public async Task EveryPoolLineOfTheFamily_DoesItsInstructionsInThePrintedOrder()
@@ -212,7 +220,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 .Select(line => (card.Card, Line: line, Split: line.Face is not null
                     && NamedCardFactory.DeclaredDefinitionOf(card.Card.Name) is { HasSplitSpellFaces: true })))
             // Whole-card games arrange objects. Play released halves here as well, using their own targets and cost.
-            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text)
+            .Where(entry => entry.Split || !ActsOnAnObject(entry.Line.Text) && !ContainsConditionalStep(entry.Line.Text)
                 || AnnouncedTokenBatchesInAGameTests.PlaysJoined(entry.Card.Name))
             .DistinctBy(entry => entry.Line.RecordText, StringComparer.Ordinal).ToList();
         var text = lines.Select(entry => entry.Line.Text);

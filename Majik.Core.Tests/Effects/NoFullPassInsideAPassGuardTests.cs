@@ -9,6 +9,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Layers;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -56,12 +57,15 @@ public sealed class NoFullPassInsideAPassGuardTests
                     ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land) & ObjectFilter.Other)),
                 ("an opponent controls", new ObjectFilter.ControlledByAnOpponent()),
                 ("controls the greatest power", ObjectFilter.YouControlAGreatestPowerCreature),
-                ("each hand is empty", ObjectFilter.EachPlayerHasNoCardsInHand),
+                ("each hand is empty", ConditionDef.PlayerCount.EveryHandEmpty.AsFilter()),
+                ("you have 10 or less life", new ConditionDef.PlayerCount(ConditionDef.CountSubject.You,
+                    ConditionDef.CountMeasure.Life, ConditionDef.CountComparison.AtMost, 10).AsFilter()),
                 ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),
                 ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
                 ("a card's mana value", ObjectFilter.CardManaValueAtMost(3)),
                 ("a spell's mana value", ObjectFilter.SpellManaValueAtMost(3)),
+                ("put into a graveyard from the battlefield this turn", new ObjectFilter.GraveyardArrival(ZoneType.Battlefield)),
             ]);
 
     private static IEnumerable<(string Name, Quantity Quantity)> QuantityCases() =>

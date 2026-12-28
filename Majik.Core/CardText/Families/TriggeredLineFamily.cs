@@ -194,6 +194,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         TriggerProduct.EventOf(frame.When) is not { ReservesRecords: true }
         // Counters on a group are an instruction row of the product.
         && frame.Effect is not EffectDef.PutCounters { Who: Affected.Each }
+        && !(CountedTargetCountersRow.FixedBound(frame.Effect, frame.Targets) && WatchedEventPartition.Matches(frame))
         // The one sequence these games play is a pump then a keyword.
         && (frame.Effect is not EffectDef.Sequence sequence
             || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })
@@ -502,6 +503,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         var printed = self is null ? line : Named(line, self);
         // The linked kicker lives on another printed line of this card (CR 702.33e).
         var host = reading.Rest is { } linked ? card ?? LinkedKickerHost(linked, self) : Host(self);
+        if (reading.Rest is null && printed.Contains(GraveyardTargetPhrase.AnnouncedWords, StringComparison.Ordinal)
+            && GraveyardTargetPhrase.DefinitionStart(printed) < 0)
+            host = card ?? HostWithCastX(host);
         return FrameOf(printed, host) is { } frame
             && (frame.If as ConditionDef.SourceWasKicked)?.LinkedCardName == reading.Rest
             && ProofOf(frame) is { } proof && Render(frame) == printed
@@ -527,6 +531,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         if (!cache.Hosts.TryGetValue(self ?? "", out var host)) cache.Hosts[self ?? ""] = host = NewHost(self);
         return host;
     }
+
+    internal static CardEntity HostWithCastX(CardEntity host) =>
+        new() { Name = host.Name, TypeLine = host.TypeLine, ManaCost = "{X}" };
 
     private static CardEntity NewHost(string? self)
     {

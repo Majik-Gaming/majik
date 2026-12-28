@@ -6,7 +6,8 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// "exile target ...", "exile up to one target ...", several targets (CR 701.13a): chosen, rechecked and moved as
-/// <see cref="DestroyTargetRow"/>'s are. Indestructible does not stop it (CR 702.12b).
+/// <see cref="DestroyTargetRow"/>'s are. The instruction keeps any duration with the exile (CR 610.3),
+/// including when it is one step of several. Indestructible does not stop exile (CR 702.12b).
 /// </summary>
 internal sealed class ExileTargetRow : TriggerInstructionRow
 {
@@ -17,7 +18,9 @@ internal sealed class ExileTargetRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) =>
         effect is EffectDef.Exile { Who: Affected.Target { JoinedSource: null } };
 
-    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => DestroyTargetRow.Several(targets, ZoneType.Battlefield);
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => Several(targets, ZoneType.Battlefield)
+        || effect is EffectDef.Exile { UntilSourceLeaves: not null }
+            && targets is [var target] && target == TargetSpec.CreatureDefendingPlayerControls;
 
     internal override bool Joins(EffectDef effect) => true;
 

@@ -73,7 +73,6 @@ internal static class TemplateTargetFilterAllowList
         "Controller|Molten Duplication|spell|target artifact or creature|target creature",
         "Controller|Momentary Blink|spell|target creature|target creature",
         "Controller|Mutiny|spell|target creature|target creature you control",
-        "Controller|Nissa's Judgment|spell|target creature|up to 2 target creatures",
         "Controller|Origin of Metalbending|mode 1|target creature|target creature",
         "Controller|Personify|spell|target creature|target creature",
         "Controller|Pit Fight|spell|target creature|target creature (yours)",

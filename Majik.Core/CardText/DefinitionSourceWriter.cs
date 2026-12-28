@@ -53,6 +53,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HasCardSubtype t => $"ObjectFilter.Is(CardSubtype.{t.Subtype})",
             ObjectFilter.IsHistoricObject => "ObjectFilter.Historic",
             ObjectFilter.HasCardSupertype t => $"ObjectFilter.Is(CardSupertype.{t.Supertype})",
+            ObjectFilter.GraveyardArrival g => Using("Majik.Core.Zones", $"new ObjectFilter.GraveyardArrival(ZoneType.{g.Origin})"),
             ObjectFilter.CardManaValue m => $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(m.AtMost)})",
             ObjectFilter.HasColor c => Using("Majik.Core.ValueObjects", $"ObjectFilter.Is(ManaColor.{c.Color})"),
             ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
@@ -98,6 +99,10 @@ internal sealed class DefinitionSourceWriter(string cardName)
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
+            ConditionDef.PlayerCount count =>
+                $"new ConditionDef.PlayerCount(ConditionDef.CountSubject.{count.Who}, ConditionDef.CountMeasure.{count.Measure}, "
+                + $"ConditionDef.CountComparison.{count.Comparison}, {DefinitionLiterals.Number(count.Count)}"
+                + (count.InYourHand ? ", InYourHand: true)" : ")"),
             ConditionDef.YouControlGreatest c => Using("Majik.Core.Cards.Types",
                 $"new ConditionDef.YouControlGreatest(CardType.{c.Of}, GreatestMeasure.{c.By})"),
             ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",

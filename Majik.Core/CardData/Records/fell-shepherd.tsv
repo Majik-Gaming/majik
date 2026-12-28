@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fell Shepherd	hash	c005db14f519e966	
+Fell Shepherd	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Avatar 8/6
+Fell Shepherd	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you may return to your hand all creature cards that were put into your graveyard from the battlefield this turn.)	Whenever this creature deals combat damage to a player, you may return to your hand all creature cards that were put into your graveyard from the battlefield this turn.
+Fell Shepherd	2	family:pump-activation(target;{B}%2C Sacrifice another creature: Target creature gets -2/-2 until end of turn.)	{B}, Sacrifice another creature: Target creature gets -2/-2 until end of turn.

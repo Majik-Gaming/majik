@@ -1,0 +1,5 @@
+card	line	proved by	text
+Celestine, the Living Saint	hash	fd1bedcbdb07f9d1	
+Celestine, the Living Saint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Human Warrior 3/4
+Celestine, the Living Saint	1	family:combat-keyword(flying;lifelink)	Flying, lifelink
+Celestine, the Living Saint	2	family:triggered(watched-event;Healing Tears — At the beginning of your end step^ return target creature card with mana value X or less from your graveyard to the battlefield^ where X is the amount of life you gained this turn.)	Healing Tears — At the beginning of your end step, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.

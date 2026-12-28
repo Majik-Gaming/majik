@@ -620,7 +620,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>Stamp an object of <paramref name="card"/> that the trigger event
     /// named and that may be gone already (the permanent that left).</summary>
     public void SetTriggeringObject(Cards.Card card, ObjectRef named) =>
-        Firing = Firing with { Object = new TriggeringObject(card, named) };
+        SetTriggeringObject(new TriggeringObject(card, named));
+
+    internal void SetTriggeringObject(TriggeringObject named) => Firing = Firing with { Object = named };
 
     /// <summary>
     /// CR 603.2 / 119.9 / 608.2h — the "that much" / "that many" of the trigger
@@ -1193,12 +1195,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// <summary>CR 608.2b (#4601) — this ability's targets still legal, per
     /// slot, as the objects they are now, and whether it resolves at all.</summary>
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
-        Majik.Core.Targeting.TargetEvaluator.Recheck(
-            EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
-            {
-                ThatPlayer = TriggeringPlayer, DefendingPlayer = DefendingPlayer, SourceObject = SourceObject,
-                TriggeringSpellManaValue = TriggeringSpellManaValue,
-            }, DamageDivision?.TargetSlotIndex);
+        TargetEvaluator.Recheck(EffectiveTargetRequests, _held, game,
+            TargetChooser.ForTrigger(this), DamageDivision?.TargetSlotIndex);
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the

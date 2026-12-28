@@ -47,19 +47,33 @@ internal static class GraveyardReturnSpellGame
             ? Array.IndexOf(["one", "two", "three", "four", "five", "six"], m.Groups[1].Value) + 1 : 1;
 
     /// <summary>The cards of <paramref name="you"/>'s graveyard the printed words name.</summary>
-    internal static IReadOnlyList<Card> Named(Player you, string words) =>
-        [.. you.Zones.Graveyard.GetCards().OfType<Card>().Where(card => Words(words, card))];
+    internal static IReadOnlyList<Card> Named(Player you, string words, int? maximum = null) =>
+        [.. you.Zones.Graveyard.GetCards().OfType<Card>().Where(card => Words(words, card, maximum))];
+
+    internal const int ChosenX = 2;
+
+    internal static bool AnnouncesX(string words) => words.Contains(" with mana value X or less", StringComparison.Ordinal);
+
+    internal static void FundX(TestGame game, Player you, string words)
+    {
+        if (!AnnouncesX(words)) return;
+        game.AddMana(you, "CC");
+        game.Script(you).QueueX(ChosenX);
+    }
 
     // The words read as a person reads them: the mana value bound, then the noun before "card".
-    private static bool Words(string words, Card card)
+    private static bool Words(string words, Card card, int? maximum)
     {
         var text = words[(words.IndexOf("target ", StringComparison.Ordinal) + "target ".Length)..];
-        var bound = Regex.Match(text, @" (each )?with mana value (\d+) or less$");
+        var bound = Regex.Match(text, @" (?:each )?with mana value (?:(?<number>\d+|X) or less|less than or equal to .+)$");
         if (bound.Success)
         {
             // A card of the scene that is not a printed one (a fixture spell) is nothing the words name.
             if (EmbeddedCardRepository.Shared.GetByName(card.Name) is not { } row) return false;
-            if (row.Cmc > int.Parse(bound.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture)) return false;
+            var number = bound.Groups["number"].Value;
+            var limit = number.Length == 0 || number == "X" ? maximum ?? ChosenX
+                : int.Parse(number, System.Globalization.CultureInfo.InvariantCulture);
+            if (row.Cmc > limit) return false;
             text = text[..bound.Index];
         }
 
@@ -74,6 +88,8 @@ internal static class GraveyardReturnSpellGame
 
     private static bool Is(string word, Card card)
     {
+        if (word.StartsWith("non-", StringComparison.Ordinal) && Enum.TryParse<CardSubtype>(word[4..], out var excluded))
+            return !card.HasSubtype(excluded);
         if (word == "historic")
             return card.HasType(CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary) || card.HasSubtype(CardSubtype.Saga);
         if (word == "permanent") return CurrentCharacteristics.IsPermanentCard(card);
@@ -101,7 +117,7 @@ internal static class GraveyardReturnSpellGame
     private static LineReading ReadingOf(string name) =>
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
 
-    private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost);
+    private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost?.Replace("{X}", "", StringComparison.Ordinal));
 
     /// <summary>The cards picked: the first the words name, as many as the words take, at most three.</summary>
     internal static List<Card> Pick(IReadOnlyList<Card> named, string words) => [.. named.Take(Math.Min(3, Most(words)))];
@@ -163,6 +179,7 @@ internal static class GraveyardReturnSpellGame
 
         Card spell;
         game.Script(caster).QueueTargets(picked.Cast<object>().ToList());
+        FundX(game, caster, words);
         if (!ReferenceEquals(owner, you) && variant != Variant.Copy)
         {
             // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
@@ -234,6 +251,7 @@ internal static class GraveyardReturnSpellGame
         var spell = game.Place(you, name, ZoneType.Hand);
         PayableCosts(game, row, you);
         game.AddMana(you, ManaOf(row));
+        FundX(game, you, words);
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
         (await game.CastAsync(you, spell)).Should().BeTrue();
         await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
@@ -243,6 +261,7 @@ internal static class GraveyardReturnSpellGame
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
         PayableCosts(game, row, you);
         game.AddMana(you, ManaOf(row));
+        FundX(game, you, words);
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
         (await game.CastAsync(you, spell)).Should().BeTrue();
         await StormKeywordProofTests.CounterStormForTheSpellBody(game, spell, foe);

@@ -157,12 +157,6 @@ public abstract record Selector
     /// ("as long as enchanted creature is red").</summary>
     public static Selector AttachedToMatching(ObjectFilter filter) => new AttachedToSelector(filter);
 
-    /// <summary><see cref="Described(string)"/> for a phrase that says "mana value X or less, where X is
-    /// [a number of the game]" (CR 107.3i): <paramref name="x"/> is counted for the viewer each time the
-    /// candidates are asked for.</summary>
-    public static Selector Described(string description, Majik.Core.Definitions.QuantityDef x) =>
-        new CountedSelector(description ?? string.Empty, x ?? throw new ArgumentNullException(nameof(x)));
-
     /// <summary>The permanents (objects on the battlefield, CR 109.2) that
     /// match <paramref name="filter"/>; all of them without one.</summary>
     public static Selector Permanents(ObjectFilter? filter = null) =>
@@ -246,7 +240,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
     private static bool IsCardDescription(ObjectFilter filter) => filter switch
     {
         ObjectFilter.AnyObject or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.CardManaValue => true,
-        ObjectFilter.Not(ObjectFilter.HasCardType) => true,
+        ObjectFilter.Not(ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype) => true,
         ObjectFilter.And(var a, var b) => IsCardDescription(a) && IsCardDescription(b),
         ObjectFilter.Or(var a, var b) => IsCardDescription(a) && IsCardDescription(b),
         _ => IsCardNoun(filter),
@@ -346,12 +340,6 @@ internal sealed record DescribedSelector(string Description) : Selector
         Comparison is { } bound
             ? bound.Restrict(TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer), view.X)
             : TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, view.X);
-}
-
-internal sealed record CountedSelector(string Description, Majik.Core.Definitions.QuantityDef X) : Selector
-{
-    public override IReadOnlyList<object> Select(SelectorView view) =>
-        TargetCandidateService.GatherCandidates(Description, view.AsViewer, view.Viewer, X.For(view.Viewer));
 }
 
 [DefinitionRuntimeOnly("Objects of a game that were already selected.")]

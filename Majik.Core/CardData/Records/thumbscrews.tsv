@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thumbscrews	hash	98f465ee08e6a36f	
+Thumbscrews	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Thumbscrews	1	family:triggered(watched-event;At the beginning of your upkeep^ if you have five or more cards in hand^ ~ deals 1 damage to target opponent or planeswalker.)	At the beginning of your upkeep, if you have five or more cards in hand, this artifact deals 1 damage to target opponent or planeswalker.

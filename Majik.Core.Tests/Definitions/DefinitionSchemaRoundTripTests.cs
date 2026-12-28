@@ -191,7 +191,6 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
             new ObjectFilter.AnyOnTheBattlefield(ObjectFilter.Is(CardType.Artifact)),
             new ObjectFilter.BlocksSource(),
             new ObjectFilter.ControlsGreatest(CardType.Artifact, GreatestMeasure.ManaValue),
-            new ObjectFilter.EachHandIsEmpty(),
             new ObjectFilter.ExactPt(2, 3),
             new ObjectFilter.HasChosenCreatureType(),
             new ObjectFilter.HasName("A named permanent"),

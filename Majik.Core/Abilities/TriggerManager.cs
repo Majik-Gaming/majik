@@ -45,7 +45,8 @@ public class TriggerManager
         (IReadOnlyList<TriggeredAbility>?)_combatForecastTriggers ?? Array.Empty<TriggeredAbility>();
 
     private static bool ForCombatForecast(TriggeredAbility ability) =>
-        ability.Definition is { Optional: false, Targets.Count: 0, FunctionsIn: ZoneType.Battlefield }
+        ability.Definition is { Optional: false, FunctionsIn: ZoneType.Battlefield } frame
+        && (frame.Targets.Count == 0 || frame.HasLiveAttackReturn)
         && ability.OptionalPrompt is null
         && WatchesCombat(ability.Condition.EventType);
 
@@ -1270,7 +1271,7 @@ public class TriggerManager
         if (ability is TriggeredAbility registered)
         {
             var trigger = registered is RepeatingDelayedTriggeredAbility { Program: TriggerProgram.RepeatingProgram }
-                || registered.HasTypedMode || IsUnresolved(registered) ? registered.NewFiring() : registered;
+                || registered.HasTypedMode ? registered.NewFiring() : NextFiringOf(registered);
             var values = match.Values;
             if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
                 values = values with { TargetingEntry = chosen.TargetingEntry };
@@ -1288,6 +1289,16 @@ public class TriggerManager
         Queue(firing, match.Source, match.TurnLedger);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
+    }
+
+    /// <summary>The ability itself when no firing of it waits or is on the stack, else a firing of its own (CR 603.3).
+    /// A firing that was dropped on its way to the stack (CR 603.3d, 800.4d) leaves the ability nothing of its source: the
+    /// next one is about the object the source is then (CR 400.7).</summary>
+    private TriggeredAbility NextFiringOf(TriggeredAbility registered)
+    {
+        if (IsUnresolved(registered)) return registered.NewFiring();
+        registered.ForgetQueuedFirings();
+        return registered;
     }
 
     /// <summary>#4130 — the ability is pending, being announced or on the stack.</summary>
@@ -1460,7 +1471,7 @@ public class TriggerManager
                 continue;
             }
             // An earlier object's firing still waits: this one is its own.
-            var firing = IsUnresolved(state) ? state.NewFiring() : state;
+            var firing = NextFiringOf(state);
             firing.NameSourceObject(null);
             var source = MatchSource(firing);
             if (!firing.CanBePutOnStack(source))
@@ -1579,10 +1590,8 @@ public class TriggerManager
                     if (requests.Count > 0)
                     {
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
-                            ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
-                            thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, requirementTotal: requirementTotal,
-                            division: ta.DamageDivision, triggeringSpellManaValue: ta.TriggeringSpellManaValue,
-                            defendingPlayer: ta.DefendingPlayer)
+                            ctx, agent, ta.Controller, ct, requirementTotal: requirementTotal,
+                            division: ta.DamageDivision, firing: ta)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1663,12 +1672,7 @@ public class TriggerManager
             if (trigger.HasModeTurnHistory) trigger.ApplyModeTurnHistory(reasons, TurnOf(trigger));
             return tagged
                 ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
-                    view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                    {
-                        SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
-                        DefendingPlayer = trigger.DefendingPlayer,
-                        TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
-                    },
+                    view.AsSeenBy(controller), TargetChooser.ForTrigger(trigger),
                     announcement: true, reasons: reasons)
                 : reasons;
         }

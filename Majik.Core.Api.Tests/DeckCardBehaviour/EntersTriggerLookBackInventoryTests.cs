@@ -37,7 +37,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
 /// (the same both times), "no-effect" (the ability changed nothing beyond the
 /// permanent here), "duration" (the source left before its linked duration
-/// could start, CR 610.3c, 611.2b), "duration-exiled" (fails, #4120), "unmeasured" (the
+/// could start, CR 610.3b, 611.2b), "duration-exiled" (fails, #4120), "unmeasured" (the
 /// card was not cast, or Boomerang could not return it), "differs" and "lost". "lost" fails unless listed (shrink-only).
 /// </para>
 /// </summary>
@@ -180,12 +180,13 @@ public sealed class EntersTriggerLookBackInventoryTests
         return $"{Side(t.Alice)} | {Side(t.Bob)} | monarch {t.Facade.Game.Monarch?.Name}";
     }
 
-    private static async Task<(bool Cast, string Before, string After, string Problems)> Play(string name, bool leaveAtOnce)
+    private static async Task<(bool Cast, string Before, string After, string Problems, bool NewlyExiled)> Play(
+        string name, bool leaveAtOnce)
     {
         if (CounterThenCastInventoryGame.Applies(name))
         {
             var result = await CounterThenCastInventoryGame.Play(name, leaveAtOnce);
-            return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "");
+            return (true, ZoneType.Hand.ToString(), result.Destination.ToString(), "", result.Destination == ZoneType.Exile);
         }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var printedKickedEntry = row.OracleText is { } text && KickedEntry.IsMatch(SelfAsTilde(name, text));
@@ -200,6 +201,9 @@ public sealed class EntersTriggerLookBackInventoryTests
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
         string[] oppositeBoard = printedKickedEntry ? [.. Board, "Wind Drake", .. Lands] : [.. Lands, .. Board];
+        if (row.OracleText is { } removal && (removal.Contains("exile all creatures with power ", StringComparison.Ordinal)
+            || removal.Contains("exile target creature with toughness ", StringComparison.Ordinal)))
+            oppositeBoard = [.. oppositeBoard, "Craw Wurm"];
         if (trackGroupTap)
         {
             board = [.. board, "Isamaru, Hound of Konda", "Hill Giant"];
@@ -224,20 +228,31 @@ public sealed class EntersTriggerLookBackInventoryTests
             t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, "Grizzly Bears").InstanceId);
         if (trackGroupTap) t.PreferTargets.Add(t.Bob.Id);
         string? before = null, after = null;
+        var newlyExiled = false;
+        var exileBefore = new HashSet<Guid>();
+        IEnumerable<Guid> Exiled() => t.Facade.Seats.SelectMany(seat => seat.Zones.Exile.GetCards())
+            .Where(exiled => !ReferenceEquals(exiled, card)).Select(exiled => exiled.InstanceId);
         var moved = false;
 
-        var sweepsTapped = row.OracleText?.Contains(", destroy all tapped creatures.", StringComparison.Ordinal) == true;
+        var affectsTapped = row.OracleText is { } rules && (rules.Contains(", destroy all tapped creatures.", StringComparison.Ordinal)
+            || rules.Contains("exile target tapped creature ", StringComparison.Ordinal));
         var steps = t.InMain(
             () =>
             {
-                // Tap after the turn's untap step so either arm gives the resolving sweep a group to act on.
-                if (sweepsTapped)
+                // Tap after the turn's untap step so both games stock the printed tapped-creature filter.
+                if (affectsTapped)
                     foreach (var seat in t.Facade.Seats)
                         ((Permanent)t.In(seat, ZoneType.Battlefield, "Grizzly Bears")).Tap();
                 before = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                exileBefore.UnionWith(Exiled());
                 return LiveTable.Cast(card) with { CastOptionId = kicked ? CastOptions.KickedId : null };
             },
-            () => { after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands); return null; });
+            () =>
+            {
+                after = Snapshot(t, card, kicked, trackGoad, trackGroupTap, tapsOwnLands);
+                newlyExiled = Exiled().Any(id => !exileBefore.Contains(id));
+                return null;
+            });
         GameCommand? Alice(PromptDto p)
         {
             if (leaveAtOnce && !moved && t.StackCount > 0
@@ -260,7 +275,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         await t.RunAsync(Alice);
         var left = !leaveAtOnce || (moved && bounce.Zone is not (ZoneType.Hand or ZoneType.Stack) && card.Zone != ZoneType.Battlefield);
         var cast = (leaveAtOnce || card.Zone != ZoneType.Hand) && after != null && left;
-        return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '));
+        return (cast, before ?? "", after ?? "", string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), newlyExiled);
     }
 
     private static string? LookWitness(string name, string line)
@@ -283,12 +298,14 @@ public sealed class EntersTriggerLookBackInventoryTests
             (name, stays: await Play(name, leaveAtOnce: false), leaves: await Play(name, leaveAtOnce: true)));
         foreach (var (name, stays, leaves) in played)
         {
+            var duration = IsDuration(name);
             var verdict =
                 !stays.Cast || !leaves.Cast ? "unmeasured"
+                : duration && leaves.NewlyExiled ? "duration-exiled"
                 : stays.After == stays.Before ? "no-effect"
                 : leaves.After == stays.After ? "kept"
-                // A duration can fail to start after the source leaves (CR 610.3c, 611.2b).
-                : IsDuration(name) ? (leaves.After == leaves.Before ? "duration" : "duration-exiled")
+                // CR 610.3b, 608.2c: an expired exile leaves no card in exile. Other instructions still resolve.
+                : duration ? (stays.NewlyExiled || leaves.After == leaves.Before ? "duration" : "duration-exiled")
                 : leaves.After == leaves.Before ? "lost"
                 : "differs";
             rows.Add($"{name}\t{verdict}");
@@ -304,7 +321,7 @@ public sealed class EntersTriggerLookBackInventoryTests
             "an enters ability resolves even if its source has left the battlefield (CR 603.6a, 603.10)");
         LostAllowed.Keys.Where(filter.Lists).Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
-            "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
+            "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3b, #4120)");
         ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 560,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1",
             $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}", filter, preserveOtherCards: true);
