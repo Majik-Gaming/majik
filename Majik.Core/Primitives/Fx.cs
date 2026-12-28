@@ -1039,6 +1039,7 @@ public static class Fx
     /// <summary>CR 608.2f, 701.26a: commit the taps as one change, then announce only those that occurred.</summary>
     internal static void TapTogether(IReadOnlyList<object> group, Player causedBy)
     {
+        if (group.Count == 0) return;
         if (group.Count == 1 && group[0] is Permanent only)
         {
             Tap(only, causedBy);
@@ -1048,9 +1049,9 @@ public static class Fx
         List<Permanent>? changed = null;
         using (ChangeTogether(causedBy))
         {
-            foreach (var member in group)
+            for (var i = 0; i < group.Count; i++)
             {
-                if (member is not Permanent permanent || !WouldTap(permanent)) continue;
+                if (group[i] is not Permanent permanent || !WouldTap(permanent)) continue;
                 permanent.CommitTap();
                 (changed ??= []).Add(permanent);
             }

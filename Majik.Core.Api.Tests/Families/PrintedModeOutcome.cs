@@ -39,7 +39,7 @@ internal sealed partial class PrintedModeOutcome
         ["Glorious Anthem"] = new(["enchantment"], "white", 0, 0, 3),
         ["Jace Beleren"] = new(["planeswalker", "Jace"], "blue", 0, 0, 3),
         ["Sky Skiff"] = new(["artifact", "Vehicle"], "", 2, 3, 2, Flying: true),
-        ["Cloud Spirit"] = new(["creature", "Spirit"], "blue", 3, 1, 3, Flying: true),
+        ["Drogskol Shieldmate"] = new(["creature", "Spirit", "Soldier"], "white", 2, 3, 3),
         ["Hill Giant"] = new(["creature", "Giant"], "red", 3, 3, 4),
         ["Lightning Bolt"] = new(["instant"], "red", 0, 0, 1),
         ["Divination"] = new(["sorcery"], "blue", 0, 0, 3),
@@ -569,6 +569,7 @@ internal sealed partial class PrintedModeOutcome
 
         // CR 704.5d: a token that left the battlefield is nowhere.
         _rows.RemoveAll(row => row.Token.Length > 0 && row.Zone != ZoneType.Battlefield);
+        CompleteGroupTapOutcome();
         var actual = _game.Players.SelectMany(player =>
                 new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard, ZoneType.Exile }.SelectMany(zone =>
                     player.Zones.GetZone(zone).GetCards().Where(card => !ReferenceEquals(card, spell)).Select(card => Live(player, zone, card))))

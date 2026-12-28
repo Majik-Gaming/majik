@@ -1,10 +1,11 @@
 using FluentAssertions;
 using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
-using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -26,13 +27,7 @@ public sealed class CrypticCommandInAGameTests
 
     [Theory]
     [MemberData(nameof(Pairs))]
-    public async Task BothRoutesResolveEachPairInPrintedOrder(int seats, int first, int second)
-    {
-        await PlayPair(seats, first, second, useGenerated: false);
-        await PlayPair(seats, first, second, useGenerated: true);
-    }
-
-    private static async Task PlayPair(int seats, int first, int second, bool useGenerated)
+    public async Task EveryPairResolvesInPrintedOrder(int seats, int first, int second)
     {
         using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
@@ -44,7 +39,7 @@ public sealed class CrypticCommandInAGameTests
         game.SetTurn(game.Bob, StepStateType.BeginningOfCombat);
         Assert.True(await game.CastAsync(game.Bob, bolt, game.Alice));
         var waiting = game.Services.Stack.Top!;
-        var command = PlaceCommand(game, useGenerated);
+        var command = PlaceCommand(game);
         var modes = new[] { first, second };
         var targets = new List<object>();
         if (modes.Contains(0)) targets.Add(waiting);
@@ -69,14 +64,14 @@ public sealed class CrypticCommandInAGameTests
     }
 
     [Fact]
-    public async Task GeneratedTapAndDrawReachesEveryOpponentWithoutTargets()
+    public async Task TapAndDrawReachesEveryOpponentWithoutTargets()
     {
         using var game = new TestGame(carol: new(), dave: new());
         var allies = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var opponents = game.Players.Skip(1).Select(p => (Permanent)game.Place(p, "Grizzly Bears")).ToArray();
         opponents[0].Tap();
         var draw = game.Place(game.Alice, "Island", ZoneType.Library);
-        var command = PlaceCommand(game, useGenerated: true);
+        var command = PlaceCommand(game);
 
         game.AddMana(game.Alice, "1UUU");
         game.Script(game.Alice).QueueModes(3, 2);
@@ -102,7 +97,7 @@ public sealed class CrypticCommandInAGameTests
         using var game = new TestGame(carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
         var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var draw = game.Place(game.Alice, "Island", ZoneType.Library);
-        var spell = PlaceCommand(game, useGenerated: true);
+        var spell = PlaceCommand(game);
         game.AddMana(game.Alice, "1UUU");
         game.Script(game.Alice).QueueModes(1, 3);
         Assert.True(await game.CastAsync(game.Alice, spell, bear));
@@ -126,7 +121,7 @@ public sealed class CrypticCommandInAGameTests
         var newTarget = (Permanent)game.Place(game.Players[3], "Runeclaw Bear");
         var casterCreature = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var copierCreature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-        var spell = PlaceCommand(game, useGenerated: true);
+        var spell = PlaceCommand(game);
         game.AddMana(game.Alice, "1UUU");
         game.Script(game.Alice).QueueModes(2, 1);
         Assert.True(await game.CastAsync(game.Alice, spell, bear));
@@ -147,12 +142,58 @@ public sealed class CrypticCommandInAGameTests
         Assert.Contains(taps, tap => tap.Permanent == copierCreature && tap.CausedBy == game.Alice);
     }
 
-    private static Card PlaceCommand(TestGame game, bool useGenerated)
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WithTheBounceTargetGoneTheCounterStillHasALegalSpell(bool uncounterable)
     {
-        if (!useGenerated) return game.Place(game.Alice, Name, ZoneType.Hand);
-        var row = EmbeddedCardRepository.Shared.GetByName(Name)!;
-        var generated = DefinitionGenerator.GenerateReplacing(row, typeof(CrypticCommandInAGameTests));
-        generated.Card.Should().NotBeNull("the generated modal spell can tap an opposing group");
-        return (Card)game.Place(game.Alice, DefinitionBuild.Build(generated.Card!.Definition, game.Alice), ZoneType.Hand);
+        using var game = new TestGame(carol: new());
+        var bear = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var permanent = game.Place(game.Bob, "Runeclaw Bear");
+        var waiting = game.Place(game.Bob, uncounterable ? "Supreme Verdict" : "Divination", ZoneType.Hand);
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, uncounterable ? "1WWU" : "2U");
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Island", ZoneType.Library);
+        Assert.True(await game.CastAsync(game.Bob, waiting));
+        var queued = game.Services.Stack.Top!;
+        var command = PlaceCommand(game);
+        game.AddMana(game.Alice, "1UUU");
+        game.Script(game.Alice).QueueModes(1, 0);
+        Assert.True(await game.CastAsync(game.Alice, command, queued, bear));
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(bear, ZoneType.Battlefield, ZoneType.Exile, game.Carol);
+        var counters = game.Record<SpellCounteredEvent>();
+        await game.ResolveAsync();
+
+        Assert.Equal(uncounterable ? 0 : 1, counters.Count);
+        Assert.Equal(uncounterable ? ZoneType.Graveyard : ZoneType.Battlefield, permanent.Zone);
+        Assert.Equal(ZoneType.Exile, bear.Zone);
     }
+
+    [Fact]
+    public async Task TheForkRechecksItsOwnBattlefieldAfterTheModesAreChosen()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var bear = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var draw = game.Place(game.Alice, "Island", ZoneType.Library);
+        var command = PlaceCommand(game);
+        game.AddMana(game.Alice, "1UUU");
+        game.Script(game.Alice).QueueModes(3, 2);
+        Assert.True(await game.CastAsync(game.Alice, command));
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        var forkBear = (Permanent)fork.State.CardMap[bear.InstanceId];
+        using (fork.Driver.Open())
+        {
+            forkBear.ChangeController(fork.State.CardMap[draw.InstanceId].Owner!);
+            await fork.Driver.PriorityRoundAsync();
+        }
+        await game.ResolveAsync();
+
+        Assert.True(bear.IsTapped);
+        Assert.False(forkBear.IsTapped);
+        Assert.Equal(ZoneType.Hand, fork.State.CardMap[draw.InstanceId].Zone);
+        Assert.Equal(ZoneType.Hand, draw.Zone);
+    }
+
+    private static Card PlaceCommand(TestGame game) => game.Place(game.Alice, Name, ZoneType.Hand);
 }

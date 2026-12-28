@@ -34,9 +34,9 @@ public sealed class TapEffectFamily : INodeFamily<EffectDef.Tap>
 
     internal static EffectDef.Tap? ReadGroup(Phrase phrase, IGrammar grammar)
     {
-        if (!phrase.Text.StartsWith(Verb, StringComparison.OrdinalIgnoreCase)) return null;
+        if (!phrase.Text.StartsWith("tap all ", StringComparison.OrdinalIgnoreCase)
+            && !phrase.Text.StartsWith("tap each ", StringComparison.OrdinalIgnoreCase)) return null;
         var words = phrase.Text[Verb.Length..];
-        if (!RemovalPhrase.NamesAGroup(words)) return null;
         foreach (var (rider, target) in TargetRiders)
         {
             if (!words.Contains(rider, StringComparison.Ordinal)) continue;

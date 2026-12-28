@@ -137,10 +137,10 @@ public static class TurnChangePolicy
     public static bool IsForCombat(ICard card, GameContext game)
     {
         ArgumentNullException.ThrowIfNull(game);
-        var effect = game.SpellDefinitions?.Invoke(card, game.Self)?.Effect;
-        return effect is EffectDef.Modal modal
-            ? modal.Modes.Any(mode => GroupTapPolicy.IsGroup(mode.Effect) || TurnChangeRows.Of(mode.Effect) is not null)
-            : GroupTapPolicy.IsGroup(effect) || effect is not null && TurnChangeRows.Of(effect) is not null;
+        if (game.SpellDefinitions?.Invoke(card, game.Self) is not { Effect: { } effect } definition) return false;
+        return GroupTapPolicy.HasWorthwhileMode(game, card, definition) || (effect is EffectDef.Modal modal
+            ? modal.Modes.Any(mode => TurnChangeRows.Of(mode.Effect) is not null)
+            : TurnChangeRows.Of(effect) is not null);
     }
 
     /// <summary>Whether <paramref name="candidate"/> is a permanent of the bot's own that the change asking for

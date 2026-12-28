@@ -15,6 +15,40 @@ internal static class GroupTapPolicy
     internal static bool IsGroup(EffectDef? effect) =>
         effect is EffectDef.Tap { Who: Affected.Each or Affected.ControlledByTarget };
 
+    internal static bool MayActBeforeAttackers(GameContext game)
+    {
+        var hand = game.Self.Zones.Hand.CardsView;
+        for (var i = 0; i < hand.Count; i++)
+        {
+            if (hand[i] is not Card { Definition.Faces: [var face] }) continue;
+            var effect = face.Spell?.Effect;
+            if (IsGroup(effect)) return true;
+            if (effect is not EffectDef.Modal modes) continue;
+            foreach (var mode in modes.Modes)
+                if (IsGroup(mode.Effect)) return true;
+        }
+
+        var board = game.Self.Zones.Battlefield.CardsView;
+        for (var i = 0; i < board.Count; i++)
+        {
+            if (board[i] is not Permanent { IsPresentOnBattlefield: true, Definition.Faces: [var face] }) continue;
+            foreach (var ability in face.Abilities)
+                if (ability is ActivatedAbilityDef activation && IsGroup(activation.Effect)) return true;
+        }
+        return false;
+    }
+
+    internal static bool HasWorthwhileMode(GameContext game, ICard card, SpellDefinition? definition = null)
+    {
+        definition ??= game.SpellDefinitions?.Invoke(card, game.Self);
+        if (definition is null) return false;
+        if (IsGroup(definition.Effect)) return !HoldsSpell(game, card, definition);
+        if (definition.Effect is not EffectDef.Modal modal) return false;
+        for (var i = 0; i < modal.Modes.Count; i++)
+            if (IsGroup(modal.Modes[i].Effect) && !HoldsSpell(game, card, definition.OfMode(i))) return true;
+        return false;
+    }
+
     internal static bool HoldsSpell(GameContext game, ICard card, SpellDefinition definition) =>
         definition.Effect is EffectDef.Tap tap && IsGroup(tap)
         && Worth(game, tap, CurrentCharacteristics.HasType(card, CardType.Sorcery), slot =>
@@ -76,7 +110,8 @@ internal static class GroupTapPolicy
         var effects = self.Game?.Services.Effects;
         if (attacking && game.CurrentPhase != StepStateType.DeclareAttackers
             && !self.Zones.Battlefield.CardsView.OfType<Permanent>()
-                .Any(p => CombatDeclarationRules.AttackerReason(p, self, effects) is null)) return 0;
+                .Any(p => CombatDeclarationRules.AttackerReason(p, self, effects) is null
+                    && (only is not null && only != self || !group.Includes(p, relativeTo)))) return 0;
 
         var worth = 0.0;
         foreach (var player in game.AllPlayers)

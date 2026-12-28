@@ -65,7 +65,7 @@ public sealed class ModalSpellInAGameTests
             foreach (var name in Hand) game.Place(player, name, ZoneType.Hand);
         }
         if (EmbeddedCardRepository.Shared.GetByName(card)!.OracleText!.Contains("all Spirits", StringComparison.Ordinal))
-            foreach (var player in game.Players) game.Place(player, "Cloud Spirit");
+            foreach (var player in game.Players) game.Place(player, "Drogskol Shieldmate");
 
         if (several)
         {

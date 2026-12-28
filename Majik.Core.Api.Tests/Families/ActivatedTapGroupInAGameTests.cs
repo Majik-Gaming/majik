@@ -48,6 +48,7 @@ public sealed class ActivatedTapGroupInAGameTests
     {
         using var game = new TestGame(carol: new(), dave: new());
         var source = game.Place(game.Bob, "Dawnglare Invoker", ZoneType.Hand);
+        game.SetTurn(game.Bob);
         game.AddMana(game.Bob, "2W");
         Assert.True(await game.CastAsync(game.Bob, source));
         await game.ResolveAsync();
@@ -111,6 +112,7 @@ public sealed class ActivatedTapGroupInAGameTests
 public sealed class ActivatedTapGroupProof : WholeLineProof<ActivatedTapGroupFamily>
 {
     private const string Fixture = "Tap Group Fixture";
+    public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
     protected override CardEntity Host(LineReading node) => new() { Name = Fixture, TypeLine = "Artifact" };
 
     public override void Arrange(LineReading node, Scene scene)

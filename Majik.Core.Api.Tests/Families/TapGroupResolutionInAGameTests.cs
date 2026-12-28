@@ -3,6 +3,7 @@ using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Game;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -54,10 +55,32 @@ public sealed class TapGroupResolutionInAGameTests
         Assert.All(board, permanent => Assert.True(permanent.IsTapped));
     }
 
+    [Fact]
+    public async Task APhasedCreatureKeepsItsIdentityAndIsNotInTheGroup()
+    {
+        using var game = new TestGame();
+        var phased = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var other = (Permanent)game.Place(game.Bob, "Runeclaw Bear");
+        var identity = phased.Ref;
+        var spell = Spell(game, "Tap all creatures your opponents control.");
+        game.AddMana(game.Alice, "U");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        using (game.Game.EnterScope()) PhaseGroups.Apply([phased], []);
+        var taps = game.Record<PermanentTappedEvent>();
+        await game.ResolveAsync();
+        using (game.Game.EnterScope()) PhaseGroups.Apply([], [phased]);
+
+        Assert.Equal(identity, phased.Ref);
+        Assert.False(phased.IsTapped);
+        Assert.Same(other, Assert.Single(taps).Permanent);
+    }
+
     private static Card Spell(TestGame game, string text)
     {
-        var row = new CardEntity { Name = "Tap Fixture", TypeLine = "Instant", ManaCost = "{U}", OracleText = text };
-        var definition = Assert.IsType<GeneratedCard>(DefinitionGenerator.Generate(row).Card).Definition;
+        var row = new CardEntity { Name = "Tap Fixture", TypeLine = "Instant", ManaCost = "{U}", Layout = "normal", OracleText = text };
+        var result = DefinitionGenerator.Generate(row);
+        Assert.True(result.Card is not null, string.Join("; ", result.Refusals));
+        var definition = result.Card!.Definition;
         return (Card)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
     }
 }
