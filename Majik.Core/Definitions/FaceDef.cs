@@ -1,3 +1,5 @@
+using Majik.Core.Definitions.Metadata;
+
 namespace Majik.Core.Definitions;
 
 /// <summary>
@@ -35,6 +37,7 @@ public sealed record FaceDef : IDefinitionData
 
     public SpellDef? Spell { get; }
 
+    [DefinitionDerived("The constructor compiles the battlefield statics from Abilities.")]
     internal EntryStaticAbilities EntryStatics { get; }
 
     // The derived layer data is cached on the face and adds nothing to its identity.
