@@ -113,7 +113,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     public Player? SourceController() =>
         this is not DelayedTriggeredAbility
-        && Source is Permanent { Zone: ZoneType.Battlefield, Controller: { } c } ? c : null;
+        && Source is Permanent { IsPresentOnBattlefield: true, Controller: { } c } ? c : null;
     /// <summary>CR 603.3a, 109.4. "You" at trigger time: the controller in the
     /// game state the condition reads. A card in a graveyard has only an owner.</summary>
     internal Player? ControllerNow() => _readingSource?.Controller
@@ -1211,6 +1211,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     public void SetChosenDamageDivision(IReadOnlyList<Game.DamageAllocation>? chosen) =>
         _chosenDamageDivision = chosen;
 
+    // CR 113.6, 702.26b. A registration can stay in its zone while its source cannot trigger.
+    internal static bool ActiveInSourceZone(ITriggeredAbility ability, ICard card) =>
+        card is not Permanent { IsPhasedOut: true } && ability.ActiveZones.Contains(card.Zone);
+
     public bool IsTriggered(GameEvent e) => IsTriggered(e, null);
 
     internal bool IsTriggered(GameEvent e, TriggerSourceAtMove? source) => IsTriggered(e, source, out _);
@@ -1223,7 +1227,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             return false;
         if (source is null)
         {
-            if (Source is ICard card && !ActiveZones.Contains(card.Zone) && LookedBackAtDeparture(e, card) is null)
+            if (Source is ICard card && !ActiveInSourceZone(this, card) && this is not DelayedTriggeredAbility
+                && (card is Permanent { IsPhasedOut: true } || LookedBackAtDeparture(e, card) is null))
                 return false;
             if (!IsActiveFace()) return false;
         }

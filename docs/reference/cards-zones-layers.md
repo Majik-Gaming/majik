@@ -113,6 +113,10 @@ Ordinary battlefield reads use `CardsView`, `GetCards`, `Count` and `ContainsCar
 
 The status belongs to the current permanent. It carries the controller's stable ID at phase-out and, for an indirect phase-out, the direct root's `ObjectRef` (CR 110.5, 400.7, 502.1, 702.26a, 702.26g–i). A fork supplies its own objects for both IDs. Setting the status leaves the object in its holder without a move or an entry or departure announcement. The zone reuses its ordinary list when there are no phased-out permanents and builds a cached visible view when there are.
 
+Phasing out removes the permanent from combat (CR 506.4, 702.26b). Attackers stay blocked if their blockers phase out, and an attacker whose planeswalker or battle phases out keeps attacking without a target (CR 506.4c, 509.1h). A permanent that phases back in during that combat does not regain its old role. Its combat record is kept until then, so an ability still on the stack knows what the absent creature was attacking (CR 608.2h).
+
+Triggered abilities keep their registration and per-turn history while their source is phased out. Ordinary triggers, including triggered mana abilities, check the source's presence when the event happens, and state triggers whenever the state is checked (CR 603.8). The phase-out event matches against the board before the transition (CR 603.10b). The phase-in event matches afterward. Pending abilities keep their controller and resolve independently of the source (CR 113.7a, 603.3a). A one-shot delayed ability still uses its scheduled occurrence and skips any named objects that are phased out when it resolves (CR 603.7b-c).
+
 ## Battles and protectors
 
 Rule 310 gives Battles their printed defense through `EntryCounters` and their
