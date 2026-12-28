@@ -13,10 +13,12 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class EchoReplayInAGameTests
 {
     [Theory]
-    [InlineData(-1)]
-    [InlineData(0)]
-    [InlineData(2)]
-    public async Task AnOpenEchoOfferRestoresWithTheSamePayerAndPrice(int leavingSeat)
+    [InlineData(-1, false)]
+    [InlineData(0, false)]
+    [InlineData(2, false)]
+    [InlineData(0, true)]
+    [InlineData(2, true)]
+    public async Task AnOpenEchoOfferRestoresWithTheSamePayerAndPrice(int leavingSeat, bool choosingMana)
     {
         const int seed = 70230;
         static GameFacade Setup() => LiveTable.Create(
@@ -33,6 +35,12 @@ public sealed class EchoReplayInAGameTests
             waiting = await Next(livePrompts);
         }
         Assert.Contains("sacrifice Mogg War Marshal", waiting.YesNoView.Question);
+        if (choosingMana)
+        {
+            await live.SubmitAsync(new ChooseYesNoCommand(true) { PlayerId = waiting.PlayerId });
+            waiting = await Next(livePrompts);
+            Assert.Equal("{1}{R}", waiting.ManaPayment?.TotalCost);
+        }
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
@@ -40,7 +48,8 @@ public sealed class EchoReplayInAGameTests
             facade => facade.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         var restored = await Next(replayPrompts);
         while (replayPrompts.Reader.TryRead(out var later)) restored = later;
-        Assert.Equal(waiting.YesNoView.Question, restored.YesNoView?.Question);
+        Assert.Equal(waiting.YesNoView?.Question, restored.YesNoView?.Question);
+        Assert.Equal(waiting.ManaPayment?.RemainingCost, restored.ManaPayment?.RemainingCost);
         Assert.Equal(waiting.PlayerId, restored.PlayerId);
         if (leavingSeat >= 0)
         {
@@ -55,11 +64,13 @@ public sealed class EchoReplayInAGameTests
                 return;
             }
         }
-        await live.SubmitAsync(new ChooseYesNoCommand(false) { PlayerId = waiting.PlayerId });
-        await replay.SubmitAsync(new ChooseYesNoCommand(false) { PlayerId = restored.PlayerId });
+        GameCommand answer = choosingMana ? new ChooseManaCommand([]) : new ChooseYesNoCommand(false);
+        await live.SubmitAsync(answer with { PlayerId = waiting.PlayerId });
+        await replay.SubmitAsync(answer with { PlayerId = restored.PlayerId });
         await AfterOffer(livePrompts);
         await AfterOffer(replayPrompts);
-        Assert.Contains(replay.Alice.Zones.Graveyard.CardsView, card => card.Name == "Mogg War Marshal");
+        var destination = choosingMana ? replay.Alice.Zones.Battlefield.CardsView : replay.Alice.Zones.Graveyard.CardsView;
+        Assert.Contains(destination, card => card.Name == "Mogg War Marshal");
         Assert.Equal(Fingerprint(live), Fingerprint(replay));
     }
 
@@ -68,7 +79,7 @@ public sealed class EchoReplayInAGameTests
 
     private static async Task AfterOffer(Channel<PromptDto> prompts)
     {
-        while ((await Next(prompts)).YesNoView is not null) { }
+        while (await Next(prompts) is { YesNoView: not null } or { ManaPayment: not null }) { }
     }
 
     private static string Fingerprint(GameFacade facade) =>
