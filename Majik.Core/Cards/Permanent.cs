@@ -28,7 +28,7 @@ public class Permanent : Card
     internal PermanentState LiveState => State;
 
     /// <summary>CR 110.5, 702.26b-d. A status of this battlefield object.</summary>
-    internal bool IsPhasedOut => Phasing is not null;
+    internal bool IsPhasedOut => ExistingPermanentState is { IsPhasedOut: true };
 
     internal PhasedStatus? Phasing => ExistingPermanentState?.Phasing;
 

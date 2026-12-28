@@ -1,0 +1,27 @@
+namespace Majik.Core.Zones
+{
+    public enum ZoneType { None, Battlefield, Stack }
+    public record Zone(ZoneType Type);
+}
+namespace Majik.Core.Cards
+{
+    using Majik.Core.Zones;
+    public interface ICard { ZoneType Zone { get; } }
+    public record Card(ZoneType Zone) : ICard;
+    public record Permanent(ZoneType Zone, bool IsToken) : Card(Zone);
+    public record ObjectSnapshot(ZoneType Zone);
+    public record Move(Card Card, ZoneType From, ZoneType To);
+}
+namespace Majik.Core.Targeting
+{
+    public record ZoneSelector(Majik.Core.Zones.ZoneType Zone);
+}
+namespace Majik.Core.Primitives
+{
+    using Majik.Core.Cards;
+    using System.Threading.Tasks;
+    public static class Fx
+    {
+        public static ValueTask<bool> SacrificeIfYouControlAsync(ICard permanent, object player, object context) => default;
+    }
+}
