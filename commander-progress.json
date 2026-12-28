@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "b589574d4cdd18078e460b871872426525e50fe5",
-    "measured": "2026-12-28T08:20Z",
+    "revision": "0c38ae373d121541dc8e227e9a75ba2ce8c23a89",
+    "measured": "2026-12-28T08:56Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1266,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"b589574d4cdd18078e460b871872426525e50fe5","measured":"2026-12-28T08:20Z","count":13,"names":["Arms Race","Chimil, the Inner Sun","Commander William Riker","Data, Exploring Humanity","Etali's Favor","Geological Appraiser","Incandescent Soulstoke","Meek Attack","Planebound Accomplice","Primordial Gnawer","Princess Irulan Corrino","Sky Crier","U.S.S. Discovery, at Black Alert"],"currentDeckCount":0}
+  "beingChecked": {"revision":"0c38ae373d121541dc8e227e9a75ba2ce8c23a89","measured":"2026-12-28T08:56Z","count":20,"names":["Arms Race","Child of Alara","Chimil, the Inner Sun","Commander William Riker","Data, Exploring Humanity","Etali's Favor","False Prophet","Geological Appraiser","Incandescent Soulstoke","Meek Attack","Novablast Wurm","Planebound Accomplice","Primordial Gnawer","Princess Irulan Corrino","Serenity","Sky Crier","Sunblast Angel","U.S.S. Discovery, at Black Alert","U.S.S. Enterprise-E, Sovereign","Worldgorger Dragon"],"currentDeckCount":0}
 }
