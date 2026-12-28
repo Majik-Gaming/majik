@@ -20,7 +20,7 @@ public static partial class CustodiSoulcaller
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{1}{W}{W}", 1, 2)
         .WithSubtypes(CardSubtype.Human, CardSubtype.Cleric)
         .WithKeyword("Melee")
-        .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf(),
+        .WithAbility(new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"),
             new EffectDef.ReturnFromGraveyard(new Affected.Target(0), new ReturnTo.Battlefield()),
             Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(new GraveyardManaValueSelector(
                 new ZoneSelector(ZoneType.Graveyard, ObjectFilter.OwnedByYou & ObjectFilter.Is(CardType.Creature)),

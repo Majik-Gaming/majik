@@ -1,6 +1,10 @@
 using Majik.Bot;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Stack;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
@@ -19,6 +23,19 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper output)
 {
     private const string Julian = "Julian Bashir, Frontier Doctor";
+
+    [Fact]
+    public async Task TheAnnouncedEntryRoundTripsThroughTheTriggerProof()
+    {
+        var card = Assert.IsType<CardEntity>(EmbeddedCardRepository.Shared.GetByName("Dune Drifter"));
+        var family = new TriggeredLineFamily();
+        var reading = Assert.Single(PrintedLines.Of(card).Select(line => family.Read(card, line)).OfType<LineReading>());
+        var proof = ProofRunner.For(new TriggeredLineProof());
+        await proof.Baseline(reading);
+        Assert.True(await proof.KillsLineRemoval(reading));
+        foreach (var mutation in proof.Mutations(reading).Cast<LineReading>())
+            Assert.True(await proof.Kills(reading, mutation), mutation.Parameters);
+    }
 
     [Theory]
     [InlineData(false)]
@@ -39,6 +56,32 @@ public sealed partial class LiveGraveyardBoundInAGameTests(ITestOutputHelper out
         Assert.Same(small, Assert.Single(request.LegalCandidates));
         Assert.Equal(ZoneType.Battlefield, small.Zone);
         Assert.Equal(ZoneType.Graveyard, large.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnforgivingOneRecountsModifiedCreaturesAfterTheSourceLeaves(bool fourSeats)
+    {
+        using var game = NewGame(fourSeats);
+        var you = game.Alice;
+        var source = Assert.IsAssignableFrom<Permanent>(game.Place(you, "Unforgiving One"));
+        source.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var target = game.Place(you, "Savannah Lions", ZoneType.Graveyard);
+        game.Script(you).QueueTargets([target]);
+        game.Script(you).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            Assert.Single(game.Services.Stack.OnStack());
+            ScenarioKit.Leave(game, source, ZoneType.Exile);
+            return PriorityAction.Pass;
+        });
+        Attack(game, source);
+
+        await game.RunTurnAsync(you);
+
+        Assert.Same(target, Assert.Single(Assert.Single(game.Script(you).TargetRequestsSeen).LegalCandidates));
+        Assert.Equal(ZoneType.Exile, source.Zone);
+        Assert.Equal(ZoneType.Graveyard, target.Zone);
     }
 
     [Theory]

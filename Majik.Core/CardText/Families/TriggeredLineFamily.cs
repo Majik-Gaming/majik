@@ -531,7 +531,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
         return host;
     }
 
-    private static CardEntity HostWithCastX(CardEntity host) =>
+    internal static CardEntity HostWithCastX(CardEntity host) =>
         new() { Name = host.Name, TypeLine = host.TypeLine, ManaCost = "{X}" };
 
     private static CardEntity NewHost(string? self)

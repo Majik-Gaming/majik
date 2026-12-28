@@ -21,6 +21,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
 {
+    private const string ModifiedCount = "the number of modified creatures you control";
+
     // The cards the words are read on. The first of a kind is what is chosen: it changes nothing but the zone it is in.
     private static readonly string[] Stock =
     [
@@ -63,7 +65,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
         var bearer = source();
         var origin = bearer?.Ref;
         if (amount == "the amount of life you gained this turn") LifeGainEventGame.Gain(game, you, 3);
-        if (amount == "the number of modified creatures you control") bearer?.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        if (amount == ModifiedCount) bearer?.Counters.Add(CounterType.PlusOnePlusOne, 1);
         var hits = amount == "the amount of damage this creature dealt to that player" ? game.Record<CombatDamageDealtEvent>() : null;
         var picks = subject.StartsWith("up to two ", StringComparison.Ordinal) ? 2 : 1;
         var to = match.Groups["to"].Value;
@@ -77,7 +79,7 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
             {
                 "the amount of life you gained this turn" => you.LifeGainedThisTurn,
                 "the number of players you attacked this combat" => CombatStatus.Of(you)?.OpponentsAttackedBy(you).Count,
-                "the number of modified creatures you control" => CountModified(you),
+                ModifiedCount => CountModified(you),
                 "the amount of damage this creature dealt to that player" => hits!.Last(hit => hit.Source == bearer).Amount,
                 "" => GraveyardReturnSpellGame.AnnouncesX(subject) ? 0 : null,
                 _ when bearer is { IsPresentOnBattlefield: true } && bearer.Ref == origin => bearer.GetEffectivePower(),
@@ -95,7 +97,9 @@ internal sealed partial class GraveyardReturnEffectGame : TriggeredEffectGame
                 expected.Add(own);
             Assert.NotEmpty(expected);
             Assert.True(expected.ToHashSet().SetEquals(request.LegalCandidates.Cast<Card>()), $"offered [{string.Join(", ", request.LegalCandidates.Cast<Card>().Select(c => c.Name + (ReferenceEquals(c, source()) ? "*" : "")))}] for [{string.Join(", ", expected.Select(c => c.Name + (ReferenceEquals(c, source()) ? "*" : "")))}]");
-            var taken = expected.Take(picks).ToArray();
+            // The source might leave before resolution. Keep this game on the path where the return still happens.
+            IEnumerable<Card> ranked = amount == ModifiedCount ? expected.OrderBy(CurrentCharacteristics.ManaValue) : expected;
+            var taken = ranked.Take(picks).ToArray();
             chosen.AddRange(taken);
             return [.. taken];
         };

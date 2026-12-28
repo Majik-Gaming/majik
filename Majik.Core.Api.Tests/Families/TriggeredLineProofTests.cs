@@ -65,9 +65,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
                 OracleText = kicker.RecordText + "\n" + Family.TryRender(node),
             };
         }
-        var host = TriggeredLineFamily.Frame(node)?.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
+        var frame = TriggeredLineFamily.Frame(node);
+        var host = frame?.When is TriggerDef.PlayerAttacks { AgainstEnchantedPlayer: true }
             ? new CardEntity { Name = "Source", TypeLine = "Enchantment — Aura" }
             : TriggeredLineFamily.Host(node.Self);
+        if (frame is not null && ReturnFromGraveyardRow.ReadsCastX(frame))
+            host = TriggeredLineFamily.HostWithCastX(host);
         host.OracleText = Family.TryRender(node)?.Replace(" • ", "\n• ", StringComparison.Ordinal);
         return host;
     }

@@ -69,12 +69,12 @@ internal static class CombatSearch
             // The return policy scores two points per mana value. Combat score weighs the power of a creature gained or lost.
             if (gain > 0) (returns ??= []).Add(attacker, gain / 2d * weights.BoardPower);
         }
-        var usable = pump is null ? eligible.Where(static c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
+        var usable = pump is null ? eligible.Where(c => c.CombatDamagePower() > 0).ToList() : eligible.ToList();
         if (returns is not null && pump is null)
             foreach (var creature in returns.Keys)
                 if (creature.CombatDamagePower() <= 0) usable.Add(creature);
         if (usable.Count > TopKAttackers)
-            usable = returns is null ? usable.OrderByDescending(static c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
+            usable = returns is null ? usable.OrderByDescending(c => c.CombatDamagePower()).Take(TopKAttackers).ToList()
                 : TopRewardingAttackers(usable, returns);
 
         // CR 509.1b — tapped creatures can't block (attacker-independent part
