@@ -11,6 +11,7 @@ using Xunit;
 
 namespace Majik.Core.Tests.Definitions;
 
+[Trait("Category", "Guard")]
 public sealed class DefinitionTextTests
 {
     private const string Header = """{"version":1,"classKey":"TestCard","name":"Test Card","definition":""";
