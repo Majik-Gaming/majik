@@ -1,0 +1,7 @@
+card	line	proved by	text
+S.S. Botany Bay	hash	fedf4379c41d46d8	
+S.S. Botany Bay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact — Spacecraft 3/5
+S.S. Botany Bay	1	family:activated-each-player-exiles(opponents;{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.)	{T}: Each opponent exiles a card from their graveyard. You may exile a card from your graveyard.
+S.S. Botany Bay	2	family:station()	Station
+S.S. Botany Bay	3	family:station-symbol(8|3/5|1|family:combat-keyword(flying))	8+ | Flying
+S.S. Botany Bay	4	LinkedCreatureReturnInAGameTests.TheWholeShipStoresAndReturnsItsCreatures, family:station-symbol(8|-|0|family:triggered(watched-event;Whenever ~ deals combat damage to a player^ return each creature card you own exiled with it to the battlefield.))	Whenever S.S. Botany Bay deals combat damage to a player, return each creature card you own exiled with it to the battlefield.

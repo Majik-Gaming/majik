@@ -37,7 +37,7 @@ public static class AttackRewardPolicy
             for (var i = 0; i < declaration.Eligible.Count; i++)
             {
                 var source = declaration.Eligible[i];
-                if (!HasHitCounters(source)) continue;
+                if (!HasHitReward(source)) continue;
                 foreach (var defender in declaration.DefendersFor(source, declaration.Defenders).OfType<Player>())
                 {
                     var worth = OnOpenHit(source, defender);
@@ -50,28 +50,38 @@ public static class AttackRewardPolicy
         return rewards;
     }
 
-    private static bool HasHitCounters(Permanent attacker)
+    private static bool HasHitReward(Permanent attacker)
     {
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return false;
         for (var i = 0; i < triggers.Count; i++)
-            if (HitCount(triggers[i], attacker) is not null) return true;
+        {
+            var trigger = triggers[i];
+            if (HitCount(trigger, attacker) is not null
+                || ReferenceEquals(trigger.Source, attacker) && LinkedGraveyardExilePolicy.LinkedReturn(trigger) is not null)
+                return true;
+        }
         return false;
     }
 
-    /// <summary>Value the counters from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
+    /// <summary>Value the rewards from a hit that the public battlefield cannot block (CR 510.2, 608.2h).</summary>
     public static double OnOpenHit(Permanent attacker, Player defender)
     {
         if (attacker.Controller?.Game?.Services.Triggers.CombatForecastTriggers is not { Count: > 0 } triggers) return 0;
         var counters = 0;
+        double linkedReturn = 0;
         for (var i = 0; i < triggers.Count; i++)
         {
             var trigger = triggers[i];
-            if (HitCount(trigger, attacker) is { } count && trigger.IsActiveFace()
-                && attacker.EffectiveAbilities.Contains(trigger))
-                counters += count.Measure(attacker, attacker.Ref, defender);
+            if (!ReferenceEquals(trigger.Source, attacker)) continue;
+            var count = HitCount(trigger, attacker);
+            var linked = LinkedGraveyardExilePolicy.LinkedReturn(trigger);
+            if ((count is null && linked is null) || !trigger.IsActiveFace()
+                || !attacker.EffectiveAbilities.Contains(trigger)) continue;
+            if (count is not null) counters += count.Measure(attacker, attacker.Ref, defender);
+            if (linked is not null) linkedReturn += LinkedGraveyardExilePolicy.HitReward(attacker, trigger, linked);
         }
 
-        if (counters == 0) return 0;
+        if (counters == 0 && linkedReturn == 0) return 0;
         var damage = attacker.CombatDamagePower();
         if (damage <= 0 || defender.Replacements?.Lessens(
                 new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) == true) return 0;
@@ -80,7 +90,7 @@ public static class AttackRewardPolicy
         foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
             if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return 0;
 
-        return counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
+        return linkedReturn + counters * CreatureSacrificeActivationPolicy.CounterBonus * (CombatAbilities.HasDoubleStrike(attacker) ? 2d : 1d);
     }
 
     private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>

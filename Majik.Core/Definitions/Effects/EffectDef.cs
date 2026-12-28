@@ -40,6 +40,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this effect records what it exiles (CR 607.2a).</summary>
     internal virtual bool RecordsExile => false;
 
+    /// <summary>Whether this effect reads the cards the other line of its face exiled (CR 607.2a).</summary>
+    internal virtual bool ReadsExiled => false;
+
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
 

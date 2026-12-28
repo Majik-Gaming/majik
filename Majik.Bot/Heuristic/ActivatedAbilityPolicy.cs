@@ -124,6 +124,9 @@ public static class ActivatedAbilityPolicy
         if (!AtOpponentsEndStep(ctx, self) && IsCardSelectionManaSink(ability, self))
             return 0;
 
+        if (LinkedGraveyardExilePolicy.Worth(ability, ctx) is { } linkedExile)
+            return linkedExile ? weights.Tempo : 0;
+
         if (TreasureExileActivationPolicy.Worth(ability, ctx) is { } exile)
             return exile ? weights.Tempo : 0;
 

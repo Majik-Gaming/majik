@@ -13,6 +13,8 @@ public abstract partial record EffectDef
     /// battlefield by the time the ability resolves reads its own cards (CR 608.2h).</summary>
     public sealed record ReturnExiledToHand : EffectDef
     {
+        internal override bool ReadsExiled => true;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             if (context.Source is not { } source) return;

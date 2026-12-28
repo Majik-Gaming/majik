@@ -55,7 +55,7 @@ public sealed class LeavesReturnExiledFamily : WholeLineFamily, IAbilitySourceWr
     {
         TriggeredAbilityDef { When: TriggerDef.LeavesSelf, Effect: EffectDef.ReturnExiledToHand, Targets.Count: 0 }
             => Written(nameof(EffectDef.ReturnExiledToHand)),
-        TriggeredAbilityDef { When: TriggerDef.LeavesSelf, Effect: EffectDef.ReturnExiledToBattlefield, Targets.Count: 0 }
+        TriggeredAbilityDef { When: TriggerDef.LeavesSelf, Effect: EffectDef.ReturnExiledToBattlefield { RequiredType: null, OwnedByController: false }, Targets.Count: 0 }
             => Written(nameof(EffectDef.ReturnExiledToBattlefield)),
         _ => null,
     };
