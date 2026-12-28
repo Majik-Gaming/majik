@@ -22,19 +22,24 @@ internal sealed class GoadThenPhaseOutEffectGame : TriggeredEffectGame
         ? new(trigger, "target creature you don't control", 0, 0, [], null, 0, []) { Own = this, OwnWords = effect }
         : null;
 
-    internal override bool ChangesUnnamed(Permanent permanent)
-    {
-        if (!permanent.IsPhasedOut || !permanent.Abilities.OfType<TriggeredAbility>().Any(ability =>
-            ability.DefinedEffect is EffectDef.Instructions { Steps: [EffectDef.Goad, EffectDef.PutCounters, EffectDef.PhaseOut] })) return false;
-        // Once only: a source that is away does not trigger again before it is back.
-        Assert.Equal(1, permanent.Counters.Count(CounterType.PlusOnePlusOne));
-        return true;
-    }
+    internal override bool ChangesUnnamed(Permanent permanent) => permanent.IsPhasedOut && IsSource(permanent);
+
+    private static bool IsSource(Permanent permanent) => permanent.Abilities.OfType<TriggeredAbility>().Any(ability =>
+        ability.DefinedEffect is EffectDef.Instructions { Steps: [EffectDef.Goad, EffectDef.PutCounters, EffectDef.PhaseOut] });
 
     internal override void Check(TestGame game, Player you, TriggeredWords words, IReadOnlyCollection<Permanent> named,
         Snapshot was, Snapshot now, int firings)
     {
         SameSeats(was, now);
         Assert.Equal(firings > 0, game.Game.IsGoadedBy(you, Assert.Single(named)));
+        // Once only: a source that is away does not trigger again before it is back. CR 614.1a: a doubler places two.
+        var grown = firings == 0 ? 0 : words.Doubler == you ? 2 : 1;
+        // A source that left before the ability resolved is on no battlefield.
+        foreach (var source in game.Players.SelectMany(seat => seat.Zones.Battlefield.RetainedCardsView)
+            .OfType<Permanent>().Where(IsSource))
+        {
+            Assert.Equal(firings > 0, source.IsPhasedOut);
+            Assert.Equal(grown, source.Counters.Count(CounterType.PlusOnePlusOne));
+        }
     }
 }
