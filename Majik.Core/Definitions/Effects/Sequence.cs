@@ -185,6 +185,8 @@ public abstract partial record EffectDef
         {
         }
 
+        internal override double OpenHitReward => Steps.Sum(step => step.OpenHitReward);
+
         /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
         /// ends a paragraph.</summary>
         [DefinitionDerived("Each join is carried by the step after it.")]

@@ -111,9 +111,8 @@ public sealed class StaticBaseAndTypeDependencyInAGameTests
             // Crew adds only a card type (CR 702.122a). The others set a base in 7b.
             var crewed = animation is null && station is null;
             var groupSize = crewed || !groupFirst ? Size(group, target) : null;
-            // This anthem includes the Cube itself once it becomes a creature (CR 613.4c).
-            var bonus = name == "Class-4 Tactical Cube" ? 1 : 0;
-            Stats(target).Should().Be(((groupSize ?? powerBox) + bonus, (groupSize ?? toughnessBox) + bonus));
+            var (powerBonus, toughnessBonus) = StationSymbolBonuses.For(game, target, target);
+            Stats(target).Should().Be(((groupSize ?? powerBox) + powerBonus, (groupSize ?? toughnessBox) + toughnessBonus));
 
             if (station is not null) target.Counters.Remove(CounterType.Charge);
             else game.Services.Effects.ExpireEndOfTurn();

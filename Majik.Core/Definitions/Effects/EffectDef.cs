@@ -122,6 +122,9 @@ public abstract partial record EffectDef : IDefinitionData
 
     internal virtual (CreateTokenCopies Copies, bool Exiles)? DescribeTokenCopies() => null;
 
+    /// <summary>The bot value of a fixed reward for an open combat hit, or zero when the reward is not forecast.</summary>
+    internal virtual double OpenHitReward => 0;
+
     /// <summary>The group this takes off the battlefield, sized by X; null when X sizes none.</summary>
     public virtual XGroup? DescribeXGroup() => null;
 
