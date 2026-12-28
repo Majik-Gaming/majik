@@ -79,8 +79,7 @@ public abstract record CostSpellFilter
     internal sealed record Historic : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>
-            CurrentCharacteristics.HasType(spell, CardType.Artifact) || CurrentCharacteristics.HasSubtype(spell, CardSubtype.Saga)
-            || CurrentCharacteristics.HasSupertype(spell, CardSupertype.Legendary);
+            HistoricCharacteristics.Matches(spell);
     }
 
     // CR 110.4a. "A permanent card": one with a permanent type.

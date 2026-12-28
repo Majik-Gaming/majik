@@ -63,6 +63,7 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
     private static ObjectFilter? Alternative(string word)
     {
         if (Types.TryGetValue(word, out var type)) return ObjectFilter.Is(type);
+        if (word == HistoricNoun.Word + " permanent") return ObjectFilter.Historic;
         if (word == "token") return ObjectFilter.Token;
         if (word == "nontoken creature") return ObjectFilter.Is(CardType.Creature) & !ObjectFilter.Token;
         if (word == "nonland permanent") return !ObjectFilter.Is(CardType.Land);
@@ -92,6 +93,7 @@ public sealed partial class PermanentNounFamily : INodeFamily<ObjectFilter>
         ObjectFilter.HasCardType t => [t.Type.ToString().ToLowerInvariant()],
         ObjectFilter.HasCardSubtype s => [s.Subtype.ToString()],
         ObjectFilter.IsAToken => ["token"],
+        ObjectFilter.IsHistoricObject => [HistoricNoun.Word + " permanent"],
         ObjectFilter.And { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.Not { A: ObjectFilter.IsAToken } }
             => ["nontoken creature"],
         ObjectFilter.Not { A: ObjectFilter.HasCardType { Type: CardType.Land } } => ["nonland permanent"],

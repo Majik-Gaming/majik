@@ -611,6 +611,9 @@ internal static partial class TriggeredLineGames
         if (Take(@"\b(other|another)\b")) ok &= !ReferenceEquals(p, source);
         if (Take(@"\battacking\b")) ok &= attackers.Contains(p);
         if (Take(@"\bartifact (?=creatures?\b)")) ok &= p.HasType(CardType.Artifact);
+        if (Take(@"\bhistoric\b"))
+            ok &= p.GetEffectiveSupertypes().Contains(CardSupertype.Legendary)
+                || CurrentCharacteristics.HasType(p, CardType.Artifact) || p.GetEffectiveSubtypes().Contains(CardSubtype.Saga);
         if (Take(@"\blegendary\b")) ok &= p.HasEffectiveSupertype(CardSupertype.Legendary);
         if (Regex.Match(rest, @"\b(white|blue|black|red|green) or (white|blue|black|red|green)\b") is { Success: true } hues)
         {

@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -32,6 +34,31 @@ public sealed class SpellOnTheStackTargetsInAGameTests
         (await (legal ? game.CastAsync(game.Alice, card, spell) : game.CastAsync(game.Alice, card))).Should().Be(legal, $"{counter} at {spell.Card.Name}");
         await game.ResolveAsync();
         card.Zone.Should().Be(legal ? ZoneType.Graveyard : ZoneType.Hand);
+    }
+
+    [Theory]
+    [InlineData("Sol Ring", "{1}", true)]
+    [InlineData("Isamaru, Hound of Konda", "{W}", true)]
+    [InlineData("Fixture Saga", "{1}", true)]
+    [InlineData("Grizzly Bears", "{1}{G}", false)]
+    public async Task TheStackTargetReadsArtifactLegendaryAndSaga(string name, string mana, bool historic)
+    {
+        using var game = Seats(2);
+        game.SetTurn(game.Bob);
+        var card = name == "Fixture Saga"
+            ? game.Place(game.Bob, DefinitionBuild.Build(CardDefinition.Enchantment(name, mana)
+                .WithSubtype(CardSubtype.Saga).Build(), game.Bob), ZoneType.Hand)
+            : game.Place(game.Bob, name, ZoneType.Hand);
+        var spell = await CannotBeCounteredGames.Cast(game, game.Bob, card, mana);
+        const string words = "target historic spell";
+        var spec = Assert.IsType<TargetSpec>(StackTargetPhrase.Read(words));
+        StackTargetPhrase.Print(spec).Should().Be(words);
+        var chooser = new TargetChooser(game.Alice);
+        var candidates = TargetEvaluator.Candidates(spec, game.Context(game.Alice), chooser);
+        if (historic)
+            candidates.Should().Equal(spell);
+        else
+            candidates.Should().BeEmpty();
     }
 
     // CR 716.3, 720.3b: Stomp is a red instant spell of mana value 2; its card is a creature card of mana value 3.

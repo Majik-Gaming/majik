@@ -148,9 +148,7 @@ public static class MonumentalHengeFactory
     public static bool IsHistoric(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
-        return CurrentCharacteristics.HasType(card, CardType.Artifact)
-            || CurrentCharacteristics.HasSupertype(card, CardSupertype.Legendary)
-            || CurrentCharacteristics.HasSubtype(card, CardSubtype.Saga);
+        return HistoricCharacteristics.Matches(card);
     }
 
     private static bool ControllerControlsPlains(Player controller, ICard self) =>

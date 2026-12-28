@@ -14,7 +14,7 @@ internal static class TapFacts
     internal static bool Reads(ObjectFilter filter) => filter switch
     {
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
-            or ObjectFilter.HasCardSupertype or ObjectFilter.IsAToken => true,
+            or ObjectFilter.HasCardSupertype or ObjectFilter.IsHistoricObject or ObjectFilter.IsAToken => true,
         ObjectFilter.And(var a, var b) => Reads(a) && Reads(b),
         ObjectFilter.Or(var a, var b) => Reads(a) && Reads(b),
         ObjectFilter.Not(var inner) => Reads(inner),
@@ -36,6 +36,8 @@ internal static class TapFacts
             ObjectFilter.HasCardSubtype(var type) => departed is { } old ? old.Subtypes.Contains(type) : CurrentCharacteristics.HasSubtype(permanent, type),
             ObjectFilter.HasCardSupertype(var type) => departed is { } old
                 ? old.Supertypes.Contains(type) : permanent.HasEffectiveSupertype(type),
+            ObjectFilter.IsHistoricObject => departed is { } old
+                ? HistoricCharacteristics.Matches(old) : HistoricCharacteristics.Matches(permanent),
             ObjectFilter.IsAToken => permanent.IsToken,
             ObjectFilter.And(var a, var b) => Holds(a) && Holds(b),
             ObjectFilter.Or(var a, var b) => Holds(a) || Holds(b),

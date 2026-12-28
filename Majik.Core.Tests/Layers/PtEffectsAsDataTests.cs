@@ -43,6 +43,7 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.Is(CardType.Creature),
         ObjectFilter.Is(CardSubtype.Elf),
         ObjectFilter.Is(CardSupertype.Legendary),
+        ObjectFilter.Historic,
         ObjectFilter.Is(ManaColor.Green),
         ObjectFilter.HasKeyword("Flying"),
         ObjectFilter.PermanentManaValueAtLeast(2),
@@ -165,6 +166,9 @@ public sealed class PtEffectsAsDataTests
         CopyEffects.RegisterCopy(game.Services.Effects, copied, island);
         game.Place(game.Bob, "Swamp");
 
+        var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
+        var saga = game.Place(game.Alice, new Enchantment("Saga", "{2}", subtypes: [CardSubtype.Saga]));
+        game.Services.Effects.Register(TypeEffects.AddType(theirs, CardType.Artifact));
         var capture = LegacyBoard.Capture(game.Game);
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
@@ -175,7 +179,7 @@ public sealed class PtEffectsAsDataTests
             .Should().Be(2, "the designated Elf has mana cost {1}{G}");
         DistinctControlledLandNames.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(2, "Alice's land names are Island and Plains after the copy");
-        Permanent[] permanents = [elf, other, theirs, token, source, aura];
+        Permanent[] permanents = [elf, other, theirs, token, source, aura, legend, saga];
 
         var filters = Filters(game.Bob.Ref);
         foreach (var bearer in new Permanent[] { source, elf })
@@ -192,6 +196,32 @@ public sealed class PtEffectsAsDataTests
             foreach (var quantity in Quantities)
                 LiveDefinition.Evaluate(quantity, live)
                     .Should().Be(quantity.Evaluate(data, bearer.Ref), quantity.ToString());
+        }
+    }
+
+    [Fact]
+    public void HistoricAndLegendaryAgreeWhenAnAttackerLosesAndRegainsItsSupertype()
+    {
+        using var game = new TestGame();
+        var legend = (Permanent)game.Place(game.Alice, "Isamaru, Hound of Konda");
+        var effects = game.Services.Effects;
+        LiveAttack.Declare(game.Alice, game.Bob, legend);
+        var scope = new LiveScope(legend, game.Alice, effects) { AtDeclaration = true };
+        Check(true);
+        var removes = TypeEffects.RemoveSupertype(legend, CardSupertype.Legendary);
+        effects.Register(removes);
+        Check(false);
+        effects.Unregister(removes);
+        Check(true);
+
+        void Check(bool expected)
+        {
+            LiveDefinition.Matches(ObjectFilter.Historic, scope, legend).Should().Be(expected);
+            LiveDefinition.Matches(ObjectFilter.Is(CardSupertype.Legendary), scope, legend).Should().Be(expected);
+            var capture = LegacyBoard.Capture(game.Game);
+            var view = capture.Compute();
+            ObjectFilter.Historic.Matches(new EffectScope(view, legend.Ref, game.Alice.Ref),
+                capture.Board.Find(legend.Ref)!, view[legend.Ref]).Should().Be(expected);
         }
     }
 

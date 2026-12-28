@@ -1,0 +1,4 @@
+card	line	proved by	text
+Guardians of Koilos	hash	c95431565d54e701	
+Guardians of Koilos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Construct 4/4
+Guardians of Koilos	1	family:triggered(watched-event;When ~ enters^ you may return another target historic permanent you control to its owner's hand.)	When this creature enters, you may return another target historic permanent you control to its owner's hand.
