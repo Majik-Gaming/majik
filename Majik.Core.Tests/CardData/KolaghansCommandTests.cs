@@ -21,7 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// {1}{B}{R}, four modes (return creature from graveyard / 2 damage / discard / destroy artifact).
 ///
 /// Tests exercise the EffectFactory directly with crafted
-/// <see cref="ChosenSpellParams"/> — same pattern as <see cref="CrypticCommandTests"/>.
+/// <see cref="ChosenSpellParams"/> to exercise both announced modes.
 /// </summary>
 public class KolaghansCommandTests
 {

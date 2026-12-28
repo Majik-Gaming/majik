@@ -1,5 +1,8 @@
 using Majik.Bot.Search;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -66,6 +69,35 @@ public sealed class ModalSeveralAreJudgedTests
         Assert.All(thopters, thopter => Assert.Equal(ZoneType.Graveyard, thopter.Zone));
         Assert.Equal(ZoneType.Graveyard, rival.Zone);
         Assert.Equal(ZoneType.Battlefield, own.Zone);
+    }
+
+    [Theory]
+    [InlineData("Silumgar's Command", "3UB", "Opt", "U", false, true)]
+    [InlineData("Silumgar's Command", "3UB", "Opt", "U", false, false)]
+    [InlineData("Silumgar's Command", "3UB", "Inspiration", "3U", true, true)]
+    [InlineData("Silumgar's Command", "3UB", "Inspiration", "3U", true, false)]
+    [InlineData("Cryptic Command", "1UUU", "Opt", "U", false, true)]
+    [InlineData("Cryptic Command", "1UUU", "Opt", "U", false, false)]
+    [InlineData("Cryptic Command", "1UUU", "Inspiration", "3U", true, true)]
+    [InlineData("Cryptic Command", "1UUU", "Inspiration", "3U", true, false)]
+    public async Task ADearSpellIsCounteredBeforeWhatTheOtherModesDo(string name, string cost, string foes, string mana,
+        bool counters, bool client)
+    {
+        using var game = Table(2);
+        for (var i = 0; i < 4; i++) ((Permanent)game.Place(game.Bob, "Hill Giant")).ClearSummoningSickness();
+        for (var i = 0; i < 4; i++) game.Place(game.Bob, "Forest", ZoneType.Library);
+        game.SetTurn(game.Bob, StepStateType.BeginningOfCombat);
+        var threat = game.Place(game.Bob, foes, ZoneType.Hand);
+        game.AddMana(game.Bob, mana);
+        Assert.True(await game.CastAsync(game.Bob, threat, foes == "Opt" ? [] : [game.Bob]));
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, cost);
+        game.SetAgent(game.Alice, Bot(game, client));
+        var countered = game.Record<SpellCounteredEvent>();
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+
+        Assert.Equal(counters ? 1 : 0, countered.Count);
     }
 
     [Fact]
