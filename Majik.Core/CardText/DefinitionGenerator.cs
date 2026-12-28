@@ -131,8 +131,9 @@ public static class DefinitionGenerator
         if (misfit is not null) reasons.Add(misfit);
         JoinStationSymbols(lines);
         // CR 607.2a: what one line reads, another must have recorded.
-        if (reasons.Count == 0 && ExileLinkage.IsRead(row) && !ExileLinkage.Records(lines.SelectMany(l => l.Line.Abilities)))
-            reasons.Add("a line reads the exiled card, and no line of it records one");
+        if (reasons.Count == 0 && ExileLinkage.IsRead(row)
+            && ExileLinkage.Problem(row, lines.Select(line => line.Line).ToArray()) is { } exileProblem)
+            reasons.Add(exileProblem);
 
         var className = ClassName(row.Name);
         // A factory shared by several cards still needs its type after one registration is removed.

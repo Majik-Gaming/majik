@@ -534,6 +534,9 @@ public static class BaselineAnswers
     public static async Task<ICard?> ChooseFromPileAsync(
         IPlayerAgent agent, Player chooser, IReadOnlyList<ICard> candidates, string pileLabel, bool optional, BotIntent intent, CancellationToken ct = default)
     {
+        if (intent.HasAny(BotIntent.GiveUpGraveyardCard))
+            return GraveyardExileChoicePolicy.Choose(candidates, optional, intent);
+
         candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
         if (optional && candidates.Count == 0) return null;
         // PLAN 01 (Slice C) shim — declarative PickOne, first-candidate default.
