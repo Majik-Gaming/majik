@@ -50,7 +50,7 @@ public static class CommandZoneReturn
     /// </summary>
     internal static async ValueTask<bool> AskOwnerAsync(
         Player owner, ICard commander, string question, CancellationToken ct = default,
-        Abilities.ResolutionContext? context = null, object? occurrence = null)
+        Abilities.ResolutionContext? context = null, object? occurrence = null, BotIntent intent = BotIntent.None)
     {
         ArgumentNullException.ThrowIfNull(owner);
         ArgumentNullException.ThrowIfNull(commander);
@@ -59,7 +59,7 @@ public static class CommandZoneReturn
         // The one yes/no call site. A bot answers a neutral optional choice
         // with yes: the command zone.
         var decision = new YesNo(owner, new DecisionContext(DecisionReason.May, question)
-            { SourceName = NameOf(commander), View = context?.Game?.AsSeenBy(owner) });
+            { SourceName = NameOf(commander), View = context?.Game?.AsSeenBy(owner), Intent = intent });
         return await (occurrence is null ? decisions.Ask(decision, ct)
             : Services.EntryBatch.Ask(decisions, decision, occurrence, ct)).ConfigureAwait(false);
     }
