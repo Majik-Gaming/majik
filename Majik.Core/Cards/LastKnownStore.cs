@@ -1,3 +1,5 @@
+using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
@@ -8,14 +10,52 @@ namespace Majik.Core.Cards;
 /// battlefield or the stack, or as a permanent card is exiled from a graveyard. As a turn begins, what is neither of that turn nor
 /// still referred to is dropped (<see cref="KeepOnly"/>).
 /// </summary>
-internal sealed class LastKnownStore
+internal class LastKnownStore
 {
-    private readonly Dictionary<ObjectRef, ObjectSnapshot> _snapshots = new();
+    private readonly Dictionary<ObjectRef, ObjectSnapshot> _snapshots;
 
     // Per card, the object that left last, for a caller that names none
     // (UnnamedObjectView).
-    private readonly Dictionary<Guid, ObjectSnapshot> _latestPermanent = new();
-    private readonly Dictionary<Guid, ObjectSnapshot> _latestCast = new();
+    private readonly Dictionary<Guid, ObjectSnapshot> _latestPermanent;
+    private readonly Dictionary<Guid, ObjectSnapshot> _latestCast;
+
+    internal LastKnownStore() : this(new(), new(), new()) { }
+
+    private LastKnownStore(Dictionary<ObjectRef, ObjectSnapshot> snapshots,
+        Dictionary<Guid, ObjectSnapshot> latestPermanent, Dictionary<Guid, ObjectSnapshot> latestCast) =>
+        (_snapshots, _latestPermanent, _latestCast) = (snapshots, latestPermanent, latestCast);
+
+    // CR 800.4i. Only a game with a firing that needs a departing player's battlefield adds this store, and only until
+    // the firing is gone (Game.ForgetUnreferencedObjects).
+    private sealed class WithPlayerBattlefields(LastKnownStore current)
+        : LastKnownStore(current._snapshots, current._latestPermanent, current._latestCast)
+    {
+        internal readonly Dictionary<PlayerRef, CharacteristicsView?> Views = [];
+    }
+
+    internal LastKnownStore TrackingBattlefieldOf(PlayerRef player)
+    {
+        var memory = this as WithPlayerBattlefields ?? new WithPlayerBattlefields(this);
+        memory.Views.TryAdd(player, null);
+        return memory;
+    }
+
+    internal bool TracksAnyBattlefield => this is WithPlayerBattlefields;
+
+    /// <summary>A named player whose last battlefield has not been kept yet. A player leaves once, so the first is the last.</summary>
+    internal bool AwaitsBattlefieldOf(PlayerRef player) =>
+        this is WithPlayerBattlefields memory && memory.Views.TryGetValue(player, out var kept) && kept is null;
+
+    internal void RecordBattlefieldOf(PlayerRef player, CharacteristicsView view)
+    {
+        if (AwaitsBattlefieldOf(player)) ((WithPlayerBattlefields)this).Views[player] = view;
+    }
+
+    internal LastKnownStore WithoutBattlefields() =>
+        this is WithPlayerBattlefields ? new(_snapshots, _latestPermanent, _latestCast) : this;
+
+    internal CharacteristicsView? BattlefieldOf(PlayerRef player) =>
+        this is WithPlayerBattlefields memory ? memory.Views.GetValueOrDefault(player) : null;
 
     public int Count => _snapshots.Count;
 
@@ -96,7 +136,7 @@ internal sealed class LastKnownStore
     /// its game, each of the copy's own object (<paramref name="copyOf"/>): a
     /// record of an object in no zone (a face-down permanent that died, a token
     /// that has ceased to exist) is of the copy's object for it.</summary>
-    public void CopyFrom(
+    public LastKnownStore CopyFrom(
         LastKnownStore source,
         Func<Card, Card> copyOf,
         IReadOnlyDictionary<Players.Player, Players.Player> players, Simulation.SimRebinder rebinder)
@@ -111,6 +151,12 @@ internal sealed class LastKnownStore
 
         Carry(source._latestPermanent, _latestPermanent);
         Carry(source._latestCast, _latestCast);
+
+        if (source is not WithPlayerBattlefields known) return this;
+        var memory = this as WithPlayerBattlefields ?? new WithPlayerBattlefields(this);
+        foreach (var (player, view) in known.Views)
+            memory.Views.Add(player, (CharacteristicsView?)rebinder.Rebind(view));
+        return memory;
 
         void Carry(Dictionary<Guid, ObjectSnapshot> from, Dictionary<Guid, ObjectSnapshot> into)
         {

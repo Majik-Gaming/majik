@@ -1395,7 +1395,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             .ToList();
         if (targets.Count == 0)
             return Task.FromResult(CombatPlan.None);
-        var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self) is { } rewards
+        var defender = AttackRewardPolicy.ByDefender(ctx, ctx.Self, request) is { } rewards
             ? targets.MaxBy(r => r.Score + rewards.GetValueOrDefault(r.Opponent)).Opponent
             : targets[0].Opponent;
         defender = CountedAttackPumpPolicy.SaferFocus(ctx.Self, request, defender, targets);

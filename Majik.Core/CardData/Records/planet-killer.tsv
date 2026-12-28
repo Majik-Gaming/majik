@@ -1,0 +1,6 @@
+card	line	proved by	text
+Planet Killer	hash	971a6fc6e7113fd5	
+Planet Killer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8} Artifact Creature — Construct 9/9
+Planet Killer	1	family:combat-keyword(flying;indestructible)	Flying, indestructible
+Planet Killer	2	family:attack-each-combat(this)	This creature attacks each combat if able.
+Planet Killer	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it for each land that player controls.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it for each land that player controls.
