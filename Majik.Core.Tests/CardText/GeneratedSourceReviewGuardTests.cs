@@ -198,6 +198,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectLeaves(PrintedReference: \"this creature\", Whose: player, What: filter, To: to);")]
     [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
+    [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"he\");")]
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Rally, \"it\");")]
     [InlineData("Enchantment", "new QuantityDef.SourceCounters(CounterType.Muster, \"this enchantment\");")]
     [InlineData("Artifact", "new ConditionDef.SelfHasFewerCounters(kind, 3, \"this artifact\");")]

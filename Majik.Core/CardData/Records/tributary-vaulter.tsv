@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tributary Vaulter	hash	139ac5864632e1af	
+Tributary Vaulter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Merfolk Warrior 1/3
+Tributary Vaulter	1	family:combat-keyword(flying)	Flying
+Tributary Vaulter	2	family:triggered(watched-event;Whenever ~ becomes tapped^ another target Merfolk you control gets +2/+0 until end of turn.)	Whenever this creature becomes tapped, another target Merfolk you control gets +2/+0 until end of turn.

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// statics) are layered on top here — the JSON <see cref="AbilityDefinition"/>
 /// schema expresses neither a lifegain trigger nor a counter-count-gated
 /// keyword grant, so they live in the factory (same posture as
-/// <see cref="AjaniPridemateFactory"/> for the trigger and
+/// Ajani's Pridemate for the trigger and
 /// <see cref="WardenOfTheInnerSkyFactory"/> for the counter-gated keyword
 /// statics, both of which this cribs directly).
 ///

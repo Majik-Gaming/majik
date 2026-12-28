@@ -1291,8 +1291,8 @@ public sealed class AmassSelfEffectDef : EffectDefinition
 /// declarative serialization of the Explore keyword action onto the shared
 /// <see cref="Majik.Core.Keywords.ExploreAction.ExploreAsync"/> primitive
 /// (PR #2237), with the SOURCE permanent as the exploring permanent (no target
-/// chosen). This is the declarative form of the ETB-explore family
-/// (<see cref="Majik.Core.CardData.Factories.ExploreEtb"/>): each of the
+/// chosen). This is the declarative form of the source exploring.
+/// Each of the
 /// <see cref="Count"/> explores reveals the controller's top card → land to
 /// hand, else a +1/+1 counter on the source + keep-on-top/graveyard choice
 /// (CR 701.40b/c/d), publishing a

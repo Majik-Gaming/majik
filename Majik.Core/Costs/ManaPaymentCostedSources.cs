@@ -300,9 +300,10 @@ public sealed partial class ManaPaymentResolver
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaPool opening, int reservedLife, bool keepLastLife,
         DamageBudget? damage = null)
     {
-        if (damage is null && !options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 })))
+        if (damage is null && !options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 }
+                || keepLastLife && ManaAbilityCosts.TapDamage(a) > 0)))
             return (null, default);
-        var costs = options.Select(group => group.Select(a => ResourcePrice(a, damage)).ToArray()).ToArray();
+        var costs = options.Select(group => group.Select(a => ResourcePrice(a, damage, keepLastLife)).ToArray()).ToArray();
         if (options.All(group => group.Count == 0)) return (null, default);
         var countsDamage = keepLastLife || reservedLife > 0;
         var most = costs.Sum(group => group.Length == 0 ? 0 : group.Max(c => c.Life + (countsDamage ? c.Damage : 0)));
@@ -313,16 +314,18 @@ public sealed partial class ManaPaymentResolver
                    ? start.HasLife(room + 1 + reservedLife, keepLastLife)
                    : start.CanPayLife(room + 1, keepLastLife: false)))
             room++;
-        return (costs, new ResourceBudget(room + (damage?.LastHit ?? 0), start.Energy, countsDamage));
+        return (costs, new ResourceBudget(room + (damage?.LastHit ?? 0), start.Energy, countsDamage, keepLastLife));
     }
 
-    private static ResourceCost ResourcePrice(IManaAbility ability, DamageBudget? damage)
+    // The damage of a trigger that waits (ManaAbilityCosts.TapDamage) counts only against a last life that is kept.
+    private static ResourceCost ResourcePrice(IManaAbility ability, DamageBudget? damage, bool keepsLastLife)
     {
         var price = ability.ExtraCost;
         var life = price is { DamageToController: 0 } ? price.Life : 0;
         var hit = damage?.Loss(ability) ?? 0;
         var prefix = life > 0 ? damage?.LastHit ?? 0 : 0;
-        return new(life + prefix, (price?.DamageToController ?? 0) + hit - prefix, price?.Energy ?? 0);
+        var waiting = keepsLastLife ? ManaAbilityCosts.TapDamage(ability) : 0;
+        return new(life + prefix, (price?.DamageToController ?? 0) + hit + waiting - prefix, price?.Energy ?? 0);
     }
 
     internal static bool NeedsOrderedSearch(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend = null) =>
@@ -1129,10 +1132,10 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>CR 119.4, 119.8 — whether activating <paramref name="ability"/>
     /// would cost <paramref name="payer"/> their last life (life paid, or the
-    /// damage a painland deals) when they keep it from auto-pay
+    /// damage a painland or City of Brass deals) when they keep it from auto-pay
     /// (<see cref="Players.Player.AutoPayKeepsLastLife"/>, a person's seat).
     /// Auto-pay does not choose it; the player may name it.</summary>
     internal static bool CostsLastLife(IManaAbility ability, Players.Player payer) =>
-        payer.AutoPayKeepsLastLife && ManaAbilityCosts.LifeCost(ability) is var life && life > 0 && life >= payer.LifeTotal;
+        payer.AutoPayKeepsLastLife && ManaAbilityCosts.LifeLost(ability) is var life && life > 0 && life >= payer.LifeTotal;
 
 }

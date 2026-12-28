@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   object has no color). The "each opponent loses 2 life" body (no targets —
 ///   global, CR 109.5) reads from the optional <c>opponentResolver</c> closure
 ///   (same resolver-injection pattern as
-///   <see cref="MaraudingBlightPriestFactory"/> / <see cref="NettleDroneFactory"/>
+///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>
 ///   — the Player aggregate exposes no opponents list at v1, so the caller
 ///   threads "each opponent" through). Each opponent loses 2 via
 ///   <see cref="Player.LoseLife"/>.
@@ -65,7 +65,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Deferred (v1 gaps)
 /// - <b>Live "each opponent" enumeration without a resolver</b> — same gap as
-///   <see cref="MaraudingBlightPriestFactory"/> / <see cref="NettleDroneFactory"/>;
+///   Marauding Blight-Priest / <see cref="NettleDroneFactory"/>;
 ///   <c>Player</c> doesn't expose an opponent list, so the factory leans on a
 ///   caller-supplied resolver.
 /// - <b>Ingest as a first-class keyword</b> — modelled here as the plain

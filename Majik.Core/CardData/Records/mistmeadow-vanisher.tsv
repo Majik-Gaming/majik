@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mistmeadow Vanisher	hash	8d951c6e64c3740f	
+Mistmeadow Vanisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/U} Creature — Kithkin Wizard 3/2
+Mistmeadow Vanisher	1	family:triggered(watched-event;Whenever ~ becomes tapped^ exile up to one target nonland^ nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.)	Whenever this creature becomes tapped, exile up to one target nonland, nontoken permanent. Return that card to the battlefield under its owner's control at the beginning of the next end step.

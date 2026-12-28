@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lieutenant Hikaru Sulu	hash	9e4189eb20801f6b	
+Lieutenant Hikaru Sulu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Human Pilot 3/3
+Lieutenant Hikaru Sulu	1	family:triggered(watched-event;Whenever ~ becomes tapped^ he explores.)	Whenever Lieutenant Sulu becomes tapped, he explores.
+Lieutenant Hikaru Sulu	2	family:combat-restriction-this-turn(activated;{2}{U};target creature;can't be blocked)	{2}{U}: Target creature can't be blocked this turn.

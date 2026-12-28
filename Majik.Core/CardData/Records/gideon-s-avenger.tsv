@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gideon's Avenger	hash	361089ed6a089506	
+Gideon's Avenger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Soldier 2/2
+Gideon's Avenger	1	family:triggered(watched-event;Whenever a creature an opponent controls becomes tapped^ put a +1/+1 counter on ~.)	Whenever a creature an opponent controls becomes tapped, put a +1/+1 counter on this creature.

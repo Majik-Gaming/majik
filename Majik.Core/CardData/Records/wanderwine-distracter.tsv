@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderwine Distracter	hash	cf1fe73cde00e0c8	
+Wanderwine Distracter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Wizard 4/3
+Wanderwine Distracter	1	family:triggered(watched-event;Whenever ~ becomes tapped^ target creature an opponent controls gets -3/-0 until end of turn.)	Whenever this creature becomes tapped, target creature an opponent controls gets -3/-0 until end of turn.

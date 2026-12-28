@@ -259,7 +259,24 @@ public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionF
 
 public sealed class ProliferateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Proliferate);
 
-public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamilies.Explore);
+public sealed class ExploreFamily() : KeywordActionLineFamily(KeywordActionFamilies.Explore)
+{
+    public override Seq<AbilityDef>? Define(LineReading reading)
+    {
+        if (reading.Self is not { } kind || TryRender(reading) is not { } line || ReadAction(line) is not { } action)
+            return null;
+        var self = "this " + kind;
+        TriggerDef? when = action.Trigger switch
+        {
+            "enters" => new TriggerDef.EntersSelf(self),
+            "dies" => new TriggerDef.DiesSelf(self),
+            "enters or dies" => new TriggerDef.EntersOrDiesSelf(self),
+            _ => null,
+        };
+        return when is null ? null : Seq.Of<AbilityDef>(new TriggeredAbilityDef(when,
+            new EffectDef.ExploreTriggeringPermanent(new Affected.ThisObject("it"))));
+    }
+}
 
 public sealed class AmassFamily() : KeywordActionLineFamily(KeywordActionFamilies.Amass);
 

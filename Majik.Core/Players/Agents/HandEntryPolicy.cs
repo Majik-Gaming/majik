@@ -1,8 +1,12 @@
+using System.Collections;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Mana;
+using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -18,9 +22,25 @@ public static class HandEntryPolicy
     /// <summary>Whether a pick of one card of a hand is for putting it in.</summary>
     public static bool Asks(BotIntent intent) => intent.HasAny(BotIntent.CheatIntoPlay);
 
+    internal static IReadOnlyList<ICard> WithCounters(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) =>
+        counters is null ? cards : new CounterChoices(cards, counters);
+
+    // Only this private choice carries the proposed placements. Plain hand prompts keep their ordinary options.
+    internal sealed class CounterChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters counters) : IReadOnlyList<ICard>
+    {
+        internal EntryCounters.ConditionalEntryCounters Counters { get; } = counters;
+        public int Count => cards.Count;
+        public ICard this[int index] => cards[index];
+        public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
+        IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most
     /// valuable where one must be chosen (CR 609.3).</summary>
-    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true)
+    public static ICard? Best(IEnumerable<ICard> candidates, bool optional = true) =>
+        Best(candidates, optional, counters: null);
+
+    internal static ICard? Best(IEnumerable<ICard> candidates, bool optional, EntryCounters.ConditionalEntryCounters? counters)
     {
         ManaTypes? missing = null;
         ICard? best = null, bestFixingLand = null;
@@ -28,8 +48,7 @@ public static class HandEntryPolicy
         var bestFixingValue = int.MinValue;
         foreach (var card in candidates)
         {
-            if (!Worth(card)) continue;
-            var value = SacrificeTradePolicy.Value(card);
+            if (Score(card, counters) is not { } value) continue;
             if (value > bestValue) (best, bestValue) = (card, value);
             if (card is not { Zone: ZoneType.Hand, Owner: { } chooser }
                 || !CurrentCharacteristics.HasType(card, CardType.Land)) continue;
@@ -53,6 +72,26 @@ public static class HandEntryPolicy
 
     private static IEnumerable<ICard> BestFirst(IEnumerable<ICard> candidates) =>
         candidates.Where(Worth).OrderByDescending(card => SacrificeTradePolicy.Value(card));
+
+    internal static IReadOnlyList<ICard> BestWithCounters(IReadOnlyList<ICard> candidates, int max,
+        EntryCounters.ConditionalEntryCounters counters) => candidates.Select(card => (Card: card, Value: Score(card, counters)))
+        .Where(candidate => candidate.Value is not null).OrderByDescending(candidate => candidate.Value)
+        .Take(max).Select(candidate => candidate.Card).ToList();
+
+    private static int? Score(ICard card, EntryCounters.ConditionalEntryCounters? counters)
+    {
+        if (counters is null || card is not Permanent permanent || card.Owner is not { } owner)
+            return Worth(card) ? SacrificeTradePolicy.Value(card) : null;
+
+        // The chooser can see this card and the battlefield. The estimate applies the offered riders without moving
+        // anything or taking an as-entry choice, and counts what the board's counter replacements would leave of them.
+        var entry = EntryCounters.Preview(counters.AddTo(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner)));
+        var growth = entry.PlusOneCountersOnEnter;
+        if (CastJudge.WastedAtZero(card) && permanent.GetEffectiveToughness() + growth <= 0) return null;
+        if (owner.Game is { } game && !EntryReturnPolicy.WorthEntry(card, owner, game.Players)) return null;
+        var charge = entry.CountersOnEnter.GetValueOrDefault(CounterType.Charge);
+        return SacrificeTradePolicy.Value(card) + growth * 2 + StationPolicy.EntryChargeValue(permanent, charge);
+    }
 
     /// <summary>Whether putting <paramref name="card"/> in, or imprinting it, buys anything. CR 107.3b: its X is 0, so a
     /// creature with no toughness of its own dies and a spell is copied for nothing. Nor one whose entry could only hit

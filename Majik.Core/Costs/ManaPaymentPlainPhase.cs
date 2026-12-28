@@ -298,7 +298,7 @@ public sealed partial class ManaPaymentResolver
         // Life paid is told apart from damage only where it can run out: among
         // these sources, or in the search over the others.
         var paidRunsOut = !funds.CountsDamage && (searchPaysLife || funds.Life < sources.Sum(abilities =>
-            abilities.Max(a => ResourcePrice(a, damage).Life)));
+            abilities.Max(a => ResourcePrice(a, damage, funds.KeepsLastLife).Life)));
         foreach (var abilities in sources)
         {
             // A source that need not be used: every state so far stands.
@@ -316,8 +316,8 @@ public sealed partial class ManaPaymentResolver
                 .Where(a => a.ExtraCost is not { Life: > 0 and var life, DamageToController: 0 }
                     || Rules.LifePayment.CanPay(a.Controller, life))
                 .Select(ability => (Step: ability, Made: ProjectedManaAbility.CountsOf(ability), Idle: idle(ability),
-                    Price: ResourcePrice(ability, damage),
-                    Spent: IsFree(ability) ? 0 : 1))
+                    Price: ResourcePrice(ability, damage, funds.KeepsLastLife),
+                    Spent: CostsNothing(ability) ? 0 : 1))
                 .ToArray();
             var dropped = false;
             foreach (var state in states)

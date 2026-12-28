@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonfolk Puzzlemaker	hash	9bf8740ec59c4d76	
+Moonfolk Puzzlemaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Moonfolk Wizard 1/4
+Moonfolk Puzzlemaker	1	family:combat-keyword(flying)	Flying
+Moonfolk Puzzlemaker	2	family:triggered(watched-event;Whenever ~ becomes tapped^ scry 1.)	Whenever this creature becomes tapped, scry 1.

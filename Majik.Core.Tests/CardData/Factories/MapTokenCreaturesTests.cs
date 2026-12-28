@@ -19,7 +19,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// <summary>
 /// Tests for the Lost Caverns of Ixalan explore-token creatures:
 /// Cenote Scout ({G} 1/1, ETB explore) and Spyglass Siren ({U} 1/1 Flying, ETB
-/// make a Map). CR 701.40 / CR 111.10.
+/// make a Map). CR 701.44 / CR 111.10.
 /// </summary>
 public class MapTokenCreaturesTests : IDisposable
 {
@@ -48,7 +48,7 @@ public class MapTokenCreaturesTests : IDisposable
     [Fact]
     public void CenoteScout_Identity()
     {
-        var c = CenoteScoutFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cenote Scout", _alice);
         c.Name.Should().Be("Cenote Scout");
         c.BasePower.Should().Be(1);
         c.BaseToughness.Should().Be(1);
@@ -67,11 +67,11 @@ public class MapTokenCreaturesTests : IDisposable
         agent.QueueExploreKeepOnTop(true);
         AgentRegistry.Set(_alice, agent);
 
-        var scout = CenoteScoutFactory.Create(_alice);
+        var scout = (Creature)NamedCardFactory.Create("Cenote Scout", _alice);
         ExecuteEtb(scout);
 
         scout.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
-            "CR 701.40c — the +1/+1 counter lands on the exploring creature (itself)");
+            "CR 701.44c — the +1/+1 counter lands on the exploring creature (itself)");
     }
 
     [Fact]
@@ -80,7 +80,7 @@ public class MapTokenCreaturesTests : IDisposable
         var land = new Land("Forest");
         _game.Place(_alice, land, ZoneType.Library);
 
-        var scout = CenoteScoutFactory.Create(_alice);
+        var scout = (Creature)NamedCardFactory.Create("Cenote Scout", _alice);
         ExecuteEtb(scout);
 
         _alice.Zones.Hand.GetCards().Should().Contain(land);
