@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodbond Vampire	hash	039872297ba821f8	
+Bloodbond Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Vampire Shaman Ally 3/3
+Bloodbond Vampire	1	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

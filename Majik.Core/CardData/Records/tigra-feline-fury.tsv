@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tigra, Feline Fury	hash	3de75922f76726b9	
+Tigra, Feline Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Cat Human Hero 2/1
+Tigra, Feline Fury	1	family:flash(this)	Flash
+Tigra, Feline Fury	2	family:combat-keyword(trample)	Trample
+Tigra, Feline Fury	3	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on Tigra.

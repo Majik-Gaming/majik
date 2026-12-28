@@ -606,7 +606,9 @@ public class ThreeSeatEachOpponentTests
 
     [Theory]
     [ThreeSeatCase("Cliffhaven Vampire", 2, Each)]
+    [ThreeSeatCase("Epicure of Blood", 1, Each)]
     [ThreeSeatCase("Marauding Blight-Priest", 1, Each)]
+    [ThreeSeatCase("Starscape Cleric", 4, Each)]
     public async Task WhenYouGainLife_EachOpponentLosesOne(string card)
     {
         _game.Place(Alice, card);

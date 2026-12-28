@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blood Researcher	hash	e86f6745d5836eb2	
+Blood Researcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Creature — Vampire Druid 2/2
+Blood Researcher	1	family:combat-keyword(menace)	Menace
+Blood Researcher	2	family:triggered(watched-event;Whenever you gain life^ put a +1/+1 counter on ~.)	Whenever you gain life, put a +1/+1 counter on this creature.

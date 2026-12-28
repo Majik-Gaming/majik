@@ -10,8 +10,6 @@ Aether Channeler	TriggerManager	Factory:owner/name/args	-	-
 Aether Vial	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Aether Vial	ZoneService	Factory:owner/name/args	AzoriusBlink	-
 Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
-Ajani's Pridemate	ReplacementBus	Factory:owner/name/args	-	-
-Ajani's Pridemate	TriggerManager	Factory:owner/name/args	-	-
 Ajani, Caller of the Pride	ZoneService	Factory:owner/name/args	-	-
 Akroan Crusader	TriggerManager	Factory:owner/name/args	-	-
 Akroan Crusader	ZoneService	Factory:owner/name/args	-	-
@@ -121,7 +119,6 @@ Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Chromatic Star	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Civic Wayfinder	TriggerManager	Factory:owner/name/args	-	-
-Cliffhaven Vampire	TriggerManager	Factory:owner/name/args	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
@@ -407,7 +404,6 @@ Mana Crypt	TriggerManager	Factory:owner/name/args	-	-
 Mana Vault	TriggerManager	Factory:effects	-	-
 Manabarbs	TriggerManager	Factory:owner/name/args	-	-
 Manifold Mouse	TriggerManager	Factory:owner/name/args	-	-
-Marauding Blight-Priest	TriggerManager	Factory:owner/name/args	-	-
 Mardu Woe-Reaper	TriggerManager	Factory:owner/name/args	-	-
 Marshal of the Lost	ContinuousEffectsService	Factory:owner/name/args	-	-
 Marshal of the Lost	TriggerManager	Factory:owner/name/args	-	-

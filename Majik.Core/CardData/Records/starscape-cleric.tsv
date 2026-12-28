@@ -1,0 +1,7 @@
+card	line	proved by	text
+Starscape Cleric	hash	8c65400346c18507	
+Starscape Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Bat Cleric 2/1
+Starscape Cleric	1	family:printed-offspring({2}{B})	Offspring {2}{B}
+Starscape Cleric	2	family:combat-keyword(flying)	Flying
+Starscape Cleric	3	family:blocking-restriction(cant-block)	This creature can't block.
+Starscape Cleric	4	family:triggered(watched-event;Whenever you gain life^ each opponent loses 1 life.)	Whenever you gain life, each opponent loses 1 life.
