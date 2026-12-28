@@ -26,8 +26,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily, IReadsExiled
 {
     public const string FamilyName = "triggered";
 
-    bool IReadsExiled.ReadsExiled(LineReading reading) =>
-        reading.Parameters.AsSpan().TrimEnd('.').EndsWith(LinkedCreatureReturnRow.Words, StringComparison.Ordinal);
+    // The instruction says whether it reads the linked cards, so a new row needs nothing here (CR 607.2a).
+    bool IReadsExiled.ReadsExiled(LineReading reading) => Frame(reading) is { Effect.ReadsExiled: true };
 
     internal const string Enters = "enters";
     internal const string Dies = "dies";

@@ -18,6 +18,8 @@ public abstract partial record EffectDef
     public sealed record ReturnExiledToBattlefield(
         CardType? RequiredType = null, bool OwnedByController = false) : EffectDef
     {
+        internal override bool ReadsExiled => true;
+
         internal bool Includes(ICard card, Player controller) =>
             card.Owner is not null && (!OwnedByController || card.Owner == controller)
             && (RequiredType is not { } type
