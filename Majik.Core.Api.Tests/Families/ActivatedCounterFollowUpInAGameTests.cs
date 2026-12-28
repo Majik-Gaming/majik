@@ -34,6 +34,31 @@ public sealed class ActivatedCounterFollowUpInAGameTests
     public Task DrawsForCountersActuallyPlaced(string name, int seats, int entries, bool doubled, bool prevent, bool draw) =>
         Play(name, seats, entries, doubled, prevent, draw);
 
+    // CR 614.1c, 614.12: it enters with its counters, so it is a recent entrant, and they are not counters "put this way".
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACreatureThatEnteredWithCountersGetsOneMore_AndItsOwnDoNotCountForTheDraw(int seats)
+    {
+        using var game = EnteredThisTurnInAGameTests.NewGame(seats);
+        var you = game.Alice;
+        var source = game.Place(you, EnteredThisTurnInAGameTests.Build(game, "Guinan, Ancient Advisor"));
+        foreach (var name in new[] { "Grizzly Bears", "Hill Giant" })
+            ((Permanent)game.Place(you, name)).Counters.Add(CounterType.PlusOnePlusOne, 1);
+        game.Place(you, "Forest", ZoneType.Library);
+        game.AddMana(you, "1");
+
+        var avatar = EnteredThisTurnInAGameTests.Build(game, "Avatar of the Resolute");
+        await game.EnterAsync(you, avatar);
+        Assert.Equal(2, avatar.Counters.Count(CounterType.PlusOnePlusOne));
+
+        Assert.True(await game.ActivateAsync(you, Assert.Single(source.Abilities.OfType<IActivatedAbility>())));
+        await game.ResolveAsync();
+
+        Assert.Equal(3, avatar.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.Empty(you.Zones.Hand.CardsView);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
