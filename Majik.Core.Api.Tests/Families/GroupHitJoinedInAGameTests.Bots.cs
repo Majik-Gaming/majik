@@ -78,6 +78,43 @@ public sealed partial class GroupHitJoinedInAGameTests
     }
 
     [Fact]
+    public void GroupedHitRewardsAccountForWhatTheDefendersCanBlock()
+    {
+        using var game = Seats(2);
+        game.Place(game.Alice, Janeway);
+        var officers = Enumerable.Range(1, 5).Select(i => Officer(game, $"Officer {i}")).ToArray();
+        var outsider = Officer(game, "Non-Officer", CardSubtype.Human);
+        var blocker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var value = Assert.IsType<GroupedHitAttackValue>(GroupedHitAttackValue.For(game.Alice));
+        var offered = officers.Append(outsider).ToArray();
+        var forecast = Assert.IsType<GroupedHitAttackValue.Forecast>(value.Against(game.Bob, offered));
+
+        Assert.Equal(0, forecast.Score([officers[0]]));
+        Assert.Equal(0, forecast.Score([officers[0], outsider]));
+        Assert.Equal(4, forecast.Score(officers));
+
+        game.Services.Effects.Register(RuleEffects.AdditionalBlocksThisTurn(blocker, officers.Length - 1));
+        var additional = Assert.IsType<GroupedHitAttackValue.Forecast>(value.Against(game.Bob, offered));
+        Assert.Equal(0, additional.Score(officers));
+    }
+
+    [Fact]
+    public void AGroupedHitWithOneInstructionEarnsItsRewardOnce()
+    {
+        using var game = Seats(2);
+        game.Place(game.Alice, Tactics);
+        var first = Officer(game, "First Ally", CardSubtype.Ally);
+        var second = Officer(game, "Second Ally", CardSubtype.Ally);
+        Permanent[] attackers = [first, second, Officer(game, "Non-Ally")];
+        var value = Assert.IsType<GroupedHitAttackValue>(GroupedHitAttackValue.For(game.Alice));
+        var forecast = Assert.IsType<GroupedHitAttackValue.Forecast>(value.Against(game.Bob, attackers));
+
+        Assert.Equal(2, forecast.Score([first]));
+        Assert.Equal(2, forecast.Score(attackers));
+        Assert.Equal(0, forecast.Score([attackers[2]]));
+    }
+
+    [Fact]
     public async Task TheGroupedEventPlaysEveryJoinedExampleTheProductSupplies()
     {
         var on = new GroupCombatDamageEventGame();

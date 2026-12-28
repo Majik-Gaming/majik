@@ -28,51 +28,41 @@ public sealed class GroupedHitAttackValue
             if (trigger.Definition is not
                 {
                     If: null,
-                    Effect: EffectDef.Instructions joined,
                     When: TriggerDef.YourCreaturesHitAPlayer or TriggerDef.YourCreatureSubtypeGroupHitsAPlayer,
                 } frame || trigger.Source is not Permanent { IsPresentOnBattlefield: true } source
                 || source.Controller != player || !trigger.IsActiveFace()
                 || !source.EffectiveAbilities.Contains(trigger)) continue;
-            var worth = Reward(joined);
+            var worth = frame.Effect.OpenHitReward;
             if (worth > 0) (rewards ??= []).Add((source, frame.When, worth));
         }
         return rewards is null ? null : new(player, rewards);
     }
 
-    // Count only packages whose instructions are all understood here. Draw count and creature size are public.
-    private static double Reward(EffectDef.Instructions joined)
-    {
-        var total = 0d;
-        foreach (var step in joined.Steps)
-        {
-            var worth = step.OpenHitReward;
-            if (worth <= 0) return 0;
-            total += worth;
-        }
-        return total;
-    }
-
-    /// <summary>One defender's open hits, prepared once and reusable across attack subsets.</summary>
+    /// <summary>One defender's projected hits, prepared once and reusable across attack subsets.</summary>
     public Forecast? Against(Player defender, IReadOnlyList<Permanent> eligible, AttackRequest? declaration = null)
     {
-        List<(HashSet<Permanent>, double)>? batches = null;
+        List<Batch>? batches = null;
         var defenders = declaration?.Defenders;
+        var attackers = eligible.Where(attacker =>
+            (declaration is null || declaration.DefendersFor(attacker, defenders!).Contains(defender))
+            && AttackRewardPolicy.CanDealCombatDamage(attacker, defender)).ToArray();
+        if (attackers.Length == 0) return null;
+
+        BlockBoard? blocks = null;
         foreach (var (source, when, value) in _rewards)
         {
-            HashSet<Permanent>? early = null;
-            HashSet<Permanent>? regular = null;
+            List<Permanent>? early = null;
+            List<Permanent>? regular = null;
             var scope = new LiveScope(source, _controller, source.ActiveEffects);
-            for (var i = 0; i < eligible.Count; i++)
+            foreach (var attacker in attackers)
             {
-                var attacker = eligible[i];
                 var qualifies = when switch
                 {
                     TriggerDef.YourCreatureSubtypeGroupHitsAPlayer subtype => CurrentCharacteristics.HasSubtype(attacker, subtype.Subtype),
                     TriggerDef.YourCreaturesHitAPlayer group => LiveDefinition.Matches(group.Creatures, scope, attacker),
                     _ => false,
                 };
-                if (!qualifies || declaration is not null && !declaration.DefendersFor(attacker, defenders!).Contains(defender)
-                    || !AttackRewardPolicy.CanHitPlayerUnblocked(attacker, defender)) continue;
+                if (!qualifies) continue;
 
                 var doubleStrike = CombatAbilities.HasDoubleStrike(attacker);
                 var firstStrike = CombatAbilities.HasFirstStrike(attacker);
@@ -80,31 +70,72 @@ public sealed class GroupedHitAttackValue
                 if (doubleStrike || !firstStrike) (regular ??= []).Add(attacker);
             }
 
-            if (early is not null) (batches ??= []).Add((early, value));
-            if (regular is not null) (batches ??= []).Add((regular, value));
+            if (early is not null) (batches ??= []).Add(new(early, Options(), value));
+            if (regular is not null) (batches ??= []).Add(new(regular, Options(), value));
         }
         return batches is null ? null : new(batches);
+
+        List<BlockBoard.Option> Options() => (blocks ??= new BlockBoard(attackers,
+            BattlefieldGroupGatherer.ControlledBy(defender).OfType<Permanent>().ToArray(),
+            declaration?.Effects, taxed: null, defender: defender)).Options;
+    }
+
+    // The sum of possible slots is an upper bound on how many blocks the defender can assign to this batch.
+    internal sealed class Batch
+    {
+        private readonly Dictionary<Permanent, int> _minimums;
+        private readonly long _capacity;
+
+        internal Batch(IReadOnlyList<Permanent> attackers, IReadOnlyList<BlockBoard.Option> options, double value)
+        {
+            Value = value;
+            var legalBlockers = attackers.ToDictionary(attacker => attacker, _ => 0);
+            foreach (var option in options)
+            {
+                var reachable = 0;
+                foreach (var attacker in option.Attackers)
+                {
+                    if (!legalBlockers.TryGetValue(attacker, out var count)) continue;
+                    legalBlockers[attacker] = count + 1;
+                    reachable++;
+                }
+                _capacity += Math.Min(option.Capacity, reachable);
+            }
+            _minimums = new(attackers.Count);
+            foreach (var attacker in attackers)
+            {
+                var minimum = CombatDeclarationRules.MinBlockers(attacker);
+                _minimums.Add(attacker, legalBlockers[attacker] < minimum ? 0 : minimum);
+            }
+        }
+
+        internal double Value { get; }
+
+        internal bool GetsThrough(IReadOnlyList<Permanent> attackers)
+        {
+            var remaining = _capacity;
+            for (var i = 0; i < attackers.Count; i++)
+            {
+                if (!_minimums.TryGetValue(attackers[i], out var minimum)) continue;
+                remaining -= minimum;
+                if (minimum == 0 || remaining < 0) return true;
+            }
+            return false;
+        }
     }
 
     public sealed class Forecast
     {
-        private readonly List<(HashSet<Permanent> Attackers, double Value)> _batches;
+        private readonly List<Batch> _batches;
 
-        internal Forecast(List<(HashSet<Permanent>, double)> batches) => _batches = batches;
+        internal Forecast(List<Batch> batches) => _batches = batches;
 
-        /// <summary>Each projected damage step with any qualifying attacker contributes its reward once.</summary>
+        /// <summary>Each batch with at least one projected hit contributes its reward once.</summary>
         public double Score(IReadOnlyList<Permanent> attackers)
         {
             var total = 0d;
-            foreach (var (qualifying, value) in _batches)
-            {
-                for (var i = 0; i < attackers.Count; i++)
-                {
-                    if (!qualifying.Contains(attackers[i])) continue;
-                    total += value;
-                    break;
-                }
-            }
+            foreach (var batch in _batches)
+                if (batch.GetsThrough(attackers)) total += batch.Value;
             return total;
         }
     }

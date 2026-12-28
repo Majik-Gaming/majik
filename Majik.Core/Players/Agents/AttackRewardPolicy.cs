@@ -97,14 +97,19 @@ public static class AttackRewardPolicy
 
     internal static bool CanHitPlayerUnblocked(Permanent attacker, Player defender)
     {
-        var damage = attacker.CombatDamagePower();
-        if (damage <= 0 || defender.Replacements?.Lessens(
-                new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) == true) return false;
+        if (!CanDealCombatDamage(attacker, defender)) return false;
 
         var needed = CombatDeclarationRules.MinBlockers(attacker);
         foreach (var card in BattlefieldGroupGatherer.ControlledBy(defender))
             if (card is Permanent blocker && BlockLegality.CanBlock(blocker, attacker, null) && --needed == 0) return false;
         return true;
+    }
+
+    internal static bool CanDealCombatDamage(Permanent attacker, Player defender)
+    {
+        var damage = attacker.CombatDamagePower();
+        return damage > 0 && defender.Replacements?.Lessens(
+            new DamageIntent(attacker, damage, TargetPlayer: defender) { IsCombatDamage = true }) != true;
     }
 
     private static QuantityDef.ControlledByNamedPlayer? HitCount(TriggeredAbility ability, Permanent attacker) =>
