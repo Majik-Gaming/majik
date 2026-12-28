@@ -212,7 +212,7 @@ internal sealed record SourceSelector(ObjectFilter Filter) : ViewSelector
     /// <summary>Whether <paramref name="obj"/> passes the filter; without one no row is read,
     /// so an effect of another object cannot depend on it (CR 613.8a).</summary>
     internal static bool Admits(ObjectFilter filter, EffectScope scope, BoardObject obj) =>
-        ReferenceEquals(filter, ObjectFilter.Any) || filter.Matches(scope, obj, scope.View[obj.Ref]);
+        filter is ObjectFilter.AnyObject || filter.Matches(scope, obj, scope.View[obj.Ref]);
 
     internal override CharacteristicSet Reads => Filter.Reads;
 

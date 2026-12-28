@@ -4,7 +4,8 @@ namespace Majik.Core.Definitions.Metadata;
 [AttributeUsage(AttributeTargets.Constructor | AttributeTargets.Method | AttributeTargets.Property)]
 internal sealed class DefinitionConstructorAttribute : Attribute;
 
-/// <summary>Maps a field or parameter to its semantic property, or includes a projected property.</summary>
+/// <summary>Maps a field or parameter to its semantic property, or includes a projected property, under another
+/// member name if one is given (that of the derived property it stands for).</summary>
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Parameter | AttributeTargets.Property)]
 internal sealed class DefinitionMemberAttribute(string? name = null) : Attribute
 {

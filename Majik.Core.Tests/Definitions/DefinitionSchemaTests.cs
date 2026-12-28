@@ -86,6 +86,46 @@ public sealed class DefinitionSchemaTests
         Assert.Throws<InvalidOperationException>(() => shape.Construct(supplied));
     }
 
+    [Fact]
+    public void MembersStandInConstructorOrderAndKnowWhetherNullIsAllowed()
+    {
+        var schema = new DefinitionSchema([typeof(Defaulted), typeof(Annotated)]);
+        Assert.Equal([nameof(Defaulted.Number), nameof(Defaulted.Label), nameof(Defaulted.Required)],
+            schema.Get(typeof(Defaulted)).Members.Select(m => m.Name));
+        Assert.Equal([("Text", false), ("Note", true), ("Kept", false), ("Later", true)],
+            schema.Get(typeof(Annotated)).Members.Select(m => (m.Name, m.AllowsNull)));
+    }
+
+    [Fact]
+    public void AProjectionCanTakeTheNameOfTheMembersItReplaces()
+    {
+        var shape = new DefinitionSchema([typeof(Paired)]).Get(typeof(Paired));
+        var member = Assert.Single(shape.Members);
+        Assert.Equal(nameof(Paired.Steps), member.Name);
+        Assert.Equal(typeof(Seq<(int, string)>), member.Type);
+
+        var value = new Paired(Seq.Of(1, 2), Seq.Of("and", "then"));
+        Assert.Equal(value, shape.Construct(shape.TakeApart(value)));
+    }
+
+    private sealed record Annotated(string Text, string? Note = null) : IDefinitionData
+    {
+        public string? Later { get; init; }
+        public string Kept { get; init; } = "";
+    }
+
+    private sealed record Paired(
+        [property: DefinitionDerived("Read from the pairs.")] Seq<int> Steps,
+        [property: DefinitionDerived("Read from the pairs.")] Seq<string> Words) : IDefinitionData
+    {
+        [DefinitionMember(nameof(Steps))]
+        private Seq<(int, string)> Pairs => new(Steps.Zip(Words));
+
+        [DefinitionConstructor]
+        private static Paired FromPairs(Seq<(int Step, string Word)> steps) =>
+            new(new Seq<int>(steps.Select(s => s.Step)), new Seq<string>(steps.Select(s => s.Word)));
+    }
+
     private sealed record Defaulted(int Number = 3) : IDefinitionData
     {
         public string Label { get; init; } = Number.ToString(System.Globalization.CultureInfo.InvariantCulture);

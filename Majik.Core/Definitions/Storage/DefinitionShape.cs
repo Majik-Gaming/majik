@@ -13,8 +13,11 @@ internal sealed partial class DefinitionShape
     private const BindingFlags Static = BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
     private const BindingFlags Invoke = BindingFlags.DoNotWrapExceptions;
 
+    /// <summary><see cref="AllowsNull"/> is the declared nullability of the constructor parameter or init property that
+    /// takes the value: the constructors themselves don't all check it.</summary>
     internal sealed record Member(string Name, Type Type, PropertyInfo? Property)
     {
+        internal bool AllowsNull { get; init; }
         internal bool CanInitialize => Property?.SetMethod is { IsPrivate: false } setter
             && setter.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(IsExternalInit));
         internal bool IsRequired => Property?.IsDefined(typeof(RequiredMemberAttribute)) == true;
@@ -44,7 +47,7 @@ internal sealed partial class DefinitionShape
             }
         }
         foreach (var property in properties.Where(p => p.IsDefined(typeof(DefinitionMemberAttribute)) && members.Add(p)))
-            yield return new(property.Name, property.PropertyType, property);
+            yield return new(property.GetCustomAttribute<DefinitionMemberAttribute>()!.Name ?? property.Name, property.PropertyType, property);
     }
 
     private static string FieldName(FieldInfo field) =>
@@ -81,7 +84,24 @@ internal sealed partial class DefinitionShape
             var missing = string.Join(", ", members.Where(m => !m.CanInitialize).Select(m => m.Name));
             throw DefinitionSchema.Error(type, $"no construction covers the stored members ({missing}); bind them to constructor parameters or init properties, or mark a factory with DefinitionConstructor");
         }
-        return new(schema, type, [.. members], routes[0]);
+        return new(schema, type, InOrder(members, routes[0]), routes[0] with
+        {
+            ParameterMembers = [.. Enumerable.Range(0, routes[0].ParameterMembers.Length)],
+            Initializers = [.. Enumerable.Range(routes[0].ParameterMembers.Length, routes[0].Initializers.Length)],
+        });
+    }
+
+    /// <summary>The parameters in their own order, then the init members by name: a new init member moves no other.</summary>
+    private static ImmutableArray<Member> InOrder(Member[] members, Route route)
+    {
+        var nullability = new NullabilityInfoContext();
+        var parameters = route.Method.GetParameters();
+        return [
+            .. route.ParameterMembers.Select((index, i) => members[index] with { AllowsNull = Allows(nullability.Create(parameters[i])) }),
+            .. route.Initializers.Select(index => members[index] with { AllowsNull = Allows(nullability.Create(members[index].Property!)) }),
+        ];
+
+        static bool Allows(NullabilityInfo declared) => declared.WriteState == NullabilityState.Nullable;
     }
 
     private static Route? Match(MethodBase method, Member[] members)

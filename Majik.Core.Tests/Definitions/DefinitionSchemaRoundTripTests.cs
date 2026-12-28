@@ -154,8 +154,20 @@ public sealed class DefinitionSchemaRoundTripTests(ITestOutputHelper output)
         Assert.Equal(type, Schema.Resolve(recordSlot, shape.Tag));
         var members = shape.TakeApart(value);
         for (var i = 0; i < members.Length; i++)
+        {
+            Assert.True(members[i] is not null || shape.Members[i].Type.IsValueType || shape.Members[i].AllowsNull,
+                $"{shape.Tag}.{shape.Members[i].Name} holds null and isn't declared nullable.");
             members[i] = Rebuild(shape.Members[i].Type, members[i]);
-        return shape.Construct(members);
+        }
+        var copy = shape.Construct(members);
+
+        // A member at the record's own default can be left out.
+        var defaults = shape.Defaults(members);
+        var given = shape.Members.Select((member, i) => (member.Name, Value: members[i]))
+            .Where(m => !defaults.TryGetValue(m.Name, out var own) || !Equals(own, m.Value))
+            .ToDictionary(m => m.Name, m => m.Value, StringComparer.Ordinal);
+        Assert.True(copy.Equals(shape.Construct(given)), $"{shape.Tag} changes when its defaults are left out.");
+        return copy;
     }
 
     private static void SameParts(object? before, object? after)

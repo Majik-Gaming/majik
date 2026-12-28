@@ -18,6 +18,8 @@ internal sealed partial class DefinitionShape
 
     internal Type Type { get; }
     internal string Tag => DefinitionSchema.Tag(Type);
+
+    /// <summary>The constructor's or factory's parameters in their order, then the init members in ordinal order.</summary>
     internal ImmutableArray<Member> Members { get; }
 
     internal object?[] TakeApart(object value)
