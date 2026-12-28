@@ -62,7 +62,7 @@ public static class CopyActivationPolicy
     {
         var you = choice.For;
         var effects = you.Game?.Services.Effects;
-        var count = candidates.Size is { } size
+        var count = candidates.Exceptions.CountedSize is { } size
             ? LiveDefinition.Evaluate(size, new LiveScope(candidates.Entrant, you, effects)) : (int?)null;
         var options = LegendRulePolicy.WorthChoosing(choice.Options, you, choice.Optional, choice.Context.Intent);
         var attacking = ReferenceEquals(you, choice.Context.View?.ActivePlayer);
@@ -83,7 +83,7 @@ public static class CopyActivationPolicy
 
         int Score(Permanent candidate)
         {
-            var copied = CopyEffects.CopiableValuesOf(candidate).Spec.Values;
+            var copied = candidates.Exceptions.ApplyTo(CopyEffects.CopiableValuesOf(candidate).Spec).Values;
             var defender = copied.Abilities.Any(ability => ability.Def is AbilityDef.Keyword { Name: "Defender" });
             var body = copied.Types.Contains(CardType.Creature) ? Fighting(count ?? copied.Power ?? 0, count ?? copied.Toughness ?? 0, defender, attacking) : 0;
             return body + copied.Abilities.Length + CopyEffects.RebindablePrintedAbilities(candidate).Count;

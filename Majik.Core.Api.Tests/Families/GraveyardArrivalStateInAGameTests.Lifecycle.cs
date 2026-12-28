@@ -1,4 +1,6 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players.Agents;
@@ -188,11 +190,33 @@ public sealed partial class GraveyardArrivalStateInAGameTests
         using var game = Table(2);
         game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
         game.Place(game.Alice, "Ornithopter");
+        const string fixture = "Fixture copyist";
+        var definition = CardDefinition.Creature(fixture, "3U", 3, 3)
+            .WithAbility(new EntersAsCopyDef(fixture, ZoneType.Battlefield, CopyFrom.You, Seq.Of(new CopyKind(CardType.Creature))));
+        var copyist = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice), ZoneType.Hand);
 
-        var sakashima = await ScenarioKit.Cast(game, game.Alice, "Sakashima of a Thousand Faces", "3U");
+        game.AddMana(game.Alice, "3U");
+        Assert.True(await game.CastAsync(game.Alice, copyist));
         await game.ResolveAsync();
 
-        Assert.Equal(ZoneType.Battlefield, sakashima.Zone);
-        Assert.Equal(3, ((Permanent)sakashima).GetEffectivePower());
+        Assert.Equal(ZoneType.Battlefield, copyist.Zone);
+        Assert.Equal(3, copyist.GetEffectivePower());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BothBotsValueTheSizeExceptionWhenChoosingABattlefieldCopy(bool clientBot)
+    {
+        using var game = Table(2);
+        game.SetAgent(game.Alice, Bot(game.Alice, clientBot));
+        game.Place(game.Alice, "Ornithopter");
+
+        var giant = (Permanent)await ScenarioKit.Cast(game, game.Alice, "Quicksilver Gargantuan", "5UU");
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, giant.Zone);
+        Assert.Equal(7, giant.GetEffectivePower());
+        Assert.True(giant.HasEffectiveKeyword("Flying"));
     }
 }
