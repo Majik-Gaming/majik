@@ -7,8 +7,10 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Stack;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -174,7 +176,7 @@ public sealed class CommanderToHandInAGameTests
     {
         using var game = CommanderTable(seats);
         var you = game.Alice;
-        game.Place(you, "Island", ZoneType.Library);
+        game.Place(you, "Colossal Dreadmaw", ZoneType.Library);
         game.Place(you, "Mountain");
         game.Place(you, "Mountain");
         var source = game.Place(you, Beacon);
@@ -182,7 +184,7 @@ public sealed class CommanderToHandInAGameTests
         game.Game.Commanders.NoteCastFromCommandZone(commander, you);
         game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
-            if (step.StepType == StepStateType.PreCombatMain) game.AddMana(you, "1R");
+            if (!shippedBot && step.StepType == StepStateType.PreCombatMain) game.AddMana(you, "1R");
         });
         game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", 1)) : new HeuristicBotAgent());
 
@@ -191,6 +193,77 @@ public sealed class CommanderToHandInAGameTests
         Assert.Equal(ZoneType.Graveyard, source.Zone);
         Assert.Equal(ZoneType.Battlefield, commander.Zone);
         Assert.Equal(1, game.Game.Commanders.CastsFromCommandZone(commander.Ref.CardId, you.Id));
+    }
+
+    public static IEnumerable<object[]> CommanderCastSeeds() =>
+        Enumerable.Range(1, 10).Select(seed => new object[] { seed, seed % 4 < 2 ? 2 : 4, seed % 2 == 0 });
+
+    [Theory]
+    [MemberData(nameof(CommanderCastSeeds))]
+    public async Task BothBotsWaitUntilTheyCanCastTheCommanderAfterSacrificingTheLand(int seed, int seats, bool shippedBot)
+    {
+        using var game = new TestGame(alice: new(Commanders: ["Kamahl, Pit Fighter"]),
+            bob: new(Commanders: ["Isamaru, Hound of Konda"]),
+            carol: seats == 4 ? new(Commanders: ["Thalia, Guardian of Thraben"]) : null,
+            dave: seats == 4 ? new(Commanders: ["Ragavan, Nimble Pilferer"]) : null,
+            seed: seed, format: GameFormat.Commander);
+        var you = game.Alice;
+        var commander = Assert.Single(game.CommandersOf(you));
+        game.Game.Commanders.NoteCastFromCommandZone(commander, you);
+        var land = game.Place(you, Beacon);
+        for (var i = 0; i < 4; i++) game.Place(you, "Mountain");
+        var readyTurn = 2 + seed % 3;
+        var turn = 1;
+        int? sacrificed = null;
+        int? cast = null;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == land && move.ToZone == ZoneType.Graveyard) sacrificed ??= turn;
+        });
+        game.Services.EventBus.Subscribe<SpellCastEvent>(spell =>
+        {
+            if (spell.Spell.Card == commander) cast ??= turn;
+        });
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (!shippedBot && step.StepType == StepStateType.PreCombatMain && turn == readyTurn)
+                game.AddMana(you, "4RR");
+        });
+        game.SetAgent(you, shippedBot ? BotSeat.Create(you, BotSeat.ConfigFor("fixture", seed)) : new HeuristicBotAgent());
+
+        for (; turn <= readyTurn; turn++)
+        {
+            if (turn == readyTurn)
+            {
+                game.Place(you, "Mountain");
+                game.Place(you, "Mountain");
+            }
+            game.Place(you, "Colossal Dreadmaw", ZoneType.Library);
+            await game.RunTurnAsync(you, turn: turn + 1);
+        }
+
+        Assert.Equal(readyTurn, cast);
+        Assert.NotNull(sacrificed);
+        Assert.Equal(0, readyTurn - sacrificed.Value);
+    }
+
+    [Fact]
+    public void AnOpponentsEndStepIsOnlyWorthUsingBeforeTheBotsOwnTurn()
+    {
+        using var game = CommanderTable(4);
+        var you = game.Alice;
+        game.Place(you, "Mountain");
+        game.Place(you, "Mountain");
+        var land = game.Place(you, Beacon);
+        game.Game.Commanders.NoteCastFromCommandZone(Assert.Single(game.CommandersOf(you)), you);
+
+        Assert.False(WorthAtEndOf(game.Bob));
+        Assert.True(WorthAtEndOf(game.Players[^1]));
+        game.Services.ExtraTurns.EnqueueExtraTurn(game.Bob);
+        Assert.False(WorthAtEndOf(game.Players[^1]));
+
+        bool WorthAtEndOf(Player active) => CommanderToHandPolicy.Worth(
+            new GameContext(you, game.Players, active, 1, StepStateType.End, game.Services.Stack), land);
     }
 
     [Theory]

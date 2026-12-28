@@ -122,6 +122,16 @@ public sealed partial class SimpleActivationProofTests(ITestOutputHelper output)
         failed.Should().BeEmpty();
     }
 
+    [Fact]
+    public async Task ChangingTheCommanderDestinationBreaksTheGameProof()
+    {
+        var family = FamilyRegistry.Audited.Single(family => family.Id == FamilyId);
+        var reading = new LineReading(SimpleActivationFamily.FamilyName,
+            SimpleInstructionRows.PutOwnedCommander + ";{T}, Sacrifice this land: Put your commander into your hand from the command zone.");
+        Assert.NotEmpty(family.Proof!.Mutations(reading));
+        Assert.Empty(await FamilyAudit.Survivors(family, [reading]));
+    }
+
     [ReleaseCardTheory]
     [Trait("ReleaseCohortFiltered", "check")]
     [MemberData(nameof(Cards))]

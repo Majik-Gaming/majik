@@ -1,13 +1,15 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Activating;
 using Majik.Core.Game.Offering;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
-using Majik.Core.ValueObjects;
+using Majik.Core.Services;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Players.Agents;
 
@@ -18,26 +20,48 @@ internal static class CommanderToHandPolicy
     {
         var self = view.Self;
         if (source is not ICard land || self.Game is not { } game) return false;
+        // CR 505.1, 106.4. Use this main phase or the immediately preceding end step.
+        // For the next turn, count available sources and never carry floating mana across steps.
+        if (!view.Stack.IsEmpty || !(view.IsOwnMainPhase(self) || NextTurn(view))) return false;
+        var commanders = self.Zones.Command.CardsView.Where(card =>
+            card is Card candidate && EffectDef.PutOwnedCommander.CanChoose(candidate, self));
+        if (Preferred(self, commanders) is not Card commander) return false;
+
         var payment = PaymentContext.For(self);
         var withoutSource = payment with { Exclude = land };
-        foreach (var candidate in self.Zones.Command.CardsView)
+        var canCast = game.Commanders.TaxOn(commander, self) >= CommanderState.TaxPerCast
+            && view.SpellDefinitions?.Invoke(commander, self)?.AdditionalCosts is not { Count: > 0 }
+            && ManaForCast(commander) is { } cost && Payment.IsPayable(cost, withoutSource);
+        if (!canCast && !CanPutFromHand(view, commander, withoutSource)) return false;
+
+        return !self.Zones.Hand.CardsView.Any(NeedsSource);
+
+        TotalCost? ManaForCast(ICard card) =>
+            CurrentCharacteristics.HasType(card, CardType.Land) || UnpayableCost.Applies(card, way: null)
+                ? null : TotalCost.OfMana(
+                    CostReduction.GetEffectiveCost(card, self, view.AllPlayers, baseCost: null, activePlayer: self),
+                    ManaSpendContext.ForProspectiveCast(card, self));
+
+        bool NeedsSource(ICard card) => ManaForCast(card) is { } handCost
+            && !Payment.IsPayable(handCost, withoutSource) && Payment.IsPayable(handCost, payment);
+    }
+
+    internal static ICard? Preferred(Player player, IEnumerable<ICard> candidates) =>
+        candidates.MaxBy(card => player.Game?.Commanders.TaxOn(card, player) ?? 0);
+
+    private static bool NextTurn(GameContext view)
+    {
+        if (view.CurrentPhase != StepStateType.End || ReferenceEquals(view.ActivePlayer, view.Self)
+            || view.Self.ManaPool.Total != 0 || view.Self.Game?.Services.ExtraTurns.Pending != 0) return false;
+
+        // CR 500.1, 800.4k. The following seat in turn order takes the turn, skipping departed players.
+        var turnOrder = ApnapOrdering.Players(view.AllPlayers, view.ActivePlayer);
+        for (var i = 1; i < turnOrder.Count; i++)
         {
-            if (candidate is not Card commander || !EffectDef.PutOwnedCommander.CanChoose(commander, self)
-                || game.Commanders.TaxOn(commander, self) < CommanderState.TaxPerCast && !CanPutFromHand(view, commander, withoutSource))
-                continue;
-            if (NeedsSource(commander)) continue;
-            foreach (var card in self.Zones.Hand.CardsView)
-                if (NeedsSource(card)) return false;
-            return true;
+            var next = turnOrder[i];
+            if (!next.HasLost) return ReferenceEquals(next, view.Self);
         }
         return false;
-
-        bool NeedsSource(ICard card)
-        {
-            if (CurrentCharacteristics.HasType(card, CardType.Land) || string.IsNullOrEmpty(card.ManaCost)) return false;
-            var cost = TotalCost.OfMana(ManaCost.Parse(card.ManaCost), ManaSpendContext.ForProspectiveCast(card, self));
-            return !Payment.IsPayable(cost, withoutSource) && Payment.IsPayable(cost, payment);
-        }
     }
 
     private static bool CanPutFromHand(GameContext view, Card commander, PaymentContext withoutSource)

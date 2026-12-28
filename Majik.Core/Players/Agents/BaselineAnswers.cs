@@ -538,7 +538,7 @@ public static class BaselineAnswers
             return GraveyardExileChoicePolicy.Choose(candidates, optional, intent);
 
         if (intent.HasAny(BotIntent.CommanderToHand))
-            return candidates.MaxBy(card => chooser.Game?.Commanders.TaxOn(card, chooser) ?? 0);
+            return CommanderToHandPolicy.Preferred(chooser, candidates);
 
         candidates = LegendRulePolicy.WorthChoosing(candidates, chooser, optional, intent);
         if (optional && candidates.Count == 0) return null;
