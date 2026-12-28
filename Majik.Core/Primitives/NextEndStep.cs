@@ -33,9 +33,10 @@ internal static class NextEndStep
 
     // CR 400.3, 400.7, 603.7c, 702.26b: a change of control leaves the operand intact.
     // CR 603.12, 614.6: the reflexive ability is created only for the committed library move.
-    internal static async ValueTask BottomTrackedThenDraw(DelayedObjectOperands operands, ResolutionContext ctx)
+    internal static async ValueTask BottomTrackedThenDraw(About about, ResolutionContext ctx)
     {
-        if (operands.About.StillThere.SingleOrDefault() is not { IsPresentOnBattlefield: true, Owner: { } owner } card) return;
+        if (about.StillThere.SingleOrDefault() is not { IsPresentOnBattlefield: true, Owner: { } owner } card
+            || ctx.SourceCard is not { } source) return;
         var zones = ResolvingGame.Zones(ctx, null)
             ?? throw new InvalidOperationException("Resolving a delayed library move requires a resolving game.");
         var expected = card.Ref;
@@ -43,7 +44,7 @@ internal static class NextEndStep
             [new ZoneMove(card, ZoneType.Library, owner) { ExpectedObject = expected }], ctx).ConfigureAwait(false);
         if (ctx.Controller.IsInGame && moves is [{ From: ZoneType.Battlefield, To: ZoneType.Library, Original: var original }]
             && original == expected)
-            await ReflexiveTrigger.FireAsync(BottomDraw.Frame, operands.Source, ctx.Controller, ctx).ConfigureAwait(false);
+            await ReflexiveTrigger.FireAsync(BottomDraw.Frame, source, ctx.Controller, ctx).ConfigureAwait(false);
     }
 
     /// <summary>

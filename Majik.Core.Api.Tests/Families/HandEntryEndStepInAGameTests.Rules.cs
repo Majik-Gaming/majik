@@ -57,10 +57,12 @@ public sealed partial class HandEntryEndStepInAGameTests
 
     [Theory]
     [InlineData(2, "decline")]
+    [InlineData(2, "redirect")]
     [InlineData(2, "gone")]
     [InlineData(2, "blink")]
     [InlineData(2, "phase")]
     [InlineData(4, "decline")]
+    [InlineData(4, "redirect")]
     [InlineData(4, "gone")]
     [InlineData(4, "blink")]
     [InlineData(4, "phase")]
@@ -69,6 +71,7 @@ public sealed partial class HandEntryEndStepInAGameTests
         using var game = Open(seats);
         var you = game.Alice;
         PlaceWatcher(game);
+        if (change == "redirect") game.Place(game.Bob, "Containment Priest");
         var entrant = (Permanent)game.Place(you, "Grizzly Bears", ZoneType.Hand);
         var fired = game.Record<TriggeredAbilityTriggeredEvent>();
         game.Script(you).QueueFromHand(change == "decline" ? null : entrant);
@@ -81,13 +84,14 @@ public sealed partial class HandEntryEndStepInAGameTests
         }
         if (change == "phase") entrant.SetPhasedStatus(new(you.Id));
 
+        if (change == "redirect") Assert.Equal(ZoneType.Exile, entrant.Zone);
         var draws = game.Record<CardDrawnEvent>();
         var prior = fired.Count;
         var zone = entrant.Zone;
         await game.BeginStepAsync(StepStateType.End);
         Assert.Empty(draws);
         Assert.Equal(zone, entrant.Zone);
-        Assert.Equal(change == "decline" ? 0 : 1, fired.Count - prior);
+        Assert.Equal(change is "decline" or "redirect" ? 0 : 1, fired.Count - prior);
 
         if (change == "phase") entrant.SetPhasedStatus(null);
         prior = fired.Count;
@@ -240,6 +244,33 @@ public sealed partial class HandEntryEndStepInAGameTests
         Assert.All(entrants, entrant => Assert.Equal(ZoneType.Library, entrant.Zone));
         Assert.Equal(2, draws.Count(draw => draw.Player == you));
         Assert.Single(draws, draw => draw.Player == game.Bob);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACopyOfTheDelayedAbilityLetsItsControllerDrawForTheSameEntrant(int seats)
+    {
+        using var game = Open(seats);
+        var you = game.Alice;
+        PlaceWatcher(game);
+        var entrant = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        game.Script(you).QueueFromHand(entrant);
+        game.Enter(you, "Forest");
+        await game.ResolveAsync();
+
+        var draws = game.Record<CardDrawnEvent>();
+        game.Script(you).QueuePriorityAt(StepStateType.End, _ =>
+        {
+            var original = Assert.IsType<StackEntry>(Assert.Single(game.Services.Stack.TargetableEntries()));
+            OntoTheStack.CopyDelayed(game.Services.Stack, original, game.Bob, game.Services.EventBus);
+            return PriorityAction.Pass;
+        });
+
+        await game.BeginStepAsync(StepStateType.End);
+
+        Assert.Same(entrant, you.Zones.Library.CardsView[^1]);
+        Assert.Same(game.Bob, Assert.Single(draws).Player);
     }
 
     [Theory]

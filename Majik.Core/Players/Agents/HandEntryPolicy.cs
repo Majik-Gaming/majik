@@ -25,19 +25,27 @@ public static class HandEntryPolicy
 
     internal static IReadOnlyList<ICard> WithEntryPreview(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
         bool untappedHaste = false, bool temporary = false) =>
-        counters is null && !untappedHaste && !temporary ? cards : new EntryChoices(cards, counters, untappedHaste, temporary);
+        temporary ? new TemporaryChoices(cards, counters, untappedHaste)
+        : untappedHaste ? new HasteChoices(cards, counters)
+        : counters is null ? cards : new EntryChoices(cards, counters);
 
     // Only the private choice carries its proposed benefits. Plain hand prompts keep their ordinary options.
-    internal sealed class EntryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
-        bool untappedHaste, bool temporary) : IReadOnlyList<ICard>
+    internal class EntryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters) : IReadOnlyList<ICard>
     {
         internal EntryCounters.ConditionalEntryCounters? Counters { get; } = counters;
-        internal bool UntappedHaste { get; } = untappedHaste;
-        internal bool Temporary { get; } = temporary;
         public int Count => cards.Count;
         public ICard this[int index] => cards[index];
         public IEnumerator<ICard> GetEnumerator() => cards.GetEnumerator();
         IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+    }
+
+    internal sealed class HasteChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters)
+        : EntryChoices(cards, counters);
+
+    internal sealed class TemporaryChoices(IReadOnlyList<ICard> cards, EntryCounters.ConditionalEntryCounters? counters,
+        bool untappedHaste) : EntryChoices(cards, counters)
+    {
+        internal bool UntappedHaste { get; } = untappedHaste;
     }
 
     /// <summary>The one card to put in: the most valuable worth it, the first of equals. When none is: null, or the most

@@ -11,7 +11,7 @@ internal abstract partial record TriggerProgram
     internal sealed record NextEndStepCostReturnProgram(DateTime Created, ZoneType Expected, ReturnedUnder Under)
         : NextEndStepProgram(Created, "Return the sacrificed card to the battlefield")
     {
-        protected override ValueTask Resolve(DelayedObjectOperands operands, ResolutionContext ctx) =>
-            ExileAndReturn.ReturnTracked(operands.About, ctx, Expected, Under, false, null);
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            ExileAndReturn.ReturnTracked(about, ctx, Expected, Under, false, null);
     }
 }

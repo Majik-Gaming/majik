@@ -136,6 +136,30 @@ public sealed partial class HandEntryEndStepInAGameTests
         }
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ConcedingAtThePrivateChoiceCreatesNoDelayedAbility(int seats)
+    {
+        var table = ReplayTable(seats);
+        using var live = table.Facade;
+        var entrant = table.In(table.Alice, ZoneType.Hand, "Grizzly Bears");
+        Task? concession = null;
+        table.CancelPrompt = IsEntryChoice;
+        table.Observe = prompt =>
+        {
+            if (IsEntryChoice(prompt)) concession = live.ConcedeAsync(live.Alice.Id);
+        };
+
+        await table.RunAsync(table.InMain(() => new PlayLandCommand(table.In(table.Alice, ZoneType.Hand, "Forest").InstanceId)));
+
+        Assert.Empty(table.Problems);
+        await Assert.IsAssignableFrom<Task>(concession).WaitAsync(HangGuard.Bound);
+        Assert.True(live.Alice.HasLost);
+        Assert.False(entrant.IsPresentOnBattlefield);
+        Assert.Empty(live.Triggers.WaitingOrDelayed.OfType<DelayedTriggeredAbility>());
+    }
+
     private static LiveTable ReplayTable(int seats)
     {
         var mine = new Seat(Hand: ["Grizzly Bears", "Forest"], Battlefield: [ReplayShip]);
