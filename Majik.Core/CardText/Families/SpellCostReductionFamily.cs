@@ -138,6 +138,8 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             case CostSpellFilter.CreaturePower { Bound: { AtLeast: true } bound }:
                 namespaces.Add("Majik.Core.Targeting");
                 return $"new CostSpellFilter.CreaturePower(new ObjectFilter.PowerCompared({bound.Value.ToString(CultureInfo.InvariantCulture)}, AtLeast: true))";
+            case CostSpellFilter.CreatureTotalPowerToughnessAtMost size:
+                return $"new CostSpellFilter.CreatureTotalPowerToughnessAtMost({size.Maximum.ToString(CultureInfo.InvariantCulture)})";
             case CostSpellFilter.Subtype subtype:
                 namespaces.Add("Majik.Core.Cards.Types");
                 return $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})";

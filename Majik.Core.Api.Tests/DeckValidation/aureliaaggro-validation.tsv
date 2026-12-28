@@ -163,7 +163,7 @@ Smoldering Crater	1	PoolWideningCardsInAGameTests.ACyclingLand_EntersTapped_Taps
 Smoldering Crater	2	PoolWideningCardsInAGameTests.ACyclingLand_EntersTapped_TapsForItsColor_AndCycles, family:tap-for-mana(R)	{T}: Add {R}.
 Smoldering Crater	3	PoolWideningCardsInAGameTests.ACyclingLand_EntersTapped_TapsForItsColor_AndCycles, family:cycling({2})	Cycling {2}
 Sneak Attack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
-Sneak Attack	1	PoolWideningCardsInAGameTests.SneakAttack_PutsAChosenCreatureWithHaste_AndSacrificesItAtEndStep	{R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step.
+Sneak Attack	1	PoolWideningCardsInAGameTests.SneakAttack_PutsAChosenCreatureWithHaste_AndSacrificesItAtEndStep, family:simple-activation(hand-entry;{R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step.)	{R}: You may put a creature card from your hand onto the battlefield. That creature gains haste. Sacrifice the creature at the beginning of the next end step.
 Sol Ring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
 Sol Ring	1	PoolWideningCardsInAGameTests.SolRing_TapsForTwo_AndPhyrexianWalker_CostsNothing, family:tap-for-mana(CC)	{T}: Add {C}{C}.
 Strike It Rich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery

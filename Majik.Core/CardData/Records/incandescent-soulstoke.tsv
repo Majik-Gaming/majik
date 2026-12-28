@@ -1,0 +1,5 @@
+card	line	proved by	text
+Incandescent Soulstoke	hash	c20e43af87c36ca7	
+Incandescent Soulstoke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental Shaman 2/2
+Incandescent Soulstoke	1	family:static-bonus(of other_Elemental_creatures_you_control +1/+1)	Other Elemental creatures you control get +1/+1.
+Incandescent Soulstoke	2	family:simple-activation(hand-entry;{1}{R}%2C {T}: You may put an Elemental creature card from your hand onto the battlefield. That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step.)	{1}{R}, {T}: You may put an Elemental creature card from your hand onto the battlefield. That creature gains haste until end of turn. Sacrifice it at the beginning of the next end step.

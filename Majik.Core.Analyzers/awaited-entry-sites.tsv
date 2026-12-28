@@ -137,7 +137,6 @@ B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	#5519	Tapped 
 4473DEAB7A29E65B4718888F95EE31B30AA3D27690C8D5044E3AEDCA81A19A4C.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/EmperorOfBonesFactory.cs)
 448B787615F2E0103767B4BE1D0F648196B3131132FE36A6C06A403045E24AA2.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/ExperimentalSynthesizerFactory.cs)
 4500A1324D0E79ABE91D45A2A1BADB415608EE752DD3CA8245625F4AC6B4F657.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/NahiriTheHarbingerFactory.cs)
-459521DF2A0B5069BA81E18683D7F4235C4C5C3713CE27B802DECF01D1684903.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/SneakAttackFactory.cs)
 4747446C5C9AA3B924133A822D8C7CBBEE77AD83DDC36C5A43747F750E4202C8.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/LumberingWorldwagonFactory.cs)
 478523335338C9B034BADB2005D135F08F4AE8478B99E2D00324A542C4EE2DE4.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/TibaltsTrickeryFactory.cs)
 489C643A1B3DE68DD9DE47E5A475E4E4F35FFF3C241ACC911C4E41146A577F84.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/FountainportFactory.cs)

@@ -1,0 +1,10 @@
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.HandEntrySacrificeInAGameTests	-	Project item 359492005: captured entrant, timing, controller, copies and replay
+Majik.Core/Definitions/Effects/EntrantAtNextEndStep.Sacrifice.cs	Majik.Core.Api.Tests	class	Families.HandEntrySacrificeInAGameTests	-	Project item 359492005: printed sacrifice rider and released cards
+Majik.Core/Definitions/Effects/BecomeAndSacrifice.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.MeleeCardsInAGameTests	-	Project item 359492005: delayed sacrifice of animated artifacts
+Majik.Core/Keywords/MobilizeHelper.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingInAGameTests	-	Project item 359492005: delayed sacrifice of Mobilize tokens
+Majik.Core.Api.Tests/Families/HandEntrySacrificeInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.HandEntrySacrificeInAGameTests	-	Project item 359492005: real games for the next end step
+Majik.Core.Tests/Definitions/Cases/EntrantAtNextEndStepSacrificeCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Project item 359492005: value equality of the rider record
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/EntrantSacrificeReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The delayed ability reads the entrant's identity and current controller
+Majik.Core.Api.Tests/Families/SecondEffects/Reads/CreatureTotalPowerToughnessReads.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	The hand filter reads both current characteristics
+Majik.Core/Simulation/NextEndStepSacrificeProgram.cs	Majik.Core.Api.Tests	class	Families.HandEntrySacrificeInAGameTests	-	Project item 359492005: ordered delayed resolution and replay
+Majik.Bot/Heuristic/ActivatedAbilityPolicy.cs	Majik.Core.Api.Tests	class	Families.HandEntrySacrificeInAGameTests	-	The shipped bot proposes an entry with a useful attack
