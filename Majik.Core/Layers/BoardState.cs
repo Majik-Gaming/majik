@@ -54,6 +54,16 @@ public sealed class BoardState
 
     internal bool IsManaProjection { get; init; }
 
+    // CR 614.12. An entrant is a candidate for effects, but has not joined the board their conditions read.
+    internal ObjectRef? ProspectiveEntry { get; init; }
+
+    internal ReadOnlySpan<int> ExistingBattlefield()
+    {
+        var indexes = IndexesIn(ZoneType.Battlefield);
+        return ProspectiveEntry is { } entry && indexes.Length > 0 && Objects[indexes[^1]].Ref == entry
+            ? indexes.AsSpan(0, indexes.Length - 1) : indexes;
+    }
+
     // The payment removes these objects from their original zones. Their new
     // zones can depend on replacements that the planner has not committed.
     internal bool HasUnprojectedManaMoves { get; init; }

@@ -24,6 +24,7 @@ internal sealed class RiotReplacement(Permanent card, string name, object key) :
 
     internal static bool MayApply(ZoneMoveIntent move, Permanent card) =>
         !card.HasLeftTheGame && (card.HasRiotMarker
+            || Layers.Legacy.LegacyBoard.EntryStaticsGrantKeyword(move, card, Keyword)
             || EntryCounters.EnteringController(move, card)?.Game?.Services.Effects is { } effects
             && (effects.HasRegisteredRiotGrant
                 || effects.HasRegisteredCopyEffect && CopyGifts.Latest(effects, card, asEntering: true) is not null));

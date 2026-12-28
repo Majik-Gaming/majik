@@ -148,8 +148,7 @@ internal static class LegacyBoard
         if (game is null) return null;
         if (move.KeywordsOnEntry.Count != 0 && (reads & CharacteristicSet.Abilities) != 0)
             return Capture(game, move, replacements).Compute()[permanent.Ref];
-        // CR 614.12, 722.2b: charge counters the entry already has can make the entrant a creature by its own symbol.
-        if (move.CountersOnEnter.GetValueOrDefault(CounterType.Charge) > 0 && CreatureSymbolWrites(permanent, move, reads))
+        if (((EntryStaticsOf(permanent, move)?.Writes ?? CharacteristicSet.None) & reads) != 0)
             return Capture(game, move, replacements).Compute()[permanent.Ref];
         // Most ordinary entries have no continuous effect writing the requested fields.
         // If one can write them, run the full pass, including every selector dependency.
@@ -176,10 +175,21 @@ internal static class LegacyBoard
         return null;
     }
 
-    // Apart, so that an ordinary entry allocates nothing for it.
-    private static bool CreatureSymbolWrites(Permanent entrant, ZoneMoveIntent move, CharacteristicSet reads) =>
-        entrant.AbilitiesOnEntryFace(move.EnteringFaceOrdinal).OfType<Definitions.StationCreatureMarker>()
-            .Any(symbol => symbol.Effect.Parts.Any(part => (part.Changes & reads) != 0));
+    internal static bool EntryStaticsGrantKeyword(ZoneMoveIntent move, Permanent card, string keyword) =>
+        EntryStaticsOf(card, move)?.GrantsKeyword(keyword) == true;
+
+    // A counter can change a static's eligibility or the types other statics select.
+    internal static bool EntryAbilitiesReadCounters(ZoneMoveIntent move, Permanent card, ContinuousEffectsService effects) =>
+        (EntryStaticsOf(card, move)?.Writes ?? CharacteristicSet.None) != CharacteristicSet.None
+        || CopyGifts.Latest(effects, card, asEntering: true) is not null
+        || effects.EntryAbilitiesReadCounters();
+
+    private static Definitions.EntryStaticAbilities? EntryStaticsOf(Permanent entrant, ZoneMoveIntent move)
+    {
+        if (entrant.IsFaceDown || entrant.Definition is not { } definition) return null;
+        var ordinal = definition.Faces.Count == 1 ? 0 : move.EnteringFaceOrdinal;
+        return definition.Faces[ordinal].EntryStatics;
+    }
 
     /// <summary>CR 601.2a, 611.3a. The spell <paramref name="spell"/> would be, cast by
     /// <paramref name="caster"/>, with the abilities static abilities grant it on the stack; the same
@@ -337,7 +347,6 @@ internal static class LegacyBoard
                     if (registered[i] is IReplacementEffect<ZoneMoveIntent> ability &&
                         ReferenceEquals(ability.EntryAbilitySource, entering))
                         captured.AddEntryReplacement(i, ability);
-                captured.AddCreatureSymbols(entering.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal));
             }
             objects.Add(captured);
             byRef.Add(entering.Ref, captured);
@@ -469,6 +478,9 @@ internal static class LegacyBoard
             }
         }
 
+        if (entry is { Card: Permanent projectedEntrant } && byRef.TryGetValue(projectedEntrant.Ref, out var enteringRow))
+            enteringRow.AddEntryStatics(EntryStaticsOf(projectedEntrant, entry));
+
         if (copies is not null)
             foreach (var copy in copies)
             {
@@ -483,7 +495,8 @@ internal static class LegacyBoard
                 TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
-            readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones));
+            readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones),
+            prospectiveEntry: (entry?.Card as Card)?.Ref);
         return new LegacyCapture(board, created, opaque) { Uncertain = uncertain ?? [] };
 
         void AddOmittedCommanderValue(PlayerRef owner, int value)
@@ -635,7 +648,8 @@ internal static class LegacyBoard
     private static BoardState BoardOf(LiveGame game, List<Captured> objects,
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null, ManaPaymentState? payment = null,
         bool hasUnprojectedCommanderMoves = false,
-        IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null) =>
+        IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? hiddenZoneCounts = null,
+        ObjectRef? prospectiveEntry = null) =>
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
@@ -651,6 +665,7 @@ internal static class LegacyBoard
             DepartedNames = game.Memory.DepartedNames(),
             OmittedCommanderManaValues = omittedCommanderManaValues,
             HiddenZoneCounts = hiddenZoneCounts,
+            ProspectiveEntry = prospectiveEntry,
         };
 
     private static readonly Lazy<ImmutableHashSet<CardSubtype>> EveryCreatureType =
@@ -785,11 +800,20 @@ internal static class LegacyBoard
             (_entryReplacements ??= []).Add((ability, effect));
         }
 
-        // CR 614.12, 722.2b: the entrant's own creature symbols, whose effects are not registered before it is there.
-        public void AddCreatureSymbols(IEnumerable<IAbility> abilities) => Abilities.AddRange(CreatureSymbols(abilities));
+        public void AddEntryStatics(Definitions.EntryStaticAbilities? statics)
+        {
+            if (statics is { Abilities.IsEmpty: false })
+                Abilities.AddRange(Unregistered(statics.Abilities, Abilities));
+        }
 
-        private static IEnumerable<AbilityInstance> CreatureSymbols(IEnumerable<IAbility> abilities) => abilities
-            .OfType<Definitions.StationCreatureMarker>().Select(symbol => AbilityInstance.Printed(new AbilityDef.Static(symbol.Effect)));
+        // Match each registration once. Two separate printed abilities with the same effect still apply twice.
+        private static IEnumerable<AbilityInstance> Unregistered(IEnumerable<AbilityDef.Static> statics,
+            IEnumerable<AbilityInstance> existing)
+        {
+            var remaining = existing.Select(ability => ability.Def).OfType<AbilityDef.Static>().ToList();
+            foreach (var ability in statics)
+                if (!remaining.Remove(ability)) yield return AbilityInstance.Printed(ability);
+        }
 
         public AbilityDef.Static AddStatic(StaticAbilityEffect effect, ContinuousEffectDef def)
         {
@@ -812,10 +836,11 @@ internal static class LegacyBoard
             var abilities = values.Abilities;
             if (_copiedStatics is not null)
                 abilities = abilities.AddRange(_copiedStatics.Where(a => a.Since == copy.Timestamp));
+            if (Entry is not null && part.Spec.Faces is { } supplied)
+                abilities = abilities.AddRange(Unregistered(supplied.Faces.SelectMany(f => f.EntryStatics.Abilities), abilities));
             if (_entryReplacements is not null && copy.Copy is { } gifts)
                 foreach (var (ability, effect) in _entryReplacements)
                     if (gifts.Carries(effect)) abilities = abilities.Add(ability);
-            if (Entry is not null && copy.Copy is { } copied) abilities = abilities.AddRange(CreatureSymbols(copied.Abilities));
             var spec = part.Spec with { Values = values with { Abilities = abilities } };
             return new ContinuousEffectDef(definition.Affects, [new LayerPart.Copy(spec)], definition.Duration);
         }
@@ -897,7 +922,9 @@ internal static class LegacyBoard
         private static ImmutableArray<AbilityInstance> PrintedKeywords(Permanent permanent,
             PermanentCharacteristics seed, ZoneMoveIntent? entry)
         {
-            var names = seed.Keywords.AsEnumerable();
+            var names = entry is not null && entry.EnteringFaceOrdinal != permanent.UpFaceOrdinal
+                ? permanent.AbilitiesOnEntryFace(entry.EnteringFaceOrdinal).Select(KeywordAbility.NameOf).OfType<string>().Distinct()
+                : seed.Keywords.AsEnumerable();
             // CR 702.98a: each Unleash instance of the entering face offers its own choice. Only the
             // entrant is asked, so a permanent already there needs no count.
             if (entry is not null && permanent.HasUnleashMarker)
