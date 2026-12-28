@@ -14,13 +14,13 @@
     }
   },
   "other": {
-    "revision": "2fdd0acf7471c2479cbf7eea7923fb1d4d74fe48",
-    "measured": "2026-12-28T07:39Z",
+    "revision": "b589574d4cdd18078e460b871872426525e50fe5",
+    "measured": "2026-12-28T08:20Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":34,"deckProblems":0},"fourSeats":{"refusedCards":34,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
@@ -60,7 +60,7 @@
     {"deck":"Keen Engineering","revision":"8434fe1538fae024ed985b9042a898ca41024c07"},
     {"deck":"Klingon Fury","revision":"19fab87f5e3a8116bd2fba4ba17b1a6609e8ea8d"}
   ],
-  "missingCards": 1267,
+  "missingCards": 1266,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"2fdd0acf7471c2479cbf7eea7923fb1d4d74fe48","measured":"2026-12-28T07:39Z","count":8,"names":["Arms Race","Commander William Riker","Incandescent Soulstoke","Meek Attack","Planebound Accomplice","Princess Irulan Corrino","Sky Crier","U.S.S. Farragut, Bold Explorer"],"currentDeckCount":1}
+  "beingChecked": {"revision":"b589574d4cdd18078e460b871872426525e50fe5","measured":"2026-12-28T08:20Z","count":13,"names":["Arms Race","Chimil, the Inner Sun","Commander William Riker","Data, Exploring Humanity","Etali's Favor","Geological Appraiser","Incandescent Soulstoke","Meek Attack","Planebound Accomplice","Primordial Gnawer","Princess Irulan Corrino","Sky Crier","U.S.S. Discovery, at Black Alert"],"currentDeckCount":0}
 }
