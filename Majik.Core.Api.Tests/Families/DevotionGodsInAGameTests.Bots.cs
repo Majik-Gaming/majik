@@ -29,13 +29,18 @@ public sealed partial class DevotionGodsInAGameTests
                 var removal = game.Place(game.Bob, "Disenchant", ZoneType.Hand);
                 game.Place(game.Bob, "Plains");
                 game.Place(game.Bob, "Plains");
-                game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers,
-                    _ => new PriorityAction.CastSpell(removal, [anthem]));
+                var script = game.Script(game.Bob);
+                script.QueueTargets([anthem]);
+                script.QueuePriorityAt(StepStateType.DeclareAttackers, _ => new PriorityAction.CastSpell(removal, []));
             }
 
             await game.RunTurnAsync(game.Alice);
             Assert.Equal(devoted, attacks.Any(attack => attack.Attacker == heliod));
-            if (devoted) Assert.Equal(ZoneType.Graveyard, anthem.Zone);
+            if (devoted)
+            {
+                Assert.Empty(game.Script(game.Bob).ActionsReversed);
+                Assert.Equal(ZoneType.Graveyard, anthem.Zone);
+            }
             Assert.False(heliod.IsEffectivelyCreature());
             Assert.Equal(20, game.Bob.LifeTotal);
         }
