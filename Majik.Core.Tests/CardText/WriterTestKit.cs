@@ -3,6 +3,7 @@ using Majik.Console.Commands;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
 
 namespace Majik.Core.Tests.CardText;
@@ -75,6 +76,13 @@ internal sealed class GeneratedFolder : IDisposable
         var exit = GenerateDefinitionsCommand.Run([.. args, "--out", _folder], output);
         return (exit, output.ToString());
     }
+
+    internal (int Exit, string Output) RunData(params string[] args) => Run(["--form", "data", .. args]);
+
+    internal static string DataFile(string name) => DefinitionGenerator.ClassName(name) + DefinitionOutput.DataSuffix;
+
+    internal CardDefinition ReadDefinition(string name) => DefinitionText.Read(
+        File.ReadAllBytes(System.IO.Path.Combine(_folder, DataFile(name))), DefinitionGenerator.ClassName(name), name);
 
     internal string Read(string file) => File.ReadAllText(System.IO.Path.Combine(_folder, file));
 }

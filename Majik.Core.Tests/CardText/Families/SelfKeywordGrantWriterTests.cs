@@ -68,13 +68,10 @@ public sealed class SelfKeywordGrantWriterTests
     public void TheGeneratedDefinitionHasNoDrift(string name)
     {
         using var folder = new GeneratedFolder();
-        var run = folder.Run("--card", name);
+        var run = folder.RunData("--card", name);
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 written");
-        var file = Directory.GetFiles(folder.Path).Select(Path.GetFileName).Single()!;
-        var generated = folder.Read(file);
-        var committed = Path.Combine(Ratchet.RepoRoot(), "Majik.Core", "CardData", "Defined", "Generated", file);
-        generated.Should().Be(File.ReadAllText(committed).ReplaceLineEndings("\n"));
+        folder.ReadDefinition(name).Should().Be(RequiredCard.Definition(name));
     }
 
     [Fact]

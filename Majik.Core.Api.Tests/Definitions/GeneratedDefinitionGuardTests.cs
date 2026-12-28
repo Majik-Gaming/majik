@@ -1,7 +1,6 @@
 extern alias Commands;
 
 using System.Globalization;
-using System.Runtime.CompilerServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -10,6 +9,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Definitions.Storage;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
 using Majik.TestSupport;
@@ -35,15 +35,14 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
 {
     private const string Command = "run `dotnet run --project Majik.Console -- generate-definitions --existing`";
 
-    private static string Folder([CallerFilePath] string path = "") =>
-        Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path)!, "..", "..", "Majik.Core", "CardData", "Defined", "Generated"));
-
     /// <summary>What is wrong with one card's committed definition and file.</summary>
     /// <param name="row">The card's row in the card data today.</param>
     /// <param name="committed">The definition its class declares.</param>
     /// <param name="file">The bytes of its file.</param>
     /// <param name="claimed">Whether a family claims a rules line of the card.</param>
-    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, byte[] file, Func<GeneratedLine, bool> claimed)
+    /// <param name="form">The stored file format.</param>
+    private static IEnumerable<string> Problems(CardEntity row, CardDefinition committed, byte[] file, Func<GeneratedLine, bool> claimed,
+        DefinitionForm form = DefinitionForm.CSharp)
     {
         var result = DefinitionGenerator.Generate(row);
         if (result.Card is not { } card)
@@ -54,7 +53,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
 
         if (committed != card.Definition)
             yield return $"check 2: {row.Name}: its definition is not what the generator writes today: {Command}";
-        if (!file.AsSpan().SequenceEqual(DefinitionSource.WriteBytes(card)))
+        if (!file.AsSpan().SequenceEqual(DefinitionOutput.Bytes(card, form)))
             yield return $"check 2: {row.Name}: its file differs from the generator's UTF-8 bytes: {Command}";
 
         // A Class is read by its sections and no family claims a line: its done record holds a game for each (check 6).
@@ -108,10 +107,15 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     [Fact]
     public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
     {
+        var root = Ratchet.RepoRoot();
+        var folder = GeneratedDefinitionTestFiles.Folder;
+        MisplacedDataFiles(root, folder).Should().BeEmpty(
+            $"definition data belongs directly in {DefinitionOutput.DirectoryPath} and must end in {DefinitionOutput.DataSuffix}");
+
         if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_DEFINITIONS") == "1")
         {
             // The command may remove a card. Check compiled classes on the fresh build after regeneration.
-            var exit = await Commands::Majik.Console.Commands.GenerateDefinitionsCommand.RunAsync(["--existing", "--out", Folder()]);
+            var exit = await Commands::Majik.Console.Commands.GenerateDefinitionsCommand.RunAsync(["--existing", "--out", GeneratedDefinitionTestFiles.Folder]);
             exit.Should().Be(0, Command);
             return;
         }
@@ -119,8 +123,57 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         var classes = GeneratedCardInventory.Entries;
         classes.Should().NotBeEmpty("a guard over no card proves nothing");
 
-        Directory.GetFiles(Folder(), "*.cs").Select(Path.GetFileName).Should()
-            .BeEquivalentTo(classes.Select(c => c.ClassKey + ".cs"), Command);
+        Directory.EnumerateFiles(folder).Select(Path.GetFileName)
+            .Where(file => file!.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)
+                || file.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase))
+            .Order(StringComparer.Ordinal).Should()
+            .Equal(classes.Select(c => GeneratedDefinitionTestFiles.FileName(c.ClassKey)).Order(StringComparer.Ordinal), Command);
+    }
+
+    private static IEnumerable<string> MisplacedDataFiles(string root, string folder)
+    {
+        folder = Path.GetFullPath(folder);
+        var committed = Path.GetFullPath(Path.Combine(root, DefinitionOutput.DirectoryPath));
+        var defined = Path.GetDirectoryName(committed)!;
+        var cardData = Path.GetDirectoryName(defined)!;
+        var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+        if (Directory.Exists(cardData))
+            foreach (var path in Directory.EnumerateFiles(cardData, "*", options))
+                if ((path.EndsWith(DefinitionOutput.DataSuffix, StringComparison.OrdinalIgnoreCase)
+                        && (!IsDefinitionText(path) || Path.GetDirectoryName(path) != committed))
+                    || (path.StartsWith(defined + Path.DirectorySeparatorChar, StringComparison.Ordinal)
+                        && IsJson(path) && !IsDefinitionText(path)))
+                    yield return Path.GetRelativePath(root, path);
+
+        if (folder != committed)
+            foreach (var path in Directory.EnumerateFiles(folder, "*", options))
+                if (IsJson(path) && (!IsDefinitionText(path) || Path.GetDirectoryName(path) != folder))
+                    yield return path;
+
+        static bool IsDefinitionText(string path) => path.EndsWith(DefinitionOutput.DataSuffix, StringComparison.Ordinal);
+        static bool IsJson(string path) => path.EndsWith(".json", StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("Defined/Generated/Nested/Fixture.def.json")]
+    [InlineData("Defined/Fixture.def.json")]
+    [InlineData("Defined/Fixture.json")]
+    [InlineData("Defined/Generated/Fixture.json")]
+    public void ADefinitionInTheWrongPlaceOrFormNamesTheFile(string relative)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        try
+        {
+            var cardData = Path.Combine(root.FullName, "Majik.Core", "CardData");
+            var folder = Path.Combine(root.FullName, DefinitionOutput.DirectoryPath);
+            var misplaced = Path.Combine(cardData, relative.Replace('/', Path.DirectorySeparatorChar));
+            Directory.CreateDirectory(folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(misplaced)!);
+            File.WriteAllText(Path.Combine(folder, "Legal.def.json"), "{}");
+            File.WriteAllText(misplaced, "{}");
+            MisplacedDataFiles(root.FullName, folder).Should().Equal(Path.GetRelativePath(root.FullName, misplaced));
+        }
+        finally { root.Delete(recursive: true); }
     }
 
     [Fact]
@@ -130,7 +183,7 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         // Asked only for a card with a rules line: the claims walk the whole pool.
         var claims = new Lazy<HashSet<((string, int), string)>>(() => FamilyRegistry.Claims().ToHashSet());
         var problems = new List<string>();
-        var folder = Folder();
+        var folder = GeneratedDefinitionTestFiles.Folder;
         var entries = GeneratedCardInventory.Entries.OrderBy(entry => entry.Name, StringComparer.Ordinal);
         var selected = CardFilter.ForReleaseChecks().Of(entries, entry => entry.Name);
         if (selected.Count == 0 && CardFilter.IsReleaseCheck)
@@ -139,15 +192,16 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
         {
             var name = entry.Name;
             var row = EmbeddedCardRepository.Shared.GetByName(name);
-            var path = Path.Combine(folder, entry.ClassKey + ".cs");
+            var file = GeneratedDefinitionTestFiles.FileName(entry.ClassKey);
+            var path = Path.Combine(folder, file);
             if (row is null || row.Name != name || !File.Exists(path))
             {
-                problems.Add($"check 2: {name}: no card of the pool, or no file {entry.ClassKey}.cs: {Command}");
+                problems.Add($"check 2: {name}: no card of the pool, or no file {file}: {Command}");
                 continue;
             }
             var committed = entry.Declaration;
             problems.AddRange(Problems(row, committed, File.ReadAllBytes(path),
-                line => claims.Value.Contains(((name, line.Line), line.Citation))));
+                line => claims.Value.Contains(((name, line.Line), line.Citation)), GeneratedDefinitionTestFiles.UsesData ? DefinitionForm.Data : DefinitionForm.CSharp));
         }
 
         problems.Take(40).Should().BeEmpty();
@@ -234,13 +288,20 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
     public void EachPrintedParagraphWithTargets_KeepsItsOwnSlot()
     {
         var row = EmbeddedCardRepository.Shared.GetByName("Common Bond")!;
-        var file = DefinitionSource.WriteBytes(DefinitionGenerator.Generate(row).Card!);
+        var generated = DefinitionGenerator.Generate(row).Card!;
+        var file = DefinitionOutput.Bytes(generated, DefinitionForm.Data);
         static EffectDef Counter(int slot, int count = 1) =>
             new EffectDef.PutCounters(new Affected.Target(slot), CounterType.PlusOnePlusOne, count);
-        IReadOnlyList<string> With(int targets, params EffectDef[] steps) => [.. Problems(row, CardDefinition.Instant(row.Name, row.ManaCost!)
-            .Spell(declared => { for (var i = 0; i < targets; i++) declared.Target(TargetSpec.CreaturePermanent); },
-                new EffectDef.Sequence(Seq.Of(steps))).Build(), file, _ => true)
-            .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
+        IReadOnlyList<string> With(int targets, params EffectDef[] steps)
+        {
+            var mutant = CardDefinition.Instant(row.Name, row.ManaCost!)
+                .Spell(declared => { for (var i = 0; i < targets; i++) declared.Target(TargetSpec.CreaturePermanent); },
+                    new EffectDef.Sequence(Seq.Of(steps))).Build();
+            var bytes = DefinitionText.Write(generated.ClassName, mutant);
+            var decoded = DefinitionText.Read(bytes, generated.ClassName, row.Name);
+            return [.. Problems(row, decoded, file, _ => true, DefinitionForm.Data)
+                .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
+        }
 
         With(2, Counter(0), Counter(1)).Should().BeEmpty();
         With(2, Counter(0), Counter(0)).Should().ContainSingle("both paragraphs would use the first target");
@@ -311,6 +372,20 @@ public sealed class GeneratedDefinitionGuardTests(ITestOutputHelper output)
             .Should().ContainSingle().Which.Should().StartWith("check 2").And.Contain("its file");
         Check(printed, wrong.Definition, DefinitionSource.Write(card), 1)
             .Should().Contain(p => p.StartsWith("check 5", StringComparison.Ordinal) && p.Contains("line 1"));
+    }
+
+    [Fact]
+    public void ADecodedWrongSacrificeNounAndFilterFailsThePrintedLineCheck()
+    {
+        const string printed = "{R}, Sacrifice an artifact: Target creature can't block this turn.";
+        var card = Generated(printed);
+        var wrong = Generated(printed.Replace("an artifact", "a creature", StringComparison.Ordinal));
+        var file = DefinitionOutput.Bytes(wrong, DefinitionForm.Data);
+        var decoded = DefinitionText.Read(file, card.ClassName, card.Card);
+
+        Problems(Row(printed), decoded, file, _ => true, DefinitionForm.Data)
+            .Should().Contain(problem => problem.StartsWith("check 5", StringComparison.Ordinal)
+                && problem.Contains("line 1", StringComparison.Ordinal));
     }
 
     [Fact]
