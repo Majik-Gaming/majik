@@ -108,6 +108,27 @@ public sealed class SbaChoicesInAGameTests
     }
 
     [Fact]
+    public async Task OneSeatChoosesProtectorsByBattleTimestamp()
+    {
+        using var game = Table(4);
+        game.Script(game.Alice).QueueChoice(_ => [game.Bob]);
+        var older = (Permanent)await game.EnterAsync(game.Alice, "Invasion of Gobakhan");
+        game.Script(game.Bob).QueueChoice(_ => [game.Alice]);
+        var newer = (Permanent)await game.EnterAsync(game.Bob, "Invasion of Gobakhan");
+        game.Services.Effects.Register(ControlEffects.Gain(older, game.Bob));
+        older.BattleProtectorId = game.Bob.Id;
+        newer.BattleProtectorId = game.Bob.Id;
+        game.Bob.Zones.Battlefield.CardsView.Should().Equal(newer, older);
+        game.Script(game.Bob).QueueChoice(_ => [game.Carol]);
+        game.Script(game.Bob).QueueChoice(_ => [game.Players[3]]);
+
+        await game.ResolveAsync();
+
+        older.BattleProtectorId.Should().Be(game.Carol.Id);
+        newer.BattleProtectorId.Should().Be(game.Players[3].Id);
+    }
+
+    [Fact]
     public async Task AProtectorAnswerThatNamesTheConcedingSeatIsDiscarded()
     {
         using var game = Table(4);
