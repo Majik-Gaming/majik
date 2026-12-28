@@ -6,6 +6,7 @@ using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
@@ -24,8 +25,17 @@ public abstract partial record EffectDef
     /// line states no bound.</param>
     public sealed record MayPutFromHand(CostSpellFilter What, QuantityDef? MaximumManaValue = null) : EffectDef
     {
-        internal override TriggerOffer EventAmountNeeds => (MaximumManaValue?.EventAmountOffer ?? TriggerOffer.None)
-            | (MaximumCount?.EventAmountOffer ?? TriggerOffer.None);
+        internal override TriggerOffer EventAmountNeeds
+        {
+            get
+            {
+                var needs = (MaximumManaValue?.EventAmountOffer ?? TriggerOffer.None)
+                    | (MaximumCount?.EventAmountOffer ?? TriggerOffer.None);
+                if (AdditionalCounters.Count != 0)
+                    foreach (var rider in AdditionalCounters) needs |= rider.Amount.EventAmountOffer;
+                return needs;
+            }
+        }
 
         internal override bool ReadsAnnouncedX => MaximumManaValue is QuantityDef.X || MaximumCount is QuantityDef.X;
 
@@ -46,6 +56,14 @@ public abstract partial record EffectDef
         /// surrounding instructions begin (CR 608.2h). The chosen cards enter together (CR 101.4, 613.7m).
         /// Null for "a card". Such an entry neither records its ability nor attacks.</summary>
         public QuantityDef? MaximumCount { get; init; }
+
+        /// <summary>Independent placements of one entry effect. Their amounts are fixed once, before the card is chosen (CR 608.2h).
+        /// All conditions read the same proposed permanent, after the copy and back-face steps and any other replacement already
+        /// applied (CR 614.5, 614.12, 616.1): the charge counters given here can turn on station (CR 722.2b), but not this effect's
+        /// own creature condition. Each kind then goes through the ordinary counter replacements (CR 122.6, 614.16).</summary>
+        public Seq<EntryCounterDef> AdditionalCounters { get; init; }
+
+        internal override bool HasChapterGame => HandEntryCounterWords.IsChapterEntry(this);
 
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
@@ -68,22 +86,32 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
-            if (EntersTappedAndAttacking && (StampsEntry || EntersTapped)) return null;
+            if (EntersTappedAndAttacking && (StampsEntry || EntersTapped || AdditionalCounters.Count != 0)) return null;
             if (MaximumCount is not null && (StampsEntry || EntersTappedAndAttacking)) return null;
             var fields = new List<string>(2);
             if (StampsEntry) fields.Add("StampsEntry = true");
             if (EntersTappedAndAttacking) fields.Add("EntersTappedAndAttacking = true");
             if (EntersTapped) fields.Add("EntersTapped = true");
-            var stamps = fields.Count == 0 ? "" : $" {{ {string.Join(", ", fields)} }}";
             if (MaximumCount is not null)
             {
                 if (MaximumCount.SourceIn(writer) is not { } count) return null;
-                stamps = $" {{ {(EntersTapped ? "EntersTapped = true, " : "")}MaximumCount = {count} }}";
+                fields.Add($"MaximumCount = {count}");
             }
+            if (AdditionalCounters.Count != 0)
+            {
+                var counters = new List<string>(AdditionalCounters.Count);
+                foreach (var rider in AdditionalCounters)
+                {
+                    if (rider.SourceIn(writer) is not { } source) return null;
+                    counters.Add(source);
+                }
+                fields.Add($"AdditionalCounters = Seq.Of({string.Join(", ", counters)})");
+            }
+            var initializer = fields.Count == 0 ? "" : $" {{ {string.Join(", ", fields)} }}";
 
-            if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what}){stamps}";
+            if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what}){initializer}";
             return MaximumManaValue.SourceIn(writer) is { } bound
-                ? $"new EffectDef.MayPutFromHand({what}, {bound}){stamps}" : null;
+                ? $"new EffectDef.MayPutFromHand({what}, {bound}){initializer}" : null;
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -91,6 +119,8 @@ public abstract partial record EffectDef
             var you = context.Controller;
             var resolution = context.Resolution;
             if (you.HasLost) return;
+            if (EntersTappedAndAttacking && (StampsEntry || AdditionalCounters.Count != 0))
+                throw new NotSupportedException("An attacking entry uses neither an ability stamp nor conditional counters.");
 
             var cap = MaximumManaValue?.Evaluate(context);
             if (MaximumCount is { } most)
@@ -99,20 +129,20 @@ public abstract partial record EffectDef
                 return;
             }
 
-            var hand = you.Zones.Hand;
             var allowed = Eligible(you, cap).ToDictionary(card => card, card => card.Ref);
             if (allowed.Count == 0) return;
 
-            var answer = await resolution.Decisions.MayFromHandAsync(you, [.. allowed.Keys], Intent, resolution.Ct,
+            var counters = EntryCounters.ForInstruction(AdditionalCounters, context);
+            var answer = await resolution.Decisions.MayFromHandAsync(you,
+                    HandEntryPolicy.WithCounters([.. allowed.Keys], counters), Intent, resolution.Ct,
                     HandEntryEffectFamily.Question(this, limit: null))
                 .ConfigureAwait(false);
             if (you.HasLost || answer is not Card chosen || !allowed.TryGetValue(chosen, out var reference)
-                || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !hand.CardsView.Contains(chosen)
+                || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !you.Zones.Hand.CardsView.Contains(chosen)
                 || !IsEligible(chosen, you, cap)) return;
 
             if (EntersTappedAndAttacking)
             {
-                if (StampsEntry) throw new NotSupportedException("An attacking entry records no ability.");
                 if (chosen is Permanent entrant)
                     await EntersAttacking.PutAsync(resolution, entrant, ZoneType.Hand, you).ConfigureAwait(false);
                 return;
@@ -120,19 +150,20 @@ public abstract partial record EffectDef
 
             // CR 603.3a, 707.10: "this ability" is the source object and its copy effect, whoever controls the firing.
             await Enter(resolution, you, [chosen], StampsEntry && resolution.SourceObject is { } source
-                ? new(source, resolution.CopyEffect) : null).ConfigureAwait(false);
+                ? new(source, resolution.CopyEffect) : null, counters).ConfigureAwait(false);
         }
 
         // The one entry of every card but an attacking one: several enter at the same time (CR 101.4, 603.6a, 613.7m), and
         // a replacement or a choice is asked for each (CR 614.12).
-        private ValueTask Enter(ResolutionContext resolution, Player you, IEnumerable<Card> cards, PutWithAbility? putWith) =>
+        private ValueTask Enter(ResolutionContext resolution, Player you, IEnumerable<Card> cards, PutWithAbility? putWith,
+            EntryCounters.ConditionalEntryCounters? counters) =>
             ZoneService.PutOntoBattlefieldAsync(cards
                 .Select(card => new ZoneMove(card, ZoneType.Battlefield, you, EntersTapped)
                 {
                     ExpectedObject = card.Ref,
                     PutWith = putWith,
                 })
-                .ToList(), resolution);
+                .ToList(), resolution, counters);
 
         private async ValueTask PutSeveral(EffectContext context, int most, int? cap)
         {
@@ -142,11 +173,11 @@ public abstract partial record EffectDef
             if (StampsEntry || EntersTappedAndAttacking)
                 throw new NotSupportedException("An entry of several cards records no ability and does not attack.");
 
-            var hand = you.Zones.Hand;
             var offered = Eligible(you, cap).ToList<ICard>();
             var limit = Math.Min(most, offered.Count);
             if (limit <= 0) return;
 
+            var counters = EntryCounters.ForInstruction(AdditionalCounters, context);
             var held = HeldChoiceCards.Capture(offered);
             var choice = new ChooseSome<ICard>(you,
                 new DecisionContext(DecisionReason.FromHand, HandEntryEffectFamily.Question(this, limit))
@@ -155,16 +186,16 @@ public abstract partial record EffectDef
                     Intent = Intent,
                     Chooser = you,
                 },
-                offered, 0, limit);
+                HandEntryPolicy.WithCounters(offered, counters), 0, limit);
             var answer = await resolution.Decisions.Ask(choice, resolution.Ct).ConfigureAwait(false);
             if (you.HasLost || answer is null) return;
 
             // CR 400.7: only an object that is still the one offered enters.
             var here = new HashSet<ICard>(held.StillHere(), ReferenceEqualityComparer.Instance);
-            here.IntersectWith(hand.CardsView);
+            here.IntersectWith(you.Zones.Hand.CardsView);
             await Enter(resolution, you, answer.OfType<Card>()
                 .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && IsEligible(card, you, cap)),
-                putWith: null).ConfigureAwait(false);
+                putWith: null, counters).ConfigureAwait(false);
         }
     }
 }

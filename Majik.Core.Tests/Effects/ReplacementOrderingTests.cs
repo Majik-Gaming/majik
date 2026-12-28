@@ -205,7 +205,7 @@ public sealed class ReplacementOrderingTests
         "AngerOfTheGodsExileInsteadReplacement", "GraveyardToExileReplacement", "GraveyardExileReplacement",
         "FestivalOfEmbersGraveToExileReplacement", "ExileNonCastCreatureUntilEndOfTurnReplacement",
         "YawgmothsWillGraveToExileReplacement", "MadnessReplacement",
-        "AdditionalEntryCounters",
+        "AdditionalEntryCounters", "ConditionalEntryCounters",
         "BloodthirstReplacement", "ConditionalEntersTappedReplacement", "EntersTappedReplacement",
         "EntersWithCountersReplacement", "RevoltEntersWithCountersReplacement", "UnearthExileReplacement",
     };

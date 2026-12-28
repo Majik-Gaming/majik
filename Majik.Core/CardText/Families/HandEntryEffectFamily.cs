@@ -7,8 +7,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "You may put a (kind of card) from your hand onto the battlefield", tapped, or tapped and attacking: the whole
 /// instruction, "may" included (CR 400.2, 608.2d), with its mana value bound (CR 202.3). Nothing is targeted. The noun is
-/// <see cref="CostModifierFamily.ReadCardWords"/>'s. What a line says about the card after this sentence, "if you do" and
-/// "this way" are read by nothing here.
+/// <see cref="CostModifierFamily.ReadCardWords"/>'s. Conditional counters are part of this entry (CR 614.12).
 /// </summary>
 public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPutFromHand>
 {
@@ -25,17 +24,18 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
 
     public FamilyInfo Info { get; } = new()
     {
-        Rules = ["CR 110.5b", "CR 202.3", "CR 205.4", "CR 400.2", "CR 608.2d", "CR 614.12", "CR 614.17"],
+        Rules = ["CR 110.5b", "CR 122.6", "CR 202.3", "CR 205.4", "CR 400.2", "CR 608.2d", "CR 614.12", "CR 614.17"],
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352984521",
         Form = ProofForm.PerCardGames,
     };
 
     public EffectDef.MayPutFromHand? Read(Phrase phrase, IGrammar grammar) => Read(SliceInfo.Lower(phrase.Text));
 
-    /// <summary>The record of the words, which are one instruction without its period.</summary>
+    /// <summary>The record of one entry instruction without its final period.</summary>
     internal static EffectDef.MayPutFromHand? Read(string text, bool bindsX = false)
     {
-        if (Words().Match(text) is not { Success: true } match) return null;
+        var qualifier = text.IndexOf(". ", StringComparison.Ordinal);
+        if (Words().Match(qualifier < 0 ? text : text[..qualifier]) is not { Success: true } match) return null;
         var noun = match.Groups["noun"].Value;
         if (CostModifierFamily.ReadCardWords(noun) is not { } what) return null;
         var counted = match.Groups["count"].Success;
@@ -61,13 +61,16 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
         // Only the printed pairings: "equal or lesser" is measured from the entry that triggered, and records the ability.
         if (stamped && (tapped || what is not CostSpellFilter.PermanentCard)) return null;
         if (counted && (bound is not null || attacking)) return null;
-        return new EffectDef.MayPutFromHand(what, bound)
+        var put = new EffectDef.MayPutFromHand(what, bound)
         {
             MaximumCount = readsX ? QuantityDef.AnnouncedX : counted ? QuantityDef.Of(count) : null,
             StampsEntry = stamped,
             EntersTapped = tapped && !attacking,
             EntersTappedAndAttacking = attacking,
         };
+        if (qualifier < 0) return put;
+        var counters = HandEntryCounterWords.Read(put, text[(qualifier + 2)..]);
+        return counters.Count != 0 ? put with { AdditionalCounters = counters } : null;
     }
 
     internal static string Question(EffectDef.MayPutFromHand node, int? limit)
@@ -118,6 +121,7 @@ public sealed partial class HandEntryEffectFamily : INodeFamily<EffectDef.MayPut
             else return null;
         }
 
-        return $"you may put {selection}{bound} from your hand onto the battlefield{tapped}";
+        var qualifier = node.AdditionalCounters.Count == 0 ? "" : HandEntryCounterWords.Print(node);
+        return qualifier is null ? null : $"you may put {selection}{bound} from your hand onto the battlefield{tapped}{qualifier}";
     }
 }
