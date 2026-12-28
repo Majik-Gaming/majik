@@ -1,0 +1,7 @@
+Majik.Core/Definitions/Effects/RevealTopCast.cs	Majik.Core.Api.Tests	class	Families.RevealTopCastInAGameTests	-	Bounded free cast and ordered continuation in real games
+Majik.Core/CardText/Families/TriggeredRows/RevealTopCastRow.cs	Majik.Core.Api.Tests	class	Families.RevealTopCastInAGameTests	-	Whole printed trigger words and refusal of changed clauses
+Majik.Core.Api.Tests/Families/RevealTopCastInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.RevealTopCastInAGameTests	-	Resolving casts and public replay
+Majik.Core.Api.Tests/Families/TriggeredRows/RevealTopCastInstructionGame.cs	Majik.Core.Api.Tests	class	Families.RevealTopCastInAGameTests	-	The printed instruction paired with the events it uses
+Majik.Core.Tests/Definitions/Cases/RevealTopCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The new typed effect has a definition case
+Majik.Core.Api.Tests/Families/SecondEffects/**/RevealTopCast*.cs	Majik.Core.Api.Tests	class	DoneRecords.SecondEffectGuardTests	-	Checks the recorded second-effect game rows
+Majik.Core.Api.Tests/Families/TriggeredEffects/RevealTopCastEffectGame.cs	Majik.Core.Api.Tests	class	Families.TriggeredEffectGameTests	-	Independent whole-card reading of the continuation
