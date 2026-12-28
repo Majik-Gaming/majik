@@ -21,7 +21,15 @@ internal sealed class TapGroupInstructionGame : TriggerInstructionGame
             _ => "Grizzly Bears",
         };
         _board.Add(game, [.. game.Players.Select(p => (Permanent)game.Place(p, name))]);
-        if (TapGroupBoard.Aims(words)) game.Script(you).QueueTargets([Opponents(game, you)[0]]);
+        if (!TapGroupBoard.Aims(words)) return;
+
+        var target = Opponents(game, you)[0];
+        game.Script(you).OtherTargets = request =>
+        {
+            Assert.Equal((1, 1), (request.MinTargets, request.MaxTargets));
+            Assert.Contains(target, request.LegalCandidates);
+            return [target];
+        };
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
