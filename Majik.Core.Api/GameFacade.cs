@@ -2086,8 +2086,9 @@ public sealed partial class GameFacade : IDisposable
         }
         else if (e is PermanentPhasedOutEvent or PermanentPhasedInEvent)
         {
-            // A client can fetch the new battlefield as soon as it receives the event.
-            PublishOnEngineFlow(allViews: false, viewMask: AllViews);
+            // CR 702.26d. No move, step or priority change comes with it to refresh the views: one that is
+            // read has the new battlefield by the time its reader gets the event.
+            PublishOnEngineFlow(allViews: false);
         }
 
         // Wire timestamp: stamp wall-clock UTC at the EventDto build seam, NOT

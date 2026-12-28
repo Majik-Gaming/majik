@@ -12,6 +12,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -97,6 +98,52 @@ public sealed class PhasingViewsTests
     }
 
     [Theory]
+    [InlineData("print")]
+    [InlineData("copy")]
+    [InlineData("clone")]
+    [InlineData("token")]
+    [InlineData("face-down token")]
+    [InlineData("back face")]
+    public async Task AnAbsentObjectKeepsTheNameTheTableKnewItBy(string kind)
+    {
+        using var game = new TestGame();
+        var donor = (Permanent)game.Place(game.Bob, "Hill Giant");
+        Permanent card;
+        switch (kind)
+        {
+            case "clone":
+                game.Script(game.Alice).QueueFromPile(donor);
+                card = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+                break;
+            case "token" or "face-down token":
+                card = TokenFactory.CreateCopies(donor, game.Alice).Single();
+                if (kind == "face-down token") card.MarkFaceDown();
+                break;
+            case "back face":
+                card = (Permanent)game.Place(game.Alice, "Delver of Secrets");
+                card.MdfcState!.Turn();
+                card.SyncFaceRegistrations();
+                break;
+            default:
+                card = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+                if (kind == "copy") CopyEffects.RegisterCopy(game.Services.Effects, card, donor, expiresAtEndOfTurn: false);
+                break;
+        }
+        var shown = Assert.Single(Snapshot(game).Players[0].Battlefield.Cards);
+
+        PhaseGroups.Apply([card], []);
+
+        var away = Assert.Single(Snapshot(game).Players[0].PhasedOut!);
+        Assert.Equal((shown.InstanceId, shown.Name, shown.IsToken, shown.IsFaceDown), (away.Id, away.CardName, away.IsToken, away.IsFaceDown));
+        var (copy, _) = GameBuilder.BuildCopy(game.Players, game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        Assert.Equal(away.CardName, Assert.Single(StateSnapshotter.Snapshot(Guid.NewGuid(), 1, StepStateType.PreCombatMain,
+            copy.Players[0], copy.Players, copy.Services.Stack, viewer: copy.Players[1]).Players[0].PhasedOut!).CardName);
+
+        static GameStateDto Snapshot(TestGame game) => StateSnapshotter.Snapshot(Guid.NewGuid(), 1, StepStateType.PreCombatMain,
+            game.Alice, game.Players, game.Services.Stack, viewer: game.Bob);
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public void AFaceDownPhasedPermanentIsRevealedWhenItsOwnerConcedes(int seats)
@@ -177,6 +224,8 @@ public sealed class PhasingViewsTests
             if (e.Type == nameof(PermanentPhasedOutEvent)) observed = original.GetStateFor(original.Bob.Id);
         });
         await original.StartFullGameAsync(firstPlayerSlot: 1, maxTurns: seats + 1, rng: new GameRandom(seed), ct: cancellation.Token);
+        // A view that somebody reads is the one an event refreshes.
+        Assert.Empty(original.GetStateFor(original.Bob.Id)!.Players[0].PhasedOut ?? []);
 
         while (true)
         {

@@ -13,6 +13,9 @@
     "isIndirect": {
       "type": "boolean"
     },
+    "isToken": {
+      "type": "boolean"
+    },
     "returnSeatId": {
       "format": "uuid",
       "type": "string"
