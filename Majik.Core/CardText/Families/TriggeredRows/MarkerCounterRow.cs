@@ -13,7 +13,8 @@ internal sealed class MarkerCounterRow : TriggerOwnEventRow
 
     internal override string Id => Name;
 
-    internal override bool Reserves(TriggeredAbilityDef frame) => IsMarkerPlacement(frame);
+    internal override bool Reserves(TriggeredAbilityDef frame) =>
+        frame.If is not ConditionDef.EntrantComparedWithSource && IsMarkerPlacement(frame);
 
     private static bool IsMarkerPlacement(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject } put

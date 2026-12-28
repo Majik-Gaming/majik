@@ -79,7 +79,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         using var scope = game.Game.EnterScope();
 
         var before = Read(card);
-        var condition = ConditionPhrases.Condition(parts.Condition, Host(printed))!;
+        var condition = ConditionalSelfStaticFamily.ReadCondition(parts.Condition, Host(printed))!;
         var undo = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
         game.CheckStateBasedActions();
         var during = Read(card);

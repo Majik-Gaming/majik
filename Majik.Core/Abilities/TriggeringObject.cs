@@ -24,6 +24,9 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
         ? Cards.CardNames.Current(live)
         : Cards.ObjectViews.LastSeen(Card, Object) is { Zone: Zones.ZoneType.Battlefield } departed ? departed.Names : null;
 
+    /// <summary>Power and toughness of this battlefield object, including its last known values (CR 608.2h).</summary>
+    internal (int? Power, int? Toughness) BattlefieldBody => Cards.ObjectViews.EntrantBodyOf(this);
+
     /// <summary>The controller of this battlefield object, using its last known information after it leaves.</summary>
     internal Player? BattlefieldControllerIn(Game.Game game) =>
         game.TryGet(Object) is Cards.Permanent { IsPresentOnBattlefield: true } current

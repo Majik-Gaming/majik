@@ -28,7 +28,8 @@ public static partial class CastJudge
 
     /// <summary>Whether an offered setup is worth playing before the cast the bot has already chosen (CR 603.7a).</summary>
     public static bool SetsUpTurnWatcher(GameContext game, PriorityAction candidate, PriorityAction.CastSpell followUp) =>
-        candidate is PriorityAction.CastSpell setup && !ReferenceEquals(setup.Card, followUp.Card) && PreparesOwnCast(setup.Card)
+        SetsUpEntrantGrowth(game, candidate, followUp)
+        || candidate is PriorityAction.CastSpell setup && !ReferenceEquals(setup.Card, followUp.Card) && PreparesOwnCast(setup.Card)
         && AsAnnounced(game, setup, view => view.SpellDefinitions?.Invoke(setup.Card, view.Self)?.Effect is { } effect
             && OwnCastWatcher(effect) is not null
             && TurnWatcherHasAim(view, setup.Card, effect, setup.AlternativeCost, withoutPayingManaCost: false, followUp.Card));

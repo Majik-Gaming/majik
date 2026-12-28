@@ -94,6 +94,7 @@ public static class TurnChangePolicy
             ? definition.TargetRequests[aimed.Slot].MinTargets : 0;
         // CR 601.2c: without the targets it must have it can't be cast.
         if (reached.Count < needed) return true;
+        if (reached.Any(permanent => EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change))) return false;
         // Several targets it must have are weighed together by RequiredTargetsPolicy.
         if (Shrinks(change)) return needed <= 1 && KillGain(change, reached, self) <= 0;
         // A group that trades toughness for power is for the deaths too.

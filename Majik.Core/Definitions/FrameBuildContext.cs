@@ -286,6 +286,8 @@ public sealed class FrameBuildContext
                     // A trigger that names its granter cannot be built without one: it is made per source below.
                     TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
                     ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
+                    AbilityDef.Keyword { Value: null } keyword when IsTriggeredKeyword(keyword) =>
+                        GrantedAbility.Keyword(keyword.Name),
                     _ => null,
                 })
                 .SingleOrDefault(found => found is not null);
@@ -415,9 +417,9 @@ public sealed class FrameBuildContext
                     continue;
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
-                        && !(grantsToOthers && a is TriggeredAbilityDef)
+                        && !(grantsToOthers && (a is TriggeredAbilityDef || IsTriggeredKeyword(a)))
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
-                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef) > 1)
+                    || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef || IsTriggeredKeyword(a)) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
@@ -464,6 +466,10 @@ public sealed class FrameBuildContext
             If: null, Targets.Count: 0, Word: null,
         } frame && (!frame.Optional || frame.CanOfferOptionalDraw);
     }
+
+    private static bool IsTriggeredKeyword(AbilityDef ability) =>
+        ability is AbilityDef.Keyword { Value: null } keyword
+        && KeywordTriggers.Has(keyword.Name) && !KeywordTriggers.RequiresValue(keyword.Name);
 
     // Registers the effects together and removes them together, each needing the ability when one is given.
     private Func<Action> Effects(Func<Permanent, IReadOnlyList<ContinuousEffect>> build, IAbility? requirement)
