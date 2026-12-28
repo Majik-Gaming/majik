@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "b875bf87a073276c1a2c278fb7fdc1d7e165e583",
-    "measured": "2026-12-28T05:23Z",
+    "revision": "dba0397992794da59ac1a851a72f2bf26fcc6dbb",
+    "measured": "2026-12-28T05:37Z",
     "decks": [
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
@@ -62,5 +62,5 @@
   ],
   "missingCards": 1273,
   "focus": {"current":{"deck":"Landing Party","started":"2026-12-27T22:27Z"},"override":{"deck":"Jeskai Striker","started":"2026-12-22"}},
-  "beingChecked": {"revision":"b875bf87a073276c1a2c278fb7fdc1d7e165e583","measured":"2026-12-28T05:23Z","count":27,"names":["Abundance","Ashiok's Forerunner","Balance of Terror","Captain Kirk, Boldly Going","Chandra's Firemaw","Delivery Moogle","Domri's Nodorog","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Heliod, God of the Sun","Niambi, Faithful Healer","Nylea, God of the Hunt","Pavel Chekov, First Posting","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":3}
+  "beingChecked": {"revision":"dba0397992794da59ac1a851a72f2bf26fcc6dbb","measured":"2026-12-28T05:37Z","count":33,"names":["Abundance","Ashiok's Forerunner","Captain Kirk, Boldly Going","Chandra's Firemaw","Chasm Skulker","Delivery Moogle","Domri's Nodorog","Elenda's Hierophant","Elenda, the Dusk Rose","Elspeth's Devotee","Ethereal Elk","Garruk's Warsteed","Gideon's Resolve","Goldmane Griffin","Hallowed Spiritkeeper","Heliod, God of the Sun","Nested Shambler","Niambi, Faithful Healer","Nylea, God of the Hunt","Pavel Chekov, First Posting","Purphoros, God of the Forge","Raven Clan War-Axe","Rowan's Stalwarts","Sorin's Guide","Stratagem Emulator","Sun-Blessed Mount","Teferi's Wavecaster","Thassa, Deep-Dwelling","Thassa, God of the Sea","Tower Winder","Tribble Cluster","Visage of Bolas","Yanling's Harbinger"],"currentDeckCount":3}
 }
