@@ -335,7 +335,7 @@ public sealed class CombatState
     /// creature.</summary>
     public bool IsBlocking(Permanent? creature)
     {
-        if (creature is null || creature.Zone != ZoneType.Battlefield) return false;
+        if (creature is null || !creature.IsPresentOnBattlefield) return false;
         var self = creature.Ref;
         foreach (var block in _data.Blocks)
         {
@@ -382,7 +382,7 @@ public sealed class CombatState
     /// attacking.</summary>
     public Attack? AttackOf(Permanent? creature)
     {
-        if (creature is null || creature.Zone != ZoneType.Battlefield) return null;
+        if (creature is null || !creature.IsPresentOnBattlefield) return null;
         return RecordedAttackOf(creature.Ref);
     }
 
@@ -547,7 +547,7 @@ public sealed class CombatState
     public IReadOnlyList<Permanent> AttackersBlockedBy(Permanent blocker)
     {
         ArgumentNullException.ThrowIfNull(blocker);
-        if (blocker.Zone != ZoneType.Battlefield) return Array.Empty<Permanent>();
+        if (!blocker.IsPresentOnBattlefield) return Array.Empty<Permanent>();
         var self = blocker.Ref;
         var blocked = _data.Blocks.Where(b => b.Blocker == self).Select(b => b.Attacker).ToHashSet();
         if (blocked.Count == 0) return Array.Empty<Permanent>();

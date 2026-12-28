@@ -116,7 +116,7 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
         player == null
             ? Array.Empty<Permanent>()
             : SacrificeChoice.Controlled(player)
-                .Where(p => p.Zone == ZoneType.Battlefield && !p.IsTapped && Matches(p))
+                .Where(p => p.IsPresentOnBattlefield && !p.IsTapped && Matches(p))
                 .ToList();
 
     public void ChooseTapped(IReadOnlyList<Permanent>? chosen) => _chosen = chosen?.ToList();

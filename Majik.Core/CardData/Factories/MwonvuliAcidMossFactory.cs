@@ -130,7 +130,7 @@ public static class MwonvuliAcidMossFactory
         // Step 1: Destroy target land (CR 701.7b / CR 608.2b). An illegal
         // target (non-land / off-battlefield) is a no-op for this clause.
         if (resolved is Permanent target
-            && target.Zone == ZoneType.Battlefield
+            && target.IsPresentOnBattlefield
             && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await DestroyToOwnersGraveyardAsync(target, ctx).ConfigureAwait(false);

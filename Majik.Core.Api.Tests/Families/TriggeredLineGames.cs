@@ -245,6 +245,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
         + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:enchanted|equipped) creature (?:attacks|deals combat damage to a player)"
+        + @"|When(?:ever)? [^,]+ becomes tapped"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|Whenever one or more goaded creatures attack"
         + @"|Whenever you attack(?: with (?:one|two|three|four|five) or more [^,]+)?"
@@ -970,6 +971,9 @@ internal static partial class TriggeredLineGames
                 var host = board.Yours[0];
                 bearer.AttachTo(host);
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves, host);
+                return;
+            case var tapHead when tapHead.EndsWith(" becomes tapped", StringComparison.Ordinal):
+                await PlayBecomesTapped(game, you, foe, words, bearer, board, sourceLeaves);
                 return;
             case "Whenever ~ enters or attacks" or "Whenever ~ attacks":
                 await Attack(game, you, foe, words, bearer, board, StepStateType.DeclareAttackers, sourceLeaves);

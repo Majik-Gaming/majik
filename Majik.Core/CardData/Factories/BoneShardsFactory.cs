@@ -138,7 +138,7 @@ public static class BoneShardsFactory
                             // already moved to the graveyard and this
                             // guard makes the destroy a no-op.
                             if (raw is not Permanent permanent) return;
-                            if (permanent.Zone != ZoneType.Battlefield) return;
+                            if (!permanent.IsPresentOnBattlefield) return;
                             if (!(CurrentCharacteristics.HasType(permanent, CardType.Creature)
                                   || CurrentCharacteristics.HasType(permanent, CardType.Planeswalker))) return;
 

@@ -115,7 +115,7 @@ public static class MerfolkTricksterFactory
 
                 // CR 608.2b — illegal-target check at resolution. A creature by its types now,
                 // so an animated land counts (CR 613.1d).
-                if (target.Zone != ZoneType.Battlefield || !target.IsEffectivelyCreature()) return;
+                if (!target.IsPresentOnBattlefield || !target.IsEffectivelyCreature()) return;
 
                 // "Creature an opponent controls" — re-validate the
                 // controller relationship at resolution (CR 608.2b). The

@@ -106,7 +106,7 @@ public static class EnsnaringBridgeFactory
             source: card,
             controller: owner,
             description: StaticDescription,
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
 
         // ----------------------------------------------------------------
         // Working restriction. CR 508.1c. Predicate evaluated against the

@@ -7,9 +7,13 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Primitives;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
@@ -110,9 +114,8 @@ public sealed class StaticGrantLinesInAGameTests
             using var game = Table.New(variant);
             var table = Table.Of(game);
             for (var i = 0; i < 4; i++) game.Place(table.You, "Forest", ZoneType.Library);
-            // A vanilla artifact creature that is a Sliver is in every group these lines name.
-            var mine = (Permanent)game.Place(table.You, "Metallic Sliver");
-            var theirs = (Permanent)game.Place(table.Foe, "Metallic Sliver");
+            var mine = GroupBearer(game, table.You, parts.Subject);
+            var theirs = GroupBearer(game, table.Foe, parts.Subject);
             var card = table.Arrive(name);
             game.CheckStateBasedActions();
 
@@ -121,12 +124,23 @@ public sealed class StaticGrantLinesInAGameTests
                 $"{name}: another player's permanent has the trigger only when the group is not yours alone");
 
             if (IsAttackFight(quote)) await AttacksAndFights(game, table.You, table.Foe, mine, card, name);
+            else if (IsSelfTap(quote))
+                (await Fire(game, table, mine, quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
             else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
 
             game.Leave(card, ZoneType.Graveyard);
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
         }
+    }
+
+    internal static Permanent GroupBearer(TestGame game, Player controller, string subject)
+    {
+        if (!subject.Contains("blue creatures", StringComparison.Ordinal))
+            return (Permanent)game.Place(controller, "Metallic Sliver");
+        var blueSliver = CardDefinition.Creature("Fixture Blue Sliver", "{U}", 1, 1)
+            .WithType(CardType.Artifact).WithSubtype(CardSubtype.Sliver).Build();
+        return (Permanent)game.Place(controller, (Card)DefinitionBuild.Build(blueSliver, controller));
     }
 
     // CR 301.5, 303.4, 611.3a: nothing until the card is attached; then only the creature it is on has the printed change,
@@ -275,6 +289,7 @@ public sealed class StaticGrantLinesInAGameTests
             game.Leave((Permanent)game.Place(you, "Metallic Sliver"), ZoneType.Graveyard);
         else if (Starts("Whenever a creature you control enters")) game.Enter(you, "Metallic Sliver");
         else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
+        else if (IsSelfTap(quote)) Fx.Tap(bearer, foe).Should().BeTrue();
         else if (Starts("At the beginning of"))
         {
             game.SetTurn(you);
@@ -315,6 +330,9 @@ public sealed class StaticGrantLinesInAGameTests
 
     internal static bool IsAttackFight(string quote) =>
         quote.StartsWith("Whenever this creature attacks, you may have it fight ", StringComparison.Ordinal);
+
+    internal static bool IsSelfTap(string quote) =>
+        quote.StartsWith(BecomesTappedEventGame.Self + ", ", StringComparison.Ordinal);
 
     // The bearer attacks, its controller takes the offer, and it and the granter deal each other damage (CR 701.14a).
     internal static async Task AttacksAndFights(TestGame game, Core.Players.Player you, Core.Players.Player foe,

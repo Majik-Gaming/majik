@@ -115,7 +115,7 @@ public static class InquisitorsFlailFactory
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
                     intent.IsCombatDamage
-                    && abilitySource.Zone == ZoneType.Battlefield
+                    && abilitySource.IsPresentOnBattlefield
                     && abilitySource.AttachedTo is { } eq
                     && ReferenceEquals(intent.Source, eq), source: card));
 
@@ -124,7 +124,7 @@ public static class InquisitorsFlailFactory
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
                     intent.IsCombatDamage
-                    && abilitySource.Zone == ZoneType.Battlefield
+                    && abilitySource.IsPresentOnBattlefield
                     && abilitySource.AttachedTo is { } eq
                     && intent.TargetCreature is not null
                     && ReferenceEquals(intent.TargetCreature, eq), source: card));

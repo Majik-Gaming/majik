@@ -175,7 +175,7 @@ public static class BloodthirstyAdversaryFactory
                 if (n == 0) return;
 
                 // "put that many +1/+1 counters on this creature" (CR 122).
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     CountersService.Add(abilitySource, CounterType.PlusOnePlusOne, n);
                 }

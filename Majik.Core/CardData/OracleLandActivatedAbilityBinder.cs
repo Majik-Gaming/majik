@@ -336,7 +336,7 @@ public static class OracleLandActivatedAbilityBinder
         // CR 701.16 — sacrifice moves the permanent to its owner's graveyard.
         var ownerOfSelf = self.Owner;
         if (ownerOfSelf == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
 
         var holder = rc.You(self);
         await Majik.Core.Primitives.Fx.SacrificeAsync(self, rc).ConfigureAwait(false);

@@ -204,7 +204,7 @@ public static class StormsplitterFactory
             async rc =>
             {
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                if (token.Zone != ZoneType.Battlefield) return;
+                if (!token.IsPresentOnBattlefield) return;
                 if (!controller.Zones.Battlefield.GetCards().Contains(token)) return;
 
                 if (zoneServiceInPlay != null)

@@ -250,7 +250,7 @@ public static class AetherChannelerFactory
         if (chosen[0][0] is not Permanent target) return;
 
         // CR 608.2b — resolution-time legality re-checks.
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (ReferenceEquals(target, source)) return;       // "another"
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return;          // "nonland"
 

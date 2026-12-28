@@ -12,7 +12,7 @@ public sealed class CounterCancellationCheck : IStateBasedActionCheck
     {
         foreach (var perm in ctx.Permanents)
         {
-            if (perm.Zone != ZoneType.Battlefield) continue;
+            if (!perm.IsPresentOnBattlefield) continue;
             var plus = perm.Counters.Count(CounterType.PlusOnePlusOne);
             var minus = perm.Counters.Count(CounterType.MinusOneMinusOne);
             if (plus > 0 && minus > 0) ctx.Add(new CancelCounters(new(perm), plus, minus));

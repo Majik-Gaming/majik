@@ -71,7 +71,7 @@ public abstract partial record EffectDef
     {
         var permanents = new List<ICard>();
         foreach (var pick in who.Resolve(context))
-            if (pick is Permanent { Zone: ZoneType.Battlefield } permanent)
+            if (pick is Permanent { IsPresentOnBattlefield: true } permanent)
                 permanents.Add(permanent);
         return permanents;
     }

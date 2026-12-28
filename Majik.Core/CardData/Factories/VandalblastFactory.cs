@@ -194,7 +194,7 @@ public static class VandalblastFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // Oracle constraint: must be an artifact (CR 608.2b).
                             if (!CurrentCharacteristics.HasType(target, CardType.Artifact)) return;
                             // CR 109.5 — must not be controlled by the spell's

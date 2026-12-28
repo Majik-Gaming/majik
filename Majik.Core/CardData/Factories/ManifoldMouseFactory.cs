@@ -120,7 +120,7 @@ public static class ManifoldMouseFactory
                 // CR 608.2b — resolve-time legality recheck: the chosen target
                 // must still be a Mouse the controller controls on the
                 // battlefield, with a live continuous-effects service.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.Subtypes(target).Contains(CardSubtype.Mouse)) return;
                 if (target.ActiveEffects == null) return;
 

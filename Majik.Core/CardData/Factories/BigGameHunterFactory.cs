@@ -114,7 +114,7 @@ public static class BigGameHunterFactory
                 // target must still be a creature on the battlefield with
                 // power >= 4. If its power dropped below 4 or it left the
                 // battlefield, the ability doesn't affect it (clean no-op).
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (target.Power < 4) return;
 
                 // CR 701.7 — destroy. "It can't be regenerated" (CR 701.15)

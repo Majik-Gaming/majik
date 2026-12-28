@@ -198,7 +198,7 @@ public static class AetherGustFactory
             }
             owner.Zones.Stack.RemoveCard(card);
         }
-        else if (card.Zone == ZoneType.Battlefield)
+        else if (card.IsPresentOnBattlefield)
         {
             // CR 109.4 — its owner chooses; then it moves (CR 610.3).
             var top = chooseTop != null && await chooseTop(owner).ConfigureAwait(false);

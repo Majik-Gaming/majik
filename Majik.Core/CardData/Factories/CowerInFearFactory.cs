@@ -119,7 +119,7 @@ public static class CowerInFearFactory
                 // CR 608.2b analogue — only apply to creatures still on
                 // the battlefield (the zone check after snapshot accounts
                 // for any creature moved during the same effect chain).
-                if (creature.Zone != ZoneType.Battlefield) continue;
+                if (!creature.IsPresentOnBattlefield) continue;
 
                 // Shape-only guard: when ActiveEffects is null (test fixtures
                 // without a live ContinuousEffectsService), skip silently

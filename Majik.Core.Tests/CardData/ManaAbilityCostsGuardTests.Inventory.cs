@@ -9,6 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -38,6 +39,9 @@ public sealed partial class ManaAbilityCostsGuardTests
         + @"(?<lands>land an opponent controls|land you control|basic land you control) could produce$");
     private const string CountedAttackOutput = "Choose a color. Add an amount of mana of that color equal to the number of opponents you attacked this turn.";
     private const int InventoryAttackedOpponents = 2;
+    private const string CommanderMaximumOutput = "Add X mana of any one color, where X is the greatest mana value among commanders you control.";
+    private static readonly Quantity ControlledCommanderMaximum =
+        Quantity.GreatestManaValue(Selector.Permanents(new ObjectFilter.IsCommander() & ObjectFilter.YouControl));
 
     private static readonly Regex ReadIdentityWords = new(@"^Add one mana of any color in your commander's color identity$");
     private static readonly Regex Choices = new(@",\s*(?:or\s+)?|\s+or\s+");
@@ -66,7 +70,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
         ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null,
-        int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false);
+        int ControlledMinimum = 1, bool HoldsSource = false, bool CountsAttackedOpponents = false,
+        bool ReadsCommanderMaximum = false);
 
     [Fact]
     [Trait("ReleaseCohort", "MAJIK_UPDATE_MANA_LINE_INVENTORY")]
@@ -172,6 +177,8 @@ public sealed partial class ManaAbilityCostsGuardTests
         // CR 508.6, 605.3b — a single color choice for the whole amount, read after paying the cost.
         var countsAttackedOpponents = effect == CountedAttackOutput;
         if (countsAttackedOpponents) tail = "";
+        // CR 903.3d, 605.3b. The inventory matches each chosen color against the typed post-cost expression.
+        var readsCommanderMaximum = effect == CommanderMaximumOutput;
 
         bool tap = false, sacrifice = false, once = false;
         int life = 0, energy = 0, damage = 0;
@@ -193,6 +200,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         var reads = ReadSet(production);
         ManaCost[] outputs = countsAttackedOpponents
             ? [.. "WUBRG".Select(pip => ManaCost.Parse(new string(pip, InventoryAttackedOpponents)))]
+            : readsCommanderMaximum ? [.. "WUBRG".Select(pip => ManaCost.Parse(pip.ToString()))]
             : reads is null ? ReadOutputs(production, names)
             : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
@@ -265,7 +273,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents);
+            reads, spellFilter, controlled, doubled, controlledMinimum, holds, countsAttackedOpponents, readsCommanderMaximum);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -385,6 +393,10 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static bool MatchesOutput(PrintedMode mode, IManaAbility ability, ManaCost expected) =>
         mode.CountsAttackedOpponents
             ? ability is ManaAbility { HasCountedTapOutput: true, PostCostOutput: null, Lasts: ManaDuration.Step } && ability.ManaGenerated.Equals(expected)
+            : mode.ReadsCommanderMaximum
+            ? ability is ManaAbility { PostCostOutput: GreatestManaValueTapOutput maximum, Lasts: ManaDuration.Step }
+                && ReferenceEquals(maximum.Source, ability.Source) && maximum.Amount == ControlledCommanderMaximum
+                && expected == ManaCost.OfType(maximum.Type, 1)
             : mode.DoubledAfterCosts is { } filter
             ? ability is ManaAbility { PostCostOutput: PostCostManaOutput doubled }
                 && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter

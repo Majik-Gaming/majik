@@ -30,7 +30,7 @@ internal sealed class PermanentsBecomeTargetsCondition(ObjectFilter what, Player
         for (var i = 0; i < targets.Count; i++)
         {
             if (targets[i] is not Target { TargetType: TargetType.Permanent, TargetObject: Permanent permanent }
-                || permanent.Zone != ZoneType.Battlefield || !ReferenceEquals(permanent.Controller, you)
+                || !permanent.IsPresentOnBattlefield || !ReferenceEquals(permanent.Controller, you)
                 || ReferenceEquals(permanent, first) || matched?.Contains(permanent.Ref) == true
                 || !LiveDefinition.Matches(what, scope, permanent)) continue;
 

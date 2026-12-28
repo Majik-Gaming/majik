@@ -251,7 +251,7 @@ public static class UginEyeOfTheStormsFactory
         rc =>
         {
             var candidates = rc.ChosenTargets.Count > 0 ? rc.ChosenTargets[0].OfType<Card>() : resolver?.Invoke() ?? [];
-            var chosen = candidates.FirstOrDefault(c => c.Zone == ZoneType.Battlefield && CardColors.GetColors(c).Count > 0);
+            var chosen = candidates.FirstOrDefault(c => c.IsPresentOnBattlefield && CardColors.GetColors(c).Count > 0);
             return chosen is null ? default : Fx.MoveToExileAsync(chosen, rc);
         });
 }

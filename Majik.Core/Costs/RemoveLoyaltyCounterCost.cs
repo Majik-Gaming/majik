@@ -24,7 +24,7 @@ public sealed class RemoveLoyaltyCounterCost : ICost, IChooseCardsCost
     /// <summary>Most loyalty first: the one that misses a counter least.</summary>
     public IReadOnlyList<ICard> EligibleCards(Player player) =>
         SacrificeChoice.Controlled(player)
-            .Where(p => p.Zone == Majik.Core.Zones.ZoneType.Battlefield && p.GetEffectiveLoyalty() > 0)
+            .Where(p => p.IsPresentOnBattlefield && p.GetEffectiveLoyalty() > 0)
             .OrderByDescending(p => p.GetEffectiveLoyalty())
             .Cast<ICard>()
             .ToList();

@@ -89,13 +89,13 @@ public static class MysticForgeFactory
             source: forge,
             controller: owner,
             description: LookTopDescription,
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
 
         forge.AddAbility(new StaticAbility(
             source: forge,
             controller: owner,
             description: CastFromTopDescription,
-            isActiveCheck: () => abilitySource.Zone == ZoneType.Battlefield));
+            isActiveCheck: () => abilitySource.IsPresentOnBattlefield));
 
         // ----------------------------------------------------------------
         // CR 602.1 — {T}, Pay 1 life: Exile the top card of your library.

@@ -215,7 +215,7 @@ public static partial class SpellCopyPolicy
     private static bool IsDealtWith(object candidate, TargetEffect effect, IReadOnlyList<Spell> onTheStack)
     {
         if (effect.Counters || effect.UnreadDamage || candidate is not ICard card
-            || effect.Polarity == TargetPolarity.Beneficial && card is Permanent { Zone: ZoneType.Battlefield })
+            || effect.Polarity == TargetPolarity.Beneficial && card is Permanent { IsPresentOnBattlefield: true })
             return false;
         var aimed = onTheStack.Count(spell => spell.ChosenTargets.Any(target => ReferenceEquals(target, candidate)));
         var each = Math.Max(effect.Damage, effect.Shrink);

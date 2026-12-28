@@ -33,7 +33,7 @@ internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string 
     /// so this is also offered on an opponent's turn and with a spell on the stack.</summary>
     internal static IEnumerable<TurnFaceUp> Offered(Permanent permanent, GameContext game, ManaAvailability mana)
     {
-        if (permanent.Zone != ZoneType.Battlefield || !permanent.IsFaceDown
+        if (!permanent.IsPresentOnBattlefield || !permanent.IsFaceDown
             || (permanent.Controller ?? permanent.Owner) != game.Self) yield break;
         // Manifest, manifest dread and cloak: the creature card it is, for its mana cost.
         if (permanent.TurnUpManaCost is not { } cost) yield break;

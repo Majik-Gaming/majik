@@ -154,7 +154,7 @@ public static class AuraOfSilenceFactory
                 if (sacAbility.ChosenTargets[0][0] is not Permanent target) return;
 
                 // CR 608.2b — illegal-target check at resolution.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Artifact)
                     && !CurrentCharacteristics.HasType(target, CardType.Enchantment))
                 {
@@ -202,7 +202,7 @@ public static class AuraOfSilenceFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {

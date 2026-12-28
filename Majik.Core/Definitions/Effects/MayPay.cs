@@ -150,7 +150,7 @@ public abstract partial record EffectDef
             {
                 // Zero picks can still resolve (CR 608.2b). A departed source is no longer affected (CR 400.7).
                 var recipients = change.Who.Resolve(context);
-                if (recipients.All(pick => pick is Permanent { Zone: ZoneType.Battlefield } permanent
+                if (recipients.All(pick => pick is Permanent { IsPresentOnBattlefield: true } permanent
                     && (ReferenceEquals(permanent.Controller, payer) != change.Helps
                         || !RequiredTargetsPolicy.Touches(change, permanent))))
                     return BotIntent.None;

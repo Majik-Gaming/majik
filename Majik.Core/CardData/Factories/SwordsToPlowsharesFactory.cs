@@ -77,7 +77,7 @@ public static class SwordsToPlowsharesFactory
                         {
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
                             // CR 608.2b — illegal target at resolution → no-op.
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 608.2h — sample power BEFORE the zone move,
                             // since lifegain references the creature as last

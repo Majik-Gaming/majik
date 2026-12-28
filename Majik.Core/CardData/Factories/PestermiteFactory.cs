@@ -103,7 +103,7 @@ public static class PestermiteFactory
 
                 // CR 608.2b — illegal-on-resolution. Target must still
                 // be on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // Deterministic "useful flip" — tap-or-untap is the
                 // printed mode, v1 picks whichever changes state. Twin

@@ -123,7 +123,7 @@ public static class MoltenRainFactory
                             // If not, the entire spell does nothing (no destroy,
                             // no damage).
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Land)) return;
 
                             // Capture BEFORE destroying: the permanent leaves the

@@ -121,7 +121,7 @@ public static class StinkweedImpFactory
                 // creature must still be on the battlefield. If it left
                 // (already destroyed by SBA, bounced, exiled) the
                 // destroy is a clean no-op.
-                if (victim.Zone != ZoneType.Battlefield) return;
+                if (!victim.IsPresentOnBattlefield) return;
 
                 // CR 701.7 + CR 702.12 + CR 701.15 — Destroy routes
                 // through ZoneMoveReason.Destroy so Indestructible and

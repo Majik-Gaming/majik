@@ -207,7 +207,7 @@ public static class FelidarRetreatFactory
         var creatures = controller.Zones.Battlefield
             .GetCards()
             .Creatures()
-            .Where(c => c.Zone == ZoneType.Battlefield)
+            .Where(c => c.IsPresentOnBattlefield)
             .ToList();
 
         using (Majik.Core.Primitives.Fx.ChangeTogether(controller))

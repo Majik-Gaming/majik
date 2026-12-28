@@ -43,7 +43,7 @@ public static class DamageTargeting
     /// </summary>
     public static bool IsCreatureDamageTarget(ICard card) =>
         card is Permanent p
-        && p.Zone == ZoneType.Battlefield
+        && p.IsPresentOnBattlefield
         && p.IsEffectivelyCreature();
 
     /// <summary>
@@ -54,7 +54,7 @@ public static class DamageTargeting
     /// </summary>
     public static bool IsPlaneswalkerDamageTarget(ICard card) =>
         card is Permanent p
-        && p.Zone == ZoneType.Battlefield
+        && p.IsPresentOnBattlefield
         && p.IsEffectivePlaneswalker();
 
     /// <summary>
@@ -64,7 +64,7 @@ public static class DamageTargeting
     /// </summary>
     public static bool IsAnyDamageTarget(ICard card) =>
         IsCreatureDamageTarget(card) || IsPlaneswalkerDamageTarget(card)
-        || card is Permanent { Zone: ZoneType.Battlefield, IsBattle: true };
+        || card is Permanent { IsPresentOnBattlefield: true, IsBattle: true };
 
     /// <summary>CR 115.4 — "any target": a player, or a permanent
     /// <see cref="IsAnyDamageTarget"/> accepts. The one list, for the offer and for

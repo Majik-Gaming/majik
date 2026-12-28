@@ -172,7 +172,7 @@ public static class SterlingGroveFactory
     {
         var ownerOfSelf = self.Owner;
         if (ownerOfSelf == null) return;
-        if (self.Zone != ZoneType.Battlefield) return;
+        if (!self.IsPresentOnBattlefield) return;
 
         // CR 701.16a — when a bus is supplied (prod effects-aware build), route
         // through Fx.Sacrifice so a PermanentSacrificedEvent is published
@@ -251,7 +251,7 @@ public sealed class OtherEnchantmentsShroudEffect : StaticAbilityEffect
     public override Permanent? Source => _source;
 
     public override bool IsActive() =>
-        _source.Zone == Majik.Core.Zones.ZoneType.Battlefield;
+        _source.IsPresentOnBattlefield;
 
     /// <summary>
     /// CR 613.1f — Sterling Grove grants Shroud to enchantments only.
@@ -262,7 +262,7 @@ public sealed class OtherEnchantmentsShroudEffect : StaticAbilityEffect
 
     public override bool AppliesTo(Permanent permanent)
     {
-        if (permanent.Zone != Majik.Core.Zones.ZoneType.Battlefield) return false;
+        if (!permanent.IsPresentOnBattlefield) return false;
         // "Other" — exclude Sterling Grove itself.
         if (ReferenceEquals(permanent, _source)) return false;
         // "you control" — controller of the affected enchantment must match

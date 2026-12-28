@@ -909,7 +909,7 @@ public static class Fx
         ArgumentNullException.ThrowIfNull(permanent);
         // CR 701.21a — only a permanent is sacrificed: a card that has left the
         // battlefield stays where it is.
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
         OracleSpellBinder.MoveToGraveyard(permanent, ZoneMoveReason.Sacrifice);
     }
 
@@ -1069,10 +1069,10 @@ public static class Fx
         return false;
     }
 
-    // CR 110.5d — a card in one of these zones is neither tapped nor untapped.
+    // CR 110.5d, 702.26b — a card off the battlefield or phased out can't change tap status.
     // Library is not listed: it is also the zone of an object never placed.
     private static bool HasTappedStatus(Permanent permanent) =>
-        permanent.Zone is not (ZoneType.Hand or ZoneType.Graveyard or ZoneType.Exile
+        !permanent.IsPhasedOut && permanent.Zone is not (ZoneType.Hand or ZoneType.Graveyard or ZoneType.Exile
             or ZoneType.Stack or ZoneType.Sideboard);
 
     // ------------------------------------------------------------------

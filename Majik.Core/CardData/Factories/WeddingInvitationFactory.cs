@@ -155,7 +155,7 @@ public static class WeddingInvitationFactory
                 var chosen = ability.ChosenTargets;
                 if (chosen.Count == 0 || chosen[0].Count == 0) return;
                 if (chosen[0][0] is not Creature target) return;
-                if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return; // CR 608.2b
                 if (target.ActiveEffects == null) return;          // shape-only no-op
 
                 // CR 509.1c — "can't be blocked this turn" (EOT default, CR 514.2).
@@ -205,7 +205,7 @@ public static class WeddingInvitationFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {

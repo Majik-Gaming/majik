@@ -19,7 +19,7 @@ internal sealed record RoomDoor(Permanent Room, ObjectRef Object, CardDefinition
 
     internal static IEnumerable<RoomDoor> Offered(Permanent room, GameContext game, ManaAvailability mana)
     {
-        if (room.Zone != ZoneType.Battlefield || room.IsFaceDown || (room.Controller ?? room.Owner) != game.Self
+        if (!room.IsPresentOnBattlefield || room.IsFaceDown || (room.Controller ?? room.Owner) != game.Self
             || !ActivationLegality.SorceryWindow(game, game.Self)) yield break;
         var copy = SelectedFaces.CopyOn(room);
         var faces = copy is null ? SelectedFaces.Physical(room) : copy.Faces;

@@ -156,7 +156,7 @@ public static class BlastZoneFactory
             $"{CardName}: add X charge counters ({{X}}{{X}}, {{T}})",
             ctx =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
+                if (!abilitySource.IsPresentOnBattlefield) return ValueTask.CompletedTask;
                 // Read the activation-time X off the live context
                 // (ResolutionContext.ChosenX, threaded from
                 // StackActivation.ChosenX). Null/none → 0 (pay {0}{0}{T} for no
@@ -211,7 +211,7 @@ public static class BlastZoneFactory
                 // PermanentSacrificedEvent (CR 701.16a); the live activation
                 // path already moved + published via the sac cost, so this
                 // no-ops there (single publish either way).
-                if (abilitySource.Zone == ZoneType.Battlefield && !ctx.SourceHasLeft(abilitySource))
+                if (abilitySource.IsPresentOnBattlefield && !ctx.SourceHasLeft(abilitySource))
                 {
                     await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
                 }

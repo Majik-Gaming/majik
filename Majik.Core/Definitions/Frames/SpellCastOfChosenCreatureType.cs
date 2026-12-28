@@ -24,7 +24,7 @@ public abstract partial record TriggerDef
                 if (cast.Spell is not Spell { IsCopy: false, Card: Card { Zone: ZoneType.Stack } card, SourceObject: { } occurrence } spell
                     || card.Ref != occurrence || ability is not TriggeredAbility trigger
                     || !ReferenceEquals(spell.Controller, Triggers.You(trigger, builtFor))
-                    || source is not Card { Zone: ZoneType.Battlefield, ChoicesMade: { CreatureType: { } name } choice }
+                    || source is not Card { IsPresentOnBattlefield: true, ChoicesMade: { CreatureType: { } name } choice }
                     || choice.CreatureTypeCopyEffect != trigger.CopyEffect
                     || CreatureTypes.ToSubtype(name) is not { } subtype || !CurrentCharacteristics.HasSubtype(card, subtype))
                     return false;

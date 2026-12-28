@@ -104,7 +104,7 @@ public static class BoonReflectionFactory
             applies: (intent, _) =>
                 intent.Amount > 0
                 && ReferenceEquals(intent.Target, card.Controller)
-                && card.Zone == ZoneType.Battlefield,
+                && card.IsPresentOnBattlefield,
             replace: (intent, _) => intent with { Amount = intent.Amount * 2 },
             oneShot: false,
             tag: card);

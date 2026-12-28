@@ -221,7 +221,7 @@ public static class WitchEnchanterFactory
         if (picked == null) return;
 
         // CR 608.2b — illegal-on-resolution check.
-        if (picked.Zone != ZoneType.Battlefield) return;
+        if (!picked.IsPresentOnBattlefield) return;
         if (!(CurrentCharacteristics.HasType(picked, CardType.Artifact)
               || CurrentCharacteristics.HasType(picked, CardType.Enchantment))) return;
         // CR 109.5 — "an opponent controls": the controller's own permanent

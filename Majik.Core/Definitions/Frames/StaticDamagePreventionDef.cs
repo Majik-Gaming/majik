@@ -24,7 +24,7 @@ public sealed record StaticNoncombatDamagePreventionDef(ObjectFilter Recipients)
 
         public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
             intent.Amount > 0 && !intent.IsCombatDamage && intent.TargetPermanent is { } target
-            && source.Zone == ZoneType.Battlefield && source.HasAttachedAbility(ability) && source.Controller is { } you
+            && source.IsPresentOnBattlefield && source.HasAttachedAbility(ability) && source.Controller is { } you
             && LiveDefinition.Matches(recipients, new LiveScope(source, you, source.ActiveEffects), target);
 
         // CR 615.1 — the damage is prevented entirely.

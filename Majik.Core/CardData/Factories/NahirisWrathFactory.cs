@@ -195,7 +195,7 @@ public static class NahirisWrathFactory
         // CR 608.2b — resolution-time legality check.
         switch (live)
         {
-            case Permanent perm when perm.Zone != ZoneType.Battlefield:
+            case Permanent perm when !perm.IsPresentOnBattlefield:
                 return;
             case Player:
             case Creature:

@@ -124,7 +124,7 @@ public static class ZealousPersecutionFactory
 
                         foreach (var creature in creatures)
                         {
-                            if (creature.Zone != ZoneType.Battlefield) continue;
+                            if (!creature.IsPresentOnBattlefield) continue;
 
                             // Shape-only safety — without a live
                             // ContinuousEffectsService wired onto the creature

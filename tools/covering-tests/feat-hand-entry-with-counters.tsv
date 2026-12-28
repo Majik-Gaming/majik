@@ -1,0 +1,21 @@
+Majik.Core/Definitions/EntryCounterDef.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	Conditional hand-entry counters in real games
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	The chapter reads and plays the qualifying entry
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.HandEntryCounterQualifierGuardTests	-	Hand-entry words and proof rows track each qualifier
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	The existing hand-entry activation row plays the qualifying entry
+Majik.Core.Api.Tests/Families/ChapterEffectProof.ConditionalHandEntry.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	The chapter fixture for the qualifying entry
+Majik.Core.Api.Tests/Families/HandCards.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Hand-offer fixture cards are eligible for the printed filters
+Majik.Core.Tests/Definitions/Cases/HandEntryRecordCases.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Hand-entry counters participate in definition equality
+Majik.Core/Services/EntryCounters.cs	Majik.Core.Tests	class	Effects.ReplacementOrderingTests	-	CR 616.1: the conditional replacement preview only rewrites the entry
+Majik.Core/Effects/ZoneMoveIntent.cs	Majik.Core.Tests	class	Effects.ReplacementOrderingTests	-	CR 616.1: zone entry replacements can be previewed
+Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Effects.ReplacementOrderingTests	-	CR 616.1: entering controller orders zone entry replacements
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Effects.ReplacementOrderingTests	-	CR 616.1: simultaneous entry uses the replacement bus
+Majik.Core/Services/EntryCounters.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	CR 122.6 and 614.1c: counters are on a permanent as it enters
+Majik.Core/Effects/ZoneMoveIntent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	CR 122.6 and 614.1c: counters are on a permanent as it enters
+Majik.Core/Services/ZoneService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	CR 122.6 and 614.1c: counters are on a permanent as it enters
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	CR 122.6 and 614.1c: counters are on a permanent as it enters
+Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
+Majik.Core/CardText/Families/HandEntryCounterWords.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
+Majik.Core/CardText/Families/HandEntryEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	-	Distinguish the hand entry instruction from a permanent's own entry
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	CR 614.12 and 722.2b: an entry's charge counters turn on its own creature symbol
+Majik.Core/Definitions/Frames/StationSymbolDef.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	CR 614.12 and 722.2b: an entry's charge counters turn on its own creature symbol
+Majik.Core/Players/Agents/HandEntryPolicy.cs	Majik.Core.Api.Tests	class	Families.HandEntryCountersInAGameTests	-	Both bots weigh the counters the board would leave

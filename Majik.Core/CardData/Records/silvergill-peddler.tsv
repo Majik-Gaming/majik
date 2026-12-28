@@ -1,0 +1,4 @@
+card	line	proved by	text
+Silvergill Peddler	hash	5f26fdcffeb9c636	
+Silvergill Peddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Merfolk Citizen 2/3
+Silvergill Peddler	1	family:triggered(watched-event;Whenever ~ becomes tapped^ draw a card^ then discard a card.)	Whenever this creature becomes tapped, draw a card, then discard a card.

@@ -253,6 +253,8 @@ internal sealed partial class SimpleActivationGame
     private readonly Permanent _source;
     private readonly string _line;
     private readonly PrintedActivation _printed;
+    private bool CountsLandsForEntry => _printed.FromHand is not null
+        && _line.Contains("where X is the number of differently named lands you control", StringComparison.Ordinal);
     private readonly List<Permanent> _fodder = [];
     private Dictionary<Player, Seen> _before = [];
     private object[] _offered = [];
@@ -302,6 +304,12 @@ internal sealed partial class SimpleActivationGame
             _held = HandCards.Hold(_game, _you, match);
             _kept.Add(HandCards.Hold(_game, _you, miss));
             foreach (var seat in _game.Players.Where(p => !ReferenceEquals(p, _you))) _kept.Add(HandCards.Hold(_game, seat, match));
+            if (CountsLandsForEntry)
+            {
+                _game.Place(_you, "Forest");
+                _game.Place(_you, "Forest");
+                _game.Place(_you, "Island");
+            }
         }
         var payableMana = ArrangeReducedPrice();
         if (withMana && payableMana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(payableMana, 0, 0).Units);
@@ -645,6 +653,8 @@ internal sealed partial class SimpleActivationGame
     {
         if (_held is null) return;
         _held.Zone.Should().Be(redirected ? ZoneType.Exile : ZoneType.Battlefield, _line);
+        if (CountsLandsForEntry)
+            ((Permanent)_held).Counters.Count(CounterType.PlusOnePlusOne).Should().Be(redirected ? 0 : 2, _line);
         if (!redirected)
         {
             _held.Should().BeAssignableTo<Permanent>().Which.Controller.Should().BeSameAs(_you, _line);

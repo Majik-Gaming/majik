@@ -159,7 +159,7 @@ public static class BeastieBeatdownFactory
         // CR 608.2b — the controlled creature must still be a creature on the
         // battlefield. If it is gone the whole spell does nothing (the delirium
         // counters have nowhere to go and there is no source for the damage).
-        if (mineObj is not Creature mine || mine.Zone != ZoneType.Battlefield) return;
+        if (mineObj is not Creature mine || !mine.IsPresentOnBattlefield) return;
 
         // CR 702.105 Delirium — four or more card types among cards in the
         // CONTROLLER's graveyard. The controller is the controller of the
@@ -176,7 +176,7 @@ public static class BeastieBeatdownFactory
         // CR 608.2b — the opponent's creature must still be a creature on the
         // battlefield to receive damage. If it is gone, the counters still
         // applied above but no damage is dealt (clean no-op for the damage half).
-        if (theirsObj is not Creature theirs || theirs.Zone != ZoneType.Battlefield) return;
+        if (theirsObj is not Creature theirs || !theirs.IsPresentOnBattlefield) return;
 
         // CR 120 — "The creature you control deals damage equal to its power to
         // the creature an opponent controls." One-sided (NOT a fight): only the

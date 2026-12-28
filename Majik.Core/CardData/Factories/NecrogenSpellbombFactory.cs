@@ -157,7 +157,7 @@ public static class NecrogenSpellbombFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent spellbomb, Player owner, ResolutionContext rc)
     {
-        if (spellbomb.Zone != ZoneType.Battlefield) return;
+        if (!spellbomb.IsPresentOnBattlefield) return;
         await Fx.SacrificeAsync(spellbomb, rc).ConfigureAwait(false);
     }
 }

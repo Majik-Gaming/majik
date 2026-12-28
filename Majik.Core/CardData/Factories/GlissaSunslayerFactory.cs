@@ -270,7 +270,7 @@ public static class GlissaSunslayerFactory
 
         // CR 608.2b — target must still be an enchantment on the battlefield.
         if (!CurrentCharacteristics.HasType(card, CardType.Enchantment)) return;
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         // CR 701.7 — destroy. Indestructible (CR 702.12b) and regeneration
         // (CR 701.15) gates are handled by MoveToGraveyard(Destroy).
@@ -296,7 +296,7 @@ public static class GlissaSunslayerFactory
         if (chosen[0][0] is not Permanent permanent) return;
 
         // CR 608.2b — target must still be a permanent on the battlefield.
-        if (permanent.Zone != ZoneType.Battlefield) return;
+        if (!permanent.IsPresentOnBattlefield) return;
 
         var remaining = MaxCountersRemoved;
 

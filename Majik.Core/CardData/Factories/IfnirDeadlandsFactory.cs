@@ -149,7 +149,7 @@ public static class IfnirDeadlandsFactory
 
                 if (sacAbility.ChosenTargets[0][0] is not Permanent target || !target.IsEffectivelyCreature()) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // "an opponent controls" — the controller of the target must
                 // not be this land's controller (CR 608.2b).
@@ -190,7 +190,7 @@ public static class IfnirDeadlandsFactory
     {
         var ownerOfSelf = land.Owner;
         if (ownerOfSelf == null) return;
-        if (land.Zone != ZoneType.Battlefield) return;
+        if (!land.IsPresentOnBattlefield) return;
 
         var holder = rc.You(land);
         await Fx.SacrificeAsync(land, rc).ConfigureAwait(false);

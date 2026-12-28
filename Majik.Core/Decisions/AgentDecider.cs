@@ -153,6 +153,19 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         // CR 608.2g: a bot judges each way of a cast made as something resolves, which no prompt method carries.
         if (decision.Context.Casting is not null && Agent is ICastJudgingAgent judge
             && CastJudge.TryAnswer(decision, judge.WouldCast, out var judged)) return Task.FromResult(judged);
+        if (Agent is ICastJudgingAgent)
+        {
+            if (decision is ChooseOne<ICard> { Options: HandEntryPolicy.CounterChoices one } hand)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, ICard?>(Task.FromResult(HandEntryPolicy.Best(one, hand.Optional, one.Counters)));
+            }
+            if (decision is ChooseSome<ICard> { Options: HandEntryPolicy.CounterChoices many } several)
+            {
+                ct.ThrowIfCancellationRequested();
+                return As<TAnswer, IReadOnlyList<ICard>>(Task.FromResult(HandEntryPolicy.BestWithCounters(many, several.Max, many.Counters)));
+            }
+        }
         if (Agent is ICastJudgingAgent && decision is Decision prompt
             && prompt is ChooseOne<ICard> { Options: EntersAsCopyReplacement.CountedChoices candidates } copy)
         {

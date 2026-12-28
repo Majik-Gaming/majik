@@ -152,7 +152,7 @@ public static class HanweirBattlementsFactory
 
                 // CR 608.2b — resolution-time legality recheck: target must
                 // still be a creature on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // CR 702.10 / CR 514 — Layer-6 Haste grant with end-of-turn
                 // expiry. Skipped silently when the target has no live

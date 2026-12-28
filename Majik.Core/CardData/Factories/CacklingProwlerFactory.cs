@@ -158,7 +158,7 @@ public static class CacklingProwlerFactory
             $"{CardName}: put a +1/+1 counter on this creature if a creature died this turn (Morbid)",
             rc =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 if (!IsMorbidActive(turnStateResolver)) return;
 
                 CountersService.Add(

@@ -124,7 +124,7 @@ public static class FellTheProfaneFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                                 && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 

@@ -221,7 +221,7 @@ public static class InsidiousRootsFactory
         using var change = Fx.ChangeTogether(controller);
         foreach (var plant in controller.Zones.Battlefield.GetCards()
                      .OfType<Permanent>()
-                     .Where(p => p.Zone == ZoneType.Battlefield
+                     .Where(p => p.IsPresentOnBattlefield
                                  && CurrentCharacteristics.HasSubtype(p, CardSubtype.Plant)))
         {
             CountersService.Add(plant, CounterType.PlusOnePlusOne, 1);
@@ -260,6 +260,6 @@ public static class InsidiousRootsFactory
         if (controller is null) return Array.Empty<Permanent>();
         return controller.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
+            .Where(p => p.IsPresentOnBattlefield);
     }
 }

@@ -115,7 +115,7 @@ public static class StensiaMasqueradeFactory
                 // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
                 var vampire = lastDamagingVampire;
                 if (vampire == null) return;
-                if (vampire.Zone != ZoneType.Battlefield) return; // gone since the trigger fired
+                if (!vampire.IsPresentOnBattlefield) return; // gone since the trigger fired
                 CountersService.Add(vampire, CounterType.PlusOnePlusOne, 1);
             });
 

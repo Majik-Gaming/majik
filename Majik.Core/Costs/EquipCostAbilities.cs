@@ -23,7 +23,7 @@ public sealed class EquipCostReductionAbility(int reduction) : IAbility
     /// activates targeting <paramref name="target"/> costs less. "You" is the
     /// target's controller (CR 109.5); several reductions add up.</summary>
     public static int For(Permanent target, Player activator) =>
-        target.Zone == Zones.ZoneType.Battlefield && ReferenceEquals(target.Controller, activator)
+        target.IsPresentOnBattlefield && ReferenceEquals(target.Controller, activator)
             ? target.Abilities.OfType<EquipCostReductionAbility>().Sum(a => a.Reduction)
             : 0;
 }

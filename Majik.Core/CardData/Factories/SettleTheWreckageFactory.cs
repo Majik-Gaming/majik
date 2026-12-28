@@ -143,7 +143,7 @@ public static class SettleTheWreckageFactory
                         // effects; we honour the live combat state).
                         var attackers = attackerLookup(victim)
                             ?.Where(c => c != null)
-                            .Where(c => c.Zone == ZoneType.Battlefield)
+                            .Where(c => c.IsPresentOnBattlefield)
                             .Where(c => ReferenceEquals(c.Controller, victim))
                             .ToList()
                             ?? new List<Creature>();

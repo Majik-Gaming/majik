@@ -120,7 +120,7 @@ public static class CleansingWildfireFactory
         // CR 701.8 — destroy target land; its controller may search for a
         // basic land card, put it onto the battlefield tapped, then shuffle.
         if (resolved is Permanent target
-            && target.Zone == ZoneType.Battlefield
+            && target.IsPresentOnBattlefield
             && CurrentCharacteristics.HasType(target, CardType.Land))
         {
             await (LandSearchRider.BasicLandCard with { EntersTapped = true })

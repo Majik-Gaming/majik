@@ -109,7 +109,7 @@ public static class FatalPushFactory
                             // CR 608.2b — resolution-time legality re-check.
                             // CR 205.1b / 613.1d — a creature by current type (#4348).
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
 
                             // CR 702.104a — Revolt is active iff a
                             // permanent the spell controller controlled

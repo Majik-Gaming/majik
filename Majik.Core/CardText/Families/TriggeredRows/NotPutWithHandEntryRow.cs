@@ -29,6 +29,7 @@ internal sealed class NotPutWithHandEntryRow : TriggerOwnEventRow
         Effect: EffectDef.MayPutFromHand
         {
             What: CostSpellFilter.PermanentCard, MaximumManaValue: QuantityDef.TriggeringPermanentManaValue, StampsEntry: true,
+            AdditionalCounters.Count: 0,
         },
         Targets.Count: 0, Word: null, Optional: false, If: null,
         FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,

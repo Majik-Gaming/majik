@@ -124,7 +124,7 @@ public static class KessigWolfRunFactory
                 if (!creature.IsEffectivelyCreature()) return;
 
                 // Defence-in-depth: target left the battlefield → no-op.
-                if (creature.Zone != ZoneType.Battlefield) return;
+                if (!creature.IsPresentOnBattlefield) return;
 
                 // Without a continuous-effects service on the target (shape-only
                 // path) the pump + grant are documented no-ops.

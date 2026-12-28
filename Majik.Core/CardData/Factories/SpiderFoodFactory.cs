@@ -160,7 +160,7 @@ public static class SpiderFoodFactory
                             // the destroy half only. A missing/illegal target
                             // does not stop the second sentence (the Food mint).
                             if (resolved is Permanent target
-                                && target.Zone == ZoneType.Battlefield
+                                && target.IsPresentOnBattlefield
                                 && IsLegalDestroyTarget(target))
                             {
                                 // CR 701.7 — Destroy. Indestructible (CR 702.12)

@@ -106,7 +106,7 @@ public static class IndomitableCreativityFactory
         // (Artifact or Creature) permanent on the battlefield. Record
         // its controller for the reveal pass.
         var chosen = chosenTargets.OfType<Permanent>()
-            .Where(perm => perm.Zone == ZoneType.Battlefield
+            .Where(perm => perm.IsPresentOnBattlefield
                 && (CurrentCharacteristics.HasType(perm, CardType.Artifact) || CurrentCharacteristics.HasType(perm, CardType.Creature)) && perm.Controller != null)
             .Select(perm => (Permanent: perm, Controller: perm.Controller!)).ToList();
 

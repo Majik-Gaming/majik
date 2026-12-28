@@ -141,7 +141,7 @@ internal sealed class PartPaymentSearch
             foreach (var candidate in kind.Candidates)
             {
                 if (owner[candidate] != k) continue;
-                var onBattlefield = candidate.Zone == Zones.ZoneType.Battlefield;
+                var onBattlefield = candidate.IsPresentOnBattlefield;
                 var payer = kind.Keyword.PaysItsColours && candidate is Permanent creature
                     ? new ConvokeAssignment.Payer(ConvokeAssignment.PayerOf(creature).Colours & costColours, true)
                     : ConvokeAssignment.Payer.Generic;

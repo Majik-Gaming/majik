@@ -100,7 +100,7 @@ public static class CutDownFactory
                         {
                             // CR 608.2b — resolution-time legality re-check.
                             if (resolved is not Permanent target || !target.IsEffectivelyCreature()) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             // CR 208 / 302.4 — sum the creature's current power
                             // and toughness; the ≤ 5 threshold is inclusive.
                             if (target.GetEffectivePower() + target.GetEffectiveToughness() > MaxTotalPowerToughness) return;

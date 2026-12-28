@@ -16,7 +16,7 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
     {
         foreach (var perm in ctx.Permanents)
         {
-            if (perm.Zone != ZoneType.Battlefield) continue;
+            if (!perm.IsPresentOnBattlefield) continue;
             var isAura = CurrentCharacteristics.HasType(perm, CardType.Enchantment) && CurrentCharacteristics.HasSubtype(perm, CardSubtype.Aura);
             if (isAura)
             {
@@ -45,7 +45,7 @@ public sealed class AttachmentLegalityCheck : IStateBasedActionCheck
         && !fortification.IsEffectivelyCreature() && CurrentCharacteristics.HasType(bearer, CardType.Land);
 
     private static bool IsOnBattlefieldWithoutProtection(Permanent attachment, Permanent bearer) =>
-        bearer.Zone == ZoneType.Battlefield && !Protection.IsProtectedFrom(bearer, attachment);
+        bearer.IsPresentOnBattlefield && !Protection.IsProtectedFrom(bearer, attachment);
 
     /// <summary>The one way a state-based action puts an Aura into its
     /// owner's graveyard (CR 704.5m; <see cref="RoleCheck"/>, 704.5z).</summary>

@@ -62,6 +62,6 @@ public sealed class HarmonizeTapCost : IReducesTotalCost
             .ToList();
 
     private static bool Eligible(Permanent creature, Player caster) =>
-        creature.Zone == ZoneType.Battlefield && ReferenceEquals(creature.Controller, caster)
+        creature.IsPresentOnBattlefield && ReferenceEquals(creature.Controller, caster)
         && creature.IsEffectivelyCreature() && !creature.IsTapped;
 }

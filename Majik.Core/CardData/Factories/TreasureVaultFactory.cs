@@ -133,7 +133,7 @@ public static class TreasureVaultFactory
                 // Treasures don't depend on the land staying on the
                 // battlefield (CR 602.2a — the cost is paid as the ability is
                 // activated, before it resolves).
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     await Majik.Core.Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }

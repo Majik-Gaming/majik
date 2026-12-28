@@ -175,7 +175,7 @@ public static class BragoKingEternalFactory
         if (trigger.ChosenTargets[0][0] is not Permanent target) return null;
 
         // CR 608.2b — resolution-time legality.
-        if (target.Zone != ZoneType.Battlefield) return null;
+        if (!target.IsPresentOnBattlefield) return null;
         if (CurrentCharacteristics.HasType(target, CardType.Land)) return null;
 
         if (!ReferenceEquals(target.Controller, controller)) return null;

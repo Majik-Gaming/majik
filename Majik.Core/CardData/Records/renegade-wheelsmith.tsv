@@ -1,0 +1,4 @@
+card	line	proved by	text
+Renegade Wheelsmith	hash	1b8c9632681564bf	
+Renegade Wheelsmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{W} Creature — Dwarf Pilot 3/2
+Renegade Wheelsmith	1	family:triggered(watched-event;Whenever ~ becomes tapped^ target creature can't block this turn.)	Whenever this creature becomes tapped, target creature can't block this turn.

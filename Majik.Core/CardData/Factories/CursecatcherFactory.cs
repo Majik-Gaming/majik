@@ -127,7 +127,7 @@ public static class CursecatcherFactory
                 // Route through the bus-aware Fx.Sacrifice overload in a game
                 // so PermanentSacrificedEvent fires crediting the
                 // controller; bus-less = move only.
-                if (abilitySource.Zone == ZoneType.Battlefield)
+                if (abilitySource.IsPresentOnBattlefield)
                 {
                     var controller = rc.You(abilitySource);
                     await Majik.Core.Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);

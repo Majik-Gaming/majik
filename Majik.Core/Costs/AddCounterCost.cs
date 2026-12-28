@@ -71,7 +71,7 @@ public sealed class AddCounterCost : ICost, IRebindableCost
     private CounterAddIntent Placement(Player player) =>
         new(_source, CounterType, Amount) { ByEffect = false, PutBy = player, IsCost = true };
 
-    private bool CanPlace(CounterAddIntent placement) => _source.Zone == ZoneType.Battlefield
+    private bool CanPlace(CounterAddIntent placement) => _source.IsPresentOnBattlefield
         && TrackedObject.StillNames(_source, LockedSource ?? _source.Ref)
         && CountersService.CanPut(placement, _replacements);
 

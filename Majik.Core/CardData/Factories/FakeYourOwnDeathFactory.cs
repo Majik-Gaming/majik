@@ -174,7 +174,7 @@ public static class FakeYourOwnDeathFactory
         var live = rawTarget is null ? null : resolver(rawTarget);
 
         // CR 608.2b — target must still be a creature on the battlefield.
-        if (live is not Creature creature || creature.Zone != ZoneType.Battlefield)
+        if (live is not Creature creature || !creature.IsPresentOnBattlefield)
         {
             // CR 608.2c — a spell whose only target is illegal doesn't resolve;
             // none of its effects happen.

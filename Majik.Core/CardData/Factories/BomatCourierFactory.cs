@@ -187,7 +187,7 @@ public static class BomatCourierFactory
     {
         // The Courier must still be on the battlefield (CR 603.4 — the
         // attacks trigger resolves later; defensive guard).
-        if (courier.Zone != ZoneType.Battlefield) return;
+        if (!courier.IsPresentOnBattlefield) return;
 
         var top = controller.Zones.Library.GetCards().FirstOrDefault();
         if (top == null) return;

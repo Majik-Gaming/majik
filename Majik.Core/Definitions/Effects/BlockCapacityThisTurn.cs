@@ -16,7 +16,7 @@ public abstract partial record EffectDef
             var group = Who.Resolve(context);
             using var change = Affecting.ChangeTogether(group);
             foreach (var pick in group)
-                if (pick is Permanent { Zone: Zones.ZoneType.Battlefield } creature)
+                if (pick is Permanent { IsPresentOnBattlefield: true } creature)
                 {
                     var effects = creature.Controller?.Game?.Services.Effects ?? creature.ActiveEffects;
                     effects?.Register(Additional is { } count ? RuleEffects.AdditionalBlocksThisTurn(creature, count)

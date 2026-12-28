@@ -146,7 +146,7 @@ public static class SaiOfTheShinobiFactory
 
                 // CR 608.2b — illegal-on-resolution. Target must still
                 // be on the battlefield.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // Printed "untap target permanent" — only untap, never
                 // tap. Already-untapped target → no-op (CR 701.20).
@@ -158,7 +158,7 @@ public static class SaiOfTheShinobiFactory
             controller: owner,
             condition: new EventTriggerCondition<DamageDealtEvent>((e, _) =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return false;
+                if (!abilitySource.IsPresentOnBattlefield) return false;
                 var equipped = abilitySource.AttachedTo;
                 if (equipped == null) return false;
                 return e.WasDealtBy(equipped);

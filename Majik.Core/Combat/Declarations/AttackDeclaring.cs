@@ -69,7 +69,7 @@ internal static class AttackDeclaring
         // CR 508.1k — each chosen creature still controlled by the attacking
         // player: one sacrificed to pay the cost does not attack.
         var attacking = declared.Attackers
-            .Where(a => a.Attacker.Zone == ZoneType.Battlefield && ReferenceEquals(a.Attacker.Controller, context.Player))
+            .Where(a => a.Attacker.IsPresentOnBattlefield && ReferenceEquals(a.Attacker.Controller, context.Player))
             .ToList();
         // CR 508.1j — the optional costs are paid; their linked "When you do"
         // abilities trigger with the abilities that trigger on the declaration

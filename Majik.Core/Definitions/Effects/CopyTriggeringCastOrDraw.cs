@@ -47,7 +47,7 @@ public abstract partial record EffectDef
             // Protection and hexproof can make a target illegal without changing its identity (CR 115.9b).
             if (context.Resolution.TriggeringCastSpell is Spell cast
                 && cast.CurrentHeldTargets().Any(target =>
-                    target is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } or Player { IsInGame: true })
+                    target is Permanent { IsPresentOnBattlefield: true, HasLeftTheGame: false } or Player { IsInGame: true })
                 && await Copy.TryResolve(context).ConfigureAwait(false))
                 return;
 

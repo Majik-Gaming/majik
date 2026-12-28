@@ -126,7 +126,7 @@ public static class SnakeskinVeilFactory
     {
         // CR 608.2b — illegal target / non-Creature resolver → no-op.
         if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         // CR 109.5 — "you control" re-checked at resolution.
         if (!ReferenceEquals(target.Controller, caster)) return;
 

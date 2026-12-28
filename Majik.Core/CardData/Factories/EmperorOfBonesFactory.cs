@@ -277,7 +277,7 @@ public static class EmperorOfBonesFactory
         ReplacementBus? replacements, IEventBus? eventBus)
     {
         // Emperor must still be on the battlefield to fire ability 3.
-        if (emperor.Zone != ZoneType.Battlefield) return;
+        if (!emperor.IsPresentOnBattlefield) return;
 
         // Pick the first creature card exiled with it. Non-creature cards
         // are skipped (the printed text restricts to "a creature card").

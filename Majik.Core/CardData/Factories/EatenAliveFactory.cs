@@ -123,7 +123,7 @@ public static class EatenAliveFactory
                             // has already moved to the graveyard and this
                             // guard makes the exile a no-op.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                                 && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 

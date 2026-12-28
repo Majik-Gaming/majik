@@ -112,7 +112,7 @@ public static class PickForAnotherPlayer
     // card is worth what it is as a card (a creature card in a graveyard has
     // no power to count).
     private static int Worth(ICard card) =>
-        card is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield }
+        card is Permanent { IsPresentOnBattlefield: true }
             ? SacrificeTradePolicy.Value(card)
             : SacrificeTradePolicy.CardValue(card);
 }

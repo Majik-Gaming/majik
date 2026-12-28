@@ -106,7 +106,7 @@ public static class DispatchFactory
 
                         // CR 608.2b — resolution-time legality. Target must
                         // still be a creature on the battlefield.
-                        if (target.Zone != ZoneType.Battlefield) return;
+                        if (!target.IsPresentOnBattlefield) return;
 
                         // CR 701.21 — Tap target creature (unconditional).
                         Fx.Tap(target, controller);

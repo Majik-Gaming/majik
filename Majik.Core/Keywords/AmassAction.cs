@@ -75,7 +75,7 @@ public static class AmassAction
 
             // "If it isn't a [subtype], it becomes a [subtype] in addition to
             // its other types."
-            if (army.Zone == ZoneType.Battlefield && !CurrentCharacteristics.HasSubtype(army, subtype)
+            if (army.IsPresentOnBattlefield && !CurrentCharacteristics.HasSubtype(army, subtype)
                 && (services?.Effects ?? army.ActiveEffects) is { } effects)
             {
                 effects.Register(TypeEffects.AddSubtype(army, subtype));

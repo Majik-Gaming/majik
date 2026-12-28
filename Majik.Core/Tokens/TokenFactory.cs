@@ -985,7 +985,7 @@ public static class TokenFactory
             source: token,
             controller: controller,
             manaGenerated: Majik.Core.ValueObjects.ManaCost.Parse("C"),
-            canActivateCheck: ManaRead.Cost(() => abilitySource.Zone == ZoneType.Battlefield),
+            canActivateCheck: ManaRead.Cost(() => abilitySource.IsPresentOnBattlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(abilitySource),
             tapsAsCost: false) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
 
@@ -1025,7 +1025,7 @@ public static class TokenFactory
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(pip),
-            canActivateCheck: ManaRead.Cost(() => !source.IsTapped && source.Zone == ZoneType.Battlefield),
+            canActivateCheck: ManaRead.Cost(() => !source.IsTapped && source.IsPresentOnBattlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source))
         {
             CostSacrificesOrDiscards = true,
@@ -1041,7 +1041,7 @@ public static class TokenFactory
             source: source,
             controller: controller,
             manaGenerated: ManaCost.Parse(pip),
-            canActivateCheck: ManaRead.Cost(() => source.Zone == ZoneType.Battlefield),
+            canActivateCheck: ManaRead.Cost(() => source.IsPresentOnBattlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source),
             tapsAsCost: false)
         {
@@ -1094,7 +1094,7 @@ public static class TokenFactory
             {
                 // CR 608.2b — an illegal or absent target explores nothing.
                 if (ctx.ChosenTargets is not [[Permanent target, ..], ..]) return;
-                if (target.Zone != ZoneType.Battlefield || !target.IsEffectivelyCreature()) return;
+                if (!target.IsPresentOnBattlefield || !target.IsEffectivelyCreature()) return;
                 await Majik.Core.Keywords.ExploreAction.ExploreAsync(target, target.Ref, ctx).ConfigureAwait(false);
             },
             targets: new[]

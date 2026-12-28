@@ -227,7 +227,7 @@ public static class CodexShredderFactory
     /// </summary>
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, Player controller, IEventBus? eventBus, ResolutionContext rc)
     {
-        if (card.Zone != ZoneType.Battlefield) return;
+        if (!card.IsPresentOnBattlefield) return;
 
         if (eventBus != null)
         {

@@ -40,7 +40,7 @@ internal static class ActivationPermission
             return ValidationResult.Invalid(message, new RuleViolation("602.2", "player may not activate this ability"));
         }
 
-        return card.Zone != ZoneType.Battlefield && !CardImplementation.IsPlayable(card, out var notPlayable)
+        return !card.IsPresentOnBattlefield && !CardImplementation.IsPlayable(card, out var notPlayable)
             ? ValidationResult.Invalid(notPlayable ?? $"{card.Name} is not playable",
                 new RuleViolation("113.6", "card is not playable"))
             : null;

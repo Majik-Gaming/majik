@@ -178,7 +178,7 @@ public static class CatharticPyreFactory
             // CR 608.2b — resolution-time legality re-check: the target must
             // still be a creature or planeswalker on the battlefield.
             if (resolved is not Permanent target) return;
-            if (target.Zone != Majik.Core.Zones.ZoneType.Battlefield) return;
+            if (!target.IsPresentOnBattlefield) return;
             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                 && !CurrentCharacteristics.HasType(target, CardType.Planeswalker)) return;
 

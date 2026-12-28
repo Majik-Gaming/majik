@@ -225,7 +225,7 @@ public static class JaceTheMindSculptorFactory
                     // CR 608.2b — a creature that has left the battlefield
                     // before resolution is an illegal target; the ability does
                     // nothing to it (the loyalty cost was already paid).
-                    if (target.Zone != ZoneType.Battlefield) return;
+                    if (!target.IsPresentOnBattlefield) return;
                     await Fx.BounceToHandAsync(target, rc).ConfigureAwait(false);
                 }),
             },

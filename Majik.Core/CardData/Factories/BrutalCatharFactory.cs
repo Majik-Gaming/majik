@@ -199,7 +199,7 @@ public static class BrutalCatharFactory
                 // CR 608.2b — illegal-on-resolution checks. Must still be on
                 // the battlefield, still a creature, controlled by an opponent
                 // of the Cathar's controller.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
                 if (!CurrentCharacteristics.HasType(target, CardType.Creature)) return;
                 if (ReferenceEquals(target.Controller, rc.You(card))) return;
 

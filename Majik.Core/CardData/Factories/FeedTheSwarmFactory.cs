@@ -154,7 +154,7 @@ public static class FeedTheSwarmFactory
                             // the target is illegal the entire spell does
                             // nothing — including the life-loss rider.
                             if (resolved is not Permanent target) return;
-                            if (target.Zone != ZoneType.Battlefield) return;
+                            if (!target.IsPresentOnBattlefield) return;
                             if (!CurrentCharacteristics.HasType(target, CardType.Creature)
                                 && !CurrentCharacteristics.HasType(target, CardType.Enchantment)) return;
                             // CR 109.5 — "an opponent controls": the target must

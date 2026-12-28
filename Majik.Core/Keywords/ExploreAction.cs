@@ -33,7 +33,8 @@ public static class ExploreAction
         }
 
         // CR 701.44a. The public reveal keeps the card in the library until it moves.
-        var revealed = controller.Zones.Library.GetCards().FirstOrDefault();
+        var cards = controller.Zones.Library.CardsView;
+        var revealed = cards.Count == 0 ? null : cards[0];
 
         if (revealed is null)
         {

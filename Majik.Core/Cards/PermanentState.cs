@@ -119,6 +119,7 @@ public sealed class PermanentState
     // CR 110.5, 502.1, 702.26a, g-h. The optional status stores the return seat
     // and the direct root, if this object phased out indirectly. Neither ID
     // holds a reference into the live game when the state is copied.
+    internal bool IsPhasedOut => _rareStatus is Phased;
     internal PhasedStatus? Phasing => (_rareStatus as Phased)?.Status;
 
     internal ObjectSnapshot? PhaseOutSnapshot => (_rareStatus as Phased)?.Snapshot;

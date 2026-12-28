@@ -92,7 +92,7 @@ public static class AetherVialFactory
             "Aether Vial: add a charge counter",
             () =>
             {
-                if (abilitySource.Zone != ZoneType.Battlefield) return;
+                if (!abilitySource.IsPresentOnBattlefield) return;
                 CountersService.Add(abilitySource, CounterType.Charge);
             });
 

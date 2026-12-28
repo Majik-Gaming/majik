@@ -125,7 +125,7 @@ public static class EarthshakerKhenraFactory
 
                 var raw = chosen[0][0];
                 if (raw is not Permanent target || !target.IsEffectivelyCreature()) return;
-                if (target.Zone != ZoneType.Battlefield) return; // CR 608.2b
+                if (!target.IsPresentOnBattlefield) return; // CR 608.2b
                 // CR 608.2b — recheck "power 2 or less" at resolution.
                 if (target.GetEffectivePower() > CannotBlockPowerThreshold) return;
 

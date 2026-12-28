@@ -242,7 +242,7 @@ public static class IceFangCoatlFactory
         /// continuous effects from permanents are only active while that
         /// permanent is on the battlefield).
         /// </summary>
-        public override bool IsActive() => _coatl.Zone == ZoneType.Battlefield;
+        public override bool IsActive() => _coatl.IsPresentOnBattlefield;
 
         public override bool AppliesTo(Creature creature) => AppliesTo((Permanent)creature);
 
@@ -258,7 +258,7 @@ public static class IceFangCoatlFactory
             // text says "at least three OTHER snow permanents."
             var snowCount = _snowSource()
                 .Count(c => CurrentCharacteristics.HasSupertype(c, CardSupertype.Snow)
-                            && c.Zone == ZoneType.Battlefield);
+                            && c.IsPresentOnBattlefield);
 
             if (snowCount >= _threshold)
             {

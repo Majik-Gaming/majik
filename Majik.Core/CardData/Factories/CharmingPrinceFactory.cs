@@ -308,7 +308,7 @@ public static class CharmingPrinceFactory
         Permanent abilitySource = target;
 
         // CR 608.2b — resolution-time legality re-checks.
-        if (target.Zone != ZoneType.Battlefield) return;
+        if (!target.IsPresentOnBattlefield) return;
         if (ReferenceEquals(target, source)) return;           // "another"
 
         // "creature you own" — ownership check (not just control).

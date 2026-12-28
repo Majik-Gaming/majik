@@ -277,7 +277,7 @@ public static class GoryosVengeanceFactory
             async rc =>
             {
                 var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                if (pick.Zone != ZoneType.Battlefield) return;
+                if (!pick.IsPresentOnBattlefield) return;
                 if (!entered.Names(pick)) return;
                 var battlefield = pick.Controller?.Zones.Battlefield;
                 if (battlefield == null) return;

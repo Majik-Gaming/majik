@@ -188,7 +188,7 @@ public abstract partial record EffectDef
         {
             using var change = Fx.ChangeTogether(controller);
             foreach (var entrant in batch.Entrants)
-                if (entrant.Card is { Zone: ZoneType.Battlefield, ActiveEffects: not null } card
+                if (entrant.Card is { IsPresentOnBattlefield: true, ActiveEffects: not null } card
                     && TrackedObject.StillNames(card, entrant.Object))
                     GrantKeywords.GrantTo(card, "Haste");
         }

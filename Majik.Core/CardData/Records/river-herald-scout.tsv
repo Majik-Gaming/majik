@@ -1,0 +1,4 @@
+card	line	proved by	text
+River Herald Scout	hash	068a5c2b1938c2ef	
+River Herald Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Merfolk Scout 1/2
+River Herald Scout	1	family:explore(it;1;this enters)	When this creature enters, it explores.

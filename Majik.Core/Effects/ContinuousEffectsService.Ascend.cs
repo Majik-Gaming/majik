@@ -47,7 +47,7 @@ public sealed partial class ContinuousEffectsService
             var permanents = player.Zones.Battlefield.CardsView;
             for (var j = 0; j < permanents.Count; j++)
             {
-                if (permanents[j] is not Permanent { Zone: ZoneType.Battlefield } candidate
+                if (permanents[j] is not Permanent { IsPresentOnBattlefield: true } candidate
                     || !ReferenceEquals(candidate.Controller, player)
                     || (!_mayGrantAscend && !candidate.HasRawAscendMarker)
                     || !candidate.HasEffectiveKeyword(AscendRules.Keyword)) continue;

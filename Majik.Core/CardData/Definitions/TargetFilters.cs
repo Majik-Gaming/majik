@@ -482,7 +482,7 @@ public static class TargetFilters
         });
     }
 
-    private static bool OnBattlefield(ICard card) => card.Zone == ZoneType.Battlefield;
+    private static bool OnBattlefield(ICard card) => card.IsPresentOnBattlefield;
 
     private static bool InGraveyard(ICard card) => card.Zone == ZoneType.Graveyard;
 

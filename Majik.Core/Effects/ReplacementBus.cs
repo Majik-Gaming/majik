@@ -785,6 +785,7 @@ public sealed class ReplacementBus
         for (int i = 0; i < _effects.Count; i++) Consider(_effects[i], i);
         if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
         {
+            if (entry is ZoneMoveIntent.WithConditionalCounters { ConditionalCounters: var counters }) Consider(counters);
             var bloodthirst = BloodthirstEntry(entryKeywords);
             var unleash = entryKeywords as EntryKeywordChoices<UnleashReplacement> ?? (entryKeywords as EntryKeywords)?.Unleash;
             var riot = entryKeywords as EntryKeywordChoices<RiotReplacement> ?? (entryKeywords as EntryKeywords)?.Riot;

@@ -109,7 +109,7 @@ public static class FearOfFallingFactory
 
                 // CR 608.2b — if the target is no longer on the battlefield at
                 // resolution, the ability does nothing.
-                if (target.Zone != ZoneType.Battlefield) return;
+                if (!target.IsPresentOnBattlefield) return;
 
                 // Shape-only guard: without a live ContinuousEffectsService the
                 // continuous-effect registration is a no-op (matches Cower in
