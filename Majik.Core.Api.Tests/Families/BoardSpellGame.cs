@@ -32,11 +32,25 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     private protected virtual int FixtureX => X;
 
+    internal sealed record TargetSlot(IReadOnlyList<object> Chosen, IReadOnlyList<object>? Named);
+
     /// <summary>One arrangement: what is chosen, what the spell may choose when it asks, and what is true afterwards.</summary>
     internal sealed record Board(Func<string> Observe, string Expected)
     {
         public IReadOnlyList<object> Chosen { get; init; } = [];
         public IReadOnlyList<object>? Named { get; init; }
+        public IReadOnlyList<TargetSlot>? Slots { get; init; }
+
+        internal int RetargetAnswers => Slots?.Count ?? Chosen.Count;
+
+        internal void QueueTargets(ScriptedAgent agent, bool includeEmpty = false)
+        {
+            if (Slots is { } slots)
+            {
+                foreach (var slot in slots) agent.QueueTargets(slot.Chosen);
+            }
+            else if (includeEmpty || Chosen.Count > 0) agent.QueueTargets(Chosen);
+        }
 
         /// <summary>Checks the instruction while the rest of the stack is still waiting to resolve.</summary>
         public Func<bool>? CheckAtResolution { get; init; }
@@ -90,9 +104,9 @@ internal abstract class BoardSpellGame : SpellRowGame
         var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
         game.AddMana(you, new string('C', FixtureX));
         game.Script(you).QueueX(FixtureX);
-        if (spell is { Targets.Count: > 0 }) game.Script(you).QueueTargets(board.Chosen);
+        if (spell is { Targets.Count: > 0 }) board.QueueTargets(game.Script(you), includeEmpty: true);
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
-        if (original?.Named is { } named) CheckTargets(game.Script(you), named, words);
+        if (original is not null || board.Slots is not null) CheckTargets(game.Script(you), board, words);
         await game.ResolveAsync();
         await board.Then();
         scene.Facts["seen"] = board.Observe();
@@ -104,9 +118,21 @@ internal abstract class BoardSpellGame : SpellRowGame
 
     internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
 
-    private static void CheckTargets(ScriptedAgent agent, IReadOnlyList<object> named, string words)
+    private static void CheckTargets(ScriptedAgent agent, Board board, string words)
     {
-        var offered = agent.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates;
+        if (board.Slots is { } slots)
+        {
+            agent.TargetRequestsSeen.Should().HaveCount(slots.Count);
+            for (var i = 0; i < slots.Count; i++)
+                if (slots[i].Named is { } candidates)
+                    CheckTargets(agent.TargetRequestsSeen[i].LegalCandidates, candidates, words);
+        }
+        else if (board.Named is { } named)
+            CheckTargets(agent.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates, named, words);
+    }
+
+    private static void CheckTargets(IReadOnlyList<object> offered, IReadOnlyList<object> named, string words)
+    {
         // Compare object identity without traversing the referenced permanents.
         offered.Should().HaveCount(named.Count, $"these are what \"{words}\" names");
         named.Should().OnlyContain(choice => offered.Any(candidate => Majik.Core.Stack.StackEntry.SameTarget(candidate, choice)),
@@ -119,11 +145,17 @@ internal abstract class BoardSpellGame : SpellRowGame
     {
         Chosen = [.. boards.SelectMany(b => b.Chosen)],
         Named = boards.Select(b => b.Named).FirstOrDefault(named => named is not null),
+        Slots = boards.Any(board => board.Slots is not null)
+            ? [.. boards.SelectMany(ExplicitSlots)]
+            : null,
         Then = async () =>
         {
             foreach (var board in boards) await board.Then();
         },
     };
+
+    private static IReadOnlyList<TargetSlot> ExplicitSlots(Board board) =>
+        board.Slots ?? (board.Chosen.Count == 0 ? [] : [new(board.Chosen, board.Named)]);
 
     internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
 
@@ -195,7 +227,7 @@ internal abstract class BoardSpellGame : SpellRowGame
 
         if (variant == Variant.Copy)
         {
-            if (board.Chosen.Count > 0) game.Script(owner).QueueTargets(board.Chosen);
+            board.QueueTargets(game.Script(owner));
             var spell = game.Place(owner, name, ZoneType.Hand);
             game.AddMana(owner, mana);
             (await Cast(owner, spell)).Should().BeTrue($"{name} is cast");
@@ -204,7 +236,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             game.AddMana(you, "RR");
             // CR 707.10c: the copier keeps each target, by choosing none anew.
             game.Script(you).QueueTargets([original]);
-            foreach (var _ in board.Chosen) game.Script(you).QueueTargets([]);
+            for (var i = 0; i < board.RetargetAnswers; i++) game.Script(you).QueueTargets([]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
         }
         else if (!ReferenceEquals(owner, caster))
@@ -214,7 +246,7 @@ internal abstract class BoardSpellGame : SpellRowGame
             ExilePlayPermission.Grant(spell, caster,
                 hasManaCost ? PermittedCastPrice.ItsManaCost : PermittedCastPrice.WithoutPayingItsManaCost);
             game.AddMana(caster, mana);
-            if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+            board.QueueTargets(game.Script(caster));
             var way = face.Half is null
                 ? PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost
                 : CastOptions.Candidates(caster, game.Context(caster)).Single(w => w.Card == spell && face.Matches(w)).Alternative;
@@ -224,9 +256,9 @@ internal abstract class BoardSpellGame : SpellRowGame
         {
             var spell = game.Place(caster, name, ZoneType.Hand);
             game.AddMana(caster, mana);
-            if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+            board.QueueTargets(game.Script(caster));
             (await Cast(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
-            if (board.Named is { } named) CheckTargets(game.Script(caster), named, words);
+            CheckTargets(game.Script(caster), board, words);
             if (countered)
             {
                 await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.Top!);
@@ -237,9 +269,9 @@ internal abstract class BoardSpellGame : SpellRowGame
                     using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
                     game.AddMana(caster, mana);
                     game.Script(caster).QueueX(X);
-                    if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+                    board.QueueTargets(game.Script(caster));
                     (await Cast(caster, spell)).Should().BeTrue($"{name} is cast again");
-                    for (var i = 0; i < stormCopies * board.Chosen.Count; i++)
+                    for (var i = 0; i < stormCopies * board.RetargetAnswers; i++)
                         game.Script(caster).QueueTargets([]);
                 }
             }

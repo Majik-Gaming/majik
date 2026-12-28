@@ -1,4 +1,6 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -41,23 +43,43 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
     internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
     {
         if (!words.Contains("target ", StringComparison.Ordinal)) return;
-        var player = words.StartsWith("target opponent ", StringComparison.Ordinal) ? Opponents(game, you)[^1] : null;
+        if (words.StartsWith("target opponent ", StringComparison.Ordinal))
+        {
+            // CR 707.2: copies can receive the same trigger later, controlled by a different seat.
+            foreach (var player in game.Players)
+            {
+                var script = game.Script(player);
+                var other = script.OtherTargets;
+                script.OtherTargets = request => request.LegalCandidates.OfType<Player>().LastOrDefault() is { } opponent
+                    ? [opponent] : other?.Invoke(request) ?? [];
+            }
+            return;
+        }
         for (var i = 0; i < Spares; i++)
-            game.Script(you).QueueTargets(player is null ? [TriggerEventGame.Creature(game, you)] : [player]);
+            game.Script(you).QueueTargets([TriggerEventGame.Creature(game, you)]);
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
-        var entry = source.Zone == ZoneType.Battlefield;
         var each = Number(words);
         var original = source.Name;
+        var eachOpponent = words.StartsWith("each opponent ", StringComparison.Ordinal);
+        var targetOpponent = words.StartsWith("target opponent ", StringComparison.Ordinal);
+        var madeByOriginal = new List<Permanent>();
+        if (eachOpponent || targetOpponent)
+            game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move is { ToZone: ZoneType.Battlefield, Card: Permanent { IsToken: true } token }
+                    && game.Services.Stack.CurrentlyResolving is ITriggeredAbility trigger && ReferenceEquals(trigger.Source, source))
+                    madeByOriginal.Add(token);
+            });
         Permanent[] Tokens(Player seat) => [.. seat.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken)];
         var before = game.Players.SelectMany(Tokens).ToHashSet();
         return times =>
         {
-            var made = game.Players.SelectMany(Tokens).Where(token => !before.Contains(token)).ToArray();
-            var creators = words.StartsWith("each opponent ", StringComparison.Ordinal) ? Opponents(game, you)
-                : words.StartsWith("target opponent ", StringComparison.Ordinal) ? [Opponents(game, you)[^1]] : [you];
+            IReadOnlyList<Permanent> made = eachOpponent || targetOpponent
+                ? madeByOriginal : game.Players.SelectMany(Tokens).Where(token => !before.Contains(token)).ToArray();
+            var creators = eachOpponent ? Opponents(game, you) : targetOpponent ? [Opponents(game, you)[^1]] : [you];
             Assert.All(made, token => Assert.Contains(token.Controller, creators));
             Assert.All(made, token => Assert.DoesNotContain(Majik.Core.Cards.Types.CardSupertype.Legendary, token.Supertypes));
             if (times == 0) Assert.Empty(made);
@@ -65,11 +87,12 @@ internal sealed class TokenCopyInstructionGame : TriggerInstructionGame
             {
                 Assert.NotEmpty(made);
                 Assert.All(made, token => Assert.Contains(token.Name, new[] { original, "Fixture Grunt" }));
-                // A copy of the source has the ability itself (CR 707.2): after it is made, later events trigger it too.
+                // A copy of the source can trigger on later events (CR 707.2).
                 foreach (var creator in creators)
                     Assert.True(made.Count(token => token.Controller == creator) >= times * each,
-                        $"{made.Length} tokens for {times} triggers");
-                if (made.All(token => token.Name == "Fixture Grunt")) Assert.Equal(times * each * creators.Length, made.Length);
+                        $"{made.Count} tokens for {times} triggers");
+                if (eachOpponent || targetOpponent || made.All(token => token.Name == "Fixture Grunt"))
+                    Assert.Equal(times * each * creators.Length, made.Count);
             }
         };
     }
