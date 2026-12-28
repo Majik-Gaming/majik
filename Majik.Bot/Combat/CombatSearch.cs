@@ -78,11 +78,13 @@ internal static class CombatSearch
         // protection) are checked via the memo below.
         var oppBlockers = opp.Zones.Battlefield.GetCards().Creatures()
             .Where(c => !c.IsTapped).ToList();
-        Dictionary<Permanent, (double Total, int Damage)>? hitRewards = null;
+        Dictionary<Permanent, double>? hitRewards = null;
+        Dictionary<Permanent, int>? damageRewards = null;
         foreach (var attacker in usable)
         {
             var worth = AttackRewardPolicy.OnOpenHit(attacker, opp, out var damage);
-            if (worth > 0) (hitRewards ??= []).Add(attacker, (worth, damage));
+            if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
+            if (damage > 0) (damageRewards ??= []).Add(attacker, damage);
         }
         var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
 
@@ -127,27 +129,27 @@ internal static class CombatSearch
         }
 
         damageWorth = 0;
-        if (hitRewards is not null)
+        if (damageRewards is not null)
             foreach (var declaration in best.Attackers)
-                damageWorth += hitRewards.GetValueOrDefault(declaration.Attacker).Damage;
+                damageWorth += damageRewards.GetValueOrDefault(declaration.Attacker);
         EmitDecision(self, opp, best, bestScore, scored, oppBlockers, usedDeep, sink);
         return (best, bestScore);
     }
 
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
-        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, (double Total, int Damage)>? rewards,
+        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
         GroupedHitAttackValue.Forecast? grouped)
     {
         return rewards is null && grouped is null ? score : AddRewards(score, rewards, grouped);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
-            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, (double Total, int Damage)>? rewards,
+            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
             GroupedHitAttackValue.Forecast? grouped) =>
             (attackers, blockers) =>
             {
                 var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
                 if (rewards is not null)
-                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]).Total;
+                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
                 return worth;
             };
     }

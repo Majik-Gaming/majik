@@ -41,10 +41,24 @@ public static class CombatHitDamagePolicy
         return points;
     }
 
-    /// <summary>The extra pressure a blocker may cut off by stopping the hit on its own controller.</summary>
-    public static int BlockPriority(Permanent attacker, Player defender)
+    /// <summary>Order attackers by the defender's ordinary threat score and any preventable damage across the table.</summary>
+    public static IOrderedEnumerable<Permanent> OrderBlockThreats(
+        IEnumerable<Permanent> attackers, Player defender, Func<Permanent, int> threat)
     {
-        if (attacker.Controller is not { Game.Players.Count: > 1 } controller) return 0;
+        if (defender.Game?.Services.Triggers.CombatForecastTriggers is { } triggers)
+            for (var index = 0; index < triggers.Count; index++)
+                if (Instruction(triggers[index].Definition) is not null)
+                    return WithDamagePressure(attackers, defender, threat);
+        return attackers.OrderByDescending(threat);
+
+        static IOrderedEnumerable<Permanent> WithDamagePressure(
+            IEnumerable<Permanent> attackers, Player defender, Func<Permanent, int> threat) =>
+            attackers.OrderByDescending(attacker => threat(attacker) + BlockPriority(attacker, defender));
+    }
+
+    private static int BlockPriority(Permanent attacker, Player defender)
+    {
+        if (attacker.Controller is not { } controller) return 0;
         var abilities = attacker.EffectiveAbilities;
         var pressure = 0;
         for (var i = 0; i < abilities.Count; i++)

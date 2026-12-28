@@ -227,7 +227,13 @@ public abstract partial record EffectDef
                 }
             }
             if (damage.Count == 0) return;
-            await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);
+            // CR 616.1, 800.4a. If a seat leaves during the order question, release its reservations
+            // and keep the other recipients in this simultaneous event.
+            var validity = Amount is QuantityDef.TriggeringCombatDamage
+                && Players is DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer
+                ? new DamageValidity(static _ => true, static () => { })
+                : null;
+            await DamageFunnel.DealTogetherAsync(damage, context.Resolution, validity: validity).ConfigureAwait(false);
         }
     }
 }

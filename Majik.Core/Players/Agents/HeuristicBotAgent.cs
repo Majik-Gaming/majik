@@ -1607,11 +1607,9 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         // (proxy for "what the spend is").
         var incomingDamage = attackers.Sum(a => a.CombatDamagePower());
         var lethalIncoming = incomingDamage >= ctx.Self.LifeTotal;
-        var sorted = attackers
-            .OrderByDescending(a => ThreatScore(a) + (!lethalIncoming
-                ? CombatHitDamagePolicy.BlockPriority(a, ctx.Self) : 0))
-            .ThenByDescending(a => Cmc(a))
-            .ToList();
+        var threats = lethalIncoming ? attackers.OrderByDescending(a => ThreatScore(a))
+            : CombatHitDamagePolicy.OrderBlockThreats(attackers, ctx.Self, ThreatScore);
+        var sorted = threats.ThenByDescending(a => Cmc(a)).ToList();
 
         foreach (var atk in sorted)
         {
