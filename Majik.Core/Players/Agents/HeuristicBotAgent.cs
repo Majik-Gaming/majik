@@ -296,8 +296,7 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
             ? bids.OrderByDescending(static b => CastJudge.PreparesOwnCast(b.Card)).ThenByDescending(static b => b.Priority)
             : bids.OrderByDescending(static b => b.Priority);
         var best = ordered.FirstOrDefault(b => !CastJudge.AsAnnounced(
-            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => CastHold.Any(
-                CoreBotPolicies.CastHoldList.Engine, new(view, view.Self, b.Card, b.Alt))));
+            ctx, new PriorityAction.CastSpell(b.Card, [], AlternativeCost: b.Alt), view => Holds(view, b.Card, b.Alt)));
         if (best.Card == null) return null;
         _lastProposed = best.Card.InstanceId;
         _lastProposedAlternative = best.Alt;
@@ -809,6 +808,10 @@ public sealed class HeuristicBotAgent : ICastJudgingAgent
         => ModeJudge.Choose(ctx, ctx.Self, modes, [.. Enumerable.Range(0, modes.Count)], minModes, maximum: maxModes)
             ?? BotModeChoice.FromBestMode(
                 await ChooseModeAsync(ctx, modes, modeIntents, ct).ConfigureAwait(false), modes.Count, minModes);
+
+    // Whether any rule keeps this cast back, for the way of casting the bot would announce.
+    private static bool Holds(GameContext ctx, ICard card, IAlternativeCost? alternative) =>
+        CastHold.Any(CoreBotPolicies.CastHoldList.Engine, new(ctx, ctx.Self, card, alternative));
 
     /// <summary>CR 601.2c / 700.2 (#3900) - only the modes the engine offers.</summary>
     public async Task<int> ChooseModeAmongAsync(

@@ -10,6 +10,7 @@ internal abstract class TargetChoice(int engine, int client = 0, int strategy = 
     : DecisionPolicy(engine, client, strategy)
 {
     internal int RankedOrder => ranked;
+    internal sealed override bool FirstAnswerWins => true;
 
     internal abstract IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
         ref object? aim, IEnumerable<object>? ranked);

@@ -9,6 +9,8 @@ namespace Majik.Core.Players.Agents.BotPolicies;
 /// <summary>Null passes the question on. Zero is a choice of X.</summary>
 internal abstract class XChoice(int engine, int client = 0) : DecisionPolicy(engine, client, 0)
 {
+    internal sealed override bool FirstAnswerWins => true;
+
     internal abstract int? Choose(in XQuestion question);
 
     internal static int? First(ImmutableArray<XChoice> rules, in XQuestion question)

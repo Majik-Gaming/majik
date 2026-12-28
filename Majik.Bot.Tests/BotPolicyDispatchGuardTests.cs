@@ -1,7 +1,10 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
 using Majik.Core.Definitions;
+using Majik.Core.Game;
 using Majik.Core.Layers;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Players.Agents.BotPolicies;
 using Majik.TestSupport;
@@ -17,16 +20,27 @@ public sealed class BotPolicyDispatchGuardTests
             .SelectMany(assembly => assembly.GetTypes())
             .Where(type => !type.IsAbstract && typeof(DecisionPolicy).IsAssignableFrom(type)).ToArray();
 
+    // What these methods still ask by name: not one of the questions that have a policy list.
+    private static readonly HashSet<string> OtherQuestions =
+    [
+        "CastJudge.AsAnnounced", "CastJudge.PreparesOwnCast", "CastJudge.CastsAFace", "CastJudge.WorthKicking",
+        "CreatureSacrificeActivationPolicy.NetCast", "CreatureSacrificeActivationPolicy.Wins",
+        "DoubleCountersPolicy.PayableKicker", "SpellCopyPolicy.IsNextCastCopyActivation", "GroupTapPolicy.IsGroup",
+        // Of the client's bot: a last life or a sacrifice paid by any action, a permanent's entry, X, a loyalty ability.
+        "BotLifePolicy.Refuses", "LifeLossRule.Refuses", "CreatureSacrificeActivationPolicy.Refuses",
+        "EntryReturnPolicy.WorthCasting", "EmptySpellRule.TargetPools", "XCastRule.WastesTheCard", "XCastRule.ChooseX", "XCastRule.ChooseXFor",
+        "DrawRule.RefusesActivation", "HandRedrawPolicy.WorthActivating",
+    ];
+
     [Theory]
     [InlineData("Majik.Core/Players/Agents/HeuristicBotAgent.cs", "ChooseTargetsAsync", "ChooseXAsync",
-        "PickHighestPriorityCast", "AppendInHandBids", "PickActivatedAbility")]
+        "PickHighestPriorityCast", "AppendInHandBids", "PickActivatedAbility", "Holds")]
     [InlineData("Majik.Bot/BotPlayerAgent.cs", "ChooseTargetsAsync", "ChooseXAsync")]
     [InlineData("Majik.Bot/Heuristic/TargetPolicy.cs", "Pick")]
+    [InlineData("Majik.Bot/Search/LegalActionEnumerator.cs", "ForPriority")]
     public void DecisionEntryPointsDoNotNameIndividualPolicies(string path, params string[] methods)
     {
         var source = File.ReadAllText(Path.Combine(Ratchet.RepoRoot(), path));
-        var policyName = new Regex(@"\b(?:" + string.Join("|", PolicyTypes().Select(type => Regex.Escape(type.Name)))
-            + @")\b");
         var calls = new List<string>();
         foreach (var method in methods)
         {
@@ -35,15 +49,28 @@ public sealed class BotPolicyDispatchGuardTests
             var next = Regex.Match(source[(declaration.Index + declaration.Length)..],
                 @"(?m)^    (?:public|private|internal) ");
             var end = next.Success ? declaration.Index + declaration.Length + next.Index : source.Length;
-            var body = source[declaration.Index..end];
-            foreach (Match match in policyName.Matches(body))
-                calls.Add($"{method}: {match.Value}");
-            foreach (Match match in Regex.Matches(body, @"\b(\w+Policy)\.(?:Pick|Choose\w*|HoldsSpell|WorthActivating|WorthCasting|TryAim)\("))
-                calls.Add($"{method}: {match.Value}");
+            calls.AddRange(NamedIn(source[declaration.Index..end]).Select(call => $"{method}: {call}"));
         }
-        Assert.True(calls.Count == 0, "Add one policy under Players/Agents/BotPolicies, for example TokenCopyTargets.cs."
+        Assert.True(calls.Count == 0, $"{path} asks these rules by name. The bots find their rules by themselves: put each "
+            + "in a class of its own file under Majik.Core/Players/Agents/BotPolicies (Majik.Bot/BotPolicies for the client's bot "
+            + "alone) and remove the call. TokenCopyTargets.cs is an example, docs/reference/bot-policies.md says how."
             + Environment.NewLine + string.Join(Environment.NewLine, calls));
     }
+
+    private static IEnumerable<string> NamedIn(string body)
+    {
+        var classes = PolicyTypes().Select(type => type.Name).ToHashSet();
+        return Regex.Matches(body, @"\b(\w*(?:Policy|Judge|Rule))\.\w+").Select(match => match.Value)
+            .Where(call => !OtherQuestions.Contains(call))
+            .Concat(Regex.Matches(body, @"\b\w+\b").Select(match => match.Value).Where(classes.Contains));
+    }
+
+    [Theory]
+    [InlineData(".Where(a => RevealDamageActivationPolicy.Worth(a, ctx) is not false)")]
+    [InlineData("|| CastJudge.WaitsForPhasingEntry(ctx, card)")]
+    [InlineData("if (DrawRule.PickPlayers(ctx, self, request) is { } drawers) return drawers;")]
+    [InlineData("new TokenCopyTargets()")]
+    public void ARuleAskedByNameIsFound(string line) => Assert.Single(NamedIn(line));
 
     [Fact]
     public void EveryPolicyIsRegisteredOnceAndHoldsNoGameState()
@@ -89,11 +116,22 @@ public sealed class BotPolicyDispatchGuardTests
     }
 
     [Fact]
-    public void TwoPoliciesCannotTakeOnePosition()
+    public void TwoPoliciesShareAPositionOnlyWhereTheOrderChangesNothing()
     {
-        DecisionPolicy[] rules = [new ExamplePolicy(), new ExamplePolicy()];
-        Assert.Throws<InvalidOperationException>(() => DecisionPolicy.InOrder(rules, rule => rule.EngineOrder));
+        TargetChoice[] targets = [new ExampleTargets(), new ExampleTargets()];
+        Assert.Throws<InvalidOperationException>(() => DecisionPolicy.InOrder(targets, rule => rule.EngineOrder));
+        ActivationCheck[] checks = [new ExampleCheck(), new ExampleCheck()];
+        Assert.Equal(checks, DecisionPolicy.InOrder(checks, rule => rule.EngineOrder));
     }
 
-    private sealed class ExamplePolicy() : DecisionPolicy(10, 0, 0);
+    private sealed class ExampleTargets() : TargetChoice(10)
+    {
+        internal override IReadOnlyList<object>? Pick(GameContext game, Player self, TargetRequest request,
+            ref object? aim, IEnumerable<object>? ranked) => null;
+    }
+
+    private sealed class ExampleCheck() : ActivationCheck(10)
+    {
+        internal override bool Allows(GameContext game, Player self, IActivatedAbility ability) => true;
+    }
 }
