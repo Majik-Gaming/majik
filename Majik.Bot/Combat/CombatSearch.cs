@@ -78,6 +78,7 @@ internal static class CombatSearch
             var worth = AttackRewardPolicy.OnOpenHit(attacker, opp);
             if (worth > 0) (hitRewards ??= []).Add(attacker, worth);
         }
+        var groupedHits = GroupedHitAttackValue.For(self)?.Against(opp, usable);
 
         var memo = new BlockLegalityMemo();
         var sharedBlocks = SurvivalBlocks.ExtraCapacity(usable.Count, oppBlockers) is not null;
@@ -96,7 +97,7 @@ internal static class CombatSearch
             usable, oppBlockers, opp, weights,
             WithHitRewards((subset, blockers) => sharedBlocks
                 ? ScoreSharedBlockForecast(opp, subset, blockers, weights, forecastLimit, pump?.Project(subset))
-                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards),
+                : ScoreSubsetGreedy(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards, groupedHits),
             scored, deep: false, accompanied);
 
         bool usedDeep = false;
@@ -112,7 +113,7 @@ internal static class CombatSearch
             (best, bestScore) = SearchSubsets(
                 usable, oppBlockers, opp, weights,
                 WithHitRewards((subset, blockers) =>
-                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards),
+                    ScoreSubsetMinimax(subset, blockers, weights, oppLifeBefore, memo, pump?.Project(subset)), hitRewards, groupedHits),
                 deepScored, deep: true, accompanied);
             scored.Clear();
             scored.AddRange(deepScored);
@@ -124,16 +125,19 @@ internal static class CombatSearch
     }
 
     private static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> WithHitRewards(
-        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards)
+        Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
+        GroupedHitAttackValue.Forecast? grouped)
     {
-        return rewards is null ? score : AddRewards(score, rewards);
+        return rewards is null && grouped is null ? score : AddRewards(score, rewards, grouped);
 
         static Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> AddRewards(
-            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double> rewards) =>
+            Func<IReadOnlyList<Permanent>, IReadOnlyList<Permanent>, double> score, Dictionary<Permanent, double>? rewards,
+            GroupedHitAttackValue.Forecast? grouped) =>
             (attackers, blockers) =>
             {
-                var worth = score(attackers, blockers);
-                for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
+                var worth = score(attackers, blockers) + (grouped?.Score(attackers) ?? 0);
+                if (rewards is not null)
+                    for (var i = 0; i < attackers.Count; i++) worth += rewards.GetValueOrDefault(attackers[i]);
                 return worth;
             };
     }

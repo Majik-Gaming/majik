@@ -15,8 +15,7 @@ internal sealed class GroupedDamageHandEntryRow : TriggerOwnEventRow
     internal override string Id => Name;
 
     internal override bool Reserves(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.APlayer }
-        || frame.Effect is EffectDef.MayPutFromHand { MaximumManaValue: QuantityDef.TriggeringCombatDamage };
+        frame.Effect is EffectDef.MayPutFromHand { MaximumManaValue: QuantityDef.TriggeringCombatDamage };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {
@@ -33,7 +32,8 @@ internal sealed class GroupedDamageHandEntryRow : TriggerOwnEventRow
 
     internal override TriggeredAbilityDef? Read(TriggeredWordsAfter words)
     {
-        if (words.Word is not null || words.Condition is not null || words.Effect != Instruction) return null;
+        if (words.Trigger is not TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.APlayer }
+            || words.Word is not null || words.Condition is not null || words.Effect != Instruction) return null;
         var frame = new TriggeredAbilityDef(words.Trigger,
             new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage()));
         return Accepts(frame) ? frame : null;
