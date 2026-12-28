@@ -1,4 +1,5 @@
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
@@ -7,6 +8,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>What entered this turn decides which side these cards serve (CR 400.7): both bots wait while that is not
 /// their own.</summary>
+[OwnCardRows("Which side both bots use the cards for, not what their lines do")]
 public sealed class RecentEntrantBotsInAGameTests
 {
     public static TheoryData<string, string, string, int, int, bool> Activations()
