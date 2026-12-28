@@ -132,22 +132,24 @@ public sealed class SourceBoundExileIdentityTests
         Assert.Equal(ZoneType.Battlefield, victim.Zone);
     }
 
-    [Fact]
-    public async Task TheCommandZoneChoiceEndsTheHeldObjectsIdentity()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACommanderReturnsOnlyIfItsOwnerLeavesItInExile(bool moveToCommandZone)
     {
         using var game = new TestGame(alice: new(Commanders: ["Isamaru, Hound of Konda"]),
             bob: new(Commanders: ["Yargle, Glutton of Urborg"]), format: GameFormat.Commander);
         var commander = Assert.Single(game.CommandersOf(game.Bob));
         game.MoveOntoBattlefield(game.Bob, commander);
         game.Script(game.Alice).QueueTargets([commander]);
-        game.Script(game.Bob).QueueYesNo(true);
+        game.Script(game.Bob).QueueYesNo(moveToCommandZone);
         var source = game.Enter(game.Alice, "Banisher Priest");
         await game.ResolveAsync();
-        Assert.Equal(ZoneType.Command, commander.Zone);
+        Assert.Equal(moveToCommandZone ? ZoneType.Command : ZoneType.Exile, commander.Zone);
 
         game.Leave(source, ZoneType.Graveyard);
-        Assert.Equal(ZoneType.Command, commander.Zone);
-        Assert.Same(commander, Assert.Single(game.Bob.Zones.Command.GetCards()));
+        Assert.Equal(moveToCommandZone ? ZoneType.Command : ZoneType.Battlefield, commander.Zone);
+        Assert.Same(game.Bob, commander.Controller);
     }
 
     [Fact]

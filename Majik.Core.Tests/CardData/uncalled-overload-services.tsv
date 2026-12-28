@@ -363,7 +363,6 @@ Legion Warboss	ZoneService	Factory:owner/name/args	-	-
 Lembas	TriggerManager	Factory:owner/name/args	-	-
 Lembas	ZoneService	Factory:owner/name/args	-	-
 Leonin Arbiter	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Leyline Binding	TriggerManager	Factory:owner/name/args	DomainZoo	-
 Leyline of Combustion	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Lightning	TriggerManager	Factory:owner/name/args	-	-
 Leyline of Resonance	TriggerManager	Factory:owner/name/args	-	-

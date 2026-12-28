@@ -140,9 +140,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             using var game = Table.New(deck: ScenarioKit.Library);
             if (!IsDeparture(reading))
             {
-                await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
-                await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+                await PlayEntryOrAttackWithReplacements(game, reading);
                 continue;
             }
 
@@ -160,6 +158,23 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 words.Trigger.Contains("the battlefield", StringComparison.Ordinal)
                     && words.Trigger.Contains("leave", StringComparison.Ordinal) ? 1 : 0, reading.Parameters);
         }
+    }
+
+    [Fact]
+    public async Task ColossalWhaleTargetsTheDefendingPlayerEvenWithDoublingSeason()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var card = EmbeddedCardRepository.Shared.GetByName("Colossal Whale")!;
+        var reading = PrintedLines.Of(card).Select(line => new TriggeredLineFamily().Read(card, line))
+            .OfType<LineReading>().Single();
+        await PlayEntryOrAttackWithReplacements(game, reading);
+    }
+
+    private static async Task PlayEntryOrAttackWithReplacements(TestGame game, LineReading reading)
+    {
+        await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+        await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
     }
 
     // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.

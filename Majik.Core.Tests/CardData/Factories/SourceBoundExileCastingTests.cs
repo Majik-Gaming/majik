@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -14,22 +16,33 @@ public sealed class SourceBoundExileCastingTests
     [Trait("ReleaseCohortFiltered", "check")]
     [ReleaseCardTheory]
     [InlineData("Banishing Light", "2W")]
+    [InlineData("Borrowed Time", "2W")]
     [InlineData("Cast Out", "3W")]
+    [InlineData("Conclave Tribunal", "3W")]
+    [InlineData("Portable Hole", "W")]
+    [InlineData("Seal Away", "1W")]
+    [InlineData("Werefox Bodyguard", "1WW")]
     [InlineData("Leyline Binding", "5W")]
     [InlineData("Sheltered by Ghosts", "1W")]
     [InlineData("Glass Casket", "1W")]
     public async Task TheCastOffersOnlyLegalVictimsAndDepartureReturnsTheChosenCard(string name, string mana)
     {
-        using var game = new TestGame();
-        var yours = game.Place(game.Alice, "Grizzly Bears");
+        using var game = new TestGame(carol: new());
+        var yours = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         var land = game.Place(game.Bob, "Forest");
         var rock = game.Place(game.Bob, "Sol Ring");
         var big = game.Place(game.Bob, "Craw Wurm");
-        var lo = game.Place(game.Bob, "Grizzly Bears");
-        var cap = game.Place(game.Bob, "Hill Giant");
-        var exactlyThree = game.Place(game.Bob, "Man-o'-War");
+        var untapped = game.Place(game.Bob, "Hill Giant");
+        var fox = (Permanent)game.Place(game.Bob, "Filigree Familiar");
+        var victim = (Permanent)game.Place(game.Carol!, name == "Glass Casket" ? "Man-o'-War" : "Grizzly Bears");
+        victim.ChangeController(game.Bob);
         var source = (Permanent)game.Place(game.Alice, name, ZoneType.Hand);
-        var victim = name == "Glass Casket" ? exactlyThree : lo;
+        if (name == "Seal Away")
+        {
+            victim.Tap();
+            yours.Tap();
+            fox.Tap();
+        }
         game.AddMana(game.Alice, mana);
         Assert.True(name == "Sheltered by Ghosts"
             ? await game.CastAsync(game.Alice, source, yours)
@@ -37,24 +50,86 @@ public sealed class SourceBoundExileCastingTests
         game.Script(game.Alice).QueueTargets([victim]);
         await game.ResolveAsync();
 
-        var offered = game.Script(game.Alice).TargetRequestsSeen.Last().LegalCandidates;
-        Assert.Contains(victim, offered);
-        Assert.DoesNotContain(yours, offered);
-        Assert.DoesNotContain(land, offered);
-        if (name == "Glass Casket")
+        var request = game.Script(game.Alice).TargetRequestsSeen.Last();
+        if (name == "Werefox Bodyguard") Assert.True(request.NotItsSource);
+        var offered = request.LegalCandidates;
+        var expected = name switch
         {
-            Assert.DoesNotContain(rock, offered);
-            Assert.DoesNotContain(big, offered);
-            Assert.DoesNotContain(cap, offered);
-            Assert.Contains(lo, offered);
-        }
+            "Glass Casket" => new ICard[] { victim, fox },
+            "Portable Hole" => [victim, rock],
+            "Seal Away" => [victim, fox],
+            "Werefox Bodyguard" => [victim, yours, big, untapped],
+            _ => [victim, rock, big, untapped, fox],
+        };
+        Assert.Equal(expected.Length, offered.Count);
+        Assert.All(expected, card => Assert.Contains(card, offered));
+        Assert.DoesNotContain(land, offered);
+        Assert.DoesNotContain(source, offered);
         Assert.Equal(ZoneType.Exile, victim.Zone);
         game.Leave(source, ZoneType.Hand);
         Assert.Equal(ZoneType.Battlefield, victim.Zone);
-        Assert.Same(game.Bob, victim.Controller);
+        Assert.Same(game.Carol, victim.Controller);
 
         game.Leave(victim, ZoneType.Graveyard);
         Assert.Equal(ZoneType.Graveyard, victim.Zone);
+    }
+
+    [Fact]
+    public async Task BanishingLightDoesNothingIfItsControllerGainsTheTargetInResponse()
+    {
+        using var game = new TestGame();
+        var victim = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var response = game.Place(game.Alice, "Act of Aggression", ZoneType.Hand);
+        await PutExileTriggerOnStack(game, "Banishing Light", victim);
+
+        game.AddMana(game.Alice, "3RR");
+        Assert.True(await game.CastAsync(game.Alice, response, victim));
+        await game.ResolveAsync();
+
+        Assert.Same(game.Alice, victim.Controller);
+        Assert.Equal(ZoneType.Battlefield, victim.Zone);
+    }
+
+    [Fact]
+    public async Task SealAwayDoesNothingIfItsTargetIsUntappedInResponse()
+    {
+        using var game = new TestGame();
+        var victim = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        victim.Tap();
+        var response = game.Place(game.Alice, "Act of Heroism", ZoneType.Hand);
+        await PutExileTriggerOnStack(game, "Seal Away", victim);
+
+        game.AddMana(game.Alice, "1W");
+        Assert.True(await game.CastAsync(game.Alice, response, victim));
+        await game.ResolveAsync();
+
+        Assert.False(victim.IsTapped);
+        Assert.Equal(ZoneType.Battlefield, victim.Zone);
+    }
+
+    [Fact]
+    public async Task WerefoxBodyguardDoesNothingIfItsTargetBecomesAFoxInResponse()
+    {
+        using var game = new TestGame();
+        var victim = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        await PutExileTriggerOnStack(game, "Werefox Bodyguard", victim);
+
+        game.Services.Effects.Register(TypeEffects.AddSubtype(victim, CardSubtype.Fox, untilEndOfTurn: true));
+        Assert.Contains(CardSubtype.Fox, victim.GetEffectiveSubtypes());
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Battlefield, victim.Zone);
+    }
+
+    private static async Task PutExileTriggerOnStack(TestGame game, string name, Permanent victim)
+    {
+        game.Script(game.Alice).QueueTargets([victim]);
+        var source = game.Enter(game.Alice, name);
+        Assert.True(await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+            game.Players.ToDictionary(seat => seat, seat => (IPlayerAgent)game.Script(seat)), game.Context()));
+        var trigger = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+        Assert.Same(source, trigger.Source);
+        Assert.Same(victim, Assert.Single(Assert.Single(trigger.ChosenTargets)));
     }
 
     [Fact]

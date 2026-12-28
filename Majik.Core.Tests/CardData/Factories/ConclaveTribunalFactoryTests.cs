@@ -3,30 +3,16 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Costs;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
-/// <summary>
-/// Unit tests for Conclave Tribunal.
-///
-/// Conclave Tribunal is structurally Banishing Light + Convoke. The
-/// exile / return tests cover the shared declarative
-/// <see cref="Majik.Core.CardData.Definitions.ExileUntilLeavesEffectDef"/>
-/// verb (the closed Banishing Light backbone) from the Tribunal entry point so
-/// a future change in the shared verb can't silently break either card. Convoke
-/// wiring is asserted
-/// via the keyword-ability marker + <see cref="ConvokeAdditionalCost"/>
-/// build path (same shape as Chord of Calling's tests).
-/// </summary>
+/// <summary>Conclave Tribunal's build contracts.</summary>
 [Trait("Color", "W")]
 public class ConclaveTribunalFactoryTests
 {
     private readonly Player _alice = new("Alice", 20);
-    private readonly Player _bob = new("Bob", 20);
 
     [Fact]
     public void ConclaveTribunal_Identity()
@@ -44,43 +30,5 @@ public class ConclaveTribunalFactoryTests
             .Should().ContainSingle(k => k.Keyword == "Convoke");
         c.Abilities.OfType<TriggeredAbility>().Should().ContainSingle()
             .Which.TargetRequests.Should().ContainSingle("the enters ability targets a permanent");
-    }
-    [Fact]
-    public void ConclaveTribunal_Etb_ExilesOpponentPermanent()
-    {
-        var trib = (Enchantment)NamedCardFactory.Create("Conclave Tribunal", _alice);
-        trib.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(trib);
-
-        var bobsCreature = new Creature("Death's Shadow", "{B}", 13, 13);
-        bobsCreature.SetOwner(_bob);
-        bobsCreature.SetController(_bob);
-        bobsCreature.SetZone(ZoneType.Battlefield);
-        _bob.Zones.Battlefield.AddCard(bobsCreature);
-
-        var etb = trib.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.TargetRequests.Count == 1);
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bobsCreature },
-        });
-        etb.Resolve();
-
-        bobsCreature.Zone.Should().Be(ZoneType.Exile);
-        _bob.Zones.Exile.GetCards().Should().Contain(bobsCreature);
-    }
-
-    [Fact]
-    public void ConclaveTribunal_BuildAdditionalCost_BuildsConvokeCost()
-    {
-        var trib = (Enchantment)NamedCardFactory.Create("Conclave Tribunal", _alice);
-
-        // Build with an empty tap list — the cost shape just exists,
-        // the per-tap reduction work is exercised by the
-        // ConvokeAdditionalCost tests.
-        var addCost = new ConvokeAdditionalCost(trib, []);
-
-        addCost.Should().NotBeNull();
-        addCost.Should().BeOfType<ConvokeAdditionalCost>();
     }
 }

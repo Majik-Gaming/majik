@@ -5,7 +5,6 @@ using Majik.Core.Targeting;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Events;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -43,18 +42,12 @@ public static class LeylineBindingFactory
     /// Build Leyline Binding with flash, domain cost reduction and its enters ability.
     /// </summary>
     public static Enchantment Create(Player owner) =>
-        Create(owner, triggers: null);
-
-    /// <summary>
-    /// Register the enters ability with <paramref name="triggers"/> when supplied.
-    /// </summary>
-    internal static Enchantment Create(Player owner, TriggerManager? triggers) =>
-        Create(owner, EmbeddedCardRepository.Shared.GetByName(CardName), triggers);
+        BuildFromPrinting(owner, EmbeddedCardRepository.Shared.GetByName(CardName));
 
     public static Enchantment Create(CardBuildContext context) =>
-        context.Entity is { } printing ? Create(context.Owner, printing, triggers: null) : Create(context.Owner);
+        context.Entity is { } printing ? BuildFromPrinting(context.Owner, printing) : Create(context.Owner);
 
-    private static Enchantment Create(Player owner, CardEntity? printing, TriggerManager? triggers)
+    private static Enchantment BuildFromPrinting(Player owner, CardEntity? printing)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
@@ -70,15 +63,6 @@ public static class LeylineBindingFactory
             foreach (var (line, index) in text.Split('\n').Select((line, index) => (line.Trim(), index)))
                 if (CostModifierFamily.ReadDomainReduction(line) is { } reduction)
                     CostModifierFamily.Materialize(card, reduction with { SourceParagraph = new FaceParagraph(index + 1, line) });
-
-        // Register the enters ability built from the card definition.
-        if (triggers != null)
-        {
-            foreach (var ability in card.Abilities.OfType<ITriggeredAbility>())
-            {
-                triggers.RegisterTriggeredAbility(ability);
-            }
-        }
 
         return card;
     }
