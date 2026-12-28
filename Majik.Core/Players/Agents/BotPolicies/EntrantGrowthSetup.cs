@@ -23,14 +23,16 @@ internal sealed class EntrantGrowthSetup() : CastSetup(10, 10)
         if (ReferenceEquals(first, second) || game.ActivePlayer != game.Self || !game.Stack.IsEmpty
             || game.CurrentPhase is not (StepStateType.PreCombatMain or StepStateType.PostCombatMain)
             || first is not Permanent firstCreature || second is not Permanent secondCreature) return false;
+        var battlefield = game.Self.Zones.Battlefield.CardsView;
+        if (!MayGrow(firstCreature) && !MayGrow(secondCreature) && !AnyMayGrow(battlefield)) return false;
         var a = firstCreature.CurrentCreatureBody();
         var b = secondCreature.CurrentCreatureBody();
         if (a.Power is null || b.Power is null) return false;
 
         var difference = Growth(firstCreature, b, a) - Growth(secondCreature, a, b);
-        foreach (var card in game.Self.Zones.Battlefield.CardsView)
+        foreach (var card in battlefield)
         {
-            if (card is not Permanent { IsPresentOnBattlefield: true } watcher) continue;
+            if (card is not Permanent { IsPresentOnBattlefield: true } watcher || !MayGrow(watcher)) continue;
             var body = watcher.CurrentCreatureBody();
             foreach (var ability in watcher.Abilities)
             {
@@ -42,6 +44,23 @@ internal sealed class EntrantGrowthSetup() : CastSetup(10, 10)
             }
         }
         return difference > 0;
+    }
+
+    private static bool AnyMayGrow(IReadOnlyList<ICard> battlefield)
+    {
+        for (var i = 0; i < battlefield.Count; i++)
+            if (battlefield[i] is Permanent permanent && MayGrow(permanent)) return true;
+        return false;
+    }
+
+    // Asked for each cast on offer, so a board without such an ability ends here and allocates nothing. It may count
+    // an ability the permanent has lost or shows on another face: Abilities, read after it, decides that.
+    private static bool MayGrow(Permanent permanent)
+    {
+        var abilities = permanent.AbilitiesOfEveryFace;
+        for (var i = 0; i < abilities.Count; i++)
+            if (GrowthCondition(abilities[i]) is not null) return true;
+        return false;
     }
 
     private static int Growth(Permanent watcher, (int?, int?) entrant, (int?, int?) body)

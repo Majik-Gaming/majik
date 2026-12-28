@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Players.Agents.BotPolicies;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -67,6 +68,82 @@ public sealed partial class EntrantComparisonInAGameTests
         Assert.Equal(4, entrant.CurrentCreatureBody().Power);
         Assert.Equal(4, entrant.CurrentCreatureBody().Toughness);
         Assert.Equal(0, Counters(source));
+    }
+
+    // CR 603.4. "-2/-0" for every creature shrinks the source with the entrant, so it stops nothing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AShrinkForEveryCreatureIsNotSpentOnAWaitingGrowthTrigger(bool client)
+    {
+        using var game = new TestGame();
+        var bot = AnOpponentsGrowthWaits(game, client, "Marsh Gas");
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OneShrinkThatWaitsIsEnoughToStopTheGrowth(bool client)
+    {
+        using var game = new TestGame();
+        var bot = AnOpponentsGrowthWaits(game, client, "Disfigure", "Disfigure");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
+        Assert.True(await game.ActAsync(game.Bob, cast));
+        Assert.Equal(2, game.Services.Stack.Count);
+        Assert.IsType<PriorityAction.PassAction>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AShrinkThatCanKillIsNotSpentOnACounter(bool client)
+    {
+        using var game = new TestGame();
+        var victim = game.Place(game.Alice, "Grizzly Bears");
+        var bot = AnOpponentsGrowthWaits(game, client, "Disfigure");
+        var cast = Assert.IsType<PriorityAction.CastSpell>(await bot.ChoosePriorityActionAsync(game.Context(game.Bob)));
+        Assert.True(await game.ActAsync(game.Bob, cast));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, victim.Zone);
+    }
+
+    [Fact]
+    public void WithoutAGrowingCreatureTheCastOrderIsAskedForNothing()
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < 20; i++) game.Place(game.Alice, "Serra Angel");
+        var first = game.Place(game.Alice, "Merfolk Looter", ZoneType.Hand);
+        var next = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        var context = game.Context(game.Alice);
+        var rule = new EntrantGrowthSetup();
+
+        var bytes = AllocationMeasurement.MeasureBytes(() =>
+        {
+            for (var i = 0; i < 1_000; i++) Assert.False(rule.Prefers(context, new(first, null), new(next, null)));
+        }).RequireClean();
+
+        Assert.Equal(0, bytes);
+    }
+
+    // Alice's 4/4 has evolve and a 6/6 has entered under her control; the shrinks are in Bob's hand.
+    private static IPlayerAgent AnOpponentsGrowthWaits(TestGame game, bool client, params string[] shrinks)
+    {
+        var watcher = CardDefinition.Creature("Fixture Evolve Watcher", "", 4, 4).WithKeyword("Evolve").Build();
+        game.Place(game.Alice, (Card)DefinitionBuild.Build(watcher, game.Alice));
+        foreach (var shrink in shrinks)
+        {
+            game.Place(game.Bob, "Swamp");
+            game.Place(game.Bob, shrink, ZoneType.Hand);
+            game.AddMana(game.Bob, "{B}");
+        }
+        game.SetTurn(game.Alice);
+        game.Enter(game.Alice, "Colossal Dreadmaw");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var bot = GrowthBot(game.Bob, client);
+        game.Script(game.Bob).OtherTargets = request => bot.ChooseTargetsAsync(game.Context(game.Bob), request).GetAwaiter().GetResult();
+        return bot;
     }
 
     private static IPlayerAgent GrowthBot(Player player, bool client) => client

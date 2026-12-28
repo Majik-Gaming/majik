@@ -167,6 +167,8 @@ public static class TurnChangePolicy
             return permanent.Controller == game.Self && CountersServeNow(permanent, game);
         return effect is not null && TurnChangeRows.Of(effect) is { Who: Affected.Target } change
             && (EntrantGrowthResponsePolicy.StopsOpposingGrowth(game, permanent, change)
+                    // A creature it can kill is worth more than the counter it stops.
+                    && KillGain(change, [permanent], game.Self) >= KillGain(change, request.LegalCandidates.OfType<Permanent>(), game.Self)
                 || Serves(permanent, change, cast is not null && CurrentCharacteristics.HasType(cast.Card, CardType.Sorcery), game.Self, game));
     }
 
