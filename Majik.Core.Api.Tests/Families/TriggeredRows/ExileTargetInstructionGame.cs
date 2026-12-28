@@ -32,7 +32,7 @@ internal sealed class ExileTargetInstructionGame : TriggerInstructionGame
         return times =>
         {
             var held = words.EndsWith(" leaves the battlefield", StringComparison.Ordinal);
-            var exiled = held && !source.IsPresentOnBattlefield ? 0 : times * DestroyTargetInstructionGame.Picks(words);
+            var exiled = held && source.Zone != ZoneType.Battlefield ? 0 : times * DestroyTargetInstructionGame.Picks(words);
             Assert.All(victims.Take(exiled), victim => Assert.Equal(ZoneType.Exile, victim.Zone));
             Assert.All(victims.Skip(exiled), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
             Assert.Equal(stays, source.Zone);

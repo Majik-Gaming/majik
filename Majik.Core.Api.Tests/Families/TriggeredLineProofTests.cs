@@ -730,6 +730,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     // Isolate the printed line before entry or copying: its event can itself fire a sibling's ability (CR 603.2).
     internal static void IsolatePrintedTrigger(TestGame game, FoundLine line, IReadOnlyList<FoundLine> lines)
     {
+        // A generated card can have a sibling entry trigger proved by another family, such as scry.
+        var printed = EmbeddedCardRepository.Shared.GetByName(line.Card);
+        if (printed is not null && TriggeredLineFamily.FrameOn(printed, line.Reading) is { } selected
+            && NamedCardFactory.DeclaredDefinitionOf(line.Card)?.Faces is [var face]
+            && face.Abilities.OfType<TriggeredAbilityDef>().Contains(selected))
+        {
+            game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
+                { Program: TriggerProgram.FrameProgram program, Source: ICard source } && source.Name == line.Card
+                && program.Frame != selected);
+            return;
+        }
         var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
         if (siblings.Length > 0)
             game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
