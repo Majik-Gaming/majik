@@ -281,6 +281,21 @@ The build sweep compares the full ability list in order, with intrinsic land man
 
 A `DepartureCase.LineRule` contributes the firings of each matching printed line. Match the line independently of the engine family reader and runtime. The resolver adds contributions in printed order. Duplicate names, two rules on one line, and mixing a named case and a rule on one face fail with the origins. The factory inventory is independent of the cases. A firing or printed self-departure with no declaration fails the sweep. `Cases/EarlierDepartures.cs` holds the migrated names.
 
+### Allocation checks
+
+Use `AllocationMeasurement.MinimumBytes` for repeatable synchronous work. Move setup into
+`beforeEachPass` so its allocations are outside the sample. Use `MinimumWarmBytes` when a
+collection during warm-up invalidates the sample, as with weak caches. Use `MinimumPairedBytes`
+when a change has a baseline that must
+be sampled in the same pass. Tests that still count bytes directly are listed in
+`Majik.Core.Tests/TestSupport/legacy-allocation-counters.tsv`. Remove the row after its last
+direct counter call is migrated.
+
+For repeatability evidence on GitHub, add `--allocation-stress` to a narrow
+`tools/test-remote.sh -- dotnet test <project> --filter "…"` selection. It builds once and runs
+the selection 20 times. A second thread allocates and collects during the first sample
+window of each measurement.
+
 ## A file for each slice
 
 Slices that append to one shared list or edit one shared reader put each other in conflict on every merge. Add yours in

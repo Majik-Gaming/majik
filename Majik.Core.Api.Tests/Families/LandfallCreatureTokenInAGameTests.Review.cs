@@ -162,29 +162,38 @@ public sealed partial class LandfallCreatureTokenInAGameTests
     [Fact]
     public async Task OneHundredEggsDieInLinearTime()
     {
-        async Task<long> Cost(int count)
+        static async Task<long> Cost(int count)
         {
-            using var game = new TestGame();
-            game.Place(game.Alice, Nesting);
-            var egg = await Lay(game, game.Alice);
-            for (var i = 1; i < count; i++) TokenFactory.CreateCopies(egg, game.Alice, zones: game.Services.Zones);
-            await game.ResolveAsync();
-            var eggs = Eggs(game.Alice).ToArray();
-            Assert.Equal(count, eggs.Length);
-            DiesDrawProof.Kill(game, eggs[..1]);
-            await game.ResolveAsync();
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            DiesDrawProof.Kill(game, eggs[1..]);
-            var spent = GC.GetAllocatedBytesForCurrentThread() - before;
-            Assert.Equal(count - 1, game.Services.Triggers.PendingCount);
-            await game.ResolveAsync();
-            Assert.Equal(count, Dragons(game.Alice).Count());
-            return spent / (count - 1);
+            TestGame? game = null;
+            Permanent[] eggs = [];
+            try
+            {
+                var spent = AllocationMeasurement.MinimumBytes(() => DiesDrawProof.Kill(game!, eggs),
+                    beforeEachPass: () =>
+                    {
+                        game?.Dispose();
+                        var fixture = new TestGame();
+                        game = fixture;
+                        fixture.Place(fixture.Alice, Nesting);
+                        var egg = new ValueTask<Permanent>(Lay(fixture, fixture.Alice)).Sync();
+                        for (var i = 1; i < count; i++) TokenFactory.CreateCopies(egg, fixture.Alice, zones: fixture.Services.Zones);
+                        fixture.ResolveAsync().Sync();
+                        eggs = Eggs(fixture.Alice).ToArray();
+                        Assert.Equal(count, eggs.Length);
+                    });
+                Assert.Equal(count, game!.Services.Triggers.PendingCount);
+                await game.ResolveAsync();
+                Assert.Equal(count, Dragons(game.Alice).Count());
+                return spent / count;
+            }
+            finally
+            {
+                game?.Dispose();
+            }
         }
 
-        await Cost(11);
-        var few = await Cost(26);
-        var many = await Cost(101);
+        var few = await Cost(50);
+        var many = await Cost(100);
         Assert.InRange(many, 0, few * 2);
     }
 

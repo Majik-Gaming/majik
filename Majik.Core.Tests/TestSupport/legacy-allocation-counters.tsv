@@ -2,93 +2,66 @@
 Majik.Bot.Tests.Integration/BotVsRandomAgentTests.cs	Whole-game profiling
 Majik.Bot.Tests.Integration/ExpendMeasurementTests.cs	Whole-game profiling
 Majik.Bot.Tests.Integration/Search/DecisionProfileTests.cs	Whole-game profiling
-Majik.Bot.Tests/BotAttackTaxTests.cs	Whole-game profiling
-Majik.Core.Api.Tests/DeckCardBehaviour/AttackEventQualificationInAGameTests.cs	Existing allocation coverage to migrate
 Majik.Core.Api.Tests/Families/ActivatedLootLandMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Api.Tests/Families/ActivatedRestrictionTests.Allocations.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/AdditionalEntryTriggerFiringsInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/AdditionalTriggerFiringsScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/AllCreatureTypesAllocationTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/AttackPermissionAllocationTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/AttackerPumpInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/BlockingPairAllocationTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/BrightcapBadgerInAGameTests.SearchBounds.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CastTargetCountScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CelebrationInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/ChangelingProofTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CombatKeywordCells.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CombatKeywordProofTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/ConvokeProofTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CopyOwnCastInAGameTests.Scale.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CopyTriggeringCastScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CostRowActivationInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CountedActivationCostInAGameTests.Scale.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CountedTapManaInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/CreatureTokenShapesInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/DiesDrawAdversarialTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/DistinctNameCountInAGameTests.Scale.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/DragonEggInAGameTests.Slot.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/EquipmentProtectionInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/FamilyMutationLanes.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/FlashLinesInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/GoadedDeclarationInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/GrantedConvokeInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/GroupFlashbackInAGameTests.State.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/InsteadIfInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/LandfallCreatureTokenInAGameTests.Review.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/LandfallPumpAdversarialTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/OpponentAttackThresholdStateTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/OrdinalSpellCastInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/PlayerDrawTriggerRulesTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/RegenerateSelfLineProofTests.cs	Existing allocation coverage to migrate
+Majik.Core.Api.Tests/Families/AdditionalEntryTriggerFiringsInAGameTests.cs	Idle-read check beside single-use entry batches
+Majik.Core.Api.Tests/Families/AdditionalTriggerFiringsScaleTests.cs	Process-wide cast diagnostics and idle-read budget
+Majik.Core.Api.Tests/Families/AttackerPumpInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CastTargetCountScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CelebrationInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CombatKeywordCells.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CombatKeywordProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/ConvokeProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CopyOwnCastInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CopyTriggeringCastScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CountedActivationCostInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/CountedTapManaInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/DiesDrawAdversarialTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/DistinctNameCountInAGameTests.Scale.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/FamilyMutationLanes.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/GroupFlashbackInAGameTests.State.cs	Existing absolute allocation budget
+Majik.Core.Api.Tests/Families/InsteadIfInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/LandfallPumpAdversarialTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/OpponentAttackThresholdStateTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/OrdinalSpellCastInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/PlayerDrawTriggerRulesTests.cs	Existing absolute allocation budget
+Majik.Core.Api.Tests/Families/RegenerateSelfLineProofTests.cs	First exemplar-map lookup happens once per process
 Majik.Core.Api.Tests/Families/ReorderLibraryTopMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Api.Tests/Families/RepeatedSpellNounDiscountGames.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/SacrificeReturnFromGraveyardInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/SelfOrAnotherEntrantInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/ShuffleRedrawScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/SquadCopiesInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/SquadPaymentSearchTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/StaticBaseAndTypePerformanceTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/StaticBonusPerformanceTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/StaticFlashbackGrantInAGameTests.State.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/StaticKeywordProofTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/TapGroupAllocationTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/TappedForManaAdversarialTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/TargetDrawDiscardScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/TargetPlayerTokenScaleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/TriggerConditionAllocationTests.cs	Existing allocation coverage to migrate
+Majik.Core.Api.Tests/Families/RepeatedSpellNounDiscountGames.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SacrificeReturnFromGraveyardInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SelfOrAnotherEntrantInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/ShuffleRedrawScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SquadCopiesInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/SquadPaymentSearchTests.cs	Existing absolute allocation budget
+Majik.Core.Api.Tests/Families/StaticFlashbackGrantInAGameTests.State.cs	Existing absolute allocation budget
+Majik.Core.Api.Tests/Families/StaticKeywordProofTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/TapGroupAllocationTests.cs	Diagnostic comparison of single-use batch and sequential mutations
+Majik.Core.Api.Tests/Families/TargetDrawDiscardScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/TargetPlayerTokenScaleTests.cs	Reports allocation diagnostically alongside behavior or work counts
 Majik.Core.Api.Tests/Families/TriggerEventPoolSnapshot.cs	Reports diagnostic measurements
-Majik.Core.Api.Tests/Families/TwoNounTriggersInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/UtvaraHellkiteInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/WatchedDeathCornersInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/Families/WatchedEntryCornersInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/GrantedTreasureManaSearchBoundTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/ManaAbilityPermissionInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/NodePilot/TargetPhraseAllocationGuardTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/PhasingGroupsInAGameTests.cs	Existing allocation coverage to migrate
-Majik.Core.Api.Tests/PhasingInTheUntapStepTests.cs	Existing allocation coverage to migrate
+Majik.Core.Api.Tests/Families/TwoNounTriggersInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/Families/WatchedDeathCornersInAGameTests.cs	Single-use death batch diagnostics
+Majik.Core.Api.Tests/Families/WatchedEntryCornersInAGameTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/GrantedTreasureManaSearchBoundTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Api.Tests/NodePilot/TargetPhraseAllocationGuardTests.cs	Process-wide allocation budget includes each full proof run
+Majik.Core.Api.Tests/PhasingGroupsInAGameTests.cs	Budgets for single-use phasing batches
+Majik.Core.Api.Tests/PhasingInTheUntapStepTests.cs	A single untap advances the live game
 Majik.Core.Api.Tests/ReflectedManaMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/CardData/BuildOriginMeasurementTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/CardData/DefinitionCatalogTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/CardText/DefinitionWriterMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/CardText/GeneratedSourceReviewGuardTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/CardText/GeneratorReadOnceTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Combat/BlockCapacityOracleTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Costs/ManaPaymentGrantedTapSearchTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Costs/ManaPaymentUsefulSourceTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Definitions/DefinitionPackTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Effects/ContinuousEffectsServiceMemoizationTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Effects/NextUntapStepStoreTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Effects/SoulshiftTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Game/TurnStateTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Layers/AbilityGrantsAsDataTests.cs	Existing allocation coverage to migrate
-Majik.Core.Tests/Layers/LostRegistrationsInAGameTests.cs	Existing allocation coverage to migrate
+Majik.Core.Tests/CardData/BuildOriginMeasurementTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/CardText/DefinitionWriterMeasurements.cs	Whole-pool generation and writer diagnostics include collections
+Majik.Core.Tests/CardText/GeneratedSourceReviewGuardTests.cs	Whole-pool reader accounting, with per-family observations in the same traversal
+Majik.Core.Tests/CardText/GeneratorReadOnceTests.cs	Existing absolute allocation budget
+Majik.Core.Tests/Combat/BlockCapacityOracleTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Costs/ManaPaymentUsefulSourceTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Effects/ContinuousEffectsServiceMemoizationTests.cs	Existing absolute allocation budget
+Majik.Core.Tests/Effects/SoulshiftTests.cs	Reports allocation diagnostically alongside behavior or work counts
+Majik.Core.Tests/Layers/AbilityGrantsAsDataTests.cs	Existing absolute allocation budget
+Majik.Core.Tests/Layers/LostRegistrationsInAGameTests.cs	Existing absolute allocation budget
 Majik.Core.Tests/Simulation/AttachedRestrictionMeasurements.cs	Reports diagnostic measurements
 Majik.Core.Tests/Simulation/AttackOfferMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/Simulation/CombatDamageMeasurements.cs	Reports diagnostic measurements
+Majik.Core.Tests/Simulation/CombatDamageMeasurements.cs	Opt-in process and single-use combat diagnostics
 Majik.Core.Tests/Simulation/ManaGameMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/Simulation/SandboxPerfTests.cs	Existing allocation coverage to migrate
+Majik.Core.Tests/Simulation/SandboxPerfTests.cs	Whole-game and fork profiling beside an absolute clone budget
 Majik.Core.Tests/Simulation/SeatCanonicalFormMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/Simulation/StandingRegistrationsPerfTests.cs	Existing allocation coverage to migrate
+Majik.Core.Tests/Simulation/StandingRegistrationsPerfTests.cs	Absolute fork budget at twice the measured baseline plus opt-in profiling
 Majik.Core.Tests/Simulation/TargetedDamageMeasurements.cs	Reports diagnostic measurements
-Majik.Core.Tests/Targeting/CountedCopyOfferGuardTests.cs	Existing allocation coverage to migrate
+Majik.Core.Tests/Targeting/CountedCopyOfferGuardTests.cs	Existing absolute allocation budget

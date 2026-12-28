@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
@@ -26,14 +27,10 @@ public sealed partial class ActivatedRestrictionTests
         var ctx = game.Context(game.Alice);
         Assert.True(ActivationLegality.Check(ability, game.Alice, ctx).IsValid);
         const int checks = 4096;
-        var best = long.MaxValue;
-        for (var pass = 0; pass < 5; pass++)
+        var best = AllocationMeasurement.MinimumBytes(() =>
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < checks; i++) _ = ActivationLegality.Check(ability, game.Alice, ctx);
-            var perCheck = (GC.GetAllocatedBytesForCurrentThread() - before) / checks;
-            best = Math.Min(best, perCheck);
-        }
+        }) / checks;
         output.WriteLine($"{rider ?? "unrestricted"}: {best} bytes/check");
         Assert.InRange(best, 0, 168);
     }

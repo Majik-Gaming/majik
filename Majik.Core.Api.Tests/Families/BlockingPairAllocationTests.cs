@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
 {
-    private const int Checks = 2048;
+    private const int Checks = 256;
 
     [Theory]
     [InlineData("Invisibility", "Wall of Omens", false)]
@@ -157,17 +157,12 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         output.WriteLine($"{shape}, copy={copyActive}: 0 B added by either rule over {Checks} checks; control {plainHit}/{plainMiss} bytes");
     }
 
-    private static long WarmTotal(Func<bool> check)
+    private static long WarmTotal(Func<bool> check) =>
+        AllocationMeasurement.MinimumBytes(() => Repeat(check));
+
+    private static void Repeat(Func<bool> check)
     {
-        var smallest = long.MaxValue;
-        for (var pass = 0; pass < 10; pass++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < Checks; i++) _ = check();
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
-            if (pass >= 5) smallest = Math.Min(smallest, allocated);
-        }
-        return smallest;
+        for (var i = 0; i < Checks; i++) _ = check();
     }
 
     /// <summary>One rule, the creature it is put on, a blocker it refuses and a blocker it allows.</summary>
@@ -236,18 +231,12 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         public void Dispose() => Game.Dispose();
     }
 
-    /// <summary>Bytes a warm call allocates, the smallest of several passes.</summary>
-    private static long BytesPerCall(Func<bool> call)
+    private static long BytesPerCall(Func<bool> call) => WarmTotal(call) / Checks;
+
+    private static (long With, long Without) BytesPerPair(Func<bool> withRule, Func<bool> plain)
     {
-        for (var i = 0; i < 256; i++) _ = call();
-        var best = long.MaxValue;
-        for (var pass = 0; pass < 5; pass++)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < Checks; i++) _ = call();
-            best = Math.Min(best, (GC.GetAllocatedBytesForCurrentThread() - before) / Checks);
-        }
-        return best;
+        var (without, with) = AllocationMeasurement.MinimumPairedBytes(() => Repeat(plain), () => Repeat(withRule));
+        return (with / Checks, without / Checks);
     }
 
     [Theory]
@@ -303,16 +292,16 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         using var plain = Board.Of(shape, withRule: false);
         var fx = ruled.Game.Services.Effects;
         var plainFx = plain.Game.Services.Effects;
-        var costs = new (string What, long With, long Without)[]
+        var costs = new (string What, (long With, long Without) Bytes)[]
         {
-            ("refused pair", BytesPerCall(() => BlockLegality.CanBlock(ruled.Refused, ruled.Attacker, fx)),
-                BytesPerCall(() => BlockLegality.CanBlock(plain.Refused, plain.Attacker, plainFx))),
-            ("allowed pair", BytesPerCall(() => BlockLegality.CanBlock(ruled.Allowed, ruled.Attacker, fx)),
-                BytesPerCall(() => BlockLegality.CanBlock(plain.Allowed, plain.Attacker, plainFx))),
-            ("pair of a creature with no rule", BytesPerCall(() => BlockLegality.CanBlock(ruled.Refused, ruled.Bystander, fx)),
-                BytesPerCall(() => BlockLegality.CanBlock(plain.Refused, plain.Bystander, plainFx))),
+            ("refused pair", BytesPerPair(() => BlockLegality.CanBlock(ruled.Refused, ruled.Attacker, fx),
+                () => BlockLegality.CanBlock(plain.Refused, plain.Attacker, plainFx))),
+            ("allowed pair", BytesPerPair(() => BlockLegality.CanBlock(ruled.Allowed, ruled.Attacker, fx),
+                () => BlockLegality.CanBlock(plain.Allowed, plain.Attacker, plainFx))),
+            ("pair of a creature with no rule", BytesPerPair(() => BlockLegality.CanBlock(ruled.Refused, ruled.Bystander, fx),
+                () => BlockLegality.CanBlock(plain.Refused, plain.Bystander, plainFx))),
         };
-        foreach (var (what, with, without) in costs)
+        foreach (var (what, (with, without)) in costs)
         {
             output.WriteLine($"{shape}, {what}: {with} B with the rule, {without} B without");
             Assert.True(with <= without, $"{shape}, {what}: {with} B with the rule against {without} B without it");
@@ -342,9 +331,9 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         var blockers = Enumerable.Range(0, 16)
             .Select(i => (Permanent)game.Place(game.Bob, i % 2 == 0 ? "Hill Giant" : "Grizzly Bears")).ToArray();
         Assert.All(new BlockBoard(ruled, blockers, effects, null).Options, option => Assert.Equal(16, option.Attackers.Count));
-        long Cost(Permanent[] army) => BytesPerCall(() => new BlockBoard(army, blockers, effects, null).Options.Count > 0);
-        var withRules = Cost(ruled);
-        var withoutRules = Cost(plain);
+        var (withoutRules, withRules) = AllocationMeasurement.MinimumPairedBytes(
+            () => _ = new BlockBoard(plain, blockers, effects, null).Options.Count,
+            () => _ = new BlockBoard(ruled, blockers, effects, null).Options.Count);
         output.WriteLine($"{shape}: offer of 16 attackers against 16 blockers: {withRules} B with a rule on each, {withoutRules} B without");
         // Run alone the two are equal (426232 B each); in a run of the whole suite the ruled army has shown 41 and 88 B more over a
         // whole offer of 256 pairs, with other tests keeping the compiler busy. The bound is 0.1 % of the offer, 1.7 B a pair: a
@@ -449,16 +438,16 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
             var without = Stage(plain, withRule: false);
             var fx = ruled.Services.Effects;
             var plainFx = plain.Services.Effects;
-            var costs = new (string What, long With, long Without)[]
+            var costs = new (string What, (long With, long Without) Bytes)[]
             {
-                ("can't block", BytesPerCall(() => fx.HasRestriction(with.Blocker, CombatRestriction.CannotBlock)),
-                    BytesPerCall(() => plainFx.HasRestriction(without.Blocker, CombatRestriction.CannotBlock))),
-                ("can't be blocked", BytesPerCall(() => fx.HasRestriction(with.Attacker, CombatRestriction.CannotBeBlocked)),
-                    BytesPerCall(() => plainFx.HasRestriction(without.Attacker, CombatRestriction.CannotBeBlocked))),
-                ("pair", BytesPerCall(() => BlockLegality.CanBlock(with.Blocker, with.Attacker, fx)),
-                    BytesPerCall(() => BlockLegality.CanBlock(without.Blocker, without.Attacker, plainFx))),
+                ("can't block", BytesPerPair(() => fx.HasRestriction(with.Blocker, CombatRestriction.CannotBlock),
+                    () => plainFx.HasRestriction(without.Blocker, CombatRestriction.CannotBlock))),
+                ("can't be blocked", BytesPerPair(() => fx.HasRestriction(with.Attacker, CombatRestriction.CannotBeBlocked),
+                    () => plainFx.HasRestriction(without.Attacker, CombatRestriction.CannotBeBlocked))),
+                ("pair", BytesPerPair(() => BlockLegality.CanBlock(with.Blocker, with.Attacker, fx),
+                    () => BlockLegality.CanBlock(without.Blocker, without.Attacker, plainFx))),
             };
-            foreach (var (what, bytes, plainBytes) in costs)
+            foreach (var (what, (bytes, plainBytes)) in costs)
             {
                 output.WriteLine($"{shape} ({(made ? "true" : "false")}), {what}: {bytes} B with the rule, {plainBytes} B without");
                 Assert.True(bytes <= plainBytes, $"{shape} ({made}), {what}: {bytes} B against {plainBytes} B");
@@ -527,21 +516,9 @@ public sealed class BlockingPairAllocationTests(ITestOutputHelper output)
         Assert.All(new BlockBoard(with.Attackers, with.Blockers, fx, null).Options, option => Assert.Equal(64, option.Attackers.Count));
         Assert.Equal(reads, fx.RuleSelectorReads - before);
 
-        static long Offers((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects)
-        {
-            _ = BytesPerOffer(army, effects, 20);
-            return BytesPerOffer(army, effects, 100);
-        }
-
-        static long BytesPerOffer((Permanent[] Attackers, Permanent[] Blockers) army, ContinuousEffectsService effects, int offers)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < offers; i++) _ = new BlockBoard(army.Attackers, army.Blockers, effects, null).Options.Count;
-            return (GC.GetAllocatedBytesForCurrentThread() - before) / offers;
-        }
-
-        var costly = Offers(with, fx);
-        var free = Offers(without, plainFx);
+        var (free, costly) = AllocationMeasurement.MinimumPairedBytes(
+            () => _ = new BlockBoard(without.Attackers, without.Blockers, plainFx, null).Options.Count,
+            () => _ = new BlockBoard(with.Attackers, with.Blockers, fx, null).Options.Count);
         output.WriteLine($"{shape}: offer of 64 against 64: {costly} B with a rule on each; {free} B without");
         Assert.True(costly <= free + free / 1000, $"{shape}: {costly} B against {free} B");
     }

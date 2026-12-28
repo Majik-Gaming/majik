@@ -413,13 +413,10 @@ public sealed class ManaAbilityPermissionInAGameTests(ITestOutputHelper output)
             : ManaOf(land);
         Assert.True(ManaAbilityActivator.Allows(ability, player));
         const int checks = 4096;
-        var best = long.MaxValue;
-        for (var pass = 0; pass < 5; pass++)
+        var best = AllocationMeasurement.MinimumBytes(() =>
         {
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < checks; i++) _ = ManaAbilityActivator.Allows(ability, player);
-            best = Math.Min(best, (GC.GetAllocatedBytesForCurrentThread() - before) / checks);
-        }
+        }) / checks;
         output.WriteLine($"{name}{(borrowed ? " (borrowed)" : "")}: {best} bytes/check");
         Assert.Equal(0, best);
     }

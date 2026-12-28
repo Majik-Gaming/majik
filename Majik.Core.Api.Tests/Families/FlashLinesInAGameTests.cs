@@ -104,11 +104,10 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
 
     private async Task Sweep(Variant variant)
     {
-        var allocated = GC.GetTotalAllocatedBytes(precise: true);
         await Benchmark.OnceAsync(TimeSpan.FromSeconds(60),
             () => new FlashProof().Sweep("", variant, (card, cell) => FlashGame.Plays(card, cell), output,
                 (card, cell) => FlashGame.Plays(card, cell, omitLine: true)),
-            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms, {GC.GetTotalAllocatedBytes(precise: true) - allocated:N0} allocated bytes"));
+            elapsed => output.WriteLine($"{variant}: {elapsed.TotalMilliseconds:F0} ms"));
     }
 
     // ── The rule it cites, and the marker the timing reads ──────────────
@@ -154,10 +153,8 @@ public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
             game.SetTurn(game.Bob, StepStateType.Upkeep, turn: 2);
             var held = Enumerable.Range(0, cards).Select(_ => game.Place(game.Alice, "Fire Nation Ambushers", ZoneType.Hand)).ToList();
             game.AddMana(game.Alice, "2B");
-            KeywordLines.Offer(game, game.Alice);
-            var before = GC.GetAllocatedBytesForCurrentThread();
+            var spent = AllocationMeasurement.MinimumBytes(() => KeywordLines.Offer(game, game.Alice));
             var offered = KeywordLines.Offer(game, game.Alice).CastableCardIds;
-            var spent = GC.GetAllocatedBytesForCurrentThread() - before;
             held.Should().OnlyContain(card => offered.Contains(card.InstanceId));
             return spent;
         }

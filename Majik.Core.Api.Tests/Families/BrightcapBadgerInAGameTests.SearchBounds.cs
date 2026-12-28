@@ -85,29 +85,18 @@ public sealed class BrightcapBadgerPaymentBoundTests(ITestOutputHelper output)
             var tokens = Enumerable.Range(0, saprolings)
                 .Select(_ => BrightcapBadgerInAGameTests.Saproling(game, you)).ToList();
             int Read() => tokens.Sum(token => ((Creature)token).GetPower() + ((Creature)token).GetToughness());
-            for (var warm = 0; warm < 20; warm++)
+            var pass = AllocationMeasurement.MinimumBytes(() =>
             {
-                Change();
+                game.Services.Effects.BumpGeneration();
                 Read();
-            }
+            });
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 20; i++)
+            var cached = AllocationMeasurement.MinimumBytes(() =>
             {
-                Change();
-                Read();
-            }
-            var pass = GC.GetAllocatedBytesForCurrentThread() - before;
-
-            Read();
-            before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 100_000 / saprolings; i++) Read();
-            var cached = GC.GetAllocatedBytesForCurrentThread() - before;
-            output.WriteLine($"{saprolings} Saprolings: {pass / 20} bytes a pass, {cached} bytes for the cached reads");
+                for (var i = 0; i < 100_000 / saprolings; i++) Read();
+            });
+            output.WriteLine($"{saprolings} Saprolings: {pass} bytes a pass, {cached} bytes for the cached reads");
             return (pass, cached);
-
-            void Change() => game.Services.Effects.Register(
-                TypeEffects.GrantSupertype(tokens[0], CardSupertype.Legendary));
         }
     }
 

@@ -30,9 +30,9 @@ public sealed class DefinitionTextTests
         var bytes = DefinitionText.Write("Fixture", NamedCardFactory.RequireDefinition(name));
         var first = DefinitionText.Read(bytes, "Fixture", name);
         var second = first;
-        var allocated = AllocationMeasurement.MinimumBytes(
+        var allocated = AllocationMeasurement.MinimumWarmBytes(
             () => second = DefinitionText.Read(bytes, "Fixture", name),
-            beforeEachPass: () =>
+            warmEachPass: () =>
             {
                 // Reflection invokers can allocate their invocation stubs on the second call.
                 _ = DefinitionText.Read(bytes, "Fixture", name);

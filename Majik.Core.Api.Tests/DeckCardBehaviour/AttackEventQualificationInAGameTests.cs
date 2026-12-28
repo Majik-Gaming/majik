@@ -28,15 +28,14 @@ public sealed class AttackEventQualificationInAGameTests
         var creature = game.Place(game.Alice, "Grizzly Bears");
         var trigger = new TriggerDef.AttacksSelf();
 
-        Assert.Equal(Measure(() => Triggers.OnAttackSelf(creature)),
-            Measure(() => trigger.Bind(creature, game.Alice)));
+        var (ordinary, unqualified) = AllocationMeasurement.MinimumPairedBytes(
+            () => BindMany(() => Triggers.OnAttackSelf(creature)),
+            () => BindMany(() => trigger.Bind(creature, game.Alice)));
+        Assert.Equal(ordinary, unqualified);
 
-        static long Measure(Func<ITriggerCondition> bind)
+        static void BindMany(Func<ITriggerCondition> bind)
         {
-            for (var i = 0; i < 128; i++) GC.KeepAlive(bind());
-            var before = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 512; i++) GC.KeepAlive(bind());
-            return GC.GetAllocatedBytesForCurrentThread() - before;
         }
     }
 

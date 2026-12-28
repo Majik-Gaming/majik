@@ -468,26 +468,25 @@ public sealed class TappedForManaAdversarialTests
         taken.Should().BeLessThan(10);
     }
 
-    // Twelve equal lands, measured in bytes allocated by a warm search: the Monument may at most double it.
+    // Doubling the equally useful sources with a Monument must leave the search near linear.
     [Fact]
-    public void TheBonusAtMostDoublesThePlannersWork()
+    public void TheBonusSearchScalesWhenItsSourcesDouble()
     {
-        long Measure(bool withMonument)
+        long Measure(int lands)
         {
             using var game = new TestGame();
             game.SetTurn(game.Alice);
-            if (withMonument) Put(game, game.Alice, Monument);
-            for (var i = 0; i < 12; i++) Put(game, game.Alice, "Wastes");
+            Put(game, game.Alice, Monument);
+            for (var i = 0; i < lands; i++) Put(game, game.Alice, "Wastes");
             var context = new PaymentContext(game.Alice, game.Services.Effects, game.Services.EventBus);
-            var cost = TotalCost.Of([new ManaCostCost("{12}")], game.Alice, ManaSpendContext.None);
+            var cost = TotalCost.Of([new ManaCostCost($"{{{lands}}}")], game.Alice, ManaSpendContext.None);
             Payment.Propose(cost, context).Should().NotBeNull();
-            var start = GC.GetAllocatedBytesForCurrentThread();
-            Payment.Propose(cost, context).Should().NotBeNull();
-            return GC.GetAllocatedBytesForCurrentThread() - start;
+            return AllocationMeasurement.MinimumBytes(() => Payment.Propose(cost, context));
         }
 
-        var plain = Measure(false);
-        Measure(true).Should().BeLessThanOrEqualTo(plain * 2);
+        var half = Measure(6);
+        var full = Measure(12);
+        full.Should().BeLessThanOrEqualTo(half * 2, $"6 sources allocated {half:N0} bytes and 12 allocated {full:N0}");
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using System.Buffers.Binary;
 using System.IO.MemoryMappedFiles;
 using System.Text;
@@ -202,11 +203,12 @@ public sealed class DefinitionPackTests
     {
         var pack = DefinitionPack.Open(Fixture());
         var first = pack.Find("Ada");
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var same = true;
-        for (var i = 0; i < 10_000; ++i)
-            same &= ReferenceEquals(first, pack.Find("Ada"));
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 10_000; ++i)
+                same &= ReferenceEquals(first, pack.Find("Ada"));
+        });
         Assert.NotNull(first);
         Assert.True(same);
         Assert.Equal(0, allocated);

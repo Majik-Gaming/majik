@@ -75,6 +75,7 @@ def dotnet_test(words):
     if words[:2] != ["dotnet", "test"]:
         raise Problem("the command after -- must be `dotnet test <project> ...`")
     project, filters, configuration = None, [], "Release"
+    allocation_stress = False
     rest = words[2:]
     while rest:
         word = rest.pop(0)
@@ -88,10 +89,12 @@ def dotnet_test(words):
                 filters.append(value)
             else:
                 configuration = value
+        elif word == "--allocation-stress":
+            allocation_stress = True
         elif word in ("--no-build", "--nologo", "--no-restore"):
             pass  # the runner always builds what it checked out
         elif word.startswith("-"):
-            raise Problem(f"{word} is not supported remotely: only --filter and --configuration")
+            raise Problem(f"{word} is not supported remotely: use --filter, --configuration or --allocation-stress")
         elif project is None:
             project = project_name(word)
         else:
@@ -102,7 +105,12 @@ def dotnet_test(words):
         raise Problem("give one --filter")
     if configuration not in CONFIGURATIONS:
         raise Problem("--configuration is Debug or Release")
-    return {"project": project, "filter": filters[0] if filters else "", "configuration": configuration}
+    if allocation_stress and (not filters or not filters[0]):
+        raise Problem("--allocation-stress requires a narrow --filter")
+    result = {"project": project, "filter": filters[0] if filters else "", "configuration": configuration}
+    if allocation_stress:
+        result["allocation_stress"] = True
+    return result
 
 
 def covering_lines(text, local):
@@ -309,15 +317,29 @@ def run_selection():
     build = run_logged(["dotnet", "build", csproj, "--configuration", configuration, "--nologo"], log, deadline)
     built = time.time()
     test = None
+    completed = 0
+    repeats = 20 if selection.get("allocation_stress") else 1
+    if repeats > 1:
+        os.environ["MAJIK_ALLOCATION_PRESSURE"] = "1"
     if build == 0:
         command = ["dotnet", "test", csproj, "--no-build", "--nologo", "--configuration", configuration,
-                   "--logger", "trx", "--logger", "console;verbosity=normal", "--results-directory", str(trx),
+                   "--logger", "trx", "--logger", "console;verbosity=normal",
                    "--blame-hang", "--blame-hang-timeout", "420s", "--blame-hang-dump-type", "none"]
         if selection["filter"]:
             command += ["--filter", selection["filter"]]
-        test = run_logged(command, log, deadline)
+        for iteration in range(1, repeats + 1):
+            if repeats > 1:
+                print(f"Allocation pressure run {iteration}/{repeats}", flush=True)
+            run_trx = trx / str(iteration)
+            test = run_logged(command + ["--results-directory", str(run_trx)], log, deadline)
+            run_counts, _ = read_trx(run_trx)
+            code, why = verdict(build, test, run_counts)
+            if code:
+                break
+            completed += 1
     counts, failures = read_trx(trx)
-    code, why = verdict(build, test, counts)
+    if build != 0:
+        code, why = verdict(build, test, counts)
     errors = []
     if code and not failures and (build or test):  # nothing to add to "no test matched"
         text = log.read_text(encoding="utf-8", errors="replace").splitlines()
@@ -325,6 +347,7 @@ def run_selection():
         errors = errors or text[-30:]
     result = {"index": index, "project": project, "code": code, "why": why, **counts,
               "failures": failures[:MAX_FAILURES], "errors": errors,
+              "repeats": repeats, "completed": completed,
               "build_seconds": int(built - started), "test_seconds": int(time.time() - built)}
     (result_dir / "result.json").write_text(json.dumps(result), encoding="utf-8")
     summary = "\n".join(render(result))
@@ -364,6 +387,8 @@ def render(result):
     lines.append(f"{head}  - Failed: {result['failed']}, Passed: {result['passed']}, "
                  f"Skipped: {result['skipped']}, Total: {total} - {result['project']} "
                  f"(build {result['build_seconds']}s, test {result['test_seconds']}s)")
+    if result.get("repeats", 1) > 1:
+        lines.append(f"  Green allocation pressure runs: {result['completed']}/{result['repeats']}")
     if result["code"] and result["why"] != "failed":
         lines.append(f"  {result['why']}")
     return lines
@@ -433,6 +458,11 @@ def self_test():
           parse(["-Timeout", "2h", "--", "dotnet", "test", "Majik.Bot.Tests", "--filter=X", "-c", "Debug"])
           == ([{"project": "Majik.Bot.Tests", "filter": "X", "configuration": "Debug"}], 7200))
     check("Core without a filter is refused", refused(["--", "dotnet", "test", "Majik.Core.Tests"], "--full"))
+    check("allocation stress requires a filter",
+          refused(["--", "dotnet", "test", "Majik.Core.Tests", "--allocation-stress"], "narrow --filter"))
+    check("allocation stress reaches the runner",
+          parse(["--", "dotnet", "test", "Majik.Core.Tests", "--filter", "AllocationMeasurementTests",
+                 "--allocation-stress"])[0][0]["allocation_stress"] is True)
     check("--full allows it", parse(["--full", "why", "--", "dotnet", "test", "Majik.Core.Tests"])[0][0]["filter"] == "")
     check("another command is refused", refused(["--", "rm", "-rf", "x"], "dotnet test"))
     check("a path outside is refused", refused(["--", "dotnet", "test", "../x.csproj"], "not a test project"))

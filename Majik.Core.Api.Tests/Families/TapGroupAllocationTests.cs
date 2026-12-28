@@ -28,9 +28,8 @@ public sealed class TapGroupAllocationTests(ITestOutputHelper output)
         _ = GroupTapPolicy.MayActBeforeAttackers(context);
         var before = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
 
-        var start = GC.GetAllocatedBytesForCurrentThread();
-        var canTap = GroupTapPolicy.MayActBeforeAttackers(context);
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - start;
+        var canTap = false;
+        var bytes = AllocationMeasurement.MinimumBytes(() => canTap = GroupTapPolicy.MayActBeforeAttackers(context));
 
         Assert.False(canTap);
         Assert.Equal(before, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
@@ -50,7 +49,12 @@ public sealed class TapGroupAllocationTests(ITestOutputHelper output)
         var baseline = Measure(candidates, batch: false);
         var batch = Measure(candidates, batch: true);
         Assert.Equal(baseline.Fingerprint, batch.Fingerprint);
-        if (candidates == 0) Assert.Equal(0, batch.Bytes);
+        if (candidates == 0)
+        {
+            using var game = new TestGame();
+            var bytes = AllocationMeasurement.MinimumBytes(() => Fx.TapTogether([], game.Alice));
+            Assert.Equal(0, bytes);
+        }
         output.WriteLine($"candidates={candidates} single-tap bytes={baseline.Bytes} batch bytes={batch.Bytes} fingerprint={batch.Fingerprint}");
     }
 

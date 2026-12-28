@@ -175,15 +175,10 @@ public class TurnStateTests
         var many = new TurnState();
         for (var i = 0; i < 100; i++) many.RecordSpellCast(_game.Bob, Red, spell: Spell());
 
-        long Allocated(TurnState turn)
-        {
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var copy = 0; copy < 20; copy++) GameStateCloner.Clone(_game.Players, liveTurnState: turn);
-            return GC.GetAllocatedBytesForCurrentThread() - before;
-        }
-
-        Allocated(none); // warm up
-        Allocated(many).Should().BeLessThan((long)(Allocated(none) * 1.1));
+        var (baseline, withCasts) = AllocationMeasurement.MinimumPairedBytes(
+            () => GameStateCloner.Clone(_game.Players, liveTurnState: none),
+            () => GameStateCloner.Clone(_game.Players, liveTurnState: many));
+        withCasts.Should().BeLessThan(baseline * 11 / 10);
     }
 
     // -----------------------------------------------------------------------

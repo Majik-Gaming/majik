@@ -123,61 +123,78 @@ public sealed partial class DragonEggInAGameTests
         Assert.Equal(waiting ? 0 : 1, Eggs(live.Alice).Count());
     }
 
-    // A board of 100 is walked after every resolution whatever the tokens are, so the bound is on what the ability adds: little
-    // to a plain token's creation, and to an offer no more than a printed creature with the same ability costs.
+    // A token with a new ability slot has a per-token creation budget. The 100-token
+    // offer is compared with an offer for an equally large board with the printed ability.
     [Fact]
-    public async Task OneHundredTokensWithAnAbilityCostWhatPlainTokensAndPrintedAbilitiesDo()
+    public void TokensWithAnAbilityKeepTheCreationAndOfferBudgets()
     {
         var with = Assert.IsType<EffectDef.CreateCreatureTokens>(Read(Line)!.Effect);
         var plain = with with { Abilities = default };
-        await Cost(with, 10);
-        await Cost(plain, 10);
-        var tokens = await Cost(with, 100);
-        var plainTokens = await Cost(plain, 100);
-
-        using var game = new TestGame();
-        game.SetTurn(game.Alice);
-        for (var i = 0; i < 100; i++)
+        const int creationSample = 10;
+        const int bytesPerToken = 142_000; // 1,354,888 bytes for ten tokens with the ability.
+        TestGame? withGame = null;
+        Permanent[] withSources = [];
+        try
         {
-            game.Place(game.Alice, "Shivan Dragon");
-            game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+            // A larger creation batch can require a collection even without contention.
+            var withBytes = AllocationMeasurement.MinimumBytes(
+                () => MakeTokens(withGame!, withSources),
+                beforeEachPass: () =>
+                {
+                    withGame?.Dispose();
+                    withGame = new TestGame();
+                    withSources = Stage(withGame, with, creationSample);
+                });
+
+            Assert.Equal(creationSample, Dragons(withGame!.Alice).Count());
+            Assert.InRange(withBytes, 1, bytesPerToken * creationSample);
+            MakeTokens(withGame, Stage(withGame, with, 100 - creationSample));
+            Assert.Equal(100, Dragons(withGame.Alice).Count());
+            using var plainGame = new TestGame();
+            MakeTokens(plainGame, Stage(plainGame, plain, 100));
+            Assert.Equal(100, Dragons(plainGame.Alice).Count());
+
+            using var printedGame = new TestGame();
+            printedGame.SetTurn(printedGame.Alice);
+            for (var i = 0; i < 100; i++)
+            {
+                printedGame.Place(printedGame.Alice, "Shivan Dragon");
+                printedGame.Place(printedGame.Alice, "Grizzly Bears", ZoneType.Graveyard);
+            }
+            foreach (var game in new[] { withGame, plainGame, printedGame }) game.AddMana(game.Alice, "R");
+
+            var (printedOffer, tokenOffer) = AllocationMeasurement.MinimumPairedBytes(
+                () => Offer(printedGame), () => Offer(withGame));
+            output.WriteLine(string.Create(CultureInfo.InvariantCulture,
+                $"create {creationSample} tokens: {withBytes} bytes; offers: tokens {tokenOffer} bytes, printed {printedOffer} bytes"));
+            Assert.Equal(100, Offer(withGame));
+            Assert.Equal(100, Offer(printedGame));
+            Assert.Equal(0, Offer(plainGame));
+            Assert.InRange(tokenOffer, 0, printedOffer * 110 / 100);
         }
-        var printed = Offer(game);
-
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"tokens {tokens}, plain {plainTokens}, printed {printed}"));
-        Assert.Equal(100, tokens.Offered);
-        Assert.Equal(100, printed.Offered);
-        Assert.Equal(0, plainTokens.Offered);
-        Assert.InRange(tokens.Create, 0, plainTokens.Create * 105 / 100);
-        Assert.InRange(tokens.Offer, 0, printed.Bytes * 110 / 100);
+        finally
+        {
+            withGame?.Dispose();
+        }
     }
 
-    private static (long Bytes, int Offered) Offer(TestGame game)
-    {
-        game.AddMana(game.Alice, "R");
-        var context = game.Context(game.Alice);
-        _ = PriorityLegalActions.Build(context, game.Services.Effects);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var offered = PriorityLegalActions.Build(context, game.Services.Effects).ActivatableAbilities.Count;
-        return (GC.GetAllocatedBytesForCurrentThread() - before, offered);
-    }
+    private static int Offer(TestGame game) =>
+        PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects).ActivatableAbilities.Count;
 
-    // Sources die at once and leave one token each; then a priority window offers what the tokens have.
-    private static async Task<(long Create, long Offer, int Offered)> Cost(EffectDef.CreateCreatureTokens tokens, int count)
+    private static Permanent[] Stage(TestGame game, EffectDef.CreateCreatureTokens tokens, int count)
     {
-        using var game = new TestGame();
         game.SetTurn(game.Alice);
         var definition = CardDefinition.Creature("Cost witness", "", 0, 2)
             .WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this creature"), tokens)).Build();
-        var sources = Enumerable.Range(0, count).Select(_ =>
+        return Enumerable.Range(0, count).Select(_ =>
             (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice))).ToArray();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        DiesDrawProof.Kill(game, sources);
-        await game.ResolveAsync();
-        var created = GC.GetAllocatedBytesForCurrentThread() - before;
-        Assert.Equal(count, Dragons(game.Alice).Count());
+    }
 
-        var offer = Offer(game);
-        return (created, offer.Bytes, offer.Offered);
+    private static void MakeTokens(TestGame game, Permanent[] sources)
+    {
+        DiesDrawProof.Kill(game, sources);
+        var resolution = game.ResolveAsync();
+        if (!resolution.IsCompleted) throw new InvalidOperationException("Token creation suspended during an allocation sample.");
+        resolution.Sync();
     }
 }

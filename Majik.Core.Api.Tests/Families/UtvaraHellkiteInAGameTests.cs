@@ -346,27 +346,28 @@ public sealed class UtvaraHellkiteInAGameTests
         var attacker = (Permanent)game.Place(game.Bob, "Shivan Dragon");
         var attack = new CreatureAttacksEvent(attacker, game.Alice);
         var bus = game.Services.EventBus;
-        var before = Measure();
+        var triggers = game.Services.Triggers;
         var frame = new TriggeredAbilityDef(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)));
         var ability = frame.Build(source, game.Alice);
-        game.Services.Triggers.RegisterTriggeredAbility(ability);
 
-        Measure().Should().Be(before);
-        game.Services.Triggers.PendingCount.Should().Be(0);
-
-        long Measure()
-        {
-            for (var i = 0; i < 128; i++) bus.Publish(attack);
-            // Use the steady-state floor so one-time runtime setup does not affect the comparison.
-            var least = long.MaxValue;
-            for (var sample = 0; sample < 3; sample++)
+        var (without, with) = AllocationMeasurement.MinimumPairedBytes(Publish, Publish,
+            beforeEachPass: () =>
             {
-                var bytes = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < 20_000; i++) bus.Publish(attack);
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - bytes);
-            }
-            return least;
+                triggers.UnregisterTriggeredAbility(ability);
+                bus.Publish(attack);
+            },
+            beforeCandidate: () =>
+            {
+                triggers.RegisterTriggeredAbility(ability);
+                bus.Publish(attack);
+            });
+        with.Should().BeLessThanOrEqualTo(without);
+        triggers.PendingCount.Should().Be(0);
+
+        void Publish()
+        {
+            for (var i = 0; i < 1_000; i++) bus.Publish(attack);
         }
     }
 

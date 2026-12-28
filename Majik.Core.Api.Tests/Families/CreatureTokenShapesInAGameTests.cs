@@ -345,33 +345,45 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
 
     // One event of many tokens, doubled twice: the work each token costs does not grow with their number.
     [Fact]
-    public async Task ManyDoubledTokensCostTheSameEach()
+    public void ManyDoubledTokensCostTheSameEach()
     {
-        await BytesPerToken(5);
-        var few = await BytesPerToken(25);
-        var many = await BytesPerToken(100);
+        var few = BytesPerToken(50);
+        var many = BytesPerToken(100);
 
-        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"bytes per token: {few} at 100, {many} at 400"));
+        output.WriteLine(string.Create(CultureInfo.InvariantCulture, $"bytes per token: {few} at 200, {many} at 400"));
         many.Should().BeLessThan(few * 3 / 2);
     }
 
-    private static async Task<long> BytesPerToken(int count)
+    private static long BytesPerToken(int count)
     {
-        using var game = new TestGame();
-        await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-        await ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives");
         var made = new EffectDef.CreateCreatureTokens(QuantityDef.Of(count), 1, 1, Seq.Of(ManaColor.White, ManaColor.Blue),
             Seq.Of(CardSubtype.Bird, CardSubtype.Soldier), Seq.Of("Flying", "Vigilance"));
         var definition = CardDefinition.Sorcery("Token Witness", "{0}").Spell(static _ => { }, made).Build();
-        var card = game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
-        (await game.CastAsync(game.Alice, card)).Should().BeTrue();
-
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        await game.ResolveAsync();
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
-
-        Tokens(game).Should().HaveCount(4 * count);
-        return bytes / (4 * count);
+        TestGame? game = null;
+        try
+        {
+            var bytes = AllocationMeasurement.MinimumBytes(() =>
+            {
+                var resolution = game!.ResolveAsync();
+                if (!resolution.IsCompleted)
+                    throw new InvalidOperationException("The measured resolution must complete on the calling thread.");
+                resolution.Sync();
+            }, beforeEachPass: () =>
+            {
+                game?.Dispose();
+                game = new TestGame();
+                ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season").Sync();
+                ScenarioKit.PutReplacement(game, game.Alice, "Parallel Lives").Sync();
+                var card = game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+                new ValueTask<bool>(game.CastAsync(game.Alice, card)).Sync().Should().BeTrue();
+            });
+            Tokens(game!).Should().HaveCount(4 * count);
+            return bytes / (4 * count);
+        }
+        finally
+        {
+            game?.Dispose();
+        }
     }
 
     private static void Matches(Permanent token, ManaColor[] colors, CardType? extra)

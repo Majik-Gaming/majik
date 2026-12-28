@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -323,13 +322,17 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         game.SetTurn(foe);
         using (game.Game.EnterScope())
         {
-            var plain = Measure(false);
-            Assert.True(game.Game.Goad(you, attacks[^1].Attacker));
-            var goaded = Measure(true);
-            output.WriteLine($"100 declared attackers, 64 previews per round. Plain: {plain.Bytes:N0} bytes per round, "
-                + $"{plain.Cpu:F3} ms CPU per preview. Last attacker goaded: {goaded.Bytes:N0} bytes per round, "
-                + $"{goaded.Cpu:F3} ms CPU per preview.");
-            Assert.Equal(plain.Bytes, goaded.Bytes);
+            var last = attacks[^1].Attacker;
+            Assert.False(Preview(plan));
+            var (plain, goaded) = AllocationMeasurement.MinimumPairedBytes(
+                () => Preview(plan), () => Preview(plan),
+                beforeEachPass: () => game.Game.RemoveResolvedGoads(last),
+                beforeCandidate: () => Assert.True(game.Game.Goad(you, last)));
+            var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+            Assert.True(Preview(plan));
+            Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
+            output.WriteLine($"100 declared attackers: {plain:N0} bytes per preview, {goaded:N0} with the last attacker goaded.");
+            Assert.Equal(plain, goaded);
         }
         game.Script(you).QueueTargets([target]);
         WatchFiring(game, you, source);
@@ -342,28 +345,8 @@ public sealed partial class GoadedDeclarationInAGameTests(ITestOutputHelper outp
         var declaration = Assert.Single(declarations);
         Assert.All(individuals, attack => Assert.True(attack.Timestamp < declaration.Timestamp));
 
-        (long Bytes, double Cpu) Measure(bool hasGoad)
-        {
-            const int samples = 64;
-            const int rounds = 5;
-            using var process = Process.GetCurrentProcess();
-            for (var i = 0; i < samples; i++) CombatState.PreviewDeclaration(foe, plan);
-            var fingerprint = StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
-            var least = long.MaxValue;
-            var cpu = process.TotalProcessorTime;
-            for (var round = 0; round < rounds; round++)
-            {
-                var seen = 0;
-                var bytes = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < samples; i++)
-                    if (((AttackersDeclaredEvent)CombatState.PreviewDeclaration(foe, plan)[^1]).HasGoadedAttacker) seen++;
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - bytes);
-                Assert.Equal(hasGoad ? samples : 0, seen);
-            }
-            var millis = (process.TotalProcessorTime - cpu).TotalMilliseconds / (samples * rounds);
-            Assert.Equal(fingerprint, StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount));
-            return (least, millis);
-        }
+        bool Preview(CombatPlan previewed) =>
+            ((AttackersDeclaredEvent)CombatState.PreviewDeclaration(foe, previewed)[^1]).HasGoadedAttacker;
     }
 
     private static Permanent Listener(TestGame game) => (Permanent)game.Place(game.Alice,

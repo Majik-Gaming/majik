@@ -207,8 +207,8 @@ public sealed class CostRowActivationInAGameTests
     [InlineData("{1}, Return two lands you control to their owner's hand: Draw a card.")]
     public async Task APaymentCheckDoesNotGrowWithPairs(string line)
     {
-        var states = new List<long>();
-        foreach (var many in new[] { 10, 100 })
+        var allocations = new List<long>();
+        foreach (var many in new[] { 50, 100 })
         {
             using var game = Seats(2);
             var source = Printing(game, line);
@@ -216,14 +216,16 @@ public sealed class CostRowActivationInAGameTests
             for (var i = 0; i < many; i++) Put(game, line.Contains("lands", StringComparison.Ordinal) ? "Forest" : "Ornithopter");
             var ability = source.Abilities.OfType<ActivatedAbility>().Single();
 
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            new Majik.Core.Game.Offering.OfferDryRun(game.Context(game.Alice), game.Services.Effects).WhyNotActivate(ability)
-                .Should().BeNull(line);
-            states.Add(GC.GetAllocatedBytesForCurrentThread() - before);
+            var context = game.Context(game.Alice);
+            string? refusal = null;
+            allocations.Add(AllocationMeasurement.MinimumBytes(() =>
+                refusal = new Majik.Core.Game.Offering.OfferDryRun(context, game.Services.Effects).WhyNotActivate(ability)));
+            refusal.Should().BeNull(line);
             (await Activate(game, source)).Should().BeTrue();
         }
 
-        // Ten times the permanents: at most in proportion to them, never to their pairs.
-        states[1].Should().BeLessThan(states[0] * 30, $"allocated {states[0]} and {states[1]} bytes");
+        // Twice the permanents must cost less than a search that builds their pairs.
+        allocations[1].Should().BeLessThan(allocations[0] * 3,
+            $"50 permanents allocated {allocations[0]:N0} bytes and 100 allocated {allocations[1]:N0}");
     }
 }

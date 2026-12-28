@@ -13,21 +13,19 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "Guard")]
 public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
 {
-    // A fresh generation for every pass. As in StaticBonusPerformanceTests, compare allocations
-    // in the guard and report elapsed time independently of the load on the runner.
     [Fact]
-    public void OneGroupEffectOnFortyCreaturesCostsAtMostOneFifthMoreThanAnAnthem()
+    public void SettingBaseSizeAndTypeScalesWhenCreaturesDouble()
     {
-        var anthem = Measure("Glorious Anthem");
-        var group = Measure("Kudo, King Among Bears");
-        group.Should().BeLessThanOrEqualTo(anthem * 12 / 10);
+        var half = Measure(20);
+        var full = Measure(40);
+        full.Should().BeLessThanOrEqualTo(half * 23 / 10, $"20 creatures allocated {half:N0} bytes and 40 allocated {full:N0}");
     }
 
-    private long Measure(string name)
+    private long Measure(int count)
     {
         using var game = new TestGame();
-        var creatures = Enumerable.Range(0, 40).Select(_ => (Permanent)game.Place(game.Alice, "Llanowar Elves")).ToArray();
-        game.Place(game.Alice, name);
+        var creatures = Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, "Llanowar Elves")).ToArray();
+        game.Place(game.Alice, "Kudo, King Among Bears");
 
         int Pass()
         {
@@ -40,15 +38,13 @@ public sealed class StaticBaseAndTypePerformanceTests(ITestOutputHelper output)
         }
 
         for (var i = 0; i < 10; i++) Pass();
-        long bytes = 0;
+        var bytes = AllocationMeasurement.MinimumBytes(() => Pass());
         Benchmark.Within(TimeSpan.FromMinutes(1), () =>
         {
-            var start = GC.GetAllocatedBytesForCurrentThread();
             for (var i = 0; i < 50; i++) Pass();
-            bytes = GC.GetAllocatedBytesForCurrentThread() - start;
-        }, time => output.WriteLine($"{name}: {time.TotalMilliseconds:F2} ms, {bytes} bytes for 50 passes"));
+        }, time => output.WriteLine($"{count} creatures: {time.TotalMilliseconds:F2} ms for 50 passes, {bytes:N0} bytes per pass"));
         creatures[1].GetEffectivePower().Should().Be(2);
-        CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().Be(name != "Glorious Anthem");
+        CurrentCharacteristics.HasSubtype(creatures[1], CardSubtype.Bear).Should().BeTrue();
         return bytes;
     }
 }

@@ -114,11 +114,12 @@ public sealed class DefinitionCatalogTests
         Assert.Single(catalog.DefinitionNames, name => name == First);
         Assert.Single(catalog.ContextNames, name => name == First);
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
         var same = true;
-        for (var i = 0; i < 10_000; i++)
-            same &= ReferenceEquals(results[0].First, catalog.Find(First));
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        var allocated = AllocationMeasurement.MinimumBytes(() =>
+        {
+            for (var i = 0; i < 10_000; i++)
+                same &= ReferenceEquals(results[0].First, catalog.Find(First));
+        });
         Assert.True(same);
         Assert.Equal(0, allocated);
     }

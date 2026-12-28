@@ -25,34 +25,34 @@ public sealed class AttackPermissionAllocationTests(ITestOutputHelper output)
             _ = effects.Compute(wall);
         }
 
-        long WarmBytes(Func<Permanent, bool> read, int expected)
-        {
-            int Count()
-            {
-                var count = 0;
-                foreach (var wall in walls)
-                    if (read(wall)) count++;
-                return count;
-            }
+        Func<Permanent, bool> readKeyword = CombatAbilities.HasDefender;
+        Func<Permanent, bool> readDeclaration = wall => BlockLegality.DefenderStopsAttack(wall, effects);
+        Func<Permanent, bool> readPermission = effects.CanIgnoreDefender;
+        var keywordCount = 0;
+        var declarationCount = 0;
+        var (keyword, declaration) = AllocationMeasurement.MinimumPairedBytes(
+            () => keywordCount = Count(readKeyword),
+            () => declarationCount = Count(readDeclaration));
+        var permittedCount = 0;
+        var permission = AllocationMeasurement.MinimumBytes(() => permittedCount = Count(readPermission));
 
-            for (var i = 0; i < 512; i++) _ = Count();
-            var least = long.MaxValue;
-            var result = 0;
-            for (var pass = 0; pass < 5; pass++)
-            {
-                var before = GC.GetAllocatedBytesForCurrentThread();
-                for (var i = 0; i < 512; i++) result = Count();
-                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - before);
-            }
-            Assert.Equal(expected, result);
-            return least;
-        }
-
-        var keyword = WarmBytes(CombatAbilities.HasDefender, 64);
-        var permission = WarmBytes(effects.CanIgnoreDefender, permissions);
-        var declaration = WarmBytes(wall => BlockLegality.DefenderStopsAttack(wall, effects), 64 - permissions);
-        output.WriteLine($"{permissions} permissions, 32,768 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
+        Assert.Equal(64, keywordCount);
+        Assert.Equal(64 - permissions, declarationCount);
+        Assert.Equal(permissions, permittedCount);
         Assert.Equal(0, permission);
         Assert.Equal(keyword, declaration);
+        output.WriteLine($"{permissions} permissions, 32,768 reads: keyword {keyword} B, permission {permission} B, declaration {declaration} B");
+
+        int Count(Func<Permanent, bool> read)
+        {
+            var count = 0;
+            for (var pass = 0; pass < 512; pass++)
+            {
+                count = 0;
+                foreach (var wall in walls)
+                    if (read(wall)) count++;
+            }
+            return count;
+        }
     }
 }

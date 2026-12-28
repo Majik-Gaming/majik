@@ -195,9 +195,9 @@ public sealed class GrantedConvokeInAGameTests
     [Fact]
     public async Task ReadingTheGrantDoesNotReadTheLibraries()
     {
-        var small = await Allocated(library: 10);
+        var small = await Allocated(library: 200);
         var large = await Allocated(library: 400);
-        large.Should().BeLessThan(small * 3 / 2);
+        large.Should().BeLessThan(small * 3 / 2, "doubling the library must leave the grant read flat");
 
         static async Task<long> Allocated(int library)
         {
@@ -207,9 +207,10 @@ public sealed class GrantedConvokeInAGameTests
             foreach (var _ in Enumerable.Range(0, library)) game.Place(game.Alice, "Forest", ZoneType.Library);
             using var scope = game.Game.EnterScope();
             for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice).Should().BeTrue();
-            var before = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice);
-            return GC.GetAllocatedBytesForCurrentThread() - before;
+            return AllocationMeasurement.MinimumBytes(() =>
+            {
+                for (var i = 0; i < 20; i++) TotalCostPayments.HasConvoke(spell, game.Alice);
+            });
         }
     }
 

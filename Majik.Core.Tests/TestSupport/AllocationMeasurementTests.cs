@@ -48,14 +48,26 @@ public sealed class AllocationMeasurementTests
         Assert.True(bytes > 0);
     }
 
+    [Fact]
+    public void PairedMeasurementsKeepBothValuesFromTheSamePass()
+    {
+        var pass = 0;
+        var (baseline, candidate) = AllocationMeasurement.MinimumPairedBytes(
+            () => GC.KeepAlive(new byte[++pass % 2 == 0 ? 32 : 2_048]),
+            () => GC.KeepAlive(new byte[pass % 2 == 0 ? 2_048 : 32]));
+
+        Assert.True(Math.Max(baseline, candidate) >= 2_048);
+        Assert.InRange(Math.Min(baseline, candidate), 32, 256);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void ACollectionDuringSetupOrMeasurementDiscardsThePass(bool collectInSetup)
+    public void ACollectionDuringWarmupOrMeasurementDiscardsThePass(bool collectInSetup)
     {
         var pass = 0;
         byte[]? allocation = null;
-        var bytes = AllocationMeasurement.MinimumBytes(() =>
+        var bytes = AllocationMeasurement.MinimumWarmBytes(() =>
         {
             if (pass == 2)
             {
@@ -63,7 +75,7 @@ public sealed class AllocationMeasurementTests
                 return;
             }
             allocation = new byte[1];
-        }, beforeEachPass: () =>
+        }, warmEachPass: () =>
         {
             if (++pass == 2 && collectInSetup) GC.Collect(0);
         });
@@ -71,6 +83,17 @@ public sealed class AllocationMeasurementTests
         GC.KeepAlive(allocation);
         Assert.True(bytes > 0);
         Assert.True(pass >= 7, $"Expected a retry after a collection, ran {pass} passes.");
+    }
+
+    [Fact]
+    public void ACollectionBeforeTheSampleWindowDoesNotDiscardThePass()
+    {
+        byte[]? allocation = null;
+        var bytes = AllocationMeasurement.MinimumBytes(
+            () => allocation = new byte[1], beforeEachPass: static () => GC.Collect(0));
+
+        GC.KeepAlive(allocation);
+        Assert.InRange(bytes, 1, 128);
     }
 
     [Fact]
@@ -88,5 +111,18 @@ public sealed class AllocationMeasurementTests
         Action run = static async () => await Task.Yield();
         Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(run));
         Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(static () => { }, run));
+    }
+
+    [Fact]
+    public void ATaskReturningBatchIsRefusedBeforeItStarts()
+    {
+        var started = false;
+        Func<Task> run = async () =>
+        {
+            started = true;
+            await Task.Yield();
+        };
+        Assert.Throws<ArgumentException>(() => AllocationMeasurement.MinimumBytes(run));
+        Assert.False(started);
     }
 }

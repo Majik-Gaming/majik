@@ -126,8 +126,8 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
             Measure(printed);
             Measure(marked);
 
-            var printedSamples = new (double CpuMs, long Bytes)[3];
-            var markedSamples = new (double CpuMs, long Bytes)[3];
+            var printedSamples = new double[3];
+            var markedSamples = new double[3];
             for (var trial = 0; trial < printedSamples.Length; trial++)
             {
                 if (trial % 2 == 0)
@@ -141,23 +141,21 @@ public sealed class CombatDamageMeasurements(ITestOutputHelper output)
                     printedSamples[trial] = Measure(printed);
                 }
             }
-            var printedCpu = printedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
-            var markedCpu = markedSamples.Select(s => s.CpuMs).Order().ElementAt(1);
-            // A sample may include incidental runtime allocation. Compare the steady-state floor.
-            var printedBytes = printedSamples.Min(s => s.Bytes);
-            var markedBytes = markedSamples.Min(s => s.Bytes);
+            var printedCpu = printedSamples.Order().ElementAt(1);
+            var markedCpu = markedSamples.Order().ElementAt(1);
+            var (markedBytes, printedBytes) = AllocationMeasurement.MinimumPairedBytes(
+                () => _ = new BlockBoard(marked, blockers, effects, null),
+                () => _ = new BlockBoard(printed, blockers, effects, null));
             output.WriteLine(FormattableString.Invariant(
-                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes={printedBytes}/{markedBytes}"));
+                $"[COMBAT-MEASURE] block board {size}x64 n={passes} printed={printedCpu:F2}ms marked={markedCpu:F2}ms bytes/offer={printedBytes}/{markedBytes}"));
             Assert.Equal(markedBytes, printedBytes);
         }
 
-        (double CpuMs, long Bytes) Measure(Permanent[] army)
+        double Measure(Permanent[] army)
         {
             var cpu = process.TotalProcessorTime;
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
             for (var pass = 0; pass < passes; pass++) _ = new BlockBoard(army, blockers, effects, null);
-            var allocated = GC.GetAllocatedBytesForCurrentThread() - bytes;
-            return ((process.TotalProcessorTime - cpu).TotalMilliseconds, allocated);
+            return (process.TotalProcessorTime - cpu).TotalMilliseconds;
         }
     }
 

@@ -39,15 +39,17 @@ public sealed class DefinitionWriterMeasurements
 
         var written = rows.Select(r => DefinitionGenerator.Generate(r).Card).OfType<GeneratedCard>().ToArray();
         GeneratedCard[] doubled = [.. written, .. written];
-        var samples = Enumerable.Range(0, 5).Select(_ => (Once: Writer(written), Twice: Writer(doubled))).ToArray();
-        var once = samples.OrderBy(s => s.Once.Time).ElementAt(2).Once;
-        var twice = samples.OrderBy(s => s.Twice.Time).ElementAt(2).Twice;
+        var samples = Enumerable.Range(0, 5).Select(_ => (Once: WriterTime(written), Twice: WriterTime(doubled))).ToArray();
+        var once = samples.Select(s => s.Once).Order().ElementAt(2);
+        var twice = samples.Select(s => s.Twice).Order().ElementAt(2);
+        var onceBytes = WriterBytes(written);
+        var twiceBytes = WriterBytes(doubled);
 
         var report = new StringBuilder()
             .AppendLine(CultureInfo.InvariantCulture, $"rows {rows.Length}, written {first.Written}, refused {first.Refused}, bytes {first.Bytes}, digest {first.Digest}")
             .AppendLine(CultureInfo.InvariantCulture, $"wall ms {Median(runs, r => r.Wall.TotalMilliseconds):0}; cpu ms {Median(runs, r => r.Cpu.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.Allocated):0}")
             .AppendLine(CultureInfo.InvariantCulture, $"writer alone ms {Median(runs, r => r.Writer.TotalMilliseconds):0}; allocated bytes {Median(runs, r => r.WriterAllocated):0}")
-            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.Time.TotalMilliseconds:0.00} ms, {once.Bytes} bytes; over them twice: {twice.Time.TotalMilliseconds:0.00} ms, {twice.Bytes} bytes")
+            .AppendLine(CultureInfo.InvariantCulture, $"writer over the written cards: {once.TotalMilliseconds:0.00} ms, {onceBytes} bytes; over them twice: {twice.TotalMilliseconds:0.00} ms, {twiceBytes} bytes")
             .ToString();
         if (Environment.GetEnvironmentVariable(Variable + "_OUT") is { Length: > 0 } file) File.WriteAllText(file, report);
         else System.Console.Error.Write(report);
@@ -55,24 +57,32 @@ public sealed class DefinitionWriterMeasurements
         // The writer's work grows with what it is given (at fixed number of writers), up to noise.
         if (Benchmark.Enabled)
         {
-            Assert.True(twice.Bytes <= once.Bytes * 2.2, $"the writer allocates {twice.Bytes} bytes for twice the input, {once.Bytes} for one");
-            Assert.True(twice.Time <= once.Time * 2.2, $"the writer takes {twice.Time} for twice the input, {once.Time} for one");
+            Assert.True(twiceBytes <= onceBytes * 2.2, $"the writer allocates {twiceBytes} bytes for twice the input, {onceBytes} for one");
+            Assert.True(twice <= once * 2.2, $"the writer takes {twice} for twice the input, {once} for one");
         }
     }
 
-    private static (TimeSpan Time, long Bytes) Writer(IReadOnlyList<GeneratedCard> cards)
+    private static long WriterBytes(IReadOnlyList<GeneratedCard> cards)
+    {
+        // A whole-pool batch always crosses a collection. Measure each small batch on its own.
+        return cards.Chunk(16).Sum(batch => AllocationMeasurement.MinimumBytes(() =>
+        {
+            foreach (var card in batch) GC.KeepAlive(DefinitionSource.WriteBytes(card));
+        }));
+    }
+
+    private static TimeSpan WriterTime(IReadOnlyList<GeneratedCard> cards)
     {
         // A single pass takes only a few milliseconds. Amortize scheduling and GC noise.
         const int passes = 10;
         var total = 0L;
-        var allocated = GC.GetAllocatedBytesForCurrentThread();
         var time = Timed(() =>
         {
             for (var pass = 0; pass < passes; pass++)
                 foreach (var card in cards) total += DefinitionSource.WriteBytes(card).Length;
         });
         GC.KeepAlive(total);
-        return (time / passes, (GC.GetAllocatedBytesForCurrentThread() - allocated) / passes);
+        return time / passes;
     }
 
     private static Run Once(CardEntity[] rows)

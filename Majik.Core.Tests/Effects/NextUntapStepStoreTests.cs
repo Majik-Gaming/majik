@@ -188,10 +188,8 @@ public sealed class NextUntapStepStoreTests : IDisposable
             return held;
         }
 
-        CountHeld();
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var count = CountHeld();
-        var bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+        var count = 0;
+        var bytes = AllocationMeasurement.MinimumBytes(() => count = CountHeld());
         Assert.Equal(0, count);
         Assert.Equal(0, bytes);
     }
