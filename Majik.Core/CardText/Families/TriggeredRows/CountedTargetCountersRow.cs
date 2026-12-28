@@ -22,29 +22,27 @@ internal sealed class CountedTargetCountersRow : TriggerInstructionRow
     } && PutCountersEffectFamily.IsBoundedCounter(counter);
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
-        effect is EffectDef.PutCounters put && (FixedBound(put, targets) || targets is
-    [
-        {
-            Min: 0, MaximumQuantity: { } maximum,
-            Filter: ZoneSelector { Zone: ZoneType.Battlefield },
-            Rules: { DistinctFromRequest: null, ControlledByRequest: null },
-        },
-    ] && put is { Count: 1, IsSupport: false } && put.Counter == CounterType.PlusOnePlusOne
-        && CountQuantityFamily.IsCounted(maximum));
+        effect is EffectDef.PutCounters put && (FixedBound(put, targets)
+            || OptionalBattlefieldSlot(targets) is { MaximumQuantity: { } maximum }
+            && put is { Count: 1, IsSupport: false } && put.Counter == CounterType.PlusOnePlusOne
+            && CountQuantityFamily.IsCounted(maximum));
 
     internal static bool FixedBound(EffectDef effect, IReadOnlyList<TargetSpec> targets) =>
         effect is EffectDef.PutCounters
         {
             Who: Affected.Target { Slot: 0, Distributive: true, JoinedSource: null }, Count: > 0,
         } put && PutCountersEffectFamily.IsBoundedCounter(put.Counter)
-        && targets is
+        && OptionalBattlefieldSlot(targets) is
+            { Max: >= 1 and <= 10 and var maximum, MaximumQuantity: null, CountIsX: false }
+        && (maximum > 1 || put.IsSupport);
+
+    private static TargetSpec? OptionalBattlefieldSlot(IReadOnlyList<TargetSpec> targets) => targets is
         [
             {
-                Min: 0, Max: >= 1 and <= 10 and var maximum, MaximumQuantity: null, CountIsX: false,
-                Filter: ZoneSelector { Zone: ZoneType.Battlefield },
+                Min: 0, Filter: ZoneSelector { Zone: ZoneType.Battlefield },
                 Rules: { DistinctFromRequest: null, ControlledByRequest: null },
-            },
-        ] && (maximum > 1 || put.IsSupport);
+            } slot,
+        ] ? slot : null;
 
     internal override bool Joins(EffectDef effect) => false;
 }

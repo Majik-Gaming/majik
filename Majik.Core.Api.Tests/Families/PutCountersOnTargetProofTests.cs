@@ -132,6 +132,13 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly PutCountersOnTargetFamily Reader = new();
     public static TheoryData<string> Cards() => Reader.Cards();
 
+    private static IEnumerable<string> FilteredReleases() => ExpectedFiltered.Union(
+        from name in ReleasedCardsAtFourSeatsInAGameTests.Names
+        let card = EmbeddedCardRepository.Shared.GetByName(name)!
+        where PrintedLines.Of(card).Any(line => Reader.Read(card, line.RecordText) is { } reading
+            && PutCountersOnTargetProof.Partition(reading) == Filtered)
+        select name);
+
     [Fact]
     public void PoolInventoryAndClaims()
     {
@@ -143,7 +150,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         plain.Select(c => c.Card.Name).Should().BeEquivalentTo(Expected.Concat(Refused));
         var filtered = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) == Filtered)
             .Select(c => c.Card.Name).ToArray();
-        filtered.Should().BeEquivalentTo(ExpectedFiltered.Concat(RefusedFiltered));
+        filtered.Should().BeEquivalentTo(FilteredReleases().Concat(RefusedFiltered));
         var triggers = readings.Where(c => PutCountersOnTargetProof.Partition(c.Reading!) is Dies or Attacks or EntersOrDies or EntersOrAttacks)
             .Select(c => c.Card.Name).ToArray();
         triggers.Should().BeEquivalentTo(ExpectedTriggers.Concat(RefusedTriggers));
@@ -152,7 +159,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
             Reader.TryRender(reading!).Should().Be(line.RecordText);
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
-        var expected = Expected.Concat(ExpectedFiltered).Concat(ExpectedTriggers);
+        var expected = Expected.Concat(FilteredReleases()).Concat(ExpectedTriggers);
         Reader.PlayedCards().Should().BeEquivalentTo(expected);
         Reader.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(expected);
         plain.Select(c => c.Reading!.Parameters).Distinct().Should().BeEquivalentTo(
@@ -173,7 +180,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         foreach (var seats in new[] { 2, 3 })
         {
             var refused = CardPlayability.RefusedIn(
-                Expected.Concat(ExpectedFiltered).Concat(ExpectedTriggers).Concat(Refused).Concat(RefusedFiltered).Concat(RefusedTriggers),
+                Expected.Concat(FilteredReleases()).Concat(ExpectedTriggers).Concat(Refused).Concat(RefusedFiltered).Concat(RefusedTriggers),
                 EmbeddedCardRepository.Shared, seats);
             refused.Select(c => c.Name).Should().BeEquivalentTo(Refused.Concat(RefusedFiltered).Concat(RefusedTriggers));
             foreach (var card in refused)

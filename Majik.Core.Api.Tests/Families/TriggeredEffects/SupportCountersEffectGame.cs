@@ -11,7 +11,7 @@ internal sealed class SupportCountersEffectGame : TriggeredEffectGame
 {
     internal override string Id => "support";
 
-    internal override (string Trigger, string Effect) Example => ("When this creature enters", "support 2");
+    internal override (string Trigger, string Effect) Example => ("When ~ enters", "support 2");
 
     internal override TriggeredWords? Read(string trigger, string effect) =>
         effect.StartsWith("support ", StringComparison.Ordinal)

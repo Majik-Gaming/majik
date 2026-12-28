@@ -754,8 +754,9 @@ internal static partial class TriggeredLineGames
         // A change of this turn asks the offered set too, but for attackers: the combat is not declared yet.
         var changes = (words.Power != 0 || words.Toughness != 0 || words.Keywords.Count > 0 || words.Restrictions.Count > 0)
             && !words.Subject.Contains("attacking", StringComparison.Ordinal);
+        var boundedCounters = words.Counter is not null && words.Subject.StartsWith("each of up to ", StringComparison.Ordinal);
         if (!words.Destroys && !words.Returns && words.Blinks is null && words.Copies is null && words.Own is not { Aims: true }
-            && !changes)
+            && !changes && !boundedCounters)
         {
             game.Script(you).QueueTargets(targets);
             return;
