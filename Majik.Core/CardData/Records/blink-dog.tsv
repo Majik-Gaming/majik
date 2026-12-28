@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blink Dog	hash	946679530e260eb5	
+Blink Dog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dog 1/1
+Blink Dog	1	family:combat-keyword(double strike)	Double strike
+Blink Dog	2	family:simple-activation(phase-out;Teleport — {3}{W}: This creature phases out.)	Teleport — {3}{W}: This creature phases out.

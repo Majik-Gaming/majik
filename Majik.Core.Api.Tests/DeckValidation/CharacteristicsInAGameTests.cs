@@ -320,6 +320,14 @@ public sealed partial class CharacteristicsInAGameTests
         else if (printed.IsPermanent)
         {
             card.Zone.Should().Be(ZoneType.Battlefield, $"{printed.Name} is a permanent spell and enters the battlefield (CR 608.3)");
+            // CR 702.26b,d. The live battlefield excludes a card that phased out after entering.
+            if (card is Permanent { IsPhasedOut: true })
+            {
+                asEntered.Should().NotBeNull($"{printed.Name} entered before phasing out");
+                Matches(asEntered!, printed, stackX: null, where: "on the battlefield", ownBonus: OwnStaticBonus(printed));
+                return;
+            }
+
             var counters = card is Permanent perm
                 ? perm.Counters.Count(CounterType.PlusOnePlusOne) - perm.Counters.Count(CounterType.MinusOneMinusOne)
                 : 0;
