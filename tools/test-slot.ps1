@@ -1682,7 +1682,6 @@ $localRun = -not $env:CI -and $env:GITHUB_ACTIONS -ne 'true'
 $slot = $null
 $inJob = $false
 $code = 1
-$ranBuild = $false
 $finished = $false
 try {
     if (-not $held) {
@@ -1786,6 +1785,15 @@ try {
         }
     }
 
+    if ($localRun -and $build -and [IO.Path]::GetFileName($command.Source) -eq 'dotnet.exe') {
+        try {
+            . (Join-Path $PSScriptRoot 'test-slot-compiler.ps1')
+            $passed += @(Get-BoundedCompilerArguments $command.Source $rest)
+        } catch {
+            [Console]::Error.WriteLine('test-slot: could not configure the compiler heap limit')
+        }
+    }
+
     # The command's stderr and exit code are its own business, not script errors.
     $ErrorActionPreference = 'Continue'
     $PSNativeCommandUseErrorActionPreference = $false
@@ -1837,7 +1845,6 @@ try {
             & $command.Source @passed
         }
         $code = $global:LASTEXITCODE
-        $ranBuild = $build -and [IO.Path]::GetFileName($command.Source) -eq 'dotnet.exe'
         # Git Bash reports death by signal n as n * 256, which a calling Git
         # Bash reads as 0: exit 128+n, as bash itself does.
         if ($gitBash -and $code -gt 255 -and -not ($code -band 0xFF)) { $code = 128 + ($code -shr 8) }
@@ -1859,18 +1866,6 @@ try {
         # An empty slot file means "released"; see Get-OrphanedCommand.
         $slot.SetLength(0)
         $slot.Dispose()
-    }
-    # A finished build has its exit code already. Collection takes no slot.
-    if ($localRun -and $ranBuild) {
-        try {
-            & {
-                $ErrorActionPreference = 'Stop'
-                . (Join-Path $PSScriptRoot 'test-slot-compiler.ps1')
-                Limit-CompilerMemory $rest
-            }
-        } catch {
-            [Console]::Error.WriteLine('test-slot: compiler memory cleanup unavailable')
-        }
     }
     # Reading TRX and publishing the table happen after the slot is free.
     if ($reportPath) {
